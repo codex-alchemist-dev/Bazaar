@@ -33,7 +33,7 @@ public static class KekProviderFactory
     public static IKekProvider OpenExisting(string kind, string dataRoot)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataRoot);
-        var chosen = Normalise(kind);
+        var chosen = NormaliseKind(kind);
         if (chosen is "openbao" || !File.Exists(KeyPathFor(chosen, dataRoot)))
             throw new FileNotFoundException($"No existing KEK file for identity.kek_provider '{chosen}'.", KeyPathFor(chosen, dataRoot));
         return Create(chosen, dataRoot, KekOpenMode.OpenExisting);
@@ -42,8 +42,6 @@ public static class KekProviderFactory
     /// <summary>The kind the setting selects: lower case, with the platform default for a blank value.</summary>
     public static string NormaliseKind(string? kind) =>
         string.IsNullOrWhiteSpace(kind) ? DefaultKind : kind.Trim().ToLowerInvariant();
-
-    private static string Normalise(string? kind) => NormaliseKind(kind);
 
     /// <summary>
     /// Opens the provider for <paramref name="kind"/> (null or blank means the platform default) with its key file under
@@ -60,7 +58,7 @@ public static class KekProviderFactory
     private static IKekProvider Create(string? kind, string keyRoot, KekOpenMode mode, TpmKekOptions? tpm)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(keyRoot);
-        var chosen = Normalise(kind);
+        var chosen = NormaliseKind(kind);
         var keyPath = chosen is "file" or "dpapi" or "tpm" ? KeyPathFor(chosen, keyRoot) : string.Empty;
 
         switch (chosen)
@@ -103,6 +101,7 @@ public static class KekProviderFactory
         KekKeyringMode mode,
         IKekCustodyAuditSink audit,
         TimeProvider? time = null,
+        IKekWrapVerifier? wrapVerifier = null,
         KekOpenMode openMode = KekOpenMode.CreateIfMissing,
         CancellationToken cancellationToken = default)
     {
@@ -111,7 +110,7 @@ public static class KekProviderFactory
         if (chosen != "file")
             return Create(kind, dataRoot, openMode);
 
-        return await FileKekProvider.OpenAsync(Path.Combine(dataRoot, "keys", "kek.bin"), keyring, mode, audit, time, cancellationToken).ConfigureAwait(false);
+        return await FileKekProvider.OpenAsync(Path.Combine(dataRoot, "keys", "kek.bin"), keyring, mode, audit, time, wrapVerifier, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Parses <c>Bazaar:Identity:KekKeyring</c>: blank or <c>auto</c> is <see cref="KekKeyringMode.Auto"/>, <c>required</c> tightens it. Anything else fails.</summary>
@@ -124,12 +123,13 @@ public static class KekProviderFactory
         };
 
     /// <summary>The OS keyring for the <c>file</c> provider: DPAPI on Windows, the Secret Service (libsecret) on Linux, none elsewhere.</summary>
-    public static IKekKeyring? DefaultKeyring()
+    /// <param name="secretToolPath">Absolute path of <c>secret-tool</c> on Linux; null uses the standard system locations (never <c>PATH</c>).</param>
+    public static IKekKeyring? DefaultKeyring(string? secretToolPath = null)
     {
         if (OperatingSystem.IsWindows())
             return KeyProtectorKekKeyring.ForDpapi();
         if (OperatingSystem.IsLinux())
-            return new Bazaar.Secrets.Keyring.SecretServiceKekKeyring(new Bazaar.Secrets.Keyring.ProcessSecretToolRunner());
+            return new Bazaar.Secrets.Keyring.SecretServiceKekKeyring(new Bazaar.Secrets.Keyring.ProcessSecretToolRunner(secretToolPath));
         return null;
     }
 
