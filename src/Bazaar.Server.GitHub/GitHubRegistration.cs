@@ -110,13 +110,8 @@ public static class GitHubRegistration
             sp.GetRequiredService<ILogger<GitHubAdapter>>(),
             sp.GetService<TimeProvider>()));
         services.TryAddSingleton<IGitHubAdapter>(sp => sp.GetRequiredService<GitHubAdapter>());
-        services.TryAddSingleton<IOwnerSignedMergeService>(sp => new OwnerSignedMerge(
-            sp.GetRequiredService<IGitHubAdapter>(),
-            sp.GetRequiredService<GitHubAdapter>(),
-            sp.GetRequiredService<Bazaar.Approvals.IOwnerSignatureVerifier>(),
-            sp.GetService<TimeProvider>()));
 
-        // The client PR wire (doc 21): the read model over github_pr and the five owner-only handlers. With no database the read model is
+        // The client PR wire (doc 21): the read model over github_pr and the four owner-only handlers. With no database the read model is
         // empty, so the wire answers an empty list and not_found instead of failing at start.
         services.TryAddSingleton<IGitHubPrReadModel>(sp =>
             sp.GetService<NpgsqlDataSource>() is { } dataSource
@@ -127,8 +122,6 @@ public static class GitHubRegistration
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrSummaryWireHandler>(sp => new PrSummaryWireHandler(sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrHunksWireHandler>(sp => new PrHunksWireHandler(sp.GetRequiredService<IForgeRegistry>(), sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrReviewWireHandler>(sp => new PrReviewWireHandler(sp.GetRequiredService<IForgeRegistry>(), sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrMergeWireHandler>(sp => new PrMergeWireHandler(
-            sp.GetRequiredService<GitHubAdapter>(), sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetRequiredService<Bazaar.Approvals.IOwnerSignatureVerifier>(), sp.GetService<TimeProvider>())));
         return services;
     }
 }
