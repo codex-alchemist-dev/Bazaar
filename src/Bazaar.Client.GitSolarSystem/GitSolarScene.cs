@@ -1,5 +1,6 @@
 using Bazaar.Constellation.Rendering;
 using Bazaar.Contracts.Graph;
+using Cdax.Constellation.Renderer;
 
 namespace Bazaar.Client.GitSolarSystem;
 

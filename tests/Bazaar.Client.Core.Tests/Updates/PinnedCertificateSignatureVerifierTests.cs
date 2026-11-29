@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Bazaar.Updates;
+using Cdax.Ouroboros;
 
 namespace Bazaar.Updates.Tests;
 

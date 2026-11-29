@@ -1,7 +1,7 @@
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Health;
 using Bazaar.Server.Gateway.Pipeline;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gateway.Pipeline;
 

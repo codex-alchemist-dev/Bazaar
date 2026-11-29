@@ -6,7 +6,7 @@ using Bazaar.Server.Memory.Trust;
 using Bazaar.Server.Memory.Write;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Tests.Memory.Notes;
-using Bazaar.Testing.Secrets;
+using Cdax.Testing.Secrets;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.Tests.Memory.Tools;

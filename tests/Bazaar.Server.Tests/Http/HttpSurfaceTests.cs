@@ -356,7 +356,7 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
     [Fact]
     public void Limiter_refills_with_time_and_does_not_share_state_with_other_instances()
     {
-        var clock = new Bazaar.Testing.FakeClock();
+        var clock = new Cdax.Testing.FakeClock();
         var options = new HttpSurfaceOptions { RequestBurst = 2, RequestsPerSecond = 1 };
         var a = new HttpRateLimiter(options, clock);
         var b = new HttpRateLimiter(options, clock);

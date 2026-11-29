@@ -1,5 +1,5 @@
-using Bazaar.Testing.LiveEval;
-using Bazaar.Testing.Secrets;
+using Cdax.Testing.LiveEval;
+using Cdax.Testing.Secrets;
 
 namespace Bazaar.Server.Tests.Testing.LiveEval;
 
