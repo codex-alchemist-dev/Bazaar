@@ -6,7 +6,7 @@ using Bazaar.Contracts.Wire;
 using Bazaar.Server.Presence;
 using Bazaar.Server.Presence.Abstractions;
 using Bazaar.Server.WorkLife;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Client.Presence.Tests;
 

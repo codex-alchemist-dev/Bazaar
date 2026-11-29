@@ -52,9 +52,10 @@ public sealed class MailNotificationChannelTests
         var backend = new FakeMailBackend();
         var channel = new MailNotificationChannel(new ChannelId("mail"), Agent, "Status", backend);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        var thrown = await Assert.ThrowsAsync<DeliveryFailedException>(
             () => channel.SendAsync(Notice("n2", external: true), CancellationToken.None));
 
+        Assert.False(thrown.Failure.Retryable);
         Assert.Empty(backend.Sent);
     }
 

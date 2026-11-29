@@ -3,7 +3,7 @@ using Bazaar.Server.Gateway.Fakes;
 using Bazaar.Server.Gateway.Health;
 using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Tests.Gateway.Policy;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gateway.Pipeline;
 

@@ -1,9 +1,10 @@
-using Cdax.Core;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Skimmer.Data;
 using Bazaar.Server.Skimmer.Rules;
 using Bazaar.Server.Skimmer.Scoring;
 using Bazaar.Server.Skimmer.Shadow;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
