@@ -7,6 +7,7 @@ using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.OpsPorts;
 using Bazaar.Server.PrivacyAudit;
+using Bazaar.Server.Remote.Postgres;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Approvals.Db;
@@ -93,6 +94,7 @@ public sealed class ServerTuiWiring : ITuiHostWiring
         // and the device revoker over the token service. The token service is built revoke-only: its access-token issuer always refuses.
         services.AddBazaarPrivacyAudit();
         services.AddBazaarRemoteRevokeOnly();
+        services.AddBazaarRemotePostgres();
         services.AddBazaarRemoteAdminPorts();
         services.AddSingleton<IApprovalStore>(sp => new PostgresApprovalStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.AddBazaarAdminApprovalSource();
