@@ -1,7 +1,7 @@
 using System.Data.Common;
 using Bazaar.Server.Hive.Abstractions;
 
-namespace Bazaar.Server.Hive;
+namespace Bazaar.Server.Hive.Postgres;
 
 /// <summary>
 /// Postgres held-copy ledger (<c>hive_held_copy</c> and <c>hive_copy</c>, migration components/hive/0001). Same behavior as

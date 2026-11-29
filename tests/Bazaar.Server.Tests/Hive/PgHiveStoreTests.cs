@@ -1,5 +1,6 @@
 using Bazaar.Server.Hive;
 using Bazaar.Server.Hive.Abstractions;
+using Bazaar.Server.Hive.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

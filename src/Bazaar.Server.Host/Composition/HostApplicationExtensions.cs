@@ -7,21 +7,26 @@ using Bazaar.Search.Http;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
+using Bazaar.Server.AuditReader.Postgres;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Calendar.Postgres;
+using Bazaar.Server.Community.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Constellation.Memory.ReadLog;
+using Bazaar.Server.Council.Postgres;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
 using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
 using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.Diagnostics;
 using Bazaar.Server.Diagnostics.Adapters;
+using Bazaar.Server.Diagnostics.Postgres;
+using Bazaar.Server.Engines.Postgres;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
 using Bazaar.Server.Gateway.Adapters.Gemini;
@@ -33,7 +38,9 @@ using Bazaar.Server.Gc.Body;
 using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Git;
+using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
+using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Components.OfflineSync;
 using Bazaar.Server.Host.Components.SealedStorage;
@@ -59,8 +66,8 @@ using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
-using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.Security.Policy;
+using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Souls.Retirement;
@@ -119,6 +126,7 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.AddBazaarDiagnosticsModule(configuration);
+        services.AddBazaarDiagnosticsPostgres();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
@@ -139,12 +147,15 @@ public static class HostApplicationExtensions
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddBazaarEnginesPostgres();
         services.AddBazaarGcReactionsPostgres();
         services.AddBazaarCalendarPostgres();
+        services.AddBazaarAuditReaderPostgres();
         services.AddBazaarCompanyMemoryPostgres();
         services.AddBazaarOrgPostgres();
         services.AddBazaarWalkthroughPostgres();
         services.AddBazaarWhatIfPostgres();
+        services.AddBazaarHivePostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();
@@ -214,6 +225,8 @@ public static class HostApplicationExtensions
         // The DM access flow reads gc.dm_access_approvers live from the settings store. Registered first, so the gc-metadata component keeps it.
         services.TryAddSingleton<Bazaar.Server.GcMetadata.IDmAccessOptionsSource, Components.GcMetadata.SettingsDmAccessOptionsSource>();
         services.AddCdaxModules(configuration, HostComponents.All);
+        // Health's Postgres stores replace the in-memory defaults that the Health component registered above.
+        services.AddBazaarHealthPostgres();
         services.AddBazaarEmbeddingsHost(configuration);
         services.AddBazaarGcForkTarget();
         services.AddBazaarReplayWire();
@@ -249,11 +262,15 @@ public static class HostApplicationExtensions
         services.AddBazaarMailGeneric();
         services.AddBazaarMailCloudflare();
         services.AddBazaarMailScamBait();
-        // The community draft seams: policy source, GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).
+        // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
+        services.AddBazaarCommunityPostgres();
+        // The community draft seams: GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).
         services.AddBazaarCommunityHost();
         // The Council's Vault decision writer (C24). It resolves the Vault writer on first use.
         services.AddBazaarCouncilDecisionVault();
         services.AddBazaarCouncilHostAdapters();
+        // The Council's Npgsql store and health sources (the Council component itself carries no Npgsql).
+        services.AddBazaarCouncilPostgres();
         services.AddBazaarCouncilSettings();
         FreeLlmApiComponent.RequireComponentWhenGatewayIsOn(configuration);
         AnthropicDirectComponent.RequireComponentWhenGatewayIsOn(configuration);

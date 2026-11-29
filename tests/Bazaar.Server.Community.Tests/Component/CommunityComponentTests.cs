@@ -1,4 +1,6 @@
 using Bazaar.Server.Community.Drafts;
+using Bazaar.Server.Community.Observatory;
+using Bazaar.Server.Community.Postgres;
 using Bazaar.Server.Community.Profile;
 using Bazaar.Server.Community.Quotas;
 using Cdax.Core;
@@ -59,13 +61,28 @@ public class CommunityComponentTests
     }
 
     [Fact]
-    public void Draft_store_resolves_over_the_shared_data_source()
+    public void Draft_store_resolves_over_the_shared_data_source_when_the_postgres_provider_is_added()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(Npgsql.NpgsqlDataSource.Create("Host=localhost;Database=none"));
+        services.AddCdaxModules(new ConfigurationBuilder().Build(), [new CommunityComponent()]);
+        services.AddBazaarCommunityPostgres();
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<NpgsqlCommunityDraftStore>(provider.GetRequiredService<ICommunityDraftStore>());
+        Assert.IsType<NpgsqlCommunityLogReader>(provider.GetRequiredService<ICommunityLogReader>());
+    }
+
+    [Fact]
+    public void The_component_alone_registers_no_npgsql_store()
     {
         var services = new ServiceCollection();
         services.AddSingleton(Npgsql.NpgsqlDataSource.Create("Host=localhost;Database=none"));
         services.AddCdaxModules(new ConfigurationBuilder().Build(), [new CommunityComponent()]);
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<NpgsqlCommunityDraftStore>(provider.GetRequiredService<ICommunityDraftStore>());
+        // The log reader is absent (the route answers 503), and the draft store waits for the Postgres provider.
+        Assert.Null(provider.GetService<ICommunityLogReader>());
+        Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<ICommunityDraftStore>());
     }
 }

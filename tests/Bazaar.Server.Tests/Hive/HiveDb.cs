@@ -1,4 +1,4 @@
-using Bazaar.Server.Hive;
+using Bazaar.Server.Hive.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
@@ -29,7 +29,7 @@ public sealed class HiveDb : PgFixture, IAsyncLifetime
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToList();
         if (names.Count == 0)
-            throw new InvalidOperationException("No hive migrations are embedded in Bazaar.Server.Hive.");
+            throw new InvalidOperationException("No hive migrations are embedded in Bazaar.Server.Hive.Postgres.");
 
         foreach (var name in names)
         {

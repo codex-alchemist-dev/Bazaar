@@ -5,13 +5,7 @@ Bazaar.RyuseiFuda
 Bazaar.Server.AgentSafety
 Bazaar.Server.AgentSafety.Drill
 Bazaar.Server.Agents
-Bazaar.Server.AuditReader
-Bazaar.Server.ColumnSeal
-Bazaar.Server.Community
-Bazaar.Server.Council
-Bazaar.Server.Diagnostics
 Bazaar.Server.Embeddings
-Bazaar.Server.Engines
 Bazaar.Server.Gateway
 Bazaar.Server.Retention.Gateway
 Bazaar.Server.Gc
@@ -19,8 +13,6 @@ Bazaar.Server.Gc.Archive
 Bazaar.Server.Gc.Skimmer
 Bazaar.Server.GcMetadata
 Bazaar.Server.GitHub
-Bazaar.Server.Health
-Bazaar.Server.Hive
 Bazaar.Server.Identity.Kek
 Bazaar.Server.Interrupts
 Bazaar.Server.LoopGuard

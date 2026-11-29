@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using Bazaar.Server.Health.Postgres;
 using Bazaar.Testing.Postgres;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;

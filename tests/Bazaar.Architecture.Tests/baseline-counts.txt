@@ -9,5 +9,5 @@ feature-abstractions-baseline 26
 host-durable-store-baseline 7
 module-manifest-baseline 73
 module-server-reference-baseline 5
-npgsql-feature-baseline 44
+npgsql-feature-baseline 36
 windows-api-scope-baseline 2

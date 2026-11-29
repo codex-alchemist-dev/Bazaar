@@ -6,10 +6,6 @@
     <RootNamespace>Bazaar.Server.Hive</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Npgsql" />
-    <EmbeddedResource Include="Sql\**\*.sql" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\Bazaar.Server\Bazaar.Server.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ReadAudit.Npgsql\Bazaar.Server.ReadAudit.Npgsql.csproj" />
@@ -17,5 +13,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Server.Hive.Approvals" />
+    <InternalsVisibleTo Include="Bazaar.Server.Hive.Postgres" />
   </ItemGroup>
 </Project>

@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.AuditReader\Bazaar.Server.AuditReader.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.AuditReader.Postgres\Bazaar.Server.AuditReader.Postgres.csproj" />
   </ItemGroup>
 </Project>
