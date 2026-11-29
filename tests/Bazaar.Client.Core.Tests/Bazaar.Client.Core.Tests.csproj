@@ -32,6 +32,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.Modules\Bazaar.Client.Modules.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Ex\Bazaar.Ex.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Constellation\Bazaar.Client.Constellation.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Constellation.Avalonia\Bazaar.Client.Constellation.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Updates\Bazaar.Updates.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.RyuseiFuda\Bazaar.Client.RyuseiFuda.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
