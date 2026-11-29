@@ -2,7 +2,7 @@ using Bazaar.Contracts.Gc;
 using Bazaar.Server.PsychWard.Abstractions;
 using Npgsql;
 
-namespace Bazaar.Server.PsychWard;
+namespace Bazaar.Server.PsychWard.Postgres;
 
 /// <summary>
 /// The <see cref="IWardPrincipalDirectory"/> over Postgres: agent names come from the runtime's <c>agent</c> table (the agent id is

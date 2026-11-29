@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.PsychWard.Abstractions;
+using Bazaar.Server.PsychWard.Postgres;
 
 namespace Bazaar.Server.PsychWard.Tests;
 

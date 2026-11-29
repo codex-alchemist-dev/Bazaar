@@ -24,7 +24,7 @@ using Bazaar.Server.OfflineSync.Postgres;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects;
-using Bazaar.Server.PsychWard;
+using Bazaar.Server.PsychWard.Postgres;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Server.SignIn.Postgres;
