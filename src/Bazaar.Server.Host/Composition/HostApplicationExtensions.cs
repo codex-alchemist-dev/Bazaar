@@ -97,8 +97,6 @@ public static class HostApplicationExtensions
         services.AddBazaarAgentSafety(configuration);
         services.AddBazaarGeneticMemoryHost();
         services.AddBazaarPostgresCredentialLeases();
-        services.AddSecretStoreLeasedCredentialValues();
-        services.AddLeasedCredentialMatcher();
         services.AddBazaarVms(configuration);
         // Developer sandbox (doc 48 section 2.1). The core is always added; each OS provider and engine adds itself only when the launch
         // plan or module source it needs is registered before this call, so with none every sandbox run is refused.
@@ -114,13 +112,9 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.AddBazaarDiagnosticsModule(configuration);
         services.AddBazaarHiveGrantApprovals();
-        services.AddBazaarOwnerApprovals();
-        // The owner queue as the web admin approvals section (doc 51 section 5).
-        services.AddBazaarAdminApprovalSource();
         services.AddBazaarRetirementLedger();
         services.AddBazaarGateway();
         services.AddBazaarSecretStore(configuration);
-        services.AddLeaseMatcherSecretGrant();
         // The job queue is a Cdax module (Module.Jobs repository). The Postgres store is its provider (doc 82).
         services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.AddModuleJobs();
@@ -200,10 +194,6 @@ public static class HostApplicationExtensions
         services.AddBazaarEmbeddingsHost(configuration);
         services.AddBazaarGcForkTarget();
         services.AddBazaarReplayWire();
-
-        // Agent tool policy and session taint (doc 15). The Agents component cannot reference the Security implementation, so the host
-        // composes these: the policy engine every tool call goes through, and the session taint directory modules read.
-        services.AddAgentToolPolicyAndTaint();
 
         // The memory graph (Bazaar.Server.Constellation) is wired here, not in a component: the Constellation component cannot
         // reference its own module project, and the graph sink depends on the Memory module. Only when Constellation is enabled.
