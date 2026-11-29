@@ -24,8 +24,6 @@ Bazaar.Server.MemberRoster
 Bazaar.Server.Mentions
 Bazaar.Server.OfflineSync
 Bazaar.Server.Setup.Probes
-Bazaar.Server.SignIn
-Bazaar.Server.SignIn.Passkeys
 Bazaar.Server.SignIn.WebAuthn
 Bazaar.Server.Skimmer
 Bazaar.Server.Sql

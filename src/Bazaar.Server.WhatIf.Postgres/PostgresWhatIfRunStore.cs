@@ -1,8 +1,9 @@
 using System.Text.Json;
+using Bazaar.Server.WhatIf;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.WhatIf;
+namespace Bazaar.Server.WhatIf.Postgres;
 
 /// <summary>
 /// SQL-first store over <c>what_if_run</c> (migration components/what_if/0001, doc 26 Data). One row per branch; a save replaces all

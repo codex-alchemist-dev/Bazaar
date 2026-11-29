@@ -3,7 +3,7 @@ using Bazaar.Server.Playtest.Abstractions;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.Playtest;
+namespace Bazaar.Server.Playtest.Postgres;
 
 /// <summary>Postgres store over <c>playtest_run</c> (migration 0001 in the <c>playtest</c> namespace). JSON is built by hand so the type stays AOT friendly.</summary>
 public sealed class PostgresPlaytestRunStore(NpgsqlDataSource dataSource) : IPlaytestRunStore

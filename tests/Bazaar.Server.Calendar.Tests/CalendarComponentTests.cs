@@ -1,6 +1,8 @@
+using Bazaar.Server.Calendar.Postgres;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Bazaar.Server.Calendar.Tests;
 
@@ -24,7 +26,22 @@ public sealed class CalendarComponentTests
 
         new CalendarComponent().AddServices(services, new ConfigurationBuilder().Build());
 
-        Assert.Contains(services, d => d.ServiceType == typeof(CalendarRepository));
         Assert.Contains(services, d => d.ServiceType == typeof(ICalendarService) && d.ImplementationType == typeof(CalendarService));
+        // The store is the Postgres provider's job; the feature component must not build it.
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(ICalendarEventStore));
+    }
+
+    [Fact]
+    public void Postgres_registration_provides_the_event_store()
+    {
+        using var dataSource = NpgsqlDataSource.Create("Host=localhost;Database=unused;Username=unused");
+        var services = new ServiceCollection();
+        services.AddSingleton(dataSource);
+        services.AddBazaarCalendarPostgres();
+
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<CalendarRepository>(provider.GetRequiredService<ICalendarEventStore>());
+        Assert.Same(provider.GetRequiredService<ICalendarEventStore>(), provider.GetRequiredService<ICalendarEventStore>());
     }
 }

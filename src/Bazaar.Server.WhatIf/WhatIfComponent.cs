@@ -8,7 +8,7 @@ namespace Bazaar.Server.WhatIf;
 
 /// <summary>
 /// The What If Engine (docs/design/26-fun-systems.md section 3) as a Bazaar Component. Its SQL is the <c>what_if</c> migration
-/// namespace, embedded under <c>Sql/components/what_if</c> and read by the host's component migration source.
+/// namespace, embedded in the <c>Bazaar.Server.WhatIf.Postgres</c> project (<c>Sql/components/what_if</c>) and read by the host's component migration source.
 /// </summary>
 /// <remarks>
 /// The sandbox runner (docs 16, 17), the fork source (Time Machine) and the report sink are host-supplied seams and have no default
@@ -59,14 +59,6 @@ public static class WhatIfRegistration
             sp.GetRequiredService<IWhatIfReportSink>(),
             sp.GetRequiredService<WhatIfSettings>(),
             sp.GetService<TimeProvider>()));
-        return services;
-    }
-
-    /// <summary>Binds the Postgres run store. The host must register an <c>NpgsqlDataSource</c> first. Call before <see cref="AddBazaarWhatIf"/>.</summary>
-    public static IServiceCollection AddBazaarWhatIfPostgresStore(this IServiceCollection services)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        services.Replace(ServiceDescriptor.Singleton<IWhatIfRunStore, PostgresWhatIfRunStore>());
         return services;
     }
 
