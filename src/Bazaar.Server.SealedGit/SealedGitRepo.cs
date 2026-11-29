@@ -109,12 +109,14 @@ public sealed class SealedGitRepo : ISealedGitRepo, IDisposable
 
                 temp = CreateTempDir();
                 using var scope = await _store.OpenScopeAsync(Scope, cancellationToken).ConfigureAwait(false);
+                // The lease makes the whole materialise, work, reseal cycle exclusive against every other store or process working on this repo.
+                using var lease = await scope.AcquireLeaseAsync(_options.LeaseTimeout, cancellationToken).ConfigureAwait(false);
                 var gitDir = Path.Combine(temp, "git");
                 var snapshot = await MaterialiseAsync(scope, gitDir, cancellationToken).ConfigureAwait(false);
                 result = await work(gitDir).ConfigureAwait(false);
 
                 // The work is done: finishing the re-seal is not cancellable, or refs and packs could be left half written.
-                await ResealAsync(scope, gitDir, snapshot, CancellationToken.None).ConfigureAwait(false);
+                await ResealCoreAsync(scope, gitDir, snapshot, CancellationToken.None).ConfigureAwait(false);
             }
             catch
             {
@@ -223,40 +225,74 @@ public sealed class SealedGitRepo : ISealedGitRepo, IDisposable
         return dir;
     }
 
+    /// <summary>Object alternates point git at another object store; they are refused on reseal and restore, never sealed.</summary>
+    private static readonly string[] _alternates = ["objects/info/alternates", "objects/info/http-alternates"];
+
     private static bool Sealable(string logicalPath)
     {
         var name = logicalPath[(logicalPath.LastIndexOf('/') + 1)..];
+        // Ref names are free text ("refs/heads/hooks/x", "refs/heads/config"), so the any-depth config and hooks rules skip refs and reflogs.
+        var isRefName = logicalPath.StartsWith("refs/", StringComparison.Ordinal) || logicalPath.StartsWith("logs/", StringComparison.Ordinal);
         return !logicalPath.StartsWith("hooks/", StringComparison.Ordinal)
+            && (isRefName || (!logicalPath.Contains("/hooks/", StringComparison.Ordinal) && !(name == "config" && logicalPath != "config")))
             && !name.EndsWith(".lock", StringComparison.Ordinal)
             && !name.StartsWith("tmp_", StringComparison.Ordinal)
             && !name.StartsWith(".tmp", StringComparison.Ordinal)
             && name != "gc.pid";
     }
 
+    private static void RefuseAlternates(string logicalPath)
+    {
+        if (_alternates.Contains(logicalPath, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"'{logicalPath}' would make git read objects from outside the sealed repo; refused.");
+        }
+    }
+
     private static async Task<Dictionary<string, (long Generation, byte[] Hash)>> MaterialiseAsync(ISealedScope scope, string gitDir, CancellationToken ct)
     {
         Directory.CreateDirectory(gitDir);
         var snapshot = new Dictionary<string, (long, byte[])>(StringComparer.Ordinal);
-        var entries = await scope.ListAsync(ct).ConfigureAwait(false);
 
-        var folded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in entries)
+        // One consistent, authenticated snapshot: a concurrent writer can never give us new refs with old packs.
+        var sealedFiles = await scope.ReadAllAsync(ct).ConfigureAwait(false);
+        try
         {
-            if (!folded.Add(entry.Path))
+            var folded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in sealedFiles.Files)
             {
-                throw new InvalidOperationException($"Sealed paths collide when case is ignored ('{entry.Path}'); restoring would overwrite a file on a case-insensitive file system.");
+                if (!folded.Add(file.Path))
+                {
+                    throw new InvalidOperationException($"Sealed paths collide when case is ignored ('{file.Path}'); restoring would overwrite a file on a case-insensitive file system.");
+                }
+            }
+
+            foreach (var file in sealedFiles.Files)
+            {
+                RefuseAlternates(file.Path);
+
+                // Never restored: hooks and config below the top level (any depth), and a top-level config outside the allowlist.
+                if (!Sealable(file.Path) || (file.Path == "config" && !ConfigIsSafe(System.Text.Encoding.UTF8.GetString(file.Content))))
+                {
+                    // Kept in the snapshot with a hash that never matches, so a reseal replaces a skipped config instead of conflicting.
+                    snapshot[file.Path] = (file.Generation, []);
+                    CryptographicOperations.ZeroMemory(file.Content);
+                    continue;
+                }
+
+                var dest = Path.Combine(gitDir, file.Path.Replace('/', Path.DirectorySeparatorChar));
+                Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                await File.WriteAllBytesAsync(dest, file.Content, ct).ConfigureAwait(false);
+                snapshot[file.Path] = (file.Generation, SHA256.HashData(file.Content));
+                CryptographicOperations.ZeroMemory(file.Content);
             }
         }
-
-        foreach (var entry in entries)
+        finally
         {
-            var file = await scope.ReadAsync(entry.Path, ct).ConfigureAwait(false)
-                ?? throw new SealTamperedException(scope.Scope, entry.Path, "Listed file vanished while materialising.");
-            var dest = Path.Combine(gitDir, entry.Path.Replace('/', Path.DirectorySeparatorChar));
-            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-            await File.WriteAllBytesAsync(dest, file.Content, ct).ConfigureAwait(false);
-            snapshot[entry.Path] = (file.Generation, SHA256.HashData(file.Content));
-            CryptographicOperations.ZeroMemory(file.Content);
+            foreach (var file in sealedFiles.Files)
+            {
+                CryptographicOperations.ZeroMemory(file.Content);
+            }
         }
 
         // gc and pack-refs can leave no files under these, so they must exist even when nothing was sealed there.
@@ -265,12 +301,12 @@ public sealed class SealedGitRepo : ISealedGitRepo, IDisposable
             Directory.CreateDirectory(Path.Combine(gitDir, dir.Replace('/', Path.DirectorySeparatorChar)));
         }
 
-        if (!snapshot.ContainsKey("HEAD"))
+        if (!File.Exists(Path.Combine(gitDir, "HEAD")))
         {
             await File.WriteAllTextAsync(Path.Combine(gitDir, "HEAD"), "ref: refs/heads/main\n", ct).ConfigureAwait(false);
         }
 
-        if (!snapshot.ContainsKey("config"))
+        if (!File.Exists(Path.Combine(gitDir, "config")))
         {
             await File.WriteAllTextAsync(Path.Combine(gitDir, "config"), "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = true\n", ct).ConfigureAwait(false);
         }
@@ -323,7 +359,12 @@ public sealed class SealedGitRepo : ISealedGitRepo, IDisposable
         path.StartsWith("objects/", StringComparison.Ordinal) ? 0 :
         path == "HEAD" ? 2 : 1;
 
-    private static async Task ResealAsync(ISealedScope scope, string gitDir, Dictionary<string, (long Generation, byte[] Hash)> snapshot, CancellationToken ct)
+    /// <summary>Seals the difference between <paramref name="gitDir"/> and <paramref name="snapshot"/> in one batch with one manifest commit.</summary>
+    private static async Task ResealCoreAsync(
+        ISealedScope scope,
+        string gitDir,
+        Dictionary<string, (long Generation, byte[] Hash)> snapshot,
+        CancellationToken ct)
     {
         var (files, links, _) = SecureTemp.Walk(gitDir);
         if (links.Count > 0)
@@ -337,6 +378,7 @@ public sealed class SealedGitRepo : ISealedGitRepo, IDisposable
         foreach (var file in files)
         {
             var logical = Path.GetRelativePath(gitDir, file.FullName).Replace(Path.DirectorySeparatorChar, '/');
+            RefuseAlternates(logical);
             if (!Sealable(logical))
             {
                 continue;
@@ -351,38 +393,52 @@ public sealed class SealedGitRepo : ISealedGitRepo, IDisposable
             plan.Add((logical, file));
         }
 
-        // Order: objects and packs, then packed-refs/refs/config, then HEAD, then deletions. A crash part-way leaves refs that still resolve.
-        foreach (var (logical, file) in plan.OrderBy(p => Tier(p.Logical)).ThenBy(p => p.Logical, StringComparer.Ordinal))
+        // One batch with one manifest commit: readers see the old repo or the new one, never a mix. Every write and delete carries the
+        // generation it was materialised at, so a concurrent change fails the whole batch. The order (objects and packs, then
+        // packed-refs/refs/config, then HEAD, then deletions) is kept, although the single commit point already makes it all-or-nothing.
+        var batch = new List<SealedWrite>();
+        var buffers = new List<byte[]>();
+        try
         {
-            var bytes = await File.ReadAllBytesAsync(file.FullName, ct).ConfigureAwait(false);
-            try
+            foreach (var (logical, file) in plan.OrderBy(p => Tier(p.Logical)).ThenBy(p => p.Logical, StringComparer.Ordinal))
             {
+                var bytes = await File.ReadAllBytesAsync(file.FullName, ct).ConfigureAwait(false);
                 if (logical == "config" && !ConfigIsSafe(System.Text.Encoding.UTF8.GetString(bytes)))
                 {
+                    CryptographicOperations.ZeroMemory(bytes);
                     continue;
                 }
 
-                if (snapshot.TryGetValue(logical, out var old))
+                var hash = SHA256.HashData(bytes);
+                if (snapshot.TryGetValue(logical, out var old) && CryptographicOperations.FixedTimeEquals(hash, old.Hash))
                 {
-                    if (!CryptographicOperations.FixedTimeEquals(SHA256.HashData(bytes), old.Hash))
-                    {
-                        await scope.WriteAsync(logical, bytes, old.Generation, ct).ConfigureAwait(false);
-                    }
+                    CryptographicOperations.ZeroMemory(bytes);
+                    continue;
                 }
-                else
-                {
-                    await scope.WriteAsync(logical, bytes, 0, ct).ConfigureAwait(false);
-                }
+
+                buffers.Add(bytes);
+                batch.Add(SealedWrite.Put(logical, bytes, snapshot.TryGetValue(logical, out old) ? old.Generation : 0));
             }
-            finally
+
+            var removedPaths = snapshot.Keys.Where(p => !seen.Contains(p) && Sealable(p)).OrderBy(p => p, StringComparer.Ordinal).ToList();
+            foreach (var removed in removedPaths)
+            {
+                batch.Add(SealedWrite.Delete(removed, snapshot[removed].Generation));
+            }
+
+            if (batch.Count == 0)
+            {
+                return;
+            }
+
+            await scope.WriteBatchAsync(batch, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            foreach (var bytes in buffers)
             {
                 CryptographicOperations.ZeroMemory(bytes);
             }
-        }
-
-        foreach (var removed in snapshot.Keys.Where(p => !seen.Contains(p) && Sealable(p)).OrderBy(p => p, StringComparer.Ordinal))
-        {
-            await scope.DeleteAsync(removed, ct).ConfigureAwait(false);
         }
     }
 }
