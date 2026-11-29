@@ -12,7 +12,7 @@ using Bazaar.Client.Core.Tests.Wire;
 using Bazaar.Client.Gc;
 using Bazaar.Client.Mobile;
 using Bazaar.Contracts.Wire;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Client.Core.Tests.Panes;
 

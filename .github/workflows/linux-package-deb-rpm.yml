@@ -43,6 +43,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          submodules: true
 
       # The packaging scripts never install tools themselves; this step does, once, with the distro package manager.
       # It installs only what is missing and uses sudo when the runner user is not root.
