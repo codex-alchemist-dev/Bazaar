@@ -1,7 +1,7 @@
 using Bazaar.Server.Identity.Kek;
 using Npgsql;
 
-namespace Bazaar.Server.ColumnSeal;
+namespace Bazaar.Server.ColumnSeal.Postgres;
 
 /// <summary>The PostgreSQL <see cref="IColumnDekStore"/>: raw Npgsql over the shared data source, table <c>column_dek</c> (migration <c>column_seal/0001</c>).</summary>
 public sealed class PostgresColumnDekStore(NpgsqlDataSource dataSource, IKekProvider kek, ColumnDekStoreOptions? options = null, TimeProvider? timeProvider = null)
