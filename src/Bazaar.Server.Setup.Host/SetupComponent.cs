@@ -1,4 +1,5 @@
 using Bazaar.Server.Company;
+using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.RateLimits;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup.Constitution;
@@ -106,8 +107,9 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         services.AddSingleton<ISetupStep>(sp => new GatewaySourcesStep(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetService<IModelSourceCatalogue>()));
 
         // The company profile (install.identity) and the owner (owner, owner.recovery), applied before the seeds that need them: the
-        // first-run seed finds the owner row this creates. Their stores and tables are in Bazaar.Server.Company.
+        // first-run seed finds the owner row this creates. The steps are in Bazaar.Server.Company, their Postgres stores and tables in Bazaar.Server.Company.Postgres.
         services.AddCompanySetup();
+        services.AddCompanyPostgres();
 
         // The default Constitution in the Vault (doc 24), drafted just before the first-run seed so there is a commit to accept. The Vault
         // repository and writer identity come from the same Memory:Vault keys as the memory module. Unset, the step fails with a message.

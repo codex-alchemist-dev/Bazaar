@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace Bazaar.Server.Company;
+namespace Bazaar.Server.Company.Postgres;
 
 /// <summary>Reads <c>company_profile</c> (migration 0001, company namespace).</summary>
 public sealed class PostgresCompanyProfileReader(NpgsqlDataSource dataSource) : ICompanyProfileReader
