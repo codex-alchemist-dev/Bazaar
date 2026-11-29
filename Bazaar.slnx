@@ -16,7 +16,9 @@
     <Project Path="src/Bazaar.Client.Core/Bazaar.Client.Core.csproj" />
     <Project Path="src/Bazaar.Client.Mobile/Bazaar.Client.Mobile.csproj" />
     <Project Path="src/Bazaar.Client.Vault/Bazaar.Client.Vault.csproj" />
+    <Project Path="src/Bazaar.Client.Vault.Avalonia/Bazaar.Client.Vault.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Engines/Bazaar.Client.Engines.csproj" />
+    <Project Path="src/Bazaar.Client.Engines.Avalonia/Bazaar.Client.Engines.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Launcher/Bazaar.Client.Launcher.csproj" />
     <Project Path="src/Bazaar.Client.Modules/Bazaar.Client.Modules.csproj" />
     <Project Path="src/Bazaar.Client.Preload/Bazaar.Client.Preload.csproj" />
@@ -112,6 +114,7 @@
     <Project Path="src/Bazaar.Client.GitSolarSystem/Bazaar.Client.GitSolarSystem.csproj" />
     <Project Path="src/Bazaar.Client.RyuseiFuda/Bazaar.Client.RyuseiFuda.csproj" />
     <Project Path="src/Bazaar.Client.TimeMachine/Bazaar.Client.TimeMachine.csproj" />
+    <Project Path="src/Bazaar.Client.TimeMachine.Avalonia/Bazaar.Client.TimeMachine.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Studio/Bazaar.Client.Studio.csproj" />
     <Project Path="src/Bazaar.Client.Studio.Abstractions/Bazaar.Client.Studio.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.TalentPool/Bazaar.Client.TalentPool.csproj" />
@@ -452,11 +455,13 @@
     <Project Path="src/Bazaar.Server.Community.GitHub/Bazaar.Server.Community.GitHub.csproj" />
     <Project Path="src/Bazaar.Server.Twin/Bazaar.Server.Twin.csproj" />
     <Project Path="src/Bazaar.Client.Health/Bazaar.Client.Health.csproj" />
+    <Project Path="src/Bazaar.Client.Health.Avalonia/Bazaar.Client.Health.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Twin/Bazaar.Client.Twin.csproj" />
     <Project Path="src/Bazaar.Client.Archive/Bazaar.Client.Archive.csproj" />
     <Project Path="src/Bazaar.Client.Archive.Avalonia/Bazaar.Client.Archive.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.ColdArchive.Abstractions/Bazaar.Client.ColdArchive.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.ColdArchive/Bazaar.Client.ColdArchive.csproj" />
+    <Project Path="src/Bazaar.Client.ColdArchive.Avalonia/Bazaar.Client.ColdArchive.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.CompanyMemory/Bazaar.Client.CompanyMemory.csproj" />
     <Project Path="src/Bazaar.Client.CompanyMemory.Avalonia/Bazaar.Client.CompanyMemory.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Hive/Bazaar.Client.Hive.csproj" />

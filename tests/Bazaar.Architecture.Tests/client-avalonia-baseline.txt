@@ -6,13 +6,10 @@ Bazaar.Client.Athanor.WebView2
 Bazaar.Client.Athanor
 Bazaar.Client.Calendar
 Bazaar.Client.Chat
-Bazaar.Client.ColdArchive
 Bazaar.Client.Constellation
-Bazaar.Client.Engines
 Bazaar.Client.Gc
 Bazaar.Client.GitGui
 Bazaar.Client.GitSolarSystem
-Bazaar.Client.Health
 Bazaar.Client.Hive
 Bazaar.Client.Interrupts
 Bazaar.Client.Kodo
@@ -22,7 +19,5 @@ Bazaar.Client.Rubedo.Playground
 Bazaar.Client.RyuseiFuda
 Bazaar.Client.Souls
 Bazaar.Client.Terminal
-Bazaar.Client.TimeMachine
 Bazaar.Client.Twin
-Bazaar.Client.Vault
 Bazaar.Client.Views
