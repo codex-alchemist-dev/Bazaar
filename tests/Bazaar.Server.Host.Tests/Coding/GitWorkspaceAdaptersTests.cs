@@ -1,4 +1,5 @@
 using Bazaar.Server.CodingGit;
+using WorkingTreeChange = Bazaar.Server.Git.WorkingTreeChange;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.GitHub.Workspace;
@@ -11,6 +12,8 @@ namespace Bazaar.Server.Host.Tests.Coding;
 public sealed class GitWorkspaceAdaptersTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bazaar-coding-git-" + Guid.NewGuid().ToString("N"));
+
+    private readonly FakeProvider _pushEngine = new();
 
     public GitWorkspaceAdaptersTests() => Directory.CreateDirectory(_root);
 
@@ -38,6 +41,25 @@ public sealed class GitWorkspaceAdaptersTests : IDisposable
 
     private sealed class FakeProvider : Bazaar.Server.Git.IGitProvider
     {
+        /// <summary>The branches handed to the engine's push, in order.</summary>
+        public List<string> Pushes { get; } = [];
+
+        public Task PushAsync(string checkoutPath, string branch, CancellationToken ct)
+        {
+            Pushes.Add(branch);
+            return Task.CompletedTask;
+        }
+
+        public Task<string?> GetRemoteUrlAsync(string checkoutPath, string remoteName, CancellationToken ct)
+        {
+            using var repo = new Repository(checkoutPath);
+            return Task.FromResult(repo.Network.Remotes[remoteName]?.Url);
+        }
+
+        /// <summary>Diffs are read from the real checkout by the LibGit2 provider, so the patch text is the engine's.</summary>
+        public Task<IReadOnlyList<WorkingTreeChange>> DiffWorkingTreeAsync(string checkoutPath, string baseRef, CancellationToken ct) =>
+            new LibGit2GitProvider().DiffWorkingTreeAsync(checkoutPath, baseRef, ct);
+
         public (string Repo, string Branch, string Path)? Added { get; private set; }
 
         public (string Checkout, string Message, Bazaar.Server.Git.GitIdentity Author)? Committed { get; private set; }
@@ -83,17 +105,6 @@ public sealed class GitWorkspaceAdaptersTests : IDisposable
     {
         public ValueTask<CodingRepoBinding?> FindAsync(string repoId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(repoId == "repo1" ? binding : null);
-    }
-
-    private sealed class CountingTokens : IGitHubTokenProvider
-    {
-        public int Calls { get; private set; }
-
-        public Task<GitHubToken> GetTokenAsync(GitHubTokenScope scope, CancellationToken cancellationToken)
-        {
-            Calls++;
-            return Task.FromResult(new GitHubToken("tok", DateTimeOffset.UtcNow.AddMinutes(5)));
-        }
     }
 
     private sealed class CountingGitHub : IGitHubAdapter
@@ -277,16 +288,15 @@ public sealed class GitWorkspaceAdaptersTests : IDisposable
             engine.AddWorktreeAsync(new AddWorktreeRequest(_repo, BranchName.ForTask("fix-y"), Path.Combine(_root, "repo1", "fix-y"), "agent-1"), CancellationToken.None));
     }
 
-    private GitWorkspaceHostPushPort MakePush(CountingTokens tokens, CountingGitHub github, CodingRepoBinding? binding = null) =>
+    private GitWorkspaceHostPushPort MakePush(CountingGitHub github, CodingRepoBinding? binding = null) =>
         new(
-            new GitWorkspace(new FakeProvider(), new GitWorkspaceOptions { RootPath = _root }),
+            new GitWorkspace(_pushEngine, new GitWorkspaceOptions { RootPath = _root }),
             _root,
             github,
-            tokens,
             new FakeRepos(binding ?? _binding));
 
     [Fact]
-    public async Task Push_to_an_origin_that_is_not_github_asks_for_no_token_and_opens_no_pull_request()
+    public async Task Push_to_an_origin_that_is_not_github_is_refused_before_the_engine_push_and_opens_no_pull_request()
     {
         var path = Path.Combine(_root, "repo1", "fix-x");
         Repository.Init(path);
@@ -295,30 +305,28 @@ public sealed class GitWorkspaceAdaptersTests : IDisposable
             repo.Network.Remotes.Add("origin", "https://evil.example.invalid/acme/repo1.git");
         }
 
-        var tokens = new CountingTokens();
         var github = new CountingGitHub();
-        var port = MakePush(tokens, github);
+        var port = MakePush(github);
 
         await Assert.ThrowsAsync<GitWorkspaceException>(() =>
             port.PushDraftPrAsync(new HostPushRequest("agent-1", _repo, BranchName.ForTask("fix-x"), "t", "b"), CancellationToken.None));
 
-        Assert.Equal(0, tokens.Calls);
+        Assert.Empty(_pushEngine.Pushes);
         Assert.Equal(0, github.Opened);
     }
 
     [Fact]
-    public async Task Push_for_an_unknown_repository_is_refused_before_any_credential_or_pull_request()
+    public async Task Push_for_an_unknown_repository_is_refused_before_any_engine_push_or_pull_request()
     {
-        var tokens = new CountingTokens();
         var github = new CountingGitHub();
-        var port = MakePush(tokens, github, binding: null);
+        var port = MakePush(github, binding: null);
         var unknown = new RepoRef("repo9", "main");
 
         var ex = await Assert.ThrowsAsync<CodingGitException>(() =>
             port.PushDraftPrAsync(new HostPushRequest("agent-1", unknown, BranchName.ForTask("fix-x"), "t", "b"), CancellationToken.None));
 
         Assert.Equal(CodingGitError.InvalidRequest, ex.Error);
-        Assert.Equal(0, tokens.Calls);
+        Assert.Empty(_pushEngine.Pushes);
         Assert.Equal(0, github.Opened);
     }
 }

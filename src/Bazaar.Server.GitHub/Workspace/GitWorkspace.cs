@@ -1,8 +1,5 @@
 using System.Collections.Concurrent;
 using Bazaar.Server.Git;
-using Bazaar.Server.Vault.Git;
-using LibGit2Sharp;
-using LibGit2Sharp.Handlers;
 
 namespace Bazaar.Server.GitHub.Workspace;
 
@@ -123,14 +120,13 @@ public sealed class GitWorkspace
     }
 
     /// <summary>
-    /// Pushes the task branch to <c>origin</c> host-side, using a credential requested for this push only. Refuses the
-    /// default branch, any branch outside <c>agent/</c>, and any origin that is not an allowed HTTPS GitHub host. Never
-    /// force-pushes.
+    /// Pushes the task branch to <c>origin</c> through the git engine, which leases the push credential from the host for this
+    /// repository only (contents: write). Refuses the default branch, any branch outside <c>agent/</c>, and any origin that is not
+    /// an allowed HTTPS GitHub host, all before the engine is called. Never force-pushes.
     /// </summary>
-    public async Task PushAsync(TaskWorktree worktree, Func<CancellationToken, Task<string>> credential, CancellationToken ct)
+    public async Task PushAsync(TaskWorktree worktree, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(worktree);
-        ArgumentNullException.ThrowIfNull(credential);
         ValidatePushBranch(worktree.Branch);
         ValidateWorktree(worktree);
 
@@ -142,51 +138,15 @@ public sealed class GitWorkspace
             throw new GitWorkspaceException("The origin remote is not an allowed GitHub host, so nothing was pushed.");
         }
 
-        string? token = null;
         try
         {
-            token = await credential(ct).ConfigureAwait(false);
-            if (string.IsNullOrEmpty(token))
-            {
-                throw new GitWorkspaceException("The push credential is empty.");
-            }
-
-            var pushedToken = token;
-            await Task.Run(() => PushBranch(worktree.Path, worktree.Branch, pushedToken), ct).ConfigureAwait(false);
+            await _git.PushAsync(worktree.Path, worktree.Branch, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // The engine exception is not chained: its message is the only text kept, and the token is removed from it.
-            throw new GitWorkspaceException(
-                $"Push of '{worktree.Branch}' failed ({ex.GetType().Name}): {Redact(ex.Message, token)}");
+            // The engine exception is not chained: its message is the only text kept. The engine's own messages never carry a secret.
+            throw new GitWorkspaceException($"Push of '{worktree.Branch}' failed ({ex.GetType().Name}): {ex.Message}");
         }
-    }
-
-    /// <summary>
-    /// Returns a credentials handler that yields the token once. A second request during the same push throws, so the
-    /// engine cannot retry with the same secret. A remote that does not accept username and password is refused.
-    /// </summary>
-    internal static CredentialsHandler CreateOneShotCredentials(string token)
-    {
-        var issued = 0;
-        return (_, _, types) =>
-        {
-            if (Interlocked.Exchange(ref issued, 1) != 0)
-            {
-                throw new GitWorkspaceException("The push credential was already issued for this push.");
-            }
-
-            if ((types & SupportedCredentialTypes.UsernamePassword) == 0)
-            {
-                throw new GitWorkspaceException("The remote does not accept username and password credentials.");
-            }
-
-            return new UsernamePasswordCredentials
-            {
-                Username = "x-access-token",
-                Password = token,
-            };
-        };
     }
 
     internal static void ValidatePushBranch(string? branch)
@@ -206,10 +166,46 @@ public sealed class GitWorkspace
             throw new ArgumentException($"Only branches under '{_agentBranchPrefix}' can be pushed.", nameof(branch));
         }
 
-        if (!Reference.IsValidName("refs/heads/" + branch))
+        if (!IsValidBranchName(branch))
         {
             throw new ArgumentException("The branch name is not a valid git reference.", nameof(branch));
         }
+    }
+
+    /// <summary>
+    /// The git rules for a branch name (check-ref-format), without an engine: no control characters, spaces or the characters
+    /// <c>~ ^ : ? * [ \</c>, no <c>..</c>, <c>@{</c> or empty component, no component starting with a dot or ending in <c>.lock</c>,
+    /// and no trailing dot or slash.
+    /// </summary>
+    internal static bool IsValidBranchName(string name)
+    {
+        if (name.Length == 0 || name == "@" || name.StartsWith('/') || name.EndsWith('/') || name.EndsWith('.'))
+        {
+            return false;
+        }
+
+        if (name.Contains("..", StringComparison.Ordinal) || name.Contains("@{", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        foreach (var c in name)
+        {
+            if (c < 0x20 || c == 0x7f || c is ' ' or '~' or '^' or ':' or '?' or '*' or '[' or '\\')
+            {
+                return false;
+            }
+        }
+
+        foreach (var component in name.Split('/'))
+        {
+            if (component.Length == 0 || component.StartsWith('.') || component.EndsWith(".lock", StringComparison.Ordinal))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     internal static string BuildCommitMessage(CommitRequest request)
@@ -275,24 +271,6 @@ public sealed class GitWorkspace
 
     private bool IsAllowedHost(Uri? origin) =>
         origin is not null && origin.Scheme == Uri.UriSchemeHttps && _gitHubHosts.Contains(origin.Host);
-
-    private static void PushBranch(string worktreePath, string branch, string token)
-    {
-        using var repo = new Repository(worktreePath);
-        var remote = repo.Network.Remotes[_pushRemote]
-            ?? throw new GitWorkspaceException($"The repository has no '{_pushRemote}' remote.");
-
-        var options = new PushOptions
-        {
-            CredentialsProvider = CreateOneShotCredentials(token),
-        };
-
-        var refspec = $"refs/heads/{branch}:refs/heads/{branch}";
-        repo.Network.Push(remote, refspec, options);
-    }
-
-    private static string Redact(string text, string? secret) =>
-        string.IsNullOrEmpty(secret) ? text : text.Replace(secret, "[redacted]", StringComparison.Ordinal);
 
     private static void ValidateSegment(string value, string paramName)
     {
