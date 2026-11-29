@@ -16,5 +16,5 @@ internal static class PaneTestSupport
         return new PaneDescriptor(kind, "test", string.Empty, document.RootElement.Clone());
     }
 
-    public static PaneRegistry CreateRegistry() => PaneRegistry.Compose(PaneViews.Instance, HealthPanes.Modules);
+    public static PaneRegistry CreateRegistry() => PaneRegistry.Compose(HealthPanes.Modules);
 }

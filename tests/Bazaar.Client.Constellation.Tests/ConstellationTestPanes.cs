@@ -10,8 +10,7 @@ namespace Bazaar.Client.Constellation.Tests;
 internal static class ConstellationTestPanes
 {
     public static PaneRegistry CreateRegistry(IConstellationTileSource? tiles = null) =>
-        PaneRegistry.Compose(PaneViews.Instance,
-            [new ConstellationPaneModule()],
+        PaneRegistry.Compose([new ConstellationPaneModule()],
             tiles is null ? null : new PaneModuleContext().With<IConstellationTileSource>(tiles));
 
     internal static PaneDescriptor Descriptor(string kind, string json = "{}") =>

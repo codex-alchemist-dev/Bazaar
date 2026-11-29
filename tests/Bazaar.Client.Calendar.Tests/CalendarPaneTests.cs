@@ -103,7 +103,7 @@ public class CalendarPaneTests
     [Fact]
     public void Module_registers_the_pane_kind()
     {
-        var registry = PaneRegistry.Compose(Bazaar.Client.Core.Panes.PaneViews.Instance, CalendarPanes.Modules);
+        var registry = PaneRegistry.Compose(CalendarPanes.Modules);
 
         Assert.True(registry.Contains("bazaar.calendar"));
     }

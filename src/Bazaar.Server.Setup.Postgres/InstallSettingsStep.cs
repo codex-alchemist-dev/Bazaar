@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.Postgres;

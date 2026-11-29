@@ -1,7 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Views;
 
 namespace Bazaar.Client.Views;
 

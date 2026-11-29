@@ -147,7 +147,7 @@ public sealed class ModuleActivationHostTests
             [Manifest("weather")],
             new Packages(Package("weather", "gc.post")),
             new Store(Approval("weather", "gc.post")),
-            config: new() { ["Bazaar:Components:weather:Enabled"] = "false" });
+            config: new() { ["Cdax:Modules:weather:Enabled"] = "false" });
 
         Assert.Equal(ModuleActivationStatus.Disabled, Assert.Single(await rig.Host.ActivateAllAsync(Ct)).Status);
         Assert.Equal(ModuleAccessDecision.DeniedModuleNotRunning, rig.Gate.Check("weather", new ModuleAccess("gc.post")));
@@ -225,7 +225,7 @@ public sealed class ModuleActivationHostTests
         var rig = Build([Manifest("weather")], new Packages(Package("weather", "gc.post")), new Store(Approval("weather", "gc.post")));
         await rig.Host.ActivateAllAsync(Ct);
 
-        rig.Config["Bazaar:Components:weather:Enabled"] = "false";
+        rig.Config["Cdax:Modules:weather:Enabled"] = "false";
         var changed = await rig.Host.ApplyEnablementAsync(Ct);
 
         Assert.Equal(ModuleDeactivationReason.Disabled, Assert.Single(changed).Reason);

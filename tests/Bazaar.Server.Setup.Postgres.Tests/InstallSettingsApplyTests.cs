@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using System.Text.Json.Nodes;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Db;

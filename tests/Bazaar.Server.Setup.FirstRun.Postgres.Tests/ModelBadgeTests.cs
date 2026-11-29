@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.FirstRun.Postgres.Tests;
 
 public sealed class ModelBadgeTests

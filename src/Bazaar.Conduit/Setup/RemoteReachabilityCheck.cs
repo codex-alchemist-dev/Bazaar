@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 
 namespace Bazaar.Conduit.Setup;
 

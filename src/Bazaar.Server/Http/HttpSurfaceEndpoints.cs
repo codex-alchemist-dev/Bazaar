@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Graph;
+using Bazaar.Search;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Memory.Access;
@@ -241,8 +242,8 @@ public static class HttpSurfaceEndpoints
             : Math.Min(20, options.SearchMaxResults);
 
         var access = services.GetService<Gc.Read.IGcReadAccess>();
-        var search = services.GetService<ISearchProvider>();
-        if (access is null || search is null) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        var search = services.GetService<ISearchService>();
+        if (access is null || search is null || !search.Available) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
 
         // A GC the caller cannot read looks exactly like one that does not exist.
         var grant = await access.GetGrantAsync(gcId, ToViewer(principal), http.RequestAborted);

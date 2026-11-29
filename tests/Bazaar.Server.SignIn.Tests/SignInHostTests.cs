@@ -4,6 +4,7 @@ using System.Text.Json;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.SignIn.Handoff;
+using Cdax.Identity;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -17,7 +18,7 @@ namespace Bazaar.Server.SignIn.Tests;
 
 public sealed class SignInHostTests
 {
-    private static readonly SignInIdentity _who = new(Guid.NewGuid(), PrincipalKind.Human, Guid.NewGuid());
+    private static readonly SignInIdentity _who = new(Guid.NewGuid(), Cdax.Core.PrincipalKind.User, Guid.NewGuid());
 
     private sealed class FakeVerifier : IPasskeyAssertionVerifier
     {

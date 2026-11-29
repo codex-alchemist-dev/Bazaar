@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Bazaar.Server.Setup;
+using Cdax.Setup;
 
 namespace Bazaar.Admin;
 

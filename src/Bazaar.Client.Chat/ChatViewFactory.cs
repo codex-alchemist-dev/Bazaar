@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Chat.Avalonia;
 
 namespace Bazaar.Client.Chat;
 
