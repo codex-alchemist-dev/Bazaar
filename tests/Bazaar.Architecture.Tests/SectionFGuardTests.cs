@@ -1,0 +1,159 @@
+using System.Text.RegularExpressions;
+
+namespace Bazaar.Architecture.Tests;
+
+/// <summary>
+/// Baseline-zero section F guards (docs/design/40, CLAUDE.md "Design docs are law"). Three shrink-only ratchets, each with a
+/// seeded self-check of its predicate:
+/// <list type="number">
+/// <item>Windows-only API stays in Windows-named provider projects (<c>windows-api-scope-baseline.txt</c>).</item>
+/// <item>Every feature project the host composes has a <c>&lt;Name&gt;.Abstractions</c> project (<c>feature-abstractions-baseline.txt</c>).</item>
+/// <item>Every feature project the host composes declares a manifest type named <c>*Manifest</c> (<c>module-manifest-baseline.txt</c>).</item>
+/// </list>
+/// Baselines only shrink: a new offender fails, and a listed entry that no longer offends fails until its line is removed.
+/// </summary>
+public class SectionFGuardTests
+{
+    private const string _windowsBaseline = "tests/Bazaar.Architecture.Tests/windows-api-scope-baseline.txt";
+    private const string _abstractionsBaseline = "tests/Bazaar.Architecture.Tests/feature-abstractions-baseline.txt";
+    private const string _manifestBaseline = "tests/Bazaar.Architecture.Tests/module-manifest-baseline.txt";
+
+    /// <summary>Project-name segments that mark a platform provider project, where Windows-only API code belongs.</summary>
+    internal static readonly string[] WindowsProviderSegments = [".Windows", ".Dpapi", ".WebView2"];
+
+    private static readonly Regex _manifestType = new(@"\b(class|record|struct|interface)\s+\w*Manifest\b", RegexOptions.CultureInvariant);
+
+    /// <summary>True when a project directory name is a Windows-only provider (allowed to use Windows-only API).</summary>
+    internal static bool IsWindowsProvider(string project) =>
+        project.EndsWith("Windows", StringComparison.Ordinal)
+        || WindowsProviderSegments.Any(s => project.Contains(s, StringComparison.Ordinal));
+
+    /// <summary>Source-project folder name for a repo-relative path under src/, or null.</summary>
+    internal static string? ProjectOf(string repoRelativePath)
+    {
+        var parts = repoRelativePath.Replace('\\', '/').Split('/');
+        return parts.Length > 2 && parts[0] == "src" ? parts[1] : null;
+    }
+
+    /// <summary>Repo-relative paths of Windows-only API use outside Windows-named provider projects.</summary>
+    internal static IEnumerable<string> WindowsScopeOffenders(IEnumerable<(string Path, string Text)> sources) =>
+        ArchitectureRules.WindowsOnlySourceFindings(sources)
+            .Select(f => f[..f.IndexOf(':')].Replace('\\', '/'))
+            .Distinct(StringComparer.Ordinal)
+            .Where(p => ProjectOf(p) is { } project && !IsWindowsProvider(project))
+            .Order(StringComparer.Ordinal);
+
+    /// <summary>Project names the host references that live in src (names only).</summary>
+    internal static IEnumerable<string> HostComposedProjects(IEnumerable<string> hostReferenceNames, IEnumerable<string> srcProjectNames)
+    {
+        var src = srcProjectNames.ToHashSet(StringComparer.Ordinal);
+        return hostReferenceNames.Where(src.Contains).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+    }
+
+    /// <summary>Composed feature projects that have no <c>&lt;Name&gt;.Abstractions</c> project among the src project names.</summary>
+    internal static IEnumerable<string> MissingAbstractions(IEnumerable<string> composed, IEnumerable<string> srcProjectNames)
+    {
+        var src = srcProjectNames.ToHashSet(StringComparer.Ordinal);
+        return composed.Where(p => !src.Contains(p + ".Abstractions")).Order(StringComparer.Ordinal);
+    }
+
+    /// <summary>Composed projects whose source declares no type named *Manifest. <paramref name="projectSources"/> maps name to its source text.</summary>
+    internal static IEnumerable<string> MissingManifest(IEnumerable<string> composed, IReadOnlyDictionary<string, string> projectSources) =>
+        composed
+            .Where(p => !projectSources.TryGetValue(p, out var text) || !_manifestType.IsMatch(text))
+            .Order(StringComparer.Ordinal);
+
+    private static HashSet<string> Baseline(string file) =>
+        File.ReadAllLines(Path.Combine(RepoPaths.Root, file))
+            .Select(l => l.Trim().Replace('\\', '/'))
+            .Where(l => l.Length > 0 && !l.StartsWith('#'))
+            .ToHashSet(StringComparer.Ordinal);
+
+    private static IEnumerable<string> SrcProjectDirectories() =>
+        Directory.EnumerateDirectories(Path.Combine(RepoPaths.Root, "src"));
+
+    private static IEnumerable<string> SrcProjectNames() =>
+        SrcProjectDirectories().Select(Path.GetFileName).Where(n => n is not null).Select(n => n!);
+
+    private static IEnumerable<string> ComposedNames() =>
+        MissingCandidates(ArchitectureRules.ProjectReferenceNames(RepoPaths.ProjectFile("Bazaar.Server.Host")));
+
+    private static IEnumerable<string> MissingCandidates(IEnumerable<string> hostRefs) =>
+        HostComposedProjects(hostRefs, SrcProjectNames());
+
+    private static void AssertNoNew(IEnumerable<string> offenders, string baselineFile, string rule)
+    {
+        var baseline = Baseline(baselineFile);
+        var added = offenders.Where(o => !baseline.Contains(o)).Order(StringComparer.Ordinal).ToArray();
+        Assert.True(added.Length == 0, rule + "\nNew offenders:\n" + string.Join('\n', added));
+    }
+
+    private static void AssertNoStale(IEnumerable<string> offenders, string baselineFile)
+    {
+        var current = offenders.ToHashSet(StringComparer.Ordinal);
+        var stale = Baseline(baselineFile).Where(b => !current.Contains(b)).Order(StringComparer.Ordinal).ToArray();
+        Assert.True(stale.Length == 0, $"Remove these lines from {baselineFile} (no longer offend):\n" + string.Join('\n', stale));
+    }
+
+    private static IEnumerable<string> WindowsOffenders() =>
+        WindowsScopeOffenders(ArchitectureRules.SourceFiles(SrcProjectDirectories()));
+
+    private static IEnumerable<string> AbstractionsOffenders() =>
+        MissingAbstractions(ComposedNames(), SrcProjectNames());
+
+    private static IEnumerable<string> ManifestOffenders()
+    {
+        var sources = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var name in ComposedNames())
+        {
+            var dir = Path.Combine(RepoPaths.Root, "src", name);
+            if (!Directory.Exists(dir)) continue;
+            sources[name] = string.Join('\n', ArchitectureRules.SourceFiles([dir]).Select(s => s.Text));
+        }
+        return MissingManifest(ComposedNames(), sources);
+    }
+
+    [Fact]
+    public void No_new_windows_only_api_outside_windows_providers() =>
+        AssertNoNew(WindowsOffenders(), _windowsBaseline, "Windows-only API belongs in a Windows-named provider project (*.Windows).");
+
+    [Fact]
+    public void Windows_scope_baseline_has_no_stale_entries() => AssertNoStale(WindowsOffenders(), _windowsBaseline);
+
+    [Fact]
+    public void No_new_composed_feature_without_abstractions() =>
+        AssertNoNew(AbstractionsOffenders(), _abstractionsBaseline, "A feature the host composes needs a <Name>.Abstractions project (docs/design/40).");
+
+    [Fact]
+    public void Abstractions_baseline_has_no_stale_entries() => AssertNoStale(AbstractionsOffenders(), _abstractionsBaseline);
+
+    [Fact]
+    public void No_new_composed_feature_without_manifest() =>
+        AssertNoNew(ManifestOffenders(), _manifestBaseline, "A feature the host composes declares a *Manifest type (module manifest rule).");
+
+    [Fact]
+    public void Manifest_baseline_has_no_stale_entries() => AssertNoStale(ManifestOffenders(), _manifestBaseline);
+
+    /// <summary>Seeded self-check for all three predicates with planted inputs.</summary>
+    [Fact]
+    public void Seeded_predicates_flag_violations_and_not_clean_inputs()
+    {
+        Assert.Equal(["src/Bazaar.Server.Seeded/Leak.cs"], WindowsScopeOffenders([
+            ("src/Bazaar.Server.Seeded/Leak.cs", "using Microsoft.Win32;"),
+            ("src/Bazaar.Server.Seeded.Windows/Ok.cs", "using Microsoft.Win32;"),
+            ("src/Bazaar.Server.Seeded/Clean.cs", "class C {}"),
+        ]).ToArray());
+
+        Assert.True(IsWindowsProvider("Bazaar.Client.Windows") && IsWindowsProvider("Bazaar.Secrets.Windows") && !IsWindowsProvider("Bazaar.Garnet"));
+
+        var names = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Lonely" };
+        Assert.Equal(["Bazaar.Lonely"], MissingAbstractions(["Bazaar.Seeded", "Bazaar.Lonely"], names).ToArray());
+
+        var sources = new Dictionary<string, string>
+        {
+            ["Bazaar.Seeded"] = "public sealed record SeededManifest(string Name);",
+            ["Bazaar.Lonely"] = "public sealed class Plain {}",
+        };
+        Assert.Equal(["Bazaar.Lonely", "Bazaar.Missing"], MissingManifest(["Bazaar.Seeded", "Bazaar.Lonely", "Bazaar.Missing"], sources).ToArray());
+    }
+}
