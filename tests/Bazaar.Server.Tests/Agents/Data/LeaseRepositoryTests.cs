@@ -1,4 +1,5 @@
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.Tests.Agents.Data;

@@ -1,4 +1,5 @@
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.RyuseiFuda.Postgres;
 
 namespace Bazaar.Server.Tests.Ryusei;
 

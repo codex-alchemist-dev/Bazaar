@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Testing.Postgres;
 
@@ -47,7 +48,7 @@ public sealed class KanbanTransitionToolTests(KanbanDb db) : IClassFixture<Kanba
         var (project, gc) = await NewBoardAsync();
         var agent = Guid.CreateVersion7();
         var task = await AddTaskAsync(project, gc, TaskState.Ready);
-        var tool = new KanbanTransitionTool(new TaskService(db.DataSource));
+        var tool = new KanbanTransitionTool(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource));
 
         var reply = await RunAsync(tool, agent, new { taskId = task, to = "in_progress", expectedVersion = 1 });
 
@@ -62,7 +63,7 @@ public sealed class KanbanTransitionToolTests(KanbanDb db) : IClassFixture<Kanba
         SkipWithoutDatabase();
         var (project, gc) = await NewBoardAsync();
         var task = await AddTaskAsync(project, gc, TaskState.Ready);
-        var tool = new KanbanTransitionTool(new TaskService(db.DataSource));
+        var tool = new KanbanTransitionTool(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource));
 
         var reply = await RunAsync(tool, Guid.CreateVersion7(), new { taskId = task, to = "in_progress", expectedVersion = 7 });
 
@@ -75,7 +76,7 @@ public sealed class KanbanTransitionToolTests(KanbanDb db) : IClassFixture<Kanba
     {
         SkipWithoutDatabase();
         var (project, gc) = await NewBoardAsync();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var blocked = await AddTaskAsync(project, gc, TaskState.Ready);
         var blocker = await AddTaskAsync(project, gc, TaskState.InProgress);
         await service.AddBlockerAsync(blocked, blocker, new TaskActor(TaskActorKind.Owner, Guid.CreateVersion7()), Ct);
@@ -95,7 +96,7 @@ public sealed class KanbanTransitionToolTests(KanbanDb db) : IClassFixture<Kanba
         var (project, gc) = await NewBoardAsync();
         var assignee = Guid.CreateVersion7();
         var task = await AddTaskAsync(project, gc, TaskState.Review, owner: assignee);
-        var tool = new KanbanTransitionTool(new TaskService(db.DataSource));
+        var tool = new KanbanTransitionTool(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource));
 
         // Review to Done is allowed for a reviewer only; the assignee calling it is the same agent the context names.
         var reply = await RunAsync(tool, assignee, new { taskId = task, to = "done", expectedVersion = 1, reason = "self-approved" });
@@ -111,7 +112,7 @@ public sealed class KanbanTransitionToolTests(KanbanDb db) : IClassFixture<Kanba
     [InlineData("[]")]
     public async Task Malformed_arguments_are_refused_before_any_database_call(string json)
     {
-        var tool = new KanbanTransitionTool(new TaskService(new Npgsql.NpgsqlDataSourceBuilder("Host=127.0.0.1;Port=1").Build()));
+        var tool = new KanbanTransitionTool(RyuseiFudaPostgresFactory.CreateTaskService(new Npgsql.NpgsqlDataSourceBuilder("Host=127.0.0.1;Port=1").Build()));
         var text = await tool.ExecuteAsync(JsonElement.Parse(json),
             new ToolCallContext(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7()), Ct);
 

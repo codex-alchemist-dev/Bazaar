@@ -1,3 +1,4 @@
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Tests.Security.Approvals.Db;
 using Bazaar.Testing.Postgres;

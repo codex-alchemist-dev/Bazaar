@@ -1,3 +1,4 @@
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Recovery;

@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.Tests.Kanban.Data;
@@ -17,12 +18,7 @@ public sealed class DeadlineScanTests(KanbanDb db) : IClassFixture<KanbanDb>
     // PostgreSQL stores timestamptz at microsecond resolution; round-trip assertions need the same precision.
     private static DateTimeOffset Micros(DateTimeOffset value) => new(value.Ticks / 10 * 10, value.Offset);
 
-    private DeadlineScanHandler NewHandler() => new(
-        db.DataSource,
-        new TaskDeadlineRepository(db.DataSource),
-        new TaskRepository(db.DataSource),
-        new TaskEventRepository(db.DataSource),
-        new DeadlineScanOptions());
+    private DeadlineScanHandler NewHandler() => RyuseiFudaPostgresFactory.CreateDeadlineScanHandler(db.DataSource, new DeadlineScanOptions());
 
     private async Task<Guid> AddTaskAsync(TaskState state, DateTimeOffset? dueAt)
     {
@@ -154,12 +150,7 @@ public sealed class DeadlineScanTests(KanbanDb db) : IClassFixture<KanbanDb>
     public async Task Hard_mode_is_refused_rather_than_silently_run_as_notify()
     {
         SkipWithoutDatabase();
-        var handler = new DeadlineScanHandler(
-            db.DataSource,
-            new TaskDeadlineRepository(db.DataSource),
-            new TaskRepository(db.DataSource),
-            new TaskEventRepository(db.DataSource),
-            new DeadlineScanOptions { Mode = DeadlineMode.Hard });
+        var handler = RyuseiFudaPostgresFactory.CreateDeadlineScanHandler(db.DataSource, new DeadlineScanOptions { Mode = DeadlineMode.Hard });
 
         await Assert.ThrowsAsync<NotSupportedException>(() => handler.ScanAsync(Ct));
     }

@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Settings.Composition\Bazaar.Settings.Composition.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Agents.Postgres\Bazaar.Server.Agents.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Projects.Postgres\Bazaar.Server.Projects.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Company.Postgres\Bazaar.Server.Company.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Embeddings.Fake\Bazaar.Server.Embeddings.Fake.csproj" />

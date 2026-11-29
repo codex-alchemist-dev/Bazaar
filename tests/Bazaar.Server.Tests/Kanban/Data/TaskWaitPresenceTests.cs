@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Testing.Postgres;
 
@@ -52,7 +53,7 @@ public sealed class TaskWaitPresenceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var blocker = await AddTaskAsync(board, TaskState.Ready);
         var held = await AddTaskAsync(board, TaskState.Ready, agent);
         var sink = new FakeSink();
-        var service = new TaskService(db.DataSource, waitSink: sink);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, waitSink: sink);
 
         await service.AddBlockerAsync(held, blocker, _owner, Ct);
         await service.RemoveBlockerAsync(held, blocker, _owner, Ct);
@@ -68,7 +69,7 @@ public sealed class TaskWaitPresenceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var blocker = await AddTaskAsync(board, TaskState.Ready);
         var unheld = await AddTaskAsync(board, TaskState.Ready);
         var sink = new FakeSink();
-        var service = new TaskService(db.DataSource, waitSink: sink);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, waitSink: sink);
 
         await service.AddBlockerAsync(unheld, blocker, _owner, Ct);
 
@@ -83,7 +84,7 @@ public sealed class TaskWaitPresenceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var blocker = await AddTaskAsync(board, TaskState.Ready);
         var held = await AddTaskAsync(board, TaskState.Ready, Guid.CreateVersion7());
         var failures = new List<Exception>();
-        var service = new TaskService(db.DataSource, waitSink: new FakeSink(fail: true), onWaitSinkFailure: failures.Add);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, waitSink: new FakeSink(fail: true), onWaitSinkFailure: failures.Add);
 
         var result = await service.AddBlockerAsync(held, blocker, _owner, Ct);
 

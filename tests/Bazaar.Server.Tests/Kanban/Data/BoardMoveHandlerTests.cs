@@ -4,6 +4,7 @@ using Bazaar.Contracts.Wire.Codec;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Kanban.Wire;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Testing.Postgres;
 
@@ -47,7 +48,7 @@ public sealed class BoardMoveHandlerTests(KanbanDb db) : IClassFixture<KanbanDb>
             "req-1", "req-1", null, null, null, reply.Payload));
     }
 
-    private BoardMoveHandler Handler() => new(new TaskService(db.DataSource));
+    private BoardMoveHandler Handler() => new(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource));
 
     private async Task<Guid> AddTaskAsync(Guid project, Guid gc, string title, TaskState state)
     {
@@ -75,7 +76,7 @@ public sealed class BoardMoveHandlerTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var (project, gc) = await NewBoardAsync();
         var card = await AddTaskAsync(project, gc, "Ship it", TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var before = await RevisionOfAsync(service, project, card);
         Assert.True(before >= 1);
 
@@ -93,7 +94,7 @@ public sealed class BoardMoveHandlerTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var (project, gc) = await NewBoardAsync();
         var card = await AddTaskAsync(project, gc, "Ship it", TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var before = await RevisionOfAsync(service, project, card);
 
         var reply = Decode(await Handler().HandleAsync(Request(_owner, new KanbanMoveRequest(project, card, "in_progress", before + 5)), Ct));
@@ -111,7 +112,7 @@ public sealed class BoardMoveHandlerTests(KanbanDb db) : IClassFixture<KanbanDb>
         var (project, gc) = await NewBoardAsync();
         var blocker = await AddTaskAsync(project, gc, "Write the schema", TaskState.Backlog);
         var blocked = await AddTaskAsync(project, gc, "Wire the API", TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.AddBlockerAsync(blocked, blocker, new TaskActor(TaskActorKind.Owner, _owner.Principal.Id), Ct);
         var before = await RevisionOfAsync(service, project, blocked);
 
@@ -129,7 +130,7 @@ public sealed class BoardMoveHandlerTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var (project, gc) = await NewBoardAsync();
         var card = await AddTaskAsync(project, gc, "Fix the build", TaskState.Review);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.AddLinkAsync(card, TaskLinkKind.Pr, "owner-x/repo#42", new TaskActor(TaskActorKind.Owner, _owner.Principal.Id), Ct);
         var before = await RevisionOfAsync(service, project, card);
 
@@ -178,7 +179,7 @@ public sealed class BoardMoveHandlerTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var (project, gc) = await NewBoardAsync();
         var card = await AddTaskAsync(project, gc, "Ship it", TaskState.Backlog);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var before = await RevisionOfAsync(service, project, card);
 
         var reply = Decode(await Handler().HandleAsync(Request(_owner, new KanbanMoveRequest(project, card, "done", before)), Ct));
@@ -195,7 +196,7 @@ public sealed class BoardMoveHandlerTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var (project, gc) = await NewBoardAsync();
         var card = await AddTaskAsync(project, gc, "Ship it", TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var before = await RevisionOfAsync(service, project, card);
         var other = new FakeConnection(new PrincipalRef(Guid.CreateVersion7(), kind));
 
@@ -225,7 +226,7 @@ public sealed class BoardMoveHandlerTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var (project, gc) = await NewBoardAsync();
         var card = await AddTaskAsync(project, gc, "Ship it", TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var before = await RevisionOfAsync(service, project, card);
         var handler = Handler();
 

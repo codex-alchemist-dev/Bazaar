@@ -218,6 +218,7 @@
     <Project Path="src/Bazaar.Server.Health/Bazaar.Server.Health.csproj" />
     <Project Path="external/Module.Kodo/src/Kodo/Kodo.csproj" />
     <Project Path="src/Bazaar.Server.GitHub.Postgres/Bazaar.Server.GitHub.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Agents.Postgres/Bazaar.Server.Agents.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.ThinkingGc.Postgres/Bazaar.Server.ThinkingGc.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Skimmer.Postgres/Bazaar.Server.Skimmer.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Remote.Postgres/Bazaar.Server.Remote.Postgres.csproj" />
@@ -434,6 +435,7 @@
     <Project Path="src/Bazaar.Server.LoopGuard/Bazaar.Server.LoopGuard.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda.Abstractions/Bazaar.RyuseiFuda.Abstractions.csproj" />
     <Project Path="src/Bazaar.RyuseiFuda/Bazaar.RyuseiFuda.csproj" />
+    <Project Path="src/Bazaar.RyuseiFuda.Postgres/Bazaar.RyuseiFuda.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Security.Abstractions/Bazaar.Server.Security.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Security/Bazaar.Server.Security.csproj" />
     <Project Path="src/Bazaar.Server.Security.Postgres/Bazaar.Server.Security.Postgres.csproj" />

@@ -2,9 +2,11 @@ using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
 using Bazaar.Roles.Postgres;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Sanitization;
 using Bazaar.Search.Http;
 using Bazaar.Server.AccountApproval.Postgres;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
 using Bazaar.Server.AgentSafety.Postgres;
@@ -147,6 +149,7 @@ public static class HostApplicationExtensions
         services.AddBazaarVmSecurity(configuration);
         // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
         services.AddApprovalsPostgres();
+        services.AddBazaarAgentsPostgres();
         services.AddBazaarGitHubPostgres();
         services.AddBazaarAgentSafetyPostgres();
         services.AddBazaarAgentSafetyModule(configuration);
@@ -178,6 +181,14 @@ public static class HostApplicationExtensions
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
         services.AddBazaarGcReactionsPostgres();
+        // The RyuseiFuda stores (Kanban, schedule, roadmap) are one provider; compose it when any of the three components is enabled.
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.RyuseiFuda.Kanban.KanbanComponent.ManifestDefinition.Id)
+            || CdaxModuleRegistration.IsEnabled(configuration, Bazaar.RyuseiFuda.Orrery.RyuseiScheduleComponent.ManifestDefinition.Id)
+            || CdaxModuleRegistration.IsEnabled(configuration, Bazaar.RyuseiFuda.Roadmap.RoadmapComponent.ManifestDefinition.Id))
+        {
+            services.AddBazaarRyuseiFudaPostgres(configuration);
+        }
+
         services.AddBazaarThinkingGcPostgres();
         // The gc component's Postgres side (log writer and reader, viewer rules, wire glue, agent post sink, provisioner). Skipped with the component.
         if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Gc.GcComponent.ManifestDefinition.Id))
@@ -247,7 +258,7 @@ public static class HostApplicationExtensions
                     new Bazaar.Server.Gc.Postgres.GcCreateService(ds),
                     sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>(),
                     sp.GetRequiredService<Bazaar.Server.Gc.Body.IGcBodyCodec>(),
-                    sp.GetRequiredService<Bazaar.Server.Agents.Data.InboxRepository>(),
+                    sp.GetRequiredService<Bazaar.Server.Agents.Data.IInboxStore>(),
                     sp.GetRequiredService<Bazaar.RyuseiFuda.Kanban.TaskService>());
             });
         }

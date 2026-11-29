@@ -95,6 +95,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.LoopGuard\Bazaar.Server.LoopGuard.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.LoopGuard.Postgres\Bazaar.Server.LoopGuard.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.RyuseiFuda\Bazaar.RyuseiFuda.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.RyuseiFuda.Postgres\Bazaar.RyuseiFuda.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Gc\Bazaar.Server.Gc.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Providers.Linux\Bazaar.Server.Providers.Linux.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Providers.Windows\Bazaar.Server.Providers.Windows.csproj" />
@@ -106,5 +107,6 @@
     <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Http.RateLimiting\Bazaar.Http.RateLimiting.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Agents.Postgres\Bazaar.Server.Agents.Postgres.csproj" />
   </ItemGroup>
 </Project>

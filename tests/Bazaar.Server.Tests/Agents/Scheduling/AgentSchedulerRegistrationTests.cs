@@ -1,4 +1,5 @@
 using Bazaar.Server.Agents.LoopGuard;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns;
 using Cdax.Core;
@@ -23,6 +24,7 @@ public sealed class AgentSchedulerRegistrationTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar"));
+        services.AddBazaarAgentsPostgres();
         services.AddCdaxModules(configuration, [new AgentTurnsComponent()]);
         return services;
     }

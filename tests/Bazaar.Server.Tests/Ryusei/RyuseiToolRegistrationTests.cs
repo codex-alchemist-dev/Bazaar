@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gateway;
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Security.Policy;
 using Microsoft.Extensions.Configuration;
@@ -77,6 +78,7 @@ public sealed class RyuseiToolRegistrationTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();
         new RyuseiScheduleComponent().AddServices(services, configuration);
+        services.AddBazaarRyuseiFudaPostgres(configuration);
         return services.ToList();
     }
 }

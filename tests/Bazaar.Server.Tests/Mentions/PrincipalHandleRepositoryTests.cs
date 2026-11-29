@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Mentions;
 using Bazaar.Server.Mentions.Postgres;
 using Bazaar.Server.Tests.Gc;

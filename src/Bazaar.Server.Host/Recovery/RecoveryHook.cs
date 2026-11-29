@@ -2,16 +2,16 @@ using Bazaar.Server.Agents.Recovery;
 
 namespace Bazaar.Server.Host.Recovery;
 
-/// <summary>Seam over <see cref="AgentLeaseRecovery"/> so the hook can be tested with a fixed report.</summary>
+/// <summary>Seam over <see cref="IAgentLeaseRecovery"/> so the hook can be tested with a fixed report.</summary>
 public interface ILeaseRecoveryRunner
 {
     Task<LeaseRecoveryReport> RecoverAsync(CancellationToken ct);
 }
 
 /// <summary>Default runner: calls the doc 06 recovery directly. Concurrent passes (this sweep and the <c>agent.lease_recovery</c> job) are serialised in process.</summary>
-public sealed class LeaseRecoveryRunner(AgentLeaseRecovery recovery) : ILeaseRecoveryRunner
+public sealed class LeaseRecoveryRunner(IAgentLeaseRecovery recovery) : ILeaseRecoveryRunner
 {
-    // AgentLeaseRecovery takes no advisory lock. Its DELETE ... RETURNING row-locks expired leases, so a second concurrent pass would be
+    // The Postgres lease recovery takes no advisory lock. Its DELETE ... RETURNING row-locks expired leases, so a second concurrent pass would be
     // correct anyway (it blocks on the locked rows, then finds them gone); this gate only avoids the wasted contention.
     private static readonly SemaphoreSlim _gate = new(1, 1);
 

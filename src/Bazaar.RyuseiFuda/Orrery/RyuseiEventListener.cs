@@ -4,7 +4,6 @@ using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Gc.Read;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Orrery;
 
@@ -17,7 +16,7 @@ namespace Bazaar.RyuseiFuda.Orrery;
 /// <item><description>Task events (<c>kanban_event</c>, doc 12): this class holds its own <c>LISTEN</c> connection, because
 /// the GC wake source listens only to <c>gc</c>. Each hint names one task event seq, which is read by seq.</description></item>
 /// </list>
-/// Notifications are queued and drained by one worker, so the bridge never runs on Npgsql's reader thread.
+/// Notifications are queued and drained by one worker, so the bridge never runs on the notification thread.
 /// </summary>
 /// <remarks>
 /// Known gaps (see the WP-R6 report): the GC cursor for a GC is set on first sight to its newest seq, so events before the
@@ -29,7 +28,7 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
     /// <summary>How long a GC subscription waits before it loops again, so cancellation is noticed without a wake.</summary>
     private static readonly TimeSpan _gcWaitTimeout = TimeSpan.FromSeconds(30);
 
-    private readonly NpgsqlDataSource _dataSource;
+    private readonly IRyuseiEventSource _source;
     private readonly RyuseiEventBridge _bridge;
     private readonly IGcWakeSource _gc;
     private readonly GcListenerOptions _options;
@@ -46,17 +45,17 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
     private Task? _gcFollower;
 
     public RyuseiEventListener(
-        NpgsqlDataSource dataSource,
+        IRyuseiEventSource source,
         RyuseiEventBridge bridge,
         IGcWakeSource gc,
         GcListenerOptions? options = null,
         TimeProvider? timeProvider = null,
         ILogger<RyuseiEventListener>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(bridge);
         ArgumentNullException.ThrowIfNull(gc);
-        _dataSource = dataSource;
+        _source = source;
         _bridge = bridge;
         _gc = gc;
         _options = options ?? GcListenerOptions.Default;
@@ -155,7 +154,7 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
                 // The listener reconnected, so hints may have been missed. Each GC this follower has seen is checked against its head.
                 try
                 {
-                    foreach (var (gcId, head) in await ReadGcHeadsAsync(_gcCursors.Keys.ToArray(), ct).ConfigureAwait(false))
+                    foreach (var (gcId, head) in await _source.ReadGcHeadsAsync(_gcCursors.Keys.ToArray(), ct).ConfigureAwait(false))
                     {
                         heads[gcId] = Math.Max(heads.GetValueOrDefault(gcId), head);
                     }
@@ -192,7 +191,7 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
             return;
         }
 
-        foreach (var row in await ReadGcEventsAsync(gcId, from, head, ct).ConfigureAwait(false))
+        foreach (var row in await _source.ReadGcEventsAsync(gcId, from, head, ct).ConfigureAwait(false))
         {
             var envelope = RyuseiEventMapping.FromGcEvent(row.Kind, gcId, row.AuthorKind, row.AuthorId, row.Seq);
             if (envelope is not null)
@@ -207,113 +206,24 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
         _gcCursors[gcId] = head;
     }
 
-    private async Task<IReadOnlyList<GcEventRow>> ReadGcEventsAsync(Guid gcId, long from, long to, CancellationToken ct)
-    {
-        await using var cmd = _dataSource.CreateCommand("""
-            SELECT seq, kind, author_kind, author_id FROM gc_event
-            WHERE gc_id = @gc_id AND seq > @from AND seq <= @to
-            ORDER BY seq
-            """);
-        cmd.Parameters.AddWithValue("gc_id", gcId);
-        cmd.Parameters.AddWithValue("from", from);
-        cmd.Parameters.AddWithValue("to", to);
-        var rows = new List<GcEventRow>();
-        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            rows.Add(new GcEventRow(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetGuid(3)));
-        }
-
-        return rows;
-    }
-
-    private async Task<Dictionary<Guid, long>> ReadGcHeadsAsync(Guid[] gcIds, CancellationToken ct)
-    {
-        var heads = new Dictionary<Guid, long>();
-        if (gcIds.Length == 0)
-        {
-            return heads;
-        }
-
-        await using var cmd = _dataSource.CreateCommand("SELECT gc_id, head_seq FROM gc WHERE gc_id = ANY(@gc_ids)");
-        cmd.Parameters.AddWithValue("gc_ids", gcIds);
-        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            heads[reader.GetGuid(0)] = reader.GetInt64(1);
-        }
-
-        return heads;
-    }
-
-    private async Task ListenTaskEventsAsync(CancellationToken ct)
-    {
-        var delay = _options.ReconnectMin;
-        while (!ct.IsCancellationRequested)
-        {
-            try
+    private Task ListenTaskEventsAsync(CancellationToken ct) =>
+        _source.ListenAsync(
+            TaskEventKinds.NotifyChannel,
+            payload =>
             {
-                await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-                conn.Notification += (_, e) =>
+                if (TryParseTaskEventSeq(payload, out var seq))
                 {
-                    if (TryParseTaskEventSeq(e.Payload, out var seq))
-                    {
-                        _taskEventSeqs.Writer.TryWrite(seq);
-                    }
-                    else
-                    {
-                        LogBadPayload(_logger);
-                    }
-                };
-                await using (var listen = new NpgsqlCommand($"LISTEN {TaskEventRepository.NotifyChannel}", conn))
-                {
-                    await listen.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+                    _taskEventSeqs.Writer.TryWrite(seq);
                 }
-
-                delay = _options.ReconnectMin;
-                await HoldAsync(conn, ct).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (Exception ex) when (!ct.IsCancellationRequested)
-            {
-                // Any failure drops the connection and reconnects with backoff. Only shutdown ends this loop.
-                LogListenLost(_logger, delay, ex);
-            }
-
-            try
-            {
-                await Task.Delay(delay, _time, ct).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                break;
-            }
-
-            delay = TimeSpan.FromTicks(Math.Min(delay.Ticks * 2, _options.ReconnectMax.Ticks));
-        }
-    }
-
-    // Waits for notifications; each idle heartbeat runs a trivial query so a dead socket raises instead of hanging.
-    private async Task HoldAsync(NpgsqlConnection conn, CancellationToken ct)
-    {
-        while (!ct.IsCancellationRequested)
-        {
-            using var beat = new CancellationTokenSource(_options.Heartbeat, _time);
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, beat.Token);
-            try
-            {
-                await conn.WaitAsync(linked.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-            {
-                await using var ping = new NpgsqlCommand("SELECT 1", conn);
-                await ping.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-        }
-    }
+                else
+                {
+                    LogBadPayload(_logger);
+                }
+            },
+            (delay, ex) => LogListenLost(_logger, delay, ex),
+            _options,
+            _time,
+            ct);
 
     private async Task DrainTaskEventsAsync(CancellationToken ct)
     {
@@ -340,38 +250,17 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
 
     private async Task ProcessTaskEventAsync(long seq, CancellationToken ct)
     {
-        string kind;
-        Guid taskId;
-        Guid projectId;
-        string payload;
-        await using (var cmd = _dataSource.CreateCommand("""
-            SELECT e.kind, e.task_id, t.project_id, e.payload::text
-            FROM task_events AS e
-            JOIN tasks AS t ON t.id = e.task_id
-            WHERE e.seq = @seq
-            """))
+        if (await _source.ReadTaskEventAsync(seq, ct).ConfigureAwait(false) is not { } row)
         {
-            cmd.Parameters.AddWithValue("seq", seq);
-            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            if (!await reader.ReadAsync(ct).ConfigureAwait(false))
-            {
-                return;
-            }
-
-            kind = reader.GetString(0);
-            taskId = reader.GetGuid(1);
-            projectId = reader.GetGuid(2);
-            payload = reader.GetString(3);
+            return;
         }
 
-        var envelope = RyuseiEventMapping.FromTaskEvent(kind, projectId, taskId, payload);
+        var envelope = RyuseiEventMapping.FromTaskEvent(row.Kind, row.ProjectId, row.TaskId, row.Payload);
         if (envelope is not null)
         {
             await _bridge.HandleAsync(envelope, _time.GetUtcNow(), ct).ConfigureAwait(false);
         }
     }
-
-    private sealed record GcEventRow(long Seq, string Kind, string AuthorKind, Guid AuthorId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Event listener connection lost; reconnecting (next wait {Delay}).")]
     private static partial void LogListenLost(ILogger logger, TimeSpan delay, Exception ex);
