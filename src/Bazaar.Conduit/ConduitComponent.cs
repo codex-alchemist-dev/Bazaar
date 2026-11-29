@@ -1,8 +1,9 @@
 using System.Net;
 using Bazaar.Conduit.Settings;
 using Bazaar.Conduit.Setup;
-using Bazaar.Server.Settings;
 using Cdax.Core;
+using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

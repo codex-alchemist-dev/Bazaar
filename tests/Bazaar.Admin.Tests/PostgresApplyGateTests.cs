@@ -6,6 +6,7 @@ using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Testing.Postgres;
+using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 

@@ -1,6 +1,6 @@
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
-using Bazaar.Testing.Secrets;
+using Cdax.Testing.Secrets;
 
 namespace Bazaar.Server.Tests.Gateway.Policy;
 

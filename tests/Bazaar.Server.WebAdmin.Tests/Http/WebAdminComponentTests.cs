@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
-using Cdax.Core;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.WebAdmin.Http;
 using Bazaar.Server.WebAdmin.Security;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

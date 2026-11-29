@@ -1,5 +1,5 @@
-using Bazaar.Server.Settings;
 using Cdax.Core;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Cdax.Constellation.Renderer;
 
 namespace Bazaar.Architecture.Tests;
 
@@ -65,7 +66,6 @@ internal static partial class ArchitectureRules
     [
         "Bazaar.Server",
         "Bazaar.Server.Host",
-        "Cdax.Core",
         "Bazaar.Contracts",
         "Bazaar.Sdk",
         "Bazaar.Client.Core",
@@ -109,7 +109,7 @@ internal static partial class ArchitectureRules
         assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty);
 
     /// <summary>The generic renderer core namespace. Its source may use no other Bazaar namespace.</summary>
-    public const string ConstellationCoreNamespace = "Bazaar.Constellation.Rendering.Core";
+    public const string ConstellationCoreNamespace = "Cdax.Constellation.Renderer.Core";
 
     /// <summary>Adapter-only identifiers that core source must not mention, even in comments or crefs.</summary>
     [GeneratedRegex(@"\b(IConstellationRenderer|ConstellationScene|VulkanSwapchain)\b", RegexOptions.CultureInvariant)]

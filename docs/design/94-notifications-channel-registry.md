@@ -10,7 +10,7 @@ Bazaar sends outbound notices through three channels: a content-free push wake t
 
 ## Scope of the extraction
 
-Only channel-neutral contracts and pure logic move to `Module.Notifications`. Providers stay in Bazaar (convergence section 4a, rule P-08).
+Only channel-neutral contracts and pure logic move to `Module.Notifications`. Providers are separate provider modules: `Push.Module.Fcm` and `Push.Module.UnifiedPush` (round 39 of DECISIONS-LOG supersedes convergence section 4a and rule P-08). ntfy is not a third provider: it is the self-hosted distributor behind UnifiedPush (`docs/deep-dives/Bazaar.Android.md`, DECIDED).
 
 | Part | Goes to `Module.Notifications` | Stays in Bazaar |
 |---|---|---|
@@ -18,7 +18,7 @@ Only channel-neutral contracts and pure logic move to `Module.Notifications`. Pr
 | Registry | `INotificationChannelRegistry`: register, resolve, list health | Setup that picks which channels exist |
 | Delivery request and receipt | `NotificationRequest` (key, channel, recipient token, body kind), `DeliveryReceipt` (key, channel message id, already-sent flag) | Mail addresses (`MailboxRef`), SMTP and IMAP, HTTPS senders |
 | Idempotency | Same-key rule: a repeated key returns the first receipt and sends nothing (matches `SendReceipt` in doc 22) | Persistence of receipts |
-| Content-free wake | `IWakeChannel` contract: a wake carries a kind token only, never text, ids or cursors (doc 02) | `IPushProvider` adapters (UnifiedPush, FCM), `IWakeFetcher`, `ILocalNotifier`, the Android handler |
+| Content-free wake | `IWakeChannel` contract: a wake carries a kind token only, never text, ids or cursors (doc 02) | `IWakeFetcher`, `ILocalNotifier`, the Android handler, the device push-provider selection |
 | Approval card | `IApprovalCardChannel` contract: a card carries a title, a body reference and an options list; the decision returns to the caller | Owner-decision cards, tier rules (doc 15), the client screen |
 | Mail | Nothing. Mail is one consumer's channel. | `IMailBackend`, `MailboxRef`, `RawMail`, `OutboundMail`, back ends, screening (doc 22) |
 
@@ -31,7 +31,7 @@ Only channel-neutral contracts and pure logic move to `Module.Notifications`. Pr
 - P-05: SemVer, own repo and CI, .NET 11 only.
 - P-06: a sample consumer in the tests that references only the package surface.
 - P-07: tests use in-memory fakes only. No Postgres, network or clock beyond injected `TimeProvider`.
-- P-08: providers stay in Bazaar and are listed in the library readme.
+- P-08: providers are separate provider modules (DECISIONS-LOG round 39, supersedes the earlier "stay in Bazaar") and are listed in the library readme. The device-side push providers are `Bazaar.Client.Push.Fcm` and `Bazaar.Client.Push.UnifiedPush` (`IPushProvider`), each with its platform SDK behind a seam owned by the Android head. The server-side wake senders are not built yet.
 
 A wake remains content-free. The registry never accepts a body for the wake channel, so the lock-screen text stays fixed by the head (doc 29).
 
@@ -55,5 +55,5 @@ Notices built from external content are marked by the caller (`sourceTrust`), an
 
 - The channel-neutral contracts live in `codex-alchemist-dev/Module.Notifications`, pinned as a git submodule at `external/Module.Notifications` (commit 38cd67f). CI checkouts use `submodules: recursive`.
 - Bazaar's mail channel is the first consumer: `src/Bazaar.Server.Notifications` adapts `IMailBackend` to `INotificationChannel`. It refuses externally sourced text until the doc 22 outbound gate is wired to it.
-- Bazaar's push code (`Bazaar.Client.Push`) is unchanged. Its wake-kind and fetch contracts are the device side; `IWakeChannel` is the server-side sender, and no server push sender exists yet.
+- Bazaar's push code (`Bazaar.Client.Push`) keeps the selector and bare-wake handler. The FCM and UnifiedPush `IPushProvider` modules are split out as provider projects (this branch). `IWakeChannel` is the server-side sender, and no server push sender exists yet.
 - The status stays PROPOSED until the owner accepts this doc.

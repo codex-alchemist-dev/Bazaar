@@ -23,7 +23,7 @@ public sealed class FakeMailBackend : IMailBackend
 
 public sealed class MailNotificationChannelTests
 {
-    private static readonly MailboxRef Agent = new("example.test", "agent-one");
+    private static readonly MailboxRef _agent = new("example.test", "agent-one");
 
     private static NotificationRequest Notice(string key, bool external = false) =>
         new(key, new ChannelId("mail"), "owner@example.test", "Build is green.", external);
@@ -32,7 +32,7 @@ public sealed class MailNotificationChannelTests
     public async Task SendMapsTheNoticeOntoOneOutboundMailFromTheAgentMailbox()
     {
         var backend = new FakeMailBackend();
-        var channel = new MailNotificationChannel(new ChannelId("mail"), Agent, "Status", backend);
+        var channel = new MailNotificationChannel(new ChannelId("mail"), _agent, "Status", backend);
 
         var receipt = await channel.SendAsync(Notice("n1"), CancellationToken.None);
 
@@ -50,11 +50,12 @@ public sealed class MailNotificationChannelTests
     public async Task AnExternallySourcedNoticeIsRefusedAndNothingIsSent()
     {
         var backend = new FakeMailBackend();
-        var channel = new MailNotificationChannel(new ChannelId("mail"), Agent, "Status", backend);
+        var channel = new MailNotificationChannel(new ChannelId("mail"), _agent, "Status", backend);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(
+        var thrown = await Assert.ThrowsAsync<DeliveryFailedException>(
             () => channel.SendAsync(Notice("n2", external: true), CancellationToken.None));
 
+        Assert.False(thrown.Failure.Retryable);
         Assert.Empty(backend.Sent);
     }
 
@@ -63,7 +64,7 @@ public sealed class MailNotificationChannelTests
     {
         var backend = new FakeMailBackend();
         var registry = new NotificationChannelRegistry();
-        registry.Register(new MailNotificationChannel(new ChannelId("mail"), Agent, "Status", backend));
+        registry.Register(new MailNotificationChannel(new ChannelId("mail"), _agent, "Status", backend));
 
         var first = await registry.SendAsync(Notice("same"), CancellationToken.None);
         var second = await registry.SendAsync(Notice("same"), CancellationToken.None);
@@ -77,6 +78,6 @@ public sealed class MailNotificationChannelTests
     public void ABlankSubjectIsRefused()
     {
         Assert.Throws<ArgumentException>(
-            () => new MailNotificationChannel(new ChannelId("mail"), Agent, " ", new FakeMailBackend()));
+            () => new MailNotificationChannel(new ChannelId("mail"), _agent, " ", new FakeMailBackend()));
     }
 }

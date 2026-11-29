@@ -5,6 +5,7 @@ using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;

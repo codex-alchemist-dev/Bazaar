@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
 using Bazaar.Updates;
+using Cdax.Ouroboros;
 
 namespace Bazaar.Updates.Tests;
 

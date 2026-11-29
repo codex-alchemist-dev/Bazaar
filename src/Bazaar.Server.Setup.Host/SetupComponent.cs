@@ -7,6 +7,8 @@ using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Http;
 using Bazaar.Server.Setup.Postgres;
 using Cdax.Core;
+using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Cdax.Setup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;

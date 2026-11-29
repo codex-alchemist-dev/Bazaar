@@ -1,4 +1,4 @@
-using Bazaar.Testing.Replay;
+using Cdax.Testing.Replay;
 
 namespace Bazaar.Server.Tests.Testing.Replay;
 
@@ -34,7 +34,7 @@ public class ReplayComparatorTests
     public void Reordered_records_of_the_same_kind_fail_on_sequence_order()
     {
         var expected = ReplayFixtureFiles.Load("gc-thread-expected.json");
-        // Both ends are gc_message records; the kinds match, so only the sequence number shows the reorder.
+        // Both ends are message records; the kinds match, so only the sequence number shows the reorder.
         var actual = Swap(expected, 0, 5);
 
         var mismatch = ReplayComparator.Compare(expected, actual).Mismatch;

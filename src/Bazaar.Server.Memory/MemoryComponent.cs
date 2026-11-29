@@ -1,4 +1,3 @@
-using Cdax.Core;
 using Bazaar.Server.GeneticMemory.Abstractions;
 using Bazaar.Server.Memory.Tools;
 using Bazaar.Server.Memory.Write;
@@ -6,6 +5,8 @@ using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Search;
 using Bazaar.Server.Vault.Writes;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

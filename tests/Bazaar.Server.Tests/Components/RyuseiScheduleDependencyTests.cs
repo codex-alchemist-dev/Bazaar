@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Orrery;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -2,6 +2,7 @@ using Bazaar.Contracts.Graph;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Tiles;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

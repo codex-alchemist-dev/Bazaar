@@ -1,7 +1,6 @@
-using Cdax.Setup;
-using Cdax.Core;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Setup.FirstRun;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;

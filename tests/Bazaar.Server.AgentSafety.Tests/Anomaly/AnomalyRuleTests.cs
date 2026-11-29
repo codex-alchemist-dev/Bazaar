@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using Bazaar.Server.AgentSafety.Anomaly;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.AgentSafety.Tests.Anomaly;
 
