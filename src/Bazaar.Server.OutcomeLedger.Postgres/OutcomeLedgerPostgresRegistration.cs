@@ -1,4 +1,3 @@
-using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

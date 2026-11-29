@@ -4,7 +4,6 @@
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <RootNamespace>Bazaar.Server.SealedGit</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Server.SealedGit.Tests" />
