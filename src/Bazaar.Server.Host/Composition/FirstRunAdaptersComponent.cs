@@ -1,7 +1,4 @@
-using Cdax.Core;
 using Bazaar.Roles.Abstractions;
-using PrincipalKind = Bazaar.Roles.Abstractions.PrincipalKind;
-using Scope = Bazaar.Roles.Abstractions.Scope;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Company;
 using Bazaar.Server.Components.Remote;
@@ -9,11 +6,14 @@ using Bazaar.Server.Http.Auth;
 using Bazaar.Server.SoulProfile;
 using Bazaar.Server.Souls;
 using Bazaar.Server.Walkthrough;
+using Cdax.Core;
+using Cdax.Identity.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
-using Cdax.Identity.Http;
+using PrincipalKind = Bazaar.Roles.Abstractions.PrincipalKind;
+using Scope = Bazaar.Roles.Abstractions.Scope;
 
 namespace Bazaar.Server.Host.Composition;
 

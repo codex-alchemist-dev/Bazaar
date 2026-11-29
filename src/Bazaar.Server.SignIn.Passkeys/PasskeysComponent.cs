@@ -1,11 +1,11 @@
-using Cdax.Core;
 using Bazaar.Server.SignIn.Handoff;
+using Cdax.Core;
+using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
-using Cdax.Identity;
-using Cdax.Identity.Passkeys;
 
 namespace Bazaar.Server.SignIn.Passkeys;
 

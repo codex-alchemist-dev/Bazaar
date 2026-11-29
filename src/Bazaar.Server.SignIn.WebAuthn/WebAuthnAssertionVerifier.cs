@@ -4,9 +4,9 @@ using System.Text;
 using System.Text.Json;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.SignIn.WebAuthn.Credentials;
+using Cdax.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Cdax.Identity;
 
 namespace Bazaar.Server.SignIn.WebAuthn;
 

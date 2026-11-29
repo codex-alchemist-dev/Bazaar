@@ -3,8 +3,8 @@ using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Host.Auth;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Signing;
-using Microsoft.AspNetCore.Http;
 using Cdax.Identity.Http;
+using Microsoft.AspNetCore.Http;
 
 namespace Bazaar.Server.Host.Tests;
 

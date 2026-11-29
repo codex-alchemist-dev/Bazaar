@@ -2,11 +2,11 @@ using System.Text.Json.Serialization;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Identity.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using Cdax.Identity.Http;
 
 namespace Bazaar.Server.Host.Auth;
 

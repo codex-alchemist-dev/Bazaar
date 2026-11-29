@@ -2,8 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.SignIn;
-using Microsoft.Extensions.Options;
 using Cdax.Identity;
+using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Host.Composition;
 

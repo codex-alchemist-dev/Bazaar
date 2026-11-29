@@ -1,5 +1,5 @@
-using Bazaar.Server.WebAdmin;
 using Bazaar.Roles.Abstractions;
+using Bazaar.Server.WebAdmin;
 using Cdax.Identity;
 
 namespace Bazaar.Server.SignIn.Postgres;

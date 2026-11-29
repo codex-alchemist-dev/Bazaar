@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
-using Npgsql;
 using Cdax.Identity;
+using Npgsql;
 
 namespace Bazaar.Server.SignIn.Postgres;
 

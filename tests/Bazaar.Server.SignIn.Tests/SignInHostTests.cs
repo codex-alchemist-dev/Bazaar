@@ -4,6 +4,7 @@ using System.Text.Json;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.SignIn.Handoff;
+using Cdax.Identity;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -12,7 +13,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Cdax.Identity;
 
 namespace Bazaar.Server.SignIn.Tests;
 

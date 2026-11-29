@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using Bazaar.Roles.Abstractions;
-using Microsoft.Extensions.Configuration;
 using Cdax.Identity.Passkeys;
+using Microsoft.Extensions.Configuration;
 
 namespace Bazaar.Server.SignIn.Passkeys.Tests;
 
