@@ -116,7 +116,10 @@ public sealed class KekComponent : ICdaxModule
             // A host or test may register its own keyring; otherwise the OS default. There is no default audit sink: a KEK open that
             // may need to record a fallback or migration must have one (doc 48 section 5).
             var keyring = sp.GetService<IKekKeyring>();
-            var audit = sp.GetRequiredService<IKekCustodyAuditSink>();
+            // doc 48 section 5: no silent default. A KEK that may record custody needs a sink; without one the start is refused.
+            var audit = sp.GetService<IKekCustodyAuditSink>()
+                ?? throw new InvalidOperationException(
+                    "identity-kek is enabled but no IKekCustodyAuditSink is installed. Install the identity-kek-custody-audit module (doc 48 section 5).");
             var time = sp.GetService<TimeProvider>() ?? TimeProvider.System;
             var verifier = sp.GetService<IKekWrapVerifier>();
             // The KEK must open before the host runs, so this blocks, but never for ever: the open is bounded and cancelled at the open timeout.
