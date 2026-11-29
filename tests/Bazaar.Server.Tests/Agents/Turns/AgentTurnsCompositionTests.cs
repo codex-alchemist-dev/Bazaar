@@ -120,6 +120,8 @@ public sealed class AgentTurnsCompositionTests
                 : new Dictionary<string, string?>())
             .Build();
         new AgentTurnsComponent().AddServices(services, configuration);
+        // The host composes the policy engine and session taint with the component (see HostApplicationExtensions).
+        services.AddAgentToolPolicyAndTaint();
         if (withRyusei)
         {
             // The Ryusei tool factories need the trigger service and the database, so these tests never resolve the

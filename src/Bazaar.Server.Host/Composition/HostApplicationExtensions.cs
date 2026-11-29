@@ -25,6 +25,7 @@ using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Hive.Approvals;
+using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Components.OfflineSync;
 using Bazaar.Server.Host.Components.SealedStorage;
@@ -185,6 +186,10 @@ public static class HostApplicationExtensions
         services.AddBazaarEmbeddingsHost(configuration);
         services.AddBazaarGcForkTarget();
         services.AddBazaarReplayWire();
+
+        // Agent tool policy and session taint (doc 15). The Agents component cannot reference the Security implementation, so the host
+        // composes these: the policy engine every tool call goes through, and the session taint directory modules read.
+        services.AddAgentToolPolicyAndTaint();
 
         // The memory graph (Bazaar.Server.Constellation) is wired here, not in a component: the Constellation component cannot
         // reference its own module project, and the graph sink depends on the Memory module. Only when Constellation is enabled.

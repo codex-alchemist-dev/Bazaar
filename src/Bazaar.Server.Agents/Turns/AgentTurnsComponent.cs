@@ -80,10 +80,6 @@ public sealed class AgentTurnsComponent : ICdaxModule
         services.TryAddSingleton<IRateBucketStore, InMemoryRateBucketStore>();
         services.TryAddSingleton(PolicyOptions.Default);
         services.TryAddSingleton(sp => CapabilityRegistry.Create(sp.GetServices<ToolCapability>()));
-        services.TryAddSingleton<IToolPolicyEngine>(sp => new ToolPolicyEngine(
-            sp.GetRequiredService<CapabilityRegistry>(),
-            sp.GetRequiredService<IRateBucketStore>(),
-            sp.GetRequiredService<PolicyOptions>()));
 
         // The dispatcher is the only path a tool call takes: registry, policy, taint, crash markers and audit, in that order.
         services.TryAddSingleton<IToolDispatcher>(sp => new ToolDispatcher(
@@ -100,7 +96,6 @@ public sealed class AgentTurnsComponent : ICdaxModule
         // Modules read session taint through Security.Abstractions (doc 15, "Reads for modules"): the store is the per-session
         // reader, and the directory the runner below registers each run in feeds the per-agent reader.
         services.TryAddSingleton<ISessionTaintReader>(sp => sp.GetRequiredService<ISessionTaintStore>());
-        services.AddAgentSessionTaint();
         // Postgres crash markers (turns_inflight/0001). Needs an NpgsqlDataSource from the host.
         services.TryAddSingleton<IInFlightCallStore, PostgresInFlightCallStore>();
         services.TryAddSingleton(new TurnStarterOptions());
