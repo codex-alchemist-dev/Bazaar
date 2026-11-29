@@ -6,6 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
-    <ProjectReference Include="..\..\third_party\Module.Blob\src\Cdax.Blob.Abstractions\Cdax.Blob.Abstractions.csproj" />
+    <ProjectReference Include="..\..\external\Module.Blob\src\Cdax.Blob.Abstractions\Cdax.Blob.Abstractions.csproj" />
   </ItemGroup>
 </Project>
