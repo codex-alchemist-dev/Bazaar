@@ -22,7 +22,6 @@
     {"id": "R1", "rule": "P-01", "path": "src/Bazaar.Rubedo", "term": "Bazaar", "reason": "Namespace and assembly still carry the product name until the rename to a neutral name."},
     {"id": "K7", "rule": "P-01", "path": "src/Bazaar.Kodo", "term": "Bazaar", "reason": "Namespace still carries the product name until the library is renamed."},
     {"id": "K1", "rule": "P-01", "path": "src/Bazaar.Kodo", "term": "company", "reason": "Setting description says company server availability; reword when keys are re-prefixed."},
-    {"id": "CR1", "rule": "P-01", "path": "src/Bazaar.Constellation.Rendering", "term": "Bazaar", "reason": "Namespace still carries the product name until the renderer gets a neutral name."},
     {"id": "A4", "rule": "P-01", "path": "src/Bazaar.Secrets.Abstractions", "term": "Bazaar", "reason": "Namespaces still carry the product name and mismatch the project."},
     {"id": "A1", "rule": "P-01", "path": "src/Bazaar.Secrets.Abstractions", "term": "AgentId", "reason": "AgentId in the secrets contracts is to become the generic Principal and Scope."},
     {"id": "T5", "rule": "P-01", "path": "src/Bazaar.Testing", "term": "Bazaar", "reason": "Namespace still carries the product name until the kit is renamed."},

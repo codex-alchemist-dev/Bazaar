@@ -3,6 +3,7 @@ using Bazaar.Contracts;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Providers;
 using Bazaar.Server.WebAdmin;
+using Cdax.Status;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -26,13 +27,13 @@ internal sealed class HostAdminStatusSource(
             $"runtime: {RuntimeInformation.FrameworkDescription}",
         };
 
-        var queues = new List<AdminQueueDepth>();
+        var queues = new List<QueueDepth>();
         foreach (var source in queueSources ?? [])
         {
             queues.AddRange(await source.GetAsync(ct).ConfigureAwait(false));
         }
 
-        var checks = new List<AdminHealthCheck>();
+        var checks = new List<HealthCheck>();
         foreach (var source in healthSources ?? [])
         {
             checks.AddRange(await source.GetAsync(ct).ConfigureAwait(false));
@@ -46,20 +47,7 @@ internal sealed class HostAdminStatusSource(
             (long)state.Uptime.TotalSeconds,
             lines,
             queues,
-            Summarize(checks));
+            HealthRollup.Summarize(checks));
     }
 
-    /// <summary>No checks means <c>unknown</c>, never a made-up <c>healthy</c>. Any failing check fails the whole; otherwise any degraded check degrades it.</summary>
-    internal static AdminHealthSummary Summarize(IReadOnlyList<AdminHealthCheck> checks)
-    {
-        if (checks.Count == 0)
-        {
-            return AdminHealthSummary.Unknown;
-        }
-
-        var state = checks.Any(c => c.State == "failing") ? "failing"
-            : checks.Any(c => c.State is "degraded" or "unknown") ? "degraded"
-            : "healthy";
-        return new AdminHealthSummary(state, checks);
-    }
 }

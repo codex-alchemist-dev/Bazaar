@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Contract types come from the shared library (external/Module.Annales, doc 81 section 6.0). -->
+    <ProjectReference Include="..\..\external\Module.Annales\src\Cdax.Annales\Cdax.Annales.csproj" />
+  </ItemGroup>
+</Project>

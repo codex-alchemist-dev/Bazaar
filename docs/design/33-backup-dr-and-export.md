@@ -107,7 +107,7 @@ read only through search summaries. Windows stays on `pg_basebackup` plus the Ba
 WAL-G runs on Windows. The pgBackRest adapter is not implemented in this change; `IBackupEngine` is the seam.
 
 **Implementation status (2026-10-30, Backup component, `src/Bazaar.Server.Backup`).**
-- WP1 contracts (`Bazaar.Contracts.Backup`): done. WP2 archiver: done with unit tests; the drill below used `cp`, so the
+- WP1 contracts (`Bazaar.Contracts.Backup`, now `Cdax.Backup` in `codex-alchemist-dev/Module.Backup`, doc 85 WP16): done. WP2 archiver: done with unit tests; the drill below used `cp`, so the
   Bazaar archiver is not yet exercised as a real `archive_command`. WP3 base backup, retention and sidecar: done with fake
   engines plus the real `pg_basebackup` engine path (run in the drill). WP4 offsite: restic adapter with fake process runner
   and policy validation; no live restic run yet. WP8 restore runner: done with unit tests; the drill checked the same settings
