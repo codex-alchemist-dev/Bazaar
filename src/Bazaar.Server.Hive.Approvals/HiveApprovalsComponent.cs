@@ -1,0 +1,27 @@
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Bazaar.Server.Hive.Approvals;
+
+/// <summary>
+/// The adapter between the Hive grant approvals port and the owner approvals service. Declares identity and edges only; its services are registered by host composition, so this adds no registration.
+/// </summary>
+public sealed class HiveApprovalsComponent : ICdaxModule
+{
+    public static ComponentManifest ManifestDefinition { get; } = new(
+        Id: "hive-approvals",
+        Version: "0.1.0",
+        Kind: ComponentKind.Adapter,
+        DependsOn: ["hive"],
+        Provides: ["feature:hive-approvals"]);
+
+    public ComponentManifest Manifest => ManifestDefinition;
+
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+    }
+}

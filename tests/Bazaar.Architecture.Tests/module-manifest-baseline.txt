@@ -1,6 +1,4 @@
 # Shrink-only section F ratchet: Host-composed feature projects without a manifest (a *Manifest type or ComponentManifest/ManifestDefinition). Remove a line when it stops offending.
-Bazaar.Approvals
-Bazaar.Approvals.Postgres
 Bazaar.Archive.Gc
 Bazaar.Archive.Http
 Bazaar.Components.ManagedPostgres
@@ -34,14 +32,10 @@ Bazaar.Server.CodingRunner
 Bazaar.Server.CodingStore
 Bazaar.Server.CodingStore.Postgres
 Bazaar.Server.CodingWorkspace
-Bazaar.Server.CodingWorkspace.GitHub
-Bazaar.Server.Community.GitHub.Bridge
 Bazaar.Server.Company
 Bazaar.Server.Company.Postgres
 Bazaar.Server.Constellation.Postgres
 Bazaar.Server.Constitution
-Bazaar.Server.Constitution.Abstractions
-Bazaar.Server.Council.Http
 Bazaar.Server.Data.Migrations.Abstractions
 Bazaar.Server.DevSandbox
 Bazaar.Server.DevSandbox.Linux
@@ -55,23 +49,17 @@ Bazaar.Server.Gateway.Selection
 Bazaar.Server.Gc.Archive
 Bazaar.Server.Git.Abstractions
 Bazaar.Server.Health.Abstractions
-Bazaar.Server.Hive.Approvals
 Bazaar.Server.Http.Auth.Abstractions
 Bazaar.Server.Identity
 Bazaar.Server.Identity.Abstractions
 Bazaar.Server.Identity.Postgres
-Bazaar.Server.Interrupts.Abstractions
 Bazaar.Server.Kodo.Postgres
-Bazaar.Server.LoopGuard
 Bazaar.Server.Mail.Cloudflare
 Bazaar.Server.Mail.Generic
 Bazaar.Server.Mail.MimeKit
 Bazaar.Server.Mail.ScamBait
 Bazaar.Server.OfflineSync.Postgres
 Bazaar.Server.Org.Abstractions
-Bazaar.Server.OutcomeLedger
-Bazaar.Server.OutcomeLedger.Postgres
-Bazaar.Server.Portability.Postgres
 Bazaar.Server.Presence.Postgres
 Bazaar.Server.Projects.Postgres
 Bazaar.Server.Providers.ClaudeLane
@@ -81,8 +69,6 @@ Bazaar.Server.PsychWard
 Bazaar.Server.ReadAudit.Npgsql
 Bazaar.Server.RepoMap
 Bazaar.Server.RepoMap.Roslyn
-Bazaar.Server.Reputation
-Bazaar.Server.Reputation.Postgres
 Bazaar.Server.Sanitization
 Bazaar.Server.SealedBootstrap.Linux
 Bazaar.Server.SealedBootstrap.Windows
