@@ -51,3 +51,6 @@ public interface IGcEnsurer
     /// <summary>Creates the GC and its members if the id is new; otherwise does nothing. True when this call created it.</summary>
     Task<bool> EnsureAsync(GcCreateRequest request, CancellationToken ct = default);
 }
+
+/// <summary>Raised when a create request breaks a rule. The message names the rule, never the title.</summary>
+public sealed class GcCreateRefusedException(string message) : Exception(message);

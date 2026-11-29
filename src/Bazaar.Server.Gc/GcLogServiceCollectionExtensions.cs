@@ -27,6 +27,7 @@ public static class GcLogServiceCollectionExtensions
         services.TryAddSingleton<IGcProvisioner>(sp => sp.GetRequiredService<Create.GcCreateService>());
         services.AddSingleton<IGcLogReader, GcLogReader>();
         services.AddSingleton<GcNotifyListener>();
+        services.TryAddSingleton<IGcWakeSource>(sp => sp.GetRequiredService<GcNotifyListener>());
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<GcNotifyListener>());
         services.AddSingleton<GcTail>();
         // TODO(component): the consumers are a separate component; move this call to the host composition once it has its own wiring.

@@ -11,11 +11,11 @@ namespace Bazaar.RyuseiFuda.Orrery;
 /// <summary>
 /// Feeds the event bridge from the two NOTIFY channels that carry events in the repo today (doc 38, WP-R6). Two sources:
 /// <list type="bullet">
-/// <item><description>GC events (<c>gc</c>): a <see cref="GcNotifyListener"/> subscription. Each hint is the newest seq of a GC,
+/// <item><description>GC events (<c>gc</c>): an <see cref="IGcWakeSource"/> subscription. Each hint is the newest seq of a GC,
 /// so the listener reads that GC's <c>gc_event</c> rows from its cursor to the hint. Council decisions and new messages both
 /// arrive here.</description></item>
 /// <item><description>Task events (<c>kanban_event</c>, doc 12): this class holds its own <c>LISTEN</c> connection, because
-/// <see cref="GcNotifyListener"/> listens only to <c>gc</c>. Each hint names one task event seq, which is read by seq.</description></item>
+/// the GC wake source listens only to <c>gc</c>. Each hint names one task event seq, which is read by seq.</description></item>
 /// </list>
 /// Notifications are queued and drained by one worker, so the bridge never runs on Npgsql's reader thread.
 /// </summary>
@@ -31,7 +31,7 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
 
     private readonly NpgsqlDataSource _dataSource;
     private readonly RyuseiEventBridge _bridge;
-    private readonly GcNotifyListener _gc;
+    private readonly IGcWakeSource _gc;
     private readonly GcListenerOptions _options;
     private readonly TimeProvider _time;
     private readonly ILogger<RyuseiEventListener> _logger;
@@ -48,7 +48,7 @@ public sealed partial class RyuseiEventListener : IHostedService, IAsyncDisposab
     public RyuseiEventListener(
         NpgsqlDataSource dataSource,
         RyuseiEventBridge bridge,
-        GcNotifyListener gc,
+        IGcWakeSource gc,
         GcListenerOptions? options = null,
         TimeProvider? timeProvider = null,
         ILogger<RyuseiEventListener>? logger = null)
