@@ -168,6 +168,7 @@ public static class HostComponents
         new WebAdminComponent(),
         new AuditReaderComponent(),
         new PasskeysComponent(),
+        new PasskeysFido2Component(),
         new CommunityGitHubComponent(),
         new MemberRosterComponent(),
         new StatusProvidersComponent(),
