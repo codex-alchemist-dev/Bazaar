@@ -13,14 +13,14 @@ namespace Bazaar.Server.Vault.Index;
 /// </summary>
 /// <remarks>
 /// One run at a time per indexer instance. The state row moves only after every write succeeds, so a failed run is simply
-/// repeated from the same indexed commit. Each document is its own transaction (<see cref="VaultIndexRepository"/>).
+/// repeated from the same indexed commit. Each document is its own transaction (<see cref="Data.IVaultIndexStore"/>).
 /// Dispose the indexer when the host stops.
 /// </remarks>
 public sealed class VaultIndexer(
     IGitProvider git,
-    VaultIndexRepository index,
-    VaultStateRepository state,
-    VaultCommitRepository commits,
+    IVaultIndexStore index,
+    IVaultStateStore state,
+    IVaultCommitStore commits,
     VaultAmbiguousLinkPolicy ambiguousLinkPolicy) : IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
