@@ -79,6 +79,15 @@ public class SectionFGuardTests
     }
 
     /// <summary>
+    /// The doc-named home of a server feature's Abstractions (doc 56 names Bazaar.OfflineSync.Abstractions for Bazaar.Server.OfflineSync).
+    /// Only Bazaar.Server.&lt;X&gt; maps to Bazaar.&lt;X&gt;.Abstractions; any other name has no alias.
+    /// </summary>
+    internal static string DocNamedAbstractions(string project) =>
+        project.StartsWith("Bazaar.Server.", StringComparison.Ordinal)
+            ? "Bazaar." + project["Bazaar.Server.".Length..] + ".Abstractions"
+            : project + ".Abstractions";
+
+    /// <summary>
     /// True for a part project (<c>&lt;Feature&gt;.&lt;Part&gt;</c>) that references <c>&lt;Feature&gt;.Abstractions</c>: it is part of that feature and
     /// shares its Abstractions (doc 40, "Feature parts", PROPOSED 2026-11-29).
     /// </summary>
@@ -103,7 +112,7 @@ public class SectionFGuardTests
         var src = srcProjectNames.ToHashSet(StringComparer.Ordinal);
         return composed
             .Where(p => !NamedHostProjects.Contains(p, StringComparer.Ordinal) && !IsProviderProject(p))
-            .Where(p => !src.Contains(p + ".Abstractions"))
+            .Where(p => !src.Contains(p + ".Abstractions") && !src.Contains(DocNamedAbstractions(p)))
             .Where(p => referencesOf is null || !SharesFeatureAbstractions(p, src, referencesOf))
             .Order(StringComparer.Ordinal);
     }
@@ -199,7 +208,9 @@ public class SectionFGuardTests
 
         Assert.True(IsWindowsProvider("Bazaar.Client.Windows") && IsWindowsProvider("Bazaar.Secrets.Windows") && !IsWindowsProvider("Bazaar.Garnet"));
 
-        var names = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Lonely" };
+        var names = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Lonely", "Bazaar.OfflineSync.Abstractions" };
+        Assert.Equal(["Bazaar.Server.Lonely"], MissingAbstractions(["Bazaar.Server.Lonely"], names));
+        Assert.Empty(MissingAbstractions(["Bazaar.Server.OfflineSync"], names));
         Assert.Equal(["Bazaar.Lonely"], MissingAbstractions(["Bazaar.Seeded", "Bazaar.Lonely", "Bazaar.Server", "Bazaar.Store.Postgres", "Bazaar.Store.Module.Fido2"], names).ToArray());
         var partRefs = new Dictionary<string, string[]>
         {

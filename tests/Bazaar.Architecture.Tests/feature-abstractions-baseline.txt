@@ -7,7 +7,6 @@ Bazaar.Server.Approvals.Http
 Bazaar.Server.AuditReader
 Bazaar.Server.Community.GitHub.Bridge
 Bazaar.Server.Components.Backup
-Bazaar.Server.Constellation
 Bazaar.Server.Council
 Bazaar.Server.Council.Http
 Bazaar.Server.Diagnostics.Adapters
@@ -19,10 +18,8 @@ Bazaar.Server.Gateway.Retention
 Bazaar.Server.Gc
 Bazaar.Server.Gc.Archive
 Bazaar.Server.Gc.Skimmer
-Bazaar.Server.LoopGuard
 Bazaar.Server.MemberRoster
 Bazaar.Server.Mentions
-Bazaar.Server.OfflineSync
 Bazaar.Server.Setup.Probes
 Bazaar.Server.SignIn.WebAuthn
 Bazaar.Server.Skimmer
