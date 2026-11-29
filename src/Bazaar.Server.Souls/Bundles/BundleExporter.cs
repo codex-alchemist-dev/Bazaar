@@ -58,7 +58,7 @@ public sealed class BundleExporter
             throw new ArgumentException("The charter bytes do not match the version's CharterSha256.", nameof(request));
 
         var preferences = SoulCanonicalJson.Canonicalize(request.PreferencesJson);
-        if (!string.Equals(SoulVersioningService.ContentHash(charterSha, preferences), version.ContentSha256, StringComparison.Ordinal))
+        if (!string.Equals(SoulContentHash.Compute(charterSha, preferences), version.ContentSha256, StringComparison.Ordinal))
             throw new ArgumentException("The charter and preferences do not match the version's ContentSha256.", nameof(request));
 
         var exclusions = new SortedSet<string>(StringComparer.Ordinal);

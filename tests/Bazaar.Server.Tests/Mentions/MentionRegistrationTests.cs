@@ -5,6 +5,7 @@ using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Mentions;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Mentions;
+using Bazaar.Server.Mentions.Postgres;
 using Bazaar.Souls.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -123,14 +124,25 @@ public sealed class MentionRegistrationTests
         public ValueTask<bool> IsValidStampAsync(Guid agentId, SoulRef soul, CancellationToken cancellationToken) => ValueTask.FromResult(false);
     }
 
-    /// <summary>The Mentions component owns the principal handle store and exposes it as the Agents handle contract.</summary>
+    /// <summary>The Mentions feature component registers no store; the handle store comes from the Postgres provider.</summary>
     [Fact]
-    public void The_mentions_component_registers_the_handle_assigner_once()
+    public void The_mentions_component_registers_no_handle_store()
     {
         var services = Host();
         var configuration = new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();
         new MentionsComponent().AddServices(services, configuration);
-        new MentionsComponent().AddServices(services, configuration);
+
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(PrincipalHandleRepository));
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(Bazaar.Server.Agents.Data.IAgentHandleAssigner));
+    }
+
+    /// <summary>The Postgres provider owns the principal handle store and exposes it as the Agents handle contract.</summary>
+    [Fact]
+    public void The_postgres_registration_adds_the_handle_assigner_once()
+    {
+        var services = Host();
+        services.AddBazaarMentionsPostgres();
+        services.AddBazaarMentionsPostgres();
 
         Assert.Single(services, d => d.ServiceType == typeof(PrincipalHandleRepository));
         Assert.Single(services, d => d.ServiceType == typeof(Bazaar.Server.Agents.Data.IAgentHandleAssigner));

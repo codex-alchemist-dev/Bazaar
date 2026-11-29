@@ -77,7 +77,7 @@ public static class InterruptsWriteRoute
         }
 
         var reason = reasonElement.GetString()!;
-        if (string.IsNullOrWhiteSpace(reason) || reason.Length > InterruptStackService.MaxReasonLength)
+        if (string.IsNullOrWhiteSpace(reason) || reason.Length > InterruptStackLimits.MaxReasonLength)
         {
             return Error(StatusCodes.Status400BadRequest, "bad_request");
         }

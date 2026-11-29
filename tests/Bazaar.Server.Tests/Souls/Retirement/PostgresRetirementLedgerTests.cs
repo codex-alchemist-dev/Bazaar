@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Soul;
+using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Testing.Postgres;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,7 +15,7 @@ public sealed class PostgresRetirementLedgerTests(RetirementDb db) : IClassFixtu
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none");
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
-        services.AddBazaarRetirementLedger();
+        services.AddBazaarRetirementLedgerPostgres();
         using var provider = services.BuildServiceProvider();
 
         Assert.IsType<PostgresRetirementLedger>(provider.GetRequiredService<IRetirementLedger>());
@@ -23,7 +24,7 @@ public sealed class PostgresRetirementLedgerTests(RetirementDb db) : IClassFixtu
         services = new ServiceCollection();
         services.AddSingleton(dataSource);
         services.AddSingleton<IRetirementLedger>(overrideLedger);
-        services.AddBazaarRetirementLedger();
+        services.AddBazaarRetirementLedgerPostgres();
         using var overrideProvider = services.BuildServiceProvider();
 
         Assert.Same(overrideLedger, overrideProvider.GetRequiredService<IRetirementLedger>());

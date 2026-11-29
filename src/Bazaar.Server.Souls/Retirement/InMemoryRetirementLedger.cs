@@ -4,7 +4,7 @@ namespace Bazaar.Server.Souls.Retirement;
 
 /// <summary>
 /// Process-local <see cref="IRetirementLedger"/>. Lost on restart, so it is for tests and single-run use only. Production
-/// hosts should use <see cref="PostgresRetirementLedger"/>.
+/// hosts should use the PostgreSQL ledger in <c>Bazaar.Server.Souls.Postgres</c>.
 /// </summary>
 public sealed class InMemoryRetirementLedger : IRetirementLedger
 {

@@ -48,8 +48,7 @@ public sealed class FirstRunAdaptersComponent : ICdaxModule
         services.TryAddSingleton<BearerCallerResolver>(sp => new BearerCallerResolver(sp.GetRequiredService<IBearerPersonLookup>()));
         services.TryAddSingleton<IWalkthroughCallerResolver>(sp => sp.GetRequiredService<BearerCallerResolver>());
         services.TryAddSingleton<ISoulProfileCallerResolver>(sp => sp.GetRequiredService<BearerCallerResolver>());
-        services.TryAddSingleton<ISoulVersionReader>(sp => new SoulVersioningVersionReader(
-            new SoulVersioningService(sp.GetRequiredService<NpgsqlDataSource>())));
+        services.TryAddSingleton<ISoulVersionReader>(sp => new SoulVersioningVersionReader(sp.GetRequiredService<ISoulVersioning>()));
         services.TryAddSingleton<IAgentIdentityReader>(sp => new AgentRepositoryIdentityReader(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<ISoulProfileAccess>(sp => new PermissionProfileAccess(sp.GetRequiredService<IPermissionChecker>()));
         services.TryAddSingleton<ISoulProfileSource>(sp => new SoulProfileSource(
@@ -61,7 +60,7 @@ public sealed class FirstRunAdaptersComponent : ICdaxModule
 }
 
 /// <summary>Reads a Soul's version chain from the Souls module and drops it to the metadata the profile route shows.</summary>
-public sealed class SoulVersioningVersionReader(SoulVersioningService versions) : ISoulVersionReader
+public sealed class SoulVersioningVersionReader(ISoulVersioning versions) : ISoulVersionReader
 {
     public async Task<IReadOnlyList<SoulVersionInfo>> ListAsync(Guid soulId, CancellationToken cancellationToken = default) =>
         [.. (await versions.ListAsync(soulId, cancellationToken).ConfigureAwait(false)).Select(Map)];

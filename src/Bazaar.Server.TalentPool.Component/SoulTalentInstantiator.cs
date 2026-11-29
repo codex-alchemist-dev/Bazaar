@@ -35,7 +35,7 @@ internal sealed class AgentRepositoryCreator(AgentRepository agents) : IAgentCre
     public Task<Guid> CreateAsync(string name, CancellationToken ct) => agents.CreateAsync(name, soulVersionId: null, ct);
 }
 
-internal sealed class SoulVersionAppender(SoulVersioningService souls) : ISoulVersionAppender
+internal sealed class SoulVersionAppender(ISoulVersioning souls) : ISoulVersionAppender
 {
     public async Task AppendAsync(SoulVersionAppend append, CancellationToken ct) => await souls.AppendAsync(append, ct).ConfigureAwait(false);
 }
