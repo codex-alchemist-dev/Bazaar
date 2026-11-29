@@ -38,3 +38,10 @@ public sealed class EmbeddingProviderOptions
 
     public int TimeoutSeconds { get; set; } = 60;
 }
+
+/// <summary>Model ids a provider module uses when the entry leaves one blank. The neutral module reads them without referencing a provider.</summary>
+public static class EmbeddingModelDefaults
+{
+    /// <summary>The model id of the Fake provider (tests and development).</summary>
+    public const string FakeModelId = "fake-hash";
+}

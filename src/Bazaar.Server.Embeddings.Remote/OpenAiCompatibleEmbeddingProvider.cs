@@ -9,13 +9,16 @@ namespace Bazaar.Server.Embeddings;
 /// runtimes (Ollama, llama.cpp, LM Studio) and API proxies. Texts go out in batches of <c>BatchSize</c>; the reply is ordered by
 /// each item's <c>index</c> and checked for count and dimension.
 /// </summary>
-public sealed class OpenAiCompatibleEmbeddingProvider : IEmbeddingProvider
+public sealed class OpenAiCompatibleEmbeddingProvider : IEmbeddingProvider, IDisposable
 {
     private readonly HttpClient _http;
     private readonly Uri _endpoint;
     private readonly int _batchSize;
     private readonly string? _apiKeyReference;
     private readonly ISecretResolver? _secrets;
+
+    /// <summary>Releases the HTTP client this provider was given.</summary>
+    public void Dispose() => _http.Dispose();
 
     public OpenAiCompatibleEmbeddingProvider(HttpClient http, EmbeddingProviderOptions options, ISecretResolver? secrets = null)
     {
