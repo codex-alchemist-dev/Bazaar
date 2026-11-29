@@ -88,6 +88,7 @@
     <ProjectReference Include="..\Bazaar.Server.WhatIf\Bazaar.Server.WhatIf.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcMetadata\Bazaar.Server.GcMetadata.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CompanyMemory\Bazaar.Server.CompanyMemory.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CompanyMemory.Postgres\Bazaar.Server.CompanyMemory.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcReactions\Bazaar.Server.GcReactions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Health.Abstractions\Bazaar.Server.Health.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Health\Bazaar.Server.Health.csproj" />
