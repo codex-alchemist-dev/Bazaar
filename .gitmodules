@@ -1,3 +1,6 @@
 [submodule "external/Module.Ouroboros"]
 	path = external/Module.Ouroboros
 	url = https://github.com/codex-alchemist-dev/Module.Ouroboros.git
+[submodule "external/Module.Tabula"]
+	path = external/Module.Tabula
+	url = https://github.com/codex-alchemist-dev/Module.Tabula
