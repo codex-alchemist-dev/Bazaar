@@ -23,6 +23,7 @@
     <Project Path="src/Bazaar.Client.Modules/Bazaar.Client.Modules.csproj" />
     <Project Path="src/Bazaar.Client.Preload/Bazaar.Client.Preload.csproj" />
     <Project Path="src/Bazaar.Client.Input/Bazaar.Client.Input.csproj" />
+    <Project Path="src/Bazaar.Client.Commands.Abstractions/Bazaar.Client.Commands.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Commands/Bazaar.Client.Commands.csproj" />
     <Project Path="src/Bazaar.Client.Theme/Bazaar.Client.Theme.csproj" />
     <Project Path="src/Bazaar.Client.Rubedo.Tokens/Bazaar.Client.Rubedo.Tokens.csproj" />
@@ -51,6 +52,7 @@
     <Project Path="src/Bazaar.Client.Chat.Abstractions/Bazaar.Client.Chat.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Chat.Avalonia/Bazaar.Client.Chat.Avalonia.csproj" />
     <Project Path="src/Bazaar.Localisation/Bazaar.Localisation.csproj" />
+    <Project Path="src/Bazaar.Accessibility.Abstractions/Bazaar.Accessibility.Abstractions.csproj" />
     <Project Path="src/Bazaar.Accessibility/Bazaar.Accessibility.csproj" />
     <Project Path="src/Bazaar.Accessibility.Avalonia/Bazaar.Accessibility.Avalonia.csproj" />
     <Project Path="src/Bazaar.Server.Browser/Bazaar.Server.Browser.csproj" />
@@ -118,6 +120,7 @@
     <Project Path="src/Bazaar.Client.Linux/Bazaar.Client.Linux.csproj" />
     <Project Path="src/Bazaar.Michi/Bazaar.Michi.csproj" />
     <Project Path="src/Bazaar.Client.LocalInference/Bazaar.Client.LocalInference.csproj" />
+    <Project Path="src/Bazaar.Client.LocalInference.Onnx/Bazaar.Client.LocalInference.Onnx.csproj" />
     <Project Path="src/Bazaar.Client.GitSolarSystem.Abstractions/Bazaar.Client.GitSolarSystem.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.GitSolarSystem/Bazaar.Client.GitSolarSystem.csproj" />
     <Project Path="src/Bazaar.Client.GitSolarSystem.Avalonia/Bazaar.Client.GitSolarSystem.Avalonia.csproj" />
@@ -658,6 +661,8 @@
     <Project Path="src/Bazaar.Client.Tui.Installer/Bazaar.Client.Tui.Installer.csproj" />
     <Project Path="src/Bazaar.Client.Tui.TerminalGui/Bazaar.Client.Tui.TerminalGui.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Host/Bazaar.Client.Tui.Host.csproj" />
+    <Project Path="src/Bazaar.Client.Tui.Host.Wiring/Bazaar.Client.Tui.Host.Wiring.csproj" />
+    <Project Path="src/Bazaar.Client.Tui.Host.Postgres/Bazaar.Client.Tui.Host.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.OpsPorts/Bazaar.Server.OpsPorts.csproj" />
     <Project Path="src/Bazaar.Client.PullRequests.Abstractions/Bazaar.Client.PullRequests.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.PullRequests/Bazaar.Client.PullRequests.csproj" />
@@ -665,6 +670,7 @@
     <Project Path="tests/Bazaar.Client.PullRequests.Tests/Bazaar.Client.PullRequests.Tests.csproj" />
     <Project Path="src/Bazaar.Client.Updates/Bazaar.Client.Updates.csproj" />
     <Project Path="src/Bazaar.Client.Updates.Abstractions/Bazaar.Client.Updates.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Client.Updates.Velopack/Bazaar.Client.Updates.Velopack.csproj" />
     <Project Path="src/Bazaar.Client.DesktopChrome/Bazaar.Client.DesktopChrome.csproj" />
     <Project Path="src/Bazaar.Client.Shell/Bazaar.Client.Shell.csproj" />
     <Project Path="src/Bazaar.Client.Shell.Abstractions/Bazaar.Client.Shell.Abstractions.csproj" />
