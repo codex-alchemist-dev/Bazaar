@@ -18,6 +18,6 @@
     <ProjectReference Include="..\Bazaar.Secrets.Abstractions\Bazaar.Secrets.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Abstractions\Bazaar.Server.Gateway.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Selection.Abstractions\Bazaar.Server.Gateway.Selection.Abstractions.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.Settings.Abstractions\Bazaar.Server.Settings.Abstractions.csproj" />
+    <ProjectReference Include="..\..\external\Module.Settings\src\Cdax.Settings\Cdax.Settings.csproj" />
   </ItemGroup>
 </Project>

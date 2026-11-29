@@ -11,7 +11,6 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Agents.Turns.Tools.Db;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Gc.Read;
-using Bazaar.Server.Mentions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
@@ -115,8 +114,6 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetServices<ITaskSessionHook>()));
         // Ends task sessions for the Ryusei card transition (ITaskSessionHook). No hook is registered by default, so this is a no-op.
         services.TryAddSingleton(sp => new TaskSessionEnder(sp.GetServices<ITaskSessionHook>()));
-        services.TryAddSingleton(sp => new PrincipalHandleRepository(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IAgentHandleAssigner>(sp => sp.GetRequiredService<PrincipalHandleRepository>());
         services.TryAddSingleton<AgentRepository>();
         services.TryAddSingleton<LeaseRepository>();
         services.TryAddSingleton<InboxRepository>();

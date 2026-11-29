@@ -2,6 +2,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Health;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

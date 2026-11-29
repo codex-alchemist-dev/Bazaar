@@ -1,7 +1,7 @@
-using Cdax.Core;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Skimmer;
 using Bazaar.Server.Skimmer.Shadow;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

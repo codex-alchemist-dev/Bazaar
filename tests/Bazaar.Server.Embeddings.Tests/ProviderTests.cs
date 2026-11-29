@@ -198,7 +198,7 @@ public class RegistryTests
                 new() { Id = "ollama", Kind = EmbeddingProviderKind.OpenAiCompatible, ModelId = "m", Dimensions = 4, BaseUrl = "http://localhost:11434" },
             ],
         });
-        using var registry = new EmbeddingProviderRegistry(options);
+        using var registry = new EmbeddingProviderRegistry(options, [new FakeEmbeddingProviderFactory(), new OpenAiCompatibleEmbeddingProviderFactory()]);
 
         Assert.True(registry.TryGet("fake", out var fake));
         Assert.Equal(EmbeddingProviderKind.Fake, fake.Descriptor.Kind);
@@ -207,15 +207,36 @@ public class RegistryTests
     }
 
     [Fact]
-    public void Gateway_kind_fails_clearly_while_the_gateway_has_no_embeddings_call()
+    public void Gateway_kind_fails_clearly_when_its_module_is_not_installed()
     {
         var options = Microsoft.Extensions.Options.Options.Create(new EmbeddingOptions
         {
             Providers = [new() { Id = "gw", Kind = EmbeddingProviderKind.Gateway, ModelId = "m", Dimensions = 4 }],
         });
 
-        var ex = Assert.Throws<InvalidOperationException>(() => new EmbeddingProviderRegistry(options));
+        var ex = Assert.Throws<InvalidOperationException>(() => new EmbeddingProviderRegistry(options, [new FakeEmbeddingProviderFactory()]));
         Assert.Contains("Gateway", ex.Message);
+    }
+
+    [Fact]
+    public void Gateway_factory_without_a_client_fails_clearly_while_the_gateway_has_no_embeddings_call()
+    {
+        var options = new EmbeddingProviderOptions { Id = "gw", Kind = EmbeddingProviderKind.Gateway, ModelId = "m", Dimensions = 4 };
+
+        var ex = Assert.Throws<InvalidOperationException>(() => new GatewayEmbeddingProviderFactory().Create(options));
+        Assert.Contains("Gateway", ex.Message);
+    }
+
+    [Fact]
+    public void Fake_kind_is_refused_when_only_production_modules_are_installed()
+    {
+        var options = Microsoft.Extensions.Options.Options.Create(new EmbeddingOptions
+        {
+            Providers = [new() { Id = "fake", Kind = EmbeddingProviderKind.Fake, Dimensions = 4 }],
+        });
+
+        var ex = Assert.Throws<InvalidOperationException>(() => new EmbeddingProviderRegistry(options, [new OpenAiCompatibleEmbeddingProviderFactory()]));
+        Assert.Contains("no provider module", ex.Message);
     }
 
     [Fact]
@@ -226,6 +247,6 @@ public class RegistryTests
             Providers = [new() { Id = "a", Kind = EmbeddingProviderKind.Fake, Dimensions = 4 }, new() { Id = "a", Kind = EmbeddingProviderKind.Fake, Dimensions = 4 }],
         });
 
-        Assert.Throws<InvalidOperationException>(() => new EmbeddingProviderRegistry(options));
+        Assert.Throws<InvalidOperationException>(() => new EmbeddingProviderRegistry(options, [new FakeEmbeddingProviderFactory()]));
     }
 }

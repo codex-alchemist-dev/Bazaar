@@ -1,3 +1,4 @@
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Secrets;
@@ -45,8 +46,8 @@ public static class KekSubcommand
             var connectionString = await new BootstrapSecretResolver().ResolveAsync(host.DatabaseConnectionReference, ct);
             await using var dataSource = NpgsqlDataSource.Create(connectionString);
 
-            var source = KekProviderFactory.OpenExisting(from, host.DataRoot);
-            var target = KekProviderFactory.Create(configuration[KekComponent.KekProviderKey], host.DataRoot);
+            var source = KekProviderFactory.OpenExisting(from, host.DataRoot, HostKekProviders.All);
+            var target = KekProviderFactory.Create(configuration[KekComponent.KekProviderKey], host.DataRoot, KekOpenMode.CreateIfMissing, HostKekProviders.All);
             try
             {
                 var report = await KekRewriter.RunAsync(

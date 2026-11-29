@@ -7,6 +7,7 @@ using Bazaar.Server.Interrupts;
 using Bazaar.Server.Org;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;

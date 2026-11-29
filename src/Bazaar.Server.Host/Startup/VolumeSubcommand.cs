@@ -1,4 +1,5 @@
 using Bazaar.Server.DataVolume;
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
 
 namespace Bazaar.Server.Host.Startup;
@@ -18,6 +19,6 @@ public static class VolumeSubcommand
             .Build();
 
         var (operators, providers) = VolumePlatform.Create();
-        return VolumeCommand.RunAsync(args, configuration, operators, providers, () => KekComponent.OpenExisting(configuration), output, ct);
+        return VolumeCommand.RunAsync(args, configuration, operators, providers, () => KekComponent.OpenExisting(configuration, HostKekProviders.All), output, ct);
     }
 }
