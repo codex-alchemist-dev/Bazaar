@@ -472,6 +472,8 @@
     <Project Path="src/Bazaar.Server.VmEgress.Approvals/Bazaar.Server.VmEgress.Approvals.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Approvals.Security/Bazaar.Server.VmEgress.Approvals.Security.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Enforcers/Bazaar.Server.VmEgress.Enforcers.csproj" />
+    <Project Path="src/Bazaar.Server.VmEgress.HyperV/Bazaar.Server.VmEgress.HyperV.csproj" />
+    <Project Path="src/Bazaar.Server.VmEgress.Nftables/Bazaar.Server.VmEgress.Nftables.csproj" />
     <Project Path="src/Bazaar.Server.VmMounts.Providers/Bazaar.Server.VmMounts.Providers.csproj" />
     <Project Path="src/Bazaar.Server.Vms.WindowsSandbox/Bazaar.Server.Vms.WindowsSandbox.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport/Bazaar.Server.VmTransport.csproj" />
@@ -988,6 +990,8 @@
     <Project Path="tests/Bazaar.Server.VmEgress.Approvals.Security.Tests/Bazaar.Server.VmEgress.Approvals.Security.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmMounts.Providers.Tests/Bazaar.Server.VmMounts.Providers.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Enforcers.Tests/Bazaar.Server.VmEgress.Enforcers.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmEgress.HyperV.Tests/Bazaar.Server.VmEgress.HyperV.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmEgress.Nftables.Tests/Bazaar.Server.VmEgress.Nftables.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmMounts.Tests/Bazaar.Server.VmMounts.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.WindowsSandbox.Tests/Bazaar.Server.Vms.WindowsSandbox.Tests.csproj" />
     <Project Path="tests/Bazaar.Guest.Pointer.Tests/Bazaar.Guest.Pointer.Tests.csproj" />

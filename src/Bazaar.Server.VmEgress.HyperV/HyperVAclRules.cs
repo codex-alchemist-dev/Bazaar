@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Bazaar.Server.VmEgress.Rules;
+namespace Bazaar.Server.VmEgress.HyperV;
 
 /// <summary>One Hyper-V extended port ACL rule (<c>Add-VMNetworkAdapterExtendedAcl</c>).</summary>
 /// <param name="Action">Allow or Deny.</param>

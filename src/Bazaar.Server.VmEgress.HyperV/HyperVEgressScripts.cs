@@ -1,4 +1,4 @@
-namespace Bazaar.Server.VmEgress.Enforcers;
+namespace Bazaar.Server.VmEgress.HyperV;
 
 /// <summary>
 /// The PowerShell the Hyper-V enforcer runs, as compile-time constants. Data (the VM name and the rules) reaches the scripts only

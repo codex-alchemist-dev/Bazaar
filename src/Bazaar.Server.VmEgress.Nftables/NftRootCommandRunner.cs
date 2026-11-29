@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
+using Bazaar.Server.VmEgress.Enforcers;
 
-namespace Bazaar.Server.VmEgress.Enforcers;
+namespace Bazaar.Server.VmEgress.Nftables;
 
 /// <summary>
 /// Default <see cref="IRootCommandRunner"/>: runs <c>nft</c> through <see cref="IHostCommandRunner"/> and only for the two argument

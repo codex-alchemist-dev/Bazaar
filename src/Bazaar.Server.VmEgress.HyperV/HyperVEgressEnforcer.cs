@@ -2,9 +2,9 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Bazaar.Server.VmEgress.Rules;
+using Bazaar.Server.VmEgress.Enforcers;
 
-namespace Bazaar.Server.VmEgress.Enforcers;
+namespace Bazaar.Server.VmEgress.HyperV;
 
 /// <summary>
 /// <see cref="IEgressEnforcer"/> for a Windows host: Hyper-V extended port ACLs on the agent's VM adapters (doc 16 WP9, layer 1).

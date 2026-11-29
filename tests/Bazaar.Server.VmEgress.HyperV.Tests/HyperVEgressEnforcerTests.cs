@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Bazaar.Server.VmEgress.Rules;
+using Bazaar.Server.VmEgress.Enforcers;
 
-namespace Bazaar.Server.VmEgress.Enforcers.Tests;
+namespace Bazaar.Server.VmEgress.HyperV.Tests;
 
 public class HyperVEgressEnforcerTests
 {

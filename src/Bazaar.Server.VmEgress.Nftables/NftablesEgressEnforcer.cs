@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using Bazaar.Server.VmEgress.Rules;
+using Bazaar.Server.VmEgress.Enforcers;
 
-namespace Bazaar.Server.VmEgress.Enforcers;
+namespace Bazaar.Server.VmEgress.Nftables;
 
 /// <summary>
 /// <see cref="IEgressEnforcer"/> for a Linux host: one nftables <c>bridge</c> table per agent (doc 16 WP9, layer 1), from
