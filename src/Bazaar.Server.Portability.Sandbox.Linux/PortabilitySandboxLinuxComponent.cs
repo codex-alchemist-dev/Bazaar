@@ -2,10 +2,11 @@ using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Portability.Sandbox;
 
-/// <summary>The Linux confinement provider of the portability parser sandbox (doc 44 section 8.3). Registers nothing: the Host calls <see cref="LinuxParserConfinementProvider"/>.</summary>
+/// <summary>The Linux confinement provider of the portability parser sandbox (doc 44 section 8.3). It registers <see cref="LinuxParserConfinementProvider"/> as the parser confinement only on Linux; elsewhere it registers nothing, so the runner fails closed.</summary>
 public sealed class PortabilitySandboxLinuxComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
@@ -24,5 +25,11 @@ public sealed class PortabilitySandboxLinuxComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        // The guard lives here, not in the Host. On another OS nothing is registered and the sandbox runner refuses to build.
+        if (OperatingSystem.IsLinux())
+        {
+            services.TryAddSingleton<IParserConfinement>(_ => LinuxParserConfinementProvider.Create());
+        }
     }
 }

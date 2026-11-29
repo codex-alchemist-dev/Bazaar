@@ -161,9 +161,6 @@ public static class HostCompositionExtensions
                 WindowsProviders.VmCandidates(sp.GetRequiredService<IOptions<BazaarHostOptions>>().Value.DataRoot).Single());
         }
 
-        // The parser confinement for this OS (one slot, not a list). A consumer of the parser runner resolves it; without a consumer it is only composed.
-        services.TryAddSingleton<IParserConfinement>(ParserConfinementComposition.ForCurrentOs());
-
         services.TryAddSingleton(sp => new ProviderCapabilityReport(
             sp.GetServices<IProvider>()
                 .Concat(sp.GetServices<IServiceHostProvider>())

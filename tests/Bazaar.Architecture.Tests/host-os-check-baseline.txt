@@ -3,7 +3,6 @@ src/Bazaar.Server.Host/Composition/HostApplicationExtensions.cs
 src/Bazaar.Server.Host/Composition/HostComponents.cs
 src/Bazaar.Server.Host/Composition/HostCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/HostMemoryProbeSelection.cs
-src/Bazaar.Server.Host/Composition/ParserConfinementComposition.cs
 src/Bazaar.Server.Host/Composition/VmSecurityCompositionExtensions.cs
 src/Bazaar.Server.Host/Startup/DbSubcommand.cs
 src/Bazaar.Server.Host/Startup/VolumePlatform.cs

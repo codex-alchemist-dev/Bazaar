@@ -1,11 +1,13 @@
+using System.Runtime.Versioning;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Portability.Sandbox;
 
-/// <summary>The Windows job-object confinement provider of the portability parser sandbox (doc 44 section 8.3). Registers nothing: the Host calls <see cref="WindowsParserConfinementProvider"/>.</summary>
+/// <summary>The Windows job-object confinement provider of the portability parser sandbox (doc 44 section 8.3). It registers <see cref="WindowsParserConfinementProvider"/> as the parser confinement only on Windows; elsewhere it registers nothing, so the runner fails closed.</summary>
 public sealed class PortabilitySandboxWindowsComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
@@ -24,5 +26,15 @@ public sealed class PortabilitySandboxWindowsComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        // The guard lives here, not in the Host. On another OS nothing is registered and the sandbox runner refuses to build.
+        if (OperatingSystem.IsWindows())
+        {
+            services.TryAddSingleton(CreateConfinement());
+        }
     }
+
+    // Called only behind the IsWindows guard above, so the platform-specific call is safe.
+    [SupportedOSPlatform("windows")]
+    private static IParserConfinement CreateConfinement() => WindowsParserConfinementProvider.Create();
 }

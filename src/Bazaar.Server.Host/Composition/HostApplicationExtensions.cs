@@ -172,6 +172,9 @@ public static class HostApplicationExtensions
         // The importer modules contribute their assemblies to the parser child, and the sandbox component builds the runner from them (doc 44 section 8.3).
         new PortabilityImportersComponent().AddServices(services, configuration);
         new PortabilitySandboxComponent().AddServices(services, configuration);
+        // Each OS confinement provider registers itself behind its own platform guard; the Host never branches on the OS.
+        new PortabilitySandboxLinuxComponent().AddServices(services, configuration);
+        new PortabilitySandboxWindowsComponent().AddServices(services, configuration);
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
