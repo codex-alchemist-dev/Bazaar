@@ -15,4 +15,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Data\Sql\**\*.sql" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="Cdax.Portability" />
+    <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
+  </ItemGroup>
 </Project>

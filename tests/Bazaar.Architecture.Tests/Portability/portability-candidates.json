@@ -2,7 +2,6 @@
   "candidates": [
     { "project": "Bazaar.Rubedo" },
     { "project": "Bazaar.Kodo" },
-    { "project": "Bazaar.Updates" },
     { "project": "Bazaar.Secrets.Abstractions" }
   ],
   "forbiddenTerms": [
@@ -19,8 +18,6 @@
   "allowlist": [
     {"id": "K7", "rule": "P-01", "path": "src/Bazaar.Kodo", "term": "Bazaar", "reason": "Namespace still carries the product name until the library is renamed."},
     {"id": "K1", "rule": "P-01", "path": "src/Bazaar.Kodo", "term": "company", "reason": "Setting description says company server availability; reword when keys are re-prefixed."},
-    {"id": "O2", "rule": "P-01", "path": "src/Bazaar.Updates", "term": "Bazaar", "reason": "Namespace and version-scheme wording still carry the product name."},
-    {"id": "O3", "rule": "P-01", "path": "src/Bazaar.Updates", "term": "company", "reason": "Company vocabulary in feed, manifest and verifier docs; reword to publisher and feed."},
     {"id": "A4", "rule": "P-01", "path": "src/Bazaar.Secrets.Abstractions", "term": "Bazaar", "reason": "Namespaces still carry the product name and mismatch the project."},
     {"id": "A1", "rule": "P-01", "path": "src/Bazaar.Secrets.Abstractions", "term": "AgentId", "reason": "AgentId in the secrets contracts is to become the generic Principal and Scope."},
     {"id": "UNAUDITED-1", "rule": "P-07", "path": "src/Bazaar.Kodo", "term": "Bazaar.Contracts", "reason": "Kodo gained a Bazaar.Contracts reference (Api folder) after the audit, which listed it as reference-free."},
