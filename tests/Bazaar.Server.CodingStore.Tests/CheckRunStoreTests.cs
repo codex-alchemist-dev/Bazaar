@@ -1,5 +1,5 @@
 using Bazaar.Contracts.Coding;
-using Bazaar.Server.CodingStore.Data;
+using Bazaar.Server.CodingStore.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

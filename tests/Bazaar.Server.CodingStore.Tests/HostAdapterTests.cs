@@ -1,7 +1,7 @@
 using Bazaar.Contracts.Coding;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingStore;
-using Bazaar.Server.CodingStore.Data;
+using Bazaar.Server.CodingStore.Postgres;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Subagents;
