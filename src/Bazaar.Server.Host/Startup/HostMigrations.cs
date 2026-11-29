@@ -55,7 +55,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(Bazaar.Server.Playtest.Postgres.PostgresPlaytestRunStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.WhatIf.Postgres.PostgresWhatIfRunStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresEnrolmentStore).Assembly),
-        new ComponentMigrationSource(typeof(PsychWardService).Assembly),
+        new ComponentMigrationSource(typeof(PgWardStayStore).Assembly),
         new ComponentMigrationSource(typeof(PgGmtLedger).Assembly),
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
         new ComponentMigrationSource(typeof(PgMetricStore).Assembly),
