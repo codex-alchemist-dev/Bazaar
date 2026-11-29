@@ -144,6 +144,7 @@ public static class HostComponents
         new CatalogueComponent(),
         new KekComponent(),
         new KekCustodyAuditComponent(),
+        new Bazaar.Server.Identity.IdentityComponent(),
         new Bazaar.Server.Identity.Kek.DpapiKekComponent(),
         new Bazaar.Server.Identity.Kek.Tpm.TpmKekComponent(),
         new Bazaar.Secrets.Keyring.KeyringKekComponent(),
