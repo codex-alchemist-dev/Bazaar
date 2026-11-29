@@ -248,7 +248,7 @@ public sealed class VmSecurityCompositionTests : IDisposable
     {
         var sp = Build(new()
         {
-            ["Bazaar:Components:vm-mounts:Enabled"] = "false",
+            ["Cdax:Modules:vm-mounts:Enabled"] = "false",
             ["VmMounts:AgentsRoot"] = Path.GetTempPath(),
         });
 
@@ -283,7 +283,8 @@ public sealed class VmSecurityCompositionTests : IDisposable
 
         Assert.Null(sp.GetService<IMountProvider>());
         Assert.Null(sp.GetService<IMountGuestChannel>());
-        Assert.Null(sp.GetService<ICanarySink>());
+        // The canary sink is agent safety's, registered whether or not mounts are configured; the mounts' own sink needs a root.
+        Assert.IsType<Bazaar.Server.AgentSafety.Containment.CanaryContainmentSink>(sp.GetService<ICanarySink>());
     }
 
     [Fact]

@@ -26,4 +26,13 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.Portability.Avalonia\Bazaar.Client.Portability.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
+    <Using Include="Cdax.Portability" />
+    <Using Include="Bazaar.Client.Portability" />
+    <Using Include="Bazaar.Client.Portability.Avalonia" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src/Bazaar.Server.Portability/Bazaar.Server.Portability.csproj" />
+  </ItemGroup>
 </Project>
