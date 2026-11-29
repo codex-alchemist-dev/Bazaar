@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Bazaar.Approvals;
 using Bazaar.Client.Approvals;
+using Bazaar.Client.TalentPool;
 using Bazaar.Client.TalentPool.Avalonia;
 using Bazaar.Server.TalentPool;
 using Bazaar.Server.TalentPool.Component;

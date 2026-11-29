@@ -1,6 +1,6 @@
 using System.Windows.Input;
 
-namespace Bazaar.Client.Approvals.Avalonia;
+namespace Bazaar.Client.Approvals;
 
 /// <summary>Button command for the card. It is disabled by a predicate over the card's state, which the view model re-raises after each change.</summary>
 public sealed class ApprovalCommand(Action execute, Func<bool> canExecute) : ICommand

@@ -1,8 +1,7 @@
 using System.ComponentModel;
 using Bazaar.Client.Approvals;
-using Bazaar.Client.Approvals.Avalonia;
 
-namespace Bazaar.Client.TalentPool.Avalonia;
+namespace Bazaar.Client.TalentPool;
 
 /// <summary>
 /// The owner's Talent tool-grant card (docs/design/25). It shows the template and the exact tools. Approve goes through

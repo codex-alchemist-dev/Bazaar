@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using System.Globalization;
-using Bazaar.Client.Approvals.Avalonia;
+using Bazaar.Client.Approvals;
 using Bazaar.Contracts.Approvals;
 
 namespace Bazaar.Client.Approvals.Phone;

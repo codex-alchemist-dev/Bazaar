@@ -14,6 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Annotation\Bazaar.Client.Annotation.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Annotation.Avalonia\Bazaar.Client.Annotation.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Annotation.Abstractions\Bazaar.Client.Annotation.Abstractions.csproj" />
   </ItemGroup>
 </Project>

@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using Bazaar.Contracts.Approvals;
 
-namespace Bazaar.Client.Approvals.Avalonia;
+namespace Bazaar.Client.Approvals;
 
 /// <summary>One taint excerpt as the card shows it: always inside a quote block, never as an instruction.</summary>
 /// <param name="Label">Where the text came from, for example the trust tag.</param>
