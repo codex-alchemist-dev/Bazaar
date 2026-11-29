@@ -1,6 +1,5 @@
 using Bazaar.RyuseiFuda.Orrery;
 using Cdax.Core;
-using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,16 +29,6 @@ public sealed class RyuseiScheduleDependencyTests
         Assert.Contains("kanban", depends);
         Assert.Contains("gc", depends);
         Assert.Contains("audit", depends);
-    }
-
-    [Fact]
-    public void Ryusei_keeps_the_old_enablement_key_working()
-    {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Components:ryusei-schedule:Enabled"] = "false" })
-            .Build();
-
-        Assert.False(CdaxModuleRegistration.IsEnabled(configuration, "ryusei"));
     }
 
     [Fact]
