@@ -16,15 +16,19 @@ public sealed class LookupEgressTargetHyperVTests
     private static AgentVmInfo Vm(string? name) => new(Guid.NewGuid(), GuestOs.Linux, name, false, null);
 
     [Fact]
-    public void The_enforcer_uses_the_lookup_when_no_resolver_is_registered_and_stays_unavailable_without_either()
+    public void The_enforcer_needs_an_explicit_resolver_and_stays_unavailable_with_only_the_lookup()
     {
-        var withLookup = new ServiceCollection();
-        withLookup.AddSingleton<IAgentVmLookup>(new Lookup(Vm("bazaar-a")));
-        withLookup.AddBazaarVmEgressHyperV();
-        var neither = new ServiceCollection().AddBazaarVmEgressHyperV();
+        // Enforcement turns on only when the host supplies IEgressTargetResolver (doc 16 WP9). The VM store alone leaves it unavailable.
+        var explicitResolver = new ServiceCollection();
+        explicitResolver.AddSingleton<IAgentVmLookup>(new Lookup(Vm("bazaar-a")));
+        explicitResolver.AddSingleton<IEgressTargetResolver>(sp => new LookupEgressTargetResolver(sp.GetRequiredService<IAgentVmLookup>()));
+        explicitResolver.AddBazaarVmEgressHyperV();
+        var lookupOnly = new ServiceCollection();
+        lookupOnly.AddSingleton<IAgentVmLookup>(new Lookup(Vm("bazaar-a")));
+        lookupOnly.AddBazaarVmEgressHyperV();
 
-        using var a = withLookup.BuildServiceProvider();
-        using var b = neither.BuildServiceProvider();
+        using var a = explicitResolver.BuildServiceProvider();
+        using var b = lookupOnly.BuildServiceProvider();
 
         Assert.IsType<HyperVEgressEnforcer>(a.GetRequiredService<IEgressEnforcer>());
         Assert.IsType<UnavailableEgressEnforcer>(b.GetRequiredService<IEgressEnforcer>());

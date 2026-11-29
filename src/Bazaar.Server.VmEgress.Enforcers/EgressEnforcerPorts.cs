@@ -12,16 +12,15 @@ namespace Bazaar.Server.VmEgress.Enforcers;
 public static class EgressEnforcerPorts
 {
     /// <summary>
-    /// The agent-to-VM port a provider needs. An explicit <see cref="IEgressTargetResolver"/> wins. Otherwise the VM store port, when the host
-    /// composed one (the transport module's default knows no VMs, so it fails closed), gives the resolver. Neither: null, and the provider stays
-    /// the <c>UnavailableEgressEnforcer</c>.
+    /// The agent-to-VM port a provider needs. Only an explicit <see cref="IEgressTargetResolver"/> enables a provider's enforcer. The host supplies
+    /// it (doc 16 WP9: "the host supplies that port"), and until it does the provider stays the <c>UnavailableEgressEnforcer</c>, so egress
+    /// keeps failing closed. The VM store port alone does not count: that would turn enforcement on without a decision to do so.
     /// </summary>
     public static IEgressTargetResolver? ResolveTarget(IServiceProvider services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return services.GetService<IEgressTargetResolver>()
-            ?? (services.GetService<IAgentVmLookup>() is { } lookup ? new LookupEgressTargetResolver(lookup) : null);
+        return services.GetService<IEgressTargetResolver>();
     }
 
     /// <summary>Registers the host-command runner every provider shares, unless the host registered its own.</summary>
