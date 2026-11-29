@@ -2,10 +2,9 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Panes.Abstractions;
-using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Panes;
 
-namespace Bazaar.Client.Core.Panes;
+namespace Bazaar.Client.Panes.Avalonia;
 
 /// <summary>
 /// Builds the stacked host for a list of panes. Each descriptor goes through the registry, so an unknown
@@ -18,7 +17,7 @@ public static class PaneHost
         ArgumentNullException.ThrowIfNull(descriptors);
         ArgumentNullException.ThrowIfNull(registry);
 
-        var stack = new StackPanel { Orientation = Orientation.Vertical, Spacing = 24, Margin = new Avalonia.Thickness(16) };
+        var stack = new StackPanel { Orientation = Orientation.Vertical, Spacing = 24, Margin = new global::Avalonia.Thickness(16) };
         foreach (var descriptor in descriptors)
         {
             stack.Children.Add(registry.CreateView(registry.Create(descriptor)));

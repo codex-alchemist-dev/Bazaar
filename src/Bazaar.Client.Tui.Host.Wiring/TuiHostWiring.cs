@@ -1,5 +1,4 @@
 using Bazaar.Client.Tui.Dashboard;
-using Bazaar.Server.Setup;
 using Cdax.Setup;
 
 namespace Bazaar.Client.Tui.Host;

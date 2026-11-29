@@ -3,8 +3,8 @@ using Velopack.Locators;
 
 namespace Bazaar.Client.Updates;
 
-/// <summary>The real <see cref="IVelopackAdapter"/>. A new <see cref="UpdateManager"/> is made per check, because the feed and channel can change.</summary>
-public sealed class VelopackAdapter : IVelopackAdapter
+/// <summary>The real <see cref="IClientUpdateEngine"/>. A new <see cref="UpdateManager"/> is made per check, because the feed and channel can change.</summary>
+public sealed class VelopackAdapter : IClientUpdateEngine
 {
     private UpdateManager? _manager;
     private UpdateInfo? _pending;
