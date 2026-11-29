@@ -194,6 +194,18 @@ exec_log(id, vm_id, started_at, argv_hash, timeout_s, exit_code, bytes_out)
                -- exec metadata only; security audit goes to doc 15's audit_log
 ```
 
+### VM backend router [PROPOSED, 2026-11-29]
+
+Audit #19 (`docs/design/DECISIONS-LOG.md` "Providers are just modules on Core", DECIDED 2026-11-19: no selector, any number of providers load).
+
+- **No order, no selector.** The Host no longer picks one backend by fixed order. Each backend (`hyperv`, `kvm`, `windows-sandbox`) registers only when its own configuration section is set (`Bazaar:Vms:<Backend>`), as today. Several may be registered at once.
+- **One port for consumers.** The Vms module registers `VmBackendRouter : IVmBackend` over every registered backend. The consumers (lifecycle service, reconciler, containment pauser, guest scrubber) keep the single `IVmBackend` port and do not learn about backends.
+- **The backend key.** Every golden image, VM record and VM handle carries a backend key (`backend`, text: `hyperv`, `kvm`, `windows-sandbox`). `environment_vm.backend` and `golden_image.backend` are new columns (nullable for existing rows, filled by the lifecycle service on the next write; a migration adds them). `VmSpec` gains a `Backend` key, and `VmHandle` gains one next to `BackendRef`.
+- **Creating a VM** needs a backend named in the spec. The default for new VMs is the operator setting `Bazaar:Vms:DefaultBackend`, which has no built-in value: unset means creation fails closed. A spec or setting naming a backend that is not configured fails closed with an error. The router never falls back to another backend.
+- **Routing existing VMs.** Each call routes by the handle's backend key. A handle with an unknown or unset key fails closed.
+- **Operator setting, not a selector.** `Bazaar:Vms:DefaultBackend` is a required choice the operator makes once; it has no value that picks a backend on its own. (Owner-level confirmation: open.)
+- **Construction sites.** The lifecycle service and the backends build handles and specs; they set the key. That is the only change outside the router and the migration. The consumers are otherwise untouched.
+
 ### Read and control port for other modules [PROPOSED, 2026-11-22]
 Other modules (the density governor, the screen tools of doc 59) need to know an agent's VMs and to stop or save one, and no module may reference `Bazaar.Server.Vms`. Proposed: a project `Bazaar.Server.Vms.Abstractions` (namespace `Bazaar.Server.Vms.Abstractions`) with:
 - `IAgentVmDirectory`: `ListForAgentAsync(agentId)` (non-retired VMs of the agent, oldest first) and `ListRunningAsync()` (VMs recorded as Running, of any agent). Each entry is an `AgentVmInfo(VmId, AgentId, Os, BackendRef, State, MemoryMb = 0, CanSaveState = null)`; `BackendRef` is never null when `State` is `Running`. `MemoryMb` (added 2026-11-22, PROPOSED, for the density governor of doc 59 section 8) is the memory in the VM's record, zero or less when not known; `CanSaveState` is the backend's `IVmBackend.SupportsSaveState`, or null when no backend is configured (read null as cannot save). Both are optional trailing members, so a five-argument `AgentVmInfo` still compiles and means "unknown". It reads records and calls no backend. A Running row without a backend reference is reported as `Other`, never as running.
