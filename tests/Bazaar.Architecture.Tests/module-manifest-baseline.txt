@@ -12,7 +12,6 @@ Bazaar.ModulePermissions.Audit
 Bazaar.Roles.Postgres
 Bazaar.Search.Http
 Bazaar.Secrets
-Bazaar.Server
 Bazaar.Server.AccountApproval.Postgres
 Bazaar.Server.AgentSafety
 Bazaar.Server.Approvals.Http
