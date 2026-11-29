@@ -2,6 +2,7 @@ using Bazaar.Contracts.Gc;
 using Bazaar.LoopGuard.Abstractions;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.LoopGuard;
+using Bazaar.Server.LoopGuard.Postgres;
 using Bazaar.Server.Tests.Gc;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -34,7 +35,7 @@ public sealed class LoopTripRecorderTests(GcDb db) : IClassFixture<GcDb>
     }
 
     private LoopTripRecorder Recorder(IPsychWardGate gate, FakeTimeProvider time) =>
-        new(db.DataSource, new GcLogWriter(db.DataSource, new NullNotifier()), gate, NullLogger<LoopTripRecorder>.Instance, time);
+        new(new PostgresGuardEventStore(db.DataSource), new GcLogWriter(db.DataSource, new NullNotifier()), gate, NullLogger<LoopTripRecorder>.Instance, time);
 
     private async Task<long> CountAsync(string sql, params object[] args)
     {
