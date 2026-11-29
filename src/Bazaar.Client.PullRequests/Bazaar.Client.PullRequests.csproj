@@ -8,7 +8,6 @@
     <InternalsVisibleTo Include="Bazaar.Client.PullRequests.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.PullRequests.Abstractions\Bazaar.Client.PullRequests.Abstractions.csproj" />
