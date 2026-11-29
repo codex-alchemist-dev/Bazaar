@@ -97,6 +97,23 @@ Added portability rows:
 | R-48 | Standard DI and logging adapters | each `Cdax.<Lib>`; P-04 | Separate `Cdax.<Lib>.DependencyInjection` adapter module; options pattern; `ILogger`-compatible logging contract. |
 | R-49 | Sample consumer per library | `Cdax.Testing`; P-06 | Template for a neutral sample project and CI job. |
 
+### 4a. Per-module containment (`Cdax.Core.Hosting`)
+
+Status: PROPOSED. Written 2026-11-29 to describe the shipped `ModuleSupervisor` (Cdax.Core PR #4 and its follow-up). Owner review is pending. Nothing here is a DECIDED Bazaar rule until the owner accepts it.
+
+Scope: a managed exception thrown by a module's start, or by work run through `InvokeAsync`, is contained at the module boundary. Native crashes and out-of-process isolation are not covered here. Doc 84 R046 (worker process per loaded model) and the out-of-process mode in doc 84 section 8 remain the place for those.
+
+| Ref | Extension point or contract | Owner | Change now |
+|---|---|---|---|
+| C-01 | A managed failure is data, not a throw across the boundary | `Cdax.Core.Hosting.ModuleSupervisor` | `InvokeAsync` returns `ContainedResult<T>` with a `ModuleFailure`. `OperationCanceledException` from the caller's own token is rethrown. |
+| C-02 | Restart backoff | `ContainmentPolicy` | Delay before restart attempt `n` is `BaseDelay * 2^(n-1)`, capped at `MaxDelay`. `MaxRestarts` attempts per failure, then the module stays `Failed`. Restarts run on supervisor-owned background tasks; the failing call never waits. |
+| C-03 | Flap cap across recoveries | `ContainmentPolicy.MaxRecoveries` (default 5) | Each successful recovery counts once. When the count reaches `MaxRecoveries`, the next failure is final: no restart is scheduled, the module stays `Failed`, and `RestartAbandoned` is raised. Zero means no automatic restart at all. The count is not reset by the host. |
+| C-04 | Dependency marking | `ComponentGraph.Impact`, `ModuleSupervisor.ImpactOf`, `IsBlocked` | A failed module marks its soft dependants `Degraded`. Hard dependants are reported as blocked and refused by `InvokeAsync`. The supervisor does not change blocked modules' states. `StartAllAsync` lists a module that is blocked by a down hard dependency under `Blocked`, not `Started`, even when its state is still `Healthy`. |
+| C-05 | Observers cannot break the boundary | `ModuleSupervisor.Changed` | An exception thrown by a `Changed` subscriber is contained. It is kept as `ObserverFault` and is never rethrown into the failing call or the restart task. |
+| C-06 | Host decides teardown | host | The supervisor never stops a component itself. The host reads `ImpactOf` and decides. |
+
+Not covered: native crashes, process isolation, and any circuit breaker across hosts. C-03 is the only cross-recovery limit.
+
 ## 5. Settings registry, Aludel, Tabula, Annales
 
 Status (2026-11-29): the settings registry is extracted to `codex-alchemist-dev/Module.Settings` (namespace `Cdax.Settings`). It holds the keys, registry, store and audit contracts and the in-memory audit sink. Bazaar keeps the Postgres store, the audit writer, the security floors and the built-in key sets, and consumes the module as the submodule `modules/Module.Settings`. R-08 and WP4 stay open for the module.
