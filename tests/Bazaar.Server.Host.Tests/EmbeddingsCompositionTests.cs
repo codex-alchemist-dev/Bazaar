@@ -38,6 +38,16 @@ public sealed class EmbeddingsCompositionTests
     }
 
     [Fact]
+    public void The_host_composes_the_remote_and_gateway_providers_and_never_the_fake_one()
+    {
+        var ids = HostComponents.All.Select(c => c.Manifest.Id).ToList();
+
+        Assert.Contains("embeddings.remote", ids);
+        Assert.Contains("embeddings.gateway", ids);
+        Assert.DoesNotContain("embeddings.fake", ids);
+    }
+
+    [Fact]
     public void The_setting_is_registered_with_the_composed_registry_and_defaults_to_none()
     {
         using var sp = Compose(Config()).BuildServiceProvider();
