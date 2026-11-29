@@ -186,6 +186,8 @@
     <ProjectReference Include="..\Bazaar.Server.Memory\Bazaar.Server.Memory.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedStorage\Bazaar.Server.SealedStorage.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedGit\Bazaar.Server.SealedGit.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SealedGit.Linux\Bazaar.Server.SealedGit.Linux.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SealedGit.Windows\Bazaar.Server.SealedGit.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedVault\Bazaar.Server.SealedVault.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation\Bazaar.Server.Constellation.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.Postgres\Bazaar.Server.Constellation.Postgres.csproj" />

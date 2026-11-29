@@ -251,6 +251,8 @@
     <Project Path="src/Bazaar.Server.SealedBootstrap/Bazaar.Server.SealedBootstrap.csproj" />
     <Project Path="src/Bazaar.Server.SealedGit.Abstractions/Bazaar.Server.SealedGit.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.SealedGit/Bazaar.Server.SealedGit.csproj" />
+    <Project Path="src/Bazaar.Server.SealedGit.Linux/Bazaar.Server.SealedGit.Linux.csproj" />
+    <Project Path="src/Bazaar.Server.SealedGit.Windows/Bazaar.Server.SealedGit.Windows.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage.Abstractions/Bazaar.Server.SealedStorage.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage/Bazaar.Server.SealedStorage.csproj" />
     <Project Path="src/Bazaar.Server.SealedVault.Abstractions/Bazaar.Server.SealedVault.Abstractions.csproj" />
@@ -760,6 +762,7 @@
     <Project Path="tests/Bazaar.Server.Identity.Kek.Tests/Bazaar.Server.Identity.Kek.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedBootstrap.Tests/Bazaar.Server.SealedBootstrap.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedGit.Tests/Bazaar.Server.SealedGit.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.SealedGit.Linux.Tests/Bazaar.Server.SealedGit.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedStorage.Tests/Bazaar.Server.SealedStorage.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedVault.Tests/Bazaar.Server.SealedVault.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedPassport.Tests/Bazaar.Server.SealedPassport.Tests.csproj" />

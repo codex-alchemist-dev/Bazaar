@@ -48,7 +48,7 @@ public sealed class SealedGitProviderTests : IDisposable
 
     private SealedStore NewStore() => new(new SealedStoreOptions { RootPath = SealedRoot }, FileKekProvider.Open(Path.Combine(_dir, "kek.key")), _anchor, _audit);
 
-    private ISealedGitRepo NewRepo() => new SealedGitRepoFactory(NewStore(), _audit, new SealedGitOptions { TempRoot = TempRoot }).Open("acme");
+    private ISealedGitRepo NewRepo() => new SealedGitRepoFactory(NewStore(), _audit, new SealedGitOptions { TempRoot = TempRoot }, TestPlatform.Create()).Open("acme");
 
     private SealedGitProvider NewProvider(string? importFrom = null, bool adopt = false, IMountRootVerifier? verifier = null) =>
         new(new LibGit2GitProvider(), NewRepo(), new SealedVaultOptions("acme", MountRoot, RepoPath, WorktreeRoot, importFrom, adopt), _audit, verifier ?? new ProcMountsRootVerifier(attested: true));
@@ -328,7 +328,7 @@ public sealed class SealedGitProviderTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<IGitProvider, LibGit2GitProvider>();
         services.AddSingleton<ISealAuditSink>(_audit);
-        services.AddSingleton<ISealedGitRepoFactory>(new SealedGitRepoFactory(NewStore(), _audit, new SealedGitOptions { TempRoot = TempRoot }));
+        services.AddSingleton<ISealedGitRepoFactory>(new SealedGitRepoFactory(NewStore(), _audit, new SealedGitOptions { TempRoot = TempRoot }, TestPlatform.Create()));
         new SealedVaultComponent().AddServices(services, Config(new()
         {
             ["Bazaar:SealedVault:Enabled"] = "true",
