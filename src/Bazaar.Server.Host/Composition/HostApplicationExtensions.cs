@@ -1,11 +1,11 @@
-using Bazaar.Core;
+using Cdax.Core;
 using Bazaar.Erasure;
-using Bazaar.Fun;
 using Bazaar.Sanitization;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
 using Bazaar.Server.Blobs;
+using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Constellation.Memory.Context;
@@ -14,13 +14,18 @@ using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
 using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
 using Bazaar.Server.DevSandbox.Windows;
+using Bazaar.Server.Diagnostics;
+using Bazaar.Server.Diagnostics.Adapters;
+using Bazaar.Server.Fun;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
 using Bazaar.Server.Gateway.Adapters.Gemini;
 using Bazaar.Server.Gateway.Adapters.OpenAi;
 using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.FreeLlmApi;
+using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Host.Coding;
+using Bazaar.Server.Host.Components.OfflineSync;
 using Bazaar.Server.Host.Display;
 using Bazaar.Server.Host.GeneticMemory;
 using Bazaar.Server.Host.Http;
@@ -30,13 +35,13 @@ using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Jobs;
 using Bazaar.Server.Kodo.Postgres;
+using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Sanitization;
-using Bazaar.Server.CompanyBuild.Postgres;
-using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
+using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
@@ -83,6 +88,9 @@ public static class HostApplicationExtensions
         services.AddBazaarDevSandboxWasmtime();
         services.AddBazaarVmSecurity(configuration);
         services.AddBazaarAgentSafetyModule(configuration);
+        services.TryAddSingleton<PersonKeyStore>();
+        services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
+        services.AddBazaarDiagnosticsModule(configuration);
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovals();
         // The owner queue as the web admin approvals section (doc 51 section 5).
@@ -107,14 +115,14 @@ public static class HostApplicationExtensions
 
         // The fun systems depend on the sanitizer abstractions only (Bazaar.Server.Sanitization.Abstractions). The host supplies the
         // implementation, and only when the fun-systems component is enabled, as before the split.
-        if (BazaarComponentRegistration.IsEnabled(configuration, FunComponent.ManifestDefinition.Id)
-            || BazaarComponentRegistration.IsEnabled(configuration, Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id))
+        if (CdaxModuleRegistration.IsEnabled(configuration, FunComponent.ManifestDefinition.Id)
+            || CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id))
         {
             services.TryAddSingleton<ITextSanitizer, TextSanitizer>();
         }
 
         // Lucky runs (docs/design/26-fun-systems.md, section 6): the host supplies the run store and the side-effect sink.
-        if (BazaarComponentRegistration.IsEnabled(configuration, Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id))
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id))
         {
             services.TryAddSingleton<Bazaar.Lucky.ILuckyRunStore>(sp =>
                 new Bazaar.Server.Host.Lucky.PgLuckyRunStore(sp.GetRequiredService<NpgsqlDataSource>()));
@@ -137,14 +145,14 @@ public static class HostApplicationExtensions
 
         // The fun systems depend on the sanitizer abstractions only (Bazaar.Server.Sanitization.Abstractions). The host supplies the
         // implementation, and only when the fun-systems component is enabled, as before the split.
-        if (BazaarComponentRegistration.IsEnabled(configuration, FunComponent.ManifestDefinition.Id))
+        if (CdaxModuleRegistration.IsEnabled(configuration, FunComponent.ManifestDefinition.Id))
         {
             services.TryAddSingleton<ITextSanitizer, TextSanitizer>();
         }
 
         // The density governor's host memory port (doc 59 section 8). The governor still admits every start until the host also
         // supplies the VM directory and VM control ports, which have no implementation yet.
-        if (BazaarComponentRegistration.IsEnabled(configuration, VmDensityComponent.ManifestDefinition.Id)
+        if (CdaxModuleRegistration.IsEnabled(configuration, VmDensityComponent.ManifestDefinition.Id)
             && (OperatingSystem.IsLinux() || OperatingSystem.IsWindows()))
         {
             services.TryAddSingleton<IHostMemoryProbe>(_ => HostMemoryProbes.CreateForCurrentOs());
@@ -156,19 +164,16 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<Bazaar.Server.Setup.Host.IBootstrapCodeAnnouncer, ConsoleBootstrapCodeAnnouncer>();
         // The DM access flow reads gc.dm_access_approvers live from the settings store. Registered first, so the gc-metadata component keeps it.
         services.TryAddSingleton<Bazaar.Server.GcMetadata.IDmAccessOptionsSource, Components.GcMetadata.SettingsDmAccessOptionsSource>();
-        services.AddBazaarComponents(configuration, HostComponents.All);
+        services.AddCdaxModules(configuration, HostComponents.All);
+        services.AddBazaarEmbeddingsHost(configuration);
         services.AddBazaarGcForkTarget();
         services.AddBazaarReplayWire();
 
         // The memory graph (Bazaar.Server.Constellation) is wired here, not in a component: the Constellation component cannot
         // reference its own module project, and the graph sink depends on the Memory module. Only when Constellation is enabled.
-        if (BazaarComponentRegistration.IsEnabled(configuration, ConstellationComponent.ManifestDefinition.Id))
+        if (CdaxModuleRegistration.IsEnabled(configuration, ConstellationComponent.ManifestDefinition.Id))
         {
             services.AddMemoryGraphProjection();
-        }
-
-        // After the components: the Valkey supervisor is one of them, and the deferred cache selection must start after it (doc 40 section 4c.4 item 8).
-        services.AddBazaarCacheSelection();
 
             // The retrieval operation over the graph (constellation-memory-graph.md, "Retrieval operation"): memory.context.* settings,
             // vector seeds through the Vault query embedder when one is registered, the service and the memory.context wire command.
@@ -199,6 +204,7 @@ public static class HostApplicationExtensions
         services.AddBazaarRemoteAuth(configuration);
         services.AddBazaarBlobs(configuration);
         services.AddBazaarHttpSurface(configuration);
+        services.TryAddSingleton<IOfflineSyncRequestAuthenticator, HostOfflineSyncAuthenticator>();
         services.AddBazaarCompanyReadOptions();
         services.AddBazaarArchive();
         return services;

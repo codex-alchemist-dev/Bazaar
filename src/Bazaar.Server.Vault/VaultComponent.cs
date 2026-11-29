@@ -1,4 +1,4 @@
-using Bazaar.Core;
+using Cdax.Core;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Search;
 using Bazaar.Server.Vault.Writes;
@@ -16,7 +16,7 @@ namespace Bazaar.Server.Vault;
 /// Registers the read side (<c>AddBazaarVaultSearch</c>). The write side (indexer, <c>IGitProvider</c>, link resolver) has no
 /// registration in the host yet; add it here when it lands, so the component stays the single owner of its services.
 /// </remarks>
-public sealed class VaultComponent : IBazaarComponent
+public sealed class VaultComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "vault",
@@ -36,6 +36,9 @@ public sealed class VaultComponent : IBazaarComponent
         // Read side: hybrid search, link expansion and body fetch (GET /vault/search). Needs the host's NpgsqlDataSource.
         services.AddBazaarVaultSearch();
         AddWriter(services, configuration);
+        // Page writes (doc 18) are the writer itself: forward the one VaultWriter instance, so the vault lane stays single.
+        // Resolving fails until the host registers a VaultWriter, like the other write-side services.
+        services.TryAddSingleton<IVaultPageWriter>(sp => sp.GetRequiredService<VaultWriter>());
     }
 
     // The Vault's git provider and writer, over the main checkout. The install-level keys are the Memory component's
@@ -58,8 +61,5 @@ public sealed class VaultComponent : IBazaarComponent
             new GitIdentity(writerName, writerEmail),
             sp.GetService<IVaultCommitObserver>()));
         services.TryAddSingleton<IVaultWriter>(sp => sp.GetRequiredService<VaultWriter>());
-        // Page writes (doc 18) are the writer itself: forward the one VaultWriter instance, so the vault lane stays single.
-        // Resolving fails until the host registers a VaultWriter, like the other write-side services.
-        services.TryAddSingleton<IVaultPageWriter>(sp => sp.GetRequiredService<VaultWriter>());
     }
 }

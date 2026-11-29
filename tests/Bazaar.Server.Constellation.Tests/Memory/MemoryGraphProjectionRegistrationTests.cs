@@ -69,7 +69,6 @@ public sealed class MemoryGraphProjectionRegistrationTests
         var config = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
         new Bazaar.Server.Vault.VaultComponent().AddServices(services, config);
         new MemoryComponent().AddServices(services, config);
-        new MemoryComponent().AddServices(services, new ConfigurationBuilder().AddInMemoryCollection(values).Build());
     }
 
     private sealed class FakeGraphStore : IMemoryGraphStore

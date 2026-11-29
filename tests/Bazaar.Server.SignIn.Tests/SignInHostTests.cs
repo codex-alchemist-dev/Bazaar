@@ -234,7 +234,6 @@ public sealed class SignInHostTests
     [Theory]
     [InlineData("/signin/register")]
     [InlineData("/signin/recover")]
-    public async Task Register_and_recover_are_not_implemented(string path)
     public async Task Bare_register_and_recover_are_not_implemented(string path)
     {
         await using var host = await StartAsync();
@@ -367,7 +366,7 @@ public sealed class SignInHostTests
         var m = SignInComponent.ManifestDefinition;
 
         Assert.Equal("sign-in", m.Id);
-        Assert.Equal(Bazaar.Core.ComponentKind.Feature, m.Kind);
+        Assert.Equal(Cdax.Core.ComponentKind.Feature, m.Kind);
         Assert.Empty(m.DependsOn);
         Assert.Equal(["audit"], m.Soft);
         Assert.Equal("signin", SignInRateLimitBuckets.SignIn);

@@ -178,7 +178,6 @@ public sealed class GitMemoryVaultTests : IDisposable
             Task.FromResult(new VaultEditResult(outcome, "old", "old", paths, null));
 
         public Task<VaultEditResult> CreateDecisionAsync(DecisionDraft draft, CancellationToken ct) =>
-            throw new NotSupportedException();
             Task.FromResult(new VaultEditResult(outcome, "old", "old", paths, null));
     }
 }

@@ -25,6 +25,7 @@ internal sealed partial class KodoJournalSync
 
     private readonly KodoJournal _journal;
     private readonly IKodoJournalStore _store;
+    private readonly IKodoCheckpointStore? _checkpoints;
     private readonly KodoServerOptions _options;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
@@ -32,11 +33,13 @@ internal sealed partial class KodoJournalSync
     private long? _storedThrough;
     private bool _blocked;
     private bool _reachable = true;
+    private bool _backlogSeen;
     private DateTimeOffset _lastSnapshot = DateTimeOffset.MinValue;
     private DateTimeOffset _lastPrune = DateTimeOffset.MinValue;
 
-    public KodoJournalSync(KodoJournal journal, IKodoJournalStore store, KodoServerOptions options, TimeProvider time, ILogger logger)
+    public KodoJournalSync(KodoJournal journal, IKodoJournalStore store, KodoServerOptions options, TimeProvider time, ILogger logger, IKodoCheckpointStore? checkpoints = null)
     {
+        _checkpoints = checkpoints;
         _journal = journal ?? throw new ArgumentNullException(nameof(journal));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _options = options ?? throw new ArgumentNullException(nameof(options));
@@ -116,6 +119,7 @@ internal sealed partial class KodoJournalSync
                 }
 
                 _storedThrough = head.Sequence;
+                _backlogSeen |= head.Sequence + 1 < _journal.NextSequence;
             }
 
             MarkReachable();
@@ -164,6 +168,7 @@ internal sealed partial class KodoJournalSync
                 MarkReachable();
             }
 
+            SealAfterReplay();
             await SaveSnapshotAsync(latest, cancellationToken).ConfigureAwait(false);
             await PruneAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -177,6 +182,17 @@ internal sealed partial class KodoJournalSync
             // Reconnect (and re-read the stored head) on the next pass: a half-applied call is settled by the store's idempotence.
             _storedThrough = null;
             Unreachable(error);
+        }
+    }
+
+    // Doc 46 section 7.5: after a backlog was replayed (the database was away, or the run started with unsent records), the spill is
+    // sealed and kept for the retention window. A healthy database never builds a backlog, so the spill is not rotated on every pass.
+    private void SealAfterReplay()
+    {
+        if (_backlogSeen && _storedThrough is long stored
+            && _journal.SealSpill(stored, _time.GetUtcNow(), TimeSpan.FromDays(_options.JournalRetentionDays)))
+        {
+            _backlogSeen = false;
         }
     }
 
@@ -201,7 +217,11 @@ internal sealed partial class KodoJournalSync
         }
 
         _lastPrune = now;
-        long deleted = await _store.PruneAsync(now - TimeSpan.FromDays(_options.JournalRetentionDays), cancellationToken).ConfigureAwait(false);
+        // With checkpoints on, retention keeps the tail after the newest anchored checkpoint (doc 46 section 6.5.2).
+        DateTimeOffset cutoff = now - TimeSpan.FromDays(_options.JournalRetentionDays);
+        long deleted = _checkpoints is null
+            ? await _store.PruneAsync(cutoff, cancellationToken).ConfigureAwait(false)
+            : await _checkpoints.PruneAnchoredAsync(cutoff, cancellationToken).ConfigureAwait(false);
         if (deleted > 0)
         {
             LogPruned(_logger, deleted);
@@ -216,6 +236,7 @@ internal sealed partial class KodoJournalSync
 
     private bool Unreachable(Exception error)
     {
+        _backlogSeen = true;
         if (_reachable)
         {
             _reachable = false;
