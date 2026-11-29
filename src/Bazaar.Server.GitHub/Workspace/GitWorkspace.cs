@@ -89,34 +89,18 @@ public sealed class GitWorkspace
         ValidateWorktree(worktree);
 
         using var _ = await LockRepoAsync(worktree.RepoId, ct, KnownRepoPath(worktree.RepoId)).ConfigureAwait(false);
-        return await Task.Run(() =>
+        IReadOnlyList<WorkingTreeChange> changes;
+        try
         {
-            using var repo = new Repository(worktree.Path);
-            var baseCommit = repo.Lookup<Commit>(baseRef)
-                ?? repo.Branches[baseRef]?.Tip
-                ?? throw new GitWorkspaceException($"The base ref '{baseRef}' was not found.");
-            var patch = repo.Diff.Compare<Patch>(baseCommit.Tree, DiffTargets.Index | DiffTargets.WorkingDirectory);
-            return (IReadOnlyList<FileDiff>)patch
-                .Where(p => p.Status != ChangeKind.Unmodified)
-                .Select(p => new FileDiff(
-                    p.Path.Replace('\\', '/'),
-                    p.Status is ChangeKind.Renamed or ChangeKind.Copied ? p.OldPath.Replace('\\', '/') : null,
-                    MapKind(p.Status),
-                    p.Patch))
-                .OrderBy(f => f.Path, StringComparer.Ordinal)
-                .ToList();
-        }, ct).ConfigureAwait(false);
-    }
+            changes = await _git.DiffWorkingTreeAsync(worktree.Path, baseRef, ct).ConfigureAwait(false);
+        }
+        catch (GitOperationException ex)
+        {
+            throw new GitWorkspaceException(ex.Message);
+        }
 
-    private static DiffChangeKind MapKind(ChangeKind kind) => kind switch
-    {
-        ChangeKind.Added or ChangeKind.Untracked => DiffChangeKind.Added,
-        ChangeKind.Deleted => DiffChangeKind.Deleted,
-        ChangeKind.Renamed => DiffChangeKind.Renamed,
-        ChangeKind.Copied => DiffChangeKind.Copied,
-        ChangeKind.TypeChanged => DiffChangeKind.TypeChanged,
-        _ => DiffChangeKind.Modified,
-    };
+        return changes.Select(c => new FileDiff(c.Path, c.OldPath, c.Kind, c.Patch)).ToList();
+    }
 
     private string RootFor(string? agentId)
     {
@@ -152,7 +136,7 @@ public sealed class GitWorkspace
 
         using var _ = await LockRepoAsync(worktree.RepoId, ct, KnownRepoPath(worktree.RepoId)).ConfigureAwait(false);
 
-        var origin = await Task.Run(() => ReadOriginUri(worktree.Path), ct).ConfigureAwait(false);
+        var origin = ParseOrigin(await _git.GetRemoteUrlAsync(worktree.Path, _pushRemote, ct).ConfigureAwait(false));
         if (!IsAllowedHost(origin))
         {
             throw new GitWorkspaceException("The origin remote is not an allowed GitHub host, so nothing was pushed.");
@@ -286,12 +270,8 @@ public sealed class GitWorkspace
     private static string Canonical(string path) =>
         Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-    private static Uri? ReadOriginUri(string worktreePath)
-    {
-        using var repo = new Repository(worktreePath);
-        var url = repo.Network.Remotes[_pushRemote]?.Url;
-        return url is not null && Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri : null;
-    }
+    private static Uri? ParseOrigin(string? url) =>
+        url is not null && Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri : null;
 
     private bool IsAllowedHost(Uri? origin) =>
         origin is not null && origin.Scheme == Uri.UriSchemeHttps && _gitHubHosts.Contains(origin.Host);

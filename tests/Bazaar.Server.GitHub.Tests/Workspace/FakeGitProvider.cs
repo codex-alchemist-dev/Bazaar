@@ -9,6 +9,13 @@ namespace Bazaar.Server.GitHub.Tests.Workspace;
 /// </summary>
 internal sealed class FakeGitProvider : IGitProvider
 {
+    /// <summary>Reads the remote from the real checkout, the way the engine does.</summary>
+    public Task<string?> GetRemoteUrlAsync(string checkoutPath, string remoteName, CancellationToken ct)
+    {
+        using var repo = new LibGit2Sharp.Repository(checkoutPath);
+        return Task.FromResult(repo.Network.Remotes[remoteName]?.Url);
+    }
+
     private readonly object _gate = new();
     private int _active;
 

@@ -229,6 +229,42 @@ public sealed class LibGit2GitProvider : IGitProvider, IGitBranchWriter
         }, ct).ConfigureAwait(false);
     }
 
+    public Task<IReadOnlyList<WorkingTreeChange>> DiffWorkingTreeAsync(string checkoutPath, string baseRef, CancellationToken ct) =>
+        Task.Run(() =>
+        {
+            using var repo = new Repository(checkoutPath);
+            var baseCommit = repo.Lookup<Commit>(baseRef)
+                ?? repo.Branches[baseRef]?.Tip
+                ?? throw new GitOperationException($"The base ref '{baseRef}' was not found.", null);
+            var patch = repo.Diff.Compare<Patch>(baseCommit.Tree, DiffTargets.Index | DiffTargets.WorkingDirectory);
+            return (IReadOnlyList<WorkingTreeChange>)patch
+                .Where(p => p.Status != ChangeKind.Unmodified)
+                .Select(p => new WorkingTreeChange(
+                    p.Path.Replace('\\', '/'),
+                    p.Status is ChangeKind.Renamed or ChangeKind.Copied ? p.OldPath.Replace('\\', '/') : null,
+                    MapWorkingTreeKind(p.Status),
+                    p.Patch))
+                .OrderBy(f => f.Path, StringComparer.Ordinal)
+                .ToList();
+        }, ct);
+
+    public Task<string?> GetRemoteUrlAsync(string checkoutPath, string remoteName, CancellationToken ct) =>
+        Task.Run(() =>
+        {
+            using var repo = new Repository(checkoutPath);
+            return repo.Network.Remotes[remoteName]?.Url;
+        }, ct);
+
+    private static DiffChangeKind MapWorkingTreeKind(ChangeKind kind) => kind switch
+    {
+        ChangeKind.Added or ChangeKind.Untracked => DiffChangeKind.Added,
+        ChangeKind.Deleted => DiffChangeKind.Deleted,
+        ChangeKind.Renamed => DiffChangeKind.Renamed,
+        ChangeKind.Copied => DiffChangeKind.Copied,
+        ChangeKind.TypeChanged => DiffChangeKind.TypeChanged,
+        _ => DiffChangeKind.Modified,
+    };
+
     public Task<IReadOnlyList<DiffEntry>> DiffAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) =>
         Task.Run(() =>
         {
