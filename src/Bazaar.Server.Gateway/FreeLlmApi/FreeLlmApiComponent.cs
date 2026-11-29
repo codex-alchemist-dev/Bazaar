@@ -61,7 +61,7 @@ public sealed class FreeLlmApiComponent : ICdaxModule
 
     /// <summary>
     /// Fails startup when FreeLLMAPI is switched on (<c>Bazaar:Gateway:FreeLlmApi:Enabled</c>) while this component is disabled
-    /// (<c>Bazaar:Components:freellmapi:Enabled=false</c>). A disabled component registers nothing, so without this check the
+    /// (<c>Cdax:Modules:freellmapi:Enabled=false</c>). A disabled component registers nothing, so without this check the
     /// gateway setting would be ignored silently.
     /// </summary>
     public static void RequireComponentWhenGatewayIsOn(IConfiguration configuration)
@@ -71,7 +71,7 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         if (IsEnabled(configuration) && !CdaxModuleRegistration.IsEnabled(configuration, ManifestDefinition.Id))
         {
             throw new InvalidOperationException(
-                "Bazaar:Gateway:FreeLlmApi:Enabled is true, but the freellmapi component is disabled (Bazaar:Components:freellmapi:Enabled=false). " +
+                "Bazaar:Gateway:FreeLlmApi:Enabled is true, but the freellmapi component is disabled (Cdax:Modules:freellmapi:Enabled=false). " +
                 "Enable the component or set Bazaar:Gateway:FreeLlmApi:Enabled to false.");
         }
     }

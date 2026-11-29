@@ -381,12 +381,12 @@ public sealed class AnthropicDirectTests
     [Fact]
     public void Gateway_on_with_the_component_disabled_fails_startup_and_names_both_settings()
     {
-        var configuration = Config([.. EnabledValues(), ("Bazaar:Components:anthropic-direct:Enabled", "false")]);
+        var configuration = Config([.. EnabledValues(), ("Cdax:Modules:anthropic-direct:Enabled", "false")]);
 
         var ex = Assert.Throws<InvalidOperationException>(() => AnthropicDirectComponent.RequireComponentWhenGatewayIsOn(configuration));
 
         Assert.Contains("Bazaar:Gateway:AnthropicDirect:Enabled", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("Bazaar:Components:anthropic-direct:Enabled=false", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Cdax:Modules:anthropic-direct:Enabled=false", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -394,7 +394,7 @@ public sealed class AnthropicDirectTests
     {
         AnthropicDirectComponent.RequireComponentWhenGatewayIsOn(Config());
         AnthropicDirectComponent.RequireComponentWhenGatewayIsOn(Config(EnabledValues()));
-        AnthropicDirectComponent.RequireComponentWhenGatewayIsOn(Config(("Bazaar:Components:anthropic-direct:Enabled", "false")));
+        AnthropicDirectComponent.RequireComponentWhenGatewayIsOn(Config(("Cdax:Modules:anthropic-direct:Enabled", "false")));
     }
 
     // ---- fakes ----

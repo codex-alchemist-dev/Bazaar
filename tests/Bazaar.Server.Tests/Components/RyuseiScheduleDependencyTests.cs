@@ -36,7 +36,7 @@ public sealed class RyuseiScheduleDependencyTests
     public void Ryusei_keeps_the_old_enablement_key_working()
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Components:ryusei-schedule:Enabled"] = "false" })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Cdax:Modules:ryusei-schedule:Enabled"] = "false" })
             .Build();
 
         Assert.False(CdaxModuleRegistration.IsEnabled(configuration, "ryusei"));
@@ -46,7 +46,7 @@ public sealed class RyuseiScheduleDependencyTests
     public void Ryusei_will_not_start_when_its_gc_component_is_disabled()
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Components:gc:Enabled"] = "false" })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Cdax:Modules:gc:Enabled"] = "false" })
             .Build();
         var components = new ICdaxModule[]
         {
