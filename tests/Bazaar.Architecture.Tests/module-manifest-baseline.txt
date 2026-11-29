@@ -113,3 +113,5 @@ Bazaar.Server.Org.Postgres
 Bazaar.Server.Playtest.Postgres
 Bazaar.Server.Walkthrough.Postgres
 Bazaar.Server.WhatIf.Postgres
+Bazaar.Server.SignIn.Passkeys.Postgres
+Bazaar.Server.SignIn.WebAuthn.Postgres
