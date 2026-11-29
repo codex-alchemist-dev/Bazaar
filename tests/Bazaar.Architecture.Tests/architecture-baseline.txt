@@ -4,15 +4,6 @@ src/Bazaar.Client.Core/Panes/FirstPartyPanes.cs
 src/Bazaar.Client.Core/Panes/PaneHost.cs
 src/Bazaar.Server/Agents/Turns/AgentTurnsComponent.cs
 src/Bazaar.Server/AssemblyMarker.cs
-src/Bazaar.Server/Constellation/ConstellationComponent.cs
-src/Bazaar.Server/Constellation/ConstellationSettingsResolver.cs
-src/Bazaar.Server/Constellation/GitDag/ConstellationGitDagIndexer.cs
-src/Bazaar.Server/Constellation/Layout/ConstellationLayoutOptionsMapper.cs
-src/Bazaar.Server/Constellation/Lod/ConstellationGraphLodSource.cs
-src/Bazaar.Server/Constellation/Tiles/ConstellationEmptyGraphSource.cs
-src/Bazaar.Server/Constellation/Tiles/ConstellationTileHandler.cs
-src/Bazaar.Server/Constellation/Tiles/LayoutTileSource.cs
-src/Bazaar.Server/Constellation/Tiles/VaultGraphSource.cs
 src/Bazaar.Server/Hosting/BazaarHostOptions.cs
 src/Bazaar.Server/Hosting/BazaarHostOptionsLogger.cs
 src/Bazaar.Server/Hosting/BazaarHostOptionsValidator.cs

@@ -153,7 +153,7 @@ public static class HttpSurfaceEndpoints
             return Error(StatusCodes.Status400BadRequest, "bad_request");
         }
 
-        var response = await http.RequestServices.GetRequiredService<ConstellationTileHandler>().HandleAsync(request, http.RequestAborted);
+        var response = await http.RequestServices.GetRequiredService<IConstellationTileHandler>().HandleAsync(request, http.RequestAborted);
         http.Response.StatusCode = response.StatusCode;
         http.Response.ContentType = response.ContentType;
         await http.Response.Body.WriteAsync(response.Body, http.RequestAborted);
