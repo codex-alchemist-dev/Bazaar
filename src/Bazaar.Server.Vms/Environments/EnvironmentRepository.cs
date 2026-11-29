@@ -141,6 +141,44 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 
+    // ---- backend backfill (migration 0002 rows) ----
+
+    /// <summary>Counts the <c>golden_image</c> rows with no backend key.</summary>
+    public async Task<int> CountGoldenImagesWithoutBackendAsync(CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand("SELECT count(*) FROM golden_image WHERE backend IS NULL");
+        return (int)(long)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+    }
+
+    /// <summary>Counts the <c>environment_vm</c> rows with no backend key.</summary>
+    public async Task<int> CountVmsWithoutBackendAsync(CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand("SELECT count(*) FROM environment_vm WHERE backend IS NULL");
+        return (int)(long)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+    }
+
+    /// <summary>
+    /// Sets the backend key on every <c>golden_image</c> row that has none. Only NULL rows change, so a second call returns 0.
+    /// Returns the number of rows changed.
+    /// </summary>
+    public async Task<int> BackfillGoldenImageBackendAsync(string backend, CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand("UPDATE golden_image SET backend = @backend WHERE backend IS NULL");
+        cmd.Parameters.AddWithValue("backend", backend);
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sets the backend key on every <c>environment_vm</c> row that has none. Only NULL rows change, so a second call returns 0.
+    /// Returns the number of rows changed.
+    /// </summary>
+    public async Task<int> BackfillVmBackendAsync(string backend, CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand("UPDATE environment_vm SET backend = @backend WHERE backend IS NULL");
+        cmd.Parameters.AddWithValue("backend", backend);
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
     // ---- environment_checkpoint ----
 
     public async Task InsertCheckpointAsync(EnvironmentCheckpointRecord checkpoint, CancellationToken ct = default)

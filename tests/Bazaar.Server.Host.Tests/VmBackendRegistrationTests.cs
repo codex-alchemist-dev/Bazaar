@@ -1,7 +1,9 @@
 using Bazaar.Server.Host.Composition;
+using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Vms.Lifecycle;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 
 namespace Bazaar.Server.Host.Tests;
@@ -41,6 +43,7 @@ public sealed class VmBackendRegistrationTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=unused"));
+        services.AddLogging();
         services.AddBazaarVms(configuration);
         return services;
     }
@@ -108,5 +111,30 @@ public sealed class VmBackendRegistrationTests
         Assert.Equal("kvm", Assert.IsType<VmBackendRouter>(configured.GetRequiredService<IVmBackend>()).DefaultBackend);
         Assert.Null(Assert.IsType<VmBackendRouter>(unset.GetRequiredService<IVmBackend>()).DefaultBackend);
         Assert.Null(Assert.IsType<VmBackendRouter>(blank.GetRequiredService<IVmBackend>()).DefaultBackend);
+    }
+
+    private static VmBackendBackfillService BackfillService(IServiceProvider provider) =>
+        provider.GetServices<IHostedService>().OfType<VmBackendBackfillService>().Single();
+
+    [Fact]
+    public void The_backfill_hook_registers_with_or_without_a_backend()
+    {
+        using var configured = Services(KvmSection()).BuildServiceProvider();
+        using var none = Services().BuildServiceProvider();
+
+        Assert.Equal(VmBackendKeys.Kvm, BackfillService(configured).LegacyBackendKey);
+        Assert.Null(BackfillService(none).LegacyBackendKey);
+    }
+
+    [Fact]
+    public void The_backfill_hook_takes_the_legacy_order_hyperv_then_kvm_then_windows_sandbox()
+    {
+        using var all = Services(HyperVSection(), KvmSection(), WindowsSandboxSection()).BuildServiceProvider();
+        using var kvmAndSandbox = Services(KvmSection(), WindowsSandboxSection()).BuildServiceProvider();
+        using var sandboxOnly = Services(WindowsSandboxSection()).BuildServiceProvider();
+
+        Assert.Equal(VmBackendKeys.HyperV, BackfillService(all).LegacyBackendKey);
+        Assert.Equal(VmBackendKeys.Kvm, BackfillService(kvmAndSandbox).LegacyBackendKey);
+        Assert.Equal(VmBackendKeys.WindowsSandbox, BackfillService(sandboxOnly).LegacyBackendKey);
     }
 }

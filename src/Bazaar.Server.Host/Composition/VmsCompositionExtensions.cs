@@ -1,4 +1,5 @@
 using Bazaar.Server.AgentSafety.Containment;
+using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.HyperV;
 using Bazaar.Server.Vms.HyperV.PowerShell;
@@ -84,6 +85,15 @@ public static class VmsCompositionExtensions
                 sp.GetService<IAgentContainmentCheck>()));
             services.TryAddSingleton<ModuleVmControl>(sp => new LifecycleVmControl(sp.GetRequiredService<VmLifecycleService>()));
         }
+
+        // Rows written before the router have no backend key. The old Host ran the first configured backend in the order Hyper-V, KVM,
+        // Windows Sandbox, so that one takes the NULL rows once, at start. With no backend configured it logs and leaves them NULL.
+        var legacyBackendKey = VmBackendBackfill.LegacyBackendKey(backends.Keys);
+        services.TryAddSingleton(sp => new VmBackendBackfill(sp.GetRequiredService<EnvironmentRepository>()));
+        services.AddHostedService(sp => new VmBackendBackfillService(
+            sp.GetRequiredService<VmBackendBackfill>(),
+            legacyBackendKey,
+            sp.GetRequiredService<ILogger<VmBackendBackfillService>>()));
 
         return services;
     }
