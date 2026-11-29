@@ -1,5 +1,3 @@
-using Cdax.Jobs.DependencyInjection;
-using Cdax.Jobs.Postgres;
 using Bazaar.Erasure;
 using Bazaar.Sanitization;
 using Bazaar.Server.AccountApproval.Postgres;
@@ -35,11 +33,11 @@ using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Postgres;
-using Cdax.Jobs;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
+using Bazaar.Server.Projects.Postgres;
 using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
@@ -53,6 +51,9 @@ using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Passkeys;
+using Cdax.Jobs;
+using Cdax.Jobs.DependencyInjection;
+using Cdax.Jobs.Postgres;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -112,6 +113,7 @@ public static class HostApplicationExtensions
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();
 

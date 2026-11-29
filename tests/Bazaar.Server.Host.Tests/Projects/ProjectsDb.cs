@@ -27,7 +27,7 @@ public sealed class ProjectsDb : PgFixture, IAsyncLifetime
         _pool = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ConnectionString) { MaxPoolSize = 8 }.ConnectionString);
         var source = new CompositeMigrationSource(
             new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly),
-            new ComponentMigrationSource(typeof(ProjectsComponent).Assembly));
+            new ComponentMigrationSource(typeof(PgProjectStore).Assembly));
         await new MigrationRunner(DataSource, new BazaarMigrationOptions(16)).MigrateAsync(source, "linux", CancellationToken.None);
     }
 
