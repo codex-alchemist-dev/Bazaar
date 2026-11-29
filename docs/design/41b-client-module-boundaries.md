@@ -43,7 +43,7 @@ Each feature with a client surface has a separate server module and client modul
 | Calendar (company systems) | `Bazaar.Server.Calendar` | `Bazaar.Client.Calendar` (+ `.Abstractions`) | Month grid pane. Doc 24 section 5. |
 | Interrupts (company systems) | `Bazaar.Server.Interrupts` | `Bazaar.Client.Interrupts` (+ `.Abstractions`) | Stack indicator and stack pane. Doc 24 section 5. |
 
-Server and client modules share contract types only through `Bazaar.Contracts` and each module's `.Abstractions` project. The client halves in this table (Constellation, GC, Chat, Souls, Dashboard, Vault) exist as separate projects, built on `Bazaar.Client.Abstractions` (wire, server and pane contracts) and `Bazaar.Client.Panes.Abstractions` (`IPaneModule`, `PaneRegistry`, `IPaneViewFactory`). Server halves and the Git and RyuseiFuda rows follow the same pattern as each feature splits. A client feature module never references `Bazaar.Client.Core`; an architecture test enforces this. Names follow the owner's pattern (`Bazaar.Server.<Name>` and `Bazaar.Client.<Name>`). Doc 40 still lists the pre-split names (`Bazaar.GC`, `Bazaar.Constellation`, `Bazaar.RyuseiFuda`, `Bazaar.Vault`); when each feature splits, its server half takes the `Server` prefix. Doc 40 is not edited here, and its names need updating in the split PRs.
+Server and client modules share contract types only through `Bazaar.Contracts` and each module's `.Abstractions` project. The client halves in this table (Constellation, GC, Chat, Souls, Dashboard, Vault) exist as separate projects, built on `Bazaar.Client.Abstractions` (wire, server and pane contracts) and `Bazaar.Client.Panes.Abstractions` (`IPaneModule`, `PaneRegistry`). The two pane and chat abstraction projects name no UI toolkit: Avalonia types live only in `Bazaar.Client.Panes.Avalonia` and `Bazaar.Client.Chat.Avalonia`, which hold the view extensions (`RegisterView`, `CreateView`), the generic fallback view and the chat view factory and presence chip adornment. An architecture test enforces this. Server halves and the Git and RyuseiFuda rows follow the same pattern as each feature splits. A client feature module never references `Bazaar.Client.Core`; an architecture test enforces this. Names follow the owner's pattern (`Bazaar.Server.<Name>` and `Bazaar.Client.<Name>`). Doc 40 still lists the pre-split names (`Bazaar.GC`, `Bazaar.Constellation`, `Bazaar.RyuseiFuda`, `Bazaar.Vault`); when each feature splits, its server half takes the `Server` prefix. Doc 40 is not edited here, and its names need updating in the split PRs.
 
 ## 2b. Phone shell, posture and engine panes
 
@@ -53,13 +53,13 @@ The remaining Client.Core code that is not host plumbing moves like the feature 
 |---|---|---|
 | `Bazaar.Client.Mobile` | Phone shell, pane pager pages, posture source and layout, phone profile and profile caches, radial menu, phone widget policy, Android settings | The Android head's shell and fold-posture logic (doc 29). It needs only `Bazaar.Client.Panes.Abstractions` and `Bazaar.Client.Abstractions`, and never `Bazaar.Client.Core`. |
 | `Bazaar.Client.Engines` | Engine pane view and view model | Out-of-process engine panes (doc 41, panes table). Kinds are namespaced by the engine. |
-| `Bazaar.Client.Core` (adapter, stays) | `PaneHost`, the generic fallback in `PaneViews` (the `IPaneViewFactory` the heads pass to `PaneRegistry`), and `FirstPartyPanes` composition helpers | These are the pane-registry adapter named in section 2. They hold no feature. |
+| `Bazaar.Client.Core` (adapter, stays) | `PaneHost` and `FirstPartyPanes` composition helpers. The generic fallback view moved to `Bazaar.Client.Panes.Avalonia` (`AvaloniaPaneViews`) | These are the pane-registry adapter named in section 2. They hold no feature. |
 
 Each new project gets an architecture rule entry that it does not reference `Bazaar.Client.Core`.
 
 ## 2c. Theme, commands, input and preload
 
-The last feature code in Client.Core is pure library code with no Avalonia dependency. It moves the same way, one module per area, so that `Bazaar.Client.Core` keeps only the host: `App`, `MainWindow`, `PaneHost`, `PaneViews` (the `IPaneViewFactory` the heads pass to `PaneRegistry`) and the `FirstPartyPanes` composition helper.
+The last feature code in Client.Core is pure library code with no Avalonia dependency. It moves the same way, one module per area, so that `Bazaar.Client.Core` keeps only the host: `App`, `MainWindow`, `PaneHost` and the `FirstPartyPanes` composition helper. The generic pane fallback is in `Bazaar.Client.Panes.Avalonia`, so the registry needs no view factory argument.
 
 | Target | Holds | Why |
 |---|---|---|

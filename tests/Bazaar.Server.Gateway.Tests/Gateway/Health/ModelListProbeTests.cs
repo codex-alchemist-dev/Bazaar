@@ -1,7 +1,7 @@
 using System.Net;
 using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Gateway.Health;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gateway.Health;
 

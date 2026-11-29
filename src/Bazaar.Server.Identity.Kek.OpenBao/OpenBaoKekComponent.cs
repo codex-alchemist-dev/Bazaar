@@ -1,4 +1,6 @@
+using Bazaar.Server.Identity.Kek;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,17 +22,20 @@ public sealed class OpenBaoKekComponent : ICdaxModule
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration) =>
-        services.AddSingleton<IKekProviderKind, OpenBaoKekKind>();
+        services.AddSingleton<IKekProviderRegistration>(new OpenBaoKekRegistration(configuration));
 }
 
-/// <summary>The <c>openbao</c> value of <c>identity.kek_provider</c>.</summary>
-public sealed class OpenBaoKekKind : IKekProviderKind
+/// <summary>The <c>openbao</c> value of <c>identity.kek_provider</c>. It reads its settings from the container's configuration.</summary>
+public sealed class OpenBaoKekRegistration(IConfiguration? configuration = null) : IKekProviderRegistration
 {
-    public string Kind => "openbao";
+    public string Name => "openbao";
 
-    public IKekProvider Create(Func<string, string?> setting, string dataRoot)
+    public IKekProvider Create(IServiceProvider? services, KekOptions options)
     {
-        var options = OpenBaoOptions.From(setting);
-        return new OpenBaoKekProvider(options, () => TokenReference.Read(options.TokenRef));
+        ArgumentNullException.ThrowIfNull(options);
+        var settings = configuration ?? services?.GetService<IConfiguration>()
+            ?? throw new NotSupportedException("identity.kek_provider 'openbao' is opened by the host container, which reads its OpenBao settings (doc 14).");
+        var openBao = OpenBaoOptions.From(key => settings[key]);
+        return new OpenBaoKekProvider(openBao, () => TokenReference.Read(openBao.TokenRef));
     }
 }

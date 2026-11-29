@@ -1,3 +1,4 @@
+using Cdax.Identity.Http;
 using Microsoft.AspNetCore.Http;
 
 namespace Bazaar.Server.Http.Auth;

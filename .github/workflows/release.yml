@@ -78,7 +78,7 @@ jobs:
       - name: Check out with full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           # Full history and tags are needed for the reachability check below.
           fetch-depth: 0
           persist-credentials: false
@@ -371,7 +371,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       - name: Detect which packaging jobs have their projects
@@ -407,7 +407,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       - name: Set up .NET SDK from global.json
@@ -463,7 +463,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       - name: Set up .NET SDK from global.json
@@ -512,7 +512,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       - name: Set up .NET SDK from global.json
@@ -560,7 +560,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       - name: Set up .NET SDK from global.json

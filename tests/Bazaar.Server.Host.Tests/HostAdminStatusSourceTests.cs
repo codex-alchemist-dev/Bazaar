@@ -3,6 +3,7 @@ using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Providers;
 using Bazaar.Server.WebAdmin;
+using Cdax.Status;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Host.Tests;
@@ -43,14 +44,14 @@ public class HostAdminStatusSourceTests
         Assert.Contains(services, d => d.ServiceType == typeof(IAdminStatusSource) && d.ImplementationType == typeof(HostAdminStatusSource));
     }
 
-    private sealed class Queues(params AdminQueueDepth[] rows) : IAdminQueueDepthSource
+    private sealed class Queues(params QueueDepth[] rows) : IAdminQueueDepthSource
     {
-        public Task<IReadOnlyList<AdminQueueDepth>> GetAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminQueueDepth>>(rows);
+        public Task<IReadOnlyList<QueueDepth>> GetAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<QueueDepth>>(rows);
     }
 
-    private sealed class Checks(params AdminHealthCheck[] rows) : IAdminHealthSource
+    private sealed class Checks(params HealthCheck[] rows) : IAdminHealthSource
     {
-        public Task<IReadOnlyList<AdminHealthCheck>> GetAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<AdminHealthCheck>>(rows);
+        public Task<IReadOnlyList<HealthCheck>> GetAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<HealthCheck>>(rows);
     }
 
     private static HostAdminStatusSource Source(IEnumerable<IAdminQueueDepthSource>? q, IEnumerable<IAdminHealthSource>? h) =>
@@ -67,7 +68,7 @@ public class HostAdminStatusSourceTests
     [Fact]
     public async Task Merges_queue_depths_from_every_source()
     {
-        var view = await Source([new Queues(new AdminQueueDepth("jobs", 3)), new Queues(new AdminQueueDepth("mail", 0))], null).GetAsync(TestContext.Current.CancellationToken);
+        var view = await Source([new Queues(new QueueDepth("jobs", 3)), new Queues(new QueueDepth("mail", 0))], null).GetAsync(TestContext.Current.CancellationToken);
         Assert.Equal(["jobs", "mail"], view.Queues!.Select(q => q.Name).ToArray());
         Assert.Equal(3, view.Queues![0].Depth);
     }
@@ -78,7 +79,7 @@ public class HostAdminStatusSourceTests
     [InlineData("failing", "failing")]
     public async Task Health_summary_follows_the_worst_check(string kind, string expected)
     {
-        AdminHealthCheck[] rows = kind switch
+        HealthCheck[] rows = kind switch
         {
             "ok-only" => [new("db", "healthy", null)],
             "degraded" => [new("db", "healthy", null), new("mail", "degraded", "slow")],

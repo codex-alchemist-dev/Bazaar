@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.Http;
 
 /// <summary>Names and limits of the provisioning API (doc 45 section 1.9). WORKING NAMES until the owner decides them.</summary>

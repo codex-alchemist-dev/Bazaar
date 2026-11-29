@@ -1,9 +1,11 @@
-using Cdax.Core;
 using Bazaar.Server.Host.Components.Audit;
 using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -50,7 +52,7 @@ public sealed class SettingsAuditComponentTests
         var services = new ServiceCollection();
 
         services.AddCdaxModules(
-            Config(("Bazaar:Components:audit:Enabled", "false"), ("Bazaar:Components:settings:Enabled", "false")),
+            Config(("Cdax:Modules:audit:Enabled", "false"), ("Cdax:Modules:settings:Enabled", "false")),
             [new AuditComponent(), new SettingsComponent()]);
 
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IAuditLog));
@@ -64,7 +66,7 @@ public sealed class SettingsAuditComponentTests
         var services = new ServiceCollection();
 
         var ex = Assert.Throws<ComponentGraphException>(() => services.AddCdaxModules(
-            Config(("Bazaar:Components:audit:Enabled", "false")),
+            Config(("Cdax:Modules:audit:Enabled", "false")),
             [new AuditComponent(), new SettingsComponent()]));
 
         Assert.Contains("'settings' needs disabled component(s): audit", ex.Message, StringComparison.Ordinal);

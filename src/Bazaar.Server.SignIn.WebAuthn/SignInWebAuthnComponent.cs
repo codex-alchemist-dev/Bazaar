@@ -1,6 +1,8 @@
-using Cdax.Core;
 using Bazaar.Server.SignIn.WebAuthn.Credentials;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Cdax.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

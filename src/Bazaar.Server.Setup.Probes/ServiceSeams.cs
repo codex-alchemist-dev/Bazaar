@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.Probes;

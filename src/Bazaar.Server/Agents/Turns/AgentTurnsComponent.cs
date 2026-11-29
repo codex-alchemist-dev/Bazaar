@@ -1,5 +1,4 @@
 using Bazaar.Contracts.Gateway;
-using Cdax.Core;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
@@ -12,11 +11,12 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Agents.Turns.Tools.Db;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Gc.Read;
-using Bazaar.Server.Mentions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Wire.Sync;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -114,8 +114,6 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetServices<ITaskSessionHook>()));
         // Ends task sessions for the Ryusei card transition (ITaskSessionHook). No hook is registered by default, so this is a no-op.
         services.TryAddSingleton(sp => new TaskSessionEnder(sp.GetServices<ITaskSessionHook>()));
-        services.TryAddSingleton(sp => new PrincipalHandleRepository(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IAgentHandleAssigner>(sp => sp.GetRequiredService<PrincipalHandleRepository>());
         services.TryAddSingleton<AgentRepository>();
         services.TryAddSingleton<LeaseRepository>();
         services.TryAddSingleton<InboxRepository>();
@@ -125,12 +123,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         // Context (doc 06 "Context assembly"). Sources run in this order: the charter, then the GC backread and trigger.
         // The GC source needs the GC component (IGcStreamSource, IGcReadAccess) and resolves only when a turn is assembled.
         services.TryAddSingleton<ISoulCharterSource, NullSoulCharterSource>();
-        services.TryAddSingleton(new GcContextOptions());
         services.AddSingleton<IContextSource>(sp => new SoulContextSource(sp.GetRequiredService<ISoulCharterSource>()));
-        services.AddSingleton<IContextSource>(sp => new GcContextSource(
-            sp.GetRequiredService<IGcStreamSource>(),
-            sp.GetRequiredService<IGcReadAccess>(),
-            sp.GetRequiredService<GcContextOptions>()));
         services.TryAddSingleton(ContextBudget.Defaults);
         services.TryAddSingleton<ITurnContextAssembler>(sp => new TurnContextAssembler(
             sp.GetServices<IContextSource>(),

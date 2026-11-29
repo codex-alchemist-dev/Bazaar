@@ -1,4 +1,5 @@
 using Bazaar.Server.Security.Audit;
+using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Setup;

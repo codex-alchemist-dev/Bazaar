@@ -1,8 +1,9 @@
 using System.Text;
 using System.Text.Json;
-using Cdax.Core;
 using Bazaar.OfflineSync;
 using Bazaar.Server.OfflineSync;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -169,7 +170,7 @@ public sealed class OfflineSyncBatchHandlerTests
     [Fact]
     public void Component_registers_nothing_when_disabled()
     {
-        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Components:offline-sync:Enabled"] = "false" }).Build();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Cdax:Modules:offline-sync:Enabled"] = "false" }).Build();
         var services = new ServiceCollection();
         services.AddCdaxModules(config, [new OfflineSyncComponent()]);
         using var sp = services.BuildServiceProvider();

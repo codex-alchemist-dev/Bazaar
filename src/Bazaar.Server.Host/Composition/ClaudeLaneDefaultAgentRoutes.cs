@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Server.Gateway.ClaudeLane;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Selection;

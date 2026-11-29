@@ -1,4 +1,5 @@
 using System.Text;
+using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.Docs.Tool;
 

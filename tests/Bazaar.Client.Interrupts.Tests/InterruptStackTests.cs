@@ -6,6 +6,7 @@ using Avalonia.LogicalTree;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Interrupts.Panes;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Interrupts.Tests;
@@ -121,5 +122,5 @@ public class InterruptStackTests
     private static PaneDescriptor Descriptor(string model) =>
         new(InterruptPanes.StackKind, "Interrupts", "view", JsonElement.Parse(model));
 
-    private static PaneRegistry Registry() => PaneRegistry.Compose(Bazaar.Client.Core.Panes.PaneViews.Instance, InterruptPanes.Modules);
+    private static PaneRegistry Registry() => PaneRegistry.Compose(InterruptPanes.Modules);
 }

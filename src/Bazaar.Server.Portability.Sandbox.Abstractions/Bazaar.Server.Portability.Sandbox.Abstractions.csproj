@@ -9,4 +9,8 @@
     <!-- SourceRecord and ImportLimits are the contract types the child process returns and enforces. -->
     <ProjectReference Include="..\Bazaar.Server.Portability\Bazaar.Server.Portability.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="Cdax.Portability" />
+    <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
+  </ItemGroup>
 </Project>

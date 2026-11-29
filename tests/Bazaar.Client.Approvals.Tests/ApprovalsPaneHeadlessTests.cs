@@ -189,17 +189,11 @@ public class ApprovalsPaneHeadlessTests
     {
         using var rig = new Rig();
         var context = new PaneModuleContext().With(rig.Gate).With<IPendingApprovalSource>(new FakeSource(Rig.Card()));
-        var registry = PaneRegistry.Compose(new DefaultViews(), [new ApprovalsPaneModule()], context);
+        var registry = PaneRegistry.Compose([new ApprovalsPaneModule()], context);
 
         Assert.True(registry.Contains(PaneKinds.Approvals));
         Assert.NotNull(ApprovalsPaneModule.PhoneBody(PaneKinds.Approvals, registry));
         Assert.Null(ApprovalsPaneModule.PhoneBody("bazaar.other", registry));
     }
 
-    private sealed class DefaultViews : IPaneViewFactory
-    {
-        public Control Create(IPaneViewModel pane) => new TextBlock { Text = pane.Title };
-
-        public Control WithTitle(string title, Control body) => body;
-    }
 }

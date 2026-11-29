@@ -1,3 +1,4 @@
+
 namespace Bazaar.Server.SignIn.WebAuthn.Credentials;
 
 /// <summary>In-memory <see cref="IPasskeyCredentialStore"/>: the test seam and a stand-in where no database is configured.</summary>

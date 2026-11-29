@@ -1,5 +1,6 @@
 using Bazaar.Server.Setup.Http;
 using Bazaar.Server.Setup.Postgres;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Host;
 

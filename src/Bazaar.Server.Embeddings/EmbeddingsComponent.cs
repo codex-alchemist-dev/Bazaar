@@ -1,7 +1,8 @@
-using Cdax.Core;
 using Bazaar.Server.Embeddings.Indexing;
-using Bazaar.Server.Settings;
-using Bazaar.Server.Setup;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Cdax.Settings;
+using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -39,8 +40,7 @@ public sealed class EmbeddingsComponent : ICdaxModule
         services.TryAddSingleton<IEmbeddingSettingSource, DefaultEmbeddingSettingSource>();
         services.TryAddSingleton<IEmbeddingProviderRegistry>(sp => new EmbeddingProviderRegistry(
             sp.GetRequiredService<IOptions<EmbeddingOptions>>(),
-            sp.GetService<IGatewayEmbeddingClient>(),
-            sp.GetService<Bazaar.Server.Secrets.ISecretResolver>()));
+            sp.GetServices<IEmbeddingProviderFactory>()));
         services.TryAddSingleton<IEmbeddingProfileStore, PostgresEmbeddingProfileStore>();
         services.TryAddSingleton<IActiveEmbeddingSelector, ActiveEmbeddingSelector>();
         services.TryAddSingleton<IEmbeddingIndexStore, PostgresEmbeddingIndexStore>();

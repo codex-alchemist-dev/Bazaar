@@ -4,7 +4,8 @@ using System.Text.Json;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Wire.Connection;
-using Bazaar.Testing;
+using Cdax.Identity;
+using Cdax.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -19,7 +20,7 @@ namespace Bazaar.Server.SignIn.Tests;
 /// <summary>The native redeem route: <c>POST /auth/handoff</c> (doc 32 section 4).</summary>
 public sealed class AuthHandoffEndpointTests
 {
-    private static readonly SignInIdentity _who = new(Guid.NewGuid(), PrincipalKind.Human, Guid.NewGuid());
+    private static readonly SignInIdentity _who = new(Guid.NewGuid(), Cdax.Core.PrincipalKind.User, Guid.NewGuid());
     private static readonly DateTimeOffset _start = new(2026, 11, 22, 9, 0, 0, TimeSpan.Zero);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

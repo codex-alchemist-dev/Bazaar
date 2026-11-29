@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.FirstRun.Postgres.Tests;
 
 /// <summary>The seeded GC and agent rows: idempotence, membership, the agent's state and policy, and rollback. Needs PostgreSQL.</summary>

@@ -6,6 +6,7 @@ using Bazaar.Client.Community.Approvals;
 using Bazaar.Client.Community.Avalonia;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Windows.Tests;

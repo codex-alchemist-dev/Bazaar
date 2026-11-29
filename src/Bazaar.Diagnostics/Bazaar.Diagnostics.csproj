@@ -7,7 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
     <!-- Capture, consent, fingerprinting, grouping and redaction live in Module.Telemetry (git submodule). -->
-    <ProjectReference Include="..\..\third_party\Module.Telemetry\src\Module.Telemetry\Module.Telemetry.csproj" />
+    <ProjectReference Include="..\..\external\Module.Telemetry\src\Module.Telemetry\Module.Telemetry.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Diagnostics.Tests" />

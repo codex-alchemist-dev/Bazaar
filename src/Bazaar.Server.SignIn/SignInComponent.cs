@@ -1,6 +1,8 @@
-using Cdax.Core;
 using Bazaar.Server.SignIn.Handoff;
 using Bazaar.Server.WebAdmin;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Cdax.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

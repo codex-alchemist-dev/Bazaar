@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.SignIn.WebAuthn.Credentials;
+using Cdax.Identity;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -112,7 +113,7 @@ public sealed class WebAuthnAssertionVerifier(
             return null;
         }
 
-        return new SignInIdentity(credential.PrincipalId, PrincipalKind.Human, credential.DeviceId);
+        return new SignInIdentity(credential.PrincipalId, Cdax.Core.PrincipalKind.User, credential.DeviceId);
     }
 
     private async Task<bool> AcceptSignCountAsync(StoredPasskeyCredential credential, long count, CancellationToken ct)

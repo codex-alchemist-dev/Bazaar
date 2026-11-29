@@ -1,12 +1,14 @@
 using Bazaar.Contracts.Wire.Codec;
-using Cdax.Core;
 using Bazaar.Server.Host.Components.Audit;
 using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
+using Bazaar.Search;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Secrets;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -48,7 +50,7 @@ public sealed class CompositionTests
             Assert.NotNull(sp.GetRequiredService<IInstanceLock>());
             Assert.Equal(3, sp.GetServices<IReadinessCheck>().Count());
             Assert.NotNull(sp.GetRequiredService<Bazaar.Server.Gateway.IModelGateway>());
-            Assert.NotNull(sp.GetRequiredService<Bazaar.Server.Settings.ISettingStore>());
+            Assert.NotNull(sp.GetRequiredService<Cdax.Settings.ISettingStore>());
         }
         finally
         {

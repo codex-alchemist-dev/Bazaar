@@ -1,3 +1,4 @@
+using Cdax.Rubedo;
 namespace Bazaar.Rubedo.Docs;
 
 /// <summary>One documented diagnostic code. <see cref="Area"/> is "expression" (compile and evaluation) or "view" (view documents).</summary>

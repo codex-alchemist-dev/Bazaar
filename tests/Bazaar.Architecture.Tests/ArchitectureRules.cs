@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Cdax.Constellation.Renderer;
 
 namespace Bazaar.Architecture.Tests;
 
@@ -49,9 +50,12 @@ internal static partial class ArchitectureRules
         }
     }
 
-    /// <summary>Names of Bazaar client heads (Windows, Linux, Android) that Client.Core must not reference. Client.Abstractions and Client.Panes.Abstractions are lower layers, not heads.</summary>
+    /// <summary>
+    /// Names of Bazaar client heads (Windows, Linux, Android) that Client.Core must not reference. Client.Abstractions and the
+    /// pane and chat abstractions are lower layers, and Panes.Avalonia and Chat.Avalonia are shared Avalonia view layers, not heads.
+    /// </summary>
     public static IEnumerable<string> ClientHeadReferences(IEnumerable<string> referencedNames) =>
-        Matching(referencedNames, "Bazaar.Client.", "Bazaar.Client.Core", "Bazaar.Client.Abstractions", "Bazaar.Client.Panes.Abstractions");
+        Matching(referencedNames, "Bazaar.Client.", "Bazaar.Client.Core", "Bazaar.Client.Abstractions", "Bazaar.Client.Panes.Abstractions", "Bazaar.Client.Panes.Avalonia", "Bazaar.Client.Chat.Abstractions", "Bazaar.Client.Chat.Avalonia");
 
     /// <summary>Names of Bazaar server assemblies that Contracts must not reference.</summary>
     public static IEnumerable<string> ServerReferences(IEnumerable<string> referencedNames) =>
@@ -65,7 +69,6 @@ internal static partial class ArchitectureRules
     [
         "Bazaar.Server",
         "Bazaar.Server.Host",
-        "Cdax.Core",
         "Bazaar.Contracts",
         "Bazaar.Sdk",
         "Bazaar.Client.Core",
@@ -109,7 +112,7 @@ internal static partial class ArchitectureRules
         assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty);
 
     /// <summary>The generic renderer core namespace. Its source may use no other Bazaar namespace.</summary>
-    public const string ConstellationCoreNamespace = "Bazaar.Constellation.Rendering.Core";
+    public const string ConstellationCoreNamespace = "Cdax.Constellation.Renderer.Core";
 
     /// <summary>Adapter-only identifiers that core source must not mention, even in comments or crefs.</summary>
     [GeneratedRegex(@"\b(IConstellationRenderer|ConstellationScene|VulkanSwapchain)\b", RegexOptions.CultureInvariant)]

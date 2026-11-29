@@ -1,8 +1,10 @@
-using Cdax.Core;
 using Bazaar.Server.Modules.Releases;
 using Bazaar.Server.Modules.Settings;
 using Bazaar.Server.Modules.Updates;
 using Bazaar.Server.Settings;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -123,7 +125,7 @@ public class ModuleManagerComponentTests
         var before = services.Count;
 
         services.AddCdaxModules(
-            Config(("Bazaar:Components:module-manager:Enabled", "false")),
+            Config(("Cdax:Modules:module-manager:Enabled", "false")),
             [new ModuleManagerComponent()]);
 
         Assert.Equal(before, services.Count);

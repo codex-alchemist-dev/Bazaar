@@ -1,6 +1,8 @@
+using Cdax.Setup;
 using Bazaar.Archive;
+using Bazaar.Search;
+using Bazaar.Search.PgFts;
 using Bazaar.Conduit;
-using Cdax.Core;
 using Bazaar.Lucky;
 using Bazaar.Roles;
 using Bazaar.RyuseiFuda.Kanban;
@@ -29,6 +31,9 @@ using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Components.Backup;
+using Bazaar.Server.Components.Backup.DirectoryTarget;
+using Bazaar.Server.Components.Backup.PgBasebackup;
+using Bazaar.Server.Components.Backup.Restic;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Council;
@@ -61,8 +66,8 @@ using Bazaar.Server.Kodo;
 using Bazaar.Server.Mail;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
-using Bazaar.Server.StatusProviders;
 using Bazaar.Server.Memory.GitVault;
+using Bazaar.Server.Mentions;
 using Bazaar.Server.Mirror;
 using Bazaar.Server.Modules;
 using Bazaar.Server.Observatory;
@@ -81,6 +86,7 @@ using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Skimmer;
 using Bazaar.Server.SoulProfile;
+using Bazaar.Server.StatusProviders;
 using Bazaar.Server.TalentPool.Component;
 using Bazaar.Server.ThinkingGc;
 using Bazaar.Server.TimeMachine;
@@ -99,6 +105,8 @@ using Bazaar.Server.VmDisplay.Kvm;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Discovery;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -130,6 +138,10 @@ public static class HostComponents
         new GatewayRetentionComponent(),
         new CatalogueComponent(),
         new KekComponent(),
+        new KekCustodyAuditComponent(),
+        new Bazaar.Server.Identity.Kek.DpapiKekComponent(),
+        new Bazaar.Server.Identity.Kek.Tpm.TpmKekComponent(),
+        new Bazaar.Secrets.Keyring.KeyringKekComponent(),
         new OpenBaoKekComponent(),
         new GcComponent(),
         new GcMetadataComponent(),
@@ -156,10 +168,19 @@ public static class HostComponents
         new StatusProvidersComponent(),
         new ConstellationComponent(),
         new BackupComponent(),
+        new SearchComponent(),
+        new PgFtsSearchComponent(),
+        // Backup provider modules (doc 33, "Provider modules [PROPOSED]"): offsite targets and the base-backup engine.
+        new ResticBackupComponent(),
+        new DirectoryBackupComponent(),
+        new PgBasebackupComponent(),
         new VaultComponent(),
+        new MentionsComponent(),
         new TimeMachineComponent(),
         new MemoryComponent(),
         new EmbeddingsComponent(),
+        new EmbeddingsRemoteComponent(),
+        new EmbeddingsGatewayComponent(),
         // Sealed storage (doc 61). The kernel orders them: sealed-storage, then sealed-git, then sealed-vault (after memory). sealed-vault
         // changes nothing unless Bazaar:SealedVault:Enabled is true.
         new SealedStorageComponent(),

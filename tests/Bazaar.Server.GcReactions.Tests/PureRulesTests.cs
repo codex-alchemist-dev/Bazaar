@@ -1,6 +1,6 @@
 using Bazaar.Server.GcReactions;
 using Bazaar.Server.GcReactions.Abstractions;
-using Bazaar.Testing;
+using Cdax.Testing;
 using Microsoft.Extensions.Configuration;
 
 namespace Bazaar.Server.GcReactions.Tests;

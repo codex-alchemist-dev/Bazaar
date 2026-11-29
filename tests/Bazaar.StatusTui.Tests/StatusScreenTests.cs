@@ -1,5 +1,6 @@
 using System.Net;
 using Bazaar.Server.WebAdmin;
+using Cdax.Status;
 
 namespace Bazaar.StatusTui.Tests;
 
@@ -8,8 +9,8 @@ public sealed class StatusScreenTests
     private static readonly AdminStatusView _view = new(
         "Bazaar", "0.1.0+a1b2c3d", null, new DateTimeOffset(2026, 11, 22, 10, 0, 0, TimeSpan.Zero), 93784,
         ["os: Linux", "service host: systemd"],
-        [new AdminQueueDepth("jobs", 3), new AdminQueueDepth("mail", 0)],
-        new AdminHealthSummary("degraded", [new AdminHealthCheck("db", "healthy", null), new AdminHealthCheck("mail", "degraded", "slow sends")]));
+        [new QueueDepth("jobs", 3), new QueueDepth("mail", 0)],
+        new HealthSummary("degraded", [new HealthCheck("db", "healthy", null), new HealthCheck("mail", "degraded", "slow sends")]));
 
     [Fact]
     public void Snapshot_of_the_status_screen()

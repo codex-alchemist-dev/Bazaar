@@ -1,4 +1,6 @@
+using Bazaar.Roles.Abstractions;
 using Bazaar.Server.WebAdmin;
+using Cdax.Identity;
 
 namespace Bazaar.Server.SignIn.Postgres;
 
@@ -11,6 +13,15 @@ public sealed class PostgresAdminHandoffRedeemer(IHandoffCodeStore store, TimePr
     public async Task<AdminIdentity?> RedeemAsync(string code, CancellationToken ct = default)
     {
         var identity = await store.RedeemAsync(code, SignInAudiences.Admin, time.GetUtcNow(), ct).ConfigureAwait(false);
-        return identity is null ? null : new AdminIdentity(identity.PrincipalId, identity.Kind, identity.DeviceId);
+        return identity is null ? null : new AdminIdentity(identity.PrincipalId, ToAdminKind(identity.Kind), identity.DeviceId);
     }
+
+    // A passkey signs in a person, which the panel calls Human.
+    private static PrincipalKind ToAdminKind(Cdax.Core.PrincipalKind kind) => kind switch
+    {
+        Cdax.Core.PrincipalKind.User => PrincipalKind.Human,
+        Cdax.Core.PrincipalKind.Agent => PrincipalKind.Agent,
+        Cdax.Core.PrincipalKind.Service => PrincipalKind.Service,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No panel role for this principal kind."),
+    };
 }
