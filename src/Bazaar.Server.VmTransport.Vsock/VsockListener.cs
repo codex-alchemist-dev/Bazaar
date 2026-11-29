@@ -1,11 +1,17 @@
+using System.Globalization;
+using Bazaar.Server.VmTransport;
 using Bazaar.Vms.Sockets;
 
-namespace Bazaar.Server.VmTransport;
+namespace Bazaar.Server.VmTransport.Vsock;
 
 /// <summary>Settings of the vsock listener.</summary>
-/// <param name="Port">The vsock port guests dial. The shipped default matches the default Hyper-V service id.</param>
+/// <param name="Port">The vsock port guests dial. The shipped default is <see cref="DefaultPort"/>, the port the default Hyper-V service id maps to.</param>
 /// <param name="Backlog">Pending connections the OS queues.</param>
-public sealed record VsockListenerOptions(uint Port = HvSocketAddress.DefaultPort, int Backlog = 16);
+public sealed record VsockListenerOptions(uint Port = VsockListenerOptions.DefaultPort, int Backlog = 16)
+{
+    /// <summary>The shipped default vsock port (5000), matching the default Hyper-V service id in the Hyper-V socket provider.</summary>
+    public const uint DefaultPort = 5000;
+}
 
 /// <summary>
 /// Accepts guest connections on AF_VSOCK on a Linux host (KVM, later). The peer CID is the one the kernel reports, so a guest cannot claim another
@@ -27,6 +33,12 @@ public sealed class VsockListener : PeerMatchedListener
 
     /// <inheritdoc />
     protected override string Normalize(string vmId) => NormalizeCid(vmId);
+
+    /// <summary>Parses a vsock CID into its canonical decimal form.</summary>
+    internal static string NormalizeCid(string vmId) =>
+        uint.TryParse(vmId, NumberStyles.None, CultureInfo.InvariantCulture, out var cid) && cid > LinuxVsock.HostCid
+            ? cid.ToString(CultureInfo.InvariantCulture)
+            : throw new ArgumentException($"'{vmId}' is not a guest CID.", nameof(vmId));
 
     private static Func<IPeerAcceptor> ChooseFactory(VsockListenerOptions options, IPeerAcceptor? acceptor)
     {
