@@ -1,4 +1,3 @@
 # Client feature modules that still reference Avalonia directly (audit P2 #11). Shrink-only: remove a line when its module is split into a neutral module and a .Avalonia module.
 Bazaar.Client.Athanor
-Bazaar.Client.RyuseiFuda
 Bazaar.Client.Views
