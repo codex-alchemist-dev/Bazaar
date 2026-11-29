@@ -1,6 +1,9 @@
 using System.Text.Json;
 
+using Cdax.Settings;
+
 namespace Bazaar.Server.Settings;
+
 
 /// <summary>
 /// Runs the doc 15 floor checks on every write of a <c>security.*</c> key before the inner store sees it. A refused write

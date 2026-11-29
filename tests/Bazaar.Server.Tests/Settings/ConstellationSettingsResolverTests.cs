@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;
 

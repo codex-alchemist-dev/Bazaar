@@ -9,6 +9,7 @@ using Bazaar.Server.Memory.Trust;
 using Bazaar.Server.Memory.Write;
 using Bazaar.Server.Settings;
 using Cdax.Core;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -176,7 +177,7 @@ public sealed class HiveComponentTests
         var services = new ServiceCollection();
         services.AddLogging();
         // The same component instances the host ships, in host order.
-        foreach (var component in HostComponents.All.Where(c => c is MemoryComponent or HiveComponent))
+        foreach (var component in HostComponents.All.Where(c => c is MemoryComponent or HiveComponent or Bazaar.Server.Vault.VaultComponent))
         {
             component.AddServices(services, configuration);
         }

@@ -79,7 +79,7 @@ public sealed class StorageMigrateTests : IDisposable
             config ?? Config(),
             [_operator],
             [_provider, new DevPlainDataVolumeProvider()],
-            () => KekProviderFactory.Create("file", _bootRoot, KekOpenMode.CreateIfMissing),
+            () => KekProviderFactory.Create("file", _bootRoot, KekOpenMode.CreateIfMissing, []),
             new StorageMigrateServices(_probe, _checksums) { Checkpoint = checkpoint },
             _output,
             Ct);

@@ -1,4 +1,7 @@
+using Cdax.Settings;
+
 namespace Bazaar.Server.Settings;
+
 
 /// <summary>Git layout mode for the Git Solar System (doc 19 <c>constellation.git_layout</c>).</summary>
 public enum ConstellationGitLayout
