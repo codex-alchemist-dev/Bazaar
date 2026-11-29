@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.LanguageServer;
 

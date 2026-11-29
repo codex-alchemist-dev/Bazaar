@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Chat.Avalonia;
 
 namespace Bazaar.Client.Chat;
 
@@ -23,7 +24,7 @@ public sealed class PresenceChipAdornments : StackPanel, IDisposable
     {
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
         _agentId = agentId;
-        Orientation = Avalonia.Layout.Orientation.Horizontal;
+        Orientation = global::Avalonia.Layout.Orientation.Horizontal;
         Spacing = 4;
         _onChanged = id =>
         {

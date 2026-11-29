@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.Probes;
 
 /// <summary>Runs one probe read under a time limit. A probe never waits longer than its limit, so verification cannot hang on a dead service.</summary>

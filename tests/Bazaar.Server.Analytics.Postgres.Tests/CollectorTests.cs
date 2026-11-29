@@ -1,5 +1,6 @@
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Analytics.Postgres.Tests;
@@ -15,7 +16,7 @@ public sealed class AnalyticsDb : PgFixture, IAsyncLifetime
         }
 
         await base.InitializeAsync();
-        await new MigrationRunner(DataSource, new MigrationOptions(16))
+        await new MigrationRunner(DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), "linux", CancellationToken.None);
     }
 }

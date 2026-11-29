@@ -4,16 +4,19 @@ using Bazaar.Server.Settings;
 using Bazaar.Server.VmEgress;
 using Bazaar.Server.VmEgress.Approvals;
 using Bazaar.Server.VmEgress.Approvals.Security;
+using Bazaar.Server.VmEgress.HyperV;
+using Bazaar.Server.VmEgress.Nftables;
 using Bazaar.Server.VmMounts;
 using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmMounts.Providers;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.VmTransport;
+using Bazaar.Server.VmTransport.HyperVSocket;
+using Bazaar.Server.VmTransport.Vsock;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -57,8 +60,8 @@ namespace Bazaar.Server.Host.Composition;
 /// part.</description></item>
 /// </list>
 /// <para>
-/// The guest transport listener is registered by <see cref="VmTransportRegistration.AddBazaarVmTransport"/> (vsock on Linux). On Windows the host
-/// wraps the Hyper-V socket listener so it reads <c>vm.transport.service_guid</c> from the settings store on first use.
+/// The guest transport providers are chosen here, by OS, at the composition root: the Hyper-V socket provider on Windows (its listener reads
+/// <c>vm.transport.service_guid</c> from the settings store on first use) and the vsock provider on Linux. The providers themselves do not switch on OS.
 /// </para>
 /// </remarks>
 public static class VmSecurityCompositionExtensions
@@ -70,6 +73,7 @@ public static class VmSecurityCompositionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddBazaarVmEgress();
+        AddVmEgressProvider(services, configuration);
         services.AddBazaarVmEgressApprovals();
         services.AddBazaarVmEgressApprovalsSecurity();
 
@@ -85,13 +89,16 @@ public static class VmSecurityCompositionExtensions
             services.AddBazaarVmMounts(configuration);
         }
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, VmTransportSettingContribution>());
+        // The guest transport providers: one per OS this host runs on. Each is TryAdd, so a host override registered earlier wins.
         if (OperatingSystem.IsWindows())
         {
-            services.TryAddSingleton<IGuestConnectionListener>(sp => new SettingBackedHvSocketListener(
-                sp.GetRequiredService<ISettingStore>(),
-                sp.GetRequiredService<ILoggerFactory>().CreateLogger<SettingBackedHvSocketListener>(),
-                options => new HvSocketListener(options)));
+            services.TryAddSingleton<IHyperVServiceGuidSource>(sp => new SettingStoreServiceGuidSource(sp.GetRequiredService<ISettingStore>()));
+            services.AddBazaarVmTransportHyperVSocket();
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            services.AddBazaarVmTransportVsock();
         }
 
         // The VM store port for the channel directory and the egress resolver. TryAdd before the transport module's fail-closed default, so a
@@ -112,6 +119,35 @@ public static class VmSecurityCompositionExtensions
 
         services.AddBazaarVmGuestOpener();
         return services;
+    }
+
+    /// <summary>The module id of the VM egress policy, as the module list and the settings name it.</summary>
+    public const string VmEgressModuleId = "vm-egress";
+
+    /// <summary>
+    /// Composes the egress enforcer provider for this host (owner rule: providers are modules, and the host composes them). Windows loads the
+    /// Hyper-V provider and Linux the nftables provider. The enforcer slot is single, so one provider per host. When VM egress is enabled and the
+    /// host has no provider, startup fails rather than running with no egress rules.
+    /// </summary>
+    private static void AddVmEgressProvider(IServiceCollection services, IConfiguration configuration)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            services.AddBazaarVmEgressHyperV();
+            return;
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            services.AddBazaarVmEgressNftables();
+            return;
+        }
+
+        if (CdaxModuleRegistration.IsEnabled(configuration, VmEgressModuleId))
+        {
+            throw new InvalidOperationException(
+                "VM egress is enabled, but no egress provider exists for this host OS (Windows: Hyper-V, Linux: nftables). Disable the vm-egress module or run on a supported host.");
+        }
     }
 
     /// <summary>The mount module is wanted: its component is not off and it has a root.</summary>
@@ -145,78 +181,14 @@ internal sealed class RepositoryAgentVmLookup(IAgentVmDirectory directory) : IAg
 }
 
 /// <summary>
-/// The Hyper-V socket listener with its service GUID read from <c>vm.transport.service_guid</c> on first wait, because listeners are built
-/// synchronously and the setting store is asynchronous. A stored value that is not a valid non-empty GUID falls back to the default and is
-/// logged. A store outage is not cached as the default: the wait throws and the next wait reads again.
+/// Reads the Hyper-V service GUID setting from the host's settings store for the Hyper-V socket provider. A store failure propagates to the
+/// listener, which does not cache a default on it.
 /// </summary>
-internal sealed partial class SettingBackedHvSocketListener(
-    ISettingStore settings,
-    ILogger<SettingBackedHvSocketListener> logger,
-    Func<HvSocketListenerOptions, IGuestConnectionListener> create) : IGuestConnectionListener
+internal sealed class SettingStoreServiceGuidSource(ISettingStore settings) : IHyperVServiceGuidSource
 {
-    private readonly SemaphoreSlim _gate = new(1, 1);
-    private IGuestConnectionListener? _inner;
-
-    public GuestTransportKind Kind => GuestTransportKind.HvSocket;
-
-    public async ValueTask<GuestConnection> AcceptAsync(string vmId, CancellationToken ct)
+    public async ValueTask<JsonElement?> ReadAsync(CancellationToken ct)
     {
-        var inner = await EnsureAsync(ct).ConfigureAwait(false);
-        return await inner.AcceptAsync(vmId, ct).ConfigureAwait(false);
+        var value = await settings.GetAsync(VmTransportSettings.ServiceGuid, cancellationToken: ct).ConfigureAwait(false);
+        return JsonSerializer.SerializeToElement(value);
     }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_inner is not null)
-        {
-            await _inner.DisposeAsync().ConfigureAwait(false);
-        }
-
-        _gate.Dispose();
-    }
-
-    private async Task<IGuestConnectionListener> EnsureAsync(CancellationToken ct)
-    {
-        if (_inner is { } ready)
-        {
-            return ready;
-        }
-
-        await _gate.WaitAsync(ct).ConfigureAwait(false);
-        try
-        {
-            return _inner ??= create(await ReadOptionsAsync(ct).ConfigureAwait(false));
-        }
-        finally
-        {
-            _gate.Release();
-        }
-    }
-
-    private async Task<HvSocketListenerOptions> ReadOptionsAsync(CancellationToken ct)
-    {
-        JsonElement? stored;
-        string? problem;
-        try
-        {
-            var value = await settings.GetAsync(VmTransportSettings.ServiceGuid, cancellationToken: ct).ConfigureAwait(false);
-            stored = JsonSerializer.SerializeToElement(value);
-        }
-        catch (InvalidSettingValueException ex)
-        {
-            LogInvalid(logger, ex.Message);
-            return HvSocketListenerOptions.Default;
-        }
-
-        var options = HvSocketListenerOptions.FromSettings(stored, out problem);
-        if (problem is not null)
-        {
-            LogInvalid(logger, problem);
-        }
-
-        return options;
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "vm.transport.service_guid is not usable: {Problem}")]
-    private static partial void LogInvalid(ILogger logger, string problem);
 }

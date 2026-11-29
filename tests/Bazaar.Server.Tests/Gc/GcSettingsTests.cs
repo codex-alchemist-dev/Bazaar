@@ -32,8 +32,9 @@ public sealed class GcSettingsTests
     [Fact]
     public void Both_gc_keys_are_registered_in_the_known_settings()
     {
-        Assert.True(BuiltInSettingRegistries.Known.TryGet("gc.invite_policy", out var invite));
-        Assert.True(BuiltInSettingRegistries.Known.TryGet("gc.edit_window_hours", out var window));
+        var registry = BuiltInSettingRegistries.WithContributions([new GcSettingContribution()]);
+        Assert.True(registry.TryGet("gc.invite_policy", out var invite));
+        Assert.True(registry.TryGet("gc.edit_window_hours", out var window));
         Assert.Same(GcSettings.InvitePolicyKey, invite);
         Assert.Same(GcSettings.EditWindowHoursKey, window);
     }
@@ -81,9 +82,11 @@ public sealed class GcSettingsTests
     [Fact]
     public void Every_gc_key_is_registered_in_the_known_settings()
     {
+        // The Gc keys arrive from the Gc component's contribution, which the host composes with the built-in keys.
+        var registry = BuiltInSettingRegistries.WithContributions([new GcSettingContribution()]);
         foreach (var definition in GcSettings.All)
         {
-            Assert.True(BuiltInSettingRegistries.Known.TryGet(definition.Name, out var registered), definition.Name);
+            Assert.True(registry.TryGet(definition.Name, out var registered), definition.Name);
             Assert.Same(definition, registered);
         }
     }

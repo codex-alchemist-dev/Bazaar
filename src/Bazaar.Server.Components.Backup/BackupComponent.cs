@@ -1,15 +1,13 @@
-using Bazaar.Server.Components.Backup.Engines;
 using Bazaar.Server.Components.Backup.Jobs;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Components.Backup.Processes;
-using Bazaar.Server.Jobs;
 using Cdax.Backup;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.Components.Backup;
 
@@ -49,26 +47,19 @@ public sealed class BackupComponent : ICdaxModule
         services.AddSingleton(options);
         services.TryAddSingleton<IProcessRunner, SystemProcessRunner>();
 
-        // Offsite (doc 33, "Offsite composition [PROPOSED]"). The target is chosen per upload from the live policy: restic only for
-        // restic-* targets, a no-op that uploads nothing for none. The host replaces the two defaults with settings and secret backed ones.
+        // Offsite (doc 33, "Offsite composition [PROPOSED]"). The target is chosen per upload from the live policy. Provider modules
+        // (restic, directory) register IBackupTargetProvider; none and custom are handled here. The host replaces the two defaults
+        // with settings and secret backed ones.
         services.TryAddSingleton<IBackupOffsiteOptions, NoOffsiteOptions>();
         services.TryAddSingleton<IOffsiteCredentialSource, UnavailableOffsiteCredentialSource>();
         services.TryAddSingleton<IBackupTargetResolver>(sp => new BackupTargetResolver(
             sp.GetRequiredService<IBackupOffsiteOptions>(),
-            sp.GetRequiredService<IProcessRunner>(),
             sp.GetRequiredService<IOffsiteCredentialSource>(),
+            sp.GetServices<IBackupTargetProvider>(),
             sp,
             sp.GetRequiredService<TimeProvider>()));
-        services.TryAddSingleton<IBackupEngine>(sp =>
-        {
-            var dataSource = sp.GetRequiredService<NpgsqlDataSource>();
-            var time = sp.GetRequiredService<TimeProvider>();
-            return new PgBasebackupEngine(
-                sp.GetRequiredService<IProcessRunner>(),
-                options.PgBinDirectory,
-                dataSource.ConnectionString,
-                time);
-        });
+
+        // The base-backup engine is a provider module (doc 33): the pg_basebackup module registers IBackupEngine when enabled.
         services.TryAddSingleton<BaseBackupJob>(sp => new BaseBackupJob(
             sp.GetRequiredService<IBackupEngine>(),
             options.SetsRoot,

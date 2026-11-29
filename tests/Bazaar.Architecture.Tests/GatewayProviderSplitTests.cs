@@ -10,8 +10,18 @@ public class GatewayProviderSplitTests
     private const string _gatewayAbstractions = "Bazaar.Server.Gateway.Abstractions";
     private const string _providerPrefix = "Bazaar.Server.Providers.";
 
-    /// <summary>Provider modules that were split out of the neutral gateway.</summary>
-    public static readonly TheoryData<string> SplitProviders = ["Bazaar.Server.Providers.Anthropic", "Bazaar.Server.Providers.Gemini"];
+    /// <summary>
+    /// Provider modules that were split out of the neutral gateway. The FreeLLMAPI provider and the Claude lane composition
+    /// also sit beside it and depend on the Abstractions only, never on the gateway assembly.
+    /// </summary>
+    public static readonly TheoryData<string> SplitProviders =
+        [
+            "Bazaar.Server.Providers.Anthropic",
+            "Bazaar.Server.Providers.Gemini",
+            "Bazaar.Server.Providers.OpenAi",
+            "Bazaar.Server.Providers.FreeLlmApi",
+            "Bazaar.Server.Providers.ClaudeLane",
+        ];
 
     /// <summary>The neutral gateway may not reference any provider module: provider code is wired in by the Host, not by the gateway.</summary>
     [Fact]

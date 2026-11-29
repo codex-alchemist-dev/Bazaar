@@ -127,6 +127,8 @@ Identity is a feature module on `Bazaar.Core` (`docs/design/40-core-feature-modu
 - `Bazaar.Server.Identity`: the implementation (leases, browser profiles, GitHub App tokens, mount, TOTP). Namespaces stay `Bazaar.Server.Identity.*`.
 - `Bazaar.Server.Identity.Postgres`: the durable lease store.
 
+Sign-in contracts (handoff codes, passkey ports and credentials, access-token callers) and the in-memory reference stores are extracted to `Module.Identity` (`Cdax.Identity`, `external/Module.Identity`), as recorded in doc 85 section 13. Providers stay in `Bazaar.Server.SignIn*`.
+
 Security types used here (`ToolTier`, taint) come from `Bazaar.Server.Security.Abstractions`. No Server feature code is added to `Bazaar.Server` or `Bazaar.Core`.
 
 ## Data and interfaces

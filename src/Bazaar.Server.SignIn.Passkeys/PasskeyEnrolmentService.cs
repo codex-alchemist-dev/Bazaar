@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Bazaar.Server.Security.Audit;
+using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 using Fido2NetLib;
 using Fido2NetLib.Objects;
 

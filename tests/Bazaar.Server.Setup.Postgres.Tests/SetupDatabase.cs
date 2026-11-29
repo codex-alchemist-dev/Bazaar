@@ -1,8 +1,10 @@
+using Cdax.Setup;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.Postgres.Tests;
@@ -24,10 +26,10 @@ internal static partial class SetupDatabase
     /// <summary>Only common 0002 (gateway tables), 0003 (setting) and 0004 (audit_log) of the server's files.</summary>
     private sealed class AuditOnly(IMigrationSource inner) : IMigrationSource
     {
-        public IReadOnlyList<string> Namespaces() => [MigrationNamespaces.Common];
+        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common];
 
         public IReadOnlyList<MigrationFile> Load(string ns) =>
-            ns == MigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version is 2 or 3 or 4)] : [];
+            ns == BazaarMigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version is 2 or 3 or 4)] : [];
     }
 
     private sealed class TwoSources(IMigrationSource first, IMigrationSource second) : IMigrationSource

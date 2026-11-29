@@ -1,8 +1,8 @@
 using Bazaar.Client.Motion;
 using Bazaar.Client.Rubedo.Tokens;
 using Bazaar.Client.Theme;
-using Bazaar.Rubedo.Views;
-using RubedoKind = Bazaar.Rubedo.Views.TokenKind;
+using Cdax.Rubedo.Views;
+using RubedoKind = Cdax.Rubedo.Views.TokenKind;
 
 namespace Bazaar.Client.Rubedo.Tokens.Tests;
 

@@ -1,6 +1,7 @@
 using System.Text;
 using Bazaar.Admin;
 using Bazaar.Server.Setup;
+using Cdax.Setup;
 
 namespace Bazaar.Client.Tui.Host;
 

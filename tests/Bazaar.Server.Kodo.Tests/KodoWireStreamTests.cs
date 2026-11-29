@@ -1,7 +1,7 @@
 using Bazaar.Client.Kodo;
 using Bazaar.Client.Kodo.Live;
 using Bazaar.Contracts.Gc;
-using Bazaar.Contracts.Kodo;
+using Cdax.Kodo.Contracts;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.Wire.Connection;
@@ -124,7 +124,7 @@ public class KodoWireStreamTests
             var services = new ServiceCollection();
             services.AddLogging();
             services.AddSingleton<TimeProvider>(Time);
-            services.AddSingleton<Bazaar.Kodo.Probes.Host.IHostReadings>(_readings);
+            services.AddSingleton<global::Cdax.Kodo.Probes.Host.IHostReadings>(_readings);
             services.AddSingleton<IKodoStreamPublisher>(Publisher);
             if (access is not null)
             {

@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gateway.AnthropicDirect;

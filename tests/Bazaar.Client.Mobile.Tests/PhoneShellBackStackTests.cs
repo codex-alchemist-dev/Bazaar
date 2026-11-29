@@ -52,7 +52,7 @@ public class PhoneShellBackStackTests
 
     private static Rig Build(IBackGestureSource? source, MotionSettings? motion = null)
     {
-        var registry = new PaneRegistry(TestPaneViews.Instance);
+        var registry = new PaneRegistry();
         registry.Register("a", d => new GenericPaneViewModel(d));
         var stack = new ScreenHistory(new ScreenEntry("chat"));
         var frames = new ManualFrames();
@@ -222,7 +222,7 @@ public class PhoneShellBackStackTests
     [AvaloniaFact]
     public void A_shell_without_a_stack_is_unchanged()
     {
-        var registry = new PaneRegistry(TestPaneViews.Instance);
+        var registry = new PaneRegistry();
         registry.Register("a", d => new GenericPaneViewModel(d));
         var shell = new PhoneShell(registry);
 

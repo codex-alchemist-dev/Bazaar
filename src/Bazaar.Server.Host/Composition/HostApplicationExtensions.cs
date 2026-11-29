@@ -1,3 +1,5 @@
+using Cdax.Jobs.DependencyInjection;
+using Cdax.Jobs.Postgres;
 using Bazaar.Erasure;
 using Bazaar.Sanitization;
 using Bazaar.Server.AccountApproval.Postgres;
@@ -33,7 +35,7 @@ using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Postgres;
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Portability.Postgres;
@@ -50,6 +52,7 @@ using Bazaar.Server.VmDensity.HostProbes;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Identity.Passkeys;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -67,7 +70,7 @@ public static class HostApplicationExtensions
     public static IServiceCollection AddBazaarHostApplication(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddBazaarDevAuth(configuration);
-        services.AddSingleton<Bazaar.Server.SignIn.Passkeys.IEnrolmentCaller, Bazaar.Server.Host.Auth.HostEnrolmentCaller>();
+        services.AddSingleton<Cdax.Identity.Passkeys.IEnrolmentCaller, Bazaar.Server.Host.Auth.HostEnrolmentCaller>();
         services.AddBazaarHostOptions(configuration);
         services.AddBazaarHostRuntime(configuration);
         services.AddBazaarRecoveryHook(configuration);
@@ -102,7 +105,9 @@ public static class HostApplicationExtensions
         services.AddBazaarGateway();
         services.AddBazaarSecretStore(configuration);
         services.AddLeaseMatcherSecretGrant();
-        services.AddBazaarJobs();
+        // The job queue is a Cdax module (Module.Jobs repository). The Postgres store is its provider (doc 82).
+        services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.AddModuleJobs();
         services.AddBazaarPortabilityPostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
@@ -207,7 +212,9 @@ public static class HostApplicationExtensions
         services.AddBazaarHostAthanor(configuration);
         // Pairing and refresh services (doc 32). Their routes are mapped by MapBazaarHttpSurface in Program.cs.
         services.AddBazaarRemoteAuth(configuration);
-        services.AddBazaarBlobs(configuration);
+        services.AddBazaarBlobs();
+        services.AddBazaarBlobsPostgres();
+        services.AddBazaarBlobFileSystem(configuration);
         services.AddBazaarHttpSurface(configuration);
         services.TryAddSingleton<IOfflineSyncRequestAuthenticator, HostOfflineSyncAuthenticator>();
         services.AddBazaarCompanyReadOptions();

@@ -1,6 +1,6 @@
 using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyBuild.Abstractions;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Xunit;
 
 namespace Bazaar.Server.CompanyBuild.Tests;

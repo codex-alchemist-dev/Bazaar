@@ -26,7 +26,8 @@ public sealed class BlobModuleTests : IDisposable
         var services = new ServiceCollection();
         if (access is not null) services.AddSingleton(access);
         if (links is not null) services.AddSingleton(links);
-        services.AddBazaarBlobs(config);
+        services.AddBazaarBlobs();
+        services.AddBazaarBlobFileSystem(config);
         return services.BuildServiceProvider();
     }
 

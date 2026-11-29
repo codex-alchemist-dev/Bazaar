@@ -17,6 +17,7 @@ using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Contracts.Graph;
 using Bazaar.Contracts.Panes;
+using Bazaar.Client.Panes.Avalonia;
 
 namespace Bazaar.Client.Android.Gate;
 

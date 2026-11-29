@@ -2,6 +2,7 @@ using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Projects;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Host.Tests.Projects;
@@ -27,7 +28,7 @@ public sealed class ProjectsDb : PgFixture, IAsyncLifetime
         var source = new CompositeMigrationSource(
             new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly),
             new ComponentMigrationSource(typeof(ProjectsComponent).Assembly));
-        await new MigrationRunner(DataSource, new MigrationOptions(16)).MigrateAsync(source, "linux", CancellationToken.None);
+        await new MigrationRunner(DataSource, new BazaarMigrationOptions(16)).MigrateAsync(source, "linux", CancellationToken.None);
     }
 
     /// <summary>Removes every project, member, loan and audit row so each test starts empty.</summary>

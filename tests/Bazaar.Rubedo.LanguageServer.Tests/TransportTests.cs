@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using Bazaar.Rubedo.LanguageServer;
+using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.LanguageServer.Tests;
 
