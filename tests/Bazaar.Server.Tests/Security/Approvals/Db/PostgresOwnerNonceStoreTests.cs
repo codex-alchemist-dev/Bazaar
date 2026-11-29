@@ -29,6 +29,36 @@ public sealed class PostgresOwnerNonceStoreTests
     }
 
     [Fact]
+    public async Task Parallel_inserts_of_the_same_nonce_let_exactly_one_succeed()
+    {
+        SkipWithoutDatabase();
+        await using var db = await ApprovalTestDb.CreateAsync(Ct);
+
+        // Separate store instances over the one data source, as concurrent merge requests would be: the insert-if-absent
+        // is a single statement, so the database (not a lock in this process) decides the winner.
+        var results = await Task.WhenAll(Enumerable.Range(0, 16).Select(_ =>
+            Task.Run(() => new PostgresOwnerNonceStore(db.DataSource).TryUseAsync(Nonce(7), _expires, Ct))));
+
+        Assert.Equal(1, results.Count(spent => spent));
+        Assert.False(await new PostgresOwnerNonceStore(db.DataSource).TryUseAsync(Nonce(7), _expires, Ct));
+    }
+
+    [Fact]
+    public async Task Parallel_inserts_of_different_nonces_all_succeed_once()
+    {
+        SkipWithoutDatabase();
+        await using var db = await ApprovalTestDb.CreateAsync(Ct);
+
+        var first = await Task.WhenAll(Enumerable.Range(0, 8).Select(i =>
+            Task.Run(() => new PostgresOwnerNonceStore(db.DataSource).TryUseAsync(Nonce((byte)(40 + i)), _expires, Ct))));
+        var second = await Task.WhenAll(Enumerable.Range(0, 8).Select(i =>
+            Task.Run(() => new PostgresOwnerNonceStore(db.DataSource).TryUseAsync(Nonce((byte)(40 + i)), _expires, Ct))));
+
+        Assert.All(first, spent => Assert.True(spent));
+        Assert.All(second, spent => Assert.False(spent));
+    }
+
+    [Fact]
     public async Task Purge_removes_only_expired_nonces()
     {
         SkipWithoutDatabase();
