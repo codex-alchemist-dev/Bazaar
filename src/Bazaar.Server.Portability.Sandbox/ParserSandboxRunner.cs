@@ -47,6 +47,9 @@ public sealed class ParserSandboxRunner
     /// <summary>What the confinement provider applied to the most recent child, or null before the first job.</summary>
     public ParserRunInfo? LastRun => _lastRun;
 
+    /// <summary>The options the runner was built with. Internal, so the tests can check which importer assemblies it loads.</summary>
+    internal ParserSandboxOptions Options => _options;
+
     public async Task<DetectResult> DetectAsync(string importerId, ImportSource source, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(source);

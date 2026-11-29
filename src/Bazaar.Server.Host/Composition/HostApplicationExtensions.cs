@@ -59,7 +59,9 @@ using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org.Postgres;
+using Bazaar.Server.Portability;
 using Bazaar.Server.Portability.Postgres;
+using Bazaar.Server.Portability.Sandbox;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects.Postgres;
 using Bazaar.Server.Sanitization;
@@ -140,6 +142,9 @@ public static class HostApplicationExtensions
         services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.AddModuleJobs();
         services.AddBazaarPortabilityPostgres();
+        // The importer modules contribute their assemblies to the parser child, and the sandbox component builds the runner from them (doc 44 section 8.3).
+        new PortabilityImportersComponent().AddServices(services, configuration);
+        new PortabilitySandboxComponent().AddServices(services, configuration);
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
