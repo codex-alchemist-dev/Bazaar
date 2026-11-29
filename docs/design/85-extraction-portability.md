@@ -67,6 +67,15 @@ Libraries covered: Cdax.Core, Rubedo, testing kit, Constellation.Renderer, Kodo,
 
 A line-by-line audit of each library against P-01 to P-08 is being written at `/mnt/project-files/convergence/portability-audit.md`. Its findings become work packages in this document (section 13), one per finding group, each citing the audit entry. Until the audit lands, the rows below are the known changes.
 
+## 3d. Portability (import and export) library: first extraction slice
+
+Status: PROPOSED (owner confirmed the extraction, 2026-11-29: "extract all of these"). Target repo `codex-alchemist-dev/Module.Portability`; assembly and root namespace `Module.Portability`.
+
+- **Extracted (contracts and pure logic, no Bazaar, GC, Vault, Kanban or third-party references):** `CanonicalJson`, `ArchiveGuard`, `ImportLimits`, `ImportSecretScanner`, `ImportSecretGate`, `ImportPipeline`, `ImportJobStore`, `ImportAudit`, `ImportStaging`, `ExportBundle`, `ExportFileSink`, `ExportFileStore`, `ExportedFileHasher`, `BundleSigner`, `PortabilityExportOptions`, `Contracts`, `ExistingObjects`, `Importers`, `Exporters`, and the neutral types `Argon2Parameters` and `ImportTargets` (`ImportTargetKind`, `ImportProvenance`, `ImportItem`).
+- **Stays in Bazaar (providers and domain):** GC, Vault and Kanban targets and sources; `ImportCommitter`, `ImportTargetWriter` and `ImportWithdrawal*` (they name the GC and Vault stores); the Argon2id key derivation in `ExportBundleCipher` (third-party `Konscious`); `ExportBundleAssembler` and `BundleReadme` until their seams exist (cipher, readme text); the Milanote, Miro, Trello, Obsidian, Docx and chat-log mappings; and the audit exporters, which belong to Tabula (section 5).
+- **Open before the rest moves:** `ExportBundleAssembler` needs an injected cipher and readme text (two seams); `ImportTargetKind` values (`GcMessage`, `VaultFile`, `KanbanTask`) and the importer ids `bazaar.import.*` / `bazaar.export.*` are persisted, so renaming them needs a data migration (P-01, P-02); `ImporterContract` depends on the commit path.
+- **Tests:** the extracted slice builds and tests alone (`Module.Portability.Tests`, xUnit v3), with Release build, `dotnet format` whitespace and style clean. The Bazaar tests for these files stay in Bazaar until the consuming project references the repo.
+
 ## 4. Cdax.Core: Principal, Scope, manifest, clock
 
 | Ref | Extension point or contract | Owner | Change now |
