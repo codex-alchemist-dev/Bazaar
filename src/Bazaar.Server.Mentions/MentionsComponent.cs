@@ -1,17 +1,14 @@
 using Cdax.Core;
 using Cdax.Core.Hosting;
-using Bazaar.Server.Agents.Data;
 using Microsoft.Extensions.Configuration;
-using Npgsql;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Mentions;
 
 /// <summary>
-/// The Mentions feature as a Bazaar Component. It owns the principal handle store: <see cref="PrincipalHandleRepository"/> is
-/// registered as <see cref="IAgentHandleAssigner"/>, so the Agents feature sees the handle contract only. Host lists this
-/// component; nothing outside this module names the concrete repository.
+/// The Mentions feature as a Bazaar Component. It holds the handle rules (<see cref="HandleSlug"/>) and the handle types only; it
+/// registers no store. The principal handle store is the Postgres provider <c>Bazaar.Server.Mentions.Postgres</c>, composed by the
+/// host through <c>AddBazaarMentionsPostgres</c>, which registers it as <c>IAgentHandleAssigner</c> for the Agents feature.
 /// </summary>
 public sealed class MentionsComponent : ICdaxModule
 {
@@ -28,8 +25,5 @@ public sealed class MentionsComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
-
-        services.TryAddSingleton(sp => new PrincipalHandleRepository(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IAgentHandleAssigner>(sp => sp.GetRequiredService<PrincipalHandleRepository>());
     }
 }

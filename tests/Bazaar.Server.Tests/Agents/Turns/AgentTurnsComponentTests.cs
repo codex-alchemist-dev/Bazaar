@@ -1,6 +1,7 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Mentions;
+using Bazaar.Server.Mentions.Postgres;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
