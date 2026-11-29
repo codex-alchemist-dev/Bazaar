@@ -1,5 +1,6 @@
 using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Secrets;
+using Bazaar.Components.ManagedPostgres.Windows;
 using Bazaar.Search;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Recovery;
@@ -16,13 +17,13 @@ using Bazaar.Server.OutcomeLedger.Postgres;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
-using Bazaar.Server.Providers.Windows.Postgres;
 using Bazaar.Server.PsychWard;
 using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Souls;
+using Bazaar.Server.Vms.WindowsSandbox;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;
@@ -129,8 +130,15 @@ public static class HostCompositionExtensions
         if (OperatingSystem.IsWindows())
         {
             // Built when first resolved, so a host with no data root configured fails only when something asks for the VM provider.
-            services.AddSingleton<IVmProvider>(sp =>
-                WindowsProviders.VmCandidates(sp.GetRequiredService<IOptions<BazaarHostOptions>>().Value.DataRoot).Single());
+            // Each candidate is its own IVmProvider registration (no pick). The candidate list is built once, on first resolve, and each
+            // registration reads its own entry. VM routing is the router's job (VmsCompositionExtensions), not this method's.
+            services.AddSingleton<WindowsVmCandidateList>();
+            for (var index = 0; index < WindowsSandboxVmProviders.CandidateCount; index++)
+            {
+                var candidate = index;
+                services.AddSingleton<IVmProvider>(sp => sp.GetRequiredService<WindowsVmCandidateList>().Get(
+                    sp.GetRequiredService<IOptions<BazaarHostOptions>>().Value.DataRoot)[candidate]);
+            }
         }
 
         services.TryAddSingleton(sp => new ProviderCapabilityReport(
@@ -232,4 +240,19 @@ internal sealed class ResolverOffsiteCredentialSource(ISecretResolver resolver) 
 {
     public async Task<string> ReadAsync(string reference, CancellationToken ct) =>
         await resolver.ResolveAsync(reference, ct).ConfigureAwait(false);
+}
+
+/// <summary>Builds the Windows VM provider candidates once, on first use, so each <c>IVmProvider</c> registration shares one instance.</summary>
+internal sealed class WindowsVmCandidateList
+{
+    private readonly object _gate = new();
+    private IReadOnlyList<IVmProvider>? _candidates;
+
+    public IReadOnlyList<IVmProvider> Get(string dataRoot)
+    {
+        lock (_gate)
+        {
+            return _candidates ??= WindowsSandboxVmProviders.Candidates(dataRoot);
+        }
+    }
 }

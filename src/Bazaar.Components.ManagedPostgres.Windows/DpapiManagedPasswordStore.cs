@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Bazaar.Components.ManagedPostgres.Secrets;
 
-namespace Bazaar.Server.Providers.Windows.Postgres;
+namespace Bazaar.Components.ManagedPostgres.Windows;
 
 /// <summary>
 /// Stores the managed superuser password under DPAPI, user scope. Only the same Windows account can decrypt the file.

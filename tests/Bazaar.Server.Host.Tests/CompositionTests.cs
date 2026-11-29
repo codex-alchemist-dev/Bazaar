@@ -136,4 +136,17 @@ public sealed class CompositionTests
         Assert.Single(report.Entries, e => e.Role == ProviderRole.Search);
         Assert.Empty(report.MissingRequiredRoles([ProviderRole.Cache, ProviderRole.Search]));
     }
+
+    [Fact]
+    public void Each_vm_provider_candidate_is_registered_on_its_own_with_no_pick()
+    {
+        var services = new ServiceCollection();
+        services.AddOptions<Bazaar.Server.Hosting.BazaarHostOptions>().Configure(o => o.DataRoot = Path.GetTempPath());
+        services.AddBazaarProviders();
+
+        var registrations = services.Count(d => d.ServiceType == typeof(IVmProvider));
+
+        // One registration per candidate on Windows, none elsewhere; the host never collapses the candidates to a single pick.
+        Assert.Equal(OperatingSystem.IsWindows() ? Bazaar.Server.Vms.WindowsSandbox.WindowsSandboxVmProviders.CandidateCount : 0, registrations);
+    }
 }

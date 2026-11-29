@@ -141,6 +141,7 @@
     <Project Path="src/Bazaar.Client.Terminal.Avalonia/Bazaar.Client.Terminal.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Windows/Bazaar.Client.Windows.csproj" />
     <Project Path="src/Bazaar.Components.ManagedPostgres/Bazaar.Components.ManagedPostgres.csproj" />
+    <Project Path="src/Bazaar.Components.ManagedPostgres.Windows/Bazaar.Components.ManagedPostgres.Windows.csproj" />
     <Project Path="src/Bazaar.Client.Constellation.Rendering/Bazaar.Client.Constellation.Rendering.csproj" />
     <Project Path="src/Bazaar.Constellation.Sections/Bazaar.Constellation.Sections.csproj" />
     <Project Path="src/Bazaar.Constellation.Vulkan/Bazaar.Constellation.Vulkan.csproj" />

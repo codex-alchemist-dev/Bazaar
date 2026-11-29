@@ -1,7 +1,7 @@
 using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Maintenance;
 using Bazaar.Components.ManagedPostgres.Secrets;
-using Bazaar.Server.Providers.Windows.Postgres;
+using Bazaar.Components.ManagedPostgres.Windows;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Host.Startup;
