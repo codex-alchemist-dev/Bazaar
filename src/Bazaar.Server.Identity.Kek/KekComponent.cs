@@ -5,7 +5,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using Npgsql;
 
 namespace Bazaar.Server.Identity.Kek;
 
@@ -135,7 +134,7 @@ public sealed class KekComponent : ICdaxModule
             }
         });
         services.AddHostedService<KekStartupOpener>();
-        services.AddSingleton<ISoulDekStore>(sp => new PostgresSoulDekStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The ISoulDekStore comes from the provider project (AddBazaarIdentityKekPostgres); the host composes it.
         services.AddSingleton(sp => new SoulDekService(
             sp.GetRequiredService<IKekProvider>(),
             sp.GetRequiredService<ISoulDekStore>(),

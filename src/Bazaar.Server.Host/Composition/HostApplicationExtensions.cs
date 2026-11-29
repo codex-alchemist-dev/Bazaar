@@ -61,6 +61,7 @@ using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Identity.Kek.Postgres;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Kodo.Postgres;
@@ -141,6 +142,7 @@ public static class HostApplicationExtensions
         services.AddBazaarAgentSafety(configuration);
         services.AddBazaarGeneticMemoryHost();
         services.AddBazaarGeneticMemoryPostgres();
+        services.AddBazaarIdentityKekPostgres();
         services.AddBazaarPostgresCredentialLeases();
         services.AddBazaarVmsPostgres();
         services.AddBazaarVms(configuration);
