@@ -3,7 +3,7 @@ using System.Text.Json;
 using Bazaar.Server.WebAdmin;
 using Npgsql;
 
-namespace Bazaar.Server.OpsPorts;
+namespace Bazaar.Server.OpsPorts.Postgres;
 
 /// <summary>
 /// The doc 51 audit view over the <c>audit_log</c> table (migration 0004, read only). Newest first, paged by sequence number. The

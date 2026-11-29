@@ -6,6 +6,7 @@ using Bazaar.Roles.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.OpsPorts;
+using Bazaar.Server.OpsPorts.Postgres;
 using Bazaar.Server.PrivacyAudit;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Approvals;
@@ -88,6 +89,7 @@ public sealed class ServerTuiWiring : ITuiHostWiring
         services.AddSingleton<IAdminSessionStore>(sp =>
             new InMemoryAdminSessionStore(AdminSessionOptions.Default, sp.GetRequiredService<IAdminRevocationCheck>()));
         new OpsPortsComponent().AddServices(services, configuration);
+        services.AddOpsPortsPostgres();
 
         // The identity and approvals ports, from the modules that own that data (docs 32 and 15): the same read ports the web admin uses,
         // and the device revoker over the token service. The token service is built revoke-only: its access-token issuer always refuses.

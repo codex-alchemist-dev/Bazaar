@@ -19,6 +19,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.OpsPorts\Bazaar.Server.OpsPorts.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.OpsPorts.Postgres\Bazaar.Server.OpsPorts.Postgres.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />
