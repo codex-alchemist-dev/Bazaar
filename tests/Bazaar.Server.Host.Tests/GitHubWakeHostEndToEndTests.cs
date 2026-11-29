@@ -47,7 +47,7 @@ public sealed class GitHubWakeHostEndToEndTests
     }
 
     private static async Task StoreAsync(NpgsqlDataSource ds, string id, string eventType, string payload, CancellationToken ct) =>
-        Assert.True(await new Bazaar.Server.GitHub.Webhooks.PgGitHubDeliveryStore(ds).TryRecordAsync(GitHubWebhookEndpoint.Source, id, eventType, DateTimeOffset.UtcNow, payload, ct));
+        Assert.True(await new Bazaar.Server.GitHub.Postgres.Webhooks.PgGitHubDeliveryStore(ds).TryRecordAsync(GitHubWebhookEndpoint.Source, id, eventType, DateTimeOffset.UtcNow, payload, ct));
 
     [Fact]
     public async Task Stored_webhook_deliveries_wake_the_mentioned_agent_through_the_real_host_composition()

@@ -13,7 +13,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace Bazaar.Server.GitHub;
 
@@ -35,28 +34,24 @@ public static class GitHubRegistration
 
         var section = configuration.GetSection(ConfigurationSection);
         services.TryAddSingleton(section.GetSection("Adapter").Get<GitHubAdapterOptions>() ?? new GitHubAdapterOptions());
-        services.TryAddSingleton<IGitHubRateState>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PgGitHubRateState(dataSource) : new InMemoryGitHubRateState());
+        // The in-memory default; the Postgres provider (Bazaar.Server.GitHub.Postgres) replaces it when a database exists.
+        services.TryAddSingleton<IGitHubRateState, InMemoryGitHubRateState>();
 
         // Events poller (doc 21, Ingress). Off until Ingress:InstallationId, Ingress:Repositories and a real sink exist.
         services.TryAddSingleton(section.GetSection("Ingress").Get<GitHubIngressOptions>() ?? new GitHubIngressOptions());
-        services.TryAddSingleton<IGitHubGcDirectory>(sp =>
-            new PgGitHubGcDirectory(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<GitHubIngressOptions>()));
-        services.TryAddSingleton<IGitHubInboxWriter>(sp =>
-            new InboxRepositoryGitHubInboxWriter(new Bazaar.Server.Agents.Data.InboxRepository(sp.GetRequiredService<NpgsqlDataSource>())));
-        // The real sink needs the GC writer, and a database (the bridge principal is seeded, see GitHubBridgePrincipal); otherwise the poller stays off (Unwired).
+        // The real sink needs the GC writer, and the durable directory and inbox writer the Postgres provider registers (AddBazaarGitHubPostgres);
+        // the bridge principal is seeded, see GitHubBridgePrincipal. Otherwise the poller stays off (Unwired).
         services.TryAddSingleton<IGitHubEventSink>(sp =>
             sp.GetService<Bazaar.Server.Gc.Write.IGcLogWriter>() is { } writer
-            && sp.GetService<NpgsqlDataSource>() is not null
+            && sp.GetService<IGitHubInboxWriter>() is not null && sp.GetService<IGitHubGcDirectory>() is not null
                 ? GitHubPrGcRegistration.Decorate(sp, GitHubIssueGcRegistration.Decorate(sp, new GitHubGcEventSink(writer, sp.GetRequiredService<IGitHubInboxWriter>(), sp.GetRequiredService<IGitHubGcDirectory>(),
                     sp.GetRequiredService<GitHubIngressOptions>(), sp.GetRequiredService<ILogger<GitHubGcEventSink>>())))
                 : new UnwiredGitHubEventSink());
         services.AddBazaarGitHubPrGc(configuration);
-        services.TryAddSingleton<IGitHubPrLookup>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PgGitHubPrLookup(dataSource) : new NoGitHubPrLookup());
+        // No-op defaults; the Postgres provider replaces them when a database exists.
+        services.TryAddSingleton<IGitHubPrLookup, NoGitHubPrLookup>();
         services.AddBazaarGitHubIssueGc(configuration);
-        services.TryAddSingleton<IGitHubDeliveryStore>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PgGitHubDeliveryStore(dataSource) : new InMemoryGitHubDeliveryStore());
+        services.TryAddSingleton<IGitHubDeliveryStore, InMemoryGitHubDeliveryStore>();
         services.TryAddSingleton(sp => new GitHubEventsPoller(
             sp.GetRequiredService<IGitHubEventsSource>(),
             sp.GetRequiredService<IGitHubEventSink>(),
@@ -73,12 +68,11 @@ public static class GitHubRegistration
             sp.GetService<TimeProvider>())));
         // Webhook processor (doc 21, Ingress): reads stored github_delivery rows. Idle unless a real sink and a database exist.
         services.TryAddSingleton(section.GetSection("Processor").Get<GitHubWebhookProcessorOptions>() ?? new GitHubWebhookProcessorOptions());
-        services.TryAddSingleton<IGitHubDeliveryInbox>(sp => new PgGitHubDeliveryInbox(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, GitHubWebhookProcessingService>(sp =>
         {
             var sink = sp.GetRequiredService<IGitHubEventSink>();
             var options = sp.GetRequiredService<GitHubWebhookProcessorOptions>();
-            var processor = sink is not UnwiredGitHubEventSink && sp.GetService<NpgsqlDataSource>() is not null
+            var processor = sink is not UnwiredGitHubEventSink && sp.GetService<IGitHubDeliveryInbox>() is not null
                 ? new GitHubWebhookProcessor(sp.GetRequiredService<IGitHubDeliveryInbox>(), sink, sp.GetRequiredService<GitHubIngressOptions>(),
                     options, sp.GetRequiredService<ILogger<GitHubWebhookProcessor>>(), sp.GetService<TimeProvider>(), sp.GetService<IGitHubPrLookup>())
                 : null;
@@ -113,11 +107,7 @@ public static class GitHubRegistration
 
         // The client PR wire (doc 21): the read model over github_pr and the four owner-only handlers. With no database the read model is
         // empty, so the wire answers an empty list and not_found instead of failing at start.
-        services.TryAddSingleton<IGitHubPrReadModel>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource
-                ? new PgGitHubPrReadModel(dataSource, sp.GetRequiredService<IForgeRegistry>(), sp.GetRequiredService<IGitHubGcDirectory>(),
-                    sp.GetRequiredService<GitHubIngressOptions>().InstallationId)
-                : new EmptyGitHubPrReadModel());
+        services.TryAddSingleton<IGitHubPrReadModel, EmptyGitHubPrReadModel>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrListWireHandler>(sp => new PrListWireHandler(sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrSummaryWireHandler>(sp => new PrSummaryWireHandler(sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrHunksWireHandler>(sp => new PrHunksWireHandler(sp.GetRequiredService<IForgeRegistry>(), sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));

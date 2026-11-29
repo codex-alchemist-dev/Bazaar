@@ -1,6 +1,8 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.GitHub.Events;
 using Bazaar.Server.GitHub.Ingress;
+using Bazaar.Server.GitHub.Postgres.Ingress;
+using Bazaar.Server.GitHub.Postgres.Pr;
 using Bazaar.Server.GitHub.Pr;
 using Bazaar.Testing.Postgres;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -70,7 +72,7 @@ public sealed class GitHubPrServiceTests
     // The github tables only: 0005 registers a GC event kind and needs the core schema (the end-to-end test runs it).
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        var assembly = typeof(GitHubComponent).Assembly;
+        var assembly = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly;
         foreach (var name in assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql", StringComparison.Ordinal) && !n.EndsWith("0005_github_gc_event_kind.sql", StringComparison.Ordinal) && !n.EndsWith("0007_github_issue_gc_type.sql", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
         {
             using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
@@ -87,10 +89,10 @@ public sealed class GitHubPrServiceTests
     }
 
     private static GitHubPrService ServiceWithOwner(NpgsqlDataSource ds, FakeFactory factory, FakeOwner owner, GitHubPrGcOptions? options = null) =>
-        new(ds, factory, new FakeDirectory(), options ?? new GitHubPrGcOptions(), _bridge, _bridge, NullLogger<GitHubPrService>.Instance, owner);
+        new(new PgGitHubPrRowStore(ds), factory, new FakeDirectory(), options ?? new GitHubPrGcOptions(), _bridge, _bridge, NullLogger<GitHubPrService>.Instance, owner);
 
     private static GitHubPrService Service(NpgsqlDataSource ds, FakeFactory factory) =>
-        new(ds, factory, new FakeDirectory(), new GitHubPrGcOptions(), _owner, _bridge, NullLogger<GitHubPrService>.Instance);
+        new(new PgGitHubPrRowStore(ds), factory, new FakeDirectory(), new GitHubPrGcOptions(), _owner, _bridge, NullLogger<GitHubPrService>.Instance);
 
     private static GitHubEvent Opened(DateTimeOffset at, string? sha = null, string title = "Add PR service", string action = "opened", string? reviewer = null) => new()
     {
@@ -319,7 +321,7 @@ public sealed class GitHubPrServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await PgTestDatabase.CreateAsync("ghprcap", MigrateAsync, ct);
         var factory = new FakeFactory();
-        var service = new GitHubPrService(db.DataSource, factory, new FakeDirectory(), new GitHubPrGcOptions { MaxAgentMembersAtCreate = 1 }, _owner, _bridge, NullLogger<GitHubPrService>.Instance);
+        var service = new GitHubPrService(new PgGitHubPrRowStore(db.DataSource), factory, new FakeDirectory(), new GitHubPrGcOptions { MaxAgentMembersAtCreate = 1 }, _owner, _bridge, NullLogger<GitHubPrService>.Instance);
 
         var result = await service.ApplyAsync(Opened(_t0, reviewer: _reviewerLogin), ct);
 
@@ -431,7 +433,7 @@ public sealed class GitHubPrServiceTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await PgTestDatabase.CreateAsync("ghprown4", MigrateAsync, ct);
         var factory = new FakeFactory();
-        var service = new GitHubPrService(db.DataSource, factory, new FakeDirectory(), new GitHubPrGcOptions { OwnerPrincipalId = _owner, OwnerIsMember = false }, _owner, _bridge, NullLogger<GitHubPrService>.Instance, new FakeOwner(_owner));
+        var service = new GitHubPrService(new PgGitHubPrRowStore(db.DataSource), factory, new FakeDirectory(), new GitHubPrGcOptions { OwnerPrincipalId = _owner, OwnerIsMember = false }, _owner, _bridge, NullLogger<GitHubPrService>.Instance, new FakeOwner(_owner));
 
         var result = await service.ApplyAsync(Opened(_t0), ct);
         await service.ApplyAsync(Opened(_t0.AddMinutes(1), action: "edited"), ct);

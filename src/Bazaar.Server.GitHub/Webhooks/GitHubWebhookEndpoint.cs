@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -7,7 +8,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace Bazaar.Server.GitHub.Webhooks;
 
@@ -44,8 +44,7 @@ public static partial class GitHubWebhookEndpoint
             return Status(StatusCodes.Status404NotFound);
 
         var secret = await ResolveSecretAsync(services, options, log, http.RequestAborted);
-        var store = services.GetService<IGitHubDeliveryStore>()
-            ?? (services.GetService<NpgsqlDataSource>() is { } data ? new PgGitHubDeliveryStore(data) : null);
+        var store = services.GetService<IGitHubDeliveryStore>();
         if (secret is null || store is null)
             return Status(StatusCodes.Status503ServiceUnavailable);
 
@@ -73,7 +72,7 @@ public static partial class GitHubWebhookEndpoint
             var isNew = await store.TryRecordAsync(Source, deliveryId, eventName, time.GetUtcNow(), AsJson(body), http.RequestAborted);
             return Status(isNew ? StatusCodes.Status202Accepted : StatusCodes.Status200OK);
         }
-        catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException)
+        catch (Exception ex) when (ex is DbException or InvalidOperationException)
         {
             // Not recorded, so do not acknowledge: a non-2xx lets GitHub redeliver.
             LogPersistFailed(log, ex, deliveryId);
