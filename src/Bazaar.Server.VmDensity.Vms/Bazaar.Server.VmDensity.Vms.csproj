@@ -11,4 +11,7 @@
     <ProjectReference Include="..\Bazaar.Server.VmDensity.Abstractions\Bazaar.Server.VmDensity.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vms.Abstractions\Bazaar.Server.Vms.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.VmDensity.Vms.Abstractions\Bazaar.Server.VmDensity.Vms.Abstractions.csproj" />
+  </ItemGroup>
 </Project>
