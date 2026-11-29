@@ -8,4 +8,7 @@
     <!-- Core migrations: Data/Sql/<namespace>/NNNN_name.sql, read by Cdax.Database.EmbeddedMigrationSource (see Data/Sql/README.md). -->
     <EmbeddedResource Include="Data\Sql\**\*.sql" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+  </ItemGroup>
 </Project>

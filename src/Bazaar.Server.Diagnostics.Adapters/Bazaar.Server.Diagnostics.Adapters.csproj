@@ -16,4 +16,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Server.Diagnostics.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+  </ItemGroup>
 </Project>
