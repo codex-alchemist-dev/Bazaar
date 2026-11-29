@@ -206,6 +206,8 @@ None is built now. Each is its own PR with its test and states `Docs section thi
 
 **Kodo extraction (WP15, 2026-11-29, owner request).** Kodo is extracted to `codex-alchemist-dev/Module.Kodo` (library `Kodo` with wire DTOs in `Kodo.Contracts`, `Kodo.Testing`, `Kodo.Tests`). It builds and tests alone on .NET 11. Its namespaces drop the `Bazaar` prefix; the remaining P-02 setting-key work is open. Doc 46 section 19 item 13 records the decision.
 
+**Status extraction (2026-11-29, owner request).** The health and status vocabulary (health checks, the overall rollup, queue depths, the plain-text status view and the source ports) is extracted to `codex-alchemist-dev/Module.Status`. Its namespace is `Cdax.Status` (`Cdax.Status.Abstractions` for contracts, `Cdax.Status` for the rollup and text logic). It has no package references and builds and tests alone on .NET 11. Bazaar's providers stay in Bazaar: the database facts reader, the agent, gateway and group-chat checks, the HTTP endpoints and the status TUI client. The stale-snapshot rule (doc 77 section 7.2) is not part of the library while doc 77 is PROPOSED. The Bazaar consumer change follows once the repository exists and the consumption mechanism is decided (see the Kodo precedent above).
+
 Wire transports and codecs belong to doc 90's work packages; no package here.
 
 ## 14. Overlaps with existing docs
