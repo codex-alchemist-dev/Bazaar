@@ -1,5 +1,6 @@
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Abstractions;
+using Bazaar.Server.Reputation.Postgres;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.Reputation.Tests;
