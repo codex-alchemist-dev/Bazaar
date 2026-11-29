@@ -58,7 +58,6 @@ internal sealed class EngineFixture : IDisposable
         };
         Credentials = new FakeCredentialSource();
         Locks = new RepoLocks(Options.RepoLockTimeout);
-        Provider = new LibGit2GitProvider(Options, Credentials, Locks);
     }
 
     public string Root { get; }
@@ -74,8 +73,6 @@ internal sealed class EngineFixture : IDisposable
     public FakeCredentialSource Credentials { get; }
 
     public RepoLocks Locks { get; }
-
-    public LibGit2GitProvider Provider { get; }
 
     public void Dispose()
     {
