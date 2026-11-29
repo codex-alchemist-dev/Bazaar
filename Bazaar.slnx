@@ -341,6 +341,7 @@
     <Project Path="src/Bazaar.Server.SignIn.WebAuthn/Bazaar.Server.SignIn.WebAuthn.csproj" />
     <Project Path="src/Bazaar.Server.WebAdmin.Abstractions/Bazaar.Server.WebAdmin.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.WebAdmin/Bazaar.Server.WebAdmin.csproj" />
+    <Project Path="src/Bazaar.Server.AuditReader.Abstractions/Bazaar.Server.AuditReader.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.AuditReader/Bazaar.Server.AuditReader.csproj" />
     <Project Path="src/Bazaar.Server.AuditView.Abstractions/Bazaar.Server.AuditView.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.AuditView/Bazaar.Server.AuditView.csproj" />

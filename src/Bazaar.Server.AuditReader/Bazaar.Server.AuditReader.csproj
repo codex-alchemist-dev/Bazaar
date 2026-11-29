@@ -11,5 +11,6 @@
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WebAdmin.Abstractions\Bazaar.Server.WebAdmin.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.AuditReader.Abstractions\Bazaar.Server.AuditReader.Abstractions.csproj" />
   </ItemGroup>
 </Project>
