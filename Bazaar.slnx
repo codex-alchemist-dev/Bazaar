@@ -807,7 +807,6 @@
     <Project Path="tests/Bazaar.Client.LayoutHost.Tests/Bazaar.Client.LayoutHost.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Views.Tests/Bazaar.Client.Views.Tests.csproj" />
     <Project Path="tests/Bazaar.Michi.Tests/Bazaar.Michi.Tests.csproj" />
-    <Project Path="tests/Bazaar.Constellation.Bench/Bazaar.Constellation.Bench.csproj" />
     <Project Path="tests/Bazaar.Constellation.Communities.Tests/Bazaar.Constellation.Communities.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Constellation.Rendering.Tests/Bazaar.Client.Constellation.Rendering.Tests.csproj" />
     <Project Path="tests/Bazaar.Constellation.Sections.Tests/Bazaar.Constellation.Sections.Tests.csproj" />

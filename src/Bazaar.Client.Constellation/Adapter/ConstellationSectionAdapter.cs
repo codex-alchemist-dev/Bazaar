@@ -1,4 +1,4 @@
-using Bazaar.Constellation.Rendering.Core;
+using Cdax.Constellation.Renderer.Core;
 
 namespace Bazaar.Client.Constellation.Adapter;
 
