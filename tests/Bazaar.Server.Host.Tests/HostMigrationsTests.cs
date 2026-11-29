@@ -1,6 +1,7 @@
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
+using Cdax.Database;
 
 namespace Bazaar.Server.Host.Tests;
 
@@ -10,7 +11,7 @@ public sealed class HostMigrationsTests
     public void Composed_plan_includes_the_gateway_grants_migration()
     {
         // Plan is pure (no database), so this checks that the host's composed source discovers the gateway namespace.
-        var plan = MigrationRunner.Plan(HostMigrations.Source(), MigrationNamespaces.Common, HostComponents.All.Select(c => c.Manifest));
+        var plan = MigrationRunner.Plan(HostMigrations.Source(), BazaarMigrationNamespaces.Common, HostComponents.All.Select(c => c.Manifest));
 
         Assert.Contains(plan, f => f.Namespace == "gateway" && f.Version == 5 && f.Name == "gateway_grants");
     }
@@ -116,7 +117,7 @@ public sealed class HostMigrationsTests
     public void Host_plan_orders_the_account_approval_migration_after_common()
     {
         // The component id "account-approval" maps to the namespace "account_approval". Order is the planner's namespace ordering.
-        var ordered = MigrationNamespaces.Order(HostMigrations.Source().Namespaces(), HostComponents.All.Select(c => c.Manifest));
+        var ordered = BazaarMigrationNamespaces.Order(HostMigrations.Source().Namespaces(), HostComponents.All.Select(c => c.Manifest));
 
         Assert.Equal(MigrationRunner.Common, ordered[0]);
         Assert.Contains("account_approval", ordered);

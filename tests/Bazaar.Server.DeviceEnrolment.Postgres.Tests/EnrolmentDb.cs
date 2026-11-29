@@ -3,6 +3,7 @@ using Bazaar.Server.Biometric;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.DeviceEnrolment.Postgres.Tests;
@@ -14,7 +15,7 @@ internal static class EnrolmentDb
 
     /// <remarks>
     /// Runs the two files straight on the database. The migration runner orders non-component namespaces by name, so it would apply
-    /// device_enrolment before remote; the host orders remote first because remote is a component (MigrationNamespaces.Order).
+    /// device_enrolment before remote; the host orders remote first because remote is a component (BazaarMigrationNamespaces.Order).
     /// </remarks>
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {

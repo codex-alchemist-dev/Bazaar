@@ -1,0 +1,23 @@
+# Client feature modules that still reference Avalonia directly (audit P2 #11). Shrink-only: remove a line when its module is split into a neutral module and a .Avalonia module.
+Bazaar.Client.Annotation
+Bazaar.Client.Approvals.Phone
+Bazaar.Client.Athanor.AvaloniaEdit
+Bazaar.Client.Athanor.WebView2
+Bazaar.Client.Athanor
+Bazaar.Client.Calendar
+Bazaar.Client.Chat
+Bazaar.Client.Constellation
+Bazaar.Client.Gc
+Bazaar.Client.GitGui
+Bazaar.Client.GitSolarSystem
+Bazaar.Client.Hive
+Bazaar.Client.Interrupts
+Bazaar.Client.Kodo
+Bazaar.Client.Org
+Bazaar.Client.PullRequests
+Bazaar.Client.Rubedo.Playground
+Bazaar.Client.RyuseiFuda
+Bazaar.Client.Souls
+Bazaar.Client.Terminal
+Bazaar.Client.Twin
+Bazaar.Client.Views

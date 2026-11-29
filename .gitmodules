@@ -1,3 +1,6 @@
+[submodule "external/Module.Jobs"]
+	path = external/Module.Jobs
+	url = https://github.com/codex-alchemist-dev/Module.Jobs
 [submodule "external/Module.Rubedo"]
 	path = external/Module.Rubedo
 	url = https://github.com/codex-alchemist-dev/Module.Rubedo
@@ -20,6 +23,9 @@
 [submodule "external/Module.Annales"]
 	path = external/Module.Annales
 	url = https://github.com/codex-alchemist-dev/module.annales
+[submodule "external/Module.Kodo"]
+	path = external/Module.Kodo
+	url = https://github.com/codex-alchemist-dev/Module.Kodo.git
 [submodule "external/Module.Notifications"]
 	path = external/Module.Notifications
 	url = https://github.com/codex-alchemist-dev/Module.Notifications
@@ -38,6 +44,12 @@
 [submodule "external/Module.Portability"]
 	path = external/Module.Portability
 	url = https://github.com/codex-alchemist-dev/Module.Portability.git
+[submodule "external/Module.Database"]
+	path = external/Module.Database
+	url = https://github.com/codex-alchemist-dev/Module.Database
+[submodule "external/Database.Module.Postgres"]
+	path = external/Database.Module.Postgres
+	url = https://github.com/codex-alchemist-dev/Database.Module.Postgres
 [submodule "external/Module.Setup"]
 	path = external/Module.Setup
 	url = https://github.com/codex-alchemist-dev/Module.Setup

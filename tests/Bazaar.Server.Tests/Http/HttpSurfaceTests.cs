@@ -4,11 +4,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Contracts.Gc;
+using Bazaar.Search;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Http;
-using Bazaar.Search;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Tests.Wire.Harness;
 using Bazaar.Server.Wire.Connection;
@@ -49,18 +49,6 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
             Task.FromResult<IReadOnlyList<SearchHit>>([new("1", 0.9), new("5", 0.5), new("9", 0.1)]);
     }
 
-    private sealed class FixedSearchProvider : ISearchProvider
-    {
-        public string Kind => "fixed";
-
-        public ProviderStatus Probe() => new(Kind, true, [], null);
-
-        public Task IndexAsync(SearchDocument doc, CancellationToken ct) => Task.CompletedTask;
-
-        public Task<IReadOnlyList<SearchHit>> QueryAsync(SearchQuery query, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<SearchHit>>([new("1", 0.9), new("5", 0.5), new("9", 0.1)]);
-    }
-
     private sealed class GrantTable : IGcReadAccess
     {
         public ValueTask<GcReadGrant> GetGrantAsync(Guid gcId, GcPrincipal viewer, CancellationToken ct) => ValueTask.FromResult(
@@ -80,7 +68,6 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
             .Allow("alice", new PrincipalRef(_alice, "human")).Allow("bob", new PrincipalRef(_bob, "human")));
         builder.Services.AddSingleton<IGcReadAccess, GrantTable>();
         builder.Services.AddSingleton<ISearchService, FixedSearch>();
-        builder.Services.AddSingleton<ISearchProvider, FixedSearchProvider>();
         builder.Services.AddBazaarBlobs();
         builder.Services.AddBazaarBlobFileSystem(builder.Configuration);
         builder.Services.AddBazaarHttpSurface(builder.Configuration);

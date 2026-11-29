@@ -1,4 +1,4 @@
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 

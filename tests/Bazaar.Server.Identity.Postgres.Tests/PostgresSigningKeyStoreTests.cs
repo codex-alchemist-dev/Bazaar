@@ -4,6 +4,7 @@ using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.Security.Budgets.Postgres;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Identity.Postgres.Tests;

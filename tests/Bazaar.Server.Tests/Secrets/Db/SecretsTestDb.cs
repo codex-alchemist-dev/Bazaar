@@ -1,6 +1,7 @@
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Secrets.Postgres;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Secrets.Db;

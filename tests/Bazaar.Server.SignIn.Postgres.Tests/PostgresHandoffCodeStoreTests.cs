@@ -4,6 +4,7 @@ using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Cdax.Identity;
 using Npgsql;
 

@@ -31,6 +31,7 @@ using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.TalentPool.Component;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Walkthrough;
+using Cdax.Database;
 
 namespace Bazaar.Server.Host.Startup;
 

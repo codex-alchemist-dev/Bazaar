@@ -1,4 +1,4 @@
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 
 namespace Bazaar.RyuseiFuda.Orrery;
 

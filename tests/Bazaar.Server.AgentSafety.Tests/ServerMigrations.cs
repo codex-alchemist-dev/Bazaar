@@ -1,4 +1,5 @@
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.AgentSafety.Tests;

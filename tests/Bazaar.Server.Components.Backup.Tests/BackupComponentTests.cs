@@ -1,7 +1,7 @@
 using Bazaar.Server.Components.Backup.Engines;
 using Bazaar.Server.Components.Backup.Jobs;
 using Bazaar.Server.Components.Backup.PgBasebackup;
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 using Cdax.Backup;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
