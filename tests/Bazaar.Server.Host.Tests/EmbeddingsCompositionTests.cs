@@ -104,7 +104,7 @@ public sealed class EmbeddingsCompositionTests
     [Fact]
     public void Nothing_is_wired_when_the_embeddings_component_is_disabled()
     {
-        var services = Compose(Config(("Bazaar:Components:embeddings:Enabled", "false")));
+        var services = Compose(Config(("Cdax:Modules:embeddings:Enabled", "false")));
 
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IVaultQueryEmbedder));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IEmbeddingSettingSource));

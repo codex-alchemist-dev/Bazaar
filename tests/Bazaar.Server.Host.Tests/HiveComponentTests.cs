@@ -176,7 +176,7 @@ public sealed class HiveComponentTests
         var services = new ServiceCollection();
         services.AddLogging();
         // The same component instances the host ships, in host order.
-        foreach (var component in HostComponents.All.Where(c => c is MemoryComponent or HiveComponent))
+        foreach (var component in HostComponents.All.Where(c => c is MemoryComponent or HiveComponent or Bazaar.Server.Vault.VaultComponent))
         {
             component.AddServices(services, configuration);
         }
