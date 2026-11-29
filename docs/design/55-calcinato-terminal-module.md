@@ -34,14 +34,18 @@ Shared wire
 Client
   Bazaar.Client.Calcinato.Abstractions  ITerminalHost, IPtyBackend, IPtySession, TerminalSpec, IScreen, ITerminalSource
   Bazaar.Client.Calcinato               VT parser, screen buffer and scrollback, modal engine, ex command line, session manager, pane view model, module manifest (`calcinato`)
-  Bazaar.Client.Calcinato.Pty           platform PTY backends: Windows ConPTY and Unix PTY. The only place Windows-only APIs live (doc 03 provider rule)
+  Bazaar.Client.Calcinato.Pty           neutral PTY module: shell resolution, environment filter, the unsupported placeholder. No OS code, no selection (DECISIONS-LOG round 39)
+  Bazaar.Client.Calcinato.Pty.ConPty    provider: Windows ConPTY (`ConPtyBackend`, Win32 P/Invoke, console mode). The only place ConPTY code lives (doc 03 provider rule)
+  Bazaar.Client.Calcinato.Pty.Unix      provider: Unix PTY (`UnixPtyBackend`, libc P/Invoke). The only place libc PTY code lives
 ```
+
+Each head composes its own provider: `Bazaar.Client.Windows` uses ConPTY, `Bazaar.Client.Linux` uses the Unix PTY, and the text-mode head `Bazaar.Client.Terminal` picks by OS between both and falls back to the placeholder elsewhere.
 
 Rules, all enforced by the architecture tests that already exist:
 
 - Nothing lands in `Bazaar.Server` or `Bazaar.Client.Core` (ratchet).
 - No module references `Bazaar.Server.csproj`. Modules reference each other through `.Abstractions` only. The client module references `Bazaar.Client.Core` for the module contract, `Bazaar.Ex` for mnemonics, and `Bazaar.Contracts` for wire types.
-- `Bazaar.Client.Calcinato` is platform-neutral. It never calls ConPTY or libc. `Bazaar.Client.Calcinato.Pty` is the single implementer of `IPtyBackend`, chosen by the head.
+- `Bazaar.Client.Calcinato` is platform-neutral. It never calls ConPTY or libc. `Bazaar.Client.Calcinato.Pty.ConPty` and `Bazaar.Client.Calcinato.Pty.Unix` implement `IPtyBackend`, and each head chooses one.
 - The existing `Bazaar.Client.Terminal` project is the **terminal head** (a text-mode client, doc 27) and stays as it is. Calcinato is the terminal *emulator module* the heads compose. Calcinato is not the head.
 
 ## 4. Server half: agent terminals (PROPOSED)
@@ -148,7 +152,7 @@ The client side adapter lives in the wire client module that takes the `Bazaar.W
 - Fuzz-style table tests: random byte streams never throw and never exceed the memory caps.
 - Server: broker fan-out, ring wrap, replay, gap, writer exclusivity, access-policy matrix, limits, backpressure drop.
 - Unix PTY backend: the S11 Linux checks (marker echo, resize, colour, Ctrl-C, clean shutdown) run on Linux CI. ConPTY backend tests run on the Windows lane only (doc 34). They are skipped on other systems with an explicit reason.
-- Architecture tests: no new files in Server or Client.Core, no module reference to `Bazaar.Server.csproj`, no Windows-only API outside `Bazaar.Client.Calcinato.Pty`.
+- Architecture tests: no new files in Server or Client.Core, no module reference to `Bazaar.Server.csproj`, no Windows-only API outside `Bazaar.Client.Calcinato.Pty.ConPty`.
 
 ## 9. Work packages
 

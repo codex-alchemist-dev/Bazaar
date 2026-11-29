@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Bazaar.Client.Calcinato.Abstractions;
 using Bazaar.Client.Calcinato.Avalonia;
 using Bazaar.Client.Calcinato.Pty;
 using Bazaar.Client.Calcinato.Session;
@@ -13,9 +14,13 @@ namespace Bazaar.Client.Linux;
 /// <summary>Composes the Calcinato terminal pane into this head's pane registry (doc 55, section 5.4).</summary>
 public static class CalcinatoTerminalPanes
 {
-    /// <summary>The session manager for this head: the OS PTY backend, with remote attach not available yet.</summary>
+    /// <summary>The session manager for this head: the Unix PTY backend, with remote attach not available yet.</summary>
     public static TerminalSessionManager CreateSessions() =>
-        new(new TerminalHost(PtyBackendSelector.CreateDefault(), new UnavailableRemoteTerminalHub()), TimeProvider.System);
+        new(new TerminalHost(CreateBackend(), new UnavailableRemoteTerminalHub()), TimeProvider.System);
+
+    /// <summary>The Unix PTY on Linux; this head's own OS check, moved here from the neutral PTY project.</summary>
+    private static IPtyBackend CreateBackend() =>
+        OperatingSystem.IsLinux() ? new UnixPtyBackend() : new UnsupportedPtyBackend();
 
     /// <summary>
     /// Composes <paramref name="modules"/> with the session manager and clock in the context, then registers the terminal
