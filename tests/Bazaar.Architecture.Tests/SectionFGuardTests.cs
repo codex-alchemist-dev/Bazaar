@@ -78,13 +78,22 @@ public class SectionFGuardTests
             .Order(StringComparer.Ordinal);
     }
 
+    /// <summary>
+    /// The doc-named home of a server feature's Abstractions (doc 56 names Bazaar.OfflineSync.Abstractions for Bazaar.Server.OfflineSync).
+    /// Only Bazaar.Server.&lt;X&gt; maps to Bazaar.&lt;X&gt;.Abstractions; any other name has no alias.
+    /// </summary>
+    internal static string DocNamedAbstractions(string project) =>
+        project.StartsWith("Bazaar.Server.", StringComparison.Ordinal)
+            ? "Bazaar." + project["Bazaar.Server.".Length..] + ".Abstractions"
+            : project + ".Abstractions";
+
     /// <summary>Composed feature projects that have no <c>&lt;Name&gt;.Abstractions</c> project among the src project names.</summary>
     internal static IEnumerable<string> MissingAbstractions(IEnumerable<string> composed, IEnumerable<string> srcProjectNames)
     {
         var src = srcProjectNames.ToHashSet(StringComparer.Ordinal);
         return composed
             .Where(p => !NamedHostProjects.Contains(p, StringComparer.Ordinal) && !IsProviderProject(p))
-            .Where(p => !src.Contains(p + ".Abstractions"))
+            .Where(p => !src.Contains(p + ".Abstractions") && !src.Contains(DocNamedAbstractions(p)))
             .Order(StringComparer.Ordinal);
     }
 
@@ -172,13 +181,16 @@ public class SectionFGuardTests
     {
         Assert.Equal(["src/Bazaar.Server.Seeded/Leak.cs"], WindowsScopeOffenders([
             ("src/Bazaar.Server.Seeded/Leak.cs", "using Microsoft.Win32;"),
+            ("src/Bazaar.Server.Seeded/Handles.cs", "using Microsoft.Win32.SafeHandles;"),
             ("src/Bazaar.Server.Seeded.Windows/Ok.cs", "using Microsoft.Win32;"),
             ("src/Bazaar.Server.Seeded/Clean.cs", "class C {}"),
         ]).ToArray());
 
         Assert.True(IsWindowsProvider("Bazaar.Client.Windows") && IsWindowsProvider("Bazaar.Secrets.Windows") && !IsWindowsProvider("Bazaar.Garnet"));
 
-        var names = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Lonely" };
+        var names = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Lonely", "Bazaar.OfflineSync.Abstractions" };
+        Assert.Equal(["Bazaar.Server.Lonely"], MissingAbstractions(["Bazaar.Server.Lonely"], names));
+        Assert.Empty(MissingAbstractions(["Bazaar.Server.OfflineSync"], names));
         Assert.Equal(["Bazaar.Lonely"], MissingAbstractions(["Bazaar.Seeded", "Bazaar.Lonely", "Bazaar.Server", "Bazaar.Store.Postgres", "Bazaar.Store.Module.Fido2"], names).ToArray());
         Assert.True(IsProviderProject("Bazaar.Store.Postgres") && IsProviderProject("Bazaar.Store.Module.Fido2") && !IsProviderProject("Bazaar.Store"));
 
