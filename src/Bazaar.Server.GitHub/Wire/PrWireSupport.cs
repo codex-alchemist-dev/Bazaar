@@ -28,13 +28,25 @@ internal static class PrWireSupport
         }
     }
 
+    /// <summary>
+    /// Whether <paramref name="error"/> is a forge or GitHub call failure the wire answers with a fixed error: the legacy adapter's
+    /// <see cref="GitHubApiException"/> (still used by the merge path), the provider's, or a neutral forge refusal.
+    /// </summary>
+    public static bool IsGitHubFailure(Exception error) =>
+        error is GitHubApiException or Git.GitHub.GitHubApiException or Git.ForgeNotFoundException or Git.ForgeRateLimitedException;
+
     /// <summary>Maps a GitHub failure to a wire error: rate limits keep their retry time, anything else is internal.</summary>
-    public static WireReply MapGitHubFailure(GitHubApiException error, TimeProvider time) => error switch
+    public static WireReply MapGitHubFailure(Exception error, TimeProvider time) => error switch
     {
-        GitHubRateLimitedException limited => WireReply.Fail(
-            WireErrorCodes.RateLimited,
-            "GitHub is rate limiting this installation.",
-            (int)Math.Clamp((limited.ResetAt - time.GetUtcNow()).TotalMilliseconds, 1000, int.MaxValue)),
+        GitHubRateLimitedException limited => RateLimited((limited.ResetAt - time.GetUtcNow()).TotalMilliseconds),
+        Git.GitHub.GitHubApiException { RetryAfter: { } wait } => RateLimited(wait.TotalMilliseconds),
+        Git.ForgeRateLimitedException { RetryAfter: { } wait } => RateLimited(wait.TotalMilliseconds),
+        Git.ForgeRateLimitedException => RateLimited(0),
         _ => WireReply.Fail(WireErrorCodes.Internal, "GitHub could not be reached."),
     };
+
+    private static WireReply RateLimited(double retryAfterMilliseconds) => WireReply.Fail(
+        WireErrorCodes.RateLimited,
+        "GitHub is rate limiting this installation.",
+        (int)Math.Clamp(retryAfterMilliseconds, 1000, int.MaxValue));
 }

@@ -1,4 +1,4 @@
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Events;
 using Microsoft.Extensions.Logging;
 
@@ -28,7 +28,7 @@ public sealed class GitHubEventsPoller
     private static readonly Action<ILogger, string, int, Exception?> _logMalformed = LoggerMessage.Define<string, int>(
         LogLevel.Warning, new EventId(12, "GitHubPollMalformed"), "GitHub events page for {Repo} had {Count} unusable event(s); skipped.");
 
-    private readonly IGitHubAdapter _adapter;
+    private readonly IGitHubEventsSource _events;
     private readonly IGitHubEventSink _sink;
     private readonly IGitHubDeliveryStore _store;
     private readonly GitHubEventMapper _mapper;
@@ -41,7 +41,7 @@ public sealed class GitHubEventsPoller
     private readonly Dictionary<string, (DateTimeOffset UpdatedAt, string? HeadSha)> _applied = new(StringComparer.Ordinal);
 
     public GitHubEventsPoller(
-        IGitHubAdapter adapter,
+        IGitHubEventsSource events,
         IGitHubEventSink sink,
         IGitHubDeliveryStore store,
         GitHubIngressOptions options,
@@ -49,13 +49,13 @@ public sealed class GitHubEventsPoller
         TimeProvider? time = null,
         Bazaar.Server.GitHub.Pr.IGitHubPrLookup? prLookup = null)
     {
-        ArgumentNullException.ThrowIfNull(adapter);
+        ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(sink);
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(logger);
 
-        _adapter = adapter;
+        _events = events;
         _sink = sink;
         _store = store;
         _options = options;
@@ -92,10 +92,11 @@ public sealed class GitHubEventsPoller
             {
                 throw;
             }
-            catch (GitHubRateLimitedException ex)
+            catch (GitHubApiException ex) when (ex.RetryAfter is { } retryAfter)
             {
-                // Exhausted (or deferred at the 90% threshold): nothing is sent until GitHub's reset time.
-                repo.NextPollAt = ex.ResetAt > _time.GetUtcNow() ? ex.ResetAt : _time.GetUtcNow() + ConfiguredInterval;
+                // Rate limited past what the provider would wait out: nothing is sent until GitHub's reset time.
+                var resetAt = _time.GetUtcNow() + retryAfter;
+                repo.NextPollAt = resetAt > _time.GetUtcNow() ? resetAt : _time.GetUtcNow() + ConfiguredInterval;
                 _logRateLimited(_logger, repo.Full, repo.NextPollAt, null);
             }
             catch (Exception ex)
@@ -121,9 +122,11 @@ public sealed class GitHubEventsPoller
 
     private async Task PollRepoAsync(RepoState repo, CancellationToken ct)
     {
-        repo.NodeId ??= await _adapter.GetRepositoryNodeIdAsync(_options.InstallationId, repo.Owner, repo.Name, ct);
+        // The configured installation reads the watched repositories; the credential source leases for it (no directory entry needed).
+        using var installation = GitHubInstallationScope.Use(_options.InstallationId);
+        repo.NodeId ??= await _events.GetRepositoryNodeIdAsync(repo.Owner, repo.Name, ct);
 
-        var page = await _adapter.ListRepositoryEventsAsync(new RepositoryEventsRequest(_options.InstallationId, repo.Owner, repo.Name, repo.ETag), ct);
+        var page = await _events.ListRepositoryEventsAsync(new RepositoryEventsRequest(repo.Owner, repo.Name, repo.ETag), ct);
 
         // Never poll faster than GitHub asked, and never faster than the operator's interval.
         var interval = page.PollInterval is { } asked && asked > ConfiguredInterval ? asked : ConfiguredInterval;

@@ -2,6 +2,7 @@ using Bazaar.Server.BrowserPool.Abstractions;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
@@ -74,13 +75,15 @@ public class ComponentTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Off_linux_nothing_is_registered_and_the_pool_keeps_its_fail_closed_host(bool hostFirst)
+    public void Off_linux_no_host_is_registered_and_the_pool_keeps_its_fail_closed_host(bool hostFirst)
     {
         ServiceCollection services = Compose(hostFirst, isLinux: false);
 
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IPoolDevToolsPipes));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(LinuxPoolVmHost));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(LinuxPoolHostOptions));
+        // Off Linux the Linux component adds only the setting handler (IgnoreSystemdRunOffLinux), not a host.
+        Assert.Single(services, d => d.ServiceType == typeof(IPostConfigureOptions<BrowserPoolOptions>));
         using ServiceProvider sp = services.BuildServiceProvider();
         Assert.NotNull(sp.GetRequiredService<IPoolVmHost>());
         Assert.IsNotType<LinuxPoolVmHost>(sp.GetRequiredService<IPoolVmHost>());
@@ -93,7 +96,8 @@ public class ComponentTests
 
         BrowserPoolLinuxHostComponent.AddServices(services, Config(("Bazaar:BrowserPool:LinuxHost:TableName", "bad name")), isLinux: false);
 
-        Assert.Empty(services);
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(LinuxPoolHostOptions));
+        Assert.All(services, d => Assert.Equal(typeof(IPostConfigureOptions<BrowserPoolOptions>), d.ServiceType));
     }
 
     [Fact]

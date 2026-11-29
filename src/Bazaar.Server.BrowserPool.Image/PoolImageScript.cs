@@ -1,5 +1,5 @@
 using System.Text;
-using Bazaar.Server.BrowserPool.Linux;
+using Bazaar.Server.BrowserPool.Abstractions;
 
 namespace Bazaar.Server.BrowserPool.Image;
 
@@ -19,7 +19,7 @@ public static class PoolImageScript
 
     /// <summary>Renders the script without a tool install step.</summary>
     /// <exception cref="ArgumentException">A package name or a path is not acceptable, or the options name a tool source directory.</exception>
-    public static string Render(PoolImageOptions image, BrowserPoolOptions pool, LinuxPoolHostOptions host) => Render(image, pool, host, null);
+    public static string Render(PoolImageOptions image, BrowserPoolOptions pool, IPoolHostPaths host) => Render(image, pool, host, null);
 
     /// <summary>
     /// Renders the script. With a <paramref name="tools"/> bundle (and <see cref="PoolImageOptions.ToolSourceDirectory"/>) it also
@@ -27,7 +27,7 @@ public static class PoolImageScript
     /// file is installed root-owned, mode 0755. Nothing is fetched from the network.
     /// </summary>
     /// <exception cref="ArgumentException">A package name or a path is not acceptable, or the bundle and the options disagree.</exception>
-    public static string Render(PoolImageOptions image, BrowserPoolOptions pool, LinuxPoolHostOptions host, PoolToolBundle? tools)
+    public static string Render(PoolImageOptions image, BrowserPoolOptions pool, IPoolHostPaths host, PoolToolBundle? tools)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(pool);

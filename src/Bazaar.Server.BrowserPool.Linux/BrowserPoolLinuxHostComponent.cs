@@ -11,7 +11,8 @@ namespace Bazaar.Server.BrowserPool.Linux;
 /// <summary>
 /// The Linux pool VM host as a Bazaar Component (docs/design/59, section 7). On Linux it replaces the pool's fail-closed
 /// <see cref="IPoolVmHost"/> with one <see cref="LinuxPoolVmHost"/>, also exposed as <see cref="IPoolDevToolsPipes"/>. On any other
-/// OS it registers nothing, so the pool keeps its fail-closed default. The module may load before or after the pool: it removes
+/// OS it registers nothing, so the pool keeps its fail-closed default, except that it turns off the systemd-run setting, which has
+/// no meaning there (<see cref="IgnoreSystemdRunOffLinux"/>). The module may load before or after the pool: it removes
 /// any earlier registration of the two ports, and the pool only adds its default when none exists.
 /// </summary>
 public sealed class BrowserPoolLinuxHostComponent : ICdaxModule
@@ -38,6 +39,8 @@ public sealed class BrowserPoolLinuxHostComponent : ICdaxModule
 
         if (!isLinux)
         {
+            // systemd-run is Linux only and no wrapper is registered here, so the default (true) would refuse every launch. Ignore it instead.
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IPostConfigureOptions<BrowserPoolOptions>, IgnoreSystemdRunOffLinux>());
             return;
         }
 
@@ -53,5 +56,7 @@ public sealed class BrowserPoolLinuxHostComponent : ICdaxModule
         });
         services.AddSingleton<IPoolVmHost>(sp => sp.GetRequiredService<LinuxPoolVmHost>());
         services.AddSingleton<IPoolDevToolsPipes>(sp => sp.GetRequiredService<LinuxPoolVmHost>());
+        services.AddSingleton<IPoolLaunchWrapper, SystemdRunLaunchWrapper>();
+        services.AddSingleton<IPoolHostPaths>(sp => sp.GetRequiredService<LinuxPoolHostOptions>());
     }
 }
