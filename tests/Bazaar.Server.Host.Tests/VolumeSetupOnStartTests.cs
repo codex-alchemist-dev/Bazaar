@@ -3,7 +3,7 @@ using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Storage;
 using Microsoft.Extensions.Configuration;

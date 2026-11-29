@@ -4,7 +4,7 @@ using Bazaar.Server.Host.Components.Embeddings;
 using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Settings;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Bazaar.Server.Vault.Search;
 using Cdax.Core;
 using Cdax.Core.Hosting;

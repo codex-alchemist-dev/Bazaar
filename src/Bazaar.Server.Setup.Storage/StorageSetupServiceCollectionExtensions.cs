@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Setup.Storage;

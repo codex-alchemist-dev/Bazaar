@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;

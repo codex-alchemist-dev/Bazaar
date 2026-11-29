@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Cdax.Setup;
 using Npgsql;
 using NpgsqlTypes;
 

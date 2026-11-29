@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using System.Text.Json;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;

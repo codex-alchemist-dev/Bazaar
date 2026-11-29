@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.Postgres;
