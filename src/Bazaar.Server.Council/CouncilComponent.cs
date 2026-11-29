@@ -1,4 +1,3 @@
-using Cdax.Core;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Council.Escalation;
 using Bazaar.Server.Council.Health;
@@ -6,6 +5,8 @@ using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;
 using Bazaar.Server.Health;
 using Bazaar.Server.Settings;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

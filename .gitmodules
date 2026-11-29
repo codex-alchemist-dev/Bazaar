@@ -1,0 +1,4 @@
+[submodule "external/Cdax.Core"]
+	path = external/Cdax.Core
+	url = https://github.com/codex-alchemist-dev/Cdax.Core.git
+	branch = main

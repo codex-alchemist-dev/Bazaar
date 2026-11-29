@@ -5,8 +5,7 @@
     { "project": "Bazaar.Updates" },
     { "project": "Bazaar.Constellation.Rendering" },
     { "project": "Bazaar.Secrets.Abstractions" },
-    { "project": "Bazaar.Testing" },
-    { "project": "Cdax.Core" }
+    { "project": "Bazaar.Testing" }
   ],
   "forbiddenTerms": [
     { "term": "AgentId", "ignoreCase": false },
