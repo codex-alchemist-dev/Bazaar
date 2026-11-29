@@ -4,3 +4,6 @@
 [submodule "external/Module.Annales"]
 	path = external/Module.Annales
 	url = https://github.com/codex-alchemist-dev/module.annales
+[submodule "external/Module.Notifications"]
+	path = external/Module.Notifications
+	url = https://github.com/codex-alchemist-dev/Module.Notifications
