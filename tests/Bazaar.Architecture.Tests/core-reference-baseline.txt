@@ -12,11 +12,7 @@ project:Bazaar.Server.Remote
 project:Bazaar.Server.Constellation.Algorithms
 project:Bazaar.Server.Vault
 project:Bazaar.Server.WorkLife
-project:Bazaar.Server.Constitution
 project:Bazaar.Server.Agents
-project:Bazaar.Server.Knowledge
-project:Bazaar.Server.Souls
-package:LibGit2Sharp
 package:Markdig
 package:Npgsql
 package:YamlDotNet
