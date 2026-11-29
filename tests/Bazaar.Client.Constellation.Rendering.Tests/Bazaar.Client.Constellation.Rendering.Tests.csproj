@@ -13,6 +13,6 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Bazaar.Constellation.Rendering\Bazaar.Constellation.Rendering.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Constellation.Rendering\Bazaar.Client.Constellation.Rendering.csproj" />
   </ItemGroup>
 </Project>

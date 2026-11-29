@@ -40,9 +40,8 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
-          persist-credentials: false
           submodules: true
+          persist-credentials: false
 
       - name: Enable auto-merge on this pull request
         if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
