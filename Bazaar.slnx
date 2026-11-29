@@ -27,6 +27,7 @@
     <Project Path="src/Bazaar.Client.Theme/Bazaar.Client.Theme.csproj" />
     <Project Path="src/Bazaar.Client.Rubedo.Tokens/Bazaar.Client.Rubedo.Tokens.csproj" />
     <Project Path="src/Bazaar.Client.Constellation/Bazaar.Client.Constellation.csproj" />
+    <Project Path="src/Bazaar.Client.Constellation.Avalonia/Bazaar.Client.Constellation.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Constellation.Abstractions/Bazaar.Client.Constellation.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Analytics/Bazaar.Client.Analytics.csproj" />
     <Project Path="src/Bazaar.Client.Analytics.Avalonia/Bazaar.Client.Analytics.Avalonia.csproj" />
