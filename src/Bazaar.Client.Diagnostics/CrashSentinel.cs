@@ -2,10 +2,10 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bazaar.Contracts.Telemetry;
-using Bazaar.Diagnostics.Capture;
-using Bazaar.Diagnostics.Consent;
-using Bazaar.Diagnostics.Fingerprinting;
-using Bazaar.Diagnostics.Redaction;
+using Cdax.Telemetry.Capture;
+using Cdax.Telemetry.Consent;
+using Cdax.Telemetry.Fingerprinting;
+using Cdax.Telemetry.Redaction;
 
 namespace Bazaar.Client.Diagnostics;
 

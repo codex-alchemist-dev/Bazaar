@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using Bazaar.Contracts.Telemetry;
-using Bazaar.Diagnostics.Grouping;
+using Cdax.Telemetry.Grouping;
 using Bazaar.Diagnostics.Ingestion;
 using Bazaar.Server.Security.Audit;
 

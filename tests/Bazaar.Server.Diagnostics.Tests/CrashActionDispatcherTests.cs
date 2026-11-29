@@ -1,6 +1,6 @@
-using Bazaar.Diagnostics.Grouping;
+using Cdax.Telemetry.Grouping;
 using Bazaar.Diagnostics.Ingestion;
-using Bazaar.Diagnostics.Redaction;
+using Cdax.Telemetry.Redaction;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.Diagnostics.Tests;

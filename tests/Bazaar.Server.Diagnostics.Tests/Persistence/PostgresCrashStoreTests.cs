@@ -33,7 +33,7 @@ public sealed class PostgresCrashStoreTests : CrashStoreContract
         var t0 = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         const string fp = "fp1:0123456789abcdef0123456789abcdef";
         var group = new StoredCrashGroup(
-            new Bazaar.Diagnostics.Grouping.GroupState { Fingerprint = fp, OccurrenceCount = 1, FirstSeenVersion = "0.1.0", LastSeenVersion = "0.1.0", FirstSeenAt = t0, LastSeenAt = t0 },
+            new Cdax.Telemetry.Grouping.GroupState { Fingerprint = fp, OccurrenceCount = 1, FirstSeenVersion = "0.1.0", LastSeenVersion = "0.1.0", FirstSeenAt = t0, LastSeenAt = t0 },
             new CrashIssueFacts(null, "System.Exception", [], null, null), 1);
         var report = new StoredCrashReport(Guid.NewGuid(), Guid.NewGuid(), fp, t0, t0, "0.1.0", Bazaar.Diagnostics.Ingestion.SymbolsState.Missing, new string('a', 64), new SealedPayload("k", [1], [2], [3]));
         var shot = new StoredCrashAttachment(Guid.NewGuid(), report.ReportId, "image/png", new string('b', 64), new SealedPayload("k", [1], [2], [3]));
@@ -63,7 +63,7 @@ public sealed class PostgresCrashStoreTests : CrashStoreContract
         var t0 = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         const string fp = "fp1:0123456789abcdef0123456789abcdef";
         var group = new StoredCrashGroup(
-            new Bazaar.Diagnostics.Grouping.GroupState { Fingerprint = fp, OccurrenceCount = 2, FirstSeenVersion = "0.1.0", LastSeenVersion = "0.1.0", FirstSeenAt = t0, LastSeenAt = t0 },
+            new Cdax.Telemetry.Grouping.GroupState { Fingerprint = fp, OccurrenceCount = 2, FirstSeenVersion = "0.1.0", LastSeenVersion = "0.1.0", FirstSeenAt = t0, LastSeenAt = t0 },
             new CrashIssueFacts(null, "System.Exception", [], null, null), 1);
         var sealedBody = new SealedPayload("k", [1], [2], [3]);
         var mine = Guid.NewGuid();
@@ -95,7 +95,7 @@ public sealed class PostgresCrashStoreTests : CrashStoreContract
         var t0 = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         const string fp = "fp1:0123456789abcdef0123456789abcdef";
         var group = new StoredCrashGroup(
-            new Bazaar.Diagnostics.Grouping.GroupState { Fingerprint = fp, OccurrenceCount = 1, FirstSeenVersion = "0.1.0", LastSeenVersion = "0.1.0", FirstSeenAt = t0, LastSeenAt = t0 },
+            new Cdax.Telemetry.Grouping.GroupState { Fingerprint = fp, OccurrenceCount = 1, FirstSeenVersion = "0.1.0", LastSeenVersion = "0.1.0", FirstSeenAt = t0, LastSeenAt = t0 },
             new CrashIssueFacts(null, "System.Exception", [], null, null), 1);
         var install = Guid.NewGuid();
         var report = new StoredCrashReport(Guid.NewGuid(), install, fp, t0, t0, "0.1.0", Bazaar.Diagnostics.Ingestion.SymbolsState.Missing, new string('a', 64), new SealedPayload("k", [1], [2], [3]));
