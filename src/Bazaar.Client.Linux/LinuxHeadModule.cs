@@ -33,7 +33,6 @@ public sealed class LinuxHeadModule : IClientModule
     /// <summary>The head's own pane commands.</summary>
     public static IReadOnlyList<PaneCommand> PaneCommands { get; } =
     [
-        new(new("nav.dashboard", "Dashboard", "dashboard"), PaneKinds.Dashboard),
         new(new("nav.vault", "Vault search", "vault"), PaneKinds.VaultSearch),
         new(new("nav.org", "Org chart", "org"), PaneKinds.Org),
         new(new("nav.calendar", "Company calendar", "calendar"), PaneKinds.Calendar),
@@ -53,6 +52,8 @@ public sealed class LinuxHeadModule : IClientModule
         [GcPaneModule.TopCommandId] = GcPaneViewModel.PaneKind,
         [ConstellationPaneModule.OpenCommandId] = PaneKinds.Constellation,
         [SettingsPaneModule.OpenCommandId] = PaneKinds.Settings,
+        // The Dashboard module owns its own command; the head only maps it to the pane (a second claim made the module-host skip this whole module).
+        ["nav.dashboard"] = PaneKinds.Dashboard,
         [KanbanPaneModule.OpenCommandId] = PaneKinds.Kanban,
         [RoadmapPaneModule.OpenCommandId] = PaneKinds.Roadmap,
         // The unread list lives on the Dashboard (doc 28, start screen).
