@@ -70,11 +70,13 @@ public class ModuleNeutralityTests
 
     /// <summary>
     /// Projects that are Postgres by nature although the name does not say so: the host composition roots, the database test kit,
-    /// the migration adapter, and providers named after the product (Pg Full Text Search, pg_basebackup).
+    /// the migration adapter, and providers named after the product (Pg Full Text Search, pg_basebackup). Bazaar.Admin is one of the named
+    /// hosts (DECISIONS-LOG 2026-11-29, with Bazaar.Server, Host and Setup.Host): its apply gate is a composition root that registers the
+    /// stores of the features the admin commands compose. The exemption covers that composition root only; Admin's feature code stays neutral.
     /// </summary>
     internal static readonly string[] PostgresByNature =
     [
-        "Bazaar.Server.Host", "Bazaar.Client.Tui.Host", "Bazaar.Server.Setup.Host", "Bazaar.Testing", "Bazaar.Server.Data.Migrations",
+        "Bazaar.Server.Host", "Bazaar.Client.Tui.Host", "Bazaar.Server.Setup.Host", "Bazaar.Admin", "Bazaar.Testing", "Bazaar.Server.Data.Migrations",
         "Bazaar.Search.PgFts", "Bazaar.Server.Components.Backup.PgBasebackup",
     ];
 
