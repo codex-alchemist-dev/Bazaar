@@ -1,5 +1,5 @@
 using Bazaar.Contracts.Gc;
-using Bazaar.Contracts.Kodo;
+using Cdax.Kodo.Contracts;
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Wire.Sync;
 

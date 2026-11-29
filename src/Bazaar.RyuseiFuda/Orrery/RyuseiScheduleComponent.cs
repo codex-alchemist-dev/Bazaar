@@ -4,7 +4,7 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Wire.Connection;
@@ -91,7 +91,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
             sp.GetRequiredService<RyuseiLimits>(),
             sp.GetRequiredService<TimeProvider>(),
             gcLog: sp.GetService<IGcLogWriter>(),
-            gcCreate: sp.GetService<GcCreateService>(),
+            gcCreate: sp.GetService<IGcEnsurer>(),
             audit: sp.GetService<ITransactionalAuditLog>(),
             ward: sp.GetService<IPsychWardAdmission>(),
             observatory: sp.GetRequiredService<IRyuseiObservatory>()));

@@ -1,10 +1,10 @@
 using Bazaar.Server.Components.Backup.Jobs;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Components.Backup.Processes;
-using Bazaar.Server.Jobs;
 using Cdax.Backup;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

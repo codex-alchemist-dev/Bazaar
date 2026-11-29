@@ -51,6 +51,7 @@ public sealed class GcComponent : ICdaxModule
         // and fork writers have no way to make a GC.
         services.TryAddSingleton<GcCreateService>();
         services.TryAddSingleton<IGcProvisioner>(sp => sp.GetRequiredService<GcCreateService>());
+        services.TryAddSingleton<IGcEnsurer>(sp => sp.GetRequiredService<GcCreateService>());
 
         // The GC backread for turn context (doc 06 "Context assembly"). It runs after the soul charter, by ContextSourceOrder.
         services.TryAddSingleton(new GcContextOptions());

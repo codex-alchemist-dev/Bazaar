@@ -11,7 +11,6 @@ namespace Bazaar.Server.Gc.Create;
 /// <param name="Members">The members to add. Distinct, and at most the service's member cap.</param>
 /// <param name="TypeKey">The GC type key. Defaults to <see cref="GcCreateService.TypeKey"/> (general).</param>
 /// <param name="Metadata">String metadata stored on the GC, or null for none.</param>
-public sealed record GcCreateRequest(Guid GcId, string Title, Guid CreatedBy, IReadOnlyList<Guid> Members, string TypeKey = GcCreateService.TypeKey, IReadOnlyDictionary<string, string>? Metadata = null);
 
 /// <summary>Raised when a create request breaks a rule. The message names the rule, never the title.</summary>
 public sealed class GcCreateRefusedException(string message) : Exception(message);
@@ -21,22 +20,22 @@ public sealed class GcCreateRefusedException(string message) : Exception(message
 /// idempotent on the GC id: a second call with the same id changes nothing, so a retried fire lands on the same GC. The member
 /// cap bounds the fan-out of one create. Lines go through the GC log, not here.
 /// </summary>
-public sealed class GcCreateService : Bazaar.Server.Gc.Write.IGcProvisioner
+public sealed class GcCreateService : Bazaar.Server.Gc.Write.IGcProvisioner, IGcEnsurer
 {
     /// <summary>The longest title stored, in characters.</summary>
-    public const int MaxTitleLength = 120;
+    public const int MaxTitleLength = GcCreationRules.MaxTitleLength;
 
     /// <summary>The default member cap: the ping fan-out cap (8) plus the creator.</summary>
     public const int DefaultMaxMembers = 9;
 
     /// <summary>The GC type every trigger-created GC uses (doc 01 seed, <c>general</c>).</summary>
-    public const string TypeKey = "general";
+    public const string TypeKey = GcCreationRules.TypeKey;
 
     /// <summary>The GC type a provisioned project GC uses (seeded in the core schema).</summary>
-    public const string ProjectTypeKey = "project";
+    public const string ProjectTypeKey = GcCreationRules.ProjectTypeKey;
 
     /// <summary>The GC type a direct message uses (seeded in the core schema).</summary>
-    public const string DmTypeKey = "dm";
+    public const string DmTypeKey = GcCreationRules.DmTypeKey;
 
     private readonly NpgsqlDataSource _dataSource;
     private readonly int _maxMembers;
@@ -60,12 +59,7 @@ public sealed class GcCreateService : Bazaar.Server.Gc.Write.IGcProvisioner
     /// A GC id derived from a seed (for example a trigger and its fire instant), so the same seed always names the same GC.
     /// The bytes are a SHA-256 prefix, not a random id, which is the point.
     /// </summary>
-    public static Guid DeterministicGcId(string seed)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(seed);
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(seed));
-        return new Guid(hash.AsSpan(0, 16));
-    }
+    public static Guid DeterministicGcId(string seed) => GcCreationRules.DeterministicGcId(seed);
 
     /// <summary>
     /// Creates the GC and its members if the id is new; otherwise does nothing. Returns true when the GC was created by this call.

@@ -1,6 +1,6 @@
-using Bazaar.Server.Jobs;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

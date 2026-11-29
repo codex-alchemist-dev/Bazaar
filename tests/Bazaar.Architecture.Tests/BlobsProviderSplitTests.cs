@@ -36,6 +36,14 @@ public class BlobsProviderSplitTests
         Assert.True(bad.Length == 0, $"{_fileSystem} references {string.Join(", ", bad)}; a provider references the neutral contracts only.");
     }
 
+    /// <summary>The neutral project references no Postgres provider; the Postgres provider references the neutral blob project only.</summary>
+    [Fact]
+    public void Neutral_blobs_project_references_no_postgres_provider()
+    {
+        Assert.DoesNotContain("Bazaar.Server.Blobs.Postgres", ProjectReferences(_neutral));
+        Assert.DoesNotContain(_fileSystem, ProjectReferences("Bazaar.Server.Blobs.Postgres"));
+    }
+
     /// <summary>The host composes the filesystem provider.</summary>
     [Fact]
     public void Host_composes_the_filesystem_provider()

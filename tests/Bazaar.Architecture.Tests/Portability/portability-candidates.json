@@ -1,7 +1,6 @@
 {
   "candidates": [
     { "project": "Bazaar.Rubedo" },
-    { "project": "Bazaar.Kodo" },
     { "project": "Bazaar.Secrets.Abstractions" }
   ],
   "forbiddenTerms": [
@@ -16,11 +15,8 @@
   "hostReferences": [ "Npgsql", "Bazaar.Server", "Bazaar.Contracts" ],
   "providerTerms": [ "Postgres", "PostgreSql", "Npgsql", "Testcontainers", "Vulkan", "Vortice", "Windows", "Keyring", "Dpapi", "Skia" ],
   "allowlist": [
-    {"id": "K7", "rule": "P-01", "path": "src/Bazaar.Kodo", "term": "Bazaar", "reason": "Namespace still carries the product name until the library is renamed."},
-    {"id": "K1", "rule": "P-01", "path": "src/Bazaar.Kodo", "term": "company", "reason": "Setting description says company server availability; reword when keys are re-prefixed."},
     {"id": "A4", "rule": "P-01", "path": "src/Bazaar.Secrets.Abstractions", "term": "Bazaar", "reason": "Namespaces still carry the product name and mismatch the project."},
     {"id": "A1", "rule": "P-01", "path": "src/Bazaar.Secrets.Abstractions", "term": "AgentId", "reason": "AgentId in the secrets contracts is to become the generic Principal and Scope."},
-    {"id": "UNAUDITED-1", "rule": "P-07", "path": "src/Bazaar.Kodo", "term": "Bazaar.Contracts", "reason": "Kodo gained a Bazaar.Contracts reference (Api folder) after the audit, which listed it as reference-free."},
     {"id": "A4", "rule": "P-07", "path": "src/Bazaar.Secrets.Abstractions", "term": "Bazaar.Server", "reason": "ISecretResolver and SecretResolutionException are in the Bazaar.Server.Secrets namespace."}
   ]
 }
