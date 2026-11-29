@@ -1,6 +1,7 @@
 using Cdax.Setup;
 using Bazaar.Archive.Http;
 using Bazaar.Search.Http;
+using Bazaar.Constellation.Http;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Blobs.Http;
@@ -103,6 +104,7 @@ app.MapBazaarHttpSurface();
 app.MapBazaarSearchRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarVaultRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarBlobRoutes(HttpSurfaceEndpoints.Guarded);
+app.MapBazaarConstellationRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarOfflineSync();
 app.MapBazaarGeneticMemoryHost();
 app.MapCompanyMemory((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id.ToString("N"))));

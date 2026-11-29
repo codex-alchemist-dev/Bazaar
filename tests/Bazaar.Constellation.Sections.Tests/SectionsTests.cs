@@ -31,14 +31,17 @@ public class SectionsTests
         var (nodes, edges) = TwoCliques();
         var layout = await new CommunityLayout().ComputeAsync(nodes, edges, null, TestContext.Current.CancellationToken);
 
-        var defs = CommunitySectionAdapter.ToSectionDefs(layout);
+        var specs = CommunitySectionAdapter.ToSectionSpecs(layout);
         var positions = CommunitySectionAdapter.PositionsById(layout);
 
-        Assert.Equal(2, defs.Count);
-        Assert.Equal(12, defs.Sum(d => d.Members.Count));
-        Assert.All(defs, d => Assert.Null(d.ParentId));
+        Assert.Equal(2, specs.Count);
+        Assert.Equal(12, specs.Sum(d => d.Members.Count));
+        Assert.All(specs, d => Assert.Null(d.ParentId));
         Assert.Equal(12, positions.Count);
-        Assert.All(defs, d => Assert.All(d.Members, m => Assert.True(positions.ContainsKey(m))));
+        Assert.All(specs, d => Assert.All(d.Members, m => Assert.True(positions.ContainsKey(m))));
+
+        // A client head converts each spec one for one; the renderer accepts the converted set.
+        var defs = specs.Select(s => new SectionDef(s.Id, s.Label, s.Members, s.ParentId, s.Color)).ToList();
         Assert.NotNull(new SectionSet(defs));
     }
 

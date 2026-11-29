@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Graph;
-using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Wire.Connection;
@@ -19,7 +18,6 @@ namespace Bazaar.Server.Http;
 /// HTTP bucket (429), then runs. Errors never carry paths or internal detail.
 /// <list type="bullet">
 /// <item><c>POST /blobs</c>, <c>HEAD|PATCH /blobs/uploads/{id}</c> and <c>GET /blobs/{hash}</c> are mapped by <c>Bazaar.Server.Blobs.Http</c>.</item>
-/// <item><c>POST /constellation/tiles</c> returns the binary Constellation tile for one viewport (doc 19).</item>
 /// </list>
 /// </summary>
 public static class HttpSurfaceEndpoints
@@ -29,7 +27,6 @@ public static class HttpSurfaceEndpoints
     /// <summary>Maps the routes. The host must expose them on a listener that allows POST and PATCH.</summary>
     public static IEndpointRouteBuilder MapBazaarHttpSurface(this IEndpointRouteBuilder routes)
     {
-        routes.MapPost("/constellation/tiles", (Func<HttpContext, Task<IResult>>)(http => Guarded(http, ConstellationTileAsync)));
         routes.MapBazaarAuthRefreshRoutes();
         return routes;
     }
@@ -105,45 +102,6 @@ public static class HttpSurfaceEndpoints
     {
         var (principal, failure) = await AuthenticateAsync(http);
         return failure ?? await run(http, principal!);
-    }
-
-    private const int _maxTileBodyBytes = 4096;
-
-    private static async Task<IResult> ConstellationTileAsync(HttpContext http, PrincipalRef principal)
-    {
-        var length = http.Request.ContentLength;
-        if (length is null or < 1) return Error(StatusCodes.Status400BadRequest, "bad_request");
-        if (length > _maxTileBodyBytes) return Error(StatusCodes.Status413PayloadTooLarge, "too_large");
-
-        ConstellationTileRequestBody? body;
-        try
-        {
-            body = await JsonSerializer.DeserializeAsync(http.Request.Body, ConstellationTileJsonContext.Default.ConstellationTileRequestBody, http.RequestAborted);
-        }
-        catch (JsonException)
-        {
-            return Error(StatusCodes.Status400BadRequest, "bad_request");
-        }
-
-        if (body is null || string.IsNullOrWhiteSpace(body.ViewId)
-            || !Enum.TryParse<ZoomTier>(body.Tier, ignoreCase: false, out var tier) || !Enum.IsDefined(tier))
-            return Error(StatusCodes.Status400BadRequest, "bad_request");
-
-        ViewportRequest request;
-        try
-        {
-            request = new ViewportRequest(body.ViewId, body.GraphVersion, tier, body.MinX, body.MinY, body.MinZ, body.MaxX, body.MaxY, body.MaxZ, body.MaxNodes);
-        }
-        catch (ArgumentException)
-        {
-            return Error(StatusCodes.Status400BadRequest, "bad_request");
-        }
-
-        var response = await http.RequestServices.GetRequiredService<IConstellationTileHandler>().HandleAsync(request, http.RequestAborted);
-        http.Response.StatusCode = response.StatusCode;
-        http.Response.ContentType = response.ContentType;
-        await http.Response.Body.WriteAsync(response.Body, http.RequestAborted);
-        return Results.Empty;
     }
 
     private static GcPrincipal ToViewer(PrincipalRef principal) => new(
