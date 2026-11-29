@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Soul;
 using Bazaar.Server.Souls;
+using Bazaar.Server.Souls.Postgres;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.Souls.Tests.Retirement;
 using Bazaar.Testing.Postgres;

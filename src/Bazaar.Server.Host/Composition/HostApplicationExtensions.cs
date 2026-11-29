@@ -1,5 +1,5 @@
 using Bazaar.Approvals.Postgres;
-using Bazaar.Erasure;
+using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
 using Bazaar.Roles.Postgres;
 using Bazaar.Sanitization;
@@ -7,6 +7,7 @@ using Bazaar.Search.Http;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
+using Bazaar.Server.AgentSafety.Postgres;
 using Bazaar.Server.AuditReader.Postgres;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
@@ -48,15 +49,21 @@ using Bazaar.Server.Host.Display;
 using Bazaar.Server.Host.GeneticMemory;
 using Bazaar.Server.Host.Http;
 using Bazaar.Server.Host.Startup;
+using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
+using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Postgres;
+using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
+using Bazaar.Server.MemberRoster.Postgres;
+using Bazaar.Server.Mentions.Postgres;
+using Bazaar.Server.Mirror.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org.Postgres;
 using Bazaar.Server.Portability;
@@ -72,7 +79,9 @@ using Bazaar.Server.Security.Policy;
 using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
+using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.Souls.Retirement;
+using Bazaar.Server.TimeMachine.Postgres;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
 using Bazaar.Server.Walkthrough.Postgres;
@@ -104,6 +113,7 @@ public static class HostApplicationExtensions
         services.AddBazaarDevAuth(configuration);
         services.AddSingleton<Cdax.Identity.Passkeys.IEnrolmentCaller, Bazaar.Server.Host.Auth.HostEnrolmentCaller>();
         services.AddBazaarHostOptions(configuration);
+        services.AddKekHostOptions(configuration);
         services.AddBazaarHostRuntime(configuration);
         services.AddBazaarRecoveryHook(configuration);
         services.AddBazaarSecrets();
@@ -124,6 +134,7 @@ public static class HostApplicationExtensions
         services.AddBazaarVmSecurity(configuration);
         // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
         services.AddApprovalsPostgres();
+        services.AddBazaarAgentSafetyPostgres();
         services.AddBazaarAgentSafetyModule(configuration);
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
@@ -134,7 +145,7 @@ public static class HostApplicationExtensions
         services.AddBazaarOwnerApprovalsPostgres();
         // The owner queue as the web admin approvals section (doc 51 section 5).
         services.AddBazaarAdminApprovalSource();
-        services.AddBazaarRetirementLedger();
+        services.AddBazaarRetirementLedgerPostgres();
         services.AddBazaarGateway();
         services.AddBazaarSecretStore(configuration);
         services.AddLeaseMatcherSecretGrant();
@@ -152,18 +163,23 @@ public static class HostApplicationExtensions
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
         services.AddBazaarGcReactionsPostgres();
         services.AddBazaarCalendarPostgres();
+        services.AddBazaarInterruptsPostgres();
+        services.AddBazaarMentionsPostgres();
         services.AddBazaarAuditReaderPostgres();
         services.AddBazaarCompanyMemoryPostgres();
         services.AddBazaarOrgPostgres();
         services.AddBazaarWalkthroughPostgres();
         services.AddBazaarWhatIfPostgres();
+        services.AddBazaarMemberRosterPostgres();
+        services.AddBazaarTimeMachinePostgres();
         services.AddBazaarHivePostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
-        services.AddBazaarLegalHoldReader();
+        services.AddBazaarLegalHoldReaderPostgres();
 
         // The sealed-storage components (doc 61) need an audit sink from the host; there is no silent default.
         services.TryAddSingleton<ISealAuditSink, HostSealAuditSink>();
@@ -230,6 +246,8 @@ public static class HostApplicationExtensions
         // The DM access flow reads gc.dm_access_approvers live from the settings store. Registered first, so the gc-metadata component keeps it.
         services.TryAddSingleton<Bazaar.Server.GcMetadata.IDmAccessOptionsSource, Components.GcMetadata.SettingsDmAccessOptionsSource>();
         services.AddCdaxModules(configuration, HostComponents.All);
+        // The VM backend router, built after the backend components have registered their backends (doc 16, "VM backend router").
+        services.AddBazaarVmBackendRouter(configuration);
         // Health's Postgres stores replace the in-memory defaults that the Health component registered above.
         services.AddBazaarHealthPostgres();
         services.AddBazaarEmbeddingsHost(configuration);

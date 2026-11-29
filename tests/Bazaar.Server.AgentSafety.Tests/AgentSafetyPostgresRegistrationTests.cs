@@ -1,0 +1,27 @@
+using Bazaar.Server.AgentSafety.AutoContainment;
+using Bazaar.Server.AgentSafety.Persistence;
+using Bazaar.Server.AgentSafety.Postgres;
+using Bazaar.Server.Security;
+using Bazaar.Server.Security.KillSwitch;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
+
+namespace Bazaar.Server.AgentSafety.Tests;
+
+public sealed class AgentSafetyPostgresRegistrationTests
+{
+    [Fact]
+    public async Task The_postgres_stores_win_over_the_in_memory_defaults_registered_after_them()
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Database=unused");
+        var services = new ServiceCollection();
+        services.AddSingleton(dataSource);
+        services.AddBazaarAgentSafetyPostgres();
+        services.AddAgentSafety(new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<PostgresNonceStore>(provider.GetRequiredService<INonceStore>());
+        Assert.IsType<PostgresContainmentRecordStore>(provider.GetRequiredService<IContainmentRecordStore>());
+    }
+}

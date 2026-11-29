@@ -2,43 +2,6 @@ using Bazaar.OfflineSync;
 
 namespace Bazaar.Server.OfflineSync.Rules;
 
-/// <summary>The answer of the transition rules for a status change.</summary>
-/// <param name="Allowed">Whether the transition may apply.</param>
-/// <param name="Reason">Why it is not allowed, when <paramref name="Allowed"/> is false.</param>
-public sealed record TransitionDecision(bool Allowed, string? Reason = null);
-
-/// <summary>Checks Kanban status transitions after a merge (doc 56 section 5, item 3; doc 12).</summary>
-public interface ITransitionChecker
-{
-    /// <summary>Decides whether a task may move between two statuses.</summary>
-    /// <param name="taskId">The task.</param>
-    /// <param name="fromStatus">The current status, or null when none is set.</param>
-    /// <param name="toStatus">The requested status.</param>
-    /// <param name="cancellationToken">Cancels the check.</param>
-    ValueTask<TransitionDecision> CheckAsync(string taskId, string? fromStatus, string toStatus, CancellationToken cancellationToken);
-}
-
-/// <summary>A stored Kanban field: its value and its version. An absent field has a null value and version 0.</summary>
-/// <param name="Value">The field value, or null when the field was never set.</param>
-/// <param name="Version">The field version.</param>
-public readonly record struct KanbanFieldSnapshot(string? Value, long Version);
-
-/// <summary>State the Kanban field rule needs: write-id claims and versioned field storage.</summary>
-public interface IKanbanFieldState
-{
-    /// <summary>Atomically claims a write id. Returns false when the id was already claimed.</summary>
-    ValueTask<bool> TryClaimWriteAsync(Guid writeId, CancellationToken cancellationToken);
-
-    /// <summary>Reads a field. A never-set field reads as a null value at version 0.</summary>
-    ValueTask<KanbanFieldSnapshot> GetFieldAsync(string taskId, string field, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Compare-and-set: stores <paramref name="value"/> at version <paramref name="expectedVersion"/> + 1
-    /// only when the stored version still equals <paramref name="expectedVersion"/>.
-    /// </summary>
-    ValueTask<bool> TryReplaceFieldAsync(string taskId, string field, long expectedVersion, string value, CancellationToken cancellationToken);
-}
-
 /// <summary>
 /// Merge rule for Kanban field writes (doc 56 section 5, item 3). A write applies only when the server
 /// field version equals its base version. Otherwise it is a conflict and opens a review item. Status

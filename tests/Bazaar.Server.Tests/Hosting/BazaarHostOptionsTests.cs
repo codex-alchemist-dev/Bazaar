@@ -25,7 +25,6 @@ public class BazaarHostOptionsTests
 
         Assert.Equal(_dataRoot, options.DataRoot);
         Assert.Equal("env:BAZAAR_DB", options.DatabaseConnectionReference);
-        Assert.Null(options.KekReference);
     }
 
     [Fact]
@@ -70,20 +69,6 @@ public class BazaarHostOptionsTests
         var ex = await Assert.ThrowsAsync<OptionsValidationException>(() => StartHostedServicesAsync(provider));
 
         Assert.Contains("Bazaar:Host:DatabaseConnectionReference is required", ex.Message);
-    }
-
-    [Fact]
-    public async Task Blank_kek_reference_fails_start_but_absent_kek_is_allowed()
-    {
-        var config = ValidConfiguration();
-        config["Bazaar:Host:KekReference"] = " ";
-        using var blank = BuildProvider(config);
-
-        var ex = await Assert.ThrowsAsync<OptionsValidationException>(() => StartHostedServicesAsync(blank));
-        Assert.Contains("Bazaar:Host:KekReference must be omitted or non-empty.", ex.Message);
-
-        using var absent = BuildProvider(ValidConfiguration());
-        await StartHostedServicesAsync(absent);
     }
 
     private static Dictionary<string, string?> ValidConfiguration() => new()
