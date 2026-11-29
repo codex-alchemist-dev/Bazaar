@@ -3,6 +3,7 @@ using Bazaar.Server.Council.Hiring;
 using Bazaar.Server.Council.Membership;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
+using Bazaar.Server.TalentPool.Postgres;
 using Npgsql;
 
 namespace Bazaar.Server.TalentPool.Component.Tests;
@@ -19,7 +20,7 @@ public class ComponentTests
     [Fact]
     public void Migration_is_embedded_and_holds_no_memory_column()
     {
-        var asm = typeof(TalentPoolComponent).Assembly;
+        var asm = typeof(PostgresTalentTemplateStore).Assembly;
         var name = Assert.Single(asm.GetManifestResourceNames(), n => n.EndsWith("0001_talent_pool.sql", StringComparison.Ordinal));
         using var reader = new StreamReader(asm.GetManifestResourceStream(name)!);
         var sql = reader.ReadToEnd();
@@ -29,8 +30,8 @@ public class ComponentTests
     [Fact]
     public void Tool_hash_ignores_order_and_changes_with_content()
     {
-        Assert.Equal(PostgresToolGrantApproval.ToolsSha(["b", "a"]), PostgresToolGrantApproval.ToolsSha(["a", "b"]));
-        Assert.NotEqual(PostgresToolGrantApproval.ToolsSha(["a"]), PostgresToolGrantApproval.ToolsSha(["a", "b"]));
+        Assert.Equal(TalentToolGrantHash.ToolsSha(["b", "a"]), TalentToolGrantHash.ToolsSha(["a", "b"]));
+        Assert.NotEqual(TalentToolGrantHash.ToolsSha(["a"]), TalentToolGrantHash.ToolsSha(["a", "b"]));
     }
 
     [Theory]
@@ -64,7 +65,7 @@ public sealed class PostgresStoreTests
     {
         Assert.SkipUnless(_conn is not null, "BAZAAR_TEST_PG is not set.");
         var source = NpgsqlDataSource.Create(_conn!);
-        var asm = typeof(TalentPoolComponent).Assembly;
+        var asm = typeof(PostgresTalentTemplateStore).Assembly;
         var name = asm.GetManifestResourceNames().Single(n => n.EndsWith("0001_talent_pool.sql", StringComparison.Ordinal));
         using var reader = new StreamReader(asm.GetManifestResourceStream(name)!);
         var sql = "DROP TABLE IF EXISTS talent_template, talent_hire_state, talent_tool_grant_approval;\n" + await reader.ReadToEndAsync(TestContext.Current.CancellationToken);

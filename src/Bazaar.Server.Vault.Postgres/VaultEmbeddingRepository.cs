@@ -1,8 +1,9 @@
 using System.Globalization;
 using System.Text;
+using Bazaar.Server.Vault.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Vault.Data;
+namespace Bazaar.Server.Vault.Postgres;
 
 /// <summary>
 /// Block embeddings for one embedding profile (<c>vault_block_embedding</c>, doc 18). Vectors travel as pgvector text

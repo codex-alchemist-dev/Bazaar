@@ -4,6 +4,7 @@ using Bazaar.Server.Hive;
 using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Hive.Settings;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Settings.Postgres;
 using Bazaar.Server.Tests.Settings;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;

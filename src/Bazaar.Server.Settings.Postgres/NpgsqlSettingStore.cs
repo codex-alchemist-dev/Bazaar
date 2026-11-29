@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using Cdax.Settings;
 using Npgsql;
 
-namespace Bazaar.Server.Settings;
+namespace Bazaar.Server.Settings.Postgres;
 
 
 /// <summary>

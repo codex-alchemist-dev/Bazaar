@@ -1,5 +1,5 @@
 using Bazaar.Server.Data.Migrations;
-using Bazaar.Server.Gateway.Data;
+using Bazaar.Server.Gateway.Postgres;
 using Cdax.Database;
 
 namespace Bazaar.Server.Tests.Gateway.Data;

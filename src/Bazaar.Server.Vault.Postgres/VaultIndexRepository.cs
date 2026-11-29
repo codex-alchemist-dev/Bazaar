@@ -1,15 +1,16 @@
+using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Vault.Links;
 using Npgsql;
 
-namespace Bazaar.Server.Vault.Data;
+namespace Bazaar.Server.Vault.Postgres;
 
 /// <summary>
 /// Document, block and link rows of the Vault index (<c>vault_docs</c>, <c>vault_blocks</c>, <c>vault_links</c>).
 /// <see cref="ReplaceDocumentAsync"/> is the single write path: it keeps embeddings whose block text did not change
 /// and rewrites the rest in one transaction. Links are supplied already resolved by the caller.
 /// </summary>
-public sealed class VaultIndexRepository(NpgsqlDataSource dataSource) : IVaultGraphIndex
+public sealed class VaultIndexRepository(NpgsqlDataSource dataSource) : IVaultIndexStore, IVaultGraphIndex
 {
     /// <summary>
     /// Inserts or replaces a document by <see cref="VaultDocRecord.DocId"/>. A changed path is a rename and keeps the id.

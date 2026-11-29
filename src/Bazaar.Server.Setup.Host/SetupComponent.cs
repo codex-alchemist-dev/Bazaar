@@ -1,5 +1,6 @@
 using Bazaar.Server.Company;
 using Bazaar.Server.Company.Postgres;
+using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Modules.Postgres;
 using Bazaar.Server.RateLimits;
 using Bazaar.Server.Settings;
@@ -8,7 +9,9 @@ using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Http;
 using Bazaar.Server.Setup.Postgres;
+using Bazaar.Server.Setup.Probes.Postgres;
 using Bazaar.Server.Vault.Index;
+using Bazaar.Server.Vault.Postgres;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
@@ -88,6 +91,7 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
 
         services.AddBazaarSetupPostgres();
         services.AddBazaarModuleManagerPostgres();
+        services.AddBazaarSetupProbesPostgres();
         RegisterSteps(services, configuration);
         services.AddSetupApply();
         services.AddSetupHttp();
@@ -108,6 +112,8 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         services.AddSingleton<ISetupStep>(sp => new InstallSettingsStep(
             sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<ISetupSettingCatalog>()));
         services.AddSingleton<ISetupStep>(sp => new GatewaySourcesStep(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetService<IModelSourceCatalogue>()));
+        // The setup host composes the gateway feature, so it composes the gateway's Postgres stores too and never runs them in memory.
+        services.AddBazaarGatewayPostgres();
 
         // The company profile (install.identity) and the owner (owner, owner.recovery), applied before the seeds that need them: the
         // first-run seed finds the owner row this creates. The steps are in Bazaar.Server.Company, their Postgres stores and tables in Bazaar.Server.Company.Postgres.
@@ -116,6 +122,7 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
 
         // The default Constitution in the Vault (doc 24), drafted just before the first-run seed so there is a commit to accept. The Vault
         // repository and writer identity come from the same Memory:Vault keys as the memory module. Unset, the step fails with a message.
+        services.AddBazaarVaultPostgres();
         services.AddVaultIndexCatchUp();
         services.AddConstitutionSeed(ConstitutionVaultOptions.FromSettings(key => configuration[key]));
 

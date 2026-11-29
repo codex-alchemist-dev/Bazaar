@@ -4,7 +4,7 @@ namespace Bazaar.Server.Vault.Search;
 
 /// <summary>
 /// The access rule for Vault reads, search hits and link resolution (doc 18, "Access"). The SQL in
-/// <see cref="Data.VaultSearchRepository"/> applies the same rule before ranking, and <see cref="VaultPathAccess"/> takes its
+/// <see cref="Data.IVaultSearchStore"/> applies the same rule before ranking, and <see cref="VaultPathAccess"/> takes its
 /// project areas from <see cref="ProjectAreaOf"/>. It fails closed: a document no rule names is readable by the owner only.
 /// </summary>
 public static class VaultAccess

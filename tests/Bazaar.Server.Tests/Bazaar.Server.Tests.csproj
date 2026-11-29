@@ -71,6 +71,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Secrets.Postgres\Bazaar.Server.Secrets.Postgres.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Hive\Bazaar.Server.Hive.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Settings.Postgres\Bazaar.Server.Settings.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Hive.Postgres\Bazaar.Server.Hive.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Hive.Approvals\Bazaar.Server.Hive.Approvals.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Hive.Abstractions\Bazaar.Server.Hive.Abstractions.csproj" />
@@ -81,6 +82,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Setup\Bazaar.Server.Setup.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Setup.Probes\Bazaar.Server.Setup.Probes.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Setup.Probes.Postgres\Bazaar.Server.Setup.Probes.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Admin\Bazaar.Admin.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Install\Bazaar.Install.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Tls\Bazaar.Server.Tls.csproj" />
@@ -98,6 +100,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Providers.Windows\Bazaar.Server.Providers.Windows.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault.Testing\Bazaar.Server.Vault.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Postgres\Bazaar.Server.Vault.Postgres.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />

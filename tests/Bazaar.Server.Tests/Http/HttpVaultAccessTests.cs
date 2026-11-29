@@ -10,6 +10,7 @@ using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Tests.Vault.Data;
 using Bazaar.Server.Tests.Wire.Harness;
 using Bazaar.Server.Vault.Data;
+using Bazaar.Server.Vault.Postgres;
 using Bazaar.Server.Vault.Search;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Builder;
@@ -79,6 +80,7 @@ public sealed class HttpVaultAccessTests(VaultDb db) : IClassFixture<VaultDb>, I
             .Allow("owner", new PrincipalRef(_owner, "owner")));
         builder.Services.AddSingleton<NpgsqlDataSource>(db.DataSource);
         builder.Services.AddBazaarVaultSearch();
+        builder.Services.AddBazaarVaultPostgres();
         if (membership is not null) builder.Services.AddSingleton(membership);
         builder.Services.AddBazaarBlobs();
         builder.Services.AddBazaarBlobFileSystem(builder.Configuration);

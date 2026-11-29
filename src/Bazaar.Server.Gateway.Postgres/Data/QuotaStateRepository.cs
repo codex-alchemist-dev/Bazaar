@@ -1,7 +1,8 @@
 using Bazaar.Contracts.Gateway;
+using Bazaar.Server.Gateway.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Gateway.Data;
+namespace Bazaar.Server.Gateway.Postgres;
 
 /// <summary>Quota state per provider key and model class (<c>gw_quota_state</c>), never per agent.</summary>
 public sealed class QuotaStateRepository(NpgsqlDataSource dataSource)

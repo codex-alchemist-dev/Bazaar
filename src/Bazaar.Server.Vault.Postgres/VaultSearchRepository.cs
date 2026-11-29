@@ -1,26 +1,15 @@
+using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Search;
 using Npgsql;
 
-namespace Bazaar.Server.Vault.Data;
-
-/// <summary>One block returned by a candidate query, with the card fields it needs.</summary>
-public sealed record VaultBlockRow(
-    Guid DocId,
-    int Ordinal,
-    string Path,
-    string Title,
-    string Type,
-    string? Project,
-    IReadOnlyList<string> HeadingPath,
-    string Body,
-    double Score);
+namespace Bazaar.Server.Vault.Postgres;
 
 /// <summary>
 /// Read side of the Vault index for search (doc 18, "Search" and "Access"): lexical and vector candidates, one-hop link
 /// neighbours, and body fetch by id. Every query applies the caller's access rule in SQL, so private documents are
 /// ranked out rather than filtered afterwards.
 /// </summary>
-public sealed class VaultSearchRepository(NpgsqlDataSource dataSource)
+public sealed class VaultSearchRepository(NpgsqlDataSource dataSource) : IVaultSearchStore
 {
     // Access, shared by every query; the same rule as VaultAccess.CanRead, and it fails closed. $1 is the caller's IsOwner,
     // $2 the caller's agent owner (or null) and $3 the caller's project slugs (text[], empty when membership is unresolved).

@@ -5,6 +5,7 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Settings.Postgres;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Constitution;
 using Bazaar.Server.Setup.FirstRun;
@@ -12,6 +13,7 @@ using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Server.Vault.Index;
+using Bazaar.Server.Vault.Postgres;
 using Cdax.Settings;
 using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
@@ -146,6 +148,7 @@ public sealed class PostgresApplyGate : ICliApplyGate, IAsyncDisposable
         // The audit log is resolved from DI, registered by the Security.Postgres provider (doc 15). The setting sinks take it from there.
         services.AddBazaarAuditLogPostgres(dataSource);
         services.AddSingleton<ISettingAuditSink>(sp => new PostgresSettingAuditSink(sp.GetRequiredService<IAuditLog>()));
+        services.AddBazaarSettingsPostgres();
         services.AddSingleton<ISetupSettingAudit>(sp => new SettingAuditSinkSetupAudit(sp.GetRequiredService<ISettingAuditSink>()));
         services.AddSingleton<ISetupStep>(sp => new InstallSettingsStep(dataSource, sp.GetRequiredService<ISetupSettingCatalog>()));
 
@@ -156,6 +159,7 @@ public sealed class PostgresApplyGate : ICliApplyGate, IAsyncDisposable
 
         // The company profile and the owner, before the seeds that need the owner row.
         services.AddCompanySetup();
+        services.AddBazaarVaultPostgres();
         services.AddVaultIndexCatchUp();
         services.AddCompanyPostgres();
         services.AddConstitutionSeed(ConstitutionVaultOptions.FromSettings(ReadVaultSetting));

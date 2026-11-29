@@ -1,12 +1,13 @@
+using Bazaar.Server.Vault.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Vault.Data;
+namespace Bazaar.Server.Vault.Postgres;
 
 /// <summary>
 /// The Git DAG index of the Vault repo (<c>vault_commit</c>, doc 18). Commits are inserted once and never changed;
 /// inserting a commit that is already indexed is a no-op, so the indexer can replay a range safely.
 /// </summary>
-public sealed class VaultCommitRepository(NpgsqlDataSource dataSource)
+public sealed class VaultCommitRepository(NpgsqlDataSource dataSource) : IVaultCommitStore
 {
     /// <summary>Inserts commits that are not yet indexed. Returns how many rows were new.</summary>
     public async Task<int> InsertAsync(IEnumerable<VaultCommitRecord> commits, CancellationToken cancellationToken = default)

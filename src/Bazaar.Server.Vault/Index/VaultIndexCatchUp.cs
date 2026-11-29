@@ -3,14 +3,13 @@ using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Links;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.Vault.Index;
 
 /// <summary>
 /// Registers the Vault indexer behind <see cref="IVaultCatchUp"/>. A host that runs a Vault step (setup, or the Constitution seed) calls
-/// this before it composes the step, so the step itself only depends on the Vault contract. Services use TryAdd. It needs the shared
-/// <see cref="NpgsqlDataSource"/> and an <see cref="IGitProvider"/> from a git provider.
+/// this before it composes the step, so the step itself only depends on the Vault contract. Services use TryAdd. It needs the Vault
+/// store contracts (<c>AddBazaarVaultPostgres</c> in the host) and an <see cref="IGitProvider"/> from a git provider.
 /// </summary>
 public static class VaultIndexCatchUpServiceCollectionExtensions
 {
@@ -20,9 +19,9 @@ public static class VaultIndexCatchUpServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(sp => new VaultIndexer(
             sp.GetRequiredService<IGitProvider>(),
-            new VaultIndexRepository(sp.GetRequiredService<NpgsqlDataSource>()),
-            new VaultStateRepository(sp.GetRequiredService<NpgsqlDataSource>()),
-            new VaultCommitRepository(sp.GetRequiredService<NpgsqlDataSource>()),
+            sp.GetRequiredService<IVaultIndexStore>(),
+            sp.GetRequiredService<IVaultStateStore>(),
+            sp.GetRequiredService<IVaultCommitStore>(),
             VaultAmbiguousLinkPolicy.Warn));
         services.TryAddSingleton<IVaultCatchUp>(sp => new VaultIndexerCatchUp(sp.GetRequiredService<VaultIndexer>()));
         return services;

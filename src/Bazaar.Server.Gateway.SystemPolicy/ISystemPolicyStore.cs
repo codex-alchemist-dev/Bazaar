@@ -1,4 +1,5 @@
 using Bazaar.Server.Gateway.Data;
+using Bazaar.Server.Gateway.Postgres;
 
 namespace Bazaar.Server.Gateway.SystemPolicy;
 

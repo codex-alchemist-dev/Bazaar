@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Bazaar.Contracts.Soul;
 using Bazaar.Server.Agents.Data;
-using Bazaar.Server.Gateway.Data;
+using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Souls;
 using Bazaar.Souls.Abstractions;
 

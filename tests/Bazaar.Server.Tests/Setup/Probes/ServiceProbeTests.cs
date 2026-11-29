@@ -1,5 +1,6 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Probes;
+using Bazaar.Server.Setup.Probes.Postgres;
 using Cdax.Setup;
 using Npgsql;
 

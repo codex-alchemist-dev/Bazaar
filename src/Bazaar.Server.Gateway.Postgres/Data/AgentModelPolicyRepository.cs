@@ -1,7 +1,8 @@
+using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
 using Npgsql;
 
-namespace Bazaar.Server.Gateway.Data;
+namespace Bazaar.Server.Gateway.Postgres;
 
 /// <summary>
 /// Per-agent model policy (<c>agent_model_policy</c>). Writes validate through <see cref="AgentModelPolicy.Create"/> first,

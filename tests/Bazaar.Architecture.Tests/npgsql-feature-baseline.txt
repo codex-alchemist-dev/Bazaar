@@ -2,11 +2,4 @@
 Bazaar.Admin
 Bazaar.RyuseiFuda
 Bazaar.Server.Agents
-Bazaar.Server.Embeddings
-Bazaar.Server.Gateway
-Bazaar.Server.Retention.Gateway
 Bazaar.Server.Identity.Kek
-Bazaar.Server.Settings
-Bazaar.Server.Setup.Probes
-Bazaar.Server.TalentPool.Component
-Bazaar.Server.Vault

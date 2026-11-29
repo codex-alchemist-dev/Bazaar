@@ -27,6 +27,7 @@ using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.Diagnostics;
 using Bazaar.Server.Diagnostics.Adapters;
 using Bazaar.Server.Diagnostics.Postgres;
+using Bazaar.Server.Embeddings.Postgres;
 using Bazaar.Server.Engines.Postgres;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
@@ -76,11 +77,13 @@ using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Portability.Sandbox;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects.Postgres;
+using Bazaar.Server.Retention.Gateway.Postgres;
 using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.Security.Policy;
+using Bazaar.Server.Setup.Probes.Postgres;
 using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
@@ -88,8 +91,10 @@ using Bazaar.Server.Skimmer.Postgres;
 using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.StatusProviders;
+using Bazaar.Server.TalentPool.Postgres;
 using Bazaar.Server.ThinkingGc.Postgres;
 using Bazaar.Server.TimeMachine.Postgres;
+using Bazaar.Server.Vault.Postgres;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
 using Bazaar.Server.Vms.Lifecycle;
@@ -153,6 +158,7 @@ public static class HostApplicationExtensions
         services.AddBazaarOwnerApprovalsPostgres();
         services.AddBazaarRetirementLedgerPostgres();
         services.AddBazaarGateway();
+        services.AddBazaarGatewayRetentionPostgres();
         services.AddBazaarSecretStore(configuration);
         // The job queue is a Cdax module (Module.Jobs repository). The Postgres store is its provider (doc 82).
         services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
@@ -179,6 +185,8 @@ public static class HostApplicationExtensions
             services.AddBazaarGcPostgres();
         }
         services.AddBazaarGcMetadataPostgres();
+        services.AddBazaarVaultPostgres();
+        services.AddBazaarSetupProbesPostgres();
         // The gc-skimmer component is off by default; its consumers (and the archive bridge they read texts through) are registered only when it is on.
         if (CdaxModuleRegistration.IsEnabled(configuration, GcSkimmerComponent.ManifestDefinition.Id))
         {
@@ -195,6 +203,7 @@ public static class HostApplicationExtensions
         services.AddBazaarMemberRosterPostgres();
         services.AddBazaarTimeMachinePostgres();
         services.AddBazaarHivePostgres();
+        services.AddBazaarTalentPoolPostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReaderPostgres();
@@ -269,6 +278,8 @@ public static class HostApplicationExtensions
         services.AddBazaarVmBackendRouter(configuration);
         // Health's Postgres stores replace the in-memory defaults that the Health component registered above.
         services.AddBazaarHealthPostgres();
+        // The Embeddings component's Postgres stores (profile and index). Registered with TryAdd, so the component needs no default for them.
+        services.AddBazaarEmbeddingsPostgres();
         services.AddBazaarEmbeddingsHost(configuration);
         services.AddBazaarGcForkTarget();
         services.AddBazaarReplayWire();
