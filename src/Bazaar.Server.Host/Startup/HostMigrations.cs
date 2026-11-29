@@ -28,7 +28,7 @@ using Bazaar.Server.PsychWard.Postgres;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Server.SignIn.Postgres;
-using Bazaar.Server.TalentPool.Component;
+using Bazaar.Server.TalentPool.Postgres;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Walkthrough.Postgres;
 using Cdax.Database;
@@ -47,7 +47,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(EnvironmentRepository).Assembly),
         new ComponentMigrationSource(typeof(CouncilStore).Assembly),
         new ComponentMigrationSource(typeof(PgHiveGrantStore).Assembly),
-        new ComponentMigrationSource(typeof(TalentPoolComponent).Assembly),
+        new ComponentMigrationSource(typeof(TalentPoolPostgresManifest).Assembly),
         new ComponentMigrationSource(typeof(PostgresApplyResultStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresImportJobStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.SignIn.WebAuthn.Credentials.PostgresPasskeyCredentialStore).Assembly),

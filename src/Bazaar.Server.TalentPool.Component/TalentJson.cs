@@ -2,8 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Bazaar.Server.TalentPool.Component;
 
-/// <summary>Source-generated JSON for the stored manifest.</summary>
-[JsonSerializable(typeof(SoulManifest))]
+/// <summary>Source-generated JSON for the Soul version preferences written at hire.</summary>
 [JsonSerializable(typeof(HirePreferences))]
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 internal sealed partial class TalentJson : JsonSerializerContext;

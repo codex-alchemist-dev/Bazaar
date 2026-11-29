@@ -7,6 +7,7 @@ using Bazaar.Client.TalentPool;
 using Bazaar.Client.TalentPool.Http;
 using Bazaar.Server.Council.Hiring;
 using Bazaar.Server.Council.Membership;
+using Bazaar.Server.TalentPool;
 using Bazaar.Server.TalentPool.Component;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
