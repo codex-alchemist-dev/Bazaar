@@ -1,4 +1,5 @@
 using Bazaar.Server.GeneticMemory.Abstractions;
+using Bazaar.Server.Git;
 using Bazaar.Server.Memory.Tools;
 using Bazaar.Server.Memory.Write;
 using Bazaar.Server.Security.Policy;

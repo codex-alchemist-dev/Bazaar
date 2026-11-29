@@ -3,6 +3,7 @@ using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc.Edit;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
 
 namespace Bazaar.Server.Portability.Tests;

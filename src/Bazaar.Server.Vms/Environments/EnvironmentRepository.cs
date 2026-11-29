@@ -9,8 +9,8 @@ namespace Bazaar.Server.Vms.Environments;
 /// </summary>
 public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnvironmentVmReader
 {
-    private const string _imageColumns = "id, os, version, sha256, guest_agent_version, state, created_at";
-    private const string _vmColumns = "id, agent_id, os, parent_image_id, backend_ref, state, vcpu, memory_mb, disk_cap_gb, created_at, updated_at";
+    private const string _imageColumns = "id, os, version, sha256, guest_agent_version, state, created_at, backend";
+    private const string _vmColumns = "id, agent_id, os, parent_image_id, backend_ref, state, vcpu, memory_mb, disk_cap_gb, created_at, updated_at, backend";
     private const string _checkpointColumns = "id, vm_id, backend_ref, label, created_at";
     private const string _mountColumns = "id, agent_id, vm_id, kind, host_path, guest_path, mode, detached_at";
     private const string _execColumns = "id, vm_id, started_at, argv_hash, timeout_s, exit_code, bytes_out";
@@ -20,8 +20,8 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
     public async Task InsertGoldenImageAsync(GoldenImageRecord image, CancellationToken ct = default)
     {
         await using var cmd = dataSource.CreateCommand("""
-            INSERT INTO golden_image (id, os, version, sha256, guest_agent_version, state, created_at)
-            VALUES (@id, @os, @version, @sha256, @guest_agent_version, @state, @created_at)
+            INSERT INTO golden_image (id, os, version, sha256, guest_agent_version, state, created_at, backend)
+            VALUES (@id, @os, @version, @sha256, @guest_agent_version, @state, @created_at, @backend)
             """);
         cmd.Parameters.AddWithValue("id", image.Id);
         cmd.Parameters.AddWithValue("os", EnvironmentText.ToDb(image.Os));
@@ -30,6 +30,7 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
         cmd.Parameters.AddWithValue("guest_agent_version", image.GuestAgentVersion);
         cmd.Parameters.AddWithValue("state", EnvironmentText.ToDb(image.State));
         cmd.Parameters.AddWithValue("created_at", image.CreatedAt);
+        cmd.Parameters.AddWithValue("backend", (object?)image.Backend ?? DBNull.Value);
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
@@ -56,9 +57,9 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
     {
         await using var cmd = dataSource.CreateCommand("""
             INSERT INTO environment_vm (id, agent_id, os, parent_image_id, backend_ref, state, vcpu, memory_mb, disk_cap_gb,
-                                        created_at, updated_at)
+                                        created_at, updated_at, backend)
             VALUES (@id, @agent_id, @os, @parent_image_id, @backend_ref, @state, @vcpu, @memory_mb, @disk_cap_gb,
-                    @created_at, @updated_at)
+                    @created_at, @updated_at, @backend)
             """);
         cmd.Parameters.AddWithValue("id", vm.Id);
         cmd.Parameters.AddWithValue("agent_id", vm.AgentId);
@@ -71,6 +72,7 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
         cmd.Parameters.AddWithValue("disk_cap_gb", vm.DiskCapGb);
         cmd.Parameters.AddWithValue("created_at", vm.CreatedAt);
         cmd.Parameters.AddWithValue("updated_at", vm.UpdatedAt);
+        cmd.Parameters.AddWithValue("backend", (object?)vm.Backend ?? DBNull.Value);
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
@@ -126,16 +128,55 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 
-    /// <summary>Records the backend's handle for a VM. Returns false when no VM has that id.</summary>
-    public async Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, DateTimeOffset now, CancellationToken ct = default)
+    /// <summary>Records the backend's handle and its backend key for a VM. Returns false when no VM has that id.</summary>
+    public async Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct = default)
     {
         await using var cmd = dataSource.CreateCommand("""
-            UPDATE environment_vm SET backend_ref = @backend_ref, updated_at = @now WHERE id = @vm_id
+            UPDATE environment_vm SET backend_ref = @backend_ref, backend = @backend, updated_at = @now WHERE id = @vm_id
             """);
         cmd.Parameters.AddWithValue("vm_id", vmId);
         cmd.Parameters.AddWithValue("backend_ref", backendRef);
+        cmd.Parameters.AddWithValue("backend", (object?)backend ?? DBNull.Value);
         cmd.Parameters.AddWithValue("now", now);
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+    }
+
+    // ---- backend backfill (migration 0002 rows) ----
+
+    /// <summary>Counts the <c>golden_image</c> rows with no backend key.</summary>
+    public async Task<int> CountGoldenImagesWithoutBackendAsync(CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand("SELECT count(*) FROM golden_image WHERE backend IS NULL");
+        return (int)(long)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+    }
+
+    /// <summary>Counts the <c>environment_vm</c> rows with no backend key.</summary>
+    public async Task<int> CountVmsWithoutBackendAsync(CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand("SELECT count(*) FROM environment_vm WHERE backend IS NULL");
+        return (int)(long)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+    }
+
+    /// <summary>
+    /// Sets the backend key on every <c>golden_image</c> row that has none. Only NULL rows change, so a second call returns 0.
+    /// Returns the number of rows changed.
+    /// </summary>
+    public async Task<int> BackfillGoldenImageBackendAsync(string backend, CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand("UPDATE golden_image SET backend = @backend WHERE backend IS NULL");
+        cmd.Parameters.AddWithValue("backend", backend);
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sets the backend key on every <c>environment_vm</c> row that has none. Only NULL rows change, so a second call returns 0.
+    /// Returns the number of rows changed.
+    /// </summary>
+    public async Task<int> BackfillVmBackendAsync(string backend, CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand("UPDATE environment_vm SET backend = @backend WHERE backend IS NULL");
+        cmd.Parameters.AddWithValue("backend", backend);
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
     // ---- environment_checkpoint ----
@@ -279,7 +320,8 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
         reader.GetString(3),
         reader.GetString(4),
         EnvironmentText.ParseGoldenImageState(reader.GetString(5)),
-        reader.GetFieldValue<DateTimeOffset>(6));
+        reader.GetFieldValue<DateTimeOffset>(6),
+        reader.IsDBNull(7) ? null : reader.GetString(7));
 
     private static EnvironmentVmRecord ReadVm(NpgsqlDataReader reader) => new(
         reader.GetGuid(0),
@@ -292,7 +334,8 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
         reader.GetInt32(7),
         reader.GetInt32(8),
         reader.GetFieldValue<DateTimeOffset>(9),
-        reader.GetFieldValue<DateTimeOffset>(10));
+        reader.GetFieldValue<DateTimeOffset>(10),
+        reader.IsDBNull(11) ? null : reader.GetString(11));
 
     private static async Task<IReadOnlyList<EnvironmentVmRecord>> ReadVmsAsync(NpgsqlCommand cmd, CancellationToken ct)
     {

@@ -1,3 +1,4 @@
+using Bazaar.Server.Git;
 using Bazaar.Server.GitHub.Workspace;
 using Bazaar.Server.Vault.Git;
 using LibGit2Sharp;
@@ -49,22 +50,14 @@ public sealed class GitWorkspaceTests : IDisposable
     }
 
     [Fact]
-    public async Task Refuses_default_branch_before_asking_for_credential()
+    public async Task Refuses_default_branch_before_any_engine_push()
     {
         var workspace = CreateWorkspace();
-        var credentialRequested = false;
         var worktree = new TaskWorktree("repo-a", "task-1", "main", Path.Combine(_root, "worktrees", "repo-a", "task-1"));
 
-        await Assert.ThrowsAsync<ArgumentException>(() => workspace.PushAsync(
-            worktree,
-            ct =>
-            {
-                credentialRequested = true;
-                return Task.FromResult("token");
-            },
-            TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentException>(() => workspace.PushAsync(worktree, TestContext.Current.CancellationToken));
 
-        Assert.False(credentialRequested);
+        Assert.Empty(_git.Pushes);
     }
 
     [Fact]
@@ -76,11 +69,10 @@ public sealed class GitWorkspaceTests : IDisposable
         foreach (var branch in refused)
         {
             var worktree = new TaskWorktree("repo-a", "task-1", branch, Path.Combine(_root, "worktrees", "repo-a", "task-1"));
-            await Assert.ThrowsAsync<ArgumentException>(() => workspace.PushAsync(
-                worktree,
-                _ => Task.FromResult("token"),
-                TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<ArgumentException>(() => workspace.PushAsync(worktree, TestContext.Current.CancellationToken));
         }
+
+        Assert.Empty(_git.Pushes);
     }
 
     [Fact]
@@ -173,16 +165,15 @@ public sealed class GitWorkspaceTests : IDisposable
         var wrongBranch = new TaskWorktree("repo-a", "task-1", "agent/other", Path.Combine(_root, "worktrees", "repo-a", "task-1"));
 
         await Assert.ThrowsAsync<GitWorkspaceException>(() => workspace.CommitAsync(elsewhere, Request(), ct));
-        await Assert.ThrowsAsync<GitWorkspaceException>(() => workspace.PushAsync(elsewhere, _ => Task.FromResult("token"), ct));
+        await Assert.ThrowsAsync<GitWorkspaceException>(() => workspace.PushAsync(elsewhere, ct));
         await Assert.ThrowsAsync<GitWorkspaceException>(() => workspace.CommitAsync(wrongBranch, Request(), ct));
 
         Assert.Equal(0, _git.CommitCount);
     }
 
     [Fact]
-    public async Task Push_to_untrusted_origin_is_refused_before_credential_is_requested()
+    public async Task Push_to_untrusted_origin_is_refused_before_any_engine_push()
     {
-        const string secret = "ghs_SECRET_do_not_leak_0123";
         var ct = TestContext.Current.CancellationToken;
         var workspace = CreateWorkspace();
         // A separate task per origin, so no repository is deleted between iterations.
@@ -191,45 +182,25 @@ public sealed class GitWorkspaceTests : IDisposable
         foreach (var (taskId, origin) in cases)
         {
             InitRepo(Path.Combine(_root, "worktrees", "repo-a", taskId), origin);
-            var credentialRequested = false;
 
-            var error = await Assert.ThrowsAsync<GitWorkspaceException>(() => workspace.PushAsync(
-                Worktree("repo-a", taskId),
-                _ =>
-                {
-                    credentialRequested = true;
-                    return Task.FromResult(secret);
-                },
-                ct));
+            var error = await Assert.ThrowsAsync<GitWorkspaceException>(() => workspace.PushAsync(Worktree("repo-a", taskId), ct));
 
-            Assert.False(credentialRequested);
-            Assert.DoesNotContain(secret, error.Message, StringComparison.Ordinal);
             Assert.Null(error.InnerException);
         }
+
+        Assert.Empty(_git.Pushes);
     }
 
     [Fact]
-    public void Credential_handler_yields_the_token_once_per_push()
+    public async Task An_allowed_origin_hands_the_task_branch_to_the_engine()
     {
-        const string secret = "ghs_ONCE_secret";
-        var handler = GitWorkspace.CreateOneShotCredentials(secret);
+        var ct = TestContext.Current.CancellationToken;
+        var workspace = CreateWorkspace();
+        InitRepo(Path.Combine(_root, "worktrees", "repo-a", "task-3"), "https://github.com/owner/repo.git");
 
-        var first = Assert.IsType<UsernamePasswordCredentials>(
-            handler("https://github.com/owner/repo.git", null, SupportedCredentialTypes.UsernamePassword));
-        Assert.Equal(secret, first.Password);
+        await workspace.PushAsync(Worktree("repo-a", "task-3"), ct);
 
-        var second = Assert.Throws<GitWorkspaceException>(
-            () => handler("https://github.com/owner/repo.git", null, SupportedCredentialTypes.UsernamePassword));
-        Assert.DoesNotContain(secret, second.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Credential_handler_refuses_remotes_without_username_and_password()
-    {
-        var handler = GitWorkspace.CreateOneShotCredentials("ghs_unused");
-
-        Assert.Throws<GitWorkspaceException>(
-            () => handler("https://github.com/owner/repo.git", null, (SupportedCredentialTypes)0));
+        Assert.Equal(["agent/task-3"], _git.Pushes);
     }
 
     [Fact]

@@ -1,8 +1,8 @@
 using System.Text;
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Index;
 using Cdax.Setup;
-using LibGit2Sharp;
 
 namespace Bazaar.Server.Setup.Constitution;
 
@@ -30,7 +30,7 @@ public sealed class GitConstitutionVault(ConstitutionVaultOptions options, IGitP
 
         var repo = Path.GetFullPath(options.RepoPath);
         Directory.CreateDirectory(repo);
-        if (!Repository.IsValid(repo)) Repository.Init(repo);
+        await git.EnsureRepositoryAsync(repo, cancellationToken);
 
         var head = await TryResolveHeadAsync(repo, cancellationToken);
         var exists = head is not null

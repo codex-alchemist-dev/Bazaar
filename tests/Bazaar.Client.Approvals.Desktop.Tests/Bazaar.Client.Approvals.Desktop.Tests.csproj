@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Approvals.Desktop\Bazaar.Client.Approvals.Desktop.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.GitGui\Bazaar.Client.GitGui.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.GitGui.Avalonia\Bazaar.Client.GitGui.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Approvals\Bazaar.Approvals.csproj" />
   </ItemGroup>
 </Project>

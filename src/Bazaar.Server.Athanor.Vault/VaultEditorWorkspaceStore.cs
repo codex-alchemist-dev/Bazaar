@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Bazaar.Server.Athanor;
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Writes;
 

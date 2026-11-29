@@ -1,3 +1,4 @@
+using Bazaar.Server.Git;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Vault.Git;

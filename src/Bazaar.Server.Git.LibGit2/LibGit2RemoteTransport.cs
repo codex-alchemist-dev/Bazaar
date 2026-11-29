@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using LibGit2Sharp;
 
 namespace Bazaar.Server.Git.LibGit2;
@@ -23,7 +24,7 @@ public class GitRemoteException(string message) : Exception(message);
 /// line 2 the full name. A checkout without the marker is refused, because its remote cannot be leased for.
 /// Pushes to <c>main</c>, <c>master</c> and the default branch are refused, and only the checked-out branch can be pushed.
 /// </remarks>
-public sealed class LibGit2RemoteTransport(IGitCredentialSource credentials, LibGit2RemoteOptions options, Func<string, CancellationToken, Task<IDisposable>> acquireLock)
+public sealed class LibGit2RemoteTransport(IGitCredentialSource credentials, LibGit2RemoteOptions options) : IGitRemoteTransport
 {
     private const string _repoMarkerFile = "bazaar-repo";
     private const int _maxBranchLength = 200;
@@ -31,7 +32,7 @@ public sealed class LibGit2RemoteTransport(IGitCredentialSource credentials, Lib
 
     private readonly IGitCredentialSource _credentials = credentials ?? throw new ArgumentNullException(nameof(credentials));
     private readonly LibGit2RemoteOptions _options = options ?? throw new ArgumentNullException(nameof(options));
-    private readonly Func<string, CancellationToken, Task<IDisposable>> _acquireLock = acquireLock ?? throw new ArgumentNullException(nameof(acquireLock));
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new(StringComparer.Ordinal);
 
     /// <summary>Fetches the configured remote's refspecs into the repository at <paramref name="repoPath"/>.</summary>
     public async Task FetchAsync(string repoPath, CancellationToken cancellationToken)
@@ -39,7 +40,7 @@ public sealed class LibGit2RemoteTransport(IGitCredentialSource credentials, Lib
         ArgumentException.ThrowIfNullOrEmpty(repoPath);
         var root = Path.GetFullPath(repoPath);
 
-        using var _ = await _acquireLock(root, cancellationToken).ConfigureAwait(false);
+        using var _ = await AcquireAsync(root, cancellationToken).ConfigureAwait(false);
         var repo = ReadRepoRef(root);
         using var credential = await _credentials.LeaseAsync(repo, GitOperation.Read, cancellationToken).ConfigureAwait(false);
         var secret = credential.Reveal();
@@ -74,7 +75,7 @@ public sealed class LibGit2RemoteTransport(IGitCredentialSource credentials, Lib
         ValidateBranch(branch);
         var workdir = Path.GetFullPath(checkoutPath);
 
-        using var _ = await _acquireLock(workdir, cancellationToken).ConfigureAwait(false);
+        using var _ = await AcquireAsync(workdir, cancellationToken).ConfigureAwait(false);
         var repo = await Task.Run(() => ReadChecks(workdir, branch), cancellationToken).ConfigureAwait(false);
 
         using var credential = await _credentials.LeaseAsync(repo, GitOperation.Push, cancellationToken).ConfigureAwait(false);
@@ -111,6 +112,19 @@ public sealed class LibGit2RemoteTransport(IGitCredentialSource credentials, Lib
                 }
             },
             cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Fetch and push on one checkout run one at a time. Vault merges take their own checkout lock, so a push never runs inside a merge's lock.</summary>
+    private async Task<IDisposable> AcquireAsync(string key, CancellationToken cancellationToken)
+    {
+        var gate = _locks.GetOrAdd(key, static _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        return new Releaser(gate);
+    }
+
+    private sealed class Releaser(SemaphoreSlim gate) : IDisposable
+    {
+        public void Dispose() => gate.Release();
     }
 
     private static RepoRef ReadRepoRef(string root)

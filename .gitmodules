@@ -29,6 +29,9 @@
 [submodule "external/Module.Notifications"]
 	path = external/Module.Notifications
 	url = https://github.com/codex-alchemist-dev/Module.Notifications
+[submodule "external/Module.Blob"]
+	path = external/Module.Blob
+	url = https://github.com/codex-alchemist-dev/Module.Blob.git
 [submodule "external/Module.Testing"]
 	path = external/Module.Testing
 	url = https://github.com/codex-alchemist-dev/Module.Testing
@@ -53,3 +56,9 @@
 [submodule "external/Module.Setup"]
 	path = external/Module.Setup
 	url = https://github.com/codex-alchemist-dev/Module.Setup
+[submodule "external/Module.Telemetry"]
+	path = external/Module.Telemetry
+	url = https://github.com/codex-alchemist-dev/module.telemetry
+[submodule "external/Module.Conduit"]
+	path = external/Module.Conduit
+	url = https://github.com/codex-alchemist-dev/Module.Conduit.git

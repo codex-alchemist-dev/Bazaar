@@ -1,9 +1,11 @@
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
+using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingReview;
 using Bazaar.Server.CodingStore;
+using Bazaar.Server.Git;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.GitHub.Workspace;
@@ -68,6 +70,10 @@ public static class CodingHarnessHostExtensions
 
         services.AddRunningTurnParentDirectory();
         services.AddBazaarCodingHarnessAgentPorts(configuration!);
+        // The operator's repos are also the git directory in production, so the engine's registered-clone marker, the push
+        // credential source and the coding repo source all read the same installation and repository (TryAdd: a host
+        // registration made first still wins).
+        services.TryAddSingleton<IGitRepositoryDirectory>(sp => new CodingWorkspaceRepoDirectory(sp.GetRequiredService<CodingWorkspaceOptions>()));
         services.AddBazaarCodingWorkspaceSources(configuration);
         services.AddBazaarCodingTaskWorkspace(configuration);
         services.AddBazaarCodingPermissions();
@@ -119,6 +125,10 @@ public static class CodingHarnessHostExtensions
         // GitHub side (doc 21). The token provider and the adapter are the concretes in Bazaar.Server.GitHub; their own dependencies
         // (the identity token client, the HTTP client) are the host's to bind.
         services.TryAddSingleton<IGitHubTokenProvider, IdentityServiceGitHubTokenProvider>();
+        // The fetch and push credential seam (doc 52): a short-lived token narrowed to the one repository being fetched or pushed.
+        services.TryAddSingleton<IGitCredentialSource>(sp => new GitHubRepoCredentialSource(
+            sp.GetService<IGitRepositoryDirectory>(),
+            sp.GetService<IGitHubTokenProvider>()));
         services.TryAddSingleton<IGitHubRateState, InMemoryGitHubRateState>();
         // The adapter's options come from the same section the GitHub module reads (Bazaar:GitHub:Adapter), so the API base address
         // (GitHub Enterprise Server, or a test double) is one setting. The adapter refuses a base address that is not https.
@@ -147,7 +157,6 @@ public static class CodingHarnessHostExtensions
             sp.GetRequiredService<GitWorkspace>(),
             WorkspaceRootOf(sp),
             sp.GetRequiredService<IGitHubAdapter>(),
-            sp.GetRequiredService<IGitHubTokenProvider>(),
             sp.GetRequiredService<ICodingRepoDirectory>(),
             sp.GetRequiredService<CodingHarnessHostOptions>().GitHubWebBase));
 

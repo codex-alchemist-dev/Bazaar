@@ -1,3 +1,4 @@
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
 using LibGit2Sharp;
 
@@ -10,6 +11,46 @@ public sealed class LibGit2WorktreeTests : IDisposable
     private readonly LibGit2GitProvider _git = new();
 
     public void Dispose() => _repo.Dispose();
+
+    /// <summary>A directory that knows one clone, as the host registers it.</summary>
+    private sealed class OneRepoDirectory(string clonePath) : IGitRepositoryDirectory
+    {
+        public Task<GitRepositoryInfo?> FindAsync(string repositoryId, CancellationToken cancellationToken) => Task.FromResult<GitRepositoryInfo?>(null);
+
+        public Task<IReadOnlyList<GitRepositoryInfo>> ListAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<GitRepositoryInfo>>([new GitRepositoryInfo("repo-1", new RepoRef("github", "acme/widgets"), clonePath, null, null)]);
+    }
+
+    [Fact]
+    public async Task AddWorktree_writes_the_repo_marker_the_host_registered_for_the_clone()
+    {
+        var git = new LibGit2GitProvider(new OneRepoDirectory(_repo.Checkout));
+        var path = _repo.WorktreePath("wt-marked");
+
+        await git.AddWorktreeAsync(_repo.Checkout, "marked", path, CancellationToken.None);
+
+        using var worktree = new Repository(path);
+        Assert.Equal(["github", "acme/widgets"], File.ReadAllLines(Path.Combine(worktree.Info.Path, "bazaar-repo")));
+    }
+
+    [Fact]
+    public async Task AddWorktree_writes_no_marker_when_the_clone_is_not_registered()
+    {
+        var git = new LibGit2GitProvider(new OneRepoDirectory(Path.Combine(Path.GetTempPath(), "some-other-clone")));
+        var path = _repo.WorktreePath("wt-unknown");
+
+        await git.AddWorktreeAsync(_repo.Checkout, "unknown", path, CancellationToken.None);
+
+        using var worktree = new Repository(path);
+        Assert.False(File.Exists(Path.Combine(worktree.Info.Path, "bazaar-repo")));
+    }
+
+    [Fact]
+    public async Task Fetch_fails_clearly_without_a_credential_source()
+    {
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _git.FetchAsync(_repo.Checkout, CancellationToken.None));
+        Assert.Contains("remote transport", ex.Message, StringComparison.Ordinal);
+    }
 
     [Fact]
     public async Task AddWorktree_creates_a_new_branch_from_HEAD()

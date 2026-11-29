@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.AnthropicDirect;
+using Bazaar.Server.Gateway.ClaudeLane;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Policy;

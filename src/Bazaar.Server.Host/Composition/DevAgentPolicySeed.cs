@@ -1,5 +1,6 @@
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.Gateway.AnthropicDirect;
+using Bazaar.Server.Gateway.ClaudeLane;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Providers.ClaudeCode;

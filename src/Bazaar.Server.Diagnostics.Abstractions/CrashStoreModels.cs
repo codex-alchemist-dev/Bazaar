@@ -1,4 +1,4 @@
-using Bazaar.Diagnostics.Grouping;
+using Cdax.Telemetry.Grouping;
 using Bazaar.Diagnostics.Ingestion;
 
 namespace Bazaar.Server.Diagnostics;
@@ -60,7 +60,7 @@ public sealed record StoredCrashAttachment(Guid AttachmentId, Guid ReportId, str
 public sealed record CrashIssueFacts(
     string? ErrorCode,
     string ErrorType,
-    IReadOnlyList<Bazaar.Diagnostics.Fingerprinting.FingerprintFrame> Frames,
+    IReadOnlyList<Cdax.Telemetry.Fingerprinting.FingerprintFrame> Frames,
     int? FlaggedLine,
     string? RedactedMessage);
 

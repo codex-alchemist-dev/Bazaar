@@ -75,7 +75,7 @@ public sealed class WindowsSandboxBackend : IVmBackend, IVmProvider, ICapacityLi
             _instances[backendRef] = new Instance(configPath, null, VmState.Stopped);
         }
 
-        return new VmHandle(id, backendRef);
+        return new VmHandle(id, backendRef, VmBackendKeys.WindowsSandbox);
     }
 
     /// <inheritdoc />

@@ -61,7 +61,7 @@ public interface ICrashPayloadSealer
 public interface ICrashIssueFiler
 {
     /// <summary>Creates the issue and returns its number.</summary>
-    Task<int> CreateIssueAsync(Bazaar.Diagnostics.Grouping.IssueText issue, CancellationToken ct = default);
+    Task<int> CreateIssueAsync(Cdax.Telemetry.Grouping.IssueText issue, CancellationToken ct = default);
 
     /// <summary>Adds a comment to the issue.</summary>
     Task CommentAsync(int issueNumber, string text, CancellationToken ct = default);

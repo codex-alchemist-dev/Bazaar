@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Bazaar.Server.Git;
 using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Memory.Notes;
 using Bazaar.Server.Memory.Retrieval;

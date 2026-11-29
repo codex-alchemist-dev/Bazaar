@@ -1,3 +1,4 @@
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,7 +29,9 @@ public sealed class VaultGitComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         // The engine is wrapped so engine failures surface as the neutral GitOperationException.
-        services.TryAddSingleton<LibGit2GitProvider>();
+        services.TryAddSingleton<LibGit2GitProvider>(sp => new LibGit2GitProvider(
+            sp.GetService<IGitRepositoryDirectory>(),
+            sp.GetService<IGitRemoteTransport>()));
         services.TryAddSingleton<IGitProvider>(sp => new GitOperationErrorMapping(sp.GetRequiredService<LibGit2GitProvider>()));
         services.TryAddSingleton<IGitBranchWriter>(sp => new GitOperationErrorMapping(sp.GetRequiredService<LibGit2GitProvider>()));
         services.TryAddSingleton<IVaultTimeTravel, LibGit2VaultTimeTravel>();

@@ -4,22 +4,13 @@ using Npgsql;
 
 namespace Bazaar.Server.Gc.Read;
 
-/// <summary>How the listener holds its connection.</summary>
-/// <param name="ReconnectMin">First wait after the connection drops.</param>
-/// <param name="ReconnectMax">Longest wait between reconnect attempts.</param>
-/// <param name="Heartbeat">Idle time after which the listener checks its connection, so a half-open socket is noticed.</param>
-public sealed record GcListenerOptions(TimeSpan ReconnectMin, TimeSpan ReconnectMax, TimeSpan Heartbeat)
-{
-    public static GcListenerOptions Default { get; } = new(TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15));
-}
-
 /// <summary>
 /// The process's single <c>LISTEN gc</c> connection (docs/design/04, spike S3). It turns notifications into per-subscriber wakes.
 /// NOTIFY is delivered only to a live connection, so after every reconnect (once <c>LISTEN</c> is back) it sends each subscriber a
 /// resync wake: whatever committed while the connection was down is then found by reading the log from the cursor, not from the
 /// hint. Must not sit behind a transaction-mode pooler.
 /// </summary>
-public sealed partial class GcNotifyListener : IHostedService, IAsyncDisposable
+public sealed partial class GcNotifyListener : IHostedService, IAsyncDisposable, IGcWakeSource
 {
     private readonly NpgsqlDataSource _dataSource;
     private readonly GcListenerOptions _options;
@@ -59,6 +50,8 @@ public sealed partial class GcNotifyListener : IHostedService, IAsyncDisposable
             _subscribers = [.. _subscribers, sub];
         return sub;
     }
+
+    IGcWakeSubscription IGcWakeSource.Subscribe(Guid? gcId) => Subscribe(gcId);
 
     internal void Unsubscribe(GcWakeSubscription sub)
     {

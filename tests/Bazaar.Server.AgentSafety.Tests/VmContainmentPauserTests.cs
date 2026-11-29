@@ -31,7 +31,7 @@ public sealed class VmContainmentPauserTests
             return Task.FromResult(true);
         }
 
-        public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, DateTimeOffset now, CancellationToken ct)
+        public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct)
         {
             if (!Vms.TryGetValue(vmId, out var vm))
             {
@@ -87,8 +87,8 @@ public sealed class VmContainmentPauserTests
         public Task<IReadOnlyList<EnvironmentVmRecord>> ListAsync(Guid agentId, CancellationToken ct) => Task.FromResult(vms);
     }
 
-    private static EnvironmentVmRecord Vm(Guid agent, VmState state) =>
-        new(Guid.NewGuid(), agent, VmOs.Windows, Guid.NewGuid(), "backend-ref", state, 2, 4096, 60, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
+    private static EnvironmentVmRecord Vm(Guid agent, VmState state, string? backend = null) =>
+        new(Guid.NewGuid(), agent, VmOs.Windows, Guid.NewGuid(), "backend-ref", state, 2, 4096, 60, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, backend);
 
     private static (VmContainmentPauser Pauser, FakeVmStore Store, FakeBackend Backend) Build(
         bool supportsSaveState, IReadOnlyList<EnvironmentVmRecord> vms)
@@ -130,6 +130,78 @@ public sealed class VmContainmentPauserTests
 
         Assert.Equal([$"stop-Force:{running.Id}"], backend.Calls);
         Assert.Equal(VmState.Stopped, store.Vms[running.Id].State);
+    }
+
+    /// <summary>A router over a save-capable Hyper-V fake and a Sandbox fake that cannot save, as a mixed host registers them.</summary>
+    private static (VmContainmentPauser Pauser, FakeVmStore Store, FakeBackend HyperV, FakeBackend Sandbox) BuildMixed(
+        IReadOnlyList<EnvironmentVmRecord> vms)
+    {
+        var store = new FakeVmStore();
+        foreach (var vm in vms)
+        {
+            store.Vms[vm.Id] = vm;
+        }
+
+        var hyperV = new FakeBackend(supportsSaveState: true);
+        var sandbox = new FakeBackend(supportsSaveState: false);
+        var router = new VmBackendRouter(
+            new Dictionary<string, IVmBackend>
+            {
+                [VmBackendKeys.HyperV] = hyperV,
+                [VmBackendKeys.WindowsSandbox] = sandbox,
+            },
+            new VmBackendRouterOptions());
+        var lifecycle = new VmLifecycleService(store, router, new VmOperationLocks(), TimeProvider.System);
+        return (new VmContainmentPauser(new FakeDirectory(vms), lifecycle, router), store, hyperV, sandbox);
+    }
+
+    [Fact]
+    public async Task In_a_mixed_set_each_vm_is_saved_or_stopped_by_its_own_backend()
+    {
+        var agent = Guid.NewGuid();
+        var hyperVVm = Vm(agent, VmState.Running, VmBackendKeys.HyperV);
+        var sandboxVm = Vm(agent, VmState.Running, VmBackendKeys.WindowsSandbox);
+        var (pauser, store, hyperV, sandbox) = BuildMixed([hyperVVm, sandboxVm]);
+
+        await pauser.PauseAsync(agent.ToString(), TestContext.Current.CancellationToken);
+
+        Assert.Equal([$"save:{hyperVVm.Id}"], hyperV.Calls);
+        Assert.Equal([$"stop-Force:{sandboxVm.Id}"], sandbox.Calls);
+        Assert.Equal(VmState.Saved, store.Vms[hyperVVm.Id].State);
+        Assert.Equal(VmState.Stopped, store.Vms[sandboxVm.Id].State);
+    }
+
+    [Fact]
+    public async Task In_a_mixed_set_a_vm_with_an_unknown_backend_key_fails_closed_and_the_other_vm_is_still_paused()
+    {
+        var agent = Guid.NewGuid();
+        var unknown = Vm(agent, VmState.Running, "kvm");
+        var healthy = Vm(agent, VmState.Running, VmBackendKeys.HyperV);
+        var (pauser, store, hyperV, sandbox) = BuildMixed([unknown, healthy]);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => pauser.PauseAsync(agent.ToString(), TestContext.Current.CancellationToken));
+
+        // The unrouted VM is neither saved nor stopped by a guess, and no other backend is tried for it.
+        Assert.Equal(VmState.Running, store.Vms[unknown.Id].State);
+        Assert.Empty(sandbox.Calls);
+        Assert.Equal([$"save:{healthy.Id}"], hyperV.Calls);
+        Assert.Equal(VmState.Saved, store.Vms[healthy.Id].State);
+    }
+
+    [Fact]
+    public async Task In_a_mixed_set_a_vm_with_an_unset_backend_key_fails_closed_and_the_other_vm_is_still_paused()
+    {
+        var agent = Guid.NewGuid();
+        var unset = Vm(agent, VmState.Running, backend: null);
+        var healthy = Vm(agent, VmState.Running, VmBackendKeys.WindowsSandbox);
+        var (pauser, store, hyperV, sandbox) = BuildMixed([unset, healthy]);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => pauser.PauseAsync(agent.ToString(), TestContext.Current.CancellationToken));
+
+        Assert.Equal(VmState.Running, store.Vms[unset.Id].State);
+        Assert.Empty(hyperV.Calls);
+        Assert.Equal([$"stop-Force:{healthy.Id}"], sandbox.Calls);
+        Assert.Equal(VmState.Stopped, store.Vms[healthy.Id].State);
     }
 
     [Fact]

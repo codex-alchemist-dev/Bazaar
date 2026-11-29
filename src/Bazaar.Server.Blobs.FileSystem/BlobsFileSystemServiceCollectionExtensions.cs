@@ -1,3 +1,4 @@
+using Cdax.Blob;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,7 +22,14 @@ public static class BlobsFileSystemServiceCollectionExtensions
         if (int.TryParse(section["UploadTtlHours"], out var ttl)) options.UploadTtlHours = ttl;
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(options);
-        services.TryAddSingleton<IBlobStore, FileBlobStore>();
+        services.TryAddSingleton<IBlobStore>(sp => new FileBlobStore(
+            new Cdax.Blob.BlobStoreOptions
+            {
+                RootDirectory = sp.GetRequiredService<BlobStoreOptions>().ResolveBlobRoot(),
+                MaxActiveUploadsPerPrincipal = options.MaxActiveUploadsPerPrincipal,
+                UploadTtlHours = options.UploadTtlHours,
+            },
+            sp.GetRequiredService<TimeProvider>()));
         return services;
     }
 }

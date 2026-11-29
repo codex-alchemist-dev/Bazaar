@@ -78,6 +78,7 @@ public sealed class WindowsSandboxBackendTests : IDisposable
         Assert.Equal("Disable", root.Element("ClipboardRedirection")!.Value);
         Assert.Empty(root.Element("MappedFolders")!.Elements());
         Assert.StartsWith("wsb-", vm.BackendRef, StringComparison.Ordinal);
+        Assert.Equal(VmBackendKeys.WindowsSandbox, vm.Backend);
     }
 
     [Fact]

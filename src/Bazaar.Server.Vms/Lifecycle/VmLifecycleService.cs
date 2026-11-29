@@ -32,7 +32,7 @@ public sealed class VmLifecycleService(
         VmHandle handle;
         try
         {
-            var spec = new VmSpec(vm.Os, vm.Vcpu, vm.MemoryMb, vm.DiskCapGb);
+            var spec = new VmSpec(vm.Os, vm.Vcpu, vm.MemoryMb, vm.DiskCapGb, vm.Backend);
             handle = await backend.CreateChildAsync(new ImageVersionId(vm.ParentImageId), spec, ct).ConfigureAwait(false);
         }
         catch
@@ -43,7 +43,7 @@ public sealed class VmLifecycleService(
         }
 
         // The backend created the VM, so the handle is recorded and the state moves even if the caller has been cancelled.
-        if (!await store.SetBackendRefAsync(vm.Id, handle.BackendRef, clock.GetUtcNow(), CancellationToken.None).ConfigureAwait(false))
+        if (!await store.SetBackendRefAsync(vm.Id, handle.BackendRef, handle.Backend, clock.GetUtcNow(), CancellationToken.None).ConfigureAwait(false))
             throw new InvalidOperationException($"VM {vm.Id} disappeared while it was being created.");
         if (!await store.TryUpdateStateAsync(vm.Id, VmState.Provisioning, VmState.Stopped, clock.GetUtcNow(), CancellationToken.None).ConfigureAwait(false))
             return await StateChangedAsync(vm.Id, VmState.Stopped, ct).ConfigureAwait(false);
@@ -118,7 +118,7 @@ public sealed class VmLifecycleService(
             throw new InvalidOperationException($"VM {vmId} is {current.State} but has no backend ref.");
 
         // An exception here propagates and leaves the recorded state unchanged.
-        await backendCall(new VmHandle(vmId, current.BackendRef)).ConfigureAwait(false);
+        await backendCall(new VmHandle(vmId, current.BackendRef, current.Backend)).ConfigureAwait(false);
 
         // The backend has acted, so the outcome is recorded even if the caller has been cancelled.
         // A failed compare-and-set means the row changed during the call; it is reported, not claimed as success.

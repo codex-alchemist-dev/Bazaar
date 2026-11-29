@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Markdown;
 using Bazaar.Server.Vault.Writes;

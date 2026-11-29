@@ -1,4 +1,4 @@
-using Bazaar.Diagnostics.Capture;
+using Cdax.Telemetry.Capture;
 using Bazaar.SupportBundle;
 
 namespace Bazaar.Client.Linux;

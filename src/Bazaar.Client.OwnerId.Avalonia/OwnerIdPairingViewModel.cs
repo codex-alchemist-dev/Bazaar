@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using Bazaar.Client.Approvals;
 using Bazaar.Client.Approvals.Avalonia;
 
 namespace Bazaar.Client.OwnerId.Avalonia;

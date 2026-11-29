@@ -2,8 +2,8 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Bazaar.Contracts.Telemetry;
-using Bazaar.Diagnostics.Fingerprinting;
-using Bazaar.Diagnostics.Redaction;
+using Cdax.Telemetry.Fingerprinting;
+using Cdax.Telemetry.Redaction;
 
 namespace Bazaar.Diagnostics.Ingestion;
 
