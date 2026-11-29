@@ -9,6 +9,7 @@ using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.ColdArchive.Panes;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.ColdArchive.Tests;
@@ -123,11 +124,11 @@ public sealed class ColdArchiveTests
     [AvaloniaFact]
     public void The_pane_registers_and_renders_headless()
     {
-        var registry = PaneRegistry.Compose(PaneViews.Instance, ColdArchivePanes.Modules, new PaneModuleContext().With<IColdArchiveClient>(Client(new Handler(_ => (HttpStatusCode.OK, "{}")))));
+        var registry = PaneRegistry.Compose(ColdArchivePanes.Modules, new PaneModuleContext().With<IColdArchiveClient>(Client(new Handler(_ => (HttpStatusCode.OK, "{}")))));
         Assert.True(registry.Contains(PaneKinds.ColdArchive));
 
         var pane = new ColdArchivePaneViewModel(Descriptor(), null);
-        var view = PaneRegistry.Compose(PaneViews.Instance, ColdArchivePanes.Modules, new PaneModuleContext()).CreateView(pane);
+        var view = PaneRegistry.Compose(ColdArchivePanes.Modules, new PaneModuleContext()).CreateView(pane);
         var window = new Window { Content = view, Width = 800, Height = 600 };
         window.Show();
         using var frame = window.CaptureRenderedFrame();

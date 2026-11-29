@@ -186,7 +186,7 @@ public sealed class TerminalPaneViewModelTests
         await using var manager = new TerminalSessionManager(host);
         var context = new PaneModuleContext().With(manager);
 
-        PaneRegistry registry = PaneRegistry.Compose(new UnusedPaneViewFactory(), CalcinatoPanes.Modules, context);
+        PaneRegistry registry = PaneRegistry.Compose(CalcinatoPanes.Modules, context);
 
         Assert.True(registry.Contains(PaneKinds.Terminal));
         Assert.Contains(PaneKinds.Terminal, registry.Kinds);
@@ -198,7 +198,7 @@ public sealed class TerminalPaneViewModelTests
     [Fact]
     public void The_module_still_registers_without_a_manager()
     {
-        PaneRegistry registry = PaneRegistry.Compose(new UnusedPaneViewFactory(), CalcinatoPanes.Modules);
+        PaneRegistry registry = PaneRegistry.Compose(CalcinatoPanes.Modules);
 
         var pane = Assert.IsType<TerminalPaneViewModel>(registry.Create(new PaneDescriptor(PaneKinds.Terminal, string.Empty, string.Empty, default)));
         Assert.Equal("Terminal", pane.Title);

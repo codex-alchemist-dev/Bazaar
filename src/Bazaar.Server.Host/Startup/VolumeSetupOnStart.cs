@@ -1,6 +1,6 @@
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Storage;
 

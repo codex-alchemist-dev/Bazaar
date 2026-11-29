@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.DataVolume;
 using Bazaar.Server.Identity.Kek;
+using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 
 namespace Bazaar.Server.Setup.Storage.Tests;

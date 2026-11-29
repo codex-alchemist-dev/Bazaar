@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Setup.Storage;

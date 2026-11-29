@@ -9,6 +9,7 @@ using Bazaar.Server.Setup.Postgres;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
+using Cdax.Setup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;

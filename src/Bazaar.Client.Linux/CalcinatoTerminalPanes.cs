@@ -25,12 +25,12 @@ public static class CalcinatoTerminalPanes
     /// <param name="modules">The pane modules the head ships, including <c>CalcinatoPanes.Modules</c>.</param>
     /// <param name="context">The head's context (tiles, report). The terminal services are added to it.</param>
     /// <param name="sessions">The session manager the terminal pane follows.</param>
-    public static PaneRegistry Compose(IPaneViewFactory viewFactory, IEnumerable<IPaneModule> modules, PaneModuleContext context, TerminalSessionManager sessions)
+    public static PaneRegistry Compose(IEnumerable<IPaneModule> modules, PaneModuleContext context, TerminalSessionManager sessions)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(sessions);
 
-        var registry = PaneRegistry.Compose(viewFactory, modules, context.With(sessions).With(TimeProvider.System));
+        var registry = PaneRegistry.Compose(modules, context.With(sessions).With(TimeProvider.System));
         TerminalPaneViews.Register(registry);
         return registry;
     }
@@ -51,7 +51,7 @@ public static class CalcinatoTerminalPanes
             sessions.OpenLocal();
         }
 
-        var registry = Compose(PaneViews.Instance, Bazaar.Client.Calcinato.Panes.CalcinatoPanes.Modules, new PaneModuleContext(), sessions);
+        var registry = Compose(Bazaar.Client.Calcinato.Panes.CalcinatoPanes.Modules, new PaneModuleContext(), sessions);
         window.ShowPanes([new PaneDescriptor(PaneKinds.Terminal, "Terminal", string.Empty, JsonElement.Parse("{}"))], registry);
     }
 }

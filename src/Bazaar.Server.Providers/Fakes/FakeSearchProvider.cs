@@ -1,3 +1,5 @@
+using Bazaar.Search;
+
 namespace Bazaar.Server.Providers.Fakes;
 
 /// <summary>In-memory search provider for tests. Matches by case-insensitive substring within one scope.</summary>
