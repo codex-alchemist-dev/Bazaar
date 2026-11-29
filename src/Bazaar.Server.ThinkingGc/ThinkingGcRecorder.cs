@@ -18,7 +18,7 @@ namespace Bazaar.Server.ThinkingGc;
 /// in the GC module and the context builder); this class only writes.
 /// </remarks>
 public sealed class ThinkingGcRecorder(
-    ThinkingGcStore store,
+    IThinkingGcStore store,
     IGcLogWriter writer,
     IGcBodyCodec bodyCodec,
     ISoulBindings? souls = null,

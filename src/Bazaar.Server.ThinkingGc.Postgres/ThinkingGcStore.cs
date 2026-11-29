@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Npgsql;
 
-namespace Bazaar.Server.ThinkingGc;
+namespace Bazaar.Server.ThinkingGc.Postgres;
 
 /// <summary>
 /// Finds or creates the Thinking GC for an agent under a working GC (doc 01, Thinking GCs [DECIDED, round 3]). The GC has type
@@ -14,7 +14,7 @@ namespace Bazaar.Server.ThinkingGc;
 /// The refusal rules mirror <c>ThinkingGcRules.Create</c> in Bazaar.Server, which a module cannot reference: the working GC must be
 /// live and not a Thinking GC, and the agent must be an active member. Tests keep the two in step.
 /// </remarks>
-public sealed class ThinkingGcStore(NpgsqlDataSource dataSource)
+public sealed class ThinkingGcStore(NpgsqlDataSource dataSource) : IThinkingGcStore
 {
     /// <summary>The GC type key (seeded in the core schema).</summary>
     public const string TypeKey = "thinking";
@@ -30,20 +30,20 @@ public sealed class ThinkingGcStore(NpgsqlDataSource dataSource)
     /// Returns the Thinking GC id, creating the GC and the agent's member row when this is the first call. Null when the rules refuse:
     /// unknown, archived or Thinking working GC, or an agent that is not an active member of it.
     /// </summary>
-    public async Task<Guid?> EnsureAsync(Guid workingGcId, Guid agentId, CancellationToken ct) =>
-        (await EnsureWithStatusAsync(workingGcId, agentId, ct).ConfigureAwait(false))?.Id;
+    public async Task<Guid?> EnsureAsync(Guid workingGcId, Guid agentId, CancellationToken cancellationToken) =>
+        (await EnsureWithStatusAsync(workingGcId, agentId, cancellationToken).ConfigureAwait(false))?.Id;
 
     /// <summary>Like <see cref="EnsureAsync"/>, and says whether this call created the GC.</summary>
-    public async Task<(Guid Id, bool Created)?> EnsureWithStatusAsync(Guid workingGcId, Guid agentId, CancellationToken ct)
+    public async Task<(Guid Id, bool Created)?> EnsureWithStatusAsync(Guid workingGcId, Guid agentId, CancellationToken cancellationToken)
     {
         var id = DeterministicId(workingGcId, agentId);
-        await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var conn = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
 
         // Fast path: the common call after the first one.
-        if (await ExistsAsync(conn, id, ct).ConfigureAwait(false))
+        if (await ExistsAsync(conn, id, cancellationToken).ConfigureAwait(false))
             return (id, false);
 
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using var tx = await conn.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
         const string workingSql = """
             SELECT g.type_key, g.archived_at IS NOT NULL,
@@ -55,8 +55,8 @@ public sealed class ThinkingGcStore(NpgsqlDataSource dataSource)
         {
             cmd.Parameters.AddWithValue("gc", workingGcId);
             cmd.Parameters.AddWithValue("agent", agentId);
-            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            if (!await reader.ReadAsync(ct).ConfigureAwait(false))
+            await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
                 return null;
             if (reader.GetString(0) == TypeKey || reader.GetBoolean(1) || !reader.GetBoolean(2))
                 return null;
@@ -78,7 +78,7 @@ public sealed class ThinkingGcStore(NpgsqlDataSource dataSource)
             {
                 Value = $$"""{"agent":"{{agentId:D}}"}""",
             });
-            created = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+            created = await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
         }
 
         if (created)
@@ -88,17 +88,17 @@ public sealed class ThinkingGcStore(NpgsqlDataSource dataSource)
             await using var cmd = new NpgsqlCommand(insertMember, conn, tx);
             cmd.Parameters.AddWithValue("id", id);
             cmd.Parameters.AddWithValue("agent", agentId);
-            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        await tx.CommitAsync(ct).ConfigureAwait(false);
+        await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
         return (id, created);
     }
 
-    private static async Task<bool> ExistsAsync(NpgsqlConnection conn, Guid id, CancellationToken ct)
+    private static async Task<bool> ExistsAsync(NpgsqlConnection conn, Guid id, CancellationToken cancellationToken)
     {
         await using var cmd = new NpgsqlCommand("SELECT 1 FROM gc WHERE gc_id = @id", conn);
         cmd.Parameters.AddWithValue("id", id);
-        return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is not null;
+        return await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not null;
     }
 }

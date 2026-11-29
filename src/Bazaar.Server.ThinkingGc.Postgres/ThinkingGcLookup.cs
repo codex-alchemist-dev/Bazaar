@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace Bazaar.Server.ThinkingGc;
+namespace Bazaar.Server.ThinkingGc.Postgres;
 
 /// <summary>Postgres-backed <see cref="IThinkingGcLookup"/>: reads the GC's type key.</summary>
 public sealed class ThinkingGcLookup(NpgsqlDataSource dataSource) : IThinkingGcLookup
@@ -12,11 +12,4 @@ public sealed class ThinkingGcLookup(NpgsqlDataSource dataSource) : IThinkingGcL
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gcId });
         return await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string type && type == ThinkingGcStore.TypeKey;
     }
-}
-
-/// <summary>A fixed answer, for the configured default and for tests.</summary>
-public sealed class StaticThinkingPointerPolicy(bool enabled) : IThinkingPointerPolicy
-{
-    /// <inheritdoc />
-    public ValueTask<bool> IsEnabledAsync(CancellationToken cancellationToken) => ValueTask.FromResult(enabled);
 }

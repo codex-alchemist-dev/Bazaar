@@ -83,6 +83,7 @@ using Bazaar.Server.Skimmer.Postgres;
 using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.StatusProviders;
+using Bazaar.Server.ThinkingGc.Postgres;
 using Bazaar.Server.TimeMachine.Postgres;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
@@ -171,6 +172,7 @@ public static class HostApplicationExtensions
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
         services.AddBazaarGcReactionsPostgres();
+        services.AddBazaarThinkingGcPostgres();
         services.AddBazaarCalendarPostgres();
         services.AddBazaarInterruptsPostgres();
         services.AddBazaarMentionsPostgres();
