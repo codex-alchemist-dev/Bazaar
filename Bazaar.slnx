@@ -552,6 +552,7 @@
     <Project Path="src/Bazaar.Server.BrowserPool.Egress/Bazaar.Server.BrowserPool.Egress.csproj" />
     <Project Path="src/Bazaar.Server.BrowserPool.Audit/Bazaar.Server.BrowserPool.Audit.csproj" />
     <Project Path="src/Bazaar.Server/Bazaar.Server.csproj" />
+    <Project Path="src/Bazaar.Server.Sql/Bazaar.Server.Sql.csproj" />
     <Project Path="src/Bazaar.Server.RateLimits/Bazaar.Server.RateLimits.csproj" />
     <Project Path="src/Bazaar.Server.RateLimits.Abstractions/Bazaar.Server.RateLimits.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Memory/Bazaar.Server.Memory.csproj" />

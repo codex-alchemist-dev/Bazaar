@@ -17,6 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The search table DDL stays in Bazaar.Server's common migrations (frozen namespace); linked so this project needs no Bazaar.Server reference. -->
-    <EmbeddedResource Include="..\..\src\Bazaar.Server\Data\Sql\common\0007_search_document.sql" LogicalName="0007_search_document.sql" />
+    <EmbeddedResource Include="..\..\src\Bazaar.Server.Sql\Data\Sql\common\0007_search_document.sql" LogicalName="0007_search_document.sql" />
   </ItemGroup>
 </Project>

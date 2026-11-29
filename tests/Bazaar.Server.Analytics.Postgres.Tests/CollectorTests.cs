@@ -17,7 +17,7 @@ public sealed class AnalyticsDb : PgFixture, IAsyncLifetime
 
         await base.InitializeAsync();
         await new MigrationRunner(DataSource, new BazaarMigrationOptions(16))
-            .MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), "linux", CancellationToken.None);
+            .MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), "linux", CancellationToken.None);
     }
 }
 

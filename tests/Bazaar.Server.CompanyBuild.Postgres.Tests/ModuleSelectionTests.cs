@@ -53,7 +53,7 @@ public class PostgresModuleSelectionTests
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
         // Only the settings table (common/0003) is taken from the server's frozen common namespace, so the test needs no pgvector; the module's own files come from its assembly.
-        var common = new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly).Load(MigrationRunner.Common).Where(f => f.Name == "settings");
+        var common = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly).Load(MigrationRunner.Common).Where(f => f.Name == "settings");
         var own = new EmbeddedMigrationSource(typeof(PostgresModuleSelection).Assembly).Load("module_selection");
         await new MigrationRunner(dataSource).MigrateAsync(new InMemoryMigrationSource([.. common, .. own]), MigrateCommand.CurrentProvider(), ct);
     }

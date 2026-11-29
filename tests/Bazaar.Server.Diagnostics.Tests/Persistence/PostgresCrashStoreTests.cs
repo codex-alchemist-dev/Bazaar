@@ -16,7 +16,7 @@ public sealed class PostgresCrashStoreTests : CrashStoreContract
             {
                 await PgRoles.EnsureNoLoginRoleAsync(ds, "bazaar_app", token).ConfigureAwait(false);
                 await new MigrationRunner(ds).MigrateAsync(
-                    new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), MigrateCommand.CurrentProvider(), token).ConfigureAwait(false);
+                    new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), MigrateCommand.CurrentProvider(), token).ConfigureAwait(false);
             },
             ct);
         var store = new PostgresCrashStore(db.DataSource);

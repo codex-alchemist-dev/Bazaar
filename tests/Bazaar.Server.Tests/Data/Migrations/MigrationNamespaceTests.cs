@@ -164,7 +164,7 @@ public sealed class MigrationNamespaceTests
     [Fact]
     public void Embedded_source_finds_the_common_namespace_with_every_shipped_file()
     {
-        var source = new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly);
+        var source = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly);
 
         Assert.Contains(BazaarMigrationNamespaces.Common, source.Namespaces());
         var common = source.Load(BazaarMigrationNamespaces.Common);
@@ -177,7 +177,7 @@ public sealed class MigrationNamespaceTests
     [Fact]
     public void Embedded_source_has_no_namespace_that_breaks_the_name_rule()
     {
-        var source = new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly);
+        var source = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly);
 
         Assert.All(source.Namespaces(), ns => Assert.True(BazaarMigrationNamespaces.IsValid(ns), ns));
     }

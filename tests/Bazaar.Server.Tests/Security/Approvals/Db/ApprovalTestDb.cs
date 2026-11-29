@@ -43,7 +43,7 @@ internal sealed class ApprovalTestDb : IAsyncDisposable
         try
         {
             await new MigrationRunner(dataSource).MigrateAsync(
-                new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), MigrateCommand.CurrentProvider(), ct).ConfigureAwait(false);
+                new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), MigrateCommand.CurrentProvider(), ct).ConfigureAwait(false);
         }
         catch
         {

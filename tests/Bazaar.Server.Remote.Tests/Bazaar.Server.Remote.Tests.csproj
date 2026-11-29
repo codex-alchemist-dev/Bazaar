@@ -14,7 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The remote auth schema is owned by the Server migration namespace (Data/Sql/remote); the test applies it to a clean database. -->
-    <EmbeddedResource Include="..\..\src\Bazaar.Server\Data\Sql\remote\0001_pairing_auth.sql" LogicalName="remote.0001_pairing_auth.sql" />
+    <EmbeddedResource Include="..\..\src\Bazaar.Server.Sql\Data\Sql\remote\0001_pairing_auth.sql" LogicalName="remote.0001_pairing_auth.sql" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />

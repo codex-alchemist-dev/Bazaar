@@ -52,7 +52,4 @@
     <ProjectReference Include="..\Bazaar.Server.Knowledge.Abstractions\Bazaar.Server.Knowledge.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Souls.Abstractions\Bazaar.Server.Souls.Abstractions.csproj" />
   </ItemGroup>
-  <ItemGroup>
-    <EmbeddedResource Include="Data\Sql\**\*.sql" />
-  </ItemGroup>
 </Project>

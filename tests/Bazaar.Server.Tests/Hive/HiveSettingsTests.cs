@@ -32,7 +32,7 @@ public sealed class HiveSettingsTests(SettingsDb db) : IClassFixture<SettingsDb>
             await cmd.ExecuteNonQueryAsync(Ct);
         }
 
-        await new MigrationRunner(db.DataSource).MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), "linux", Ct);
+        await new MigrationRunner(db.DataSource).MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), "linux", Ct);
         var audit = new InMemorySettingAuditSink();
         var registry = BuiltInSettingRegistries.WithContributions([new HiveSettingContribution()]);
         return (new NpgsqlSettingStore(db.DataSource, audit, registry), audit, db.DataSource);

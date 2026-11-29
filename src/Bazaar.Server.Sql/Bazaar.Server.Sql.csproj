@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Bazaar.Server.Sql</RootNamespace>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Core migrations: Data/Sql/<namespace>/NNNN_name.sql, read by Cdax.Database.EmbeddedMigrationSource (see Data/Sql/README.md). -->
+    <EmbeddedResource Include="Data\Sql\**\*.sql" />
+  </ItemGroup>
+</Project>

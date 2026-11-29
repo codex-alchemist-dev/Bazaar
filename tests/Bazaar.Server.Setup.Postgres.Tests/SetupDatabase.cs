@@ -1,10 +1,10 @@
-using Cdax.Setup;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.Postgres.Tests;
@@ -19,7 +19,7 @@ internal static partial class SetupDatabase
 
     private static Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct) =>
         new MigrationRunner(dataSource).MigrateAsync(
-            new TwoSources(new AuditOnly(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly)), new SetupFiles()),
+            new TwoSources(new AuditOnly(new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly)), new SetupFiles()),
             MigrateCommand.CurrentProvider(),
             ct);
 

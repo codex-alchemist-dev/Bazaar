@@ -13,8 +13,8 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="..\..\src\Bazaar.Server\Data\Sql\common\0002_gateway.sql" LogicalName="0002_gateway.sql" />
-    <EmbeddedResource Include="..\..\src\Bazaar.Server\Data\Sql\gateway\0001_gw_usage_soft_delete.sql" LogicalName="gateway_0001.sql" />
+    <EmbeddedResource Include="..\..\src\Bazaar.Server.Sql\Data\Sql\common\0002_gateway.sql" LogicalName="0002_gateway.sql" />
+    <EmbeddedResource Include="..\..\src\Bazaar.Server.Sql\Data\Sql\gateway\0001_gw_usage_soft_delete.sql" LogicalName="gateway_0001.sql" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Gateway.Retention\Bazaar.Server.Gateway.Retention.csproj" />
