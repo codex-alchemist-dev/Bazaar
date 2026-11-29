@@ -185,6 +185,7 @@
     <Project Path="src/Bazaar.Client.Transport.QuicNative/Bazaar.Client.Transport.QuicNative.csproj" />
     <Project Path="src/Bazaar.Server.Transport.WebTransport/Bazaar.Server.Transport.WebTransport.csproj" />
     <Project Path="src/Bazaar.Server.Athanor.Abstractions/Bazaar.Server.Athanor.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Constellation.Abstractions/Bazaar.Server.Constellation.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Athanor/Bazaar.Server.Athanor.csproj" />
     <Project Path="src/Bazaar.Server.Analytics.Abstractions/Bazaar.Server.Analytics.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Analytics/Bazaar.Server.Analytics.csproj" />
