@@ -1,6 +1,6 @@
 using System.Text;
 using Bazaar.Server.Souls.Bundles;
-using Bazaar.Testing.Secrets;
+using Cdax.Testing.Secrets;
 
 namespace Bazaar.Server.Souls.Tests.Bundles;
 

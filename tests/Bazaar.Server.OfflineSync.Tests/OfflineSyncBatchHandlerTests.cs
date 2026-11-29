@@ -3,6 +3,7 @@ using System.Text.Json;
 using Bazaar.OfflineSync;
 using Bazaar.Server.OfflineSync;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

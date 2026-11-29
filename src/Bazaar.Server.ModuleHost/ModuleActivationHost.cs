@@ -4,6 +4,7 @@ using Bazaar.Install.Trust;
 using Bazaar.ModulePermissions;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 

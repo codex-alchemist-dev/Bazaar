@@ -3,6 +3,7 @@ using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Anchors;
 using Bazaar.Server.Security.Audit.Db;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

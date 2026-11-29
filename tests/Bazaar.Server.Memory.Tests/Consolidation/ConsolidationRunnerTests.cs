@@ -4,7 +4,7 @@ using Bazaar.Server.Memory.Consolidation.Fakes;
 using Bazaar.Server.Memory.Notes;
 using Bazaar.Server.Memory.Trust;
 using Bazaar.Server.Security.Taint;
-using Bazaar.Testing.Secrets;
+using Cdax.Testing.Secrets;
 using Microsoft.Extensions.Time.Testing;
 using static Bazaar.Server.Tests.Memory.Consolidation.ConsolidationTestSupport;
 

@@ -5,6 +5,7 @@ using Bazaar.Server.Git.Reads;
 using Bazaar.Server.Git.RepositoryDirectory;
 using Bazaar.Server.Health;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

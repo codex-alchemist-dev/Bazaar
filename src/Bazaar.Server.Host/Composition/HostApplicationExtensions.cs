@@ -49,6 +49,7 @@ using Bazaar.Server.VmDensity.Abstractions;
 using Bazaar.Server.VmDensity.HostProbes;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

@@ -3,6 +3,7 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.EngineDispatch;
 using Bazaar.Server.Security.Policy;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

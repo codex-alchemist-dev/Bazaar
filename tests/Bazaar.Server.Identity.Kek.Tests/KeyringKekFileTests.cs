@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Identity.Kek.Tests;

@@ -1,6 +1,7 @@
 using Bazaar.Server.Terminal.Abstractions;
 using Bazaar.Server.VmTransport;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

@@ -11,6 +11,7 @@ using Bazaar.Server.Gateway.Usage;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -12,7 +12,7 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Tests.Gateway.Adapters.OpenAi;
 using Bazaar.Server.Tests.Gateway.Pipeline;
 using Bazaar.Server.Tests.Gateway.Policy;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gateway.FreeLlmApi;
 

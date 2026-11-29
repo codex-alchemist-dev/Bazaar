@@ -10,6 +10,7 @@ using Bazaar.Server.VmMounts.Providers;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.VmTransport;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;

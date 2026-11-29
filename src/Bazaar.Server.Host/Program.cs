@@ -26,6 +26,7 @@ using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Discovery;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 
 if (args.Length > 0 && args[0].Equals("migrate", StringComparison.OrdinalIgnoreCase))
 {
@@ -58,6 +59,7 @@ if (args.Length > 0 && args[0].Equals("memory-graph", StringComparison.OrdinalIg
 }
 
 var builder = WebApplication.CreateBuilder(args);
+LegacyModuleSettings.Apply(builder.Configuration);
 
 // Doc 63 section 10: a setup plan named at start may ask for the data volume, and it must exist before PostgreSQL starts.
 var volumeSetup = await VolumeSetupOnStart.RunAsync(builder.Configuration, Console.Out);

@@ -9,6 +9,7 @@ using Bazaar.Server.Community.Quotas;
 using Bazaar.Server.Community.Tools;
 using Bazaar.Server.Security.Policy;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

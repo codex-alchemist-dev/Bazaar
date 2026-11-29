@@ -136,7 +136,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       - name: Find affected projects
@@ -176,7 +176,7 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       # The SDK version comes from global.json at the repo root (.NET 11, pinned).
@@ -292,7 +292,7 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       # The SDK version comes from global.json at the repo root (.NET 11, pinned).
@@ -413,7 +413,7 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           # Full history: the Play versionCode is the commit count (packaging/android/build-android.sh).
           fetch-depth: 0
           persist-credentials: false
@@ -522,7 +522,7 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       - name: Set up .NET SDK from global.json
@@ -583,7 +583,7 @@ jobs:
       - name: Check out full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           fetch-depth: 0
           persist-credentials: false
 
@@ -646,7 +646,7 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          submodules: true
           persist-credentials: false
 
       - name: Set up .NET SDK from global.json

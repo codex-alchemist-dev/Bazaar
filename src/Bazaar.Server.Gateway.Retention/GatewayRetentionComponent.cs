@@ -1,5 +1,6 @@
 using Bazaar.Server.Retention;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

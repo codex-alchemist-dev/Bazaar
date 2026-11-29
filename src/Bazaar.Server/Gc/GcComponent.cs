@@ -3,6 +3,7 @@ using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Wire;
 using Bazaar.Server.Gc.Write;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

@@ -1,6 +1,7 @@
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Host.Composition;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 
 namespace Bazaar.Server.Host.Startup;
 

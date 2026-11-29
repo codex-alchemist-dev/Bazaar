@@ -5,6 +5,7 @@ using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;
 using Bazaar.Server.Health;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

@@ -2,6 +2,7 @@ using Bazaar.Server.Fun.Sidewalk;
 using Bazaar.Server.Fun.Vent;
 using Bazaar.Server.Fun.Ward;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

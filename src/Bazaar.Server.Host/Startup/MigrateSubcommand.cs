@@ -3,6 +3,7 @@ using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Secrets;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 
 namespace Bazaar.Server.Host.Startup;
 

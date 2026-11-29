@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Bazaar.Server.BrowserPool.Abstractions;
 using Bazaar.Server.VmDisplay.Abstractions;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

@@ -3,6 +3,7 @@ using System.Text.Json;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.WebAdmin.Http;
+using Cdax.Status;
 
 namespace Bazaar.Server.WebAdmin.Tests.Http.Fakes;
 
@@ -121,7 +122,7 @@ internal sealed class FakeAssets : IAdminAssetProvider
 internal sealed class FakeStatus : IAdminStatusSource
 {
     public Task<AdminStatusView> GetAsync(CancellationToken ct = default) =>
-        Task.FromResult(new AdminStatusView("Bazaar", "0.1.0", "Zuhal", DateTimeOffset.UnixEpoch, 5, ["p1"], [new AdminQueueDepth("jobs", 2)], new AdminHealthSummary("degraded", [new AdminHealthCheck("mail", "degraded", "slow")])));
+        Task.FromResult(new AdminStatusView("Bazaar", "0.1.0", "Zuhal", DateTimeOffset.UnixEpoch, 5, ["p1"], [new QueueDepth("jobs", 2)], new HealthSummary("degraded", [new HealthCheck("mail", "degraded", "slow")])));
 }
 
 internal sealed class FakeKodo : IAdminKodoSource

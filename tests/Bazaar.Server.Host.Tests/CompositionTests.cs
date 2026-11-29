@@ -7,6 +7,7 @@ using Bazaar.Server.Hosting;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Secrets;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
