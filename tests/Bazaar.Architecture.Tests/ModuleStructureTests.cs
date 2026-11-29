@@ -9,7 +9,12 @@ namespace Bazaar.Architecture.Tests;
 public class ModuleStructureTests
 {
     private const string _baselineFile = "tests/Bazaar.Architecture.Tests/architecture-baseline.txt";
-    private static readonly string[] _ratchetedProjects = ["src/Bazaar.Server", "src/Bazaar.Client.Core"];
+    /// <summary>
+    /// Bazaar.Server is the server kernel and is ratcheted. Bazaar.Client.Core is the shared Avalonia shell (CLAUDE.md, owner decision
+    /// 2026-11-29, baseline zero): it is a named host, not a feature project, so it is exempt from the ratchet. Feature panes live in
+    /// their own projects (for example Bazaar.Client.Panes.Avalonia), so the shell holds no feature code.
+    /// </summary>
+    private static readonly string[] _ratchetedProjects = ["src/Bazaar.Server"];
 
     /// <summary>Lists every .cs file under the ratcheted projects, as repo-relative forward-slash paths.</summary>
     private static HashSet<string> CurrentRatchetedFiles() =>
@@ -55,7 +60,7 @@ public class ModuleStructureTests
 
     /// <summary>
     /// Target state from docs/design/40 and CLAUDE.md: a Cdax.Core project exists, and the server host and client heads load modules through it.
-    /// Skipped until Bazaar.Client.Core references Cdax.Core (the server kernel is in Cdax.Core since #625).
+    /// Bazaar.Server.Host and Bazaar.Client.Core both reference Cdax.Core now (the server kernel is in Cdax.Core since #625).
     /// </summary>
     [Fact]
     public void Bazaar_core_project_exists_and_is_referenced_by_hosts()

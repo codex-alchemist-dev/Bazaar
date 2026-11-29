@@ -35,11 +35,11 @@ public static class CatalogueServiceCollectionExtensions
     public static IServiceCollection AddBazaarCatalogue(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<ICatalogueStore>(sp => new GatewayCatalogueStore(sp.GetRequiredService<Gateway.Data.GatewayDirectoryRepository>()));
         services.TryAddSingleton<IProviderModelLister>(sp => new HttpProviderModelLister(
             sp.GetRequiredService<ICatalogueStore>(),
             sp.GetRequiredService<Pipeline.IProviderSecretSource>(),
-            sp.GetRequiredService<HttpClient>()));
+            sp.GetRequiredService<HttpClient>(),
+            sp.GetServices<IModelListProtocol>()));
         services.TryAddSingleton<CatalogueLastRun>();
         services.TryAddSingleton<ICatalogueRefresher>(sp => new RecordingCatalogueRefresher(
             new CatalogueRefresher(

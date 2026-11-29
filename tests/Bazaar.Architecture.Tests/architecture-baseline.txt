@@ -1,7 +1,3 @@
-src/Bazaar.Client.Core/App.axaml.cs
-src/Bazaar.Client.Core/MainWindow.axaml.cs
-src/Bazaar.Client.Core/Panes/FirstPartyPanes.cs
-src/Bazaar.Client.Core/Panes/PaneHost.cs
 src/Bazaar.Server/AssemblyMarker.cs
 src/Bazaar.Server/Hosting/BazaarHostOptions.cs
 src/Bazaar.Server/Hosting/BazaarHostOptionsLogger.cs
@@ -12,7 +8,3 @@ src/Bazaar.Server/Http/HttpRateLimiter.cs
 src/Bazaar.Server/Http/HttpSurfaceEndpoints.cs
 src/Bazaar.Server/Http/HttpSurfaceOptions.cs
 src/Bazaar.Server/Http/HttpSurfaceServiceCollectionExtensions.cs
-src/Bazaar.Server/Settings/HostSettingValues.cs
-src/Bazaar.Server/Settings/HostSettings.cs
-src/Bazaar.Server/Settings/HostSettingValues.cs
-src/Bazaar.Server/Settings/HostSettings.cs
