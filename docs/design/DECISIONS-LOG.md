@@ -544,3 +544,11 @@ See doc 06 "Wake loop default" and doc 38.
 | `Bazaar:RateLimits:CacheTimeout` default 150 ms; on timeout, error or no counter fall back to the in-process limiter, warn once per outage, recover automatically; never fail open, never throw | PROPOSED | 15 |
 | The component replaces earlier `IRateLimiter` registrations, so it wins regardless of component order | PROPOSED | 15 |
 | Open: whether a cache flush should fall back to the durable Postgres `rate_bucket`; whether the strictest limits (for example new repositories) should fail closed during an outage instead of using the in-process fallback | OPEN | 15 |
+
+## Round 38 (2026-11-29): module repositories (owner)
+
+| Item | Decision | Docs |
+|---|---|---|
+| Owner confirmed extraction of the decided shared libraries (Cdax.Core, Aludel, Kodo, Ouroboros, Tabula, Annales, testing kit, Rubedo, Constellation renderer) and the undecided candidates (telemetry, identity, settings, setup, Jobs, Backup, Blob, Notifications, Status, Portability, Screening, Conduit) as module repositories named `Module.<Name>` in `codex-alchemist-dev` | DECIDED | 85, convergence section 4 |
+| Conduit repo `codex-alchemist-dev/Module.Conduit`: contracts and platform-neutral logic move; host adapter and providers stay in Bazaar; no `Bazaar.*` reference in the extracted repo | DECIDED | 39 (extraction section) |
+| Extracted repos build and test alone (.NET 11, `dotnet format` clean) before Bazaar consumes them | DECIDED | 85 |
