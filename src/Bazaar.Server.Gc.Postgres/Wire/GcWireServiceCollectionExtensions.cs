@@ -40,7 +40,7 @@ public static class GcWireServiceCollectionExtensions
 
         // The operator's settings store. The settings component registers the registry and the audited store first; this fallback
         // only fills the store when the host did not register one.
-        services.TryAddSingleton<Cdax.Settings.ISettingStore>(sp => new Bazaar.Server.Settings.NpgsqlSettingStore(
+        services.TryAddSingleton<Cdax.Settings.ISettingStore>(sp => new Bazaar.Server.Settings.Postgres.NpgsqlSettingStore(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>(),
             sp.GetService<Cdax.Settings.ISettingAuditSink>() ?? new Cdax.Settings.InMemorySettingAuditSink(),
             sp.GetRequiredService<Cdax.Settings.SettingRegistry>()));
