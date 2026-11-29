@@ -79,13 +79,18 @@ public static class PoolCommandLine
         return dir;
     }
 
-    /// <summary>Builds the whole spec for one session. Throws <see cref="ArgumentException"/> on anything that fails validation.</summary>
+    /// <summary>
+    /// Builds the whole spec for one session. Throws <see cref="ArgumentException"/> on anything that fails validation.
+    /// <paramref name="launchWrapper"/> is the platform's wrapper (the Linux host registers its own). When the options
+    /// ask for a wrapper and none is given, this throws <see cref="InvalidOperationException"/>: a launch is never run unwrapped.
+    /// </summary>
     public static PoolLaunchSpec Build(
         BrowserPoolOptions options,
         string sessionId,
         int slot,
         PoolSessionRequest request,
-        PoolEgressEndpoint egress)
+        PoolEgressEndpoint egress,
+        IPoolLaunchWrapper? launchWrapper = null)
     {
         EnsureValid(options);
         EnsureSlot(options, slot);
@@ -124,7 +129,14 @@ public static class PoolCommandLine
         var launch = new List<string>();
         if (options.UseSystemdRun)
         {
-            launch.AddRange(SystemdRunPrefix(options));
+            if (launchWrapper is null)
+            {
+                throw new InvalidOperationException(
+                    "The browser pool is set to wrap launches (UseSystemdRun) but no launch wrapper is registered. Register the wrapper of the "
+                    + "pool host (the Linux host provides one), or set UseSystemdRun to false on a host without one. The launch is refused, not run unwrapped.");
+            }
+
+            launch.AddRange(launchWrapper.ScopePrefix(new PoolLaunchLimits(options.MemoryMaxMb, options.CpuQuotaPercent, options.TasksMax)));
         }
 
         if (perSlot)
@@ -245,28 +257,6 @@ public static class PoolCommandLine
         // mount point fails with EBUSY, fails the cleanup when the unmount did not take. A lazy unmount is never used, since it
         // would hide a busy mount. Not mounted, or a missing directory, is fine: umount exits 32 and rm -rf of nothing is 0.
         return [baseline[0], .. network, UnmountCommand(options, dir), baseline[1]];
-    }
-
-    /// <summary>
-    /// The <c>systemd-run</c> scope prefix with the per-session limits: memory (<see cref="BrowserPoolOptions.MemoryMaxMb"/>), processor
-    /// time (<see cref="BrowserPoolOptions.CpuQuotaPercent"/>) and task count (<see cref="BrowserPoolOptions.TasksMax"/>).
-    /// </summary>
-    public static IReadOnlyList<string> SystemdRunPrefix(BrowserPoolOptions options)
-    {
-        EnsureValid(options);
-        var prefix = new List<string> { "systemd-run", "--scope", "--quiet", "--collect" };
-        if (options.MemoryMaxMb > 0)
-        {
-            prefix.AddRange(["-p", "MemoryMax=" + PoolRequestValidator.Invariant(options.MemoryMaxMb) + "M", "-p", "MemorySwapMax=0"]);
-        }
-
-        if (options.CpuQuotaPercent > 0)
-        {
-            prefix.AddRange(["-p", "CPUQuota=" + PoolRequestValidator.Invariant(options.CpuQuotaPercent) + "%"]);
-        }
-
-        prefix.AddRange(["-p", "TasksMax=" + PoolRequestValidator.Invariant(options.TasksMax), "--"]);
-        return prefix;
     }
 
     /// <summary>

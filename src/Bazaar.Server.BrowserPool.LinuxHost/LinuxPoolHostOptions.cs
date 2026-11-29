@@ -6,7 +6,7 @@ using Microsoft.Extensions.Configuration;
 namespace Bazaar.Server.BrowserPool.LinuxHost;
 
 /// <summary>Settings for <see cref="LinuxPoolVmHost"/>. The defaults suit a pool VM whose Bazaar process runs as root.</summary>
-public sealed partial class LinuxPoolHostOptions
+public sealed partial class LinuxPoolHostOptions : IPoolHostPaths
 {
     /// <summary>The configuration section name, under the browser pool's own <c>Bazaar:BrowserPool</c> section.</summary>
     public const string SectionName = "Bazaar:BrowserPool:LinuxHost";

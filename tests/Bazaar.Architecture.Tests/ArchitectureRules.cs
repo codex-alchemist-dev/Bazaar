@@ -23,7 +23,7 @@ internal static partial class ArchitectureRules
     ];
 
     /// <summary>Source patterns that mark Windows-only code or a Windows platform attribute.</summary>
-    [GeneratedRegex(@"\b(Microsoft\.Win32|System\.Management|System\.ServiceProcess|System\.Diagnostics\.EventLog|System\.DirectoryServices|WindowsIdentity|WindowsServices)\b|SupportedOSPlatform\(\s*""windows", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\b(Microsoft\.Win32\b(?!\.SafeHandles\b)|System\.Management|System\.ServiceProcess|System\.Diagnostics\.EventLog|System\.DirectoryServices|WindowsIdentity|WindowsServices)\b|SupportedOSPlatform\(\s*""windows", RegexOptions.CultureInvariant)]
     private static partial Regex WindowsOnlySource();
 
     /// <summary>Names that start with <paramref name="prefix"/> and are not in <paramref name="allowed"/>.</summary>

@@ -70,6 +70,7 @@ public sealed class GitHubWakeEndToEndTests
         services.AddSingleton(dataSource);
         services.AddSingleton<IGcLogWriter>(new GcLogWriter(dataSource, new NoOpNotifier()));
         services.AddSingleton<IGcProvisioner>(new Bazaar.Server.Gc.Create.GcCreateService(dataSource));
+        GitHubRegistrationTests.AddForge(services);
         services.AddBazaarGitHub(configuration);
         var provider = services.BuildServiceProvider();
         var sink = provider.GetRequiredService<IGitHubEventSink>();

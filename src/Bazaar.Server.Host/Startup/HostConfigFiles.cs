@@ -1,7 +1,7 @@
-using Cdax.Setup;
 using Bazaar.Server.DataVolume;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Setup.Storage;
+using Cdax.Setup;
 using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.FileProviders;

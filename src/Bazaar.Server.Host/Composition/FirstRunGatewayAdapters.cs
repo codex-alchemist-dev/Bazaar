@@ -1,10 +1,10 @@
-using Cdax.Setup;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Setup.FirstRun.Gateway;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Host.Composition;
 

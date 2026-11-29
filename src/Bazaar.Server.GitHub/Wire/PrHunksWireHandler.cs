@@ -1,7 +1,8 @@
 using System.Globalization;
 using Bazaar.Contracts.GitHub;
 using Bazaar.Contracts.Wire;
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.Wire.Connection;
 
 namespace Bazaar.Server.GitHub.Wire;
@@ -10,7 +11,7 @@ namespace Bazaar.Server.GitHub.Wire;
 /// <c>pr.hunks</c> (doc 21, Client PR wire): one file's hunks, keyed by head sha. A stale head sha is answered <c>stale</c> with the
 /// current sha and no hunks; old hunks are never returned. Owner only.
 /// </summary>
-public sealed class PrHunksWireHandler(IGitHubAdapter adapter, IGitHubPrReadModel reads, TimeProvider? time = null) : IWireRequestHandler
+public sealed class PrHunksWireHandler(IForgeRegistry forges, IGitHubPrReadModel reads, TimeProvider? time = null) : IWireRequestHandler
 {
     /// <summary>Hunks per reply page.</summary>
     public const int PageSize = 50;
@@ -54,8 +55,13 @@ public sealed class PrHunksWireHandler(IGitHubAdapter adapter, IGitHubPrReadMode
                 return WireReply.Fail(WireErrorCodes.NotFound);
             }
 
-            // Read the head first so a stale sha never reaches the files call. The adapter re-checks it too (GitHubStaleHeadException).
-            var current = await adapter.GetHeadShaAsync(pr, cancellationToken).ConfigureAwait(false);
+            // The PR directory knows the installation; the credential source leases for it (no repository directory entry needed).
+            using var installation = GitHubInstallationScope.Use(pr.InstallationId);
+            var provider = GitHubForge.Resolve(forges);
+            var forgePr = GitHubForge.ToForge(pr);
+
+            // Read the head first so a stale sha never reaches the files call. The provider re-checks it too (GitHubHeadMovedException).
+            var current = await provider.GetHeadShaAsync(forgePr, cancellationToken).ConfigureAwait(false);
             if (!string.Equals(current, request.HeadSha, StringComparison.OrdinalIgnoreCase))
             {
                 return Stale(context, current, request.Path);
@@ -64,9 +70,9 @@ public sealed class PrHunksWireHandler(IGitHubAdapter adapter, IGitHubPrReadMode
             IReadOnlyList<PrFile> files;
             try
             {
-                files = await adapter.GetPrFilesAsync(pr, request.HeadSha, cancellationToken).ConfigureAwait(false);
+                files = await provider.GetPrFilesAsync(forgePr, request.HeadSha, cancellationToken).ConfigureAwait(false);
             }
-            catch (GitHubStaleHeadException moved)
+            catch (GitHubHeadMovedException moved)
             {
                 return Stale(context, moved.ActualHeadSha, request.Path);
             }
@@ -86,7 +92,7 @@ public sealed class PrHunksWireHandler(IGitHubAdapter adapter, IGitHubPrReadMode
                 context.Connection.Codec,
                 new PrHunksReply(PrHunksStatus.Ok, request.HeadSha, request.Path, page, next));
         }
-        catch (GitHubApiException error)
+        catch (Exception error) when (PrWireSupport.IsGitHubFailure(error))
         {
             return PrWireSupport.MapGitHubFailure(error, _time);
         }

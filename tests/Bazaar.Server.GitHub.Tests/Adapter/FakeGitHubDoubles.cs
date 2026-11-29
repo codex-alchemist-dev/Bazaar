@@ -93,6 +93,21 @@ internal sealed class StubTokenProvider(string token) : IGitHubTokenProvider
     }
 }
 
+/// <summary>
+/// The credential seam of the Git.GitHub provider for tests: one fixed token, and the installation scope open at each lease
+/// (the host's credential source reads it to pick the installation).
+/// </summary>
+internal sealed class StubCredentialSource(string token) : Bazaar.Server.Git.IGitCredentialSource
+{
+    public List<(Bazaar.Server.Git.RepoRef Repo, Bazaar.Server.Git.GitOperation Operation, long? Installation)> Leases { get; } = [];
+
+    public Task<Bazaar.Server.Git.GitCredential> LeaseAsync(Bazaar.Server.Git.RepoRef repo, Bazaar.Server.Git.GitOperation operation, CancellationToken cancellationToken)
+    {
+        Leases.Add((repo, operation, Bazaar.Server.Git.GitHub.GitHubInstallationScope.Current));
+        return Task.FromResult(new Bazaar.Server.Git.GitCredential("x-access-token", token, new DateTimeOffset(2026, 10, 30, 13, 0, 0, TimeSpan.Zero)));
+    }
+}
+
 /// <summary>Logical clock. Each delay advances <see cref="Now"/> and returns at once, so retry tests run instantly.</summary>
 internal sealed class RecordingTimeProvider : TimeProvider
 {

@@ -17,7 +17,7 @@ public sealed class GitHubComponent : ICdaxModule
         Id: "github",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
+        DependsOn: ["git", "git-github"],
         Provides: ["feature:github", "forge:github"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
