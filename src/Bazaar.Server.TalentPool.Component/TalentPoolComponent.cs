@@ -1,6 +1,6 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Council.Hiring;
-using Bazaar.Server.Gateway.Data;
+using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Souls;
 using Cdax.Core;
 using Cdax.Core.Hosting;

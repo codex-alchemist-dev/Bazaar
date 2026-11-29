@@ -76,6 +76,7 @@ using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Portability.Sandbox;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects.Postgres;
+using Bazaar.Server.Retention.Gateway.Postgres;
 using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
@@ -154,6 +155,7 @@ public static class HostApplicationExtensions
         services.AddBazaarOwnerApprovalsPostgres();
         services.AddBazaarRetirementLedgerPostgres();
         services.AddBazaarGateway();
+        services.AddBazaarGatewayRetentionPostgres();
         services.AddBazaarSecretStore(configuration);
         // The job queue is a Cdax module (Module.Jobs repository). The Postgres store is its provider (doc 82).
         services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));

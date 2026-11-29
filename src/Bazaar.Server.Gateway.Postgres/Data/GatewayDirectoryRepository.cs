@@ -1,8 +1,9 @@
 using Bazaar.Contracts.Gateway;
+using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
 using Npgsql;
 
-namespace Bazaar.Server.Gateway.Data;
+namespace Bazaar.Server.Gateway.Postgres;
 
 /// <summary>Providers, models and routes (<c>gw_provider</c>, <c>gw_model</c>, <c>gw_route</c>). Also the resolver's read side.</summary>
 public sealed class GatewayDirectoryRepository(NpgsqlDataSource dataSource) : IGatewayDirectory

@@ -321,6 +321,7 @@
     <Project Path="src/Bazaar.Approvals.Abstractions/Bazaar.Approvals.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.Abstractions/Bazaar.Server.Gateway.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Gateway/Bazaar.Server.Gateway.csproj" />
+    <Project Path="src/Bazaar.Server.Gateway.Postgres/Bazaar.Server.Gateway.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.Catalogue.Abstractions/Bazaar.Server.Gateway.Catalogue.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.Catalogue/Bazaar.Server.Gateway.Catalogue.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.Catalogue.Postgres/Bazaar.Server.Gateway.Catalogue.Postgres.csproj" />
@@ -420,6 +421,7 @@
     <Project Path="src/Bazaar.Server.ThinkingGc.Abstractions/Bazaar.Server.ThinkingGc.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ThinkingGc/Bazaar.Server.ThinkingGc.csproj" />
     <Project Path="src/Bazaar.Server.Retention.Gateway/Bazaar.Server.Retention.Gateway.csproj" />
+    <Project Path="src/Bazaar.Server.Retention.Gateway.Postgres/Bazaar.Server.Retention.Gateway.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.MemberRoster/Bazaar.Server.MemberRoster.csproj" />
     <Project Path="src/Bazaar.StatusTui/Bazaar.StatusTui.csproj" />
     <Project Path="src/Bazaar.Server.StatusProviders/Bazaar.Server.StatusProviders.csproj" />

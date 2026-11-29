@@ -3,6 +3,7 @@ using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.ClaudeLane;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.FreeLlmApi;
+using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Providers.ClaudeCode;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;

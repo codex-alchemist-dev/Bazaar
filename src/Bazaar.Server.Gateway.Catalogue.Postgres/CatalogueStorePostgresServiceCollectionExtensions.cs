@@ -1,5 +1,6 @@
 using Bazaar.Server.Gateway.Catalogue;
 using Bazaar.Server.Gateway.Data;
+using Bazaar.Server.Gateway.Postgres;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

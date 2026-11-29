@@ -1,4 +1,4 @@
-using Bazaar.Server.Gateway.Data;
+using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Skimmer;
 
 namespace Bazaar.Server.Host.Composition;

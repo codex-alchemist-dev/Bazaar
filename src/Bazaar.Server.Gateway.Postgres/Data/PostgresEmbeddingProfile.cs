@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace Bazaar.Server.Gateway.Data;
+namespace Bazaar.Server.Gateway.Postgres;
 
 /// <summary>
 /// Reads the dimension of the install's active embedding profile from the existing <c>embedding_profile</c> table (docs 04, 08;

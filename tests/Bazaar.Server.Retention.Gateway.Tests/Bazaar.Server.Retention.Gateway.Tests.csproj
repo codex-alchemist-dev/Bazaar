@@ -18,6 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Retention.Gateway\Bazaar.Server.Retention.Gateway.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Retention.Gateway.Postgres\Bazaar.Server.Retention.Gateway.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Retention\Bazaar.Server.Retention.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
   </ItemGroup>

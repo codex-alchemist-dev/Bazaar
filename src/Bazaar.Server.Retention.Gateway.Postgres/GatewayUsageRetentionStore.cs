@@ -1,7 +1,8 @@
 using Bazaar.Server.Retention;
+using Bazaar.Server.Retention.Gateway;
 using Npgsql;
 
-namespace Bazaar.Server.Retention.Gateway;
+namespace Bazaar.Server.Retention.Gateway.Postgres;
 
 /// <summary>
 /// The retention store for <c>gw_usage</c> (doc 05, doc 48 section 9). Usage rows are keyed by agent, not person or GC, so no
@@ -12,7 +13,7 @@ namespace Bazaar.Server.Retention.Gateway;
 public sealed class GatewayUsageRetentionStore(NpgsqlDataSource dataSource) : IRetentionStore
 {
     /// <summary>The retention category id: <c>Bazaar:Retention:gateway_usage</c> and the data inventory entry.</summary>
-    public const string CategoryId = "gateway_usage";
+    public const string CategoryId = GatewayRetentionComponent.CategoryId;
 
     // Oldest first, so a bounded run always makes progress from the tail. gw_usage_ts and gw_usage_soft_deleted serve these.
     private const string _listSoftDeleteSql = "SELECT id, ts FROM gw_usage WHERE soft_deleted_at IS NULL AND ts < $1 ORDER BY ts, id LIMIT $2";
