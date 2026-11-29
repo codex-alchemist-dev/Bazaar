@@ -3,6 +3,7 @@ using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Model;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Gc.Edit;
 

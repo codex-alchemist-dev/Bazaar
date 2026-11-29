@@ -9,6 +9,7 @@ using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Vault.Writes;
+using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;

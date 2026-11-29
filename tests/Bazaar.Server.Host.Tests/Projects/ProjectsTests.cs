@@ -1,10 +1,10 @@
-using Cdax.Core;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Testing.Postgres;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
 using Npgsql;

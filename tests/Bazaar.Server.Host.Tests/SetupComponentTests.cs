@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
-using Cdax.Core;
 using Bazaar.Server.BackupPolicy;
 using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.MailPolicy;
@@ -11,6 +10,7 @@ using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Http;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Core;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
