@@ -21,4 +21,7 @@
     <ProjectReference Include="..\Bazaar.Server.VmEgress.Abstractions\Bazaar.Server.VmEgress.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmMounts.Abstractions\Bazaar.Server.VmMounts.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+  </ItemGroup>
 </Project>
