@@ -6,7 +6,6 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Npgsql" />
   </ItemGroup>
   <ItemGroup>
     <!-- The hand-over constructor (AcceptedHandover.Create) stays internal; only the validator in the implementation may build one. -->

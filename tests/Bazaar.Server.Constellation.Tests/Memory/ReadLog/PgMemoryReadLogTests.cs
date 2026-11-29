@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Bazaar.Server.Constellation.Memory.ReadLog;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Db;
@@ -219,7 +220,7 @@ public sealed class PgMemoryReadLogTests(ReadLogDb db) : IClassFixture<ReadLogDb
     {
         public Task AppendAsync(AuditEntry e, CancellationToken ct = default) => inner.AppendAsync(e, ct);
 
-        public async Task AppendInTransactionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, AuditEntry e, CancellationToken ct = default)
+        public async Task AppendInTransactionAsync(DbConnection conn, DbTransaction tx, AuditEntry e, CancellationToken ct = default)
         {
             await inner.AppendInTransactionAsync(conn, tx, e, ct);
             throw new InvalidOperationException("audit append failed after the chain write");
