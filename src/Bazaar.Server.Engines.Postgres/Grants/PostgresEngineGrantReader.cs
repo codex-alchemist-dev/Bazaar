@@ -1,7 +1,7 @@
 using Bazaar.Contracts.Engines;
 using Bazaar.Server.EngineDispatch;
 
-namespace Bazaar.Server.Engines.Grants;
+namespace Bazaar.Server.Engines.Postgres.Grants;
 
 /// <summary>
 /// The Postgres adapter for the dispatcher's <see cref="IEngineGrantReader"/> seam (doc 20, Data and interfaces), over

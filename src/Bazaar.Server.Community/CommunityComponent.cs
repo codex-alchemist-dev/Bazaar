@@ -14,7 +14,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace Bazaar.Server.Community;
 
@@ -51,22 +50,19 @@ public sealed class CommunityComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        // Only dependency-free services register here. The Postgres-backed stores (action log, blocklist, policy loader) need the
-        // shared NpgsqlDataSource and IAuditLog from the kernel; the host wires them when it is composed against a database.
-        // TODO(component): register the Npgsql stores once the host supplies their dependencies in the composition tests.
+        // Only dependency-free services register here. The Postgres-backed stores (Observatory log reader, draft store, action SQL,
+        // policy source) are registered by AddBazaarCommunityPostgres (Bazaar.Server.Community.Postgres), which the host calls.
         services.TryAddSingleton<ICommunityFreezeStore, InMemoryCommunityFreezeStore>();
 
-        // The Observatory log reader backs GET /community/log (CommunityLogEndpoint, mapped by host composition). It is lazy: it
-        // resolves the shared NpgsqlDataSource only when the route first runs, and the route answers 503 when none is registered.
-        services.TryAddSingleton<ICommunityLogReader>(sp => new NpgsqlCommunityLogReader(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The Observatory log reader (ICommunityLogReader) backs GET /community/log (CommunityLogEndpoint, mapped by host composition).
+        // Without the Postgres provider registered, the route answers 503.
 
-        // Draft review (doc 36 WP8). The store is lazy over the shared NpgsqlDataSource, like the log reader. The decision handler and
+        // Draft review (doc 36 WP8). The draft store (ICommunityDraftStore) comes from AddBazaarCommunityPostgres. The decision handler and
         // the creator are factories: they resolve their dependencies on first use, so a host that has not bound them yet gets an
         // InvalidOperationException there, which the draft routes answer as 503 "unavailable". Supplied by host composition
-        // (AddBazaarCommunityHost in Bazaar.Server.Host): ICommunityPolicySource (over PlatformPolicyLoader), the ICommunityAdapter
+        // (AddBazaarCommunityHost in Bazaar.Server.Host): ICommunityPolicySource (AddBazaarCommunityPostgres), the ICommunityAdapter
         // set, IOwnerKeyRegistry (the owner's device keys) and CommunityActionStore (ICommunityActionSql and IAuditLog).
         // DisclosureOptions and CommunityDraftOptions default to the shipped values unless the host registers its own.
-        services.TryAddSingleton<ICommunityDraftStore>(sp => new NpgsqlCommunityDraftStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton(new DisclosureOptions());
         services.TryAddSingleton(new CommunityDraftOptions());
         services.TryAddSingleton(sp => new CommunityDraftDecisionHandler(

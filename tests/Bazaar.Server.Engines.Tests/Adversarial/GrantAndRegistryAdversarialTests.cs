@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Engines;
 using Bazaar.Server.Engines.Grants;
+using Bazaar.Server.Engines.Postgres.Grants;
 using Bazaar.Server.Engines.Registry;
 using Bazaar.Server.Engines.Tests.Grants;
 

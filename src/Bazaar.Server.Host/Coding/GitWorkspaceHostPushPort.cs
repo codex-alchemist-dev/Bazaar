@@ -1,10 +1,10 @@
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.Git.GitHub;
+using Bazaar.Server.GitHub.Workspace;
 using ForgeBranch = Bazaar.Server.Git.BranchName;
 using ForgeOpenPrRequest = Bazaar.Server.Git.OpenPrRequest;
 using ForgeRepo = Bazaar.Server.Git.RepoRef;
 using IForgeRegistry = Bazaar.Server.Git.IForgeRegistry;
-using Bazaar.Server.GitHub.Workspace;
 using ModulePullRequest = Bazaar.Server.CodingGit.PullRequestRef;
 
 namespace Bazaar.Server.Host.Coding;

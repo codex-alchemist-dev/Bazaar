@@ -1,7 +1,7 @@
 using Bazaar.Server.Knowledge.Metrics;
 using Npgsql;
 
-namespace Bazaar.Server.Health;
+namespace Bazaar.Server.Health.Postgres;
 
 /// <summary>
 /// Postgres metric store (<c>metric_samples</c>, migration components/health/0001, doc 25). Same behaviour as

@@ -1,4 +1,5 @@
 using System.Reflection;
+using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Knowledge.Metrics;
 using Bazaar.Testing.Postgres;
 using Npgsql;
@@ -25,7 +26,7 @@ public sealed class HealthDb : PgFixture, IAsyncLifetime
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToList();
         if (names.Count == 0)
-            throw new InvalidOperationException("No health migrations are embedded in Bazaar.Server.Health.");
+            throw new InvalidOperationException("No health migrations are embedded in Bazaar.Server.Health.Postgres.");
 
         foreach (var name in names)
         {

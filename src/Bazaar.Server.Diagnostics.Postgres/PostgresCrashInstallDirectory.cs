@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace Bazaar.Server.Diagnostics.Persistence;
+namespace Bazaar.Server.Diagnostics.Postgres;
 
 /// <summary>
 /// Install ownership over <c>crash_install</c> joined to the remote namespace's <c>device</c> table. The owner of an install is its
