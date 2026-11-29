@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
-using Bazaar.Diagnostics.Redaction;
+using Cdax.Telemetry.Redaction;
 
 namespace Bazaar.SupportBundle;
 

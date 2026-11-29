@@ -1,0 +1,3 @@
+[submodule "third_party/Module.Telemetry"]
+	path = third_party/Module.Telemetry
+	url = https://github.com/codex-alchemist-dev/module.telemetry

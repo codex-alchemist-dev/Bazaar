@@ -1,8 +1,8 @@
 using System.Buffers;
 using System.Collections.Immutable;
 using System.Text.Json;
-using Bazaar.Diagnostics.Fingerprinting;
-using Bazaar.Diagnostics.Grouping;
+using Cdax.Telemetry.Fingerprinting;
+using Cdax.Telemetry.Grouping;
 
 namespace Bazaar.Server.Diagnostics.Persistence;
 
