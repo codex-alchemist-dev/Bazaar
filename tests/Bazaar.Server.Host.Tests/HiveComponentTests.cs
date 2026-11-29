@@ -1,4 +1,3 @@
-using Cdax.Core;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Hive;
 using Bazaar.Server.Hive.Abstractions;
@@ -9,6 +8,7 @@ using Bazaar.Server.Memory.GitVault;
 using Bazaar.Server.Memory.Trust;
 using Bazaar.Server.Memory.Write;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
