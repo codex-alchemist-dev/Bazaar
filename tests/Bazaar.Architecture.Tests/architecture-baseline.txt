@@ -23,11 +23,6 @@ src/Bazaar.Server/Http/HttpRateLimiter.cs
 src/Bazaar.Server/Http/HttpSurfaceEndpoints.cs
 src/Bazaar.Server/Http/HttpSurfaceOptions.cs
 src/Bazaar.Server/Http/HttpSurfaceServiceCollectionExtensions.cs
-src/Bazaar.Server/Knowledge/Archive/ArchiveChapterGenerator.cs
-src/Bazaar.Server/Knowledge/Archive/ArchiveChapterRenderer.cs
-src/Bazaar.Server/Knowledge/Archive/ArchiveChapterValidator.cs
-src/Bazaar.Server/Knowledge/Archive/ArchiveModel.cs
-src/Bazaar.Server/Knowledge/Archive/ArchiveVaultWriter.cs
 src/Bazaar.Server/Providers/Linux/LinuxProviders.cs
 src/Bazaar.Server/Settings/HostSettingValues.cs
 src/Bazaar.Server/Settings/HostSettings.cs
