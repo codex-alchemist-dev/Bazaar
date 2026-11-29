@@ -63,6 +63,24 @@ public class SectionFGuardTests
     internal static readonly string[] NamedHostProjects =
         ["Bazaar.Server", "Bazaar.Server.Host", "Bazaar.Server.Setup.Host", "Bazaar.Admin"];
 
+    /// <summary>
+    /// Feature projects that are exempt from the Abstractions rule, each with its reason. Keep this list short and reasoned; a
+    /// new entry needs a review, because the rule is the default and an exemption is the exception.
+    /// </summary>
+    internal static readonly string[] AbstractionsExemptions =
+    [
+        // Infrastructure: owns the embedded SQL migrations and their marker type. There is no feature to abstract.
+        "Bazaar.Server.Sql",
+        // Leaf engine modules (docs/design/20-engine-integration-api.md names each as its own module). The host composes only their
+        // component classes; no other module consumes their public types.
+        "Bazaar.Server.EngineGcRecorder",
+        "Bazaar.Server.EngineRelay",
+        "Bazaar.Server.EngineTool",
+        // Leaf module: its options type stays with the limiter it configures, and only its own tests use it. No RateLimits contract project
+        // exists, and the host composes only its component class.
+        "Bazaar.RateLimits.Cache",
+    ];
+
     /// <summary>True for a provider project: its last dot segment is a provider suffix, or it is a &lt;Neutral&gt;.Module.&lt;Provider&gt; project.</summary>
     internal static bool IsProviderProject(string project) =>
         project.Contains(".Module.", StringComparison.Ordinal)
@@ -88,13 +106,12 @@ public class SectionFGuardTests
             : project + ".Abstractions";
 
     /// <summary>
-    /// True for a part project (<c>&lt;Feature&gt;.&lt;Part&gt;</c>) that references <c>&lt;Feature&gt;.Abstractions</c>: it is part of that feature and
-    /// shares its Abstractions (doc 40, "Feature parts", PROPOSED 2026-11-29).
+    /// True for a part project (<c>&lt;Feature&gt;.&lt;Part&gt;</c>) whose feature's Abstractions project exists: it is part of that feature and
+    /// shares its Abstractions, with no reference needed (doc 40, "Feature parts"; decided 2026-11-29).
     /// </summary>
-    internal static bool SharesFeatureAbstractions(string project, ISet<string> src, Func<string, IEnumerable<string>> referencesOf)
+    internal static bool SharesFeatureAbstractions(string project, ISet<string> src)
     {
         var parts = project.Split('.');
-        var refs = referencesOf(project).ToHashSet(StringComparer.OrdinalIgnoreCase);
         for (var n = parts.Length - 1; n >= 2; n--)
         {
             var prefix = string.Join('.', parts[..n]);
@@ -102,23 +119,24 @@ public class SectionFGuardTests
             foreach (var abstractions in new[] { prefix + ".Abstractions", DocNamedAbstractions(prefix) })
             {
                 if (abstractions.Equals(project, StringComparison.OrdinalIgnoreCase)) continue;
-                if (src.Contains(abstractions) && refs.Contains(abstractions)) return true;
+                if (src.Contains(abstractions)) return true;
             }
         }
         return false;
     }
 
     /// <summary>
-    /// Composed feature projects that have no <c>&lt;Name&gt;.Abstractions</c> project among the src project names. A part project that references
-    /// its feature's Abstractions is covered by it (<see cref="SharesFeatureAbstractions"/>) when <paramref name="referencesOf"/> is given.
+    /// Composed feature projects that have no <c>&lt;Name&gt;.Abstractions</c> project among the src project names, after the named exemptions
+    /// (<see cref="AbstractionsExemptions"/>) and the feature-part rule (<see cref="SharesFeatureAbstractions"/>).
     /// </summary>
-    internal static IEnumerable<string> MissingAbstractions(IEnumerable<string> composed, IEnumerable<string> srcProjectNames, Func<string, IEnumerable<string>>? referencesOf = null)
+    internal static IEnumerable<string> MissingAbstractions(IEnumerable<string> composed, IEnumerable<string> srcProjectNames)
     {
         var src = srcProjectNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
         return composed
             .Where(p => !NamedHostProjects.Contains(p, StringComparer.Ordinal) && !IsProviderProject(p))
+            .Where(p => !AbstractionsExemptions.Contains(p, StringComparer.Ordinal))
             .Where(p => !src.Contains(p + ".Abstractions") && !src.Contains(DocNamedAbstractions(p)))
-            .Where(p => referencesOf is null || !SharesFeatureAbstractions(p, src, referencesOf))
+            .Where(p => !SharesFeatureAbstractions(p, src))
             .Order(StringComparer.Ordinal);
     }
 
@@ -165,7 +183,7 @@ public class SectionFGuardTests
         WindowsScopeOffenders(ArchitectureRules.SourceFiles(SrcProjectDirectories()));
 
     private static IEnumerable<string> AbstractionsOffenders() =>
-        MissingAbstractions(ComposedNames(), SrcProjectNames(), name => ArchitectureRules.ProjectReferenceNames(RepoPaths.ProjectFile(name)));
+        MissingAbstractions(ComposedNames(), SrcProjectNames());
 
     private static IEnumerable<string> ManifestOffenders()
     {
@@ -217,18 +235,17 @@ public class SectionFGuardTests
         Assert.Equal(["Bazaar.Server.Lonely"], MissingAbstractions(["Bazaar.Server.Lonely"], names));
         Assert.Empty(MissingAbstractions(["Bazaar.Server.OfflineSync"], names));
         Assert.Equal(["Bazaar.Lonely"], MissingAbstractions(["Bazaar.Seeded", "Bazaar.Lonely", "Bazaar.Server", "Bazaar.Store.Postgres", "Bazaar.Store.Module.Fido2"], names).ToArray());
-        var partRefs = new Dictionary<string, string[]>
-        {
-            ["Bazaar.Seeded.Part"] = ["Bazaar.Seeded.Abstractions"],
-            ["Bazaar.Seeded.Loose"] = [],
-        };
+        // A part shares its feature's Abstractions when that project exists; it needs no reference to it.
         var partNames = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Seeded.Part", "Bazaar.Seeded.Loose" };
-        Assert.Equal(["Bazaar.Seeded.Loose"], MissingAbstractions(["Bazaar.Seeded.Part", "Bazaar.Seeded.Loose"], partNames, n => partRefs[n]).ToArray());
-        // Case-insensitive alias: Bazaar.Server.Gc is covered by Bazaar.GC.Abstractions (doc name Bazaar.Gc.Abstractions), and its part Gc.Archive shares it.
+        Assert.Empty(MissingAbstractions(["Bazaar.Seeded.Part", "Bazaar.Seeded.Loose"], partNames));
+        Assert.Equal(["Bazaar.Seeded.Orphan"], MissingAbstractions(["Bazaar.Seeded.Orphan"], ["Bazaar.Seeded", "Bazaar.Seeded.Part"]).ToArray());
+        // Case-insensitive alias: Bazaar.Server.Gc is covered by Bazaar.GC.Abstractions (doc name Bazaar.Gc.Abstractions), and its parts share it.
         var gcNames = new[] { "Bazaar.Server.Gc", "Bazaar.GC.Abstractions", "Bazaar.Server.Gc.Archive" };
-        var gcRefs = new Dictionary<string, string[]> { ["Bazaar.Server.Gc.Archive"] = ["Bazaar.GC.Abstractions"], ["Bazaar.Server.Gc.Skimmer"] = [] };
-        Assert.Empty(MissingAbstractions(["Bazaar.Server.Gc", "Bazaar.Server.Gc.Archive"], gcNames, n => gcRefs.GetValueOrDefault(n, [])));
-        Assert.Equal(["Bazaar.Server.Gc.Skimmer"], MissingAbstractions(["Bazaar.Server.Gc.Skimmer"], gcNames, n => gcRefs[n]).ToArray());
+        Assert.Empty(MissingAbstractions(["Bazaar.Server.Gc", "Bazaar.Server.Gc.Archive", "Bazaar.Server.Gc.Skimmer"], gcNames));
+        Assert.Equal(["Bazaar.Server.Gc.Lost"], MissingAbstractions(["Bazaar.Server.Gc.Lost"], ["Bazaar.Server.Gc"]).ToArray());
+        // Exemptions are named and reasoned; a listed exemption is not reported, and a neighbour that is not listed still is.
+        Assert.Empty(MissingAbstractions(["Bazaar.Server.Sql", "Bazaar.Server.EngineTool"], []));
+        Assert.Equal(["Bazaar.Server.SqlExtra"], MissingAbstractions(["Bazaar.Server.SqlExtra"], []).ToArray());
         Assert.True(IsProviderProject("Bazaar.Store.Postgres") && IsProviderProject("Bazaar.Store.Module.Fido2") && !IsProviderProject("Bazaar.Store"));
 
         var sources = new Dictionary<string, string>
