@@ -1,4 +1,5 @@
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Auth;
 
 namespace Bazaar.Server.Community.GitHub.Bridge;
@@ -10,7 +11,8 @@ internal static class BridgeFailure
 
     public static CommunityPostException From(Exception ex, string what) => ex switch
     {
-        GitHubRateLimitedException => new($"{what}: GitHub rate-limited the call.", retryable: true, ex),
+        GitHubApiException { RetryAfter: not null } or ForgeRateLimitedException => new($"{what}: GitHub rate-limited the call.", retryable: true, ex),
+        ForgeNotFoundException => new($"{what}: GitHub call failed (HTTP 404).", retryable: false, ex),
         GitHubTokenException t => Status(what, "token exchange", t.StatusCode, ex),
         GitHubApiException a => Status(what, "GitHub call", (int?)a.StatusCode, ex),
         HttpRequestException h => Status(what, "GitHub call", (int?)h.StatusCode, ex),
