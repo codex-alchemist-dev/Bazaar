@@ -76,6 +76,7 @@
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Tpm\Bazaar.Server.Identity.Kek.Tpm.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Keyring\Bazaar.Server.Identity.Kek.Keyring.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AgentSafety\Bazaar.Server.AgentSafety.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.AgentSafety.Postgres\Bazaar.Server.AgentSafety.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Diagnostics.Adapters\Bazaar.Server.Diagnostics.Adapters.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Diagnostics.Postgres\Bazaar.Server.Diagnostics.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway\Bazaar.Server.Gateway.csproj" />
