@@ -4,14 +4,12 @@ Bazaar.Archive.Http
 Bazaar.Components.ManagedPostgres
 Bazaar.Conduit
 Bazaar.Constellation.Http
-Bazaar.ModulePermissions.Audit
 Bazaar.RateLimits.Cache
 Bazaar.Search.Http
 Bazaar.Search.PgFts
 Bazaar.Server.AccountApproval.OwnerQueue
 Bazaar.Server.AgentSafety
 Bazaar.Server.Approvals.Http
-Bazaar.Server.AuditReader
 Bazaar.Server.Blobs.Http
 Bazaar.Server.BrowserPool.Audit
 Bazaar.Server.BrowserPool.Display
@@ -28,7 +26,6 @@ Bazaar.Server.Diagnostics.Adapters
 Bazaar.Server.EngineGcRecorder
 Bazaar.Server.EngineRelay
 Bazaar.Server.EngineTool
-Bazaar.Server.Fun
 Bazaar.Server.Gateway.Retention
 Bazaar.Server.Gc
 Bazaar.Server.Gc.Archive
