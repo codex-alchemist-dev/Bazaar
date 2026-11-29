@@ -1,4 +1,3 @@
-using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Policy;
 using Microsoft.Extensions.Options;
 
@@ -74,7 +73,7 @@ public sealed class AnthropicDirectOptionsValidator : IValidateOptions<Anthropic
         {
             failures.Add($"{section}:ApiKey is required; use a secret reference such as env:NAME or file:PATH.");
         }
-        else if (!FreeLlmApiOptionsValidator.IsSecretReference(options.ApiKey))
+        else if (!IsSecretReference(options.ApiKey))
         {
             failures.Add($"{section}:ApiKey must be a secret reference (env:NAME or file:PATH); a literal key is refused and not shown.");
         }
@@ -90,4 +89,10 @@ public sealed class AnthropicDirectOptionsValidator : IValidateOptions<Anthropic
 
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
+
+    // Mirrors FreeLlmApiOptionsValidator.IsSecretReference. It is copied here so neutral code does not depend on the FreeLLMAPI
+    // provider. Remove this copy when AnthropicDirect moves to its own provider project, and call the shared check there.
+    private static bool IsSecretReference(string text) =>
+        (text.StartsWith("env:", StringComparison.Ordinal) && text.Length > "env:".Length)
+        || (text.StartsWith("file:", StringComparison.Ordinal) && text.Length > "file:".Length);
 }
