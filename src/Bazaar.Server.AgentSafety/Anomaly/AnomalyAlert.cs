@@ -1,14 +1,5 @@
 namespace Bazaar.Server.AgentSafety.Anomaly;
 
-/// <summary>How serious an anomaly rule's finding is (doc 48 section 5.6). Each rule has a fixed severity, set by its settings.</summary>
-public enum AnomalySeverity
-{
-    Low,
-    Medium,
-    High,
-    Critical,
-}
-
 /// <summary>
 /// One finding of a deterministic anomaly rule (doc 48 section 5.6): which rule fired, for which agent and session, how serious it is,
 /// when, and a short human-readable reason. The detail never carries secret values or message content.
