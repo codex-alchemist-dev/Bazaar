@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace Bazaar.Server.Company;
+namespace Bazaar.Server.Company.Postgres;
 
 /// <summary>
 /// The Postgres <see cref="ICompanyProfileStore"/> over <c>company_profile</c>. One transaction under one advisory lock. A profile

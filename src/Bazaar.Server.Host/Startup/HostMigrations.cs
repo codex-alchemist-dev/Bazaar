@@ -3,6 +3,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;
 using Bazaar.Server.CodingStore.Data;
 using Bazaar.Server.Company;
+using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Constellation.Memory;
