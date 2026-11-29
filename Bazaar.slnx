@@ -145,6 +145,7 @@
     <Project Path="src/Bazaar.Client.Terminal/Bazaar.Client.Terminal.csproj" />
     <Project Path="src/Bazaar.Client.Terminal.Avalonia/Bazaar.Client.Terminal.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Windows/Bazaar.Client.Windows.csproj" />
+    <Project Path="src/Bazaar.Components.ManagedPostgres.Abstractions/Bazaar.Components.ManagedPostgres.Abstractions.csproj" />
     <Project Path="src/Bazaar.Components.ManagedPostgres/Bazaar.Components.ManagedPostgres.csproj" />
     <Project Path="src/Bazaar.Client.Constellation.Rendering/Bazaar.Client.Constellation.Rendering.csproj" />
     <Project Path="src/Bazaar.Constellation.Sections/Bazaar.Constellation.Sections.csproj" />
@@ -282,6 +283,7 @@
     <Project Path="src/Bazaar.Vault.Http/Bazaar.Vault.Http.csproj" />
     <Project Path="src/Bazaar.Server.Vault/Bazaar.Server.Vault.csproj" />
     <Project Path="src/Bazaar.Server.Vault.Postgres/Bazaar.Server.Vault.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Components.Backup.Abstractions/Bazaar.Server.Components.Backup.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup/Bazaar.Server.Components.Backup.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.Restic/Bazaar.Server.Components.Backup.Restic.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.PgBasebackup/Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
@@ -355,6 +357,7 @@
     <Project Path="src/Bazaar.Server.Fun.Abstractions/Bazaar.Server.Fun.Abstractions.csproj" />
     <Project Path="tests/Bazaar.Server.Fun.Tests/Bazaar.Server.Fun.Tests.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Host/Bazaar.Server.Setup.Host.csproj" />
+    <Project Path="src/Bazaar.Server.Setup.Probes.Abstractions/Bazaar.Server.Setup.Probes.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Probes/Bazaar.Server.Setup.Probes.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Probes.Postgres/Bazaar.Server.Setup.Probes.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.EngineGcRecorder/Bazaar.Server.EngineGcRecorder.csproj" />
@@ -392,6 +395,7 @@
     <Project Path="src/Bazaar.Server.Retention/Bazaar.Server.Retention.csproj" />
     <Project Path="src/Bazaar.Server.SignIn/Bazaar.Server.SignIn.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.Abstractions/Bazaar.Server.SignIn.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.SignIn.WebAuthn.Abstractions/Bazaar.Server.SignIn.WebAuthn.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.WebAuthn/Bazaar.Server.SignIn.WebAuthn.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.WebAuthn.Postgres/Bazaar.Server.SignIn.WebAuthn.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.WebAdmin.Abstractions/Bazaar.Server.WebAdmin.Abstractions.csproj" />
@@ -444,6 +448,7 @@
     <Project Path="src/Bazaar.Server.Security.Abstractions/Bazaar.Server.Security.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Security/Bazaar.Server.Security.csproj" />
     <Project Path="src/Bazaar.Server.Security.Postgres/Bazaar.Server.Security.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.AgentSafety.Abstractions/Bazaar.Server.AgentSafety.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.AgentSafety/Bazaar.Server.AgentSafety.csproj" />
     <Project Path="src/Bazaar.OfflineSync.Abstractions/Bazaar.OfflineSync.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.OfflineSync/Bazaar.Server.OfflineSync.csproj" />
@@ -574,6 +579,7 @@
     <Project Path="src/Bazaar.Client.Hive.Avalonia/Bazaar.Client.Hive.Avalonia.csproj" />
     <Project Path="src/Bazaar.Server.Twin.Prose/Bazaar.Server.Twin.Prose.csproj" />
     <Project Path="src/Bazaar.Server.Twin.Prose.Abstractions/Bazaar.Server.Twin.Prose.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Community.GitHub.Bridge.Abstractions/Bazaar.Server.Community.GitHub.Bridge.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Community.GitHub.Bridge/Bazaar.Server.Community.GitHub.Bridge.csproj" />
     <Project Path="src/Bazaar.Server.Coding.Abstractions/Bazaar.Server.Coding.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Coding/Bazaar.Server.Coding.csproj" />

@@ -5,7 +5,7 @@ abstractions-implementation-baseline 0
 architecture-baseline 7
 client-avalonia-baseline 0
 core-reference-baseline 1
-feature-abstractions-baseline 17
+feature-abstractions-baseline 10
 host-durable-store-baseline 7
 module-manifest-baseline 0
 module-manifest-baseline 0

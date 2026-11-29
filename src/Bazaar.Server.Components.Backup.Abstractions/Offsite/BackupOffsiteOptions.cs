@@ -15,7 +15,7 @@ public enum OffsiteTargetKind
     /// <summary>A copy of each set into a local or mounted folder (<c>backup.offsite_directory</c>), one snapshot per upload.</summary>
     Directory,
 
-    /// <summary>An operator-supplied <c>IBackupTarget</c>, registered as the keyed service <see cref="BackupTargetResolver.CustomTargetKey"/>.</summary>
+    /// <summary>An operator-supplied <c>IBackupTarget</c>, registered as the keyed service <c>BackupTargetResolver.CustomTargetKey</c>.</summary>
     Custom,
 }
 
@@ -41,10 +41,4 @@ public sealed record BackupOffsiteSettings(
 public interface IBackupOffsiteOptions
 {
     Task<BackupOffsiteSettings> GetAsync(CancellationToken ct);
-}
-
-/// <summary>The default policy when the host supplies none: no offsite target.</summary>
-public sealed class NoOffsiteOptions : IBackupOffsiteOptions
-{
-    public Task<BackupOffsiteSettings> GetAsync(CancellationToken ct) => Task.FromResult(new BackupOffsiteSettings());
 }
