@@ -1,7 +1,7 @@
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure;
-using Bazaar.Sanitization;
 using Bazaar.Roles.Postgres;
+using Bazaar.Sanitization;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
@@ -22,10 +22,10 @@ using Bazaar.Server.Gateway.Adapters.Anthropic;
 using Bazaar.Server.Gateway.Adapters.Gemini;
 using Bazaar.Server.Gateway.Adapters.OpenAi;
 using Bazaar.Server.Gateway.AnthropicDirect;
+using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Hive.Approvals;
-using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Components.OfflineSync;
 using Bazaar.Server.Host.Components.SealedStorage;
@@ -37,6 +37,10 @@ using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Kodo.Postgres;
+using Bazaar.Server.Mail.Cloudflare;
+using Bazaar.Server.Mail.Generic;
+using Bazaar.Server.Mail.MimeKit;
+using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
@@ -45,11 +49,11 @@ using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
+using Bazaar.Server.Security.Policy;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
-using Bazaar.Server.VmDensity.HostProbes;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -115,6 +119,7 @@ public static class HostApplicationExtensions
         services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.AddModuleJobs();
         services.AddBazaarPortabilityPostgres();
+        services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
         services.AddBazaarRolesPostgres();
@@ -173,7 +178,7 @@ public static class HostApplicationExtensions
         if (CdaxModuleRegistration.IsEnabled(configuration, VmDensityComponent.ManifestDefinition.Id)
             && (OperatingSystem.IsLinux() || OperatingSystem.IsWindows()))
         {
-            services.TryAddSingleton<IHostMemoryProbe>(_ => HostMemoryProbes.CreateForCurrentOs());
+            services.TryAddSingleton<IHostMemoryProbe>(_ => HostMemoryProbeSelection.CreateForCurrentOs());
         }
 
         // Bazaar Components (docs/design/BAZAAR-COMPONENTS.md). Each entry is one component; the kernel orders and validates them.
@@ -212,6 +217,12 @@ public static class HostApplicationExtensions
         // Module selection, the rebuild queue and the catalogue snapshot the TUI reads (doc 37 section 4a, PROPOSED).
         services.AddBazaarModuleSelectionPostgres(HostComponents.All.Select(c => c.Manifest));
         services.AddBazaarBackupOffsite();
+        // Mail provider back ends (doc 22): the MimeKit parser and encoder, then the back ends. The neutral mail component
+        // registers the send ledger; each provider registers its own services here, so the core never names a provider.
+        services.AddBazaarMailMimeKit();
+        services.AddBazaarMailGeneric();
+        services.AddBazaarMailCloudflare();
+        services.AddBazaarMailScamBait();
         // The community draft seams: policy source, GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).
         services.AddBazaarCommunityHost();
         // The Council's Vault decision writer (C24). It resolves the Vault writer on first use.

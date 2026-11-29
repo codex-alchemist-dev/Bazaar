@@ -1,3 +1,4 @@
+using Bazaar.Contracts.Telemetry;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Diagnostics.Persistence;
 using Bazaar.Testing.Postgres;
@@ -35,7 +36,7 @@ public sealed class PostgresCrashStoreTests : CrashStoreContract
         var group = new StoredCrashGroup(
             new Cdax.Telemetry.Grouping.GroupState { Fingerprint = fp, OccurrenceCount = 1, FirstSeenVersion = "0.1.0", LastSeenVersion = "0.1.0", FirstSeenAt = t0, LastSeenAt = t0 },
             new CrashIssueFacts(null, "System.Exception", [], null, null), 1);
-        var report = new StoredCrashReport(Guid.NewGuid(), Guid.NewGuid(), fp, t0, t0, "0.1.0", Bazaar.Diagnostics.Ingestion.SymbolsState.Missing, new string('a', 64), new SealedPayload("k", [1], [2], [3]));
+        var report = new StoredCrashReport(Guid.NewGuid(), Guid.NewGuid(), fp, t0, t0, "0.1.0", Bazaar.Contracts.Telemetry.SymbolsState.Missing, new string('a', 64), new SealedPayload("k", [1], [2], [3]));
         var shot = new StoredCrashAttachment(Guid.NewGuid(), report.ReportId, "image/png", new string('b', 64), new SealedPayload("k", [1], [2], [3]));
         await store.CommitAsync(new CrashCommit(report, shot, group, null, []), ct);
         var policy = CrashRetentionPolicy.Default;
@@ -68,10 +69,10 @@ public sealed class PostgresCrashStoreTests : CrashStoreContract
         var sealedBody = new SealedPayload("k", [1], [2], [3]);
         var mine = Guid.NewGuid();
         var other = Guid.NewGuid();
-        var report = new StoredCrashReport(Guid.NewGuid(), mine, fp, t0, t0, "0.1.0", Bazaar.Diagnostics.Ingestion.SymbolsState.Missing, new string('a', 64), sealedBody);
+        var report = new StoredCrashReport(Guid.NewGuid(), mine, fp, t0, t0, "0.1.0", Bazaar.Contracts.Telemetry.SymbolsState.Missing, new string('a', 64), sealedBody);
         var shot = new StoredCrashAttachment(Guid.NewGuid(), report.ReportId, "image/png", new string('b', 64), sealedBody);
         await store.CommitAsync(new CrashCommit(report, shot, group, null, []), ct);
-        var kept = new StoredCrashReport(Guid.NewGuid(), other, fp, t0, t0, "0.1.0", Bazaar.Diagnostics.Ingestion.SymbolsState.Missing, new string('c', 64), sealedBody);
+        var kept = new StoredCrashReport(Guid.NewGuid(), other, fp, t0, t0, "0.1.0", Bazaar.Contracts.Telemetry.SymbolsState.Missing, new string('c', 64), sealedBody);
         await store.CommitAsync(new CrashCommit(kept, null, group, 1, []), ct);
         var erasure = (ICrashErasure)store;
 
@@ -98,7 +99,7 @@ public sealed class PostgresCrashStoreTests : CrashStoreContract
             new Cdax.Telemetry.Grouping.GroupState { Fingerprint = fp, OccurrenceCount = 1, FirstSeenVersion = "0.1.0", LastSeenVersion = "0.1.0", FirstSeenAt = t0, LastSeenAt = t0 },
             new CrashIssueFacts(null, "System.Exception", [], null, null), 1);
         var install = Guid.NewGuid();
-        var report = new StoredCrashReport(Guid.NewGuid(), install, fp, t0, t0, "0.1.0", Bazaar.Diagnostics.Ingestion.SymbolsState.Missing, new string('a', 64), new SealedPayload("k", [1], [2], [3]));
+        var report = new StoredCrashReport(Guid.NewGuid(), install, fp, t0, t0, "0.1.0", Bazaar.Contracts.Telemetry.SymbolsState.Missing, new string('a', 64), new SealedPayload("k", [1], [2], [3]));
         await store.CommitAsync(new CrashCommit(report, null, group, null, []), ct);
         var diagnoses = (ICrashDiagnosisStore)store;
         var made = new StoredCrashDiagnosis(Guid.NewGuid(), fp, report.ReportId, CrashDiagnosisLabel.Unverified, t0, "light-model", new byte[32], "Check it.", false, 1);

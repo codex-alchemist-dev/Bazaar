@@ -1,3 +1,4 @@
+using Bazaar.Contracts.Telemetry;
 using System.Collections.Immutable;
 using Cdax.Telemetry.Fingerprinting;
 using Cdax.Telemetry.Grouping;
