@@ -68,7 +68,6 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
             .Allow("alice", new PrincipalRef(_alice, "human")).Allow("bob", new PrincipalRef(_bob, "human")));
         builder.Services.AddSingleton<IGcReadAccess, GrantTable>();
         builder.Services.AddSingleton<ISearchService, FixedSearch>();
-        builder.Services.AddSingleton<ISearchProvider, FixedSearch>();
         builder.Services.AddBazaarBlobs();
         builder.Services.AddBazaarBlobFileSystem(builder.Configuration);
         builder.Services.AddBazaarHttpSurface(builder.Configuration);
