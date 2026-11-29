@@ -3,6 +3,7 @@ using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
+using Bazaar.Server.Agents.Postgres;
 using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Postgres;

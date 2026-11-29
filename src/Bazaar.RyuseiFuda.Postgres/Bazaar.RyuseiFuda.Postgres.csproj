@@ -11,8 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.RyuseiFuda\Bazaar.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Abstractions\Bazaar.RyuseiFuda.Abstractions.csproj" />
-    <!-- InboxRepository.EnqueueAsync (static, takes the caller's transaction) still lives in Bazaar.Server.Agents; point this at
-         Bazaar.Server.Agents.Postgres once that split lands. -->
-    <ProjectReference Include="..\Bazaar.Server.Agents\Bazaar.Server.Agents.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Agents.Postgres\Bazaar.Server.Agents.Postgres.csproj" />
   </ItemGroup>
 </Project>
