@@ -29,7 +29,7 @@ public sealed class RyuseiTickService
     private readonly TimeProvider _time;
     private readonly Func<RyuseiTriggerRecord, TimeZoneInfo> _zoneOf;
     private readonly IGcLogWriter? _gcLog;
-    private readonly GcCreateService? _gcCreate;
+    private readonly IGcEnsurer? _gcCreate;
     private readonly IPsychWardAdmission _ward;
     private readonly IRyuseiObservatory _observatory;
 
@@ -47,7 +47,7 @@ public sealed class RyuseiTickService
         TimeProvider time,
         Func<RyuseiTriggerRecord, TimeZoneInfo>? zoneOf = null,
         IGcLogWriter? gcLog = null,
-        GcCreateService? gcCreate = null,
+        IGcEnsurer? gcCreate = null,
         ITransactionalAuditLog? audit = null,
         IPsychWardAdmission? ward = null,
         IRyuseiObservatory? observatory = null)
@@ -187,7 +187,7 @@ public sealed class RyuseiTickService
                 return (null, RyuseiTickRules.Malformed(trigger, "No GC creation service is installed, so the new GC cannot be made."));
             }
 
-            gcId = GcCreateService.DeterministicGcId($"ryusei-gc:{trigger.TriggerId:D}:{decision.ScheduledFor.ToUniversalTime():O}");
+            gcId = GcCreationRules.DeterministicGcId($"ryusei-gc:{trigger.TriggerId:D}:{decision.ScheduledFor.ToUniversalTime():O}");
             var members = trigger.TargetAgentIds.Append(trigger.CreatedBy).Distinct().ToArray();
             try
             {

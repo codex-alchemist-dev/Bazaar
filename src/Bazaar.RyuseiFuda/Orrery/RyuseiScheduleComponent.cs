@@ -91,7 +91,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
             sp.GetRequiredService<RyuseiLimits>(),
             sp.GetRequiredService<TimeProvider>(),
             gcLog: sp.GetService<IGcLogWriter>(),
-            gcCreate: sp.GetService<GcCreateService>(),
+            gcCreate: sp.GetService<IGcEnsurer>(),
             audit: sp.GetService<ITransactionalAuditLog>(),
             ward: sp.GetService<IPsychWardAdmission>(),
             observatory: sp.GetRequiredService<IRyuseiObservatory>()));
