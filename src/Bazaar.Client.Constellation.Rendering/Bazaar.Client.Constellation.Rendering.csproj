@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The generic renderer core lives in the Module.Constellation repo (external/Module.Constellation). -->
+    <ProjectReference Include="..\..\external\Module.Constellation\src\Bazaar.Constellation.Rendering\Bazaar.Constellation.Rendering.csproj" />
+  </ItemGroup>
+</Project>

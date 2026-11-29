@@ -1,0 +1,3 @@
+[submodule "external/Module.Constellation"]
+	path = external/Module.Constellation
+	url = https://github.com/codex-alchemist-dev/Module.Constellation
