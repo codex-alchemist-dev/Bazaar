@@ -33,6 +33,7 @@ using Bazaar.Server.Gc.Body;
 using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Git;
+using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Components.OfflineSync;
@@ -59,8 +60,8 @@ using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
-using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.Security.Policy;
+using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Souls.Retirement;
@@ -217,6 +218,8 @@ public static class HostApplicationExtensions
         // The DM access flow reads gc.dm_access_approvers live from the settings store. Registered first, so the gc-metadata component keeps it.
         services.TryAddSingleton<Bazaar.Server.GcMetadata.IDmAccessOptionsSource, Components.GcMetadata.SettingsDmAccessOptionsSource>();
         services.AddCdaxModules(configuration, HostComponents.All);
+        // Health's Postgres stores replace the in-memory defaults that the Health component registered above.
+        services.AddBazaarHealthPostgres();
         services.AddBazaarEmbeddingsHost(configuration);
         services.AddBazaarGcForkTarget();
         services.AddBazaarReplayWire();
