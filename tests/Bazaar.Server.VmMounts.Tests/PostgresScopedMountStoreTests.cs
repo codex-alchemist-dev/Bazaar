@@ -1,5 +1,5 @@
 using Bazaar.Server.VmMounts.Abstractions;
-using Bazaar.Server.VmMounts.Stores;
+using Bazaar.Server.VmMounts.Postgres;
 using Bazaar.Server.VmMounts.Tests.Providers;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Testing.Postgres;
