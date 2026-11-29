@@ -7,5 +7,6 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\Bazaar.Roles.Abstractions\Bazaar.Roles.Abstractions.csproj" />
+    <ProjectReference Include="..\..\external\Module.Status\src\Cdax.Status.Abstractions\Cdax.Status.Abstractions.csproj" />
   </ItemGroup>
 </Project>
