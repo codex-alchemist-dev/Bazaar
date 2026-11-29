@@ -97,7 +97,7 @@
     <ProjectReference Include="..\Bazaar.Server.Hive\Bazaar.Server.Hive.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TalentPool.Component\Bazaar.Server.TalentPool.Component.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TimeMachine\Bazaar.Server.TimeMachine.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.Playtest\Bazaar.Server.Playtest.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Playtest.Postgres\Bazaar.Server.Playtest.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WhatIf\Bazaar.Server.WhatIf.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcMetadata\Bazaar.Server.GcMetadata.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CompanyMemory\Bazaar.Server.CompanyMemory.csproj" />

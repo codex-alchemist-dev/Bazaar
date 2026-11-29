@@ -9,7 +9,7 @@ namespace Bazaar.Server.Playtest;
 
 /// <summary>
 /// Playtest Mode Tier A (docs/design/26-fun-systems.md section 7) as a Bazaar Component. Its SQL is the <c>playtest</c> migration
-/// namespace, embedded in this assembly. The host supplies the headless host, project hasher and note writer (the real VM runner and
+/// namespace, embedded in <c>Bazaar.Server.Playtest.Postgres</c>. The host supplies the headless host, project hasher and note writer (the real VM runner and
 /// reader session are separate work packages); until then the run store defaults to memory.
 /// </summary>
 public sealed class PlaytestComponent : ICdaxModule
@@ -28,7 +28,7 @@ public sealed class PlaytestComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration) => AddBazaarPlaytest(services);
 
-    /// <summary>Registers the runner, default settings and the in-memory store. A host that has a data source replaces the store with <see cref="PostgresPlaytestRunStore"/>.</summary>
+    /// <summary>Registers the runner, default settings and the in-memory store. A host that has a data source calls <c>AddBazaarPlaytestPostgres</c> to replace the store.</summary>
     public static IServiceCollection AddBazaarPlaytest(IServiceCollection services)
     {
         services.TryAddSingleton(new PlaytestSettings());
