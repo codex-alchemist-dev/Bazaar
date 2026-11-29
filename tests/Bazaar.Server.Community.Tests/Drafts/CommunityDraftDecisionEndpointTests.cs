@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -34,7 +35,7 @@ public class CommunityDraftDecisionEndpointTests
         services.AddSingleton(Options.Create(new WireOptions()));
         services.AddSingleton<IConnectionAuthenticator>(new FakeAuth());
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton(new HttpRateLimiter(new HttpSurfaceOptions { RequestBurst = burst, RequestsPerSecond = 1 }, TimeProvider.System));
+        services.AddSingleton<IHttpRateLimiter>(new HttpRateLimiter(new HttpRateLimitOptions { RequestBurst = burst, RequestsPerSecond = 1 }, TimeProvider.System));
         if (withHandler) services.AddSingleton(f.Handler);
 
         var http = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };

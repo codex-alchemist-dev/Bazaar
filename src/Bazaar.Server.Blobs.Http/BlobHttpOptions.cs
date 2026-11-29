@@ -4,7 +4,7 @@ namespace Bazaar.Server.Blobs.Http;
 
 /// <summary>
 /// Settings of the blob routes (doc 02 WP10). They bind from the same <c>Bazaar:Http</c> section as the HTTP surface, so operator
-/// configuration keys do not change. The HTTP rate bucket stays in the HTTP surface (<c>HttpSurfaceOptions</c>).
+/// configuration keys do not change. The HTTP rate bucket is its own module (<c>Bazaar.Http.RateLimiting</c>).
 /// </summary>
 public sealed class BlobHttpOptions
 {

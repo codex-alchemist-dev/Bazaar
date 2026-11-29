@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Host.Components.OfflineSync;
 using Bazaar.Server.Http;
 using Bazaar.Server.Http.Auth;
@@ -17,7 +18,7 @@ public sealed class HostOfflineSyncAuthenticatorTests
     }
 
     private static HostOfflineSyncAuthenticator Build(AuthResult result) =>
-        new(new Fixed(result), Options.Create(new WireOptions()), new HttpRateLimiter(new HttpSurfaceOptions(), TimeProvider.System), TimeProvider.System);
+        new(new Fixed(result), Options.Create(new WireOptions()), new HttpRateLimiter(new HttpRateLimitOptions(), TimeProvider.System), TimeProvider.System);
 
     private static DefaultHttpContext Request(string? authorization)
     {

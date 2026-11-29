@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
@@ -50,7 +51,7 @@ public sealed class BlobRouteTests : IAsyncLifetime
         builder.Services.AddBazaarBlobs();
         builder.Services.AddBazaarBlobFileSystem(builder.Configuration);
         builder.Services.AddBazaarBlobHttp(builder.Configuration);
-        builder.Services.AddBazaarHttpSurface(builder.Configuration);
+        builder.Services.AddBazaarHttpRateLimiting(builder.Configuration);
         var app = builder.Build();
         app.MapBazaarBlobRoutes(guard ?? HttpSurfaceEndpoints.Guarded);
         await app.StartAsync(TestContext.Current.CancellationToken);
@@ -227,7 +228,7 @@ public sealed class BlobRouteTests : IAsyncLifetime
 
             // Another principal has its own tokens, and the limiter is not the wire's.
             Assert.Equal(HttpStatusCode.NotFound, (await client.SendAsync(Req(HttpMethod.Head, "/blobs/uploads/" + new string('a', 32), "bob"), TestContext.Current.CancellationToken)).StatusCode);
-            Assert.NotNull(app.Services.GetRequiredService<HttpRateLimiter>());
+            Assert.NotNull(app.Services.GetRequiredService<IHttpRateLimiter>());
             Assert.Equal(1, app.Services.GetRequiredService<IOptions<WireOptions>>().Value.RequestBurst);
         }
     }
