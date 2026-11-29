@@ -1,6 +1,5 @@
 using System.Text;
 using Bazaar.Server.Git;
-using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Writes;
 
 namespace Bazaar.Server.Knowledge.Archive;
