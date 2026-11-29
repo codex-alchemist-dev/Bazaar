@@ -38,7 +38,7 @@ public class PullRequestTests
         var (vm, client, _, _, _) = Make();
         client.Summaries.Enqueue(Rig.Summary(Rig.HeadA));
         await vm.LoadAsync(TestContext.Current.CancellationToken);
-        vm.BeginMerge("squash");
+        vm.BeginMerge("squash", Rig.SignOff);
         Assert.True(vm.HasPendingMerge);
 
         client.Merges.Enqueue(new PrMergeResult(PrMergeOutcome.HeadMoved, Rig.HeadB, "moved"));
@@ -57,7 +57,7 @@ public class PullRequestTests
         var (vm, client, biometric, _, _) = Make();
         client.Summaries.Enqueue(Rig.Summary(Rig.HeadA));
         await vm.LoadAsync(TestContext.Current.CancellationToken);
-        vm.BeginMerge("squash");
+        vm.BeginMerge("squash", Rig.SignOff);
 
         client.Summaries.Enqueue(Rig.Summary(Rig.HeadB));
         await vm.LoadAsync(TestContext.Current.CancellationToken);
@@ -74,7 +74,7 @@ public class PullRequestTests
         var (vm, client, biometric, signer, _) = Make(configure: b => b.Outcome = BiometricOutcome.Failed);
         client.Summaries.Enqueue(Rig.Summary());
         await vm.LoadAsync(TestContext.Current.CancellationToken);
-        vm.BeginMerge("squash");
+        vm.BeginMerge("squash", Rig.SignOff);
 
         await vm.ConfirmMergeAsync(OwnerActionSource.Button, TestContext.Current.CancellationToken);
 
@@ -132,7 +132,7 @@ public class PullRequestTests
         await vm.LoadAsync(TestContext.Current.CancellationToken);
 
         Assert.False(vm.CanMerge);
-        vm.BeginMerge("squash");
+        vm.BeginMerge("squash", Rig.SignOff);
         Assert.False(vm.HasPendingMerge);
         Assert.Equal("Merging is off on this phone.", vm.Notice);
 
@@ -148,7 +148,7 @@ public class PullRequestTests
         var (vm, client, biometric, signer, _) = Make();
         client.Summaries.Enqueue(Rig.Summary());
         await vm.LoadAsync(TestContext.Current.CancellationToken);
-        vm.BeginMerge("squash");
+        vm.BeginMerge("squash", Rig.SignOff);
 
         await vm.ConfirmMergeAsync(OwnerActionSource.Dictation, TestContext.Current.CancellationToken);
 
@@ -171,7 +171,7 @@ public class PullRequestTests
             signed.Payload.Action, signed.Payload.ApprovalId, signed.Payload.ArgsHash, signed.Payload.HeadSha,
             signed.Payload.HumanId, signed.Payload.DeviceId, signed.Payload.IssuedAt, signed.Payload.ExpiresAt, signed.Payload.Nonce));
 
-        Assert.Equal(GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42)", ""), signed.Payload.ArgsHash);
+        Assert.Equal(GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42)", Rig.SignOff), signed.Payload.ArgsHash);
         Assert.Equal(Rig.HeadA, signed.Payload.HeadSha);
         Assert.True(signer.PublicKey.VerifyData(bytes, signed.Signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
 
@@ -201,11 +201,11 @@ public class PullRequestTests
         client.Summaries.Enqueue(Rig.Summary());
         await vm.LoadAsync(TestContext.Current.CancellationToken);
 
-        vm.BeginMerge("squash");
+        vm.BeginMerge("squash", Rig.SignOff);
         client.Merges.Enqueue(new PrMergeResult(PrMergeOutcome.NotApproved, null, null));
         await vm.ConfirmMergeAsync(OwnerActionSource.Button, TestContext.Current.CancellationToken);
 
-        vm.BeginMerge("squash");
+        vm.BeginMerge("squash", Rig.SignOff);
         client.Merges.Enqueue(new PrMergeResult(PrMergeOutcome.Merged, null, null));
         await vm.ConfirmMergeAsync(OwnerActionSource.Button, TestContext.Current.CancellationToken);
 
@@ -307,7 +307,7 @@ public class PullRequestTests
         var (vm, client, _, _, _) = Make(settings: Rig.Settings(foldedFullDiff: true));
         client.Summaries.Enqueue(Rig.Summary(Rig.HeadA));
         await vm.LoadAsync(TestContext.Current.CancellationToken);
-        vm.BeginMerge("squash");
+        vm.BeginMerge("squash", Rig.SignOff);
         string? moved = null;
         vm.HeadMoved += (_, head) => moved = head;
 
@@ -355,7 +355,7 @@ public class PullRequestTests
         var gate = GateFor(new FakeBiometric(), signer, new FakeTimeProvider(_start));
         var signed = (await gate.AuthorizeMergeAsync(Intent(), TestContext.Current.CancellationToken)).Approval!;
 
-        var result = await client.MergeAsync(Pr(), signed, "Add widget (#42)", "", TestContext.Current.CancellationToken);
+        var result = await client.MergeAsync(Pr(), signed, "Add widget (#42)", Rig.SignOff, TestContext.Current.CancellationToken);
 
         Assert.Equal(PrMergeOutcome.Merged, result.Outcome);
         var (provider, repo, number, request) = Assert.Single(transport.Sent);
@@ -364,7 +364,20 @@ public class PullRequestTests
         Assert.Equal(GitMergeArgsHash.Action, request.Approval.Action);
         Assert.Equal(Convert.ToBase64String(signed.Signature), request.Approval.SignatureBase64);
         Assert.Equal(Convert.ToBase64String(signed.Payload.Nonce), request.Approval.NonceBase64);
-        Assert.Equal(Convert.ToBase64String(GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42)", "")), request.Approval.ArgsHashBase64);
+        Assert.Equal(Convert.ToBase64String(GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42)", Rig.SignOff)), request.Approval.ArgsHashBase64);
+    }
+
+    [Fact]
+    public async Task A_merge_without_a_sign_off_is_refused_before_any_prompt_because_the_route_would_refuse_it()
+    {
+        var biometric = new FakeBiometric();
+        using var signer = new FakeSigner();
+        var gate = GateFor(biometric, signer, new FakeTimeProvider(_start));
+
+        var result = await gate.AuthorizeMergeAsync(Intent() with { CommitMessage = "  " }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(OwnerActionRefusal.InvalidRequest, result.Refusal);
+        Assert.Equal(0, biometric.Prompts);
     }
 
     [Fact]
@@ -390,11 +403,11 @@ public class PullRequestTests
         var signed = (await gate.AuthorizeMergeAsync(Intent(), TestContext.Current.CancellationToken)).Approval!;
 
         var signedFor = signed.Payload.ArgsHash;
-        Assert.Equal(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42)", ""));
+        Assert.Equal(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42)", Rig.SignOff));
         // Another title, another head or another PR is a different merge: the server compares this hash and refuses.
-        Assert.NotEqual(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42) plus more", ""));
-        Assert.NotEqual(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadB, "Add widget (#42)", ""));
-        Assert.NotEqual(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 43, Rig.HeadA, "Add widget (#42)", ""));
+        Assert.NotEqual(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42) plus more", Rig.SignOff));
+        Assert.NotEqual(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadB, "Add widget (#42)", Rig.SignOff));
+        Assert.NotEqual(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 43, Rig.HeadA, "Add widget (#42)", Rig.SignOff));
     }
 
     [Fact]
@@ -416,7 +429,7 @@ public class PullRequestTests
         var (vm, client, _, _, _) = Make();
         client.Summaries.Enqueue(Rig.Summary());
         await vm.LoadAsync(TestContext.Current.CancellationToken);
-        vm.BeginMerge("squash");
+        vm.BeginMerge("squash", Rig.SignOff);
         client.Merges.Enqueue(new PrMergeResult(PrMergeOutcome.NotApproved, null, null));
 
         await vm.ConfirmMergeAsync(OwnerActionSource.Button, TestContext.Current.CancellationToken);
@@ -429,7 +442,7 @@ public class PullRequestTests
     private static PrIdentity Pr() => new(9001, "acme", "widgets", 42);
 
     private static OwnerMergeIntent Intent(string head = Rig.HeadA) =>
-        new(OwnerActionSource.Button, Pr(), head, "Add widget (#42)", "");
+        new(OwnerActionSource.Button, Pr(), head, "Add widget (#42)", Rig.SignOff);
 
     /// <summary>Advances the fake clock while signing, to exercise the grace period.</summary>
     private sealed class SlowSigner(FakeSigner inner, FakeTimeProvider clock, TimeSpan delay) : IDeviceApprovalSigner

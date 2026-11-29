@@ -147,9 +147,16 @@ public sealed class PullRequestSummaryViewModel : PullRequestViewModelBase
         }
     }
 
+    /// <summary>
+    /// The owner's full <c>Signed-off-by:</c> line, supplied by the head. The neutral merge route refuses a merge without one, so
+    /// <see cref="BeginMerge"/> uses it when the caller passes none.
+    /// </summary>
+    public string? SignOff { get; set; }
+
     /// <summary>Opens the waiting merge for the owner's confirmation. Nothing is signed yet.</summary>
     public void BeginMerge(string commitMessage = "", string? signOff = null)
     {
+        signOff ??= SignOff;
         if (!CanMerge || Identity is not { } identity)
         {
             _notice = _settings.MergeFromFolded ? "Merging is not available for this PR." : "Merging is off on this phone.";

@@ -107,6 +107,7 @@ internal static class Rig
 {
     public const string HeadA = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     public const string HeadB = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    public const string SignOff = "Signed-off-by: Owner <owner@example.test>";
     public static readonly Guid Human = Guid.Parse("11111111-2222-3333-4444-555555555555");
 
     public static PrListRow Row(string head = HeadA, bool withIdentity = true, PrChecksRollup checks = PrChecksRollup.Passing, bool draft = false) =>

@@ -167,7 +167,9 @@ public sealed class OwnerMergeGate : IOwnerActionGate
         && !string.IsNullOrWhiteSpace(pr.Repo)
         && pr.Number > 0
         && _headShaRegex.IsMatch(intent.HeadSha ?? string.Empty)
-        && !string.IsNullOrWhiteSpace(intent.CommitTitle);
+        && !string.IsNullOrWhiteSpace(intent.CommitTitle)
+        // The neutral route refuses a blank sign-off, so a merge without one is never signed (no wasted biometric prompt).
+        && !string.IsNullOrWhiteSpace(intent.CommitMessage);
 
     private static readonly System.Text.RegularExpressions.Regex _headShaRegex =
         new("^[0-9a-f]{40}\\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
