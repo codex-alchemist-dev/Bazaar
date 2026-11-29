@@ -1,5 +1,7 @@
 using Cdax.Setup;
 using Bazaar.Archive;
+using Bazaar.Search;
+using Bazaar.Search.PgFts;
 using Bazaar.Conduit;
 using Bazaar.Lucky;
 using Bazaar.Roles;
@@ -166,6 +168,8 @@ public static class HostComponents
         new StatusProvidersComponent(),
         new ConstellationComponent(),
         new BackupComponent(),
+        new SearchComponent(),
+        new PgFtsSearchComponent(),
         // Backup provider modules (doc 33, "Provider modules [PROPOSED]"): offsite targets and the base-backup engine.
         new ResticBackupComponent(),
         new DirectoryBackupComponent(),
