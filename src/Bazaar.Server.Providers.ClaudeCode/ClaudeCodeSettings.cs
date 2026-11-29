@@ -1,5 +1,5 @@
 using System.Globalization;
-using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Providers.ClaudeCode;
 

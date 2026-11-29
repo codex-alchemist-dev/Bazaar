@@ -1,6 +1,6 @@
-using Cdax.Core;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Interrupts;
+using Cdax.Core;
 
 namespace Bazaar.Server.Host.Tests;
 

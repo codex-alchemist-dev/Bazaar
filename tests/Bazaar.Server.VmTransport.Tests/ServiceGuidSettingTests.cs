@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Bazaar.Server.Settings;
 using Bazaar.Server.VmTransport;
 using Bazaar.Vms.Sockets;
+using Cdax.Settings;
 
 namespace Bazaar.Server.VmTransport.Tests;
 

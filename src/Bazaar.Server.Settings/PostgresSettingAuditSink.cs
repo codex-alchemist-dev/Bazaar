@@ -2,7 +2,10 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Bazaar.Server.Security.Audit;
 
+using Cdax.Settings;
+
 namespace Bazaar.Server.Settings;
+
 
 /// <summary>
 /// Writes each settings write attempt to the audit log (doc 03 registry, doc 15 <c>audit_log</c>) as one

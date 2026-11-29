@@ -1,5 +1,6 @@
 using Bazaar.Server.Calendar;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Calendar.Tests;
 

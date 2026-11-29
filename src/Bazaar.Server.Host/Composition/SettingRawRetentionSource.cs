@@ -1,6 +1,7 @@
 using Bazaar.Server.Health;
 using Bazaar.Server.Knowledge;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Host.Composition;
 
