@@ -58,6 +58,20 @@ public class GitHubRepoCredentialSourceTests
         Assert.Contains("repository directory", ex.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_gitlab_repository_is_refused_and_no_github_token_is_asked_for()
+    {
+        // Same name as a registered GitHub repository, but another forge: the GitHub App token must never reach it.
+        var tokens = new FakeTokens();
+        var source = new GitHubRepoCredentialSource(new Directory(), tokens);
+
+        var ex = await Assert.ThrowsAsync<GitCredentialUnavailableException>(() => source.LeaseAsync(new RepoRef("gitlab", "acme/widgets"), GitOperation.Push, Ct));
+
+        Assert.Equal("gitlab", ex.Repo.Provider);
+        Assert.Equal(GitOperation.Push, ex.Operation);
+        Assert.Empty(tokens.Scopes);
+    }
+
     private sealed class Directory : IGitRepositoryDirectory
     {
         public Task<GitRepositoryInfo?> FindAsync(string repositoryId, CancellationToken cancellationToken) => Task.FromResult<GitRepositoryInfo?>(null);

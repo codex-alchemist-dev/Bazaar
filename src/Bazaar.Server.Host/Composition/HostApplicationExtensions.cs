@@ -25,6 +25,7 @@ using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Git;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Components.OfflineSync;
@@ -135,6 +136,9 @@ public static class HostApplicationExtensions
         // (repo directory, work-share layout, worktree allocator, git identity, parent-turn directory, agent state, push session
         // records) must be bound, or the host fails at start naming the port.
         services.AddBazaarCodingHarness(configuration);
+        // The forge providers (doc 52) need a credential source to construct. With no source bound (the harness is off by default),
+        // this default refuses every lease with a typed error, so no request reaches a forge. TryAdd: the harness's source above wins.
+        services.TryAddSingleton<IGitCredentialSource>(UnboundGitCredentialSource.Instance);
         services.AddBazaarScreenToolPolicy();
 
         // The fun systems depend on the sanitizer abstractions only (Bazaar.Server.Sanitization.Abstractions). The host supplies the

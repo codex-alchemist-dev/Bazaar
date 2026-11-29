@@ -47,6 +47,9 @@
     <ProjectReference Include="..\Bazaar.Server.Git.LibGit2\Bazaar.Server.Git.LibGit2.csproj" />
     <ProjectReference Include="..\Bazaar.Server.RepoMap.Roslyn\Bazaar.Server.RepoMap.Roslyn.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingWorkspace.GitHub\Bazaar.Server.CodingWorkspace.GitHub.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Git\Bazaar.Server.Git.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Git.GitHub\Bazaar.Server.Git.GitHub.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Git.GitLab\Bazaar.Server.Git.GitLab.csproj" />
     <ProjectReference Include="..\Bazaar.Search\Bazaar.Search.csproj" />
     <ProjectReference Include="..\Bazaar.Search.PgFts\Bazaar.Search.PgFts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Selection\Bazaar.Server.Gateway.Selection.csproj" />
