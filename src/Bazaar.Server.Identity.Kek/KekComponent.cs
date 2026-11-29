@@ -1,6 +1,6 @@
-using Cdax.Core;
 using Bazaar.Server.Identity.Kek.Tpm;
 using Bazaar.Server.Security.Audit;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -103,6 +103,15 @@ public sealed class KekComponent : ICdaxModule
                 return string.IsNullOrWhiteSpace(bootRoot)
                     ? KekProviderFactory.Create(kind, root, new TpmKekOptions(Pcrs: configuration[TpmPcrsKey] ?? "7"))
                     : KekProviderFactory.Create(kind, root, openMode);
+
+            // The host only opens an existing key: a missing one is refused before anything else is needed (no sink, no folder).
+            if (openMode == KekOpenMode.OpenExisting)
+            {
+                var existing = new FileInfo(KekProviderFactory.KeyPathFor(kind, root));
+                if (!existing.Exists || existing.Length == 0)
+                    throw new KekMissingException(
+                        $"No KEK at '{existing.FullName}'. The host does not create one at start. Mount the boot root, restore the key, or run setup (doc 63).");
+            }
 
             var mode = KekProviderFactory.ParseKeyringMode(configuration[KekKeyringKey]);
             var secretToolPath = configuration[SecretToolPathKey];

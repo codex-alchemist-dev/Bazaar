@@ -1,8 +1,8 @@
 using System.Text;
-using Cdax.Core;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Secrets;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -329,7 +329,7 @@ public sealed class SealedBootstrapTests : IDisposable
         services.AddSingleton<IKekCustodyAuditSink>(new NullCustodyAudit());
         services.AddSingleton<IKekKeyring>(new OfflineKeyring());
 
-        services.AddBazaarComponents(configuration, [new KekComponent(), new SealedStorageComponent(), new SealedBootstrapComponent()]);
+        services.AddCdaxModules(configuration, [new KekComponent(), new SealedStorageComponent(), new SealedBootstrapComponent()]);
         using var provider = services.BuildServiceProvider();
 
         var resolver = provider.GetRequiredService<SealedBootstrapSecretResolver>();
