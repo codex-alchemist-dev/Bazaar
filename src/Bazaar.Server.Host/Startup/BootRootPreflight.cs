@@ -23,7 +23,7 @@ public static class BootRootPreflight
 
         try
         {
-            (KekComponent.OpenExisting(configuration) as IDisposable)?.Dispose();
+            (KekComponent.OpenExisting(configuration, HostKekProviders.All) as IDisposable)?.Dispose();
             return 0;
         }
         catch (KekMissingException e)

@@ -8,7 +8,7 @@ namespace Bazaar.Server.Identity.Kek;
 /// through <c>seal</c> when created and <c>open</c> when read, so DPAPI and the plain file share one create-race and
 /// permission path. Key bytes are never logged or returned outside the caller.
 /// </summary>
-internal static class KekKeyFile
+public static class KekKeyFile
 {
     public const int KeySize = 32;
 
