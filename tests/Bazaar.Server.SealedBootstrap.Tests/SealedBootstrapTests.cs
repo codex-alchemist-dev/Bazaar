@@ -3,6 +3,7 @@ using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Secrets;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

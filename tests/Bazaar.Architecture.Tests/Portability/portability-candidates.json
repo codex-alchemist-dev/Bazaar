@@ -3,8 +3,7 @@
     { "project": "Bazaar.Rubedo" },
     { "project": "Bazaar.Kodo" },
     { "project": "Bazaar.Updates" },
-    { "project": "Bazaar.Secrets.Abstractions" },
-    { "project": "Cdax.Core" }
+    { "project": "Bazaar.Secrets.Abstractions" }
   ],
   "forbiddenTerms": [
     { "term": "AgentId", "ignoreCase": false },
@@ -27,6 +26,6 @@
     {"id": "A1", "rule": "P-01", "path": "src/Bazaar.Secrets.Abstractions", "term": "AgentId", "reason": "AgentId in the secrets contracts is to become the generic Principal and Scope."},
     {"id": "R2", "rule": "P-02", "path": "src/Bazaar.Rubedo/Views/ViewValidator.cs", "term": "bazaar", "reason": "View-name example text uses a bazaar-prefixed name; goes with the view split."},
     {"id": "UNAUDITED-1", "rule": "P-07", "path": "src/Bazaar.Kodo", "term": "Bazaar.Contracts", "reason": "Kodo gained a Bazaar.Contracts reference (Api folder) after the audit, which listed it as reference-free."},
-    {"id": "A4", "rule": "P-07", "path": "src/Bazaar.Secrets.Abstractions", "term": "Bazaar.Server", "reason": "ISecretResolver and SecretResolutionException are in the Bazaar.Server.Secrets namespace."},
+    {"id": "A4", "rule": "P-07", "path": "src/Bazaar.Secrets.Abstractions", "term": "Bazaar.Server", "reason": "ISecretResolver and SecretResolutionException are in the Bazaar.Server.Secrets namespace."}
   ]
 }

@@ -1,6 +1,7 @@
-using Cdax.Core;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Fun.Vent;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

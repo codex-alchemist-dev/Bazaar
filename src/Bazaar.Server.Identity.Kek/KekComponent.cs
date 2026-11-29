@@ -1,6 +1,7 @@
 using Bazaar.Server.Identity.Kek.Tpm;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
