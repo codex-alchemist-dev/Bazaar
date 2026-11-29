@@ -26,6 +26,7 @@ using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Discovery;
+using Bazaar.Vault.Http;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 
@@ -97,6 +98,7 @@ app.MapBazaarWebAdmin();
 app.MapBazaarSignIn();
 app.MapBazaarSignInWebAuthn();
 app.MapBazaarHttpSurface();
+app.MapBazaarVaultRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarOfflineSync();
 app.MapBazaarGeneticMemoryHost();
 app.MapCompanyMemory((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id.ToString("N"))));
