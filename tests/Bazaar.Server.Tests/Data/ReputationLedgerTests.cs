@@ -1,6 +1,7 @@
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Tests.Data.Migrations;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Data;
@@ -20,7 +21,7 @@ public sealed class ReputationLedgerTests(MigrationDb db) : IClassFixture<Migrat
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
         await using (var reset = db.DataSource.CreateCommand("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
             await reset.ExecuteNonQueryAsync(Ct);
-        await new MigrationRunner(db.DataSource, new MigrationOptions(16)).MigrateAsync(_source, "linux", Ct);
+        await new MigrationRunner(db.DataSource, new BazaarMigrationOptions(16)).MigrateAsync(_source, "linux", Ct);
         return db.DataSource;
     }
 

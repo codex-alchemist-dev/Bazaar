@@ -2,6 +2,7 @@ using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Modules;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Modules.Tests;
@@ -32,7 +33,7 @@ public sealed class ModuleDb : PgFixture, IAsyncLifetime
         await base.InitializeAsync();
         // A small pool per class: the CI server allows 100 connections in total and test classes run in parallel.
         _pool = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ConnectionString) { MaxPoolSize = 12 }.ConnectionString);
-        await new MigrationRunner(DataSource, new MigrationOptions(16))
+        await new MigrationRunner(DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(MigrationSource, "linux", CancellationToken.None);
     }
 

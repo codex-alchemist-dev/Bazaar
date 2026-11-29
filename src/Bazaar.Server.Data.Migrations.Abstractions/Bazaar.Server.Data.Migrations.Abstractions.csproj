@@ -4,4 +4,9 @@
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The neutral migration types now live in the Database module (docs/design/04, section "Database, Postgres and SQL modules").
+         This project only re-exposes them to the projects that referenced it before; it holds no types of its own. -->
+    <ProjectReference Include="..\..\external\Module.Database\src\Module.Database.Abstractions\Module.Database.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

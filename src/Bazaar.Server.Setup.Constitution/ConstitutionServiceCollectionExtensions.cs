@@ -21,7 +21,7 @@ public static class ConstitutionServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddSingleton<IGitProvider, LibGit2GitProvider>();
+        // The git engine is a provider (Bazaar.Server.Vault.Git) that the host composes; this step only resolves IGitProvider.
         services.TryAddSingleton(sp => new VaultIndexer(
             sp.GetRequiredService<IGitProvider>(),
             new VaultIndexRepository(sp.GetRequiredService<NpgsqlDataSource>()),

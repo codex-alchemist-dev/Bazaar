@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.FirstRun.Postgres.Tests;
@@ -23,7 +24,7 @@ internal static partial class FirstRunDatabase
 
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        await new MigrationRunner(dataSource, new MigrationOptions(PartitionCount: 1)).MigrateAsync(new Sources(), MigrateCommand.CurrentProvider(), ct);
+        await new MigrationRunner(dataSource, new BazaarMigrationOptions(PartitionCount: 1)).MigrateAsync(new Sources(), MigrateCommand.CurrentProvider(), ct);
         await using var stub = dataSource.CreateCommand("""
             CREATE TABLE vault_docs (
                 doc_id uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -43,11 +44,11 @@ internal static partial class FirstRunDatabase
     {
         private static readonly EmbeddedMigrationSource _server = new(typeof(Bazaar.Server.AssemblyMarker).Assembly);
 
-        public IReadOnlyList<string> Namespaces() => [MigrationNamespaces.Common, "remote", "setup_firstrun"];
+        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common, "remote", "setup_firstrun"];
 
         public IReadOnlyList<MigrationFile> Load(string ns) => ns switch
         {
-            MigrationNamespaces.Common => [.. _server.Load(ns).Where(f => f.Version is 1 or 2 or 10)],
+            BazaarMigrationNamespaces.Common => [.. _server.Load(ns).Where(f => f.Version is 1 or 2 or 10)],
             "remote" => [.. _server.Load(ns).Where(f => f.Version is 1)],
             "setup_firstrun" => [.. OwnFiles()],
             _ => [],

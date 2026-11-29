@@ -68,6 +68,7 @@ public sealed class MemoryGraphProjectionRegistrationTests
         };
         var config = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
         new Bazaar.Server.Vault.VaultComponent().AddServices(services, config);
+        new Bazaar.Server.Vault.Git.VaultGitComponent().AddServices(services, config);
         new MemoryComponent().AddServices(services, config);
     }
 

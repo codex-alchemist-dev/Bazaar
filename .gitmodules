@@ -41,6 +41,12 @@
 [submodule "external/Module.Portability"]
 	path = external/Module.Portability
 	url = https://github.com/codex-alchemist-dev/Module.Portability.git
+[submodule "external/Module.Database"]
+	path = external/Module.Database
+	url = https://github.com/codex-alchemist-dev/Module.Database
+[submodule "external/Database.Module.Postgres"]
+	path = external/Database.Module.Postgres
+	url = https://github.com/codex-alchemist-dev/Database.Module.Postgres
 [submodule "external/Module.Setup"]
 	path = external/Module.Setup
 	url = https://github.com/codex-alchemist-dev/Module.Setup

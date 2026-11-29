@@ -2,6 +2,7 @@ using Bazaar.Server.CodingStore.Data;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.CodingStore.Tests;
@@ -21,7 +22,7 @@ public sealed class CodingDb : PgFixture, IAsyncLifetime
         await base.InitializeAsync();
         _pool = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ConnectionString) { MaxPoolSize = 12 }.ConnectionString);
         var source = new ComponentMigrationSource(typeof(PostgresToolCallStore).Assembly);
-        await new MigrationRunner(DataSource, new MigrationOptions(16)).MigrateAsync(source, "coding", CancellationToken.None);
+        await new MigrationRunner(DataSource, new BazaarMigrationOptions(16)).MigrateAsync(source, "coding", CancellationToken.None);
     }
 
     /// <summary>Runs a statement with positional parameters and returns the rows affected.</summary>
