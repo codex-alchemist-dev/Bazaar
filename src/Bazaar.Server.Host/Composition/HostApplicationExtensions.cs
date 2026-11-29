@@ -53,6 +53,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
+using Cdax.Identity.Passkeys;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -66,7 +67,7 @@ public static class HostApplicationExtensions
     public static IServiceCollection AddBazaarHostApplication(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddBazaarDevAuth(configuration);
-        services.AddSingleton<Bazaar.Server.SignIn.Passkeys.IEnrolmentCaller, Bazaar.Server.Host.Auth.HostEnrolmentCaller>();
+        services.AddSingleton<Cdax.Identity.Passkeys.IEnrolmentCaller, Bazaar.Server.Host.Auth.HostEnrolmentCaller>();
         services.AddBazaarHostOptions(configuration);
         services.AddBazaarHostRuntime(configuration);
         services.AddBazaarRecoveryHook(configuration);

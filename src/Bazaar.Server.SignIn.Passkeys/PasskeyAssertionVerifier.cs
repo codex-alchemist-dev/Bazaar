@@ -2,6 +2,8 @@ using System.Text.Json;
 using Bazaar.Roles.Abstractions;
 using Fido2NetLib;
 using Fido2NetLib.Objects;
+using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 
 namespace Bazaar.Server.SignIn.Passkeys;
 
@@ -86,7 +88,7 @@ public sealed class PasskeyAssertionVerifier : IPasskeyAssertionVerifier
                 }
             }
 
-            return new SignInIdentity(credential.HumanId, PrincipalKind.Human, Guid.CreateVersion7());
+            return new SignInIdentity(credential.HumanId, Cdax.Core.PrincipalKind.User, Guid.CreateVersion7());
         }
         catch (Exception ex) when (ex is Fido2VerificationException or JsonException or FormatException or OverflowException or ArgumentException or InvalidOperationException)
         {

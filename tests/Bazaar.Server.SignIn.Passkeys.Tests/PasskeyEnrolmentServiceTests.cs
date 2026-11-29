@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Time.Testing;
+using Cdax.Identity.Passkeys;
 
 namespace Bazaar.Server.SignIn.Passkeys.Tests;
 

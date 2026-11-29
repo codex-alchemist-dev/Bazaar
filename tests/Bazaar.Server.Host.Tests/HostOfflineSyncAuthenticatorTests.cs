@@ -4,6 +4,7 @@ using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
+using Cdax.Identity.Http;
 
 namespace Bazaar.Server.Host.Tests;
 

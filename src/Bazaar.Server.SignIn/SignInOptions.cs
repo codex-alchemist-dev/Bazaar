@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using Cdax.Identity;
 
 namespace Bazaar.Server.SignIn;
 

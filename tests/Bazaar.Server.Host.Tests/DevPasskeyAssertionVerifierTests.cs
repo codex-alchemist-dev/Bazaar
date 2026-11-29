@@ -20,7 +20,7 @@ public class DevPasskeyAssertionVerifierTests
 
         Assert.NotNull(first);
         Assert.Equal(id, first.PrincipalId);
-        Assert.Equal(PrincipalKind.Human, first.Kind);
+        Assert.Equal(Cdax.Core.PrincipalKind.User, first.Kind);
         Assert.NotEqual(first.DeviceId, second!.DeviceId);
     }
 

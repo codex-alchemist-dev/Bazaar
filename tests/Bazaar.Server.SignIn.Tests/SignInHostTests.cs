@@ -12,12 +12,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Cdax.Identity;
 
 namespace Bazaar.Server.SignIn.Tests;
 
 public sealed class SignInHostTests
 {
-    private static readonly SignInIdentity _who = new(Guid.NewGuid(), PrincipalKind.Human, Guid.NewGuid());
+    private static readonly SignInIdentity _who = new(Guid.NewGuid(), Cdax.Core.PrincipalKind.User, Guid.NewGuid());
 
     private sealed class FakeVerifier : IPasskeyAssertionVerifier
     {

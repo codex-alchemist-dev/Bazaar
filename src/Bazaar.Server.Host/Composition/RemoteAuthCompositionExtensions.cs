@@ -7,6 +7,7 @@ using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.PrivacyAudit;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
+using Cdax.Identity.Http;
 
 namespace Bazaar.Server.Host.Composition;
 

@@ -3,6 +3,7 @@ using System.Text;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.SignIn;
 using Microsoft.Extensions.Options;
+using Cdax.Identity;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -23,6 +24,6 @@ public sealed class DevPasskeyAssertionVerifier(IOptions<DevAuthOptions> options
     {
         var presented = SHA256.HashData(Encoding.UTF8.GetBytes(assertionJson ?? string.Empty));
         var ok = challenge.Length > 0 && CryptographicOperations.FixedTimeEquals(presented, _digest);
-        return Task.FromResult(ok ? new SignInIdentity(_principal, PrincipalKind.Human, Guid.CreateVersion7()) : null);
+        return Task.FromResult(ok ? new SignInIdentity(_principal, Cdax.Core.PrincipalKind.User, Guid.CreateVersion7()) : null);
     }
 }

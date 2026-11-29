@@ -3,6 +3,8 @@ using System.Text.Json;
 using Bazaar.Server.Security.Audit;
 using Fido2NetLib;
 using Fido2NetLib.Objects;
+using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 
 namespace Bazaar.Server.SignIn.Passkeys;
 

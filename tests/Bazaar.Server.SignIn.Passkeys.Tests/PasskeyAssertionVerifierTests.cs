@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Bazaar.Roles.Abstractions;
 using Microsoft.Extensions.Configuration;
+using Cdax.Identity.Passkeys;
 
 namespace Bazaar.Server.SignIn.Passkeys.Tests;
 
@@ -61,7 +62,7 @@ public class PasskeyAssertionVerifierTests
 
         Assert.NotNull(identity);
         Assert.Equal(r.Human, identity.PrincipalId);
-        Assert.Equal(PrincipalKind.Human, identity.Kind);
+        Assert.Equal(Cdax.Core.PrincipalKind.User, identity.Kind);
         Assert.Equal(5, r.Store.Credentials[0].SignCount);
     }
 

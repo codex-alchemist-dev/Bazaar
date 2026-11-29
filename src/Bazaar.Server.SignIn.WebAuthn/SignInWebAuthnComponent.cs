@@ -4,6 +4,7 @@ using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Cdax.Identity;
 
 namespace Bazaar.Server.SignIn.WebAuthn;
 

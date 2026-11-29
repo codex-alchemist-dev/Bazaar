@@ -4,6 +4,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
+using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 
 namespace Bazaar.Server.SignIn.Passkeys;
 

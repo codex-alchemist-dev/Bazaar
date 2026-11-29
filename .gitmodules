@@ -13,3 +13,6 @@
 [submodule "external/Module.Status"]
 	path = external/Module.Status
 	url = https://github.com/codex-alchemist-dev/Module.Status
+[submodule "external/Module.Identity"]
+	path = external/Module.Identity
+	url = https://github.com/codex-alchemist-dev/Module.Identity

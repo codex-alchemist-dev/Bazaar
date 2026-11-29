@@ -1,6 +1,7 @@
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;
 using Microsoft.AspNetCore.Http;
+using Cdax.Identity.Http;
 
 namespace Bazaar.Server.Host.Auth;
 

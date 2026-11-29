@@ -1,4 +1,5 @@
 using Npgsql;
+using Cdax.Identity.Passkeys;
 
 namespace Bazaar.Server.SignIn.Passkeys;
 

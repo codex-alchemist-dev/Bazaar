@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using Cdax.Identity.Http;
 
 namespace Bazaar.Server.Host.Tests;
 
