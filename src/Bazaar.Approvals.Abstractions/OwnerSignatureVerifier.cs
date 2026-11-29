@@ -27,3 +27,20 @@ public interface IOwnerSignatureVerifier
     /// <summary>Checks the signature, the key, its owner, the expiry and the nonce. The nonce is spent only on a valid signature.</summary>
     Task<OwnerSignatureVerdict> VerifyAsync(OwnerPayload payload, byte[] signature, DateTimeOffset now, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// An owner-signature verifier that can check without spending the nonce, so a caller with later checks (a merge gate that still has
+/// to look at the head and the checks) spends the nonce last and atomically, right before the action runs. <see cref="IOwnerSignatureVerifier.VerifyAsync"/>
+/// stays check-then-spend in one call for every other caller.
+/// </summary>
+public interface IOwnerSignatureChecker : IOwnerSignatureVerifier
+{
+    /// <summary>Every check of <see cref="IOwnerSignatureVerifier.VerifyAsync"/> except spending the nonce. A replayed nonce is only caught by <see cref="TrySpendAsync"/>.</summary>
+    Task<OwnerSignatureVerdict> CheckAsync(OwnerPayload payload, byte[] signature, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Spends the payload's nonce in one conditional write (insert-if-absent), so two callers with the same nonce cannot both win.
+    /// False when it was already spent.
+    /// </summary>
+    Task<bool> TrySpendAsync(OwnerPayload payload, CancellationToken cancellationToken);
+}
