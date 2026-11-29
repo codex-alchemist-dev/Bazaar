@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.ProgramLogs.Abstractions\Bazaar.Server.ProgramLogs.Abstractions.csproj" />
+    <ProjectReference Include="..\..\external\Module.Annales\src\Cdax.Annales\Cdax.Annales.csproj" />
+  </ItemGroup>
+</Project>

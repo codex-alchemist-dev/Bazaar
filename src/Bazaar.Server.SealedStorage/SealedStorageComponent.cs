@@ -1,5 +1,5 @@
-using Bazaar.Core;
 using Bazaar.Server.Identity.Kek;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -12,7 +12,7 @@ namespace Bazaar.Server.SealedStorage;
 /// registers its own <see cref="ISealAnchor"/> (for example the audit-log anchor) wins. <see cref="ISealAuditSink"/> must be registered by the
 /// host: there is no silent default, because a store that cannot audit tamper must not start.
 /// </summary>
-public sealed class SealedStorageComponent : IBazaarComponent
+public sealed class SealedStorageComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "sealed-storage",
@@ -28,6 +28,8 @@ public sealed class SealedStorageComponent : IBazaarComponent
         var dataRoot = configuration[KekComponent.DataRootKey]
             ?? throw new InvalidOperationException($"{KekComponent.DataRootKey} is required to place sealed storage.");
         services.TryAddSingleton<ISealAnchor>(_ => new FileSealAnchor(Path.Combine(dataRoot, "sealed-anchor")));
+        // The KEK module finds this through the container when it opens the key (migration of a plain key file); it needs no KEK or store.
+        services.TryAddSingleton<IKekWrapVerifier>(sp => new SealedKekWrapVerifier(Path.Combine(dataRoot, "sealed"), sp.GetServices<ISealedScopeNameSource>()));
         services.AddSingleton<ISealedStore>(sp => new SealedStore(
             new SealedStoreOptions { RootPath = Path.Combine(dataRoot, "sealed") },
             sp.GetRequiredService<IKekProvider>(),

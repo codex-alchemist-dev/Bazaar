@@ -1,5 +1,6 @@
-using Bazaar.Core;
+using Bazaar.Server.Identity.Kek.Tpm;
 using Bazaar.Server.Security.Audit;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -15,7 +16,7 @@ namespace Bazaar.Server.Identity.Kek;
 /// The key file is under <c>Bazaar:Host:BootRoot</c> when that is set (doc 63: open only, never created at start), otherwise
 /// under <c>Bazaar:Host:DataRoot</c>.
 /// </summary>
-public sealed class KekComponent : IBazaarComponent
+public sealed class KekComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "identity-kek",
@@ -28,10 +29,26 @@ public sealed class KekComponent : IBazaarComponent
     public const string KekProviderKey = "Bazaar:Identity:KekProvider";
 
     /// <summary>The configuration key holding the data root.</summary>
+    /// <summary>The configuration key holding the PCR list that binds a <c>tpm</c> KEK (default <c>7</c>).</summary>
+    public const string TpmPcrsKey = "Bazaar:Identity:TpmPcrs";
+
     public const string DataRootKey = "Bazaar:Host:DataRoot";
 
     /// <summary>The configuration key holding the boot root (doc 63 section 2): the plain folder that holds the KEK file.</summary>
     public const string BootRootKey = "Bazaar:Host:BootRoot";
+
+    /// <summary>The configuration key holding the keyring mode for the <c>file</c> provider (doc 61 Q2): <c>auto</c> (default) or <c>required</c>.</summary>
+    public const string KekKeyringKey = "Bazaar:Identity:KekKeyring";
+
+    /// <summary>The configuration key holding the absolute path of <c>secret-tool</c> (Linux); blank uses the standard system locations, never <c>PATH</c>.</summary>
+    public const string SecretToolPathKey = "Bazaar:Identity:SecretToolPath";
+
+    /// <summary>The configuration key holding the longest the host waits for the KEK to open, in seconds (1 to 600; default 90).</summary>
+    public const string OpenTimeoutSecondsKey = "Bazaar:Identity:KekOpenTimeoutSeconds";
+
+    private const int _defaultOpenTimeoutSeconds = 90;
+
+    private const string _fileKind = "file";
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -68,21 +85,53 @@ public sealed class KekComponent : IBazaarComponent
     {
         services.AddSingleton<IKekProvider>(sp =>
         {
-            // With a boot root the install follows doc 63: the key lives outside the encrypted data root and the host only
-            // opens it. Without one the install predates doc 63 and keeps the old location until it is migrated.
             var kind = KekProviderFactory.NormaliseKind(configuration[KekProviderKey]);
             var plugged = sp.GetServices<IKekProviderKind>().FirstOrDefault(k => string.Equals(k.Kind, kind, StringComparison.Ordinal));
             var bootRoot = configuration[BootRootKey];
-            if (!string.IsNullOrWhiteSpace(bootRoot))
-                return plugged is not null
-                    ? plugged.Create(key => configuration[key], bootRoot)
-                    : KekProviderFactory.Create(kind, bootRoot, KekOpenMode.OpenExisting);
+            var root = !string.IsNullOrWhiteSpace(bootRoot)
+                ? bootRoot
+                : configuration[DataRootKey]
+                    ?? throw new InvalidOperationException($"{BootRootKey} or {DataRootKey} is required to open the KEK.");
+            if (plugged is not null)
+                return plugged.Create(key => configuration[key], root);
 
-            var dataRoot = configuration[DataRootKey]
-                ?? throw new InvalidOperationException($"{BootRootKey} or {DataRootKey} is required to open the KEK.");
-            return plugged is not null
-                ? plugged.Create(key => configuration[key], dataRoot)
-                : KekProviderFactory.Create(kind, dataRoot);
+            // With a boot root the install follows doc 63: the key lives outside the encrypted data root and the host only
+            // opens it. Without one the install predates doc 63 and keeps the old location until it is migrated.
+            var openMode = string.IsNullOrWhiteSpace(bootRoot) ? KekOpenMode.CreateIfMissing : KekOpenMode.OpenExisting;
+            // Only the file kind has custody events and a keyring; the other kinds need neither registered.
+            if (kind != _fileKind)
+                return string.IsNullOrWhiteSpace(bootRoot)
+                    ? KekProviderFactory.Create(kind, root, new TpmKekOptions(Pcrs: configuration[TpmPcrsKey] ?? "7"))
+                    : KekProviderFactory.Create(kind, root, openMode);
+
+            // The host only opens an existing key: a missing one is refused before anything else is needed (no sink, no folder).
+            if (openMode == KekOpenMode.OpenExisting)
+            {
+                var existing = new FileInfo(KekProviderFactory.KeyPathFor(kind, root));
+                if (!existing.Exists || existing.Length == 0)
+                    throw new KekMissingException(
+                        $"No KEK at '{existing.FullName}'. The host does not create one at start. Mount the boot root, restore the key, or run setup (doc 63).");
+            }
+
+            var mode = KekProviderFactory.ParseKeyringMode(configuration[KekKeyringKey]);
+            var secretToolPath = configuration[SecretToolPathKey];
+            // A host or test may register its own keyring; otherwise the OS default. There is no default audit sink: a KEK open that
+            // may need to record a fallback or migration must have one (doc 48 section 5).
+            var keyring = sp.GetService<IKekKeyring>() ?? KekProviderFactory.DefaultKeyring(secretToolPath);
+            var audit = sp.GetRequiredService<IKekCustodyAuditSink>();
+            var time = sp.GetService<TimeProvider>() ?? TimeProvider.System;
+            var verifier = sp.GetService<IKekWrapVerifier>();
+            // The KEK must open before the host runs, so this blocks, but never for ever: the open is bounded and cancelled at the open timeout.
+            var openTimeout = ParseOpenTimeout(configuration[OpenTimeoutSecondsKey]);
+            using var cts = new CancellationTokenSource(openTimeout);
+            try
+            {
+                return KekProviderFactory.CreateAsync(kind, root, keyring, mode, audit, time, verifier, openMode, cts.Token).AsTask().GetAwaiter().GetResult();
+            }
+            catch (OperationCanceledException ex) when (cts.IsCancellationRequested)
+            {
+                throw new KekKeyringException($"Opening the KEK did not finish within {openTimeout.TotalSeconds:0} s; the start is refused.", ex);
+            }
         });
         // The secret store (doc 14 ISecretStore) takes the same host KEK through its key-id-aware contract: one custody path.
         services.AddSingleton<Bazaar.Secrets.IKekProvider>(sp => new SecretsKekAdapter(sp.GetRequiredService<IKekProvider>()));
@@ -98,5 +147,14 @@ public sealed class KekComponent : IBazaarComponent
             sp.GetService<IAuditLog>() is { } log ? new AuditLogKekSink(log) : null,
             configuration[KekProviderKey],
             sp.GetService<ILogger<KekCustodyRecorder>>() ?? NullLogger<KekCustodyRecorder>.Instance));
+    }
+
+    private static TimeSpan ParseOpenTimeout(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return TimeSpan.FromSeconds(_defaultOpenTimeoutSeconds);
+        if (!int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var seconds) || seconds is < 1 or > 600)
+            throw new ArgumentException($"{OpenTimeoutSecondsKey} '{value}' must be a whole number of seconds from 1 to 600.", nameof(value));
+        return TimeSpan.FromSeconds(seconds);
     }
 }

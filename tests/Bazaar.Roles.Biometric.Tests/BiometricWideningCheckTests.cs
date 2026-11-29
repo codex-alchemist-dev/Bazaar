@@ -1,9 +1,10 @@
 using Bazaar.Approvals;
-using Bazaar.Core;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Biometric;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PrincipalKind = Bazaar.Roles.Abstractions.PrincipalKind;
 
 namespace Bazaar.Roles.Biometric.Tests;
 

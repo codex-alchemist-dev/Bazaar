@@ -140,7 +140,7 @@ Added portability rows:
 | R-39 | Attached devices as a source in the hardware probe, with leases | doc 74 (`DeviceKey`, resource ledger) | Reserve an external-device probe source and reuse the ledger's TTL-and-heartbeat lease for shared devices. No device or relay is designed here. |
 | R-40 | LAN-only operation with the internet down | doc 03; doc 39 (Conduit) | Keep Conduit optional and add a `Bazaar.Conduit.Lan` module for LAN discovery. Useful to any home-server install. |
 | R-41 | Installer takes any payload | doc 37; doc 42; doc 45 | `InstallPayload` is a data file (module ids, versions, settings), no code. `Bazaar.Installer` reads it, checks signatures, stages modules, runs the wizard; output formats are modules (`Bazaar.Installer.<Format>`). |
-| R-42 | Notifications as a channel registry | doc 22; convergence section 4 (candidate library) | Keep `Bazaar.Notifications` a channel-registry candidate. A link to a blob is a signed, expiring URL. |
+| R-42 | Notifications as a channel registry | doc 22; doc 94; convergence section 4 (candidate library) | Extract the channel-neutral contracts to `Module.Notifications` as doc 94 proposes (PROPOSED); providers stay in Bazaar. A link to a blob is a signed, expiring URL. |
 | R-43 | Per-tenant lifecycle hooks (create, suspend, export, delete) | doc 03, doc 32, doc 49 | Reserve lifecycle events in the module contract so modules can react. Delete follows crypto-erase (R-11). |
 | R-44 | Onboarding step that shows what a chosen module set does and does not cover | doc 45; DECISIONS-LOG round 13 | Allow a wizard step to read a module's `coverage` and `notCovered` metadata and record an audited acknowledgment. |
 | R-45 | One-way import from legacy files | doc 76 reimport; doc 44 | None; importer modules (`Bazaar.Server.Import.<Format>`) already fit. A spreadsheet is imported into the database, never written back. |
@@ -203,6 +203,11 @@ None is built now. Each is its own PR with its test and states `Docs section thi
 | WP12 | `Bazaar.Installer` and `InstallPayload` | R-41 | WP3 |
 | WP13 | `Bazaar.Conduit.Lan` | R-40 | none |
 | WP14 | `IReportFormat<TReport>` in doc 76's framework | R-29 | WP3 |
+
+**Kodo extraction (WP15, 2026-11-29, owner request).** Kodo is extracted to `codex-alchemist-dev/Module.Kodo` (library `Kodo` with wire DTOs in `Kodo.Contracts`, `Kodo.Testing`, `Kodo.Tests`). It builds and tests alone on .NET 11. Its namespaces drop the `Bazaar` prefix; the remaining P-02 setting-key work is open. Doc 46 section 19 item 13 records the decision.
+
+**Rubedo extraction (WP17, 2026-11-29, owner request).** Rubedo is extracted to `codex-alchemist-dev/Module.Rubedo`: library `Cdax.Rubedo` (the lexer, parser, type checker, evaluator, formatter and view-document reader, from `src/Bazaar.Rubedo`) and `Cdax.Rubedo.Tests`. It builds and tests alone on .NET 11 with 117 passing tests and `dotnet format` clean. The `Bazaar.Rubedo.*` projects that host the analysis, docs tool, language server and client views stay in Bazaar and reference the library through a git submodule at `external/Module.Rubedo` (round 38 in DECISIONS-LOG). Known open items: the view split (R2) and the sample consumer (P-06).
+**Backup extraction (WP16, 2026-11-29, owner request).** The backup library is extracted to `codex-alchemist-dev/Module.Backup`: backup contracts (`IBackupTarget`, `IBackupEngine`, run and set records), `RetentionPlanner`, the bundle manifest and layout checks, and `BackupSetDigest`. Namespace `Cdax.Backup`, not `Module.Backup`, because the `Module` namespace trips analyzer CA1716. The manifest format name is a parameter (default `backup-manifest`); Bazaar has no production manifest writers, so it passes no legacy name. Providers (`pg_basebackup`, restic, process runner, jobs, settings, recovery and Fido2, the restore wizard, the cookie-profile filter, the erasure-window policy) stay in Bazaar. The Bazaar consumer change follows in its own PR, through the `external/Module.Backup` submodule.
 
 Wire transports and codecs belong to doc 90's work packages; no package here.
 

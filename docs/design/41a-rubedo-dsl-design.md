@@ -103,7 +103,7 @@ Exceeding a compile limit is a compile error. Exceeding the step budget at run t
 
 ## 9. Where the engine lives (owner decision, 2026-11-13)
 
-Rubedo is a module, `Bazaar.Rubedo`, loaded through the standard module contract (doc 41 section 8). The engine is a pure library inside that module, with no Avalonia and no I/O reference. The server and every head reference the same library, so there is one evaluator. `Bazaar.Client.Core` holds no DSL code: it is an adapter, and every function is a module.
+Extracted 2026-11-29: the engine library lives in `codex-alchemist-dev/Module.Rubedo` as `Cdax.Rubedo` (doc 85 section 13, WP16). The Bazaar side, `Bazaar.Rubedo.*`, is a module loaded through the standard module contract (doc 41 section 8) and references the library through `external/Module.Rubedo`. The engine is a pure library, with no Avalonia and no I/O reference. The server and every head reference the same library, so there is one evaluator. `Bazaar.Client.Core` holds no DSL code: it is an adapter, and every function is a module.
 
 Owner correction (2026-11-13): an earlier draft offered "inside Client.Core" as an option. That option is withdrawn.
 

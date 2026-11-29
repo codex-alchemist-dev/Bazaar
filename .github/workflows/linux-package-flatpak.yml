@@ -37,9 +37,12 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           submodules: true
           persist-credentials: false
+          submodules: true
 
       # build-tarball.sh publishes the client, so the runner needs the SDK pinned in global.json (the
       # Flatpak build itself needs no .NET SDK extension).

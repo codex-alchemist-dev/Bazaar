@@ -1,3 +1,15 @@
 [submodule "external/Module.Constellation"]
 	path = external/Module.Constellation
 	url = https://github.com/codex-alchemist-dev/Module.Constellation
+[submodule "external/Module.Tabula"]
+	path = external/Module.Tabula
+	url = https://github.com/codex-alchemist-dev/Module.Tabula
+[submodule "external/Module.Backup"]
+	path = external/Module.Backup
+	url = https://github.com/codex-alchemist-dev/Module.Backup
+[submodule "external/Module.Annales"]
+	path = external/Module.Annales
+	url = https://github.com/codex-alchemist-dev/module.annales
+[submodule "external/Module.Notifications"]
+	path = external/Module.Notifications
+	url = https://github.com/codex-alchemist-dev/Module.Notifications

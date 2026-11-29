@@ -21,7 +21,8 @@ public class KodoSurfaceTests
         FakeTimeProvider time,
         Dictionary<string, string?>? config = null,
         RecordingPublisher? publisher = null,
-        Func<Microsoft.AspNetCore.Builder.RouteHandlerBuilder, Microsoft.AspNetCore.Builder.RouteHandlerBuilder>? guard = null)
+        Func<Microsoft.AspNetCore.Builder.RouteHandlerBuilder, Microsoft.AspNetCore.Builder.RouteHandlerBuilder>? guard = null,
+        IKodoJournalStore? store = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -30,6 +31,11 @@ public class KodoSurfaceTests
         if (publisher is not null)
         {
             builder.Services.AddSingleton<IKodoStreamPublisher>(publisher);
+        }
+
+        if (store is not null)
+        {
+            builder.Services.AddSingleton(store);
         }
 
         builder.Services.AddBazaarKodo(new ConfigurationBuilder().AddInMemoryCollection(config ?? []).Build());
@@ -101,6 +107,12 @@ public class KodoSurfaceTests
     [InlineData("/api/kodo/v1/events?limit=0")]
     [InlineData("/api/kodo/v1/events?limit=201")]
     [InlineData("/api/kodo/v1/events?limit=abc")]
+    [InlineData("/api/kodo/v1/history?limit=0")]
+    [InlineData("/api/kodo/v1/history?limit=201")]
+    [InlineData("/api/kodo/v1/history?limit=abc")]
+    [InlineData("/api/kodo/v1/history?cursor=abc")]
+    [InlineData("/api/kodo/v1/history?cursor=-1")]
+    [InlineData("/api/kodo/v1/history?at=2026-11-22T12:00:00Z")]
     [InlineData("/api/kodo/v1/journal/proof/abc")]
     public async Task Malformed_input_is_a_400_with_the_error_shape(string path)
     {
@@ -112,6 +124,76 @@ public class KodoSurfaceTests
         Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
         using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(Ct));
         Assert.False(doc.RootElement.GetProperty("retryable").GetBoolean());
+    }
+
+    [Fact]
+    public async Task History_reads_the_state_changes_from_the_store_newest_first_and_pages_by_cursor()
+    {
+        var store = new FakeJournalStore();
+        for (int i = 1; i <= 5; i++)
+        {
+            store.StateChanges.Add(new KodoStateChange(i * 10, Make.Start.AddMinutes(i), "healthy", "degraded"));
+        }
+
+        await using var app = await StartAsync(new FakeReadings(), Make.Clock(), store: store);
+        using var http = Client(app);
+
+        using var first = JsonDocument.Parse(await http.GetStringAsync("/api/kodo/v1/history?limit=2", Ct));
+        var entries = first.RootElement.GetProperty("entries");
+        Assert.Equal([50L, 40L], entries.EnumerateArray().Select(e => e.GetProperty("sequence").GetInt64()));
+        Assert.Equal("healthy", entries[0].GetProperty("from").GetString());
+        Assert.Equal("degraded", entries[0].GetProperty("to").GetString());
+        string cursor = first.RootElement.GetProperty("nextCursor").GetString()!;
+
+        using var second = JsonDocument.Parse(await http.GetStringAsync($"/api/kodo/v1/history?limit=10&cursor={cursor}", Ct));
+        Assert.Equal([30L, 20L, 10L], second.RootElement.GetProperty("entries").EnumerateArray().Select(e => e.GetProperty("sequence").GetInt64()));
+        Assert.False(second.RootElement.TryGetProperty("nextCursor", out _));
+        Assert.Equal(2, store.HistoryCalls);
+    }
+
+    [Fact]
+    public async Task History_without_a_store_falls_back_to_the_state_records_in_memory_and_carries_no_payload_or_paths()
+    {
+        var readings = new FakeReadings();
+        var time = Make.Clock();
+        await using var app = await StartAsync(readings, time);
+        var monitor = app.Services.GetRequiredService<KodoMonitor>();
+        await monitor.RunCycleAsync(Ct);
+        readings.DiskUsedPercent = 97;
+        time.Advance(TimeSpan.FromMinutes(1));
+        await monitor.RunCycleAsync(Ct);
+        using var http = Client(app);
+
+        var text = await http.GetStringAsync("/api/kodo/v1/history", Ct);
+
+        using var doc = JsonDocument.Parse(text);
+        var entries = doc.RootElement.GetProperty("entries");
+        Assert.True(entries.GetArrayLength() >= 1);
+        Assert.Equal("failing", entries[0].GetProperty("to").GetString());
+        Assert.DoesNotContain("payload", text);
+        Assert.DoesNotContain(AppContext.BaseDirectory, text);
+    }
+
+    [Fact]
+    public async Task History_merges_records_the_store_has_not_received_yet_and_survives_a_database_outage()
+    {
+        var readings = new FakeReadings();
+        var time = Make.Clock();
+        var store = new FakeJournalStore();
+        await using var app = await StartAsync(readings, time, store: store);
+        var monitor = app.Services.GetRequiredService<KodoMonitor>();
+        await monitor.RunCycleAsync(Ct);
+        store.Down = true;
+        readings.DiskUsedPercent = 97;
+        time.Advance(TimeSpan.FromMinutes(1));
+        await monitor.RunCycleAsync(Ct);
+        using var http = Client(app);
+
+        using var res = await http.GetAsync("/api/kodo/v1/history", Ct);
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        using var doc = JsonDocument.Parse(await res.Content.ReadAsStringAsync(Ct));
+        Assert.Equal("failing", doc.RootElement.GetProperty("entries")[0].GetProperty("to").GetString());
     }
 
     [Fact]
@@ -139,6 +221,105 @@ public class KodoSurfaceTests
     }
 
     [Fact]
+    public async Task The_proof_route_tells_a_pruned_record_and_a_damaged_checkpoint_apart_from_an_unknown_one()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddSingleton<IKodoStatusSource>(new StubSource());
+        builder.Services.AddBazaarKodo(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Kodo:Enabled"] = "true" }).Build());
+        builder.Services.RemoveAll<IHostedService>();
+        await using var app = builder.Build();
+        app.MapBazaarKodo(r => r);
+        await app.StartAsync(Ct);
+        using var http = Client(app);
+
+        using var pruned = await http.GetAsync("/api/kodo/v1/journal/proof/1", Ct);
+        using var damaged = await http.GetAsync("/api/kodo/v1/journal/proof/2", Ct);
+        using var unknown = await http.GetAsync("/api/kodo/v1/journal/proof/3", Ct);
+        using var anchors = await http.GetAsync("/api/kodo/v1/journal/anchors?limit=5", Ct);
+        using var badLimit = await http.GetAsync("/api/kodo/v1/journal/anchors?limit=0", Ct);
+
+        Assert.Equal(HttpStatusCode.Gone, pruned.StatusCode);
+        Assert.Contains("record_pruned", await pruned.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(HttpStatusCode.Conflict, damaged.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, anchors.StatusCode);
+        using var doc = JsonDocument.Parse(await anchors.Content.ReadAsStringAsync(Ct));
+        var checkpoint = Assert.Single(doc.RootElement.GetProperty("checkpoints").EnumerateArray());
+        Assert.Equal(7, checkpoint.GetProperty("lastSequence").GetInt64());
+        Assert.Equal("file", checkpoint.GetProperty("anchors")[0].GetProperty("sinkId").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, badLimit.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_checkpoint_loop_is_off_by_default_and_cuts_and_anchors_through_the_host_when_configured()
+    {
+        await using (var off = await StartAsync(new FakeReadings(), Make.Clock()))
+        {
+            Assert.DoesNotContain(off.Services.GetServices<IHostedService>(), s => s.GetType().Name == "KodoCheckpointService");
+        }
+
+        var time = Make.Clock();
+        var journal = new FakeJournalStore();
+        var checkpoints = new FakeCheckpointStore(journal);
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        builder.Services.AddSingleton<Bazaar.Kodo.Probes.Host.IHostReadings>(new FakeReadings());
+        builder.Services.AddSingleton<TimeProvider>(time);
+        builder.Services.AddSingleton<IKodoJournalStore>(journal);
+        builder.Services.AddSingleton<IKodoCheckpointStore>(checkpoints);
+        string file = Path.Combine(Path.GetTempPath(), "kodo-anchor-" + Guid.NewGuid().ToString("N") + ".jsonl");
+        try
+        {
+            builder.Services.AddBazaarKodo(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Bazaar:Kodo:CheckpointsEnabled"] = "true",
+                ["Bazaar:Kodo:CheckpointMaxRecords"] = "1",
+                ["Bazaar:Kodo:AnchorFilePath"] = file,
+            }).Build());
+            await using var app = builder.Build();
+            await app.StartAsync(Ct);
+
+            await WaitAsync(() => journal.Records.Count > 0);
+            await WaitAsync(() =>
+            {
+                time.Advance(TimeSpan.FromSeconds(5));
+                return checkpoints.Anchors.Count > 0;
+            });
+
+            Assert.Contains(app.Services.GetServices<IHostedService>(), s => s.GetType().Name == "KodoCheckpointService");
+            Assert.Equal("file", checkpoints.Anchors[0].Sink);
+            Assert.NotEmpty(await File.ReadAllLinesAsync(file, Ct));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    private sealed class StubSource : IKodoStatusSource
+    {
+        public bool Enabled => true;
+
+        public Bazaar.Contracts.Kodo.KodoStatusSnapshotDto? Latest => null;
+
+        public IReadOnlyList<KodoJournalEntryView> RecentJournal(int limit) => [];
+
+        public KodoJournalProofView? JournalProof(long sequence) => null;
+
+        public ValueTask<KodoProofLookup> LookupJournalProofAsync(long sequence, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(sequence switch
+            {
+                1 => new KodoProofLookup(KodoProofOutcome.Pruned),
+                2 => new KodoProofLookup(KodoProofOutcome.Inconsistent),
+                _ => new KodoProofLookup(KodoProofOutcome.NotAvailable),
+            });
+
+        public ValueTask<IReadOnlyList<KodoCheckpointView>> JournalAnchorsAsync(int limit, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<KodoCheckpointView>>([new KodoCheckpointView(0, 7, 8, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "aa", "bb", "cc", true, false, null, [new KodoAnchorMark("file", DateTimeOffset.UnixEpoch)])]);
+    }
+
+    [Fact]
     public async Task Every_route_goes_through_the_host_guard()
     {
         await using var app = await StartAsync(
@@ -148,7 +329,7 @@ public class KodoSurfaceTests
                 ctx.HttpContext.Request.Headers.ContainsKey("X-Test-Auth") ? await next(ctx) : Microsoft.AspNetCore.Http.Results.StatusCode(401)));
         using var http = Client(app);
 
-        foreach (var path in new[] { "/api/kodo/v1/status", "/api/kodo/v1/events", "/api/kodo/v1/journal/proof/0" })
+        foreach (var path in new[] { "/api/kodo/v1/status", "/api/kodo/v1/events", "/api/kodo/v1/history", "/api/kodo/v1/journal/proof/0", "/api/kodo/v1/journal/anchors" })
         {
             using var res = await http.GetAsync(path, Ct);
             Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
@@ -172,7 +353,7 @@ public class KodoSurfaceTests
         Assert.Equal(0, readings.MemoryReads);
         Assert.Empty(publisher.Events);
         using var http = Client(app);
-        foreach (var path in new[] { "/api/kodo/v1/status", "/api/kodo/v1/events", "/api/kodo/v1/journal/proof/0" })
+        foreach (var path in new[] { "/api/kodo/v1/status", "/api/kodo/v1/events", "/api/kodo/v1/history", "/api/kodo/v1/journal/proof/0" })
         {
             using var res = await http.GetAsync(path, Ct);
             Assert.Equal(HttpStatusCode.NotFound, res.StatusCode);
