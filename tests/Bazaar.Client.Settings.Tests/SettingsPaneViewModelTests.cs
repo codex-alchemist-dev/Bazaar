@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Bazaar.Contracts.Panes;
-using Bazaar.Server.Settings;
+using Cdax.Settings;
 using static Bazaar.Client.Settings.Tests.SettingsTestSupport;
 
 namespace Bazaar.Client.Settings.Tests;

@@ -1,6 +1,6 @@
 using System.Reflection;
-using Cdax.Core;
 using Bazaar.Server.BrowserPool.Abstractions;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

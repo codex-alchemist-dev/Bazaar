@@ -1,8 +1,8 @@
 using Bazaar.Server.Embeddings.Indexing;
-using Bazaar.Server.Settings;
 using Bazaar.Server.Setup;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
