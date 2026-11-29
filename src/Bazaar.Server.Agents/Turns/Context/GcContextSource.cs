@@ -27,6 +27,8 @@ public sealed record GcContextOptions
 /// </remarks>
 public sealed class GcContextSource(IGcStreamSource stream, IGcReadAccess access, GcContextOptions options) : IContextSource
 {
+    public int Order => ContextSourceOrder.GcBackread;
+
     private const string _denied = "(no readable history for this GC)";
 
     private readonly IGcStreamSource _stream = stream ?? throw new ArgumentNullException(nameof(stream));

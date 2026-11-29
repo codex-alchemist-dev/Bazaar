@@ -1,9 +1,13 @@
+using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.Gc.Read;
+using Bazaar.Server.Wire.Sync;
 using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Wire;
 using Bazaar.Server.Gc.Write;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -47,5 +51,15 @@ public sealed class GcComponent : ICdaxModule
         // and fork writers have no way to make a GC.
         services.TryAddSingleton<GcCreateService>();
         services.TryAddSingleton<IGcProvisioner>(sp => sp.GetRequiredService<GcCreateService>());
+
+        // The GC backread for turn context (doc 06 "Context assembly"). It runs after the soul charter, by ContextSourceOrder.
+        services.TryAddSingleton(new GcContextOptions());
+        services.AddSingleton<IContextSource>(sp => new GcContextSource(
+            sp.GetRequiredService<IGcStreamSource>(),
+            sp.GetRequiredService<IGcReadAccess>(),
+            sp.GetRequiredService<GcContextOptions>()));
+
+        // The Gc settings keys, contributed to the registry the host composes.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, GcSettingContribution>());
     }
 }

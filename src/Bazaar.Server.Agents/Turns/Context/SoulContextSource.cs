@@ -21,6 +21,8 @@ public sealed class NullSoulCharterSource : ISoulCharterSource
 /// <summary>Puts the agent's charter into the System section, when a charter source returns text.</summary>
 public sealed class SoulContextSource(ISoulCharterSource charters) : IContextSource
 {
+    public int Order => ContextSourceOrder.Charter;
+
     private readonly ISoulCharterSource _charters = charters ?? throw new ArgumentNullException(nameof(charters));
 
     /// <inheritdoc />
