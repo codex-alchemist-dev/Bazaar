@@ -1,7 +1,8 @@
+using Bazaar.Server.Walkthrough;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.Walkthrough;
+namespace Bazaar.Server.Walkthrough.Postgres;
 
 /// <summary>Durable <see cref="IWalkthroughPrefsStore"/> over <c>walkthrough_prefs</c> (walkthrough migration 0001). One row per person; a save replaces it.</summary>
 public sealed class PostgresWalkthroughPrefsStore(NpgsqlDataSource dataSource) : IWalkthroughPrefsStore

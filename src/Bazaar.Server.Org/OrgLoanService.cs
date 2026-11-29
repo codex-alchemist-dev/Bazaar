@@ -2,9 +2,6 @@
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc.Write;
-using Bazaar.Server.Org;
-using Bazaar.Server.Org.Data;
-using Npgsql;
 
 namespace Bazaar.Server.Org;
 
@@ -43,7 +40,7 @@ public sealed record StartLoanRequest(
 /// is announced in the GC line and the caller's scheduler ends the loan then.
 /// </para>
 /// </summary>
-public sealed class OrgLoanService(OrgRelationRepository relations, IGcLogWriter gcWriter, TimeProvider? time = null)
+public sealed class OrgLoanService(IOrgRelationStore relations, IGcLogWriter gcWriter, TimeProvider? time = null)
 {
     private const string _loanStarted = "loan_started";
     private const string _loanEnded = "loan_ended";
@@ -68,25 +65,18 @@ public sealed class OrgLoanService(OrgRelationRepository relations, IGcLogWriter
         if (!verdict.Allowed)
             return new OrgLoanResult(OrgLoanOutcome.Refused, Reason: verdict.Reason);
 
-        OrgRelation loan;
-        try
-        {
-            loan = await relations.InsertAsync(
-                new NewOrgRelation(
-                    Guid.CreateVersion7(),
-                    OrgRelationKind.LentTo,
-                    request.LentAgentId,
-                    request.LeadAgentId,
-                    request.ProjectId,
-                    request.StartsAt,
-                    actor.PrincipalId),
-                null,
-                ct).ConfigureAwait(false);
-        }
-        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
-        {
+        var loan = await relations.TryInsertAsync(
+            new NewOrgRelation(
+                Guid.CreateVersion7(),
+                OrgRelationKind.LentTo,
+                request.LentAgentId,
+                request.LeadAgentId,
+                request.ProjectId,
+                request.StartsAt,
+                actor.PrincipalId),
+            ct).ConfigureAwait(false);
+        if (loan is null)
             return new OrgLoanResult(OrgLoanOutcome.Conflict, Reason: "This agent is already on loan to this project.");
-        }
 
         await AnnounceAsync(loan, _loanStarted, request.PlannedEndsAt, actor, noticeGcId, ct).ConfigureAwait(false);
         return new OrgLoanResult(OrgLoanOutcome.Applied, loan);
@@ -121,7 +111,7 @@ public sealed class OrgLoanService(OrgRelationRepository relations, IGcLogWriter
 
         // The end cannot precede the start (CHECK org_relation_span), so a loan that has not begun ends at its start.
         var endsAt = now < seen.StartsAt ? seen.StartsAt : now;
-        var ended = await relations.EndAsync(relationId, expectedVersion, endsAt, null, ct).ConfigureAwait(false);
+        var ended = await relations.EndAsync(relationId, expectedVersion, endsAt, ct).ConfigureAwait(false);
         if (ended is null)
             return new OrgLoanResult(OrgLoanOutcome.Conflict, seen, "Stored version changed during the update.");
 

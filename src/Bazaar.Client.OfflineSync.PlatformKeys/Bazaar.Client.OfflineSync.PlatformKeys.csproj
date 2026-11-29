@@ -6,9 +6,6 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.OfflineSync\Bazaar.Client.OfflineSync.csproj" />
   </ItemGroup>
 </Project>

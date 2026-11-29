@@ -7,7 +7,7 @@ namespace Bazaar.Server.Org.Data;
 /// (migration 0018); a violation surfaces as a <see cref="PostgresException"/> with SQLSTATE 23505 (duplicate) or 23514
 /// (CHECK or cycle). Routing and loan lifecycle are not here (WP4).
 /// </summary>
-public sealed class OrgRelationRepository(NpgsqlDataSource dataSource) : IOrgRelationReader
+public sealed class OrgRelationRepository(NpgsqlDataSource dataSource) : IOrgRelationStore
 {
     private const string _columns = """
         id, kind, from_agent_id, to_agent_id, project_id, starts_at, ends_at, created_by, version
@@ -91,6 +91,20 @@ public sealed class OrgRelationRepository(NpgsqlDataSource dataSource) : IOrgRel
         return (await ReadOneAsync(cmd, ct).ConfigureAwait(false))!;
     }
 
+    /// <inheritdoc />
+    /// <remarks>A duplicate live key (SQLSTATE 23505) returns null. Any other violation still throws.</remarks>
+    public async Task<OrgRelation?> TryInsertAsync(NewOrgRelation relation, CancellationToken ct = default)
+    {
+        try
+        {
+            return await InsertAsync(relation, null, ct).ConfigureAwait(false);
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return null;
+        }
+    }
+
     /// <summary>
     /// Ends a live relation at <paramref name="endsAt"/>, if <paramref name="expectedVersion"/> is current. Returns the
     /// ended row, or null when the version is stale or the row is missing or already ended.
@@ -103,6 +117,10 @@ public sealed class OrgRelationRepository(NpgsqlDataSource dataSource) : IOrgRel
         cmd.Parameters.AddWithValue("ends_at", endsAt);
         return await ReadOneAsync(cmd, ct).ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    Task<OrgRelation?> IOrgRelationStore.EndAsync(Guid id, long expectedVersion, DateTimeOffset endsAt, CancellationToken ct) =>
+        EndAsync(id, expectedVersion, endsAt, null, ct);
 
     internal static string ToSql(OrgRelationKind kind) => kind switch
     {

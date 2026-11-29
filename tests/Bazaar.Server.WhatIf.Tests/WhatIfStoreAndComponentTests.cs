@@ -1,4 +1,5 @@
 using System.Reflection;
+using Bazaar.Server.WhatIf.Postgres;
 using Bazaar.Testing.Postgres;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
@@ -60,13 +61,24 @@ public sealed class WhatIfStoreAndComponentTests
     }
 
     [Fact]
+    public void The_postgres_registration_replaces_the_in_memory_run_store()
+    {
+        var services = new ServiceCollection();
+        services.AddBazaarWhatIf();
+        services.AddBazaarWhatIfPostgres();
+
+        var descriptor = Assert.Single(services, d => d.ServiceType == typeof(IWhatIfRunStore));
+        Assert.Equal(typeof(PostgresWhatIfRunStore), descriptor.ImplementationType);
+    }
+
+    [Fact]
     public void The_component_manifest_follows_the_id_and_migration_rules()
     {
         var component = new WhatIfComponent();
 
         Assert.Equal("what-if", component.Manifest.Id);
         Assert.Equal("what_if", component.Manifest.MigrationNamespace);
-        Assert.Contains(typeof(WhatIfComponent).Assembly.GetManifestResourceNames(), n => n.EndsWith(".Sql.components.what_if.0001_what_if_run.sql", StringComparison.Ordinal));
+        Assert.Contains(typeof(PostgresWhatIfRunStore).Assembly.GetManifestResourceNames(), n => n.EndsWith(".Sql.components.what_if.0001_what_if_run.sql", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -101,7 +113,7 @@ public sealed class WhatIfStoreAndComponentTests
     // Applies the module's own embedded SQL. The server's migration runner is not referenced (the module never depends on Bazaar.Server).
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        var assembly = typeof(WhatIfComponent).Assembly;
+        var assembly = typeof(PostgresWhatIfRunStore).Assembly;
         foreach (var name in assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
         {
             using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);

@@ -2,7 +2,6 @@ using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Write;
-using Npgsql;
 
 namespace Bazaar.Server.Calendar;
 
@@ -21,12 +20,11 @@ namespace Bazaar.Server.Calendar;
 /// </para>
 /// </summary>
 public sealed class CalendarService(
-    NpgsqlDataSource dataSource,
+    ICalendarEventStore events,
     IGcBodyCodec bodies,
     IGcLogWriter gcWriter,
     CalendarPolicy? policy = null) : ICalendarService
 {
-    private readonly CalendarRepository _events = new(dataSource);
     private readonly CalendarPolicy _policy = policy ?? new CalendarPolicy();
 
     /// <inheritdoc />
@@ -43,12 +41,11 @@ public sealed class CalendarService(
 
         var record = await BuildRecord(Guid.CreateVersion7(), draft, actor.PrincipalId, version: 1, CalendarRules.InitialStatus(actor, draft.Kind, _policy), ct);
 
-        await using (var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false))
-        await using (var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false))
+        await events.WriteAsync(async write =>
         {
-            await CalendarRepository.InsertAsync(conn, tx, record, ct).ConfigureAwait(false);
-            await tx.CommitAsync(ct).ConfigureAwait(false);
-        }
+            await write.InsertAsync(record, ct).ConfigureAwait(false);
+            return record;
+        }, ct).ConfigureAwait(false);
 
         await AnnounceAsync(record, CalendarChangeKind.Created, actor, noticeGcId, ct).ConfigureAwait(false);
         return new CalendarResult(CalendarOutcome.Applied, record);
@@ -65,11 +62,9 @@ public sealed class CalendarService(
         if (invalid is not null)
             return new CalendarResult(CalendarOutcome.Invalid, Reason: invalid);
 
-        CalendarEventRecord next;
-        await using (var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false))
-        await using (var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false))
+        var result = await events.WriteAsync(async write =>
         {
-            var seen = await CalendarRepository.GetForUpdateAsync(conn, tx, id, ct).ConfigureAwait(false);
+            var seen = await write.GetForUpdateAsync(id, ct).ConfigureAwait(false);
             if (seen is null)
                 return new CalendarResult(CalendarOutcome.NotFound, Reason: "No calendar event has that id.");
             if (!CalendarRules.MayModify(actor, seen.Kind, seen.AgentId, seen.Status, _policy)
@@ -82,14 +77,16 @@ public sealed class CalendarService(
             if (draft.Kind != seen.Kind)
                 return new CalendarResult(CalendarOutcome.Invalid, seen, "An event keeps its kind.");
 
-            next = await BuildRecord(id, draft, actor.PrincipalId, seen.Version + 1, seen.Status, ct, seen.Visibility);
-            if (!await CalendarRepository.UpdateAsync(conn, tx, next, expectedVersion, ct).ConfigureAwait(false))
+            var next = await BuildRecord(id, draft, actor.PrincipalId, seen.Version + 1, seen.Status, ct, seen.Visibility);
+            if (!await write.UpdateAsync(next, expectedVersion, ct).ConfigureAwait(false))
                 return new CalendarResult(CalendarOutcome.Conflict, seen, "Stored version changed during the update.");
-            await tx.CommitAsync(ct).ConfigureAwait(false);
-        }
+            return new CalendarResult(CalendarOutcome.Applied, next);
+        }, ct).ConfigureAwait(false);
 
-        await AnnounceAsync(next, CalendarChangeKind.Updated, actor, noticeGcId, ct).ConfigureAwait(false);
-        return new CalendarResult(CalendarOutcome.Applied, next);
+        if (result.Outcome != CalendarOutcome.Applied || result.Event is null)
+            return result;
+        await AnnounceAsync(result.Event, CalendarChangeKind.Updated, actor, noticeGcId, ct).ConfigureAwait(false);
+        return result;
     }
 
     /// <inheritdoc />
@@ -101,11 +98,11 @@ public sealed class CalendarService(
         ChangeStatusAsync(id, expectedVersion, actor, noticeGcId, CalendarChangeKind.Cancelled, ct);
 
     /// <inheritdoc />
-    public Task<CalendarEventRecord?> GetAsync(Guid id, CancellationToken ct = default) => _events.GetAsync(id, ct);
+    public Task<CalendarEventRecord?> GetAsync(Guid id, CancellationToken ct = default) => events.GetAsync(id, ct);
 
     /// <inheritdoc />
     public Task<IReadOnlyList<CalendarEventRecord>> ListOverlappingAsync(DateTimeOffset from, DateTimeOffset until, Guid? agentId, CancellationToken ct = default) =>
-        _events.ListOverlappingAsync(from, until, agentId, ct);
+        events.ListOverlappingAsync(from, until, agentId, ct);
 
     /// <summary>
     /// Opens the sealed title of a stored event with the body codec. Returns <c>null</c> when the author's key was erased.
@@ -161,11 +158,9 @@ public sealed class CalendarService(
     {
         CheckActor(actor);
 
-        CalendarEventRecord next;
-        await using (var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false))
-        await using (var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false))
+        var result = await events.WriteAsync(async write =>
         {
-            var seen = await CalendarRepository.GetForUpdateAsync(conn, tx, id, ct).ConfigureAwait(false);
+            var seen = await write.GetForUpdateAsync(id, ct).ConfigureAwait(false);
             if (seen is null)
                 return new CalendarResult(CalendarOutcome.NotFound, Reason: "No calendar event has that id.");
 
@@ -183,14 +178,16 @@ public sealed class CalendarService(
                 return new CalendarResult(CalendarOutcome.Invalid, seen, "The event is already cancelled.");
 
             var status = change == CalendarChangeKind.Confirmed ? CalendarStatus.Confirmed : CalendarStatus.Cancelled;
-            next = seen with { Status = status, Version = seen.Version + 1 };
-            if (!await CalendarRepository.UpdateAsync(conn, tx, next, expectedVersion, ct).ConfigureAwait(false))
+            var next = seen with { Status = status, Version = seen.Version + 1 };
+            if (!await write.UpdateAsync(next, expectedVersion, ct).ConfigureAwait(false))
                 return new CalendarResult(CalendarOutcome.Conflict, seen, "Stored version changed during the update.");
-            await tx.CommitAsync(ct).ConfigureAwait(false);
-        }
+            return new CalendarResult(CalendarOutcome.Applied, next);
+        }, ct).ConfigureAwait(false);
 
-        await AnnounceAsync(next, change, actor, noticeGcId, ct).ConfigureAwait(false);
-        return new CalendarResult(CalendarOutcome.Applied, next);
+        if (result.Outcome != CalendarOutcome.Applied || result.Event is null)
+            return result;
+        await AnnounceAsync(result.Event, change, actor, noticeGcId, ct).ConfigureAwait(false);
+        return result;
     }
 
     /// <summary>Rejects an actor kind the GC line cannot carry. Runs before any write, so a bad actor never commits a change.</summary>
