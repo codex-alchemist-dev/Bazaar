@@ -42,7 +42,7 @@ public sealed class AnthropicDirectComponent : ICdaxModule
 
     /// <summary>
     /// Fails startup when the source is switched on (<c>Bazaar:Gateway:AnthropicDirect:Enabled</c>) while this component is
-    /// disabled (<c>Bazaar:Components:anthropic-direct:Enabled=false</c>). A disabled component registers nothing, so without
+    /// disabled (<c>Cdax:Modules:anthropic-direct:Enabled=false</c>). A disabled component registers nothing, so without
     /// this check the gateway setting would be ignored silently.
     /// </summary>
     public static void RequireComponentWhenGatewayIsOn(IConfiguration configuration)
@@ -52,7 +52,7 @@ public sealed class AnthropicDirectComponent : ICdaxModule
         {
             throw new InvalidOperationException(
                 $"{AnthropicDirectOptions.SectionName}:Enabled is true, but the {ManifestDefinition.Id} component is disabled " +
-                $"(Bazaar:Components:{ManifestDefinition.Id}:Enabled=false). Enable the component or set {AnthropicDirectOptions.SectionName}:Enabled to false.");
+                $"(Cdax:Modules:{ManifestDefinition.Id}:Enabled=false). Enable the component or set {AnthropicDirectOptions.SectionName}:Enabled to false.");
         }
     }
 

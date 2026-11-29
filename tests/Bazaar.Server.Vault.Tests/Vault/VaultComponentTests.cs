@@ -75,7 +75,7 @@ public class VaultComponentTests
     {
         var services = new ServiceCollection();
 
-        services.AddCdaxModules(Config(("Bazaar:Components:vault:Enabled", "false")), [new MarkerComponent("vault")]);
+        services.AddCdaxModules(Config(("Cdax:Modules:vault:Enabled", "false")), [new MarkerComponent("vault")]);
 
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(Marker));
     }

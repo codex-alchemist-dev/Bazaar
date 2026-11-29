@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Views;
 
 using Path = Avalonia.Controls.Shapes.Path;
 

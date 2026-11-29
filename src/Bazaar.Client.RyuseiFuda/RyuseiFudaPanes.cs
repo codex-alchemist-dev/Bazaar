@@ -2,6 +2,7 @@ using System.Text.Json;
 using Avalonia.Controls;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.RyuseiFuda.Panes;
 using Bazaar.Contracts.Panes;
 

@@ -2,6 +2,7 @@ using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.SoulProfile;
 using Bazaar.Server.Walkthrough;
+using Cdax.Identity.Http;
 
 namespace Bazaar.Server.Host.Composition;
 

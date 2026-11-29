@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Bazaar.Client.Views.Tests.Fixtures;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Views;
 
 namespace Bazaar.Client.Views.Tests;
 

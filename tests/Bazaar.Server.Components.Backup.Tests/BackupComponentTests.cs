@@ -1,8 +1,9 @@
 using Bazaar.Server.Components.Backup.Engines;
 using Bazaar.Server.Components.Backup.Jobs;
+using Bazaar.Server.Components.Backup.PgBasebackup;
+using Cdax.Jobs;
 using Cdax.Backup;
 using Cdax.Core;
-using Cdax.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -60,6 +61,7 @@ public sealed class BackupComponentTests
             .Build();
 
         new BackupComponent().AddServices(services, configuration);
+        new PgBasebackupComponent().AddServices(services, configuration);
 
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         Assert.IsType<BaseBackupJobHandler>(provider.GetRequiredService<IJobHandler>());

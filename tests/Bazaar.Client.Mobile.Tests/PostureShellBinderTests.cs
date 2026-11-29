@@ -68,7 +68,7 @@ public class PostureShellBinderTests
 
     private static PaneRegistry Registry(params string[] kinds)
     {
-        var registry = new PaneRegistry(TestPaneViews.Instance);
+        var registry = new PaneRegistry();
         foreach (var kind in kinds)
         {
             registry.Register(kind, descriptor => new GenericPaneViewModel(descriptor));

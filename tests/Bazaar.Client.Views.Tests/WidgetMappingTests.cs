@@ -2,8 +2,8 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
 using Bazaar.Client.Views.Tests.Fixtures;
-using Bazaar.Rubedo;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo;
+using Cdax.Rubedo.Views;
 using Path = Avalonia.Controls.Shapes.Path;
 
 namespace Bazaar.Client.Views.Tests;

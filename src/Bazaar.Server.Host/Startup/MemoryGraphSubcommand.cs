@@ -8,6 +8,7 @@ using Bazaar.Server.PrivacyAudit;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Db;
+using Cdax.Database;
 
 namespace Bazaar.Server.Host.Startup;
 

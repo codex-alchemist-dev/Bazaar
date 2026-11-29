@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Server.Setup.Http;
 
 namespace Bazaar.Server.Host.Composition;

@@ -1,5 +1,5 @@
 using Bazaar.Server.Security.Audit;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Company.Tests;
 

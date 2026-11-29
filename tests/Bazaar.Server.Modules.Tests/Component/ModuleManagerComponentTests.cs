@@ -125,7 +125,7 @@ public class ModuleManagerComponentTests
         var before = services.Count;
 
         services.AddCdaxModules(
-            Config(("Bazaar:Components:module-manager:Enabled", "false")),
+            Config(("Cdax:Modules:module-manager:Enabled", "false")),
             [new ModuleManagerComponent()]);
 
         Assert.Equal(before, services.Count);

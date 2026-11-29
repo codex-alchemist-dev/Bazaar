@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Postgres;
 

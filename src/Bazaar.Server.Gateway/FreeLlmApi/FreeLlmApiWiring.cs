@@ -1,5 +1,4 @@
 using Bazaar.Server.Gateway.Adapters;
-using Bazaar.Server.Gateway.Adapters.OpenAi;
 using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Secrets;
@@ -25,14 +24,18 @@ public static class FreeLlmApiWiring
         return new HttpClient { Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds) };
     }
 
-    /// <summary>Wraps the openai_chat adapter when enabled; returns <paramref name="standard"/> unchanged otherwise.</summary>
+    /// <summary>
+    /// Wraps the openai_chat adapter when enabled; returns <paramref name="standard"/> unchanged otherwise. The FreeLLMAPI side is a
+    /// plain OpenAI adapter on <paramref name="freeLlmApiHttp"/>, built by <paramref name="openAi"/>.
+    /// </summary>
     public static IModelAdapter WrapOpenAiAdapter(
         IModelAdapter standard,
         FreeLlmApiOptions options,
+        IOpenAiChatAdapterFactory openAi,
         HttpClient freeLlmApiHttp,
         TimeProvider time,
         FreeLlmApiRoutingDiagnostics diagnostics) =>
         options.Enabled
-            ? new FreeLlmApiRoutingAdapter(standard, new OpenAiChatAdapter(freeLlmApiHttp, time), options.BaseUrl, diagnostics)
+            ? new FreeLlmApiRoutingAdapter(standard, openAi.Create(freeLlmApiHttp, time), options.BaseUrl, diagnostics)
             : standard;
 }

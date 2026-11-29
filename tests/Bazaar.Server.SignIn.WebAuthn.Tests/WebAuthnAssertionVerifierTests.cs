@@ -43,7 +43,7 @@ public sealed class WebAuthnAssertionVerifierTests
         Assert.NotNull(identity);
         Assert.Equal(_principal, identity.PrincipalId);
         Assert.Equal(f.Credential.DeviceId, identity.DeviceId);
-        Assert.Equal(PrincipalKind.Human, identity.Kind);
+        Assert.Equal(Cdax.Core.PrincipalKind.User, identity.Kind);
         Assert.Equal(1, (await f.Store.FindByCredentialIdAsync(f.Credential.CredentialId, Ct))!.SignCount);
     }
 

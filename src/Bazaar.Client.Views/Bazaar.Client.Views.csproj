@@ -11,6 +11,6 @@
     <ProjectReference Include="..\Bazaar.Client.Panes.Abstractions\Bazaar.Client.Panes.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Navigation.Abstractions\Bazaar.Client.Navigation.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Preferences.Abstractions\Bazaar.Client.Preferences.Abstractions.csproj" />
-    <ProjectReference Include="..\Bazaar.Rubedo\Bazaar.Rubedo.csproj" />
+    <ProjectReference Include="..\..\external\Module.Rubedo\src\Cdax.Rubedo\Cdax.Rubedo.csproj" />
   </ItemGroup>
 </Project>

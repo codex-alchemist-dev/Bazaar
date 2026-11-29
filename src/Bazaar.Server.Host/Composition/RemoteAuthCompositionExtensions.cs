@@ -6,6 +6,7 @@ using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.PrivacyAudit;
 using Cdax.Core.Hosting;
+using Cdax.Identity.Http;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 

@@ -4,6 +4,8 @@ using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
+using Cdax.Identity;
 using Npgsql;
 
 namespace Bazaar.Server.SignIn.Postgres.Tests;
@@ -39,7 +41,7 @@ public class HandoffMigrationTests
 public class PostgresHandoffCodeStoreTests
 {
     private static readonly DateTimeOffset _t0 = new(2026, 11, 22, 12, 0, 0, TimeSpan.Zero);
-    private static readonly SignInIdentity _who = new(Guid.NewGuid(), PrincipalKind.Human, Guid.NewGuid());
+    private static readonly SignInIdentity _who = new(Guid.NewGuid(), Cdax.Core.PrincipalKind.User, Guid.NewGuid());
 
     private static async Task<PgTestDatabase> OpenAsync(CancellationToken ct)
     {
@@ -135,7 +137,7 @@ public class PostgresHandoffCodeStoreTests
 
         var redeemer = new PostgresAdminHandoffRedeemer(tui, new FixedTime(_t0.AddSeconds(5)));
 
-        Assert.Equal(new AdminIdentity(_who.PrincipalId, _who.Kind, _who.DeviceId), await redeemer.RedeemAsync(code, ct));
+        Assert.Equal(new AdminIdentity(_who.PrincipalId, PrincipalKind.Human, _who.DeviceId), await redeemer.RedeemAsync(code, ct));
         Assert.Null(await server.RedeemAsync(code, SignInAudiences.Admin, _t0.AddSeconds(6), ct));
     }
 
@@ -172,7 +174,7 @@ public class PostgresHandoffCodeStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await OpenAsync(ct);
         var store = new PostgresHandoffCodeStore(db.DataSource);
-        foreach (var kind in Enum.GetValues<PrincipalKind>())
+        foreach (var kind in Enum.GetValues<Cdax.Core.PrincipalKind>())
         {
             var who = new SignInIdentity(Guid.NewGuid(), kind, Guid.NewGuid());
             var code = await store.IssueAsync(who, SignInAudiences.Native, _t0, ct);

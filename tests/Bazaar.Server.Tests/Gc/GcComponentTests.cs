@@ -73,7 +73,7 @@ public class GcComponentTests
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Components:gc:Enabled"] = "false" })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Cdax:Modules:gc:Enabled"] = "false" })
             .Build();
 
         services.AddCdaxModules(configuration, [new GcComponent()]);

@@ -1,4 +1,5 @@
 using Bazaar.Server.Host.Startup;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 
 namespace Bazaar.Server.Host.Tests.Startup;
@@ -48,4 +49,17 @@ public sealed class LegacyModuleSettingsTests
 
         Assert.Null(configuration["Cdax:Modules:ryusei:Enabled"]);
     }
+
+    [Fact]
+    public void Ryusei_keeps_the_old_enablement_key_working()
+    {
+        // The kernel reads only Cdax:Modules. The host maps the legacy key first, so the renamed id reads it.
+        var configuration = new ConfigurationManager();
+        configuration["Bazaar:Components:ryusei-schedule:Enabled"] = "false";
+
+        LegacyModuleSettings.Apply(configuration);
+
+        Assert.False(CdaxModuleRegistration.IsEnabled(configuration, "ryusei"));
+    }
 }
+

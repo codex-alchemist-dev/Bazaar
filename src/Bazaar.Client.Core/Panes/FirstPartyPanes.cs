@@ -20,7 +20,7 @@ public static class FirstPartyPanes
         IEnumerable<IPaneModule> modules,
         Action<string>? report = null,
         PaneModuleContext? features = null) =>
-        PaneRegistry.Compose(PaneViews.Instance, modules, CreateContext(report, features));
+        PaneRegistry.Compose(modules, CreateContext(report, features));
 
     /// <summary>Hands the report callback to the context; an absent one adds nothing.</summary>
     private static PaneModuleContext CreateContext(Action<string>? report, PaneModuleContext? features)

@@ -3,6 +3,7 @@ using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Secrets;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 

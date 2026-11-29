@@ -1,6 +1,6 @@
 using Bazaar.Client.Tui.TerminalGui;
 using Bazaar.Client.Tui.Tests;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Microsoft.Extensions.DependencyInjection;
 using Terminal.Gui.App;
