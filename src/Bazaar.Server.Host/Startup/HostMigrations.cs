@@ -56,7 +56,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PostgresEnrolmentStore).Assembly),
         new ComponentMigrationSource(typeof(PsychWardService).Assembly),
         new ComponentMigrationSource(typeof(GeneticMemoryComponent).Assembly),
-        new ComponentMigrationSource(typeof(ProjectsComponent).Assembly),
+        new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
         new ComponentMigrationSource(typeof(HealthServerComponent).Assembly),
         new ComponentMigrationSource(typeof(CompanyMemoryComponent).Assembly),
         new ComponentMigrationSource(typeof(MirrorComponent).Assembly),
