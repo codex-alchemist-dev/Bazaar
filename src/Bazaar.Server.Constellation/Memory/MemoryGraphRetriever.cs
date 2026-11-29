@@ -185,7 +185,7 @@ public sealed class MemoryGraphRetriever
             {
                 foreach (ConstellationGraphEdge edge in parent.Node.Edges)
                 {
-                    if (!PgConstellationNodeReader.IsExpanding(edge.Kind))
+                    if (!MemoryEdgeRules.IsExpanding(edge.Kind))
                     {
                         continue;
                     }
