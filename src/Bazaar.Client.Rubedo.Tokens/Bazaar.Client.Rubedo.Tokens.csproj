@@ -5,7 +5,7 @@
     <Description>Host-side adapter that gives the Rubedo view validator its token catalog from the client theme (doc 41c section 5.1). Pure library: no UI, no I/O.</Description>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Bazaar.Rubedo\Bazaar.Rubedo.csproj" />
+    <ProjectReference Include="..\..\external\Module.Rubedo\src\Cdax.Rubedo\Cdax.Rubedo.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Motion\Bazaar.Client.Motion.csproj" />
   </ItemGroup>

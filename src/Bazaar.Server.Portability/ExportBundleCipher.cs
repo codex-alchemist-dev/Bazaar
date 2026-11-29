@@ -1,9 +1,8 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
-using Konscious.Security.Cryptography;
-
 using Cdax.Portability;
+using Konscious.Security.Cryptography;
 
 namespace Bazaar.Server.Portability;
 

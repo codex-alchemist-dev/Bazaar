@@ -1,5 +1,5 @@
 using Bazaar.Server.CompanyBuild.Abstractions;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;

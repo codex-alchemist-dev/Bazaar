@@ -1,4 +1,5 @@
 using Bazaar.Server.Wire.Connection;
+using Cdax.Setup;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Setup.Host;

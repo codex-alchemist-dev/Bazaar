@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Bazaar.Accessibility.Avalonia;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Panes;
 
@@ -99,7 +100,7 @@ public class ReplayClientGapTests
         var descriptor = new PaneDescriptor(ReplayScrubberViewModel.PaneKind, "Replay", string.Empty, model);
 
         // No store handed over: the module's in-memory one is shared by panes of the same registry.
-        var registry = PaneRegistry.Compose(Bazaar.Client.Core.Panes.PaneViews.Instance, [TimeMachineModule.Pane], new PaneModuleContext());
+        var registry = PaneRegistry.Compose([TimeMachineModule.Pane], new PaneModuleContext());
         var first = Assert.IsType<ReplayScrubberViewModel>(registry.Create(descriptor));
         first.SetViewerOverride(ReplayViewMode.History);
         var second = Assert.IsType<ReplayScrubberViewModel>(registry.Create(descriptor));
@@ -107,8 +108,7 @@ public class ReplayClientGapTests
 
         // A head's own store replaces it.
         var store = new InMemoryReplayPreferences();
-        var headRegistry = PaneRegistry.Compose(
-            Bazaar.Client.Core.Panes.PaneViews.Instance, [TimeMachineModule.Pane], new PaneModuleContext().With<IReplayPreferences>(store));
+        var headRegistry = PaneRegistry.Compose([TimeMachineModule.Pane], new PaneModuleContext().With<IReplayPreferences>(store));
         var vm = Assert.IsType<ReplayScrubberViewModel>(headRegistry.Create(descriptor));
         vm.SetViewerOverride(ReplayViewMode.Current);
         Assert.Equal(ReplayViewMode.Current, store.GetViewerOverride());
@@ -119,8 +119,7 @@ public class ReplayClientGapTests
     {
         var client = new InMemoryReplayClient(10, (gc, seq) => new ReplayFrameView(
             gc, seq, 10, false, [new ReplayMessageView(Guid.NewGuid(), "Ada", seq, 1, false, false, "hello")], [ReplayPartView.Available("Kanban", "1 task")]));
-        var registry = PaneRegistry.Compose(
-            Bazaar.Client.Core.Panes.PaneViews.Instance, [TimeMachineModule.Pane], new PaneModuleContext().With<IReplayClient>(client));
+        var registry = PaneRegistry.Compose([TimeMachineModule.Pane], new PaneModuleContext().With<IReplayClient>(client));
         var model = JsonElement.Parse($$"""{"gcId":"{{_gc}}","headSeq":10}""");
         var vm = Assert.IsType<ReplayScrubberViewModel>(registry.Create(new PaneDescriptor(ReplayScrubberViewModel.PaneKind, "Replay", string.Empty, model)));
         var window = new Window { Content = registry.CreateView(vm) };

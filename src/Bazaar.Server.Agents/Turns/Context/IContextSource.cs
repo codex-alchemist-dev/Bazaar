@@ -15,5 +15,18 @@ public sealed record ContextSourceItem(string ItemId, string Version, string Tex
 // TaskState from 12).
 public interface IContextSource
 {
+    /// <summary>The position of this source in the assembled context. Lower values come first, so the charter precedes the GC backread.</summary>
+    int Order => 0;
+
     Task<IReadOnlyList<ContextSourceItem>> ReadAsync(TurnContextRequest request, CancellationToken cancellationToken);
+}
+
+/// <summary>Explicit context-source order, so registration order between components does not decide the prompt sequence.</summary>
+public static class ContextSourceOrder
+{
+    /// <summary>The soul charter, first.</summary>
+    public const int Charter = 0;
+
+    /// <summary>The GC backread and trigger, after the charter.</summary>
+    public const int GcBackread = 100;
 }

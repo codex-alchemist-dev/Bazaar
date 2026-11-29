@@ -36,7 +36,7 @@ public sealed class TurnContextAssembler : ITurnContextAssembler
         ArgumentNullException.ThrowIfNull(budget);
         budget.EnsureValid();
 
-        _sources = sources.ToList();
+        _sources = sources.OrderBy(s => s.Order).ToList();
         _budget = budget;
         _estimator = estimator ?? CharQuarterTokenEstimator.Instance;
     }

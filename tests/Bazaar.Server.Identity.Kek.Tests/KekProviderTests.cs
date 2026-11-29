@@ -170,11 +170,11 @@ public sealed class KekProviderTests : IDisposable
             [KekComponent.BootRootKey] = bootRoot,
         });
 
-        Assert.Throws<KekMissingException>(() => KekComponent.OpenExisting(configuration));
+        Assert.Throws<KekMissingException>(() => KekComponent.OpenExisting(configuration, KekTestRegistrations.Default));
         Assert.False(Directory.Exists(bootRoot));
 
         FileKekProvider.Open(Path.Combine(bootRoot, "keys", "kek.bin")).Dispose();
-        using var opened = KekComponent.OpenExisting(configuration) as IDisposable;
+        using var opened = KekComponent.OpenExisting(configuration, KekTestRegistrations.Default) as IDisposable;
 
         Assert.NotNull(opened);
     }
@@ -184,7 +184,7 @@ public sealed class KekProviderTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?> { [KekComponent.DataRootKey] = _root });
 
-        Assert.Throws<InvalidOperationException>(() => KekComponent.OpenExisting(configuration));
+        Assert.Throws<InvalidOperationException>(() => KekComponent.OpenExisting(configuration, KekTestRegistrations.Default));
     }
 
     [Fact]
@@ -197,11 +197,11 @@ public sealed class KekProviderTests : IDisposable
             [KekComponent.BootRootKey] = bootRoot,
         });
 
-        using var created = KekComponent.OpenOrCreate(configuration) as IDisposable;
+        using var created = KekComponent.OpenOrCreate(configuration, KekTestRegistrations.Default) as IDisposable;
         Assert.True(File.Exists(Path.Combine(bootRoot, "keys", "kek.bin")));
 
         var first = ((IKekProvider)created!).KekId;
-        using var reopened = KekComponent.OpenOrCreate(configuration) as IDisposable;
+        using var reopened = KekComponent.OpenOrCreate(configuration, KekTestRegistrations.Default) as IDisposable;
         Assert.Equal(first, ((IKekProvider)reopened!).KekId);
     }
 
@@ -210,7 +210,7 @@ public sealed class KekProviderTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?> { [KekComponent.DataRootKey] = _root });
 
-        Assert.Throws<InvalidOperationException>(() => KekComponent.OpenOrCreate(configuration));
+        Assert.Throws<InvalidOperationException>(() => KekComponent.OpenOrCreate(configuration, KekTestRegistrations.Default));
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public sealed class KekProviderTests : IDisposable
     [Fact]
     public void Factory_opens_file_kind_on_any_host()
     {
-        var kek = KekProviderFactory.Create("file", _root);
+        var kek = KekProviderFactory.Create("file", _root, KekOpenMode.CreateIfMissing, KekTestRegistrations.Default);
 
         Assert.IsType<FileKekProvider>(kek);
         Assert.True(File.Exists(KeyPath));
@@ -233,8 +233,8 @@ public sealed class KekProviderTests : IDisposable
     [Fact]
     public void Factory_refuses_unknown_and_unbuilt_kinds()
     {
-        Assert.Throws<ArgumentException>(() => KekProviderFactory.Create("tpm2", _root));
-        Assert.Throws<NotSupportedException>(() => KekProviderFactory.Create("openbao", _root));
+        Assert.Throws<ArgumentException>(() => KekProviderFactory.Create("tpm2", _root, KekOpenMode.CreateIfMissing, KekTestRegistrations.Default));
+        Assert.Throws<InvalidOperationException>(() => KekProviderFactory.Create("openbao", _root, KekOpenMode.CreateIfMissing, KekTestRegistrations.Default));
     }
 
     [Fact]
@@ -242,7 +242,7 @@ public sealed class KekProviderTests : IDisposable
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "DPAPI is available on Windows; this checks the refusal elsewhere.");
 
-        Assert.Throws<PlatformNotSupportedException>(() => KekProviderFactory.Create("dpapi", _root));
+        Assert.Throws<PlatformNotSupportedException>(() => KekProviderFactory.Create("dpapi", _root, KekOpenMode.CreateIfMissing, KekTestRegistrations.Default));
     }
 
     [Fact]
@@ -250,8 +250,8 @@ public sealed class KekProviderTests : IDisposable
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Real DPAPI runs on a Windows host only (category Windows-host, doc 33).");
 
-        var first = KekProviderFactory.Create("dpapi", _root);
-        var second = KekProviderFactory.Create("dpapi", _root);
+        var first = KekProviderFactory.Create("dpapi", _root, KekOpenMode.CreateIfMissing, KekTestRegistrations.Default);
+        var second = KekProviderFactory.Create("dpapi", _root, KekOpenMode.CreateIfMissing, KekTestRegistrations.Default);
 
         Assert.IsType<DpapiKekProvider>(first);
         Assert.Equal(DpapiKekProvider.Id, second.KekId);

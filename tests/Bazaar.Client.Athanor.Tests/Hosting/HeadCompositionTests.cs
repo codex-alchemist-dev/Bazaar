@@ -8,6 +8,7 @@ using Bazaar.Client.Athanor.Sources;
 using Bazaar.Client.Athanor.Tests.Workspace;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Modules;
 
 namespace Bazaar.Client.Athanor.Tests.Hosting;
@@ -175,7 +176,7 @@ public sealed class HeadCompositionTests
             .With<IEditorHost>(host)
             .With<IEditorFileSource>(new OfflineEditorFileSource())
             .With<IEditorDraftStore>(new InMemoryEditorDraftStore());
-        var registry = PaneRegistry.Compose(PaneViews.Instance, [new AthanorPaneModule()], context);
+        var registry = PaneRegistry.Compose([new AthanorPaneModule()], context);
         var pane = Assert.IsType<AthanorPaneViewModel>(registry.Create(AthanorPaneModule.WindowPane));
 
         var window = new Window { Content = registry.CreateView(pane) };

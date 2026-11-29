@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.FirstRun.Postgres.Tests;
 
 /// <summary>The owner lookup and the Constitution acceptance. Needs PostgreSQL.</summary>

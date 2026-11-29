@@ -1,5 +1,6 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Probes;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup.Probes;
 

@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Archive.Http;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Approvals.Http;

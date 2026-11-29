@@ -1,3 +1,4 @@
+using Cdax.Rubedo;
 namespace Bazaar.Rubedo.Docs.Tests;
 
 /// <summary>Finds the repository root by walking up from the test binary to the folder that holds <c>Bazaar.slnx</c>.</summary>
@@ -7,7 +8,7 @@ internal static class RepoPaths
 
     public static string CommittedReference => Path.Combine(Root, "docs", "reference", "rubedo");
 
-    public static string GoldenCorpus => Path.Combine(Root, "tests", "Bazaar.Rubedo.Tests", "Golden", "rubedo-v1.json");
+    public static string GoldenCorpus => Path.Combine(Root, "external", "Module.Rubedo", "tests", "Cdax.Rubedo.Tests", "Golden", "rubedo-v1.json");
 
     private static string FindRoot()
     {

@@ -1,6 +1,7 @@
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Commands;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Modules;
 
 namespace Bazaar.Client.TimeMachine;

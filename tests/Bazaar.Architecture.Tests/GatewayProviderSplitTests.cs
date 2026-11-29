@@ -11,7 +11,8 @@ public class GatewayProviderSplitTests
     private const string _providerPrefix = "Bazaar.Server.Providers.";
 
     /// <summary>Provider modules that were split out of the neutral gateway.</summary>
-    public static readonly TheoryData<string> SplitProviders = ["Bazaar.Server.Providers.Anthropic", "Bazaar.Server.Providers.Gemini"];
+    public static readonly TheoryData<string> SplitProviders =
+        ["Bazaar.Server.Providers.Anthropic", "Bazaar.Server.Providers.Gemini", "Bazaar.Server.Providers.OpenAi"];
 
     /// <summary>The neutral gateway may not reference any provider module: provider code is wired in by the Host, not by the gateway.</summary>
     [Fact]

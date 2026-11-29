@@ -39,6 +39,6 @@ public sealed class ConduitComponentTests
         new ConduitComponent().AddServices(services, new ConfigurationBuilder().Build());
         using var provider = services.BuildServiceProvider();
 
-        Assert.Contains(provider.GetServices<Bazaar.Server.Setup.ISetupVerificationCheck>(), check => check.Id == "remote.reachable");
+        Assert.Contains(provider.GetServices<Cdax.Setup.ISetupVerificationCheck>(), check => check.Id == "remote.reachable");
     }
 }

@@ -1,5 +1,6 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Probes;
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Setup.Probes;

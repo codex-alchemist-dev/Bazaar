@@ -1,4 +1,3 @@
-using Bazaar.Server.Components.Backup.Processes;
 using Cdax.Backup;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,14 +11,15 @@ public interface IBackupTargetResolver
 }
 
 /// <summary>
-/// Builds the offsite target per upload (doc 33, "Offsite composition [PROPOSED]"). A <see cref="ResticBackupTarget"/> exists
-/// only for the restic kinds, and it carries the cookie flag as read in this call. With <c>none</c> the result is a
-/// <see cref="NoOpBackupTarget"/>.
+/// Builds the offsite target per upload (doc 33, "Offsite composition [PROPOSED]"). The component handles <c>none</c> (a
+/// <see cref="NoOpBackupTarget"/>) and <c>custom</c> (the keyed operator target) itself. Every other kind is served by the
+/// installed <see cref="IBackupTargetProvider"/> whose <see cref="IBackupTargetProvider.Kind"/> matches. The backup component
+/// never names a provider SDK, so an uninstalled provider only makes its kind unavailable.
 /// </summary>
 public sealed class BackupTargetResolver(
     IBackupOffsiteOptions options,
-    IProcessRunner runner,
     IOffsiteCredentialSource credentials,
+    IEnumerable<IBackupTargetProvider> providers,
     IServiceProvider services,
     TimeProvider time) : IBackupTargetResolver
 {
@@ -38,20 +38,10 @@ public sealed class BackupTargetResolver(
                 return services.GetKeyedService<IBackupTarget>(CustomTargetKey)
                     ?? throw new InvalidOperationException("backup.offsite_target is custom but no IBackupTarget is registered with the key 'custom'.");
 
-            case OffsiteTargetKind.ResticS3:
-            case OffsiteTargetKind.ResticB2:
-                if (string.IsNullOrWhiteSpace(current.Repository))
-                    throw new InvalidOperationException("backup.offsite_repository is empty.");
-                if (string.IsNullOrWhiteSpace(current.ResticPath))
-                    throw new InvalidOperationException("backup.offsite_restic_path is empty.");
-                IReadOnlyDictionary<string, string> environment = string.IsNullOrWhiteSpace(current.CredentialsRef)
-                    ? new Dictionary<string, string>()
-                    : OffsiteCredentialParser.Parse(await credentials.ReadAsync(current.CredentialsRef, ct).ConfigureAwait(false));
-                var name = current.Target == OffsiteTargetKind.ResticS3 ? "restic-s3" : "restic-b2";
-                return new ResticBackupTarget(runner, current.ResticPath, current.Repository, environment, name, current.IncludeCookieProfiles);
-
             default:
-                throw new InvalidOperationException("Unknown offsite target.");
+                var provider = providers.FirstOrDefault(p => p.Kind == current.Target)
+                    ?? throw new InvalidOperationException($"backup.offsite_target is {current.Target} but no provider module for it is installed.");
+                return await provider.CreateAsync(current, credentials, ct).ConfigureAwait(false);
         }
     }
 }

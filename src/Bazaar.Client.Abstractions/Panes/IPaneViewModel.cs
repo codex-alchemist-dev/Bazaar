@@ -1,7 +1,7 @@
 namespace Bazaar.Client.Abstractions.Panes;
 
 /// <summary>
-/// What a pane view needs from its view model. Views are chosen by type in <see cref="PaneViews"/>,
+/// What a pane view needs from its view model. Views are chosen by type in the pane views of Bazaar.Client.Panes.Avalonia,
 /// so a view model carries data only and never references Avalonia controls.
 /// </summary>
 public interface IPaneViewModel
