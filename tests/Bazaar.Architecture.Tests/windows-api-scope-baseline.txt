@@ -12,5 +12,4 @@ src/Bazaar.Server.Identity.Kek/DirectorySync.cs
 src/Bazaar.Server.SealedBootstrap/FileIdentityReader.cs
 src/Bazaar.Server.SealedBootstrap/SealedBootstrapStore.cs
 src/Bazaar.Server.SealedStorage.Linux/LinuxFileZeroer.cs
-src/Bazaar.Server.VmDensity.HostProbes/WindowsHostMemoryProbe.cs
 src/Shared/VmSockets/LinuxVsock.cs
