@@ -12,7 +12,7 @@ using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.Diagnostics.Persistence;
 using Bazaar.Server.Gateway.Data;
-using Bazaar.Server.GcReactions;
+using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.Health;
 using Bazaar.Server.Hive;
@@ -62,7 +62,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(CompanyMemoryComponent).Assembly),
         new ComponentMigrationSource(typeof(MirrorComponent).Assembly),
         new ComponentMigrationSource(typeof(MailComponent).Assembly),
-        new ComponentMigrationSource(typeof(GcReactionsComponent).Assembly),
+        new ComponentMigrationSource(typeof(PgGcReactionStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresAccountApprovalStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresCompanyProfileStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresFirstRunStore).Assembly),

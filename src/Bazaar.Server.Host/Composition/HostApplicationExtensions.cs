@@ -29,6 +29,7 @@ using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Git;
+using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Components.OfflineSync;
@@ -129,6 +130,7 @@ public static class HostApplicationExtensions
         services.AddBazaarSignInPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddBazaarGcReactionsPostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();
