@@ -40,8 +40,7 @@ public sealed class EmbeddingsComponent : ICdaxModule
         services.TryAddSingleton<IEmbeddingSettingSource, DefaultEmbeddingSettingSource>();
         services.TryAddSingleton<IEmbeddingProviderRegistry>(sp => new EmbeddingProviderRegistry(
             sp.GetRequiredService<IOptions<EmbeddingOptions>>(),
-            sp.GetService<IGatewayEmbeddingClient>(),
-            sp.GetService<Bazaar.Server.Secrets.ISecretResolver>()));
+            sp.GetServices<IEmbeddingProviderFactory>()));
         services.TryAddSingleton<IEmbeddingProfileStore, PostgresEmbeddingProfileStore>();
         services.TryAddSingleton<IActiveEmbeddingSelector, ActiveEmbeddingSelector>();
         services.TryAddSingleton<IEmbeddingIndexStore, PostgresEmbeddingIndexStore>();
