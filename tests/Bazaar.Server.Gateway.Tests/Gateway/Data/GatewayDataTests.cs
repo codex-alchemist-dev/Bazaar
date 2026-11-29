@@ -4,6 +4,7 @@ using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Usage;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Gateway.Data;

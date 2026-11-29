@@ -1,6 +1,3 @@
-using System.Globalization;
-using Bazaar.Vms.Sockets;
-
 namespace Bazaar.Server.VmTransport;
 
 /// <summary>One connection a transport accepted, with the peer id the transport itself reported.</summary>
@@ -192,15 +189,4 @@ public abstract class PeerMatchedListener : IGuestConnectionListener
         await peer.Stream.DisposeAsync();
     }
 
-    /// <summary>Parses a Hyper-V VM id (a GUID) into its canonical lower-case form.</summary>
-    internal static string NormalizeGuid(string vmId) =>
-        Guid.TryParse(vmId, out var guid) && guid != Guid.Empty
-            ? guid.ToString("D")
-            : throw new ArgumentException($"'{vmId}' is not a VM GUID.", nameof(vmId));
-
-    /// <summary>Parses a vsock CID into its canonical decimal form.</summary>
-    internal static string NormalizeCid(string vmId) =>
-        uint.TryParse(vmId, NumberStyles.None, CultureInfo.InvariantCulture, out var cid) && cid > LinuxVsock.HostCid
-            ? cid.ToString(CultureInfo.InvariantCulture)
-            : throw new ArgumentException($"'{vmId}' is not a guest CID.", nameof(vmId));
 }

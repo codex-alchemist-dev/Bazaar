@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Bazaar.Server.VmTransport;
+using Bazaar.Server.VmTransport.HyperVSocket;
 
 namespace Bazaar.Server.Vms.WindowsSandbox;
 

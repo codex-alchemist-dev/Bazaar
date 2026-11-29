@@ -15,7 +15,7 @@ namespace Bazaar.Server.CompanyMemory;
 /// the Vault writer and rebuilds the chain from the files. Host composition is the only caller of <see cref="AddServices"/>.
 /// </summary>
 /// <remarks>
-/// Vault is a soft dependency. When the host registers an <see cref="IGitProvider"/> and a <see cref="VaultWriter"/> and the
+/// Vault is a soft dependency. When the host registers an <see cref="IGitProvider"/> and a <see cref="IVaultWriter"/> and the
 /// <c>Bazaar:CompanyMemory:VaultRepoPath</c> setting names the Vault checkout, decisions go to the Vault. Otherwise the
 /// in-memory store keeps them for the life of the process.
 /// </remarks>
@@ -44,13 +44,13 @@ public sealed class CompanyMemoryComponent : ICdaxModule
         services.TryAddSingleton<ICompanyDecisionStore>(sp =>
             !string.IsNullOrWhiteSpace(repoPath)
             && sp.GetService<IGitProvider>() is { } git
-            && sp.GetService<VaultWriter>() is { } writer
+            && sp.GetService<IVaultWriter>() is { } writer
                 ? new VaultCompanyDecisionStore(git, writer, repoPath)
                 : new InMemoryCompanyDecisionStore());
         services.TryAddSingleton<IKnowledgePageStore>(sp =>
             !string.IsNullOrWhiteSpace(repoPath)
             && sp.GetService<IGitProvider>() is { } git
-            && sp.GetService<VaultWriter>() is { } pageWriter
+            && sp.GetService<IVaultPageWriter>() is { } pageWriter
                 ? new VaultKnowledgePageStore(git, pageWriter, repoPath)
                 : new InMemoryKnowledgePageStore());
 

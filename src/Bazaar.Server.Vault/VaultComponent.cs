@@ -1,4 +1,6 @@
+using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Git;
+using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Vault.Search;
 using Bazaar.Server.Vault.Writes;
 using Cdax.Core;
@@ -6,15 +8,17 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace Bazaar.Server.Vault;
 
 /// <summary>
 /// The Vault as a Bazaar Component (docs/design/18-vault.md, docs/design/BAZAAR-COMPONENTS.md). Markdown files with wiki-links in a
-/// git repo are the source of truth; Postgres only indexes them. The component owns the Vault data, git and link code.
+/// git repo are the source of truth; Postgres only indexes them. The component owns the Vault data, write, index and link
+/// code. The git engine is a provider (<c>Bazaar.Server.Vault.Git</c>), so this component is engine-neutral.
 /// </summary>
 /// <remarks>
-/// Registers the read side (<c>AddBazaarVaultSearch</c>). The write side (indexer, <c>IGitProvider</c>, link resolver) has no
+/// Registers the read side (<c>AddBazaarVaultSearch</c>) and the writer. The indexer and link resolver have no
 /// registration in the host yet; add it here when it lands, so the component stays the single owner of its services.
 /// </remarks>
 public sealed class VaultComponent : ICdaxModule
@@ -40,11 +44,14 @@ public sealed class VaultComponent : ICdaxModule
         // Page writes (doc 18) are the writer itself: forward the one VaultWriter instance, so the vault lane stays single.
         // Resolving fails until the host registers a VaultWriter, like the other write-side services.
         services.TryAddSingleton<IVaultPageWriter>(sp => sp.GetRequiredService<VaultWriter>());
+        // The Constellation's Vault graph reads the index through this contract (doc 19).
+        services.TryAddSingleton<IVaultGraphIndex>(sp => new VaultIndexRepository(sp.GetRequiredService<NpgsqlDataSource>()));
     }
 
-    // The Vault's git provider and writer, over the main checkout. The install-level keys are the Memory component's
-    // (Memory:Vault:*), kept as they are so no host configuration changes; Memory validates them and fails fast, this
-    // registers nothing until all three are set.
+    // The Vault's writer, over the main checkout. It resolves IGitProvider, which the Vault Git provider component
+    // (Bazaar.Server.Vault.Git) registers; the host composes that provider. The install-level keys are the Memory
+    // component's (Memory:Vault:*), kept as they are so no host configuration changes; Memory validates them and fails
+    // fast, this registers nothing until all three are set.
     private static void AddWriter(IServiceCollection services, IConfiguration configuration)
     {
         var repoPath = configuration["Memory:Vault:RepoPath"];
@@ -55,7 +62,6 @@ public sealed class VaultComponent : ICdaxModule
             return;
         }
 
-        services.TryAddSingleton<IGitProvider, LibGit2GitProvider>();
         services.TryAddSingleton(sp => new VaultWriter(
             sp.GetRequiredService<IGitProvider>(),
             repoPath,
