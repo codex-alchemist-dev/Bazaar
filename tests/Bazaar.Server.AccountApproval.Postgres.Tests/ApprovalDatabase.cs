@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.AccountApproval.Postgres.Tests;
@@ -24,10 +25,10 @@ internal static partial class ApprovalDatabase
     /// <summary>Only common 0004 of the server's files.</summary>
     private sealed class RoleOnly(IMigrationSource inner) : IMigrationSource
     {
-        public IReadOnlyList<string> Namespaces() => [MigrationNamespaces.Common];
+        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common];
 
         public IReadOnlyList<MigrationFile> Load(string ns) =>
-            ns == MigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version == 4)] : [];
+            ns == BazaarMigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version == 4)] : [];
     }
 
     private sealed class TwoSources(IMigrationSource first, IMigrationSource second) : IMigrationSource

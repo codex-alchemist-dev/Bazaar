@@ -1,4 +1,5 @@
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 
 namespace Bazaar.Server.Host.Startup;
 

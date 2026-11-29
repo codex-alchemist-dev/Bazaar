@@ -4,6 +4,7 @@ using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Testing.Postgres;
 using Cdax.Core;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.DeviceEnrolment.Postgres.Tests;
@@ -37,11 +38,11 @@ internal static partial class EnrolmentDatabase
     /// <summary>Only common 0004 and the remote namespace of the server's files.</summary>
     private sealed class ServerSubset(IMigrationSource inner) : IMigrationSource
     {
-        public IReadOnlyList<string> Namespaces() => [MigrationNamespaces.Common, "remote"];
+        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common, "remote"];
 
         public IReadOnlyList<MigrationFile> Load(string ns) => ns switch
         {
-            MigrationNamespaces.Common => [.. inner.Load(ns).Where(f => f.Version == 4)],
+            BazaarMigrationNamespaces.Common => [.. inner.Load(ns).Where(f => f.Version == 4)],
             "remote" => inner.Load(ns),
             _ => [],
         };

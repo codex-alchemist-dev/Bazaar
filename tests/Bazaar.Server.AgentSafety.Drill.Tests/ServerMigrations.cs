@@ -1,5 +1,6 @@
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Security.Budgets.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.AgentSafety.Drill.Tests;
