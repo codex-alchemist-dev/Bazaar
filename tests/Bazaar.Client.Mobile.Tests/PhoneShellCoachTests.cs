@@ -13,7 +13,7 @@ public class PhoneShellCoachTests
 
     private static PhoneShell Shell(IClientSettings? settings, int panes = 3)
     {
-        var registry = new PaneRegistry(TestPaneViews.Instance);
+        var registry = new PaneRegistry();
         string[] names = ["bazaar.first", "bazaar.second", "bazaar.third", "bazaar.fourth"];
         foreach (string name in names.Take(panes))
         {

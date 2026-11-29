@@ -1,5 +1,6 @@
 using Bazaar.Server.Settings;
 using Cdax.Settings;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Host;
 

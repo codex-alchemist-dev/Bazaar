@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Archive;
 using Bazaar.Conduit;
 using Bazaar.Lucky;
@@ -28,6 +29,9 @@ using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Components.Backup;
+using Bazaar.Server.Components.Backup.DirectoryTarget;
+using Bazaar.Server.Components.Backup.PgBasebackup;
+using Bazaar.Server.Components.Backup.Restic;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Mentions;
@@ -132,6 +136,9 @@ public static class HostComponents
         new GatewayRetentionComponent(),
         new CatalogueComponent(),
         new KekComponent(),
+        new Bazaar.Server.Identity.Kek.DpapiKekComponent(),
+        new Bazaar.Server.Identity.Kek.Tpm.TpmKekComponent(),
+        new Bazaar.Secrets.Keyring.KeyringKekComponent(),
         new OpenBaoKekComponent(),
         new GcComponent(),
         new GcMetadataComponent(),
@@ -158,6 +165,10 @@ public static class HostComponents
         new StatusProvidersComponent(),
         new ConstellationComponent(),
         new BackupComponent(),
+        // Backup provider modules (doc 33, "Provider modules [PROPOSED]"): offsite targets and the base-backup engine.
+        new ResticBackupComponent(),
+        new DirectoryBackupComponent(),
+        new PgBasebackupComponent(),
         new VaultComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),

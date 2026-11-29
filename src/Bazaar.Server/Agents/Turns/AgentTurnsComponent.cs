@@ -123,12 +123,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         // Context (doc 06 "Context assembly"). Sources run in this order: the charter, then the GC backread and trigger.
         // The GC source needs the GC component (IGcStreamSource, IGcReadAccess) and resolves only when a turn is assembled.
         services.TryAddSingleton<ISoulCharterSource, NullSoulCharterSource>();
-        services.TryAddSingleton(new GcContextOptions());
         services.AddSingleton<IContextSource>(sp => new SoulContextSource(sp.GetRequiredService<ISoulCharterSource>()));
-        services.AddSingleton<IContextSource>(sp => new GcContextSource(
-            sp.GetRequiredService<IGcStreamSource>(),
-            sp.GetRequiredService<IGcReadAccess>(),
-            sp.GetRequiredService<GcContextOptions>()));
         services.TryAddSingleton(ContextBudget.Defaults);
         services.TryAddSingleton<ITurnContextAssembler>(sp => new TurnContextAssembler(
             sp.GetServices<IContextSource>(),

@@ -6,7 +6,7 @@ using Bazaar.Server.Gateway;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.Modules.Settings;
 using Bazaar.Server.Settings;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Settings;
 

@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using Bazaar.Server.Security.Audit;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Company;
 

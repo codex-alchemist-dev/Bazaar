@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using System.Text;
 using Bazaar.Secrets;
 using Microsoft.Extensions.DependencyInjection;

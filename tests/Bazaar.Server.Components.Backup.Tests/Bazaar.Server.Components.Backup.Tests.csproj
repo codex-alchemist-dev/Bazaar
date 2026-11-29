@@ -13,6 +13,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Components.Backup\Bazaar.Server.Components.Backup.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Components.Backup.Restic\Bazaar.Server.Components.Backup.Restic.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Components.Backup.PgBasebackup\Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Components.Backup.DirectoryTarget\Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,5 @@
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 
 namespace Bazaar.Client.Calcinato.Avalonia;
 

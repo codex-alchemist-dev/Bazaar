@@ -1,4 +1,5 @@
 using Bazaar.Secrets;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Postgres;
 

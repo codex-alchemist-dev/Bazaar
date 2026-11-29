@@ -1,3 +1,4 @@
+using Bazaar.Server.Gateway.Adapters;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -57,6 +58,9 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         services.TryAddSingleton<FreeLlmApiRoutingDiagnostics>();
         services.AddKeyedSingleton<HttpClient>(HttpClientKey, (sp, _) =>
             FreeLlmApiWiring.CreateHttpClient(sp.GetRequiredService<IOptions<FreeLlmApiOptions>>().Value));
+
+        // Wraps the openai_chat adapter that the OpenAI provider registers. Present only when FreeLLMAPI is on.
+        services.AddSingleton<IOpenAiChatAdapterWrapper, FreeLlmApiOpenAiChatWrapper>();
     }
 
     /// <summary>

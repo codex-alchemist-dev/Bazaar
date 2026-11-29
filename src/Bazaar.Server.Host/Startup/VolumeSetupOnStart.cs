@@ -1,5 +1,6 @@
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Storage;
 
@@ -63,6 +64,6 @@ public static class VolumeSetupOnStart
     private static StorageVolumeBootstrap CreateDefault(IConfiguration configuration, TextWriter output)
     {
         var (operators, providers) = VolumePlatform.Create();
-        return StorageVolumeBootstrap.Create(configuration, operators, providers, () => KekComponent.OpenOrCreate(configuration), output);
+        return StorageVolumeBootstrap.Create(configuration, operators, providers, () => KekComponent.OpenOrCreate(configuration, HostKekProviders.All), output);
     }
 }

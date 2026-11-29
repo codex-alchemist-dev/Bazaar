@@ -176,7 +176,6 @@ public static class BuiltInSettingRegistries
     private static IEnumerable<SettingDefinition> BuiltInSettings =>
         HostSettings.All
             .Concat(Calendar.CalendarSettings.All)
-            .Concat(Gc.GcSettings.All)
             .Concat(Knowledge.KnowledgeSettings.All)
             .Concat(ConstellationSettings.All)
             .Concat(SecuritySettings.All)

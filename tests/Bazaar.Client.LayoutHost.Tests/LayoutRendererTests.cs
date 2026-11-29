@@ -5,26 +5,22 @@ using Avalonia.LogicalTree;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Layout;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.LayoutHost.Tests;
 
 public class LayoutRendererTests
 {
-    private sealed class Views : IPaneViewFactory
-    {
-        public Control Create(IPaneViewModel pane) => new TextBlock { Text = "pane:" + pane.Kind };
-
-        public Control WithTitle(string title, Control body) => body;
-    }
 
     private sealed record Vm(string Kind, string Title) : IPaneViewModel;
 
     private static PaneRegistry Registry(List<string> reports)
     {
-        var registry = new PaneRegistry(new Views(), reports.Add);
+        var registry = new PaneRegistry(reports.Add);
         registry.Register("k.ok", d => new Vm(d.Kind, d.Title));
         registry.Register("k.bad", _ => throw new InvalidOperationException("boom"));
+        registry.RegisterView<Vm>(vm => new TextBlock { Text = "pane:" + vm.Kind });
         return registry;
     }
 
@@ -86,7 +82,7 @@ public class LayoutRendererTests
     public void Pane_config_reaches_the_descriptor_model()
     {
         JsonElement? seen = null;
-        var registry = new PaneRegistry(new Views());
+        var registry = new PaneRegistry();
         registry.Register("k.cfg", d =>
         {
             seen = d.Model;

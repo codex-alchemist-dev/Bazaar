@@ -1,5 +1,6 @@
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.RyuseiFuda.Orrery;
 using Bazaar.Client.Views;
 using Bazaar.Contracts.Modules;

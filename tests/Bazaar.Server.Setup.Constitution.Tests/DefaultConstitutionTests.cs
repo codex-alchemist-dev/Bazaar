@@ -1,4 +1,5 @@
 using Bazaar.Server.Vault.Markdown;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Constitution.Tests;
 

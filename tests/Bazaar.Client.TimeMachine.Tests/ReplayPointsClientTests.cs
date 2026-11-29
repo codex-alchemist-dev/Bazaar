@@ -6,6 +6,7 @@ using Avalonia.LogicalTree;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Panes;
 using Bazaar.Contracts.TimeMachine;
 using Bazaar.Contracts.Wire;
@@ -103,7 +104,7 @@ public class ReplayPointsClientTests
     public void View_lists_points_and_a_click_moves_the_cursor()
     {
         var client = Client();
-        var registry = PaneRegistry.Compose(Bazaar.Client.Core.Panes.PaneViews.Instance, [TimeMachineModule.Pane], new PaneModuleContext().With<IReplayClient>(client));
+        var registry = PaneRegistry.Compose([TimeMachineModule.Pane], new PaneModuleContext().With<IReplayClient>(client));
         var model = JsonElement.Parse($$"""{"gcId":"{{_gc}}","headSeq":10}""");
         var vm = Assert.IsType<ReplayScrubberViewModel>(registry.Create(new PaneDescriptor(ReplayScrubberViewModel.PaneKind, "Replay", string.Empty, model)));
         var view = registry.CreateView(vm);

@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
 

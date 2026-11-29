@@ -1,3 +1,6 @@
+[submodule "external/Module.Rubedo"]
+	path = external/Module.Rubedo
+	url = https://github.com/codex-alchemist-dev/Module.Rubedo
 [submodule "external/Module.Ouroboros"]
 	path = external/Module.Ouroboros
 	url = https://github.com/codex-alchemist-dev/Module.Ouroboros.git
@@ -38,3 +41,6 @@
 [submodule "external/Database.Module.Postgres"]
 	path = external/Database.Module.Postgres
 	url = https://github.com/codex-alchemist-dev/Database.Module.Postgres
+[submodule "external/Module.Setup"]
+	path = external/Module.Setup
+	url = https://github.com/codex-alchemist-dev/Module.Setup

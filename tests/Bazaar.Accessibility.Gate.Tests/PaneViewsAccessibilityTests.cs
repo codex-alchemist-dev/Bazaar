@@ -37,9 +37,7 @@ public class PaneViewsAccessibilityTests
     [AvaloniaFact]
     public void RyuseiFuda_schedule_pane_has_named_controls()
     {
-        var registry = PaneRegistry.Compose(
-            PaneViews.Instance,
-            [new RyuseiSchedulePaneModule()],
+        var registry = PaneRegistry.Compose([new RyuseiSchedulePaneModule()],
             new PaneModuleContext().With<IRyuseiTriggerActions>(new IdleTriggerActions()));
         var descriptor = new PaneDescriptor(PaneKinds.RyuseiSchedule, "RyuseiFuda · Schedule", string.Empty, JsonElement.Parse(_scheduleModel));
         var window = new Window { Content = PaneHost.Build([descriptor], registry) };
