@@ -6,7 +6,6 @@ using Bazaar.Contracts.Approvals;
 using Bazaar.Contracts.Community;
 using Bazaar.Server.Community.Actions;
 using Bazaar.Server.Community.Drafts;
-using Bazaar.Server.Http;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
