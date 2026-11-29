@@ -13,4 +13,7 @@
     <ProjectReference Include="..\Bazaar.Server.Git.GitHub\Bazaar.Server.Git.GitHub.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Community.GitHub\Bazaar.Server.Community.GitHub.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+  </ItemGroup>
 </Project>
