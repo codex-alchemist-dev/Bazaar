@@ -253,6 +253,8 @@
     <Project Path="src/Bazaar.Server.SealedGit/Bazaar.Server.SealedGit.csproj" />
     <Project Path="src/Bazaar.Server.SealedGit.Linux/Bazaar.Server.SealedGit.Linux.csproj" />
     <Project Path="src/Bazaar.Server.SealedGit.Windows/Bazaar.Server.SealedGit.Windows.csproj" />
+    <Project Path="src/Bazaar.Server.SealedPassport.Linux/Bazaar.Server.SealedPassport.Linux.csproj" />
+    <Project Path="src/Bazaar.Server.SealedPassport.Windows/Bazaar.Server.SealedPassport.Windows.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage.Abstractions/Bazaar.Server.SealedStorage.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage/Bazaar.Server.SealedStorage.csproj" />
     <Project Path="src/Bazaar.Server.SealedStorage.Linux/Bazaar.Server.SealedStorage.Linux.csproj" />
