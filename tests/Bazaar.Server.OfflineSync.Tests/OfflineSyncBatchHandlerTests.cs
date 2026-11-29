@@ -170,7 +170,7 @@ public sealed class OfflineSyncBatchHandlerTests
     [Fact]
     public void Component_registers_nothing_when_disabled()
     {
-        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Components:offline-sync:Enabled"] = "false" }).Build();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Cdax:Modules:offline-sync:Enabled"] = "false" }).Build();
         var services = new ServiceCollection();
         services.AddCdaxModules(config, [new OfflineSyncComponent()]);
         using var sp = services.BuildServiceProvider();
