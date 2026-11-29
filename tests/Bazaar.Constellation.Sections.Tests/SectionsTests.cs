@@ -1,6 +1,6 @@
 using Bazaar.Constellation.Communities;
 using Bazaar.Constellation.Communities.Abstractions;
-using Bazaar.Constellation.Rendering.Core;
+using Cdax.Constellation.Renderer.Core;
 
 namespace Bazaar.Constellation.Sections.Tests;
 
