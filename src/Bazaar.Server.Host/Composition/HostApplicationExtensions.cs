@@ -36,6 +36,10 @@ using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Postgres;
+using Bazaar.Server.Gc.Skimmer;
+using Bazaar.Server.Gc.Skimmer.Postgres;
+using Bazaar.Server.GcMetadata.Postgres;
 using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Git;
@@ -170,6 +174,17 @@ public static class HostApplicationExtensions
         services.AddBazaarEnginesPostgres();
         services.AddBazaarGcReactionsPostgres();
         services.AddBazaarThinkingGcPostgres();
+        // The gc component's Postgres side (log writer and reader, viewer rules, wire glue, agent post sink, provisioner). Skipped with the component.
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Gc.GcComponent.ManifestDefinition.Id))
+        {
+            services.AddBazaarGcPostgres();
+        }
+        services.AddBazaarGcMetadataPostgres();
+        // The gc-skimmer component is off by default; its consumers (and the archive bridge they read texts through) are registered only when it is on.
+        if (CdaxModuleRegistration.IsEnabled(configuration, GcSkimmerComponent.ManifestDefinition.Id))
+        {
+            services.AddBazaarGcSkimmerPostgres();
+        }
         services.AddBazaarCalendarPostgres();
         services.AddBazaarInterruptsPostgres();
         services.AddBazaarMentionsPostgres();
@@ -221,7 +236,7 @@ public static class HostApplicationExtensions
                 var ds = sp.GetRequiredService<NpgsqlDataSource>();
                 return new Bazaar.Server.Host.Lucky.PgLuckyRunSink(
                     ds,
-                    new Bazaar.Server.Gc.Create.GcCreateService(ds),
+                    new Bazaar.Server.Gc.Postgres.GcCreateService(ds),
                     sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>(),
                     sp.GetRequiredService<Bazaar.Server.Gc.Body.IGcBodyCodec>(),
                     sp.GetRequiredService<Bazaar.Server.Agents.Data.InboxRepository>(),

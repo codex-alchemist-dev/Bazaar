@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.LoopGuard.Abstractions;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.LoopGuard;
 using Bazaar.Server.LoopGuard.Postgres;

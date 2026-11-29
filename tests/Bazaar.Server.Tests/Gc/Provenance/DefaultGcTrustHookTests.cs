@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Provenance;
 using Bazaar.Server.Gc.Write;
 using Microsoft.Extensions.DependencyInjection;

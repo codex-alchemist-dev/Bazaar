@@ -1,8 +1,10 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.GcMetadata;
+using Bazaar.Server.GcMetadata.Postgres;
 using Bazaar.Server.Security.Audit;
 using Npgsql;
 

@@ -1,4 +1,4 @@
-using Bazaar.Server.Gc.Archive;
+using Bazaar.Server.Gc.Archive.Postgres;
 
 namespace Bazaar.Server.Tests.Gc.Archive;
 

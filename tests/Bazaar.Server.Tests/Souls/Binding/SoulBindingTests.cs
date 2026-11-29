@@ -4,6 +4,7 @@ using Bazaar.Contracts.Soul;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Souls;

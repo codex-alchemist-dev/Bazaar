@@ -3,6 +3,7 @@ using Bazaar.Erasure.Abstractions;
 using Bazaar.Server.Diagnostics.Adapters;
 using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Testing.Postgres;
 using Microsoft.Extensions.Configuration;

@@ -5,6 +5,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Create;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
 using Npgsql;
 

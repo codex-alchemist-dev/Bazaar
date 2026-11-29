@@ -256,6 +256,10 @@
     <Project Path="src/Bazaar.Server.Org.Postgres/Bazaar.Server.Org.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.GeneticMemory.Postgres/Bazaar.Server.GeneticMemory.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.GcReactions.Postgres/Bazaar.Server.GcReactions.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Gc.Postgres/Bazaar.Server.Gc.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Gc.Archive.Postgres/Bazaar.Server.Gc.Archive.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Gc.Skimmer.Postgres/Bazaar.Server.Gc.Skimmer.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.GcMetadata.Postgres/Bazaar.Server.GcMetadata.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.CompanyMemory.Postgres/Bazaar.Server.CompanyMemory.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Calendar.Postgres/Bazaar.Server.Calendar.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.BackupPolicy.Abstractions/Bazaar.Server.BackupPolicy.Abstractions.csproj" />

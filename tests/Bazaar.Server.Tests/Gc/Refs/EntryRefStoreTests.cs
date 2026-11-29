@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Refs;
 
 namespace Bazaar.Server.Tests.Gc.Refs;

@@ -5,10 +5,6 @@ Bazaar.Server.Agents
 Bazaar.Server.Embeddings
 Bazaar.Server.Gateway
 Bazaar.Server.Retention.Gateway
-Bazaar.Server.Gc
-Bazaar.Server.Gc.Archive
-Bazaar.Server.Gc.Skimmer
-Bazaar.Server.GcMetadata
 Bazaar.Server.Identity.Kek
 Bazaar.Server.Settings
 Bazaar.Server.Setup.Probes

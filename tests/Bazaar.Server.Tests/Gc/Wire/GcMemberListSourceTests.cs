@@ -1,4 +1,5 @@
 using Bazaar.Server.Gc.Members;
+using Bazaar.Server.Gc.Postgres;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Gc.Wire;

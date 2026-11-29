@@ -1,6 +1,7 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Consumers;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Read;
 
 namespace Bazaar.Server.Tests.Gc.Consumers;
