@@ -1,0 +1,118 @@
+using System.Xml.Linq;
+
+namespace Bazaar.Architecture.Tests;
+
+/// <summary>
+/// Neutral-plus-provider rule (DECISIONS-LOG round 39, doc 85). Two guards, each with a baseline that only shrinks:
+/// 1. Bazaar.Server (core) references no feature or provider project and no vendor package. It may reference
+///    Abstractions, Bazaar.Contracts and Cdax.Core projects, plus the kernel names in <see cref="CoreKernelReferences"/>.
+/// 2. An Abstractions project references no implementation project and no database or git package.
+/// </summary>
+public class ModuleNeutralityTests
+{
+    private const string _coreBaselineFile = "tests/Bazaar.Architecture.Tests/core-reference-baseline.txt";
+    private const string _abstractionsBaselineFile = "tests/Bazaar.Architecture.Tests/abstractions-implementation-baseline.txt";
+
+    /// <summary>Projects the core may reference besides Abstractions, Contracts and Cdax.Core.</summary>
+    internal static readonly string[] CoreKernelReferences = ["Bazaar.CompanyIdentity"];
+
+    /// <summary>Packages an Abstractions project must never reference.</summary>
+    internal static readonly string[] BannedAbstractionsPackages = ["Npgsql", "LibGit2Sharp"];
+
+    internal static bool IsNeutralReference(string name) =>
+        name.EndsWith(".Abstractions", StringComparison.Ordinal)
+        || name == "Bazaar.Contracts"
+        || name.StartsWith("Cdax.", StringComparison.Ordinal)
+        || CoreKernelReferences.Contains(name, StringComparer.Ordinal);
+
+    private static IEnumerable<string> PackageNames(string csproj) =>
+        XDocument.Load(csproj).Descendants("PackageReference").Select(e => e.Attribute("Include")?.Value ?? string.Empty).Where(n => n.Length > 0);
+
+    private static IEnumerable<string> SrcProjectFiles() =>
+        Directory.EnumerateFiles(Path.Combine(RepoPaths.Root, "src"), "*.csproj", SearchOption.AllDirectories)
+            .Where(f => !f.Split(Path.DirectorySeparatorChar).Any(s => s is "bin" or "obj"));
+
+    private static HashSet<string> CoreLeaks()
+    {
+        var csproj = RepoPaths.ProjectFile("Bazaar.Server");
+        var projects = ArchitectureRules.ProjectReferenceNames(csproj).Where(n => !IsNeutralReference(n)).Select(n => "project:" + n);
+        var packages = PackageNames(csproj).Where(n => !n.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal)).Select(n => "package:" + n);
+        return projects.Concat(packages).ToHashSet(StringComparer.Ordinal);
+    }
+
+    private static HashSet<string> AbstractionsLeaks()
+    {
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in SrcProjectFiles())
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            if (!name.EndsWith(".Abstractions", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            foreach (var reference in ArchitectureRules.ProjectReferenceNames(file).Where(n => !IsNeutralReference(n)))
+            {
+                found.Add($"{name} -> project:{reference}");
+            }
+
+            foreach (var package in PackageNames(file).Where(p => BannedAbstractionsPackages.Contains(p, StringComparer.Ordinal)))
+            {
+                found.Add($"{name} -> package:{package}");
+            }
+        }
+
+        return found;
+    }
+
+    private static HashSet<string> Baseline(string file) =>
+        File.ReadAllLines(Path.Combine(RepoPaths.Root, file))
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0 && !l.StartsWith('#'))
+            .ToHashSet(StringComparer.Ordinal);
+
+    private static void AssertNoNew(HashSet<string> current, string baselineFile, string what)
+    {
+        var added = current.Where(p => !Baseline(baselineFile).Contains(p)).Order(StringComparer.Ordinal).ToArray();
+        Assert.True(added.Length == 0, what + "\n" + string.Join('\n', added));
+    }
+
+    private static void AssertNoStale(HashSet<string> current, string baselineFile)
+    {
+        var stale = Baseline(baselineFile).Where(p => !current.Contains(p)).Order(StringComparer.Ordinal).ToArray();
+        Assert.True(stale.Length == 0, $"Remove these lines from {baselineFile} (leak fixed or project gone):\n" + string.Join('\n', stale));
+    }
+
+    [Fact]
+    public void Core_references_no_new_feature_or_provider()
+    {
+        AssertNoNew(
+            CoreLeaks(),
+            _coreBaselineFile,
+            "Bazaar.Server (core) must not reference feature or provider projects or vendor packages; the host composes them (DECISIONS-LOG round 39).");
+    }
+
+    [Fact]
+    public void Core_reference_baseline_has_no_stale_entries() => AssertNoStale(CoreLeaks(), _coreBaselineFile);
+
+    [Fact]
+    public void Abstractions_reference_no_new_implementation()
+    {
+        AssertNoNew(
+            AbstractionsLeaks(),
+            _abstractionsBaselineFile,
+            "An Abstractions project must not reference an implementation project or a database or git package (DECISIONS-LOG round 39).");
+    }
+
+    [Fact]
+    public void Abstractions_baseline_has_no_stale_entries() => AssertNoStale(AbstractionsLeaks(), _abstractionsBaselineFile);
+
+    [Fact]
+    public void Neutral_rule_flags_a_seeded_implementation_reference()
+    {
+        Assert.True(IsNeutralReference("Bazaar.Server.Git.Abstractions"));
+        Assert.True(IsNeutralReference("Cdax.Core.Hosting"));
+        Assert.False(IsNeutralReference("Bazaar.Server.Vault"));
+        Assert.False(IsNeutralReference("Bazaar.Server.Providers.Linux"));
+    }
+}
