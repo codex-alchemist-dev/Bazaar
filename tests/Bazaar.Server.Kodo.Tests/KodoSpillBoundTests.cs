@@ -1,6 +1,6 @@
 using System.Text;
-using Bazaar.Kodo.Journal;
-using Bazaar.Kodo.Probes.Self;
+using Kodo.Journal;
+using Kodo.Probes.Self;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Bazaar.Server.Kodo.Tests;

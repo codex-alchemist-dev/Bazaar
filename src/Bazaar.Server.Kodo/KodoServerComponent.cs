@@ -1,7 +1,7 @@
 using Cdax.Core;
-using Bazaar.Kodo.Anchoring;
-using Bazaar.Kodo.Probes.Host;
-using Bazaar.Kodo.Settings;
+using Kodo.Anchoring;
+using Kodo.Probes.Host;
+using Kodo.Settings;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
@@ -183,7 +183,7 @@ internal sealed class DisabledKodoStatusSource : IKodoStatusSource
 {
     public bool Enabled => false;
 
-    public Bazaar.Contracts.Kodo.KodoStatusSnapshotDto? Latest => null;
+    public global::Kodo.Contracts.KodoStatusSnapshotDto? Latest => null;
 
     public IReadOnlyList<KodoJournalEntryView> RecentJournal(int limit) => [];
 

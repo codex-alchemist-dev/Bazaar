@@ -9,4 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\modules\Module.Kodo\src\Kodo\Kodo.csproj" />
+  </ItemGroup>
 </Project>

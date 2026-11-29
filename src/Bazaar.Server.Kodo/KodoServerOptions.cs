@@ -1,4 +1,4 @@
-using Bazaar.Kodo.Settings;
+using Kodo.Settings;
 
 namespace Bazaar.Server.Kodo;
 

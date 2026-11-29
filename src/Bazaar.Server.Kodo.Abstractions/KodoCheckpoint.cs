@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
-using Bazaar.Kodo.Anchoring;
-using Bazaar.Kodo.Journal;
+using Kodo.Anchoring;
+using Kodo.Journal;
 
 namespace Bazaar.Server.Kodo;
 

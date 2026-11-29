@@ -1,5 +1,5 @@
-using Bazaar.Kodo.Anchoring;
-using Bazaar.Kodo.Journal;
+using Kodo.Anchoring;
+using Kodo.Journal;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Testing.Postgres;
 using Npgsql;

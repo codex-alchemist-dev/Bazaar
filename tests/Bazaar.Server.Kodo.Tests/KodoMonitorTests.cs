@@ -1,5 +1,5 @@
-using Bazaar.Contracts.Kodo;
-using Bazaar.Kodo.Settings;
+using Kodo.Contracts;
+using Kodo.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
 

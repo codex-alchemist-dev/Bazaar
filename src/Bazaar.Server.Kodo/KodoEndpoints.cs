@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Bazaar.Contracts.Kodo;
+using Kodo.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;

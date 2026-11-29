@@ -1,5 +1,5 @@
 using System.Text;
-using Bazaar.Kodo.Anchoring;
+using Kodo.Anchoring;
 
 namespace Bazaar.Server.Kodo;
 

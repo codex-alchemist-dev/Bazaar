@@ -10,7 +10,7 @@
     <ProjectReference Include="..\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
-    <ProjectReference Include="..\Bazaar.Kodo\Bazaar.Kodo.csproj" />
+    <ProjectReference Include="..\..\modules\Module.Kodo\src\Kodo\Kodo.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Wire.Abstractions\Bazaar.Server.Wire.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Kodo.Abstractions\Bazaar.Server.Kodo.Abstractions.csproj" />
     <!-- IAdminKodoSource (doc 51 section 5): Kodo owns the data, so it implements the port. Abstractions only. -->

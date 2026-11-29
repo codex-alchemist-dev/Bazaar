@@ -1,4 +1,4 @@
-using Bazaar.Kodo.Probes.Host;
+using Kodo.Probes.Host;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Probes;
 

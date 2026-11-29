@@ -1,4 +1,4 @@
-using Bazaar.Kodo.Journal;
+using Kodo.Journal;
 
 namespace Bazaar.Server.Kodo;
 

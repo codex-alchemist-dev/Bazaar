@@ -1,7 +1,7 @@
-using Bazaar.Contracts.Kodo;
-using Bazaar.Kodo.Api;
-using Bazaar.Kodo.Journal;
-using Bazaar.Kodo.Probes.Self;
+using Kodo.Contracts;
+using Kodo.Api;
+using Kodo.Journal;
+using Kodo.Probes.Self;
 using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Kodo;

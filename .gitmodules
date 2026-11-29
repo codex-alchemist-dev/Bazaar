@@ -1,0 +1,3 @@
+[submodule "modules/Module.Kodo"]
+	path = modules/Module.Kodo
+	url = https://github.com/codex-alchemist-dev/Module.Kodo.git
