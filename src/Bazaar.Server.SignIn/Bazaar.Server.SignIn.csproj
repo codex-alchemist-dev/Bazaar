@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\external\Module.Identity\src\Module.Identity\Module.Identity.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Remote.Abstractions\Bazaar.Server.Remote.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WebAdmin.Abstractions\Bazaar.Server.WebAdmin.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SignIn.Abstractions\Bazaar.Server.SignIn.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Roles.Abstractions\Bazaar.Roles.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
   </ItemGroup>

@@ -37,6 +37,7 @@
     <ProjectReference Include="..\Bazaar.Vault.Http\Bazaar.Vault.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Security\Bazaar.Server.Security.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Security.Postgres\Bazaar.Server.Security.Postgres.csproj" />
   <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs.Abstractions\Module.Jobs.Abstractions.csproj" />
   <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs\Module.Jobs.csproj" />
   <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs.DependencyInjection\Module.Jobs.DependencyInjection.csproj" />
@@ -278,9 +279,8 @@
     <ProjectReference Include="..\Bazaar.Server.VmDensity.Windows\Bazaar.Server.VmDensity.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmDensity.Vms\Bazaar.Server.VmDensity.Vms.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BrowserPool\Bazaar.Server.BrowserPool.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.BrowserPool.Abstractions\Bazaar.Server.BrowserPool.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BrowserPool.Display\Bazaar.Server.BrowserPool.Display.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.BrowserPool.LinuxHost\Bazaar.Server.BrowserPool.LinuxHost.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.BrowserPool.Linux\Bazaar.Server.BrowserPool.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BrowserPool.Image\Bazaar.Server.BrowserPool.Image.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BrowserPool.Gate\Bazaar.Server.BrowserPool.Gate.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BrowserPool.Egress\Bazaar.Server.BrowserPool.Egress.csproj" />

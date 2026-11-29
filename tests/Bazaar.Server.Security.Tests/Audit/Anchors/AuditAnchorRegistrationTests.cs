@@ -25,6 +25,16 @@ public sealed class AuditAnchorRegistrationTests
     }
 
     [Fact]
+    public void The_postgres_anchor_stores_are_off_when_anchoring_is_off()
+    {
+        var services = new ServiceCollection();
+
+        services.AddAuditAnchoringPostgres(Config());
+
+        Assert.Empty(services);
+    }
+
+    [Fact]
     public void An_explicitly_disabled_section_registers_nothing_even_with_a_target_configured()
     {
         var services = new ServiceCollection();
@@ -61,11 +71,13 @@ public sealed class AuditAnchorRegistrationTests
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=db.example.invalid;Database=bazaar"));
         services.AddSingleton<IAuditLog, NullAuditLog>();
-
-        services.AddAuditAnchoring(Config(
+        var config = Config(
             ("AuditAnchor:Enabled", "true"),
             ("AuditAnchor:Rfc3161:Endpoint", "https://tsa.example.invalid/tsr"),
-            ("AuditAnchor:OffsiteGit:Enabled", "false")));
+            ("AuditAnchor:OffsiteGit:Enabled", "false"));
+
+        services.AddAuditAnchoring(config);
+        services.AddAuditAnchoringPostgres(config);
 
         using var provider = services.BuildServiceProvider();
         var service = provider.GetRequiredService<AuditAnchorService>();
@@ -80,10 +92,12 @@ public sealed class AuditAnchorRegistrationTests
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=db.example.invalid;Database=bazaar"));
         services.AddSingleton<IAuditLog, NonTransactionalAuditLog>();
-        services.AddAuditAnchoring(Config(
+        var config = Config(
             ("AuditAnchor:Enabled", "true"),
             ("AuditAnchor:Rfc3161:Endpoint", "https://tsa.example.invalid/tsr"),
-            ("AuditAnchor:OffsiteGit:Enabled", "false")));
+            ("AuditAnchor:OffsiteGit:Enabled", "false"));
+        services.AddAuditAnchoring(config);
+        services.AddAuditAnchoringPostgres(config);
 
         using var provider = services.BuildServiceProvider();
 

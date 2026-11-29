@@ -679,4 +679,6 @@ Status: PROPOSED. Implemented as guards in `tests/Bazaar.Architecture.Tests/` wi
 4. **Abstractions for composed features.** Every feature project the host composes has a `<Name>.Abstractions` project. Existing exceptions are listed in `feature-abstractions-baseline.txt`, which only shrinks.
 5. **Module manifest.** Every feature project the host composes declares a `*Manifest` type. Existing exceptions are listed in `module-manifest-baseline.txt`, which only shrinks. Today only the VM egress and transport modules have one, so this list is long and is the main work item for the per-feature threads.
 
+6. **Feature parts (PROPOSED 2026-11-29).** A project named `<Feature>.<Part>` that references `<Feature>.Abstractions` is part of that feature and shares its Abstractions. It needs no Abstractions project of its own. If the host composes it, it still declares a manifest (rule 5). Example: `Bazaar.Server.BrowserPool.Audit`, `.Display`, `.Egress`, `.Gate`, `.Image` and `.Linux` all reference `Bazaar.Server.BrowserPool.Abstractions`. The rule is structural (a reference check), not a list of names.
+
 Every guard has a seeded self-check that proves its predicate flags a planted violation and ignores clean input.
