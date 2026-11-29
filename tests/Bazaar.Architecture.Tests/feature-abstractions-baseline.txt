@@ -3,9 +3,7 @@ Bazaar.Archive.Gc
 Bazaar.Archive.Http
 Bazaar.Components.ManagedPostgres
 Bazaar.Conduit
-Bazaar.Constellation.Http
 Bazaar.ModulePermissions.Audit
-Bazaar.RateLimits.Cache
 Bazaar.Search.Http
 Bazaar.Search.PgFts
 Bazaar.Server.AccountApproval.OwnerQueue
