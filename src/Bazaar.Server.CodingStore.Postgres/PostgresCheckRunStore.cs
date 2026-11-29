@@ -3,7 +3,7 @@ using Bazaar.Contracts.Coding;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.CodingStore.Data;
+namespace Bazaar.Server.CodingStore.Postgres;
 
 /// <summary>SQL-first store over the insert-only <c>check_runs</c> table (migration coding/0002, doc 17 WP2).</summary>
 public sealed class PostgresCheckRunStore(NpgsqlDataSource dataSource) : ICheckRunStore

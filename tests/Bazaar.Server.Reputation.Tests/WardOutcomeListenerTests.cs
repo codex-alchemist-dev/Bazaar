@@ -1,6 +1,8 @@
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Abstractions;
+using Bazaar.Server.OutcomeLedger.Postgres;
 using Bazaar.Server.PsychWard.Abstractions;
+using Bazaar.Server.Reputation.Postgres;
 
 namespace Bazaar.Server.Reputation.Tests;
 
@@ -34,7 +36,7 @@ public class WardOutcomeListenerTests(LedgerDb db) : IClassFixture<LedgerDb>
     {
         var agent = Guid.NewGuid().ToString();
         var intake = new CapturingIntake();
-        var listener = new WardOutcomeListener(new OutcomeWardWatcher(db.DataSource, intake, new OutcomeWardWatcherOptions()));
+        var listener = new WardOutcomeListener(new OutcomeWardWatcher(new PgOutcomeWindowSource(db.DataSource), intake, new OutcomeWardWatcherOptions()));
         var recorder = new OutcomeRecorder(
             new PgOutcomeLedgerStore(db.DataSource), new OutcomeWeights(), TimeProvider.System, [listener]);
 

@@ -1,5 +1,4 @@
 using Bazaar.Server.PsychWard.Abstractions;
-using Npgsql;
 
 namespace Bazaar.Server.Reputation;
 
@@ -20,7 +19,7 @@ public sealed class OutcomeWardWatcherOptions
 /// owner reject, a revert). Call it after an outcome is recorded. The report is best effort: any exception is swallowed, so
 /// recording an outcome never fails because of the ward. Agent ids that are not GUIDs are not reported.
 /// </summary>
-public sealed class OutcomeWardWatcher(NpgsqlDataSource dataSource, IWardTriggerIntake ward, OutcomeWardWatcherOptions options)
+public sealed class OutcomeWardWatcher(IOutcomeWindowSource outcomes, IWardTriggerIntake ward, OutcomeWardWatcherOptions options)
 {
     /// <summary>Checks one agent and tag. Returns true when the ward admitted the agent.</summary>
     public async Task<bool> CheckAsync(string agentId, string tag, CancellationToken cancellationToken)
@@ -51,24 +50,7 @@ public sealed class OutcomeWardWatcher(NpgsqlDataSource dataSource, IWardTrigger
 
     private async Task<IReadOnlyList<bool>> ReadWindowAsync(string agentId, string tag, CancellationToken ct)
     {
-        await using var cmd = dataSource.CreateCommand("""
-            SELECT o.x
-            FROM outcome_attribution a
-            JOIN outcome_event o ON o.id = a.outcome_id
-            WHERE a.agent_id = @agent AND a.tag = @tag
-            ORDER BY o.occurred_at DESC, o.recorded_at DESC
-            LIMIT @limit
-            """);
-        cmd.Parameters.AddWithValue("agent", agentId);
-        cmd.Parameters.AddWithValue("tag", tag);
-        cmd.Parameters.AddWithValue("limit", options.WindowSize);
-        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        var failed = new List<bool>();
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            failed.Add(reader.GetDecimal(0) == 0m);
-        }
-
-        return failed;
+        var scores = await outcomes.ReadRecentAsync(agentId, tag, options.WindowSize, ct).ConfigureAwait(false);
+        return [.. scores.Select(x => x == 0m)];
     }
 }

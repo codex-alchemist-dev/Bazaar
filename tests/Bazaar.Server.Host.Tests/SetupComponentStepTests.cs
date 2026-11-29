@@ -1,4 +1,5 @@
 using Bazaar.Server.Company;
+using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.Security.Audit;
 using Cdax.Setup;
 using Bazaar.Server.Setup.Constitution;

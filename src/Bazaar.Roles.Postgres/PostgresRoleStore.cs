@@ -2,7 +2,7 @@ using Bazaar.Roles.Abstractions;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Roles;
+namespace Bazaar.Roles.Postgres;
 
 /// <summary>Role storage on the shared data source (migration <c>roles/0001</c>). Floors that need atomicity use row locks.</summary>
 public sealed class PostgresRoleStore(NpgsqlDataSource dataSource) : IRoleStore

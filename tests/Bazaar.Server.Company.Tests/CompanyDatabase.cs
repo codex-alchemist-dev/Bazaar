@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;

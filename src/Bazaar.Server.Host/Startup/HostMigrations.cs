@@ -1,8 +1,9 @@
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;
-using Bazaar.Server.CodingStore.Data;
+using Bazaar.Server.CodingStore.Postgres;
 using Bazaar.Server.Company;
+using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Constellation.Memory;
@@ -56,7 +57,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PostgresEnrolmentStore).Assembly),
         new ComponentMigrationSource(typeof(PsychWardService).Assembly),
         new ComponentMigrationSource(typeof(GeneticMemoryComponent).Assembly),
-        new ComponentMigrationSource(typeof(ProjectsComponent).Assembly),
+        new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
         new ComponentMigrationSource(typeof(HealthServerComponent).Assembly),
         new ComponentMigrationSource(typeof(CompanyMemoryComponent).Assembly),
         new ComponentMigrationSource(typeof(MirrorComponent).Assembly),

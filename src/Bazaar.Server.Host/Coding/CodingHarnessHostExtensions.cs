@@ -5,6 +5,7 @@ using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingReview;
 using Bazaar.Server.CodingStore;
+using Bazaar.Server.CodingStore.Postgres;
 using Bazaar.Server.Git;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
@@ -86,7 +87,7 @@ public static class CodingHarnessHostExtensions
 
         // Durable traces over tool_calls when the host has a Postgres data source (checked at resolution, so registration order does
         // not matter); in-process sinks otherwise, which is for tests only. A host that registers its own trace first keeps it.
-        services.AddBazaarCodingStore();
+        services.AddBazaarCodingStorePostgres();
         services.TryAddSingleton<InProcessToolCallTrace>();
         services.TryAddSingleton<IToolCallTrace>(sp => sp.GetService<NpgsqlDataSource>() is null
             ? sp.GetRequiredService<InProcessToolCallTrace>()

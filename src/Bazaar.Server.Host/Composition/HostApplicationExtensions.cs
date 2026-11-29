@@ -1,7 +1,7 @@
-using Cdax.Jobs.DependencyInjection;
-using Cdax.Jobs.Postgres;
+using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure;
 using Bazaar.Sanitization;
+using Bazaar.Roles.Postgres;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
@@ -35,11 +35,11 @@ using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Postgres;
-using Cdax.Jobs;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
+using Bazaar.Server.Projects.Postgres;
 using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
@@ -53,6 +53,9 @@ using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Passkeys;
+using Cdax.Jobs;
+using Cdax.Jobs.DependencyInjection;
+using Cdax.Jobs.Postgres;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -93,6 +96,8 @@ public static class HostApplicationExtensions
         services.AddBazaarDevSandboxWindows();
         services.AddBazaarDevSandboxWasmtime();
         services.AddBazaarVmSecurity(configuration);
+        // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
+        services.AddApprovalsPostgres();
         services.AddBazaarAgentSafetyModule(configuration);
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
@@ -111,7 +116,9 @@ public static class HostApplicationExtensions
         services.AddBazaarPortabilityPostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
+        services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();
 
