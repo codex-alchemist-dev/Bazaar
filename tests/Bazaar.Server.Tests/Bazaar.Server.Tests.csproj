@@ -90,5 +90,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Http.RateLimiting\Bazaar.Http.RateLimiting.csproj" />
   </ItemGroup>
 </Project>

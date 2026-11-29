@@ -4,6 +4,5 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Constellation.Communities.Abstractions\Bazaar.Constellation.Communities.Abstractions.csproj" />
-    <ProjectReference Include="..\Bazaar.Client.Constellation.Rendering\Bazaar.Client.Constellation.Rendering.csproj" />
   </ItemGroup>
 </Project>

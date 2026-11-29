@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Net;
 using System.Text.Json;
 using Bazaar.Contracts.Community;
@@ -50,7 +51,7 @@ public class CommunityLogEndpointTests
         services.AddSingleton(Options.Create(new WireOptions()));
         services.AddSingleton<IConnectionAuthenticator>(auth);
         services.AddSingleton(TimeProvider.System);
-        services.AddSingleton(new HttpRateLimiter(new HttpSurfaceOptions { RequestBurst = burst, RequestsPerSecond = 1 }, TimeProvider.System));
+        services.AddSingleton<IHttpRateLimiter>(new HttpRateLimiter(new HttpRateLimitOptions { RequestBurst = burst, RequestsPerSecond = 1 }, TimeProvider.System));
         if (withReader) services.AddSingleton<ICommunityLogReader>(reader);
 
         var http = new DefaultHttpContext { RequestServices = services.BuildServiceProvider() };

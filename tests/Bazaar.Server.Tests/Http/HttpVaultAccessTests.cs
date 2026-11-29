@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -81,7 +82,7 @@ public sealed class HttpVaultAccessTests(VaultDb db) : IClassFixture<VaultDb>, I
         if (membership is not null) builder.Services.AddSingleton(membership);
         builder.Services.AddBazaarBlobs();
         builder.Services.AddBazaarBlobFileSystem(builder.Configuration);
-        builder.Services.AddBazaarHttpSurface(builder.Configuration);
+        builder.Services.AddBazaarHttpRateLimiting(builder.Configuration);
         var app = builder.Build();
         app.MapBazaarHttpSurface();
         await app.StartAsync(Ct);
