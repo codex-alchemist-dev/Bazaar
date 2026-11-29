@@ -1,6 +1,8 @@
+using Bazaar.Search;
+using Bazaar.Server.Providers;
 using Npgsql;
 
-namespace Bazaar.Server.Providers.Search.PgFts;
+namespace Bazaar.Search.PgFts;
 
 /// <summary>
 /// Postgres full-text search (doc 03 WP10). OS-neutral, so it is the always-available search provider. Documents are

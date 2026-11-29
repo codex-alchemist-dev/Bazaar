@@ -1,3 +1,4 @@
+
 namespace Bazaar.Server.SignIn.WebAuthn.Credentials;
 
 /// <summary>

@@ -6,6 +6,6 @@
     <ProjectReference Include="..\Bazaar.Server.Providers.Abstractions\Bazaar.Server.Providers.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Npgsql" />
+    <ProjectReference Include="..\Bazaar.Search.Abstractions\Bazaar.Search.Abstractions.csproj" />
   </ItemGroup>
 </Project>

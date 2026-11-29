@@ -1,5 +1,5 @@
-using Bazaar.Server.Providers;
-using Bazaar.Server.Providers.Search.PgFts;
+using Bazaar.Search;
+using Bazaar.Search.PgFts;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.Providers.Tests;

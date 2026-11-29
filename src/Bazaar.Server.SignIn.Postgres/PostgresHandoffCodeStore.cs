@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Bazaar.Roles.Abstractions;
+using Cdax.Identity;
 using Npgsql;
 
 namespace Bazaar.Server.SignIn.Postgres;
@@ -53,7 +53,7 @@ public sealed class PostgresHandoffCodeStore(NpgsqlDataSource dataSource) : IHan
         await using var cmd = dataSource.CreateCommand(InsertSql);
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = Hash(code) });
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = identity.PrincipalId });
-        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = identity.Kind.ToString() });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = StoredKind(identity.Kind) });
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = identity.DeviceId });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = audience });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = now });
@@ -84,12 +84,27 @@ public sealed class PostgresHandoffCodeStore(NpgsqlDataSource dataSource) : IHan
             return null;
         }
 
-        if (!Enum.TryParse<PrincipalKind>(reader.GetString(1), ignoreCase: false, out var kind))
+        if (!TryReadKind(reader.GetString(1), out var kind))
         {
             return null;
         }
 
         return new SignInIdentity(reader.GetGuid(0), kind, reader.GetGuid(2));
+    }
+
+    // Rows written before the move store the Bazaar.Roles name "Human" for a person; Cdax.Core calls that kind "User".
+    private static string StoredKind(Cdax.Core.PrincipalKind kind) =>
+        kind == Cdax.Core.PrincipalKind.User ? "Human" : kind.ToString();
+
+    private static bool TryReadKind(string stored, out Cdax.Core.PrincipalKind kind)
+    {
+        if (stored == "Human")
+        {
+            kind = Cdax.Core.PrincipalKind.User;
+            return true;
+        }
+
+        return Enum.TryParse(stored, ignoreCase: false, out kind) && Enum.IsDefined(kind);
     }
 
     private static string Hash(string code) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
