@@ -44,6 +44,7 @@
     <ProjectReference Include="..\Bazaar.Client.Studio\Bazaar.Client.Studio.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Core\Bazaar.Client.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Athanor\Bazaar.Client.Athanor.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Athanor.Avalonia\Bazaar.Client.Athanor.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Athanor.AvaloniaEdit\Bazaar.Client.Athanor.AvaloniaEdit.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Athanor.WebView2\Bazaar.Client.Athanor.WebView2.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Athanor.Wire\Bazaar.Client.Athanor.Wire.csproj" />

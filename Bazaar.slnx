@@ -86,6 +86,7 @@
     <Project Path="src/Bazaar.Client.Kodo.Avalonia/Bazaar.Client.Kodo.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Athanor.Abstractions/Bazaar.Client.Athanor.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Athanor/Bazaar.Client.Athanor.csproj" />
+    <Project Path="src/Bazaar.Client.Athanor.Avalonia/Bazaar.Client.Athanor.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Athanor.AvaloniaEdit/Bazaar.Client.Athanor.AvaloniaEdit.csproj" />
     <Project Path="src/Bazaar.Client.Athanor.Wire/Bazaar.Client.Athanor.Wire.csproj" />
     <Project Path="src/Bazaar.Client.Athanor.Gtk/Bazaar.Client.Athanor.Gtk.csproj" />

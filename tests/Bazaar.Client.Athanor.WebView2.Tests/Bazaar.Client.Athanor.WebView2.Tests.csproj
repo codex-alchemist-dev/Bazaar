@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.Athanor.WebView2\Bazaar.Client.Athanor.WebView2.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Athanor.Bundle\Bazaar.Client.Athanor.Bundle.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Athanor\Bazaar.Client.Athanor.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Athanor.Avalonia\Bazaar.Client.Athanor.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />
   </ItemGroup>
 </Project>
