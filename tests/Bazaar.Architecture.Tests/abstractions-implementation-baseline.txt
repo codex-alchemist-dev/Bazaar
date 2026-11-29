@@ -1,10 +1,1 @@
 # Abstractions projects that reference an implementation or a database/git package. Only shrinks. DECISIONS-LOG round 39.
-Bazaar.Client.Panes.Abstractions -> project:Bazaar.Client.Commands
-Bazaar.Client.Shell.Abstractions -> project:Bazaar.Accessibility
-Bazaar.Server.CodingRunner.Abstractions -> project:Bazaar.Server.Coding
-Bazaar.Server.Diagnostics.Abstractions -> project:Bazaar.Diagnostics
-Bazaar.Server.Kodo.Abstractions -> project:Kodo
-Bazaar.Server.Portability.Sandbox.Abstractions -> project:Bazaar.Server.Portability
-Bazaar.Server.Presence.Abstractions -> project:Bazaar.Server.WorkLife
-Bazaar.Server.Presence.Sources.Abstractions -> project:Bazaar.Server.WorkLife
-Bazaar.Server.WorkLife.Scheduler.Abstractions -> project:Bazaar.Server.WorkLife

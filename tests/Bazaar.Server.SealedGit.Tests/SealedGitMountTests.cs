@@ -33,7 +33,7 @@ public sealed class SealedGitMountTests : IDisposable
 
     private SealedStore NewStore() => new(new SealedStoreOptions { RootPath = Path.Combine(_dir, "sealed") }, FileKekProvider.Open(Path.Combine(_dir, "kek.key")), _anchor, _audit);
 
-    private SealedGitRepo Repo() => (SealedGitRepo)new SealedGitRepoFactory(NewStore(), _audit, new SealedGitOptions { TempRoot = Path.Combine(_dir, "tmp") }).Open("acme");
+    private SealedGitRepo Repo() => (SealedGitRepo)new SealedGitRepoFactory(NewStore(), _audit, new SealedGitOptions { TempRoot = Path.Combine(_dir, "tmp") }, TestPlatform.Create()).Open("acme");
 
     private async Task<string[]> SealedPaths()
     {

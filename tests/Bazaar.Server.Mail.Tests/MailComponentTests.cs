@@ -1,5 +1,7 @@
 using Bazaar.Server.Mail;
 using Cdax.Core;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Mail.Tests;
 
@@ -22,5 +24,15 @@ public sealed class MailComponentTests
 
         Assert.Single(ordered);
         Assert.Equal("mail", ordered[0].Id);
+    }
+
+    [Fact]
+    public void Component_registers_the_neutral_send_ledger()
+    {
+        var services = new ServiceCollection();
+        new MailComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<SendLedger>(provider.GetRequiredService<ISendLedger>());
     }
 }

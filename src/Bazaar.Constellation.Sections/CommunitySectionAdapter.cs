@@ -1,20 +1,19 @@
 using Bazaar.Constellation.Communities.Abstractions;
-using Cdax.Constellation.Renderer.Core;
 
 namespace Bazaar.Constellation.Sections;
 
-/// <summary>Maps community layout output to the renderer's section model (<see cref="SectionDef"/>).</summary>
+/// <summary>Maps community layout output to renderer-ready section specs (<see cref="SectionSpec"/>).</summary>
 public static class CommunitySectionAdapter
 {
     /// <summary>One root section per community, in the layout's order. Communities are flat, so no parents are set.</summary>
-    public static IReadOnlyList<SectionDef> ToSectionDefs(CommunityLayoutResult layout)
+    public static IReadOnlyList<SectionSpec> ToSectionSpecs(CommunityLayoutResult layout)
     {
         ArgumentNullException.ThrowIfNull(layout);
-        return layout.Sections.Select(s => new SectionDef(s.Id, s.Label, s.Members, null, s.Color)).ToArray();
+        return layout.Sections.Select(s => new SectionSpec(s.Id, s.Label, s.Members, null, s.Color)).ToArray();
     }
 
     /// <summary>
-    /// Node positions by id, from the packed x,y array. <see cref="SectionSet"/> reads positions by node id, so this is
+    /// Node positions by id, from the packed x,y array. A renderer's section set reads positions by node id, so this is
     /// the lookup a caller hands it.
     /// </summary>
     public static IReadOnlyDictionary<string, (float X, float Y)> PositionsById(CommunityLayoutResult layout)

@@ -15,6 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.LocalInference\Bazaar.Client.LocalInference.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.LocalInference.Onnx\Bazaar.Client.LocalInference.Onnx.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Corpus\cleanup-corpus.json" CopyToOutputDirectory="PreserveNewest" />

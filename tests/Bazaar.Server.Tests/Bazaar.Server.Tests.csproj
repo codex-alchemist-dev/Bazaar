@@ -28,6 +28,7 @@
     <None Include="Testing\Replay\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Settings.Composition\Bazaar.Settings.Composition.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Mentions\Bazaar.Server.Mentions.csproj" />
@@ -89,5 +90,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Http.RateLimiting\Bazaar.Http.RateLimiting.csproj" />
   </ItemGroup>
 </Project>

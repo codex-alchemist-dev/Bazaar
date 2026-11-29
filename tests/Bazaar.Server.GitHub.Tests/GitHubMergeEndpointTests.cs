@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -69,8 +70,8 @@ public sealed class GitHubMergeEndpointTests
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddOptions<WireOptions>();
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddSingleton(new HttpSurfaceOptions());
-        builder.Services.AddSingleton<HttpRateLimiter>();
+        builder.Services.AddSingleton(new HttpRateLimitOptions());
+        builder.Services.AddSingleton<IHttpRateLimiter, HttpRateLimiter>();
         builder.Services.AddSingleton<IConnectionAuthenticator>(new FakeAuthenticator()
             .Allow("owner", new PrincipalRef(_owner, "human"))
             .Allow("stranger", new PrincipalRef(_stranger, "human"))

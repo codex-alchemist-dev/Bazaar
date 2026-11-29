@@ -3,7 +3,7 @@ using Bazaar.Server.OutcomeLedger.Abstractions;
 namespace Bazaar.Server.OutcomeLedger;
 
 /// <summary>In-memory ledger, used when no database is registered and in tests.</summary>
-public sealed class InMemoryOutcomeLedgerStore : IOutcomeLedgerStore
+public sealed class InMemoryOutcomeLedgerStore : IOutcomeLedgerStore, Bazaar.Contracts.Persistence.IVolatileStore
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Guid> _byKey = new(StringComparer.Ordinal);

@@ -3,7 +3,7 @@ using Bazaar.Server.ReviewLedger.Abstractions;
 namespace Bazaar.Server.ReviewLedger;
 
 /// <summary>In-memory review store for tests and databaseless hosts.</summary>
-public sealed class InMemoryReviewStore : IReviewStore
+public sealed class InMemoryReviewStore : IReviewStore, Bazaar.Contracts.Persistence.IVolatileStore
 {
     private readonly Lock _gate = new();
     private readonly List<(Guid Id, ReviewRecord Review, DateTimeOffset CreatedAt)> _rows = [];
