@@ -12,8 +12,7 @@ public static class HttpSurfaceServiceCollectionExtensions
     /// <summary>
     /// Adds options and the HTTP rate bucket. Search is a neutral module (<c>Bazaar.Search</c>) that the host composes with a
     /// provider module (<c>Bazaar.Search.PgFts</c>); core binds no search provider. The host supplies the
-    /// <see cref="Wire.Connection.IConnectionAuthenticator"/> and registers the blob module (<c>AddBazaarBlobs</c>, the
-    /// <c>Bazaar.Server.Blobs</c> project), whose <c>IBlobStore</c> and <c>IBlobReadAccess</c> the blob routes resolve.
+    /// <see cref="Wire.Connection.IConnectionAuthenticator"/>. The blob routes and their settings live in <c>Bazaar.Server.Blobs.Http</c>.
     /// </summary>
     public static IServiceCollection AddBazaarHttpSurface(this IServiceCollection services, IConfiguration configuration)
     {

@@ -6,6 +6,7 @@ using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
 using Bazaar.Server.Blobs;
+using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
@@ -227,6 +228,7 @@ public static class HostApplicationExtensions
         services.AddBazaarBlobs();
         services.AddBazaarBlobsPostgres();
         services.AddBazaarBlobFileSystem(configuration);
+        services.AddBazaarBlobHttp(configuration);
         services.AddBazaarHttpSurface(configuration);
         services.TryAddSingleton<IOfflineSyncRequestAuthenticator, HostOfflineSyncAuthenticator>();
         services.AddBazaarCompanyReadOptions();
