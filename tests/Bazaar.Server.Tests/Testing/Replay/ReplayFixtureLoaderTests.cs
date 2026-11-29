@@ -11,9 +11,9 @@ public class ReplayFixtureLoaderTests
 
         Assert.Equal(ReplayFixture.CurrentFormat, fixture.Format);
         Assert.Equal(
-            [ReplayKind.GcMessage, ReplayKind.Wake, ReplayKind.ModelRequest, ReplayKind.ModelResponse, ReplayKind.ToolCall, ReplayKind.GcMessage],
+            [ReplayKind.Message, ReplayKind.Trigger, ReplayKind.ModelRequest, ReplayKind.ModelResponse, ReplayKind.ToolCall, ReplayKind.Message],
             fixture.Records.Select(r => r.Kind).ToList());
-        Assert.Equal("agent-beta", fixture.Records[1].Keys["agent"]);
+        Assert.Equal("agent-beta", fixture.Records[1].Keys["actor"]);
         Assert.Equal("Synthetic kickoff message.", fixture.Records[0].Text);
     }
 
@@ -41,8 +41,8 @@ public class ReplayFixtureLoaderTests
     public void Sequence_numbers_that_do_not_rise_are_rejected()
     {
         var json = Document(
-            """{ "seq": 2, "kind": "wake", "keys": { "agent": "agent-beta" } }""",
-            """{ "seq": 2, "kind": "wake", "keys": { "agent": "agent-beta" } }""");
+            """{ "seq": 2, "kind": "trigger", "keys": { "actor": "agent-beta" } }""",
+            """{ "seq": 2, "kind": "trigger", "keys": { "actor": "agent-beta" } }""");
 
         var error = Assert.Throws<ReplayFixtureException>(() => ReplayFixtureLoader.Parse(json, "seq"));
 
@@ -62,7 +62,7 @@ public class ReplayFixtureLoaderTests
     [Fact]
     public void Non_structural_key_is_rejected()
     {
-        var json = Document("""{ "seq": 1, "kind": "wake", "keys": { "agent": "agent-beta", "nickname": "b" } }""");
+        var json = Document("""{ "seq": 1, "kind": "trigger", "keys": { "actor": "agent-beta", "nickname": "b" } }""");
 
         var error = Assert.Throws<ReplayFixtureException>(() => ReplayFixtureLoader.Parse(json, "extra-key"));
 
