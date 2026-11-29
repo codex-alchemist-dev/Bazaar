@@ -1,5 +1,4 @@
 using Bazaar.Server.Git.LibGit2;
-using Bazaar.Server.Vault.Git;
 using LibGit2Sharp;
 using Microsoft.Extensions.DependencyInjection;
 

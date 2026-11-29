@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Vault.Git;
+namespace Bazaar.Server.Git;
 
 /// <summary>
 /// A git engine operation failed. Every <see cref="IGitProvider"/> and <see cref="IGitBranchWriter"/> implementation raises this

@@ -12,7 +12,6 @@ public class GitSplitTests
     private static readonly string[] _pendingLibGit2Leaks =
     [
         "Bazaar.Server.GitHub",
-        "Bazaar.Server.Setup.Constitution",
     ];
 
     [Fact]

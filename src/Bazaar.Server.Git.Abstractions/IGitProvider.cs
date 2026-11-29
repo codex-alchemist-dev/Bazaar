@@ -71,6 +71,13 @@ public interface IGitProvider
     Task<string> HeadAsync(string checkoutPath, CancellationToken ct);
 
     /// <summary>
+    /// Makes <paramref name="repoPath"/> a git repository when it is not one yet (creates the directory's repository). An existing
+    /// repository is left alone. Engines that cannot create repositories throw <see cref="NotSupportedException"/>.
+    /// </summary>
+    Task EnsureRepositoryAsync(string repoPath, CancellationToken ct) =>
+        throw new NotSupportedException($"{GetType().Name} does not create repositories.");
+
+    /// <summary>
     /// Abandons a pending merge: restores the checkout to its HEAD (index and working tree) and removes the merge state.
     /// The merged branch is kept. Does nothing when no merge is pending.
     /// </summary>
