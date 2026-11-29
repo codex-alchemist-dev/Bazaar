@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Serialization.Metadata;
 using Bazaar.Roles.Abstractions;
+using Bazaar.Server.RateLimits;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -101,6 +102,18 @@ internal static class AdminRouter
         {
             await AssetAsync(r, path[_assetPrefix.Length..]);
             return;
+        }
+
+        // Throttle before the gate so bad cookies and codes cost the limiter, not the session store. No limiter registered means no limit.
+        if (ctx.RequestServices.GetService<IRateLimiter>() is { } limiter)
+        {
+            var decision = limiter.TryAcquire(AdminRateLimit.Policy, ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+            if (!decision.Allowed)
+            {
+                ctx.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(decision.RetryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                ctx.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                return;
+            }
         }
 
         if (route is { Public: false })
