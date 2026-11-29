@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.Server.Security.Audit;
 using Npgsql;
@@ -350,7 +351,7 @@ internal sealed class CapturingAuditLog : ITransactionalAuditLog
         return Task.CompletedTask;
     }
 
-    public Task AppendInTransactionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, AuditEntry e, CancellationToken ct = default)
+    public Task AppendInTransactionAsync(DbConnection conn, DbTransaction tx, AuditEntry e, CancellationToken ct = default)
     {
         Entries.Add(e);
         return Task.CompletedTask;

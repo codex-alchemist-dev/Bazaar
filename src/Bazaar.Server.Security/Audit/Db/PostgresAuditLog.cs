@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Runtime.CompilerServices;
 using Npgsql;
 
@@ -34,12 +35,12 @@ public sealed class PostgresAuditLog(NpgsqlDataSource dataSource) : ITransaction
     /// Appends one entry inside the caller's transaction (<see cref="ITransactionalAuditLog"/>). The same advisory lock
     /// and head read apply, so the entry joins the chain in commit order with every other appender.
     /// </summary>
-    public Task AppendInTransactionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, AuditEntry e, CancellationToken ct = default)
+    public Task AppendInTransactionAsync(DbConnection conn, DbTransaction tx, AuditEntry e, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(conn);
         ArgumentNullException.ThrowIfNull(tx);
         ValidateEntry(e);
-        return AppendCoreAsync(conn, tx, e, ct);
+        return AppendCoreAsync((NpgsqlConnection)conn, (NpgsqlTransaction)tx, e, ct);
     }
 
     private static void ValidateEntry(AuditEntry e)

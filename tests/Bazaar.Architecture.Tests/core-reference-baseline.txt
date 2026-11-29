@@ -6,5 +6,4 @@ project:Bazaar.Server.Providers.Linux
 project:Bazaar.Server.Constellation.Algorithms
 project:Bazaar.Server.Agents
 package:Markdig
-package:Npgsql
 package:YamlDotNet

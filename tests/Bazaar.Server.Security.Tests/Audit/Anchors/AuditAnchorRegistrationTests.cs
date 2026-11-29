@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Anchors;
 using Bazaar.Server.Security.Audit.Db;
@@ -94,7 +95,7 @@ public sealed class AuditAnchorRegistrationTests
     {
         public Task AppendAsync(AuditEntry e, CancellationToken ct = default) => Task.CompletedTask;
 
-        public Task AppendInTransactionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, AuditEntry e, CancellationToken ct = default) =>
+        public Task AppendInTransactionAsync(DbConnection conn, DbTransaction tx, AuditEntry e, CancellationToken ct = default) =>
             Task.CompletedTask;
     }
 

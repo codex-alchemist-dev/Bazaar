@@ -1,4 +1,4 @@
-using Npgsql;
+using System.Data.Common;
 
 namespace Bazaar.Server.Security.Audit;
 
@@ -13,5 +13,5 @@ public interface ITransactionalAuditLog : IAuditLog
     /// Appends one entry on <paramref name="conn"/> inside <paramref name="tx"/>. Nothing is visible to other sessions
     /// until the caller commits <paramref name="tx"/>. The caller owns the transaction and must not commit it twice.
     /// </summary>
-    Task AppendInTransactionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, AuditEntry e, CancellationToken ct = default);
+    Task AppendInTransactionAsync(DbConnection conn, DbTransaction tx, AuditEntry e, CancellationToken ct = default);
 }

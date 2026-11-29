@@ -5,6 +5,5 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Npgsql" />
   </ItemGroup>
 </Project>

@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Security.Cryptography;
 using Bazaar.Server.Biometric;
 using Bazaar.Server.Data.Migrations;
@@ -67,7 +68,7 @@ internal sealed class RecordingAudit : ITransactionalAuditLog
 
     public Task AppendAsync(AuditEntry e, CancellationToken ct = default) { Entries.Add(e); return Task.CompletedTask; }
 
-    public Task AppendInTransactionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, AuditEntry e, CancellationToken ct = default)
+    public Task AppendInTransactionAsync(DbConnection conn, DbTransaction tx, AuditEntry e, CancellationToken ct = default)
     {
         if (Throw)
             throw new InvalidOperationException("audit down");
