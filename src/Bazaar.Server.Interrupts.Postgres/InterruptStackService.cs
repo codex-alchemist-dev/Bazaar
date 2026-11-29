@@ -3,7 +3,7 @@ using Bazaar.Server.Setup.FirstRun;
 using Cdax.Setup;
 using Npgsql;
 
-namespace Bazaar.Server.Interrupts;
+namespace Bazaar.Server.Interrupts.Postgres;
 
 /// <summary>
 /// SQL-first interrupt stack over <c>interrupt_frame</c> (doc 24 section 3). Every push and pop runs in one transaction under
@@ -18,8 +18,8 @@ public sealed class InterruptStackService(NpgsqlDataSource dataSource, IInterrup
     /// <summary>Most non-terminal frames an agent may hold at once (one active, one suspended).</summary>
     public const int MaxLiveFrames = 2;
 
-    /// <summary>Longest accepted reason, in characters.</summary>
-    public const int MaxReasonLength = 500;
+    /// <summary>Longest accepted reason, in characters (<see cref="InterruptStackLimits.MaxReasonLength"/>).</summary>
+    public const int MaxReasonLength = InterruptStackLimits.MaxReasonLength;
 
     private const string _columns =
         "id, agent_id, parent_frame_id, source, reason_sealed, reason_nonce, reason_key_id, gc_id, state, pushed_at, ttl_at, version, emergency";
