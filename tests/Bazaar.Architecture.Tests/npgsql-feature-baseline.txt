@@ -39,10 +39,7 @@ Bazaar.Server.PsychWard
 Bazaar.Server.Remote
 Bazaar.Server.SchemaIdentity
 Bazaar.Server.Settings
-Bazaar.Server.Setup.Constitution
 Bazaar.Server.Setup.Probes
-Bazaar.Server.SignIn.Passkeys
-Bazaar.Server.SignIn.WebAuthn
 Bazaar.Server.Skimmer
 Bazaar.Server.Souls
 Bazaar.Server.StatusProviders

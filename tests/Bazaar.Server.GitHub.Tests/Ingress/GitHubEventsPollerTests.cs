@@ -1,5 +1,5 @@
 using System.Net;
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Events;
 using Bazaar.Server.GitHub.Ingress;
 using Microsoft.Extensions.Logging;
@@ -41,25 +41,29 @@ public sealed class GitHubEventsPollerTests
         RecordingTimeProvider Time,
         RecordingSink Sink,
         CapturingLogger<GitHubEventsPoller> Logs,
-        InMemoryGitHubRateState Rates);
+        StubCredentialSource Credentials);
 
     private static Harness Build(GitHubIngressOptions? ingress = null, IGitHubDeliveryStore? store = null)
     {
         var http = new ScriptedHttpHandler();
         var clock = new RecordingTimeProvider();
-        var rates = new InMemoryGitHubRateState();
-        var adapterOptions = new GitHubAdapterOptions { BaseAddress = new Uri("https://api.test/"), MaxRetries = 0 };
-        var adapter = new GitHubAdapter(new HttpClient(http), new StubTokenProvider("ghs_TESTONLY"), rates, adapterOptions, NullLogger<GitHubAdapter>.Instance, clock);
-        return Assemble(adapter, http, clock, rates, ingress, store);
+        var source = Source(http, clock, new GitHubOptions { BaseUrl = new Uri("https://api.test/"), MaxRetries = 0 }, out var credentials);
+        return Assemble(source, credentials, http, clock, ingress, store);
     }
 
-    private static Harness Assemble(GitHubAdapter adapter, ScriptedHttpHandler http, RecordingTimeProvider clock, InMemoryGitHubRateState rates, GitHubIngressOptions? ingress, IGitHubDeliveryStore? store)
+    private static GitHubEventsSource Source(ScriptedHttpHandler http, RecordingTimeProvider clock, GitHubOptions options, out StubCredentialSource credentials)
+    {
+        credentials = new StubCredentialSource("ghs_TESTONLY");
+        return new GitHubEventsSource(new HttpClient(http), credentials, options, clock);
+    }
+
+    private static Harness Assemble(GitHubEventsSource events, StubCredentialSource credentials, ScriptedHttpHandler http, RecordingTimeProvider clock, GitHubIngressOptions? ingress, IGitHubDeliveryStore? store)
     {
         var sink = new RecordingSink();
         var logs = new CapturingLogger<GitHubEventsPoller>();
         var options = ingress ?? Ingress();
-        var poller = new GitHubEventsPoller(adapter, sink, store ?? new InMemoryGitHubDeliveryStore(), options, logs, clock);
-        return new Harness(poller, http, clock, sink, logs, rates);
+        var poller = new GitHubEventsPoller(events, sink, store ?? new InMemoryGitHubDeliveryStore(), options, logs, clock);
+        return new Harness(poller, http, clock, sink, logs, credentials);
     }
 
     private static GitHubIngressOptions Ingress(int minutes = 1) => new()
@@ -114,6 +118,15 @@ public sealed class GitHubEventsPollerTests
         Assert.Null(events[0].IfNoneMatch);
         Assert.Equal("\"e1\"", events[1].IfNoneMatch);
         Assert.Equal("Bearer ghs_TESTONLY", events[0].Authorization);
+
+        // Reads lease for the configured installation and the one repository, never a write.
+        Assert.All(h.Credentials.Leases, lease =>
+        {
+            Assert.Equal(_installation, lease.Installation);
+            Assert.Equal(Bazaar.Server.Git.GitOperation.Read, lease.Operation);
+            Assert.Equal(new Bazaar.Server.Git.RepoRef("github", "acme/bazaar"), lease.Repo);
+        });
+        Assert.NotEmpty(h.Credentials.Leases);
     }
 
     [Fact]
@@ -285,19 +298,12 @@ public sealed class GitHubEventsPollerTests
     }
 
     [Fact]
-    public async Task The_adapter_retries_a_transient_5xx_inside_one_poll_with_exponential_backoff()
+    public async Task The_provider_retries_a_transient_5xx_inside_one_poll_with_exponential_backoff()
     {
         var http = new ScriptedHttpHandler();
         var clock = new RecordingTimeProvider();
-        var rates = new InMemoryGitHubRateState();
-        var adapter = new GitHubAdapter(
-            new HttpClient(http),
-            new StubTokenProvider("ghs_TESTONLY"),
-            rates,
-            new GitHubAdapterOptions { BaseAddress = new Uri("https://api.test/") },
-            NullLogger<GitHubAdapter>.Instance,
-            clock);
-        var h = Assemble(adapter, http, clock, rates, null, null);
+        var events = Source(http, clock, new GitHubOptions { BaseUrl = new Uri("https://api.test/") }, out var credentials);
+        var h = Assemble(events, credentials, http, clock, null, null);
         Route(h, Reply.Json(HttpStatusCode.ServiceUnavailable, "{}"), Reply.Json(HttpStatusCode.ServiceUnavailable, "{}"), Ok(Page(Review("600", "2026-10-30T11:30:00Z"))));
 
         await h.Poller.PollDueAsync(CancellationToken.None);

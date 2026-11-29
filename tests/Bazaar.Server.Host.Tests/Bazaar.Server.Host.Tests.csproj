@@ -14,6 +14,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Settings.Composition\Bazaar.Settings.Composition.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Projects.Postgres\Bazaar.Server.Projects.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Company.Postgres\Bazaar.Server.Company.Postgres.csproj" />
@@ -32,5 +33,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
     <Using Include="Cdax.Portability" />
+    <ProjectReference Include="..\..\src\Bazaar.Http.RateLimiting\Bazaar.Http.RateLimiting.csproj" />
   </ItemGroup>
 </Project>

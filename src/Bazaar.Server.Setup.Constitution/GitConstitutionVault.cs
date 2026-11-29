@@ -1,17 +1,9 @@
 using System.Text;
 using Bazaar.Server.Git;
-using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Index;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Constitution;
-
-/// <summary>Brings the Vault index up to a commit. In production this is the Vault indexer.</summary>
-public interface IVaultCatchUp
-{
-    /// <summary>Indexes the repository at <paramref name="headCommit"/> for <paramref name="vaultId"/>.</summary>
-    Task<VaultIndexResult> CatchUpAsync(Guid vaultId, string repoPath, string headCommit, CancellationToken cancellationToken = default);
-}
 
 /// <summary>
 /// Writes the Constitution into the Vault repository as <c>company/Constitution.md</c>, commits it, and indexes it, so
@@ -81,10 +73,3 @@ public sealed class UnconfiguredConstitutionVault : IConstitutionVault
             $"{ConstitutionVaultOptions.VaultIdKey}, {ConstitutionVaultOptions.WriterNameKey} and {ConstitutionVaultOptions.WriterEmailKey}.");
 }
 
-/// <summary><see cref="IVaultCatchUp"/> over the Vault indexer.</summary>
-public sealed class VaultIndexerCatchUp(VaultIndexer indexer) : IVaultCatchUp
-{
-    /// <inheritdoc />
-    public Task<VaultIndexResult> CatchUpAsync(Guid vaultId, string repoPath, string headCommit, CancellationToken cancellationToken = default) =>
-        indexer.CatchUpAsync(vaultId, repoPath, headCommit, cancellationToken);
-}

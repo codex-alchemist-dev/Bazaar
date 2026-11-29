@@ -18,6 +18,8 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek\Bazaar.Server.Identity.Kek.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.SealedGit.Abstractions\Bazaar.Server.SealedGit.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.SealedGit\Bazaar.Server.SealedGit.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.SealedGit.Linux\Bazaar.Server.SealedGit.Linux.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.SealedGit.Windows\Bazaar.Server.SealedGit.Windows.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.SealedStorage.Abstractions\Bazaar.Server.SealedStorage.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.SealedStorage\Bazaar.Server.SealedStorage.csproj" />
   </ItemGroup>

@@ -44,11 +44,13 @@ public sealed class SealedBootstrapComponent : ICdaxModule
         // Lets the KEK wrap check (SealedKekWrapVerifier) find this module's scope header.
         services.AddSingleton<ISealedScopeNameSource>(new BootstrapScopeNames());
         var options = new SealedBootstrapOptions { ImportFrom = imports };
+        // The platform identity provider is optional: without one the store refuses imports (fail closed) and nothing else changes.
         services.AddSingleton<ISealedBootstrapStore>(sp => new SealedBootstrapStore(
             sp.GetRequiredService<ISealedStore>(),
             sp.GetRequiredService<ISealAuditSink>(),
             options,
-            sp.GetService<TimeProvider>()));
+            sp.GetService<TimeProvider>(),
+            sp.GetService<IFileIdentityReader>()));
         services.AddSingleton(sp => new SealedBootstrapSecretResolver(sp.GetRequiredService<ISealedBootstrapStore>()));
     }
 }

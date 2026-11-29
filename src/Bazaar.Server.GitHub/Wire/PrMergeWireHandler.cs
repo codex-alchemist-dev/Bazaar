@@ -89,7 +89,7 @@ public sealed class PrMergeWireHandler : IWireRequestHandler
 
             return Reply(context, PrMergeStatus.Merged, request.HeadSha, null);
         }
-        catch (GitHubApiException error)
+        catch (Exception error) when (PrWireSupport.IsGitHubFailure(error))
         {
             return PrWireSupport.MapGitHubFailure(error, _time);
         }

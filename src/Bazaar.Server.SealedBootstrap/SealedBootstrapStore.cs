@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Bazaar.Server.SealedStorage;
-using Microsoft.Win32.SafeHandles;
 
 namespace Bazaar.Server.SealedBootstrap;
 
@@ -33,15 +32,21 @@ public sealed partial class SealedBootstrapStore : ISealedBootstrapStore, IDispo
     private readonly ISealAuditSink _audit;
     private readonly SealedBootstrapOptions _options;
     private readonly TimeProvider _time;
+    private readonly IFileIdentityReader _files;
     private readonly SemaphoreSlim _importGate = new(1, 1);
     private volatile bool _importsDone;
 
-    public SealedBootstrapStore(ISealedStore store, ISealAuditSink audit, SealedBootstrapOptions? options = null, TimeProvider? time = null)
+    /// <summary>
+    /// <paramref name="fileIdentity"/> is the platform provider (<see cref="IFileIdentityReader"/>). Without one, identity is unavailable and
+    /// every import is refused; reads and writes are unaffected.
+    /// </summary>
+    public SealedBootstrapStore(ISealedStore store, ISealAuditSink audit, SealedBootstrapOptions? options = null, TimeProvider? time = null, IFileIdentityReader? fileIdentity = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _audit = audit ?? throw new ArgumentNullException(nameof(audit));
         _options = options ?? new SealedBootstrapOptions();
         _time = time ?? TimeProvider.System;
+        _files = fileIdentity ?? UnavailableFileIdentityReader.Instance;
         foreach (var (name, path) in _options.ImportFrom)
         {
             ValidateName(name);
@@ -119,17 +124,16 @@ public sealed partial class SealedBootstrapStore : ISealedBootstrapStore, IDispo
         if (info.LinkTarget is not null || info.Attributes.HasFlag(FileAttributes.ReparsePoint))
             throw await RefuseAsync(name, "Import source is a link; nothing was sealed or wiped.", $"Bootstrap import source for '{name}' is a link. Point the import at the real file.", cancellationToken).ConfigureAwait(false);
 
-        // Another account that can write the directory can swap the file between the checks and the delete.
-        if (!OperatingSystem.IsWindows()
-            && Path.GetDirectoryName(path) is { } parent
-            && (File.GetUnixFileMode(parent) & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0)
-            throw await RefuseAsync(name, "The import source's directory is writable by group or others; nothing was sealed or wiped.", $"The directory of the bootstrap import source for '{name}' is writable by group or others. Tighten it (chmod go-w) or move the file.", cancellationToken).ConfigureAwait(false);
+        // Another account that can write the directory can swap the file between the checks and the delete. A platform without the check
+        // (no provider) counts as writable, so the import is refused rather than trusted.
+        if (Path.GetDirectoryName(path) is { } parent && _files.IsDirectoryWritableByOthers(parent))
+            throw await RefuseAsync(name, "The import source's directory is writable by group or others, or no file identity provider is registered; nothing was sealed or wiped.", $"The directory of the bootstrap import source for '{name}' is writable by group or others, or this host has no file identity provider. Tighten it (chmod go-w) or move the file.", cancellationToken).ConfigureAwait(false);
 
         // One handle for the whole import: what is read, zero-filled and identity-checked is one file, whatever the path points to later.
-        SafeFileHandle handle;
+        FileStream handle;
         try
         {
-            handle = File.OpenHandle(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            handle = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -139,15 +143,15 @@ public sealed partial class SealedBootstrapStore : ISealedBootstrapStore, IDispo
         SealedBootstrapImportResult result;
         using (handle)
         {
-            var identity = FileIdentityReader.FromHandle(handle);
+            var identity = _files.FromOpenFile(handle);
             if (identity is null)
                 throw await RefuseAsync(name, "The identity of the import source could not be confirmed on this platform; nothing was sealed or wiped.", $"Bootstrap import source for '{name}' could not be verified as a single regular file.", cancellationToken).ConfigureAwait(false);
             if (!identity.Value.IsRegularFile || identity.Value.Links != 1)
                 throw await RefuseAsync(name, "The import source is not a regular file with exactly one link; nothing was sealed or wiped.", $"Bootstrap import source for '{name}' has other hard links or is not a regular file. Point the import at a file with one link.", cancellationToken).ConfigureAwait(false);
-            if (FileIdentityReader.FromPath(path) is not { IsRegularFile: true } named || !named.IsSameFile(identity.Value))
+            if (_files.FromPath(path) is not { IsRegularFile: true } named || !named.IsSameFile(identity.Value))
                 throw await RefuseAsync(name, "The import source's path no longer names the opened file; nothing was sealed or wiped.", $"Bootstrap import source for '{name}' was replaced while it was opened.", cancellationToken).ConfigureAwait(false);
 
-            var length = RandomAccess.GetLength(handle);
+            var length = RandomAccess.GetLength(handle.SafeFileHandle);
             if (length > MaxValueBytes)
                 throw new InvalidOperationException($"Bootstrap import source for '{name}' is larger than {MaxValueBytes} bytes.");
 
@@ -155,8 +159,8 @@ public sealed partial class SealedBootstrapStore : ISealedBootstrapStore, IDispo
 
             try
             {
-                ZeroFill(handle, Math.Max(length, RandomAccess.GetLength(handle)));
-                if (FileIdentityReader.FromPath(path) is not { } after || !after.IsSameFile(identity.Value))
+                ZeroFill(handle, Math.Max(length, RandomAccess.GetLength(handle.SafeFileHandle)));
+                if (_files.FromPath(path) is not { } after || !after.IsSameFile(identity.Value))
                     throw await RefuseAsync(name, "The import source's path no longer names the file that was sealed; it was zero-filled but not deleted.", $"Bootstrap value '{name}' is sealed, but the source path now names another file; it was left alone.", cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -179,7 +183,7 @@ public sealed partial class SealedBootstrapStore : ISealedBootstrapStore, IDispo
         return result;
     }
 
-    private async ValueTask<SealedBootstrapImportResult> SealFromHandleAsync(string name, SafeFileHandle handle, long length, CancellationToken cancellationToken)
+    private async ValueTask<SealedBootstrapImportResult> SealFromHandleAsync(string name, FileStream file, long length, CancellationToken cancellationToken)
     {
         var raw = new byte[length];
         byte[] value;
@@ -188,7 +192,7 @@ public sealed partial class SealedBootstrapStore : ISealedBootstrapStore, IDispo
             var read = 0;
             while (read < raw.Length)
             {
-                var n = RandomAccess.Read(handle, raw.AsSpan(read), read);
+                var n = RandomAccess.Read(file.SafeFileHandle, raw.AsSpan(read), read);
                 if (n == 0)
                     throw new IOException($"Bootstrap import source for '{name}' changed size while it was read.");
                 read += n;
@@ -246,15 +250,15 @@ public sealed partial class SealedBootstrapStore : ISealedBootstrapStore, IDispo
         }
     }
 
-    private static void ZeroFill(SafeFileHandle handle, long length)
+    private static void ZeroFill(FileStream file, long length)
     {
         var zeros = new byte[(int)Math.Min(Math.Max(length, 1), 8192)];
         for (long written = 0; written < length; written += zeros.Length)
         {
-            RandomAccess.Write(handle, zeros.AsSpan(0, (int)Math.Min(zeros.Length, length - written)), written);
+            RandomAccess.Write(file.SafeFileHandle, zeros.AsSpan(0, (int)Math.Min(zeros.Length, length - written)), written);
         }
 
-        RandomAccess.FlushToDisk(handle);
+        RandomAccess.FlushToDisk(file.SafeFileHandle);
     }
 
     private async ValueTask<InvalidOperationException> RefuseAsync(string name, string audit, string message, CancellationToken cancellationToken, Exception? inner = null)

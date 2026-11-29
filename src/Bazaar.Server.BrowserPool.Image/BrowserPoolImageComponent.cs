@@ -1,5 +1,4 @@
 using Bazaar.Server.BrowserPool.Abstractions;
-using Bazaar.Server.BrowserPool.LinuxHost;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -12,7 +11,7 @@ namespace Bazaar.Server.BrowserPool.Image;
 /// <summary>
 /// The pool VM image check as a Bazaar Component (docs/design/59, section 11). On Linux it registers a readiness check that the pool
 /// consults before every session, so a VM without its programs, directories or <c>bwrap</c> AppArmor profile refuses sessions. On any
-/// other OS it registers nothing. It reads the Linux host's options for its paths, so it works whether or not the host component is loaded.
+/// other OS it registers nothing. It reads the host's paths through <see cref="IPoolHostPaths"/>, which the Linux host component registers.
 /// </summary>
 public sealed class BrowserPoolImageComponent : ICdaxModule
 {
@@ -21,7 +20,7 @@ public sealed class BrowserPoolImageComponent : ICdaxModule
         Id: "browser-pool-image",
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
-        DependsOn: ["browser-pool"],
+        DependsOn: ["browser-pool", "browser-pool-linux-host"],
         Provides: ["browser-pool:image-readiness"]);
 
     /// <inheritdoc />
@@ -41,15 +40,16 @@ public sealed class BrowserPoolImageComponent : ICdaxModule
             return;
         }
 
-        // Bound once, at startup, so a bad setting stops the host rather than the first browser.
+        // Bound once, at startup, so a bad setting stops the host rather than the first browser. The host's paths come from the
+        // IPoolHostPaths seam that the Linux host registers, so this module never references that provider project.
         PoolImageOptions image = PoolImageOptions.Bind(configuration);
-        LinuxPoolHostOptions host = LinuxPoolHostOptions.Bind(configuration);
         services.AddSingleton(image);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IPoolImageFileSystem, PhysicalPoolImageFileSystem>();
         services.AddSingleton<IPoolReadinessCheck>(sp =>
         {
             BrowserPoolOptions pool = sp.GetRequiredService<IOptions<BrowserPoolOptions>>().Value;
+            IPoolHostPaths host = sp.GetRequiredService<IPoolHostPaths>();
             return new PoolImageReadinessCheck(
                 PoolImageRequirements.From(pool, host, image),
                 sp.GetRequiredService<IPoolImageFileSystem>(),

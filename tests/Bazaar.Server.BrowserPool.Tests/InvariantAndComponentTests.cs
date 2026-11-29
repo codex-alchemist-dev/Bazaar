@@ -230,7 +230,7 @@ public class ComponentTests
     public async Task With_real_ports_registered_a_session_opens_through_the_container()
     {
         var host = new FakeHost();
-        using var sp = Build(before: s =>
+        using var sp = Build(config: new Dictionary<string, string?> { ["Bazaar:BrowserPool:UseSystemdRun"] = "false" }, before: s =>
         {
             s.AddSingleton<IPoolGate>(new FakeGate());
             s.AddSingleton<IPoolEgressPolicy>(new FakeEgress());

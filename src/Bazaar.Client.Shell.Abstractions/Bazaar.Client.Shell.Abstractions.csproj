@@ -5,6 +5,6 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Bazaar.Accessibility\Bazaar.Accessibility.csproj" />
+    <ProjectReference Include="..\Bazaar.Accessibility.Abstractions\Bazaar.Accessibility.Abstractions.csproj" />
   </ItemGroup>
 </Project>

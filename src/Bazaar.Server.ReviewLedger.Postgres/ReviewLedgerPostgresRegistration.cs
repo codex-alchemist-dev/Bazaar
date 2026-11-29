@@ -9,14 +9,14 @@ namespace Bazaar.Server.ReviewLedger.Postgres;
 public static class ReviewLedgerPostgresRegistration
 {
     /// <summary>
-    /// Replaces the review store with <see cref="PgReviewStore"/> when an <c>NpgsqlDataSource</c> is registered (common/0013). Without one,
-    /// the in-memory store stays. Works before or after <c>AddBazaarReviewLedger</c>.
+    /// Replaces the review store with <see cref="PgReviewStore"/> when an <c>NpgsqlDataSource</c> is registered (common/0013). The container
+    /// must hold one: there is no silent in-memory fallback. Works before or after <c>AddBazaarReviewLedger</c>.
     /// </summary>
     public static IServiceCollection AddBazaarReviewLedgerPostgres(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.Replace(ServiceDescriptor.Singleton<IReviewStore>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PgReviewStore(dataSource) : new InMemoryReviewStore()));
+            new PgReviewStore(sp.GetRequiredService<NpgsqlDataSource>())));
         return services;
     }
 }
