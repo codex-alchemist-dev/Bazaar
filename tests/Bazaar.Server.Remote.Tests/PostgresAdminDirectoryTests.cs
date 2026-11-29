@@ -1,4 +1,5 @@
 using Bazaar.Server.Components.Remote;
+using Bazaar.Server.Remote.Postgres;
 using Bazaar.Server.WebAdmin;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -42,6 +43,7 @@ public sealed class PostgresAdminDirectoryTests(RemoteAuthDb db) : IClassFixture
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost"));
         services.AddBazaarRemoteTokens();
+        services.AddBazaarRemotePostgres();
         using var sp = services.BuildServiceProvider();
 
         Assert.Same(sp.GetRequiredService<IAdminUserDirectory>(), sp.GetRequiredService<IAdminDeviceDirectory>());

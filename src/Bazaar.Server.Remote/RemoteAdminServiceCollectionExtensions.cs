@@ -36,15 +36,14 @@ public static class RemoteAdminServiceCollectionExtensions
     }
 
     /// <summary>
-    /// For a process that only revokes (the TUI): registers <see cref="IRefreshCredentialStore"/> over the data source and an
-    /// <see cref="ITokenService"/> whose access-token issuer always refuses, so revocation works and nothing can be issued. Needs
-    /// <c>NpgsqlDataSource</c>, <see cref="PrivacyAuditRecorder"/> and <see cref="TimeProvider"/>.
+    /// For a process that only revokes (the TUI): registers an <see cref="ITokenService"/> whose access-token issuer always refuses, so
+    /// revocation works and nothing can be issued. The caller registers the <see cref="IRefreshCredentialStore"/> (the Postgres store
+    /// comes from <c>AddBazaarRemotePostgres</c>), plus <see cref="PrivacyAuditRecorder"/> and <see cref="TimeProvider"/>.
     /// </summary>
     public static IServiceCollection AddBazaarRemoteRevokeOnly(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddOptions<RemoteTokenOptions>();
-        services.TryAddSingleton<IRefreshCredentialStore, PostgresRefreshCredentialStore>();
         services.TryAddSingleton<IAccessTokenIssuer, RefusingAccessTokenIssuer>();
         services.TryAddSingleton<ITokenService, TokenService>();
         return services;

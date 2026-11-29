@@ -1,5 +1,6 @@
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.PrivacyAudit;
+using Bazaar.Server.Remote.Postgres;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Testing.Postgres;
 using Microsoft.Extensions.Options;
@@ -68,6 +69,21 @@ public sealed class PostgresRefreshCredentialStoreTests(RemoteAuthDb db) : IClas
 
         Assert.Equal(new HumanRecord(humanId, "Test coworker", "coworker", "active"), human);
         Assert.Null(await store.FindHumanAsync(Guid.NewGuid(), Ct));
+    }
+
+    [Fact]
+    public async Task A_second_issue_for_the_same_device_is_reported_as_already_exists_on_postgres()
+    {
+        Assert.SkipUnless(RemoteAuthDb.Enabled, "BAZAAR_TEST_PG is not set: no test PostgreSQL available.");
+        var humanId = await InsertCoworkerAsync();
+        var store = new PostgresRefreshCredentialStore(db.DataSource);
+        var device = new DeviceRecord(Guid.CreateVersion7(_start), humanId, "test tablet", "android", Revision: 1, RevokedAt: null);
+        await store.CreateDeviceAsync(device, Guid.CreateVersion7(_start), RefreshCredentialSecret.Hash(RefreshCredentialSecret.Generate()), _start, _start.AddDays(30), Ct);
+
+        // The token service maps InvalidOperationException to DeviceAlreadyExists, so the store must not leak a Postgres exception.
+        var duplicate = await Assert.ThrowsAsync<InvalidOperationException>(() => store.CreateDeviceAsync(
+            device, Guid.CreateVersion7(_start), RefreshCredentialSecret.Hash(RefreshCredentialSecret.Generate()), _start, _start.AddDays(30), Ct));
+        Assert.IsType<PostgresException>(duplicate.InnerException);
     }
 
     [Fact]

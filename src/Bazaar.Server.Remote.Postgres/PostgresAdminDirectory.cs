@@ -1,7 +1,8 @@
+using Bazaar.Server.Components.Remote;
 using Bazaar.Server.WebAdmin;
 using Npgsql;
 
-namespace Bazaar.Server.Components.Remote;
+namespace Bazaar.Server.Remote.Postgres;
 
 /// <summary>
 /// The admin panel's user and device read ports (doc 51 section 5) over the remote component's own tables

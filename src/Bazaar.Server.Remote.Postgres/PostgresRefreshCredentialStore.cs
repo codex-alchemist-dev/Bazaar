@@ -1,6 +1,7 @@
+using Bazaar.Server.Components.Remote;
 using Npgsql;
 
-namespace Bazaar.Server.Components.Remote;
+namespace Bazaar.Server.Remote.Postgres;
 
 /// <summary>
 /// <see cref="IRefreshCredentialStore"/> over the shared <see cref="NpgsqlDataSource"/>, SQL-first (docs/implementation-plan.md).
@@ -141,22 +142,31 @@ public sealed class PostgresRefreshCredentialStore(NpgsqlDataSource dataSource) 
         if (device.RevokedAt is not null)
             throw new ArgumentException("A new device cannot be revoked.", nameof(device));
 
-        await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-
-        await using (var insertDevice = new NpgsqlCommand(_insertDeviceSql, conn, tx))
+        try
         {
-            insertDevice.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = device.Id });
-            insertDevice.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = device.HumanId });
-            insertDevice.Parameters.Add(new NpgsqlParameter<string> { TypedValue = device.Label });
-            insertDevice.Parameters.Add(new NpgsqlParameter<string> { TypedValue = device.Class });
-            insertDevice.Parameters.Add(new NpgsqlParameter<int> { TypedValue = device.Revision });
-            insertDevice.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = issuedAt });
-            await insertDevice.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-        }
+            await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+            await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
 
-        await InsertCredentialAsync(conn, tx, credentialId, device.Id, hash, issuedAt, expiresAt, ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
+            await using (var insertDevice = new NpgsqlCommand(_insertDeviceSql, conn, tx))
+            {
+                insertDevice.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = device.Id });
+                insertDevice.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = device.HumanId });
+                insertDevice.Parameters.Add(new NpgsqlParameter<string> { TypedValue = device.Label });
+                insertDevice.Parameters.Add(new NpgsqlParameter<string> { TypedValue = device.Class });
+                insertDevice.Parameters.Add(new NpgsqlParameter<int> { TypedValue = device.Revision });
+                insertDevice.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = issuedAt });
+                await insertDevice.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            }
+
+            await InsertCredentialAsync(conn, tx, credentialId, device.Id, hash, issuedAt, expiresAt, ct).ConfigureAwait(false);
+            await tx.CommitAsync(ct).ConfigureAwait(false);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            // A concurrent issue for the same device won the insert. The store reports it as the same InvalidOperationException the
+            // in-memory store throws, so the token service needs no database types.
+            throw new InvalidOperationException("The device already exists.", ex);
+        }
     }
 
     public async Task<bool> TryRotateAsync(
