@@ -2,5 +2,3 @@
 project:Bazaar.Server.Security
 project:Bazaar.Server.Providers
 project:Bazaar.Server.Constellation.Algorithms
-package:Markdig
-package:YamlDotNet
