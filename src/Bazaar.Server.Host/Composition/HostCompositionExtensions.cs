@@ -23,6 +23,7 @@ using Bazaar.Server.Settings;
 using Bazaar.Server.Souls;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 

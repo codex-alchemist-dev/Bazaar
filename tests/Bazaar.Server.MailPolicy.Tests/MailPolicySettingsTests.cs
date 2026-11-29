@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

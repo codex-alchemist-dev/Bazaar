@@ -1,5 +1,5 @@
 using Bazaar.Server.Components.Backup.Offsite;
-using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Components.Backup;
 

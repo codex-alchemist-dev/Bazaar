@@ -6,6 +6,7 @@ using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Gc.Wire;
 
@@ -21,7 +22,7 @@ public sealed class GcMemberAddHandler(
     IGcLogWriter writer,
     IGcWriteAccess access,
     IGcMembershipSource source,
-    Bazaar.Server.Settings.ISettingStore settings) : IWireRequestHandler
+    Cdax.Settings.ISettingStore settings) : IWireRequestHandler
 {
     /// <inheritdoc />
     public string Type => WireTypes.GcMemberAdd;

@@ -1,9 +1,9 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
-using Cdax.Core;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Testing.Postgres;
+using Cdax.Core;
 using Npgsql;
 
 namespace Bazaar.Server.DeviceEnrolment.Postgres.Tests;

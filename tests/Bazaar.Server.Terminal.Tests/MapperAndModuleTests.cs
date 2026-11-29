@@ -1,6 +1,6 @@
 using Bazaar.Contracts.Terminal;
-using Cdax.Core;
 using Bazaar.Server.Terminal.Abstractions;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

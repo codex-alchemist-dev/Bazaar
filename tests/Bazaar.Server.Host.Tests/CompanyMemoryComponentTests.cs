@@ -1,6 +1,6 @@
-using Cdax.Core;
 using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Host.Composition;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

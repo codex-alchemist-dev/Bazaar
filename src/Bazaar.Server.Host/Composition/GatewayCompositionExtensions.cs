@@ -22,6 +22,7 @@ using Bazaar.Server.Providers.ClaudeCode;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup.FirstRun.Gateway;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -66,7 +67,7 @@ public static class GatewayCompositionExtensions
 
         // The Claude Code terms acceptance lives in settings when a settings store exists; the component's in-memory store is the fallback.
         services.TryAddSingleton<IClaudeCodeAcknowledgementStore>(sp =>
-            sp.GetService<Bazaar.Server.Settings.ISettingStore>() is { } store
+            sp.GetService<Cdax.Settings.ISettingStore>() is { } store
                 ? new SettingsClaudeCodeAcknowledgementStore(store)
                 : new InMemoryClaudeCodeAcknowledgementStore());
         services.AddHostedService<GatewayProviderRowSync>();

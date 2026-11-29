@@ -1,5 +1,5 @@
 using Bazaar.Server.Knowledge.Health;
-using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Knowledge;
 

@@ -2,6 +2,7 @@ using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.GcMetadata;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Host.Components.GcMetadata;
 
