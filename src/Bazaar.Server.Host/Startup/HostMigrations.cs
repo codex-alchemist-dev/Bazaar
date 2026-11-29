@@ -18,7 +18,7 @@ using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail;
-using Bazaar.Server.Mirror;
+using Bazaar.Server.Mirror.Postgres;
 using Bazaar.Server.Modules;
 using Bazaar.Server.OfflineSync.Postgres;
 using Bazaar.Server.Portability.Postgres;
@@ -60,7 +60,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
         new ComponentMigrationSource(typeof(PgMetricStore).Assembly),
         new ComponentMigrationSource(typeof(PgDecisionLinkIndex).Assembly),
-        new ComponentMigrationSource(typeof(MirrorComponent).Assembly),
+        new ComponentMigrationSource(typeof(PostgresMirrorStore).Assembly),
         new ComponentMigrationSource(typeof(MailComponent).Assembly),
         new ComponentMigrationSource(typeof(PgGcReactionStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresAccountApprovalStore).Assembly),

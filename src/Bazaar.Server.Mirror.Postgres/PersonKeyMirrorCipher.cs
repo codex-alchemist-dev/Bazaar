@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using Bazaar.Server.Identity.Kek;
 using Npgsql;
 
-namespace Bazaar.Server.Mirror;
+namespace Bazaar.Server.Mirror.Postgres;
 
 /// <summary>
 /// The host cipher for Mirror (doc 04 per-person keys, doc 26 section 5). Mirror is owner-scope, so values are sealed under the

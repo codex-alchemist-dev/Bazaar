@@ -19,5 +19,6 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek.Abstractions\Bazaar.Server.Identity.Kek.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Mirror.Abstractions\Bazaar.Server.Mirror.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Mirror\Bazaar.Server.Mirror.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Mirror.Postgres\Bazaar.Server.Mirror.Postgres.csproj" />
   </ItemGroup>
 </Project>

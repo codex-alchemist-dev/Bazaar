@@ -60,6 +60,7 @@ using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.Mentions.Postgres;
+using Bazaar.Server.Mirror.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org.Postgres;
 using Bazaar.Server.Portability.Postgres;
@@ -151,6 +152,7 @@ public static class HostApplicationExtensions
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
         services.AddBazaarGcReactionsPostgres();
         services.AddBazaarCalendarPostgres();
