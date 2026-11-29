@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Bazaar.Contracts.Backup;
 using Bazaar.Server.Components.Backup.Processes;
+using Cdax.Backup;
 
 namespace Bazaar.Server.Components.Backup.Offsite;
 

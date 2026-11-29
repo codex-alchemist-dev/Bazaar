@@ -135,6 +135,8 @@ jobs:
       # main, manual and scheduled runs always run everything.
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           persist-credentials: false
 
@@ -174,6 +176,8 @@ jobs:
       - name: Check out
         if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           persist-credentials: false
 
@@ -289,6 +293,8 @@ jobs:
       - name: Check out
         if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           persist-credentials: false
 
@@ -409,6 +415,8 @@ jobs:
       - name: Check out
         if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           # Full history: the Play versionCode is the commit count (packaging/android/build-android.sh).
           fetch-depth: 0
@@ -517,6 +525,8 @@ jobs:
       - name: Check out
         if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           persist-credentials: false
 
@@ -577,6 +587,8 @@ jobs:
     steps:
       - name: Check out full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -639,6 +651,8 @@ jobs:
       - name: Check out
         if: needs.changes.outputs.code == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           persist-credentials: false
 

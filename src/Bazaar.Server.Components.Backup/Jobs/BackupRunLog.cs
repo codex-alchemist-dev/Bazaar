@@ -1,4 +1,4 @@
-using Bazaar.Contracts.Backup;
+using Cdax.Backup;
 
 namespace Bazaar.Server.Components.Backup.Jobs;
 
