@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using Bazaar.Archive;
 using Bazaar.Archive.Gc;
 using Bazaar.Archive.Http;
@@ -197,6 +198,7 @@ public static class HostComponents
         new ResticBackupComponent(),
         new DirectoryBackupComponent(),
         new PgBasebackupComponent(),
+        new HttpRateLimitingComponent(),
         new VaultComponent(),
         new VaultGitComponent(),
         new LibGit2RemoteComponent(),
