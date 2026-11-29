@@ -44,7 +44,9 @@ using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
+using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
+using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
@@ -116,6 +118,8 @@ public static class HostApplicationExtensions
         services.AddBazaarPortabilityPostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
+        services.AddBazaarSignInPasskeysPostgres();
+        services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
         services.AddProjectsPostgres();
