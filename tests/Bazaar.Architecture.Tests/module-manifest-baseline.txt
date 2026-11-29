@@ -9,7 +9,6 @@ Bazaar.Roles.Postgres
 Bazaar.Secrets
 Bazaar.Server.AccountApproval.Postgres
 Bazaar.Server.AgentSafety
-Bazaar.Server.Approvals.Http
 Bazaar.Server.Athanor
 Bazaar.Server.Coding
 Bazaar.Server.CodingEdit
@@ -23,7 +22,6 @@ Bazaar.Server.CodingWorkspace
 Bazaar.Server.Company
 Bazaar.Server.Company.Postgres
 Bazaar.Server.Constellation.Postgres
-Bazaar.Server.Constitution
 Bazaar.Server.DevSandbox
 Bazaar.Server.DevSandbox.Linux
 Bazaar.Server.DevSandbox.Wasm.Wasmtime
