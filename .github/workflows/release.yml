@@ -77,6 +77,8 @@ jobs:
     steps:
       - name: Check out with full history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           # Full history and tags are needed for the reachability check below.
           fetch-depth: 0
@@ -370,6 +372,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           persist-credentials: false
           submodules: true
@@ -406,6 +410,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           persist-credentials: false
           submodules: true
@@ -462,6 +468,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           persist-credentials: false
           submodules: true
@@ -511,6 +519,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           persist-credentials: false
           submodules: true
@@ -559,6 +569,8 @@ jobs:
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+          with:
+            submodules: recursive
         with:
           persist-credentials: false
           submodules: true

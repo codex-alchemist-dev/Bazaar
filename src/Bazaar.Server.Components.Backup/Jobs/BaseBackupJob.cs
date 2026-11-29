@@ -1,9 +1,9 @@
 using System.Text.Json;
-using Bazaar.Contracts.Backup;
 using Bazaar.Server.Components.Backup.Engines;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Components.Backup.Processes;
-using Bazaar.Server.Components.Backup.Retention;
+using Cdax.Backup;
+using Cdax.Backup.Retention;
 
 namespace Bazaar.Server.Components.Backup.Jobs;
 
