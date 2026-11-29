@@ -17,6 +17,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Gc\Bazaar.Server.Gc.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Calendar\Bazaar.Server.Calendar.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Calendar.Abstractions\Bazaar.Server.Calendar.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Calendar.Postgres\Bazaar.Server.Calendar.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server\Bazaar.Server.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations.Abstractions\Bazaar.Server.Data.Migrations.Abstractions.csproj" />
