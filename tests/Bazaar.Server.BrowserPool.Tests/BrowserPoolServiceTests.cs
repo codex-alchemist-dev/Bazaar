@@ -743,7 +743,7 @@ public class BrowserPoolServiceTests
     {
         var host = new FakeHost();
         using var pool = new BrowserPoolService(
-            Microsoft.Extensions.Options.Options.Create(new BrowserPoolOptions()),
+            Microsoft.Extensions.Options.Options.Create(new BrowserPoolOptions { UseSystemdRun = false }),
             host,
             new FakeEgress(),
             new FakeGate(),

@@ -53,5 +53,7 @@ public sealed class BrowserPoolLinuxHostComponent : ICdaxModule
         });
         services.AddSingleton<IPoolVmHost>(sp => sp.GetRequiredService<LinuxPoolVmHost>());
         services.AddSingleton<IPoolDevToolsPipes>(sp => sp.GetRequiredService<LinuxPoolVmHost>());
+        services.AddSingleton<IPoolLaunchWrapper, SystemdRunLaunchWrapper>();
+        services.AddSingleton<IPoolHostPaths>(sp => sp.GetRequiredService<LinuxPoolHostOptions>());
     }
 }
