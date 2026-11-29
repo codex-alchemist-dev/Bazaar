@@ -1,3 +1,4 @@
+using Bazaar.Server.Host.Startup;
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure;
 using Bazaar.Sanitization;
@@ -231,6 +232,7 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<IOfflineSyncRequestAuthenticator, HostOfflineSyncAuthenticator>();
         services.AddBazaarCompanyReadOptions();
         services.AddBazaarArchive();
+        services.AddVolatileStoreGuard();
         return services;
     }
 }
