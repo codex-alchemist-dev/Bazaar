@@ -4,7 +4,7 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Gateway.Retention;
+namespace Bazaar.Server.Retention.Gateway;
 
 /// <summary>
 /// Gateway usage retention (doc 05, doc 48 section 9): registers the <c>gw_usage</c> store with the retention sweeper and its data

@@ -94,11 +94,16 @@ public class SectionFGuardTests
     internal static bool SharesFeatureAbstractions(string project, ISet<string> src, Func<string, IEnumerable<string>> referencesOf)
     {
         var parts = project.Split('.');
-        var refs = referencesOf(project).ToHashSet(StringComparer.Ordinal);
+        var refs = referencesOf(project).ToHashSet(StringComparer.OrdinalIgnoreCase);
         for (var n = parts.Length - 1; n >= 2; n--)
         {
-            var abstractions = string.Join('.', parts[..n]) + ".Abstractions";
-            if (abstractions != project && src.Contains(abstractions) && refs.Contains(abstractions)) return true;
+            var prefix = string.Join('.', parts[..n]);
+            // Each prefix's own name, and its doc-named alias (Bazaar.Server.Gc -> Bazaar.Gc), compared ignoring case so GC and Gc match.
+            foreach (var abstractions in new[] { prefix + ".Abstractions", DocNamedAbstractions(prefix) })
+            {
+                if (abstractions.Equals(project, StringComparison.OrdinalIgnoreCase)) continue;
+                if (src.Contains(abstractions) && refs.Contains(abstractions)) return true;
+            }
         }
         return false;
     }
@@ -109,7 +114,7 @@ public class SectionFGuardTests
     /// </summary>
     internal static IEnumerable<string> MissingAbstractions(IEnumerable<string> composed, IEnumerable<string> srcProjectNames, Func<string, IEnumerable<string>>? referencesOf = null)
     {
-        var src = srcProjectNames.ToHashSet(StringComparer.Ordinal);
+        var src = srcProjectNames.ToHashSet(StringComparer.OrdinalIgnoreCase);
         return composed
             .Where(p => !NamedHostProjects.Contains(p, StringComparer.Ordinal) && !IsProviderProject(p))
             .Where(p => !src.Contains(p + ".Abstractions") && !src.Contains(DocNamedAbstractions(p)))
@@ -219,6 +224,11 @@ public class SectionFGuardTests
         };
         var partNames = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Seeded.Part", "Bazaar.Seeded.Loose" };
         Assert.Equal(["Bazaar.Seeded.Loose"], MissingAbstractions(["Bazaar.Seeded.Part", "Bazaar.Seeded.Loose"], partNames, n => partRefs[n]).ToArray());
+        // Case-insensitive alias: Bazaar.Server.Gc is covered by Bazaar.GC.Abstractions (doc name Bazaar.Gc.Abstractions), and its part Gc.Archive shares it.
+        var gcNames = new[] { "Bazaar.Server.Gc", "Bazaar.GC.Abstractions", "Bazaar.Server.Gc.Archive" };
+        var gcRefs = new Dictionary<string, string[]> { ["Bazaar.Server.Gc.Archive"] = ["Bazaar.GC.Abstractions"], ["Bazaar.Server.Gc.Skimmer"] = [] };
+        Assert.Empty(MissingAbstractions(["Bazaar.Server.Gc", "Bazaar.Server.Gc.Archive"], gcNames, n => gcRefs.GetValueOrDefault(n, [])));
+        Assert.Equal(["Bazaar.Server.Gc.Skimmer"], MissingAbstractions(["Bazaar.Server.Gc.Skimmer"], gcNames, n => gcRefs[n]).ToArray());
         Assert.True(IsProviderProject("Bazaar.Store.Postgres") && IsProviderProject("Bazaar.Store.Module.Fido2") && !IsProviderProject("Bazaar.Store"));
 
         var sources = new Dictionary<string, string>

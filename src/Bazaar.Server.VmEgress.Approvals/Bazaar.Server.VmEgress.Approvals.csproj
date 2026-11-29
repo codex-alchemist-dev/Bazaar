@@ -15,4 +15,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Server.VmEgress.Approvals.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.VmEgress.Approvals.Abstractions\Bazaar.Server.VmEgress.Approvals.Abstractions.csproj" />
+  </ItemGroup>
 </Project>
