@@ -49,9 +49,12 @@ internal static partial class ArchitectureRules
         }
     }
 
-    /// <summary>Names of Bazaar client heads (Windows, Linux, Android) that Client.Core must not reference. Client.Abstractions and Client.Panes.Abstractions are lower layers, not heads.</summary>
+    /// <summary>
+    /// Names of Bazaar client heads (Windows, Linux, Android) that Client.Core must not reference. Client.Abstractions and the
+    /// pane and chat abstractions are lower layers, and Panes.Avalonia and Chat.Avalonia are shared Avalonia view layers, not heads.
+    /// </summary>
     public static IEnumerable<string> ClientHeadReferences(IEnumerable<string> referencedNames) =>
-        Matching(referencedNames, "Bazaar.Client.", "Bazaar.Client.Core", "Bazaar.Client.Abstractions", "Bazaar.Client.Panes.Abstractions");
+        Matching(referencedNames, "Bazaar.Client.", "Bazaar.Client.Core", "Bazaar.Client.Abstractions", "Bazaar.Client.Panes.Abstractions", "Bazaar.Client.Panes.Avalonia", "Bazaar.Client.Chat.Abstractions", "Bazaar.Client.Chat.Avalonia");
 
     /// <summary>Names of Bazaar server assemblies that Contracts must not reference.</summary>
     public static IEnumerable<string> ServerReferences(IEnumerable<string> referencedNames) =>

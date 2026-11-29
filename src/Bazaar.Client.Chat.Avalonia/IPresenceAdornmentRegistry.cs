@@ -1,4 +1,6 @@
-namespace Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Chat.Abstractions;
+
+namespace Bazaar.Client.Chat.Avalonia;
 
 /// <summary>
 /// Where modules register adornments for the presence chip. Heads and modules receive it through the pane context

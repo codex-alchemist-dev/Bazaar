@@ -16,6 +16,7 @@ using Bazaar.Client.Calcinato.Modal;
 using Bazaar.Client.Calcinato.Panes;
 using Bazaar.Client.Calcinato.Session;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Panes;
 using Microsoft.Extensions.Time.Testing;
 
@@ -255,7 +256,7 @@ public class TerminalControlTests
         var host = new FakeHost();
         var manager = new TerminalSessionManager(host);
         var context = new PaneModuleContext().With(manager);
-        var registry = PaneRegistry.Compose(new PlainPaneViewFactory(), [new TerminalPaneModule()], context);
+        var registry = PaneRegistry.Compose([new TerminalPaneModule()], context);
         TerminalPaneViews.Register(registry);
         var descriptor = new PaneDescriptor(PaneKinds.Terminal, "Terminal", string.Empty, JsonElement.Parse("{}"));
         var pane = Assert.IsType<TerminalPaneViewModel>(registry.Create(descriptor));

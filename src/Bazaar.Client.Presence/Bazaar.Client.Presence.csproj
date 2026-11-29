@@ -8,6 +8,7 @@
     <PackageReference Include="Avalonia" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Chat.Avalonia\Bazaar.Client.Chat.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Abstractions\Bazaar.Client.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Chat.Abstractions\Bazaar.Client.Chat.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Presence.Abstractions\Bazaar.Client.Presence.Abstractions.csproj" />

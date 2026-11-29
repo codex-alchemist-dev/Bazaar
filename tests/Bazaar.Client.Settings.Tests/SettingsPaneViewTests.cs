@@ -25,7 +25,7 @@ public class SettingsPaneViewTests
     [Fact]
     public void Module_registers_the_settings_kind_and_the_nav_command()
     {
-        var registry = new PaneRegistry(new PlainViews());
+        var registry = new PaneRegistry();
         var module = new SettingsPaneModule();
         module.Register(registry, new PaneModuleContext());
 
@@ -38,7 +38,7 @@ public class SettingsPaneViewTests
     [Fact]
     public async Task Module_uses_the_client_the_head_hands_over()
     {
-        var registry = new PaneRegistry(new PlainViews());
+        var registry = new PaneRegistry();
         new SettingsPaneModule().Register(registry, new PaneModuleContext().With<ISettingsClient>(new FakeClient(Snapshot(Operator))));
 
         var pane = Assert.IsType<SettingsPaneViewModel>(registry.Create(Descriptor()));
@@ -107,11 +107,4 @@ public class SettingsPaneViewTests
         Assert.Contains(view.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == SettingsPaneViewModel.NotConnectedText);
     }
 
-    private sealed class PlainViews : IPaneViewFactory
-    {
-        public Control Create(IPaneViewModel pane) => new TextBlock { Text = pane.Kind };
-
-        public Control WithTitle(string title, Control body) =>
-            new StackPanel { Children = { new TextBlock { Text = title }, body } };
-    }
 }
