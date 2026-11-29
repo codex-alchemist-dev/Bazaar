@@ -30,6 +30,7 @@ using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
+using Bazaar.Server.Mentions;
 using Bazaar.Server.Council;
 using Bazaar.Server.Embeddings;
 using Bazaar.Server.Fun;
@@ -158,6 +159,7 @@ public static class HostComponents
         new ConstellationComponent(),
         new BackupComponent(),
         new VaultComponent(),
+        new MentionsComponent(),
         new TimeMachineComponent(),
         new MemoryComponent(),
         new EmbeddingsComponent(),
