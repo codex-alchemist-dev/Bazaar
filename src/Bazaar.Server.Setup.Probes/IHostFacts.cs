@@ -1,4 +1,5 @@
 using System.Net.NetworkInformation;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Probes;
 

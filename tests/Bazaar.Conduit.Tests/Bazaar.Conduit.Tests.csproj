@@ -14,5 +14,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Conduit\Bazaar.Conduit.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Setup\Bazaar.Server.Setup.csproj" />
+    <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />
   </ItemGroup>
 </Project>

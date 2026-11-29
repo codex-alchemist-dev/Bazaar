@@ -1,3 +1,4 @@
+using Bazaar.Server.Gateway.Adapters;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -57,11 +58,14 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         services.TryAddSingleton<FreeLlmApiRoutingDiagnostics>();
         services.AddKeyedSingleton<HttpClient>(HttpClientKey, (sp, _) =>
             FreeLlmApiWiring.CreateHttpClient(sp.GetRequiredService<IOptions<FreeLlmApiOptions>>().Value));
+
+        // Wraps the openai_chat adapter that the OpenAI provider registers. Present only when FreeLLMAPI is on.
+        services.AddSingleton<IOpenAiChatAdapterWrapper, FreeLlmApiOpenAiChatWrapper>();
     }
 
     /// <summary>
     /// Fails startup when FreeLLMAPI is switched on (<c>Bazaar:Gateway:FreeLlmApi:Enabled</c>) while this component is disabled
-    /// (<c>Bazaar:Components:freellmapi:Enabled=false</c>). A disabled component registers nothing, so without this check the
+    /// (<c>Cdax:Modules:freellmapi:Enabled=false</c>). A disabled component registers nothing, so without this check the
     /// gateway setting would be ignored silently.
     /// </summary>
     public static void RequireComponentWhenGatewayIsOn(IConfiguration configuration)
@@ -71,7 +75,7 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         if (IsEnabled(configuration) && !CdaxModuleRegistration.IsEnabled(configuration, ManifestDefinition.Id))
         {
             throw new InvalidOperationException(
-                "Bazaar:Gateway:FreeLlmApi:Enabled is true, but the freellmapi component is disabled (Bazaar:Components:freellmapi:Enabled=false). " +
+                "Bazaar:Gateway:FreeLlmApi:Enabled is true, but the freellmapi component is disabled (Cdax:Modules:freellmapi:Enabled=false). " +
                 "Enable the component or set Bazaar:Gateway:FreeLlmApi:Enabled to false.");
         }
     }

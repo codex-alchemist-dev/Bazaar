@@ -1,5 +1,7 @@
 <Project>
   <PropertyGroup>
+    <!-- Mounted submodules (external/Module.Identity) use this one Cdax.Core copy, so a build has a single Cdax.Core assembly. -->
+    <CdaxCorePath>$(MSBuildThisFileDirectory)external/Cdax.Core</CdaxCorePath>
     <!-- Product version (docs/VERSIONING.md). SemVer; the SDK appends +<commit> as build metadata. -->
     <VersionPrefix>0.1.1</VersionPrefix>
     <LangVersion>latest</LangVersion>

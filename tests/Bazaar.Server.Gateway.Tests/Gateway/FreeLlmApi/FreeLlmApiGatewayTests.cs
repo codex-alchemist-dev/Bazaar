@@ -56,7 +56,7 @@ public sealed class FreeLlmApiGatewayTests
 
             var http = FreeLlmApiTestRig.Client(Handler);
             var standard = new OpenAiChatAdapter(http, Clock);
-            var wrapped = FreeLlmApiWiring.WrapOpenAiAdapter(standard, Options, http, Clock, Diagnostics);
+            var wrapped = FreeLlmApiWiring.WrapOpenAiAdapter(standard, Options, new OpenAiChatAdapterFactory(), http, Clock, Diagnostics);
             var adapters = new DictionaryAdapterRegistry(new Dictionary<string, IModelAdapter>(StringComparer.Ordinal)
             {
                 [FreeLlmApiProvider.AdapterName] = wrapped,

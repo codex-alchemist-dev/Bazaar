@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Embeddings.Tests;

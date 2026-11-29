@@ -1,5 +1,5 @@
 using Bazaar.Client.Motion;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Views;
 using ThemeKind = Bazaar.Client.Theme.TokenKind;
 
 namespace Bazaar.Client.Rubedo.Tokens;

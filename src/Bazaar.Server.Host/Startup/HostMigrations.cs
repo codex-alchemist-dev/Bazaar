@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;

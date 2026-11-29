@@ -39,7 +39,7 @@ public class ComponentServiceCollectionTests
         var log = new List<string>();
         var services = new ServiceCollection();
 
-        services.AddCdaxModules(Config(("Bazaar:Components:kanban:Enabled", "false")), [
+        services.AddCdaxModules(Config(("Cdax:Modules:kanban:Enabled", "false")), [
             new FakeComponent("kanban", _ => log.Add("kanban")),
         ]);
 
@@ -52,7 +52,7 @@ public class ComponentServiceCollectionTests
         var services = new ServiceCollection();
 
         var ex = Assert.Throws<ComponentGraphException>(() => services.AddCdaxModules(
-            Config(("Bazaar:Components:gc:Enabled", "false")),
+            Config(("Cdax:Modules:gc:Enabled", "false")),
             [new FakeComponent("gc"), new FakeComponent("agents", null, "gc")]));
 
         Assert.Contains("'agents' needs disabled component(s): gc", ex.Message, StringComparison.Ordinal);
@@ -64,7 +64,7 @@ public class ComponentServiceCollectionTests
         var services = new ServiceCollection();
 
         Assert.Throws<ComponentGraphException>(() => services.AddCdaxModules(
-            Config(("Bazaar:Components:kanban:Enabled", "false")),
+            Config(("Cdax:Modules:kanban:Enabled", "false")),
             [new FakeComponent("kanban", null, "missing")]));
     }
 
@@ -72,14 +72,14 @@ public class ComponentServiceCollectionTests
     public void Unset_or_unparseable_enablement_means_enabled()
     {
         Assert.True(CdaxModuleRegistration.IsEnabled(Config(), "kanban"));
-        Assert.True(CdaxModuleRegistration.IsEnabled(Config(("Bazaar:Components:kanban:Enabled", "maybe")), "kanban"));
+        Assert.True(CdaxModuleRegistration.IsEnabled(Config(("Cdax:Modules:kanban:Enabled", "maybe")), "kanban"));
     }
 
     [Fact]
     public void The_cdax_key_wins_and_the_old_bazaar_key_still_works_as_a_fallback()
     {
         Assert.False(CdaxModuleRegistration.IsEnabled(Config(("Cdax:Modules:kanban:Enabled", "false")), "kanban"));
-        Assert.False(CdaxModuleRegistration.IsEnabled(Config(("Bazaar:Components:kanban:Enabled", "false")), "kanban"));
+        Assert.False(CdaxModuleRegistration.IsEnabled(Config(("Cdax:Modules:kanban:Enabled", "false")), "kanban"));
         Assert.True(CdaxModuleRegistration.IsEnabled(
             Config(("Cdax:Modules:kanban:Enabled", "true"), ("Bazaar:Components:kanban:Enabled", "false")), "kanban"));
     }
@@ -100,7 +100,7 @@ public class ComponentServiceCollectionTests
         var log = new List<string>();
 
         new ServiceCollection().AddCdaxModules(
-            Config(("Bazaar:Components:playground:Enabled", "true")),
+            Config(("Cdax:Modules:playground:Enabled", "true")),
             [new FakeComponent("playground", _ => log.Add("playground")) { EnabledByDefault = false }]);
 
         Assert.Equal(["playground"], log);
@@ -111,7 +111,7 @@ public class ComponentServiceCollectionTests
     {
         var log = new List<string>();
 
-        new ServiceCollection().AddCdaxModules(Config(("Bazaar:Components:kanban:Enabled", "false")), [new FakeComponent("kanban", _ => log.Add("kanban"))]);
+        new ServiceCollection().AddCdaxModules(Config(("Cdax:Modules:kanban:Enabled", "false")), [new FakeComponent("kanban", _ => log.Add("kanban"))]);
 
         Assert.Empty(log);
     }
@@ -122,7 +122,7 @@ public class ComponentServiceCollectionTests
         var log = new List<string>();
 
         new ServiceCollection().AddCdaxModules(
-            Config(("Bazaar:Components:playground:Enabled", "maybe")),
+            Config(("Cdax:Modules:playground:Enabled", "maybe")),
             [new FakeComponent("playground", _ => log.Add("playground")) { EnabledByDefault = false }]);
 
         Assert.Empty(log);
@@ -131,7 +131,7 @@ public class ComponentServiceCollectionTests
     [Fact]
     public void An_optional_component_that_is_on_needs_its_optional_dependency_on_too()
     {
-        var on = Config(("Bazaar:Components:b:Enabled", "true"));
+        var on = Config(("Cdax:Modules:b:Enabled", "true"));
 
         var ex = Assert.Throws<ComponentGraphException>(() => new ServiceCollection().AddCdaxModules(on,
         [

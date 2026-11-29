@@ -2,7 +2,7 @@ using Bazaar.Admin.Composition;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Testing.Postgres;

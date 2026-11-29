@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bazaar.Server.Setup;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.FirstRun.Tests;
 

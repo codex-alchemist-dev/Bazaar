@@ -14,7 +14,7 @@ namespace Bazaar.Server.Wire.Discovery;
 /// </summary>
 public sealed class WireDiscoveryComponent : ICdaxModule
 {
-    /// <summary>Component id, also the key under <c>Bazaar:Components</c>.</summary>
+    /// <summary>Component id, also the key under <c>Cdax:Modules</c>.</summary>
     public const string Id = "wire-discovery";
 
     /// <summary>The manifest.</summary>

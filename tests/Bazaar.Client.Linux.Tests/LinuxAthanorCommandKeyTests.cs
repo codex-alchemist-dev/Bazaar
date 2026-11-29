@@ -35,7 +35,7 @@ public sealed class LinuxAthanorCommandKeyTests
             .With<IEditorFileSource>(source)
             .With<IEditorDraftStore>(new InMemoryEditorDraftStore());
         var module = new AthanorPaneModule();
-        var registry = PaneRegistry.Compose(Bazaar.Client.Core.Panes.PaneViews.Instance, [module], context);
+        var registry = PaneRegistry.Compose([module], context);
         var pane = Assert.IsType<AthanorPaneViewModel>(registry.Create(AthanorPaneModule.WindowPane));
         return (module, source, pane);
     }

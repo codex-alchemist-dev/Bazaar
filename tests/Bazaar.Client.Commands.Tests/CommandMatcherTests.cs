@@ -1,5 +1,5 @@
 using Bazaar.Client.Commands;
-using Bazaar.Rubedo.Rules;
+using Cdax.Rubedo.Rules;
 
 namespace Bazaar.Client.Commands.Tests;
 

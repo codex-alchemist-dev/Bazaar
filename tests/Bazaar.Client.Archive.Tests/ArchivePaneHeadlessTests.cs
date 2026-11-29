@@ -7,6 +7,7 @@ using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Archive.Panes;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 
 namespace Bazaar.Client.Archive.Tests;
 
@@ -33,7 +34,7 @@ public class ArchivePaneHeadlessTests
     private static Window Show(ArchivePaneViewModel archive)
     {
         var view = new ArchivePaneModule();
-        var registry = PaneRegistry.Compose(PaneViews.Instance, [view]);
+        var registry = PaneRegistry.Compose([view]);
         var window = new Window { Width = 800, Height = 900, Content = registry.CreateView(archive) };
         window.Show();
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();

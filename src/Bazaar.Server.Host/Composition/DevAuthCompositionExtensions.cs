@@ -1,6 +1,7 @@
 using Bazaar.Server.Secrets;
 using Bazaar.Server.SignIn;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Identity;
 
 namespace Bazaar.Server.Host.Composition;
 
