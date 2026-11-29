@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Bazaar.Admin;
-using Bazaar.Admin.Composition;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
 using Cdax.Setup;

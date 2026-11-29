@@ -16,6 +16,7 @@
     <ProjectReference Include="..\Bazaar.Roles\Bazaar.Roles.csproj" />
     <ProjectReference Include="..\Bazaar.Roles.Abstractions\Bazaar.Roles.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Admin\Bazaar.Admin.csproj" />
+    <ProjectReference Include="..\Bazaar.Admin.Postgres\Bazaar.Admin.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OpsPorts\Bazaar.Server.OpsPorts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OpsPorts.Postgres\Bazaar.Server.OpsPorts.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Remote\Bazaar.Server.Remote.csproj" />

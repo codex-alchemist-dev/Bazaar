@@ -1,4 +1,4 @@
-using Bazaar.Admin.Composition;
+using Bazaar.Admin.Postgres;
 using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.OpsPorts;

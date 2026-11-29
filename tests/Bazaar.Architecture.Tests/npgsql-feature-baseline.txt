@@ -1,5 +1,4 @@
 # Feature projects that still reference Npgsql directly instead of a .Postgres provider project. Only shrinks. Doc 04, Database module.
-Bazaar.Admin
 Bazaar.RyuseiFuda
 Bazaar.Server.Agents
 Bazaar.Server.Embeddings
