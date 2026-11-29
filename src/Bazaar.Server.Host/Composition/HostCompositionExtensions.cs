@@ -11,6 +11,7 @@ using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Host.Status;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.LoopGuard;
+using Bazaar.Server.LoopGuard.Postgres;
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Postgres;
 using Bazaar.Server.Portability.Sandbox;
@@ -221,6 +222,7 @@ public static class HostCompositionExtensions
         services.AddReputationPostgres();
         services.AddBazaarOutcomeLedger();
         services.AddOutcomeLedgerPostgres();
+        services.AddBazaarLoopGuardPostgres();
         services.AddBazaarLoopTripHandling();
         return services;
     }

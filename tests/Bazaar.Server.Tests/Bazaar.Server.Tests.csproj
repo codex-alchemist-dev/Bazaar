@@ -86,6 +86,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Roles.Postgres\Bazaar.Roles.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Souls\Bazaar.Server.Souls.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.LoopGuard\Bazaar.Server.LoopGuard.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.LoopGuard.Postgres\Bazaar.Server.LoopGuard.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.RyuseiFuda\Bazaar.RyuseiFuda.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Gc\Bazaar.Server.Gc.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Providers.Linux\Bazaar.Server.Providers.Linux.csproj" />

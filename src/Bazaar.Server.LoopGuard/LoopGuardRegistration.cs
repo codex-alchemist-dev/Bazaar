@@ -9,8 +9,8 @@ public static class LoopGuardRegistration
 {
     /// <summary>
     /// Registers <see cref="LoopTripRecorder"/> as <see cref="ILoopTripHandler"/> and, unless the host already set one,
-    /// <see cref="NoOpPsychWardGate"/> as <see cref="IPsychWardGate"/>. The host must register an <c>NpgsqlDataSource</c>, an
-    /// <c>IGcLogWriter</c> and logging first.
+    /// <see cref="NoOpPsychWardGate"/> as <see cref="IPsychWardGate"/>. The host must register an <see cref="IGuardEventStore"/>
+    /// (<c>AddBazaarLoopGuardPostgres</c>), an <c>IGcLogWriter</c> and logging first.
     /// </summary>
     public static IServiceCollection AddBazaarLoopTripHandling(this IServiceCollection services)
     {
