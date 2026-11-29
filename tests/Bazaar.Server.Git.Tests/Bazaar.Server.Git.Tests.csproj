@@ -14,5 +14,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Git\Bazaar.Server.Git.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Git.LibGit2\Bazaar.Server.Git.LibGit2.csproj" />
   </ItemGroup>
 </Project>

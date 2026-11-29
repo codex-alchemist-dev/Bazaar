@@ -1,3 +1,5 @@
+using Bazaar.Server.Git.LibGit2;
+using Bazaar.Server.Vault.Git;
 using LibGit2Sharp;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +18,13 @@ public class HistoryReaderTests
         return git.Commit(message, sig, sig).Sha;
     }
 
+    /// <summary>The LibGit2 reader, composed the way the host does: the checkout root, remote, cap and the writers' lock.</summary>
+    private static LibGit2HistoryReader Reader(EngineFixture fx) => new(
+        fx.Options.RepoRoot,
+        fx.Options.RemoteName,
+        fx.Options.MaxHistoryCommits,
+        (path, ct) => fx.Locks.AcquireAsync(RepoLocks.KeyForPath(path), ct));
+
     private static string Tip(EngineFixture fx)
     {
         using var git = new Repository(fx.CloneRoot);
@@ -29,7 +38,7 @@ public class HistoryReaderTests
         var now = DateTimeOffset.UtcNow;
         var a = Commit(fx, "a.txt", "second\n\nbody text", now.AddMinutes(1));
         var b = Commit(fx, "b.txt", "third", now.AddMinutes(2));
-        var reader = new LibGit2HistoryReader(fx.Options, fx.Locks);
+        var reader = Reader(fx);
 
         var history = await reader.ReadHistoryAsync(EngineFixture.Repo, b, 100, Ct);
 
@@ -47,7 +56,7 @@ public class HistoryReaderTests
     {
         using var fx = new EngineFixture();
         var sha = Commit(fx, "a.txt", new string('x', 500), DateTimeOffset.UtcNow.AddMinutes(1));
-        var reader = new LibGit2HistoryReader(fx.Options, fx.Locks);
+        var reader = Reader(fx);
 
         var history = await reader.ReadHistoryAsync(EngineFixture.Repo, sha, 1, Ct);
 
@@ -70,7 +79,7 @@ public class HistoryReaderTests
             merge = git.Merge(git.Branches["side"], sig, new MergeOptions { FastForwardStrategy = FastForwardStrategy.NoFastForward }).Commit.Sha;
         }
 
-        var reader = new LibGit2HistoryReader(fx.Options, fx.Locks);
+        var reader = Reader(fx);
         var history = await reader.ReadHistoryAsync(EngineFixture.Repo, merge, 100, Ct);
 
         Assert.Equal(4, history.Count);
@@ -92,7 +101,7 @@ public class HistoryReaderTests
             git.ApplyTag("annotated", tip, new Signature("T", "t@test.invalid", DateTimeOffset.UtcNow), "release");
         }
 
-        var reader = new LibGit2HistoryReader(fx.Options, fx.Locks);
+        var reader = Reader(fx);
         var refs = await reader.ListRefsAsync(EngineFixture.Repo, Ct);
 
         Assert.Equal(["annotated", "feature/x", "light", "main"], refs.Select(r => r.Name));
@@ -113,7 +122,7 @@ public class HistoryReaderTests
         }
 
         var localMain = Commit(fx, "n.txt", "ahead", DateTimeOffset.UtcNow.AddMinutes(1));
-        var reader = new LibGit2HistoryReader(fx.Options, fx.Locks);
+        var reader = Reader(fx);
         var refs = await reader.ListRefsAsync(EngineFixture.Repo, Ct);
 
         Assert.Single(refs, r => r.Name == "main");
@@ -130,14 +139,15 @@ public class HistoryReaderTests
         Commit(fx, "a.txt", "two", now.AddMinutes(1));
         var tip = Commit(fx, "b.txt", "three", now.AddMinutes(2));
         fx.Options.MaxHistoryCommits = 2;
-        var reader = new LibGit2HistoryReader(fx.Options, fx.Locks);
+        var reader = Reader(fx);
 
         Assert.Single(await reader.ReadHistoryAsync(EngineFixture.Repo, tip, 0, Ct));
         Assert.Single(await reader.ReadHistoryAsync(EngineFixture.Repo, tip, -5, Ct));
         Assert.Equal(2, (await reader.ReadHistoryAsync(EngineFixture.Repo, tip, 1000, Ct)).Count);
 
+        // The reader takes the cap when it is built, so a new cap needs a new reader.
         fx.Options.MaxHistoryCommits = 0;
-        Assert.Single(await reader.ReadHistoryAsync(EngineFixture.Repo, tip, 1000, Ct));
+        Assert.Single(await Reader(fx).ReadHistoryAsync(EngineFixture.Repo, tip, 1000, Ct));
     }
 
     [Theory]
@@ -148,7 +158,7 @@ public class HistoryReaderTests
     public async Task Bad_sha_is_rejected(string sha)
     {
         using var fx = new EngineFixture();
-        var reader = new LibGit2HistoryReader(fx.Options, fx.Locks);
+        var reader = Reader(fx);
 
         await Assert.ThrowsAsync<ArgumentException>(() => reader.ReadHistoryAsync(EngineFixture.Repo, sha, 10, Ct));
     }
@@ -157,9 +167,9 @@ public class HistoryReaderTests
     public async Task Unknown_sha_throws_engine_exception()
     {
         using var fx = new EngineFixture();
-        var reader = new LibGit2HistoryReader(fx.Options, fx.Locks);
+        var reader = Reader(fx);
 
-        await Assert.ThrowsAsync<GitEngineException>(() =>
+        await Assert.ThrowsAsync<GitOperationException>(() =>
             reader.ReadHistoryAsync(EngineFixture.Repo, "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef", 10, Ct));
     }
 
@@ -167,7 +177,7 @@ public class HistoryReaderTests
     public async Task Cancelled_token_stops_the_call()
     {
         using var fx = new EngineFixture();
-        var reader = new LibGit2HistoryReader(fx.Options, fx.Locks);
+        var reader = Reader(fx);
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
         var tip = Tip(fx);
@@ -180,7 +190,7 @@ public class HistoryReaderTests
     public async Task Reads_wait_for_a_writer_holding_the_repo_lock()
     {
         using var fx = new EngineFixture(TimeSpan.FromMilliseconds(200));
-        var reader = new LibGit2HistoryReader(fx.Options, fx.Locks);
+        var reader = Reader(fx);
         var tip = Tip(fx);
 
         using (await fx.Locks.AcquireAsync(RepoLocks.KeyForPath(fx.CloneRoot), Ct))
@@ -193,21 +203,14 @@ public class HistoryReaderTests
     }
 
     [Fact]
-    public void Registration_adds_the_reader_with_TryAdd()
+    public void Git_module_registers_the_shared_locks_and_no_history_reader()
     {
         var services = new ServiceCollection();
         services.AddSingleton<IGitCredentialSource>(new FakeCredentialSource());
         services.AddBazaarGitEngine(o => o.RepoRoot = _ => "x");
         using var sp = services.BuildServiceProvider();
 
-        Assert.IsType<LibGit2HistoryReader>(sp.GetRequiredService<IGitHistoryReader>());
-
-        var custom = new ServiceCollection();
-        var stub = new LibGit2HistoryReader(new GitEngineOptions(), new RepoLocks(TimeSpan.FromSeconds(1)));
-        custom.AddSingleton<IGitHistoryReader>(stub);
-        custom.AddSingleton<IGitCredentialSource>(new FakeCredentialSource());
-        custom.AddBazaarGitEngine(o => o.RepoRoot = _ => "x");
-        using var sp2 = custom.BuildServiceProvider();
-        Assert.Same(stub, sp2.GetRequiredService<IGitHistoryReader>());
+        Assert.IsType<RepoLocks>(sp.GetRequiredService<RepoLocks>());
+        Assert.Null(sp.GetService<IGitHistoryReader>());
     }
 }
