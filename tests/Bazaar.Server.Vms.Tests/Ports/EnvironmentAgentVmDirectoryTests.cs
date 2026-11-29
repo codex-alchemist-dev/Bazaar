@@ -75,7 +75,7 @@ public sealed class EnvironmentAgentVmDirectoryTests
     public async Task The_backends_save_capability_and_the_rows_memory_are_reported_for_both_lists(bool supportsSave)
     {
         var agent = Guid.CreateVersion7();
-        var row = Record(agent, VmState.Running, "r1");
+        var row = Record(agent, VmState.Running, "r1", backend: VmBackendKeys.HyperV);
         var directory = new EnvironmentAgentVmDirectory(new FakeReader(row), new CapabilityBackend(supportsSave));
 
         var running = Assert.Single(await directory.ListRunningAsync(TestContext.Current.CancellationToken));
