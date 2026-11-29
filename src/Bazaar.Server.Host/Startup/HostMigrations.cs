@@ -1,7 +1,7 @@
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;
-using Bazaar.Server.CodingStore.Data;
+using Bazaar.Server.CodingStore.Postgres;
 using Bazaar.Server.Company;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory;
