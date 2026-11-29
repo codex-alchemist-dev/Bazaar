@@ -29,7 +29,6 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-          submodules: true
 
       - name: Flag stale pull requests
         env:

@@ -35,7 +35,6 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-          submodules: true
       - name: Run the pack script tests
         shell: pwsh
         run: ./packaging/velopack/test-pack-client.ps1
