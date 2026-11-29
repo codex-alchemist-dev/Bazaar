@@ -20,4 +20,7 @@
     <ProjectReference Include="..\Bazaar.Server.RepoMap.Abstractions\Bazaar.Server.RepoMap.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Subagents.Abstractions\Bazaar.Server.Subagents.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+  </ItemGroup>
 </Project>
