@@ -1,10 +1,10 @@
-using Cdax.Core;
 using Bazaar.Kodo.Anchoring;
 using Bazaar.Kodo.Probes.Host;
 using Bazaar.Kodo.Settings;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

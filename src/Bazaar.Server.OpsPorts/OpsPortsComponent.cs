@@ -1,7 +1,7 @@
 using Bazaar.Client.Tui.Dashboard;
-using Cdax.Core;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.WebAdmin;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

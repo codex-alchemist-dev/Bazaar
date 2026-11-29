@@ -1,8 +1,8 @@
 using Bazaar.Contracts.Engines;
-using Cdax.Core;
 using Bazaar.Server.EngineDispatch;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Wire.Sync;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

@@ -1,9 +1,9 @@
-using Cdax.Core;
 using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmMounts.Containment;
 using Bazaar.Server.VmMounts.Paths;
 using Bazaar.Server.VmMounts.Profiles;
 using Bazaar.Server.VmMounts.Stores;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

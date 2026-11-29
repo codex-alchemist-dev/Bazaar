@@ -1,8 +1,8 @@
 using Bazaar.Contracts.Gateway;
-using Cdax.Core;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.EngineDispatch;
 using Bazaar.Server.Security.Policy;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

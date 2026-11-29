@@ -1,8 +1,8 @@
 using System.Globalization;
-using Cdax.Core;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.WebAdmin.Http;
 using Bazaar.Server.WebAdmin.Security;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

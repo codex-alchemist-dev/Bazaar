@@ -1,6 +1,6 @@
-using Cdax.Core;
 using Bazaar.Server.Presence.Abstractions;
 using Bazaar.Server.Presence.Sources.Abstractions;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

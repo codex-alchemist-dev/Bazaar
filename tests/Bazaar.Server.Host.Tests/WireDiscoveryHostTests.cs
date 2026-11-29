@@ -1,9 +1,10 @@
 using System.Net;
 using System.Text.Json;
-using Cdax.Core;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Discovery;
+using Cdax.Core;
+using Cdax.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;

@@ -1,10 +1,10 @@
-using Cdax.Core;
 using Bazaar.Install.Abstractions;
 using Bazaar.Install.Trust;
 using Bazaar.ModulePermissions;
 using Bazaar.ModulePermissions.Audit;
 using Bazaar.Server.ModuleHost;
 using Bazaar.Server.Modules.Persistence;
+using Cdax.Core;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Host.Composition;

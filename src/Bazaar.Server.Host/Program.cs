@@ -1,5 +1,4 @@
 using Bazaar.Archive.Http;
-using Cdax.Core;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Community.Drafts;
@@ -26,6 +25,7 @@ using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Discovery;
+using Cdax.Core;
 
 if (args.Length > 0 && args[0].Equals("migrate", StringComparison.OrdinalIgnoreCase))
 {

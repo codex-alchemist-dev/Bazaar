@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Cdax.Settings;
 using Npgsql;
 
 namespace Bazaar.Server.Settings;
+
 
 /// <summary>
 /// <see cref="ISettingStore"/> over the <c>setting</c> table (migration 0003), with raw SQL on the shared data source.

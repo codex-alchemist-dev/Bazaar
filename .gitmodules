@@ -1,0 +1,3 @@
+[submodule "modules/Module.Settings"]
+	path = modules/Module.Settings
+	url = https://github.com/codex-alchemist-dev/Module.Settings.git

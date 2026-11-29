@@ -1,6 +1,6 @@
-using Cdax.Core;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Fun.Ward;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

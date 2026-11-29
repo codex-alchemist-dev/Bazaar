@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Cdax.Core;
 using Bazaar.Server.AgentSafety.Containment;
 using Bazaar.Server.Settings;
 using Bazaar.Server.VmEgress;
@@ -10,6 +9,8 @@ using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmMounts.Providers;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.VmTransport;
+using Cdax.Core;
+using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 

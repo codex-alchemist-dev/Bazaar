@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Cdax.Core;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Host.Components.Audit;
 using Bazaar.Server.Host.Components.Settings;
@@ -9,6 +8,8 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Server.Settings;
+using Cdax.Core;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

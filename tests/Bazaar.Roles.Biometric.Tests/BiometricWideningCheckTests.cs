@@ -1,7 +1,7 @@
 using Bazaar.Approvals;
-using Cdax.Core;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Biometric;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,7 +33,7 @@ public class BiometricWideningCheckTests
         new(WideningArgs.Action, Guid.NewGuid(), [9], null, _owner, "device-1", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddMinutes(5), new byte[16]);
 
     private static GrantWideningRequest Request(OwnerWideningApproval? approval) =>
-        new(new RoleActor(_owner, PrincipalKind.Human, approval), "widen", Guid.NewGuid(), null, []);
+        new(new RoleActor(_owner, Bazaar.Roles.Abstractions.PrincipalKind.Human, approval), "widen", Guid.NewGuid(), null, []);
 
     [Fact]
     public async Task A_valid_assertion_over_the_signed_payload_passes_as_high_risk()

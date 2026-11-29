@@ -1,7 +1,7 @@
-using Cdax.Core;
 using Bazaar.Server.Embeddings;
 using Bazaar.Server.Host.Components.Embeddings;
 using Bazaar.Server.Vault.Search;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

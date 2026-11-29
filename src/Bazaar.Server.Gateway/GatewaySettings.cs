@@ -1,5 +1,5 @@
 using Bazaar.Server.Gateway.Policy;
-using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Gateway;
 

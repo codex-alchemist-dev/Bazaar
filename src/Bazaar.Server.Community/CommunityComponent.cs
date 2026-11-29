@@ -1,5 +1,4 @@
 using Bazaar.Approvals;
-using Cdax.Core;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Community;
 using Bazaar.Server.Community.Actions;
@@ -9,6 +8,7 @@ using Bazaar.Server.Community.Profile;
 using Bazaar.Server.Community.Quotas;
 using Bazaar.Server.Community.Tools;
 using Bazaar.Server.Security.Policy;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

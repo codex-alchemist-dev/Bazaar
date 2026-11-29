@@ -1,5 +1,6 @@
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Gc;
 

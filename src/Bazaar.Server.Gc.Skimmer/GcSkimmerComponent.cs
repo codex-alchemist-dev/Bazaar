@@ -1,6 +1,6 @@
-using Cdax.Core;
 using Bazaar.Server.Gc.Archive;
 using Bazaar.Server.Skimmer.Shadow;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
