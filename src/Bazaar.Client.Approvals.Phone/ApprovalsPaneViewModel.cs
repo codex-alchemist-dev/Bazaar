@@ -1,9 +1,8 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Bazaar.Client.Abstractions.Panes;
-using Bazaar.Client.Approvals.Avalonia;
+using Bazaar.Client.Approvals;
 using Bazaar.Client.TalentPool;
-using Bazaar.Client.TalentPool.Avalonia;
 using Bazaar.Contracts.Approvals;
 using Bazaar.Contracts.Panes;
 
