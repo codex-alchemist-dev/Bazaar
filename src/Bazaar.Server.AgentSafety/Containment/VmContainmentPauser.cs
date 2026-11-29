@@ -6,13 +6,15 @@ namespace Bazaar.Server.AgentSafety.Containment;
 
 /// <summary>
 /// The real <see cref="IVmPauser"/>, over the Vms lifecycle contract. Pause stops every running VM of the agent so it cannot act:
-/// it saves the state when the backend supports saving (<see cref="IVmBackend.SupportsSaveState"/>), and force-stops otherwise.
-/// A VM in <see cref="VmState.Restored"/> that the backend reports as running is force-stopped. Every VM is tried even when one fails.
-/// Resume starts every saved or stopped VM. Both are idempotent: a VM already in the target state is skipped.
+/// it saves the state when the backend that holds that VM supports saving (<see cref="IVmBackend.SupportsSaveStateFor"/>), and
+/// force-stops otherwise. A VM in <see cref="VmState.Restored"/> that the backend reports as running is force-stopped. Every VM is tried
+/// even when one fails. Resume starts every saved or stopped VM. Both are idempotent: a VM already in the target state is skipped.
 /// </summary>
 /// <remarks>
-/// The choice is made by the backend's capability, not by configuration: Hyper-V keeps VM state across a pause, and the Windows Sandbox
-/// backend, which cannot save state, is a power cut that boots fresh on resume. A refused lifecycle step throws, so containment fails
+/// The choice is made per VM by its backend's capability, not by configuration, and not for the whole port: in a mixed set (Hyper-V
+/// plus Windows Sandbox) a Hyper-V VM is saved while a Sandbox VM is stopped. Hyper-V keeps VM state across a pause, and the Windows
+/// Sandbox backend, which cannot save state, is a power cut that boots fresh on resume. A VM whose backend key is unknown or unset
+/// makes the query throw, so that VM fails the pause (fail closed). A refused lifecycle step throws, so containment fails
 /// visibly and the stop stays in force.
 /// </remarks>
 public sealed class VmContainmentPauser(IAgentVmDirectory vms, VmLifecycleService lifecycle, IVmBackend backend) : IVmPauser
@@ -53,7 +55,9 @@ public sealed class VmContainmentPauser(IAgentVmDirectory vms, VmLifecycleServic
         VmOperationResult result;
         if (vm.State == VmState.Running)
         {
-            result = backend.SupportsSaveState
+            // Only the backend key routes the query, so a VM that never got a backend reference still gets an answer.
+            var handle = new VmHandle(vm.Id, vm.BackendRef ?? string.Empty, vm.Backend);
+            result = backend.SupportsSaveStateFor(handle)
                 ? await lifecycle.SaveAsync(vm.Id, ct).ConfigureAwait(false)
                 : await lifecycle.StopAsync(vm.Id, StopMode.Force, ct).ConfigureAwait(false);
         }
