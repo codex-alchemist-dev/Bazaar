@@ -46,7 +46,6 @@ Bazaar.Server.Constellation.Postgres
 Bazaar.Server.Constitution.Abstractions
 Bazaar.Server.Council
 Bazaar.Server.Council.Http
-Bazaar.Server.Data.Migrations.Abstractions
 Bazaar.Server.DataVolume.Linux
 Bazaar.Server.DataVolume.Windows
 Bazaar.Server.DevSandbox.Linux
@@ -71,7 +70,6 @@ Bazaar.Server.Git.GitHub
 Bazaar.Server.Git.GitLab
 Bazaar.Server.Git.LibGit2
 Bazaar.Server.GitHub
-Bazaar.Server.Health.Abstractions
 Bazaar.Server.Hive.Approvals
 Bazaar.Server.Http.Auth.Abstractions
 Bazaar.Server.Identity.Abstractions
@@ -118,13 +116,11 @@ Bazaar.Server.SealedStorage.Linux
 Bazaar.Server.SealedStorage.Windows
 Bazaar.Server.Secrets.Postgres
 Bazaar.Server.Security.Abstractions
-Bazaar.Server.Setup.FirstRun.Abstractions
 Bazaar.Server.Setup.FirstRun.Gateway
 Bazaar.Server.Setup.FirstRun.Postgres
 Bazaar.Server.Setup.Host
 Bazaar.Server.Setup.Postgres
 Bazaar.Server.Setup.Probes
-Bazaar.Server.Setup.Storage.Abstractions
 Bazaar.Server.SignIn
 Bazaar.Server.SignIn.Passkeys
 Bazaar.Server.SignIn.Postgres
