@@ -52,7 +52,7 @@ public static class ScoreProjectionRegistration
 }
 
 /// <summary>The default evidence source when no store provider is registered: every agent has no evidence.</summary>
-public sealed class EmptyEvidenceSource : IEvidenceSource
+public sealed class EmptyEvidenceSource : IEvidenceSource, Bazaar.Contracts.Persistence.IVolatileStore
 {
     public Task<IReadOnlyList<Evidence>> ReadAsync(string agentId, string tag, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Evidence>>([]);
 
