@@ -11,6 +11,6 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Bazaar.Server.VmDensity.HostProbes\Bazaar.Server.VmDensity.HostProbes.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.VmDensity.Windows\Bazaar.Server.VmDensity.Windows.csproj" />
   </ItemGroup>
 </Project>

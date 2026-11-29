@@ -1,8 +1,8 @@
 using System.Runtime.Versioning;
 using Bazaar.Server.VmDensity.Abstractions;
-using Bazaar.Server.VmDensity.HostProbes;
+using Bazaar.Server.VmDensity.Windows;
 
-namespace Bazaar.Server.VmDensity.HostProbes.Tests;
+namespace Bazaar.Server.VmDensity.Windows.Tests;
 
 [SupportedOSPlatform("windows")]
 public class WindowsHostMemoryProbeTests

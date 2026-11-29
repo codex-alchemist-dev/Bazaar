@@ -54,7 +54,6 @@ using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
-using Bazaar.Server.VmDensity.HostProbes;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -179,7 +178,7 @@ public static class HostApplicationExtensions
         if (CdaxModuleRegistration.IsEnabled(configuration, VmDensityComponent.ManifestDefinition.Id)
             && (OperatingSystem.IsLinux() || OperatingSystem.IsWindows()))
         {
-            services.TryAddSingleton<IHostMemoryProbe>(_ => HostMemoryProbes.CreateForCurrentOs());
+            services.TryAddSingleton<IHostMemoryProbe>(_ => HostMemoryProbeSelection.CreateForCurrentOs());
         }
 
         // Bazaar Components (docs/design/BAZAAR-COMPONENTS.md). Each entry is one component; the kernel orders and validates them.

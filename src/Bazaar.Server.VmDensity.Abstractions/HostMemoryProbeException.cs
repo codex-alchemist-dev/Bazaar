@@ -1,4 +1,4 @@
-namespace Bazaar.Server.VmDensity.HostProbes;
+namespace Bazaar.Server.VmDensity.Abstractions;
 
 /// <summary>
 /// Thrown when host memory cannot be read or the platform data is malformed. The governor catches probe

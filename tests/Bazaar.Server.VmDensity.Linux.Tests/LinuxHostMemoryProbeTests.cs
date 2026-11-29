@@ -1,7 +1,7 @@
 using Bazaar.Server.VmDensity.Abstractions;
-using Bazaar.Server.VmDensity.HostProbes;
+using Bazaar.Server.VmDensity.Linux;
 
-namespace Bazaar.Server.VmDensity.HostProbes.Tests;
+namespace Bazaar.Server.VmDensity.Linux.Tests;
 
 public sealed class LinuxHostMemoryProbeTests : IDisposable
 {
