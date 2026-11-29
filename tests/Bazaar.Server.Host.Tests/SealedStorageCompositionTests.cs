@@ -88,7 +88,7 @@ public sealed class SealedStorageCompositionTests : IDisposable
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(ISealedVault));
 
         using var sp = services.BuildServiceProvider();
-        Assert.IsType<LibGit2GitProvider>(sp.GetRequiredService<IGitProvider>());
+        Assert.IsType<GitOperationErrorMapping>(sp.GetRequiredService<IGitProvider>());
         Assert.IsType<FileSealAnchor>(sp.GetRequiredService<ISealAnchor>());
     }
 
