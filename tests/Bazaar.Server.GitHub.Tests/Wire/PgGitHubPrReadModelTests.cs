@@ -1,14 +1,15 @@
 using Bazaar.Contracts.GitHub;
 using Bazaar.Server.GitHub.Adapter;
-using Bazaar.Server.GitHub.Tests.Support;
-using CheckRun = Bazaar.Server.Git.CheckRun;
-using CheckState = Bazaar.Server.Git.CheckState;
-using PrFile = Bazaar.Server.Git.PrFile;
 using Bazaar.Server.GitHub.Events;
 using Bazaar.Server.GitHub.Ingress;
+using Bazaar.Server.GitHub.Postgres.Wire;
+using Bazaar.Server.GitHub.Tests.Support;
 using Bazaar.Server.GitHub.Wire;
 using Bazaar.Testing.Postgres;
 using Npgsql;
+using CheckRun = Bazaar.Server.Git.CheckRun;
+using CheckState = Bazaar.Server.Git.CheckState;
+using PrFile = Bazaar.Server.Git.PrFile;
 
 namespace Bazaar.Server.GitHub.Tests.Wire;
 
@@ -51,7 +52,7 @@ public sealed class PgGitHubPrReadModelTests
 
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        var assembly = typeof(GitHubComponent).Assembly;
+        var assembly = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly;
         foreach (var suffix in new[] { "0001_github_tables.sql", "0004_github_pr_read_model.sql", "0008_github_pr_head_ref.sql", "0009_github_pr_repo_revision.sql" })
         {
             var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith(suffix, StringComparison.Ordinal));

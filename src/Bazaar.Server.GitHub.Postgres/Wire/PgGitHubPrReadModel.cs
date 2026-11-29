@@ -3,12 +3,13 @@ using System.Text;
 using Bazaar.Contracts.GitHub;
 using Bazaar.Server.Git;
 using Bazaar.Server.Git.GitHub;
-using PrRef = Bazaar.Server.GitHub.Adapter.PrRef;
-using PrChecksState = Bazaar.Server.GitHub.Adapter.PrChecksState;
 using Bazaar.Server.GitHub.Ingress;
+using Bazaar.Server.GitHub.Wire;
 using Npgsql;
+using PrChecksState = Bazaar.Server.GitHub.Adapter.PrChecksState;
+using PrRef = Bazaar.Server.GitHub.Adapter.PrRef;
 
-namespace Bazaar.Server.GitHub.Wire;
+namespace Bazaar.Server.GitHub.Postgres.Wire;
 
 /// <summary>
 /// The PR read model over <c>github_pr</c> (doc 21, Client PR wire). The directory comes from the table the PR service fills; checks and
@@ -212,20 +213,4 @@ internal sealed record PrListCursor(DateTimeOffset UpdatedAt, string PrNodeId)
             return false;
         }
     }
-}
-
-/// <summary>The read model of a host with no database: it knows no PR, so the wire lists nothing and answers not_found.</summary>
-public sealed class EmptyGitHubPrReadModel : IGitHubPrReadModel
-{
-    /// <inheritdoc />
-    public Task<PrRef?> ResolveAsync(string prId, CancellationToken cancellationToken) => Task.FromResult<PrRef?>(null);
-
-    /// <inheritdoc />
-    public Task<PrListReply> ListAsync(PrListRequest request, CancellationToken cancellationToken) => Task.FromResult(new PrListReply([], null));
-
-    /// <inheritdoc />
-    public Task<PrSummaryReply?> GetSummaryAsync(string prId, PrRef pr, CancellationToken cancellationToken) => Task.FromResult<PrSummaryReply?>(null);
-
-    /// <inheritdoc />
-    public Task<PrChecksRollup> GetChecksAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => Task.FromResult(PrChecksRollup.None);
 }

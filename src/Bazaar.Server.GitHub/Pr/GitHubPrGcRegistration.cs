@@ -3,7 +3,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace Bazaar.Server.GitHub.Pr;
 
@@ -26,13 +25,13 @@ public static class GitHubPrGcRegistration
     {
         var prOptions = sp.GetRequiredService<GitHubPrGcOptions>();
         Guid? bridge = sp.GetRequiredService<GitHubIngressOptions>().EffectiveBridgePrincipalId;
-        if ((prOptions.OwnerPrincipalId ?? bridge) is not { } creator || sp.GetService<NpgsqlDataSource>() is not { } dataSource
+        if ((prOptions.OwnerPrincipalId ?? bridge) is not { } creator || sp.GetService<IGitHubPrRowStore>() is not { } store
             || (sp.GetService<IGitHubPrGcFactory>() ?? FromProvisioner(sp, prOptions)) is not { } factory)
             return inner;
         var service = new GitHubPrService(
-            dataSource, factory, sp.GetRequiredService<IGitHubGcDirectory>(),
+            store, factory, sp.GetRequiredService<IGitHubGcDirectory>(),
             prOptions, creator, bridge, sp.GetRequiredService<ILogger<GitHubPrService>>(),
-            sp.GetService<IGitHubOwnerResolver>() ?? new PgGitHubOwnerResolver(dataSource));
+            sp.GetService<IGitHubOwnerResolver>());
         return new GitHubPrGcEventSink(inner, service);
     }
 

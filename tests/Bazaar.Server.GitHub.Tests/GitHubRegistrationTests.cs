@@ -1,9 +1,10 @@
 using Bazaar.Approvals;
 using Bazaar.Server.Git;
 using Bazaar.Server.Git.GitHub;
-using Bazaar.Server.GitHub.Tests.Support;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
+using Bazaar.Server.GitHub.Postgres;
+using Bazaar.Server.GitHub.Tests.Support;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -110,6 +111,7 @@ public sealed class GitHubRegistrationTests
         using var dataSource = Npgsql.NpgsqlDataSource.Create("Host=localhost;Database=unused");
         services.AddSingleton(dataSource);
         services.AddBazaarGitHub(configuration);
+        services.AddBazaarGitHubPostgres();
         using var provider = services.BuildServiceProvider(validateScopes: true);
 
         var service = Assert.Single(provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<Bazaar.Server.GitHub.Processing.GitHubWebhookProcessingService>());

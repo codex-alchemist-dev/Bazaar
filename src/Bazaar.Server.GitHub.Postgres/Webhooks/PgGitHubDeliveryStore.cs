@@ -1,7 +1,8 @@
+using Bazaar.Server.GitHub.Webhooks;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.GitHub.Webhooks;
+namespace Bazaar.Server.GitHub.Postgres.Webhooks;
 
 /// <summary>Postgres <see cref="IGitHubDeliveryStore"/>: one insert, <c>on conflict do nothing</c> on the table's primary key.</summary>
 public sealed class PgGitHubDeliveryStore(NpgsqlDataSource dataSource) : IGitHubDeliveryStore
