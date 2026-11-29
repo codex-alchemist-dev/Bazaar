@@ -13,7 +13,7 @@ using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.Diagnostics.Persistence;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.GcReactions;
-using Bazaar.Server.GeneticMemory;
+using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Health;
 using Bazaar.Server.Hive;
 using Bazaar.Server.Kodo.Postgres;
@@ -56,7 +56,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(Bazaar.Server.WhatIf.WhatIfComponent).Assembly),
         new ComponentMigrationSource(typeof(PostgresEnrolmentStore).Assembly),
         new ComponentMigrationSource(typeof(PsychWardService).Assembly),
-        new ComponentMigrationSource(typeof(GeneticMemoryComponent).Assembly),
+        new ComponentMigrationSource(typeof(PgGmtLedger).Assembly),
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
         new ComponentMigrationSource(typeof(HealthServerComponent).Assembly),
         new ComponentMigrationSource(typeof(CompanyMemoryComponent).Assembly),
