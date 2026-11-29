@@ -206,6 +206,8 @@ None is built now. Each is its own PR with its test and states `Docs section thi
 
 **Kodo extraction (WP15, 2026-11-29, owner request).** Kodo is extracted to `codex-alchemist-dev/Module.Kodo` (library `Kodo` with wire DTOs in `Kodo.Contracts`, `Kodo.Testing`, `Kodo.Tests`). It builds and tests alone on .NET 11. Its namespaces drop the `Bazaar` prefix; the remaining P-02 setting-key work is open. Doc 46 section 19 item 13 records the decision.
 
+**Rubedo extraction (WP16, 2026-11-29, owner request).** Rubedo is extracted to `codex-alchemist-dev/Module.Rubedo`: library `Cdax.Rubedo` (the lexer, parser, type checker, evaluator, formatter and view-document reader, from `src/Bazaar.Rubedo`) and `Cdax.Rubedo.Tests`. It builds and tests alone on .NET 11 with 117 passing tests and `dotnet format` clean. The `Bazaar.Rubedo.*` projects that host the analysis, docs tool, language server and client views stay in Bazaar and reference the library through a git submodule at `external/Module.Rubedo` (round 38 in DECISIONS-LOG). Known open items: the view split (R2) and the sample consumer (P-06).
+
 Wire transports and codecs belong to doc 90's work packages; no package here.
 
 ## 14. Overlaps with existing docs
