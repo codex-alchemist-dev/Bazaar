@@ -297,6 +297,7 @@
     <Project Path="src/Bazaar.Server.ReadAudit.Npgsql/Bazaar.Server.ReadAudit.Npgsql.csproj" />
     <Project Path="src/Bazaar.Server.Identity.Kek.Abstractions/Bazaar.Server.Identity.Kek.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Identity.Kek/Bazaar.Server.Identity.Kek.csproj" />
+    <Project Path="src/Bazaar.Server.Identity.Kek.Postgres/Bazaar.Server.Identity.Kek.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.SealedBootstrap.Abstractions/Bazaar.Server.SealedBootstrap.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.SealedBootstrap/Bazaar.Server.SealedBootstrap.csproj" />
     <Project Path="src/Bazaar.Server.SealedBootstrap.Linux/Bazaar.Server.SealedBootstrap.Linux.csproj" />

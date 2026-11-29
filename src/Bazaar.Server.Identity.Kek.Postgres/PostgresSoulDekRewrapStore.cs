@@ -1,7 +1,7 @@
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.Identity.Kek;
+namespace Bazaar.Server.Identity.Kek.Postgres;
 
 /// <summary>
 /// The Postgres re-wrap store over <c>soul_dek</c> (doc 14: per-Soul and install-scope data keys). A wrap's associated data is its
