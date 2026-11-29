@@ -1,0 +1,29 @@
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Bazaar.Server.ReadAudit.Npgsql;
+
+/// <summary>
+/// The Npgsql provider for read audit as a Bazaar Component. A provider implements a neutral contract and owns no abstractions
+/// project of its own, so this class only declares its manifest. The registrations stay in
+/// <see cref="ReadAuditNpgsqlServiceCollectionExtensions"/>; nothing is registered here yet.
+/// </summary>
+public sealed class ReadAuditNpgsqlComponent : ICdaxModule
+{
+    public static ComponentManifest ManifestDefinition { get; } = new(
+        Id: "read-audit-npgsql",
+        Version: "0.1.0",
+        Kind: ComponentKind.Provider,
+        DependsOn: [],
+        Provides: ["read-audit:data-source:npgsql"]);
+
+    public ComponentManifest Manifest => ManifestDefinition;
+
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+    }
+}
