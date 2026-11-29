@@ -249,6 +249,8 @@
     <Project Path="src/Bazaar.Server.Identity.Kek/Bazaar.Server.Identity.Kek.csproj" />
     <Project Path="src/Bazaar.Server.SealedBootstrap.Abstractions/Bazaar.Server.SealedBootstrap.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.SealedBootstrap/Bazaar.Server.SealedBootstrap.csproj" />
+    <Project Path="src/Bazaar.Server.SealedBootstrap.Linux/Bazaar.Server.SealedBootstrap.Linux.csproj" />
+    <Project Path="src/Bazaar.Server.SealedBootstrap.Windows/Bazaar.Server.SealedBootstrap.Windows.csproj" />
     <Project Path="src/Bazaar.Server.SealedGit.Abstractions/Bazaar.Server.SealedGit.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.SealedGit/Bazaar.Server.SealedGit.csproj" />
     <Project Path="src/Bazaar.Server.SealedGit.Linux/Bazaar.Server.SealedGit.Linux.csproj" />
