@@ -1,4 +1,4 @@
-using Bazaar.Diagnostics.Ingestion;
+using Bazaar.Contracts.Telemetry;
 
 namespace Bazaar.Server.Diagnostics;
 

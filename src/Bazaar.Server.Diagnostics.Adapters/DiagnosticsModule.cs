@@ -1,3 +1,4 @@
+using Bazaar.Contracts.Telemetry;
 using Bazaar.Diagnostics.Ingestion;
 using Cdax.Telemetry.Redaction;
 using Bazaar.Erasure.Abstractions;
