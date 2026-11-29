@@ -41,7 +41,6 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
-          submodules: true
 
       - name: Self-test
         run: python3 .github/scripts/branch-cleanup.py --self-test

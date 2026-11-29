@@ -4,7 +4,7 @@ using System.Text.Json;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Wire.Connection;
-using Bazaar.Testing;
+using Cdax.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;

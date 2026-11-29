@@ -1,7 +1,7 @@
 using Bazaar.Sanitization;
 using Bazaar.Server.Fun.Vent;
 using Bazaar.Server.Sanitization;
-using Bazaar.Testing.Secrets;
+using Cdax.Testing.Secrets;
 
 namespace Bazaar.Server.Fun.Tests;
 

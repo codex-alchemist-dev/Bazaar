@@ -1,4 +1,4 @@
-using Bazaar.Testing.Replay;
+using Cdax.Testing.Replay;
 
 namespace Bazaar.Server.Tests.Testing.Replay;
 

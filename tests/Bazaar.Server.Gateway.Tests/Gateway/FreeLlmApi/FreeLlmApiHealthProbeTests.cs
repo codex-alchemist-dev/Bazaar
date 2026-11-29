@@ -4,7 +4,7 @@ using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Health;
 using Bazaar.Server.Tests.Gateway.Adapters.OpenAi;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gateway.FreeLlmApi;
 

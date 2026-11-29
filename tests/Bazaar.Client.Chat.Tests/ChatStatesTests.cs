@@ -8,7 +8,7 @@ using Bazaar.Client.Chat.Abstractions;
 using Bazaar.Client.Motion;
 using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Contracts.Wire;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Client.Chat.Tests;
 

@@ -1,6 +1,6 @@
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.Wire.Connection;
-using Bazaar.Testing;
+using Cdax.Testing;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
