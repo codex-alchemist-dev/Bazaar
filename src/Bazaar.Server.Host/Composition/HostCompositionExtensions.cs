@@ -29,6 +29,7 @@ using Bazaar.Server.Souls.Postgres;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
@@ -98,23 +99,18 @@ public static class HostCompositionExtensions
         return services;
     }
 
-    /// <summary>Bootstrap secret references: <c>env:</c> and <c>file:</c> everywhere, plus the OS resolver (<c>dpapi:</c> or <c>systemd-creds:</c>).</summary>
+    /// <summary>
+    /// Bootstrap secret references for hosts and subcommands that build a service collection outside the component pass: the
+    /// secrets component plus the platform providers, which each register their own OS resolver behind their platform guard.
+    /// The running host gets the same registrations from <c>HostComponents</c>.
+    /// </summary>
     public static IServiceCollection AddBazaarSecrets(this IServiceCollection services)
     {
-        services.AddSingleton<ISecretResolver>(_ =>
-        {
-            var resolvers = new List<ISecretResolver> { new BootstrapSecretResolver() };
-            if (OperatingSystem.IsWindows())
-            {
-                resolvers.Add(new DpapiSecretResolver());
-            }
-            else if (OperatingSystem.IsLinux())
-            {
-                resolvers.Add(new SystemdCredsSecretResolver());
-            }
-
-            return new CompositeSecretResolver(resolvers);
-        });
+        ArgumentNullException.ThrowIfNull(services);
+        var configuration = new ConfigurationBuilder().Build();
+        new SecretsComponent().AddServices(services, configuration);
+        new ProvidersWindowsComponent().AddServices(services, configuration);
+        new ProvidersLinuxComponent().AddServices(services, configuration);
         return services;
     }
 

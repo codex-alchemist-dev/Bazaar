@@ -1,3 +1,4 @@
+using Bazaar.Server.Secrets;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -5,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Providers.Windows;
 
-/// <summary>The providers-windows component (Provider). It registers no services yet; the feature's services are added here as they land.</summary>
+/// <summary>The providers-windows component (Provider). It registers the DPAPI platform secret resolver on Windows.</summary>
 public sealed class ProvidersWindowsComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
@@ -24,5 +25,11 @@ public sealed class ProvidersWindowsComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        // The DPAPI resolver is the Windows platform secret resolver (doc 03). The guard keeps a non-Windows host from registering it.
+        if (OperatingSystem.IsWindows())
+        {
+            services.AddSingleton<IPlatformSecretResolver, DpapiSecretResolver>();
+        }
     }
 }

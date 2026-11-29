@@ -1,6 +1,5 @@
-using Bazaar.Server.Secrets;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Secrets;
 
 /// <summary>Tries each registered resolver in order and uses the first that understands the reference's scheme.</summary>
 public sealed class CompositeSecretResolver(IEnumerable<ISecretResolver> resolvers) : ISecretResolver

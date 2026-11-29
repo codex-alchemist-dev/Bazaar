@@ -116,7 +116,6 @@ public static class HostApplicationExtensions
         services.AddKekHostOptions(configuration);
         services.AddBazaarHostRuntime(configuration);
         services.AddBazaarRecoveryHook(configuration);
-        services.AddBazaarSecrets();
         services.AddBazaarProviders();
         services.AddBazaarHostWire(configuration);
         services.AddBazaarHostWireDiscovery();
