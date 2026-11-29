@@ -1,7 +1,8 @@
 using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Maintenance;
 using Bazaar.Components.ManagedPostgres.Secrets;
-using Bazaar.Server.Providers.Windows.Postgres;
+using Bazaar.Server.Providers.Windows;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Host.Startup;
@@ -32,12 +33,14 @@ public static class DbSubcommand
 
         try
         {
+            // Each OS provider registers its own password store and access restrictor; the neutral store is the default where none is registered.
+            using var platform = PlatformServices(settings, configuration);
             var maintenance = new ManagedPostgresMaintenance(
                 Options.Create(settings),
                 new ProcessPostgresCommandRunner(),
-                PasswordStore(settings),
+                platform.GetRequiredService<IManagedPasswordStore>(),
                 TimeProvider.System,
-                OperatingSystem.IsWindows() ? new WindowsDataDirectoryAccessRestrictor() : null);
+                platform.GetService<IDataDirectoryAccessRestrictor>());
 
             switch (args[0].ToLowerInvariant())
             {
@@ -73,11 +76,14 @@ public static class DbSubcommand
         }
     }
 
-    /// <summary>Windows keeps the password under DPAPI for the current account; Linux keeps it AES-GCM encrypted under the store key.</summary>
-    private static IManagedPasswordStore PasswordStore(ManagedPostgresOptions settings) =>
-        OperatingSystem.IsWindows()
-            ? new DpapiManagedPasswordStore(settings.ResolvedPasswordStorePath)
-            : new AesGcmManagedPasswordStore(settings.ResolvedPasswordStorePath, new LinuxManagedStoreKeyProvider());
+    /// <summary>The platform services of the maintenance commands. Windows keeps the password under DPAPI (registered by its provider); elsewhere it is AES-GCM encrypted under the store key.</summary>
+    private static ServiceProvider PlatformServices(ManagedPostgresOptions settings, IConfiguration configuration)
+    {
+        var services = new ServiceCollection();
+        new ProvidersWindowsComponent().AddServices(services, configuration);
+        services.TryAddSingleton<IManagedPasswordStore>(_ => new AesGcmManagedPasswordStore(settings.ResolvedPasswordStorePath, new LinuxManagedStoreKeyProvider()));
+        return services.BuildServiceProvider();
+    }
 
     private static int? IntOption(string[] args, string name)
     {
