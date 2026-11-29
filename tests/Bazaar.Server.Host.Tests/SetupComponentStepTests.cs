@@ -6,6 +6,8 @@ using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
+using Bazaar.Server.Git;
+using Bazaar.Server.Vault.Git;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -21,6 +23,8 @@ public sealed class SetupComponentStepTests
         services.AddSingleton(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none"));
         services.AddSingleton(Bazaar.Server.Settings.BuiltInSettingRegistries.WithContributions([]));
         services.AddSingleton<IAuditLog>(new NullAudit());
+        // The constitution vault resolves IGitProvider, which the host composes from the Vault git provider.
+        services.AddSingleton<IGitProvider>(new LibGit2GitProvider());
         component.AddServices(services, new ConfigurationBuilder().AddInMemoryCollection(settings ?? new Dictionary<string, string?>()).Build());
         return services.BuildServiceProvider();
     }
