@@ -116,9 +116,9 @@ A refused merge spends no nonce unless the signature verified, so a forged or st
 | `pr.summary` | request / reply | `PrId`; reply: `HeadSha`, summary text, changed-file list (path, status, additions, deletions), checks, reviewer-approval flag, linked card id |
 | `pr.hunks` | request / reply | `PrId`, `HeadSha`, path, cursor; reply: hunks keyed by that `HeadSha`; a stale `HeadSha` replies `stale` with the current one, never old hunks |
 | `pr.review` | request / reply | `PrId`, `HeadSha`, event (`comment` or `request_changes`), body; reply `applied` or `stale` or `refused`. Never `approve`: reviewer approval is data, not merge authority |
-| `pr.merge` | request / reply | `PrId`, `HeadSha`, commit title and message, owner signature over the `bazaar.owner.v1` payload (action `pr.merge`, args hash from `OwnerMergeArgs.Hash`); reply `merged`, `stale`, `checks_failed`, `bad_signature` or `refused` |
+| `pr.merge` | retired | Removed (doc 52). A merge is `POST /git/{provider}/repos/{owner}/{repo}/prs/{n}/merge`, the only merge path; the PR client signs the same `bazaar.owner.v1` payload with args hash `GitMergeArgsHash` and sends it there. |
 
-The merge request carries no new approval kind in doc 15's card decisions. It is an owner-gated action, so it is signed with the shared owner payload (doc 32 section 5a) that `OwnerSignedMerge` already verifies. The client side is a sibling of the approval-card gate: the same biometric prompt and device-key signer, a different payload builder, still one fresh biometric per merge, single use, and dictation can never trigger it. Agent messages never reach `pr.merge`.
+The merge request carries no new approval kind in doc 15's card decisions. It is an owner-gated action, so it is signed with the shared owner payload (doc 32 section 5a) that the neutral owner-signed merge gate (`Bazaar.Server.Git`, doc 52) verifies. The client side is a sibling of the approval-card gate: the same biometric prompt and device-key signer, a different payload builder, still one fresh biometric per merge, single use, and dictation can never trigger it. Agent messages never reach the merge route.
 
 ## Data and interfaces
 
