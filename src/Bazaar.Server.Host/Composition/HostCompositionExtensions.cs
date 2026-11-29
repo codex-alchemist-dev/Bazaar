@@ -126,6 +126,16 @@ public static class HostCompositionExtensions
             services.AddSingleton<IServiceHostProvider>(serviceHost);
         }
 
+        // Sealed storage zeroer (doc 61): the OS provider registers itself with the static wipe helpers, so it is chosen here by OS.
+        if (OperatingSystem.IsWindows())
+        {
+            Bazaar.Server.SealedStorage.Windows.WindowsSealedStorageExtensions.AddSecureFileZeroer(services);
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            Bazaar.Server.SealedStorage.Linux.LinuxSealedStorageExtensions.AddSecureFileZeroer(services);
+        }
+
         if (OperatingSystem.IsWindows())
         {
             // Built when first resolved, so a host with no data root configured fails only when something asks for the VM provider.
