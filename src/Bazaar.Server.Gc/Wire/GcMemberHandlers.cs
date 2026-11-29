@@ -6,6 +6,7 @@ using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Connection;
+using Bazaar.Server.Wire.Sync;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Gc.Wire;
@@ -22,7 +23,9 @@ public sealed class GcMemberAddHandler(
     IGcLogWriter writer,
     IGcWriteAccess access,
     IGcMembershipSource source,
-    Cdax.Settings.ISettingStore settings) : IWireRequestHandler
+    Cdax.Settings.ISettingStore settings,
+    IGcStreamRevoker? revoker = null,
+    IGcAccessPolicy? streamAccess = null) : IWireRequestHandler
 {
     /// <inheritdoc />
     public string Type => WireTypes.GcMemberAdd;
@@ -42,7 +45,7 @@ public sealed class GcMemberAddHandler(
             context, writer, access, source, request.GcId,
             (snapshot, viewer) => GcMembershipPlanner.PlanAddMember(
                 snapshot.Gc, snapshot.Members, viewer, request.PrincipalId, request.Kind, role, snapshot.HeadSeq, invitePolicy),
-            cancellationToken).ConfigureAwait(false);
+            revoker, streamAccess, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -50,7 +53,12 @@ public sealed class GcMemberAddHandler(
 /// <c>gc.member.remove</c>: removes a principal. The owner may remove anyone; a member may remove only themselves. The
 /// planner makes that decision.
 /// </summary>
-public sealed class GcMemberRemoveHandler(IGcLogWriter writer, IGcWriteAccess access, IGcMembershipSource source) : IWireRequestHandler
+public sealed class GcMemberRemoveHandler(
+    IGcLogWriter writer,
+    IGcWriteAccess access,
+    IGcMembershipSource source,
+    IGcStreamRevoker? revoker = null,
+    IGcAccessPolicy? streamAccess = null) : IWireRequestHandler
 {
     /// <inheritdoc />
     public string Type => WireTypes.GcMemberRemove;
@@ -63,7 +71,7 @@ public sealed class GcMemberRemoveHandler(IGcLogWriter writer, IGcWriteAccess ac
             context, writer, access, source, request.GcId,
             (snapshot, viewer) => GcMembershipPlanner.PlanRemoveMember(
                 snapshot.Gc, snapshot.Members, viewer, request.PrincipalId, snapshot.HeadSeq),
-            cancellationToken).ConfigureAwait(false);
+            revoker, streamAccess, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -80,6 +88,8 @@ internal static class GcMembershipWire
         IGcMembershipSource source,
         Guid gcId,
         Func<GcMembershipSnapshot, GcViewer, GcPlanResult> plan,
+        IGcStreamRevoker? revoker,
+        IGcAccessPolicy? streamAccess,
         CancellationToken ct)
     {
         var principal = context.Connection.Principal;
@@ -115,6 +125,11 @@ internal static class GcMembershipWire
             try
             {
                 var result = await writer.AppendAsync(append, ct).ConfigureAwait(false);
+                // Open streams were admitted under the old membership: re-check them now (doc 02, subscriptions), so a removed
+                // member stops receiving this GC's events at once. A failure here is an internal error; the retry commits nothing
+                // new (same request id) and checks again.
+                if (revoker is not null && streamAccess is not null)
+                    await revoker.RecheckAccessAsync(gcId, streamAccess, ct).ConfigureAwait(false);
                 return WireReply.Ok(context.Connection.Codec, new GcSendResult(result.Seq, result.Seq));
             }
             catch (GcStaleHeadException)

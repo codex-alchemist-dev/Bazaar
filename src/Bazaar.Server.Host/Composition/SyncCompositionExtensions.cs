@@ -34,6 +34,7 @@ public static class SyncCompositionExtensions
             sp.GetRequiredService<IGcStreamSource>(),
             sp.GetRequiredService<IOptions<SyncOptions>>().Value,
             sp.GetService<TimeProvider>()));
+        services.TryAddSingleton<IGcStreamRevoker>(sp => sp.GetRequiredService<GcDispatcher>());
         services.TryAddSingleton(sp => new SubscriptionEngine(
             sp.GetRequiredService<IGcStreamSource>(),
             sp.GetRequiredService<IGcAccessPolicy>(),
