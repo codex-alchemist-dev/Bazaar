@@ -15,4 +15,7 @@
     <!-- Only the cross-check that the signer produces the server's exact verified message. -->
     <ProjectReference Include="..\..\src\Bazaar.Server\Bazaar.Server.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.Security\Bazaar.Server.Security.csproj" />
+  </ItemGroup>
 </Project>

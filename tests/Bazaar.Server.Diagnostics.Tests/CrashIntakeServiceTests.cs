@@ -1,3 +1,4 @@
+using Bazaar.Contracts.Telemetry;
 using System.Security.Cryptography;
 using System.Text;
 using Cdax.Telemetry.Grouping;

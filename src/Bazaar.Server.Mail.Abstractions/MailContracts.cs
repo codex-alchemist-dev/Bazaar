@@ -30,3 +30,16 @@ public interface IMailBackend
 
     Task<BackendHealth> ProbeAsync(CancellationToken ct);
 }
+
+/// <summary>
+/// Remembers receipts by idempotency key so a repeated key returns the first receipt without sending again. The neutral
+/// implementation is in memory; the durable copy is mail_outbound (doc 22). Back ends take this seam so the store can replace it.
+/// </summary>
+public interface ISendLedger
+{
+    /// <summary>Returns the prior receipt for <paramref name="key"/> with AlreadySent set, or null when the key is new.</summary>
+    SendReceipt? Find(string key);
+
+    /// <summary>Records a successful send. The first record wins; a later duplicate keeps the original receipt.</summary>
+    SendReceipt Record(SendReceipt receipt);
+}

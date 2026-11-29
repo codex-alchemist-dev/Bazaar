@@ -40,7 +40,6 @@ Bazaar.Server.Remote
 Bazaar.Server.SchemaIdentity
 Bazaar.Server.Security
 Bazaar.Server.Settings
-Bazaar.Server.Setup.Constitution
 Bazaar.Server.Setup.Probes
 Bazaar.Server.Skimmer
 Bazaar.Server.Souls

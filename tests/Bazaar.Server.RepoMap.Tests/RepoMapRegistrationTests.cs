@@ -16,7 +16,7 @@ public sealed class RepoMapRegistrationTests
         Assert.IsType<RepoMapBuilder>(provider.GetRequiredService<IRepoMapBuilder>());
         Assert.IsType<RipgrepSearchTool>(provider.GetRequiredService<ISearchTool>());
         Assert.IsType<CharQuarterTokenCounter>(provider.GetRequiredService<ITokenCounter>());
-        Assert.IsType<RoslynCSharpSymbolExtractor>(Assert.Single(provider.GetServices<ISymbolExtractor>()));
+        Assert.Empty(provider.GetServices<ISymbolExtractor>());
     }
 
     [Fact]

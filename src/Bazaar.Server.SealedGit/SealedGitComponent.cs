@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.SealedGit;
 
-/// <summary>The sealed git module (doc 61 Q1): a bare git repo whose files live in a sealed scope. Settings: <c>Bazaar:SealedGit:TempRoot</c>, <c>GitPath</c> and <c>LeaseTimeout</c> (a time span, default 00:02:00).</summary>
+/// <summary>The sealed git module (doc 61 Q1): a bare git repo whose files live in a sealed scope. The OS part (owner-only folders, file identity) comes from an <see cref="ISealedGitPlatform"/> provider module; with none registered every folder creation fails closed. Settings: <c>Bazaar:SealedGit:TempRoot</c>, <c>GitPath</c> and <c>LeaseTimeout</c> (a time span, default 00:02:00).</summary>
 public sealed class SealedGitComponent : ICdaxModule
 {
     public const string TempRootKey = "Bazaar:SealedGit:TempRoot";
@@ -39,6 +39,7 @@ public sealed class SealedGitComponent : ICdaxModule
         services.TryAddSingleton<ISealedGitRepoFactory>(sp => new SealedGitRepoFactory(
             sp.GetRequiredService<ISealedStore>(),
             sp.GetRequiredService<ISealAuditSink>(),
-            options));
+            options,
+            sp.GetService<ISealedGitPlatform>()));
     }
 }

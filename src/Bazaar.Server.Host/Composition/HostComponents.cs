@@ -78,6 +78,8 @@ using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Retention;
 using Bazaar.Server.SealedGit;
+using Bazaar.Server.SealedGit.Linux;
+using Bazaar.Server.SealedGit.Windows;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.SealedVault;
 using Bazaar.Server.Setup.Host;
@@ -180,6 +182,11 @@ public static class HostComponents
         new VaultComponent(),
         new VaultGitComponent(),
         new LibGit2RemoteComponent(),
+        // Forge composition (doc 52, "Forges"): the neutral Git module (forge registry, merge gate, read service), then the GitHub and
+        // GitLab providers. Both providers depend on "git", so the kernel starts the module first.
+        new Bazaar.Server.Git.GitServerComponent(),
+        new Bazaar.Server.Git.GitHub.GitHubComponent(),
+        new Bazaar.Server.Git.GitLab.GitLabComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),
         new MemoryComponent(),
@@ -190,6 +197,8 @@ public static class HostComponents
         // changes nothing unless Bazaar:SealedVault:Enabled is true.
         new SealedStorageComponent(),
         new SealedGitComponent(),
+        new LinuxSealedGitComponent(),
+        new WindowsSealedGitComponent(),
         new SealedVaultComponent(),
         new HiveComponent(),
         new CompanyKnowledgeComponent(),

@@ -12,18 +12,21 @@ public sealed class SealedGitRepoFactory : ISealedGitRepoFactory
     private readonly ISealedStore _store;
     private readonly ISealAuditSink _audit;
     private readonly SealedGitOptions _options;
+    private readonly ISealedGitPlatform _platform;
     private readonly Dictionary<string, SealedGitRepo> _repos = new(StringComparer.Ordinal);
 
-    public SealedGitRepoFactory(ISealedStore store, ISealAuditSink audit, SealedGitOptions options)
+    /// <param name="platform">The OS provider for owner-only folders and file identity. Null means none is registered: the repo then fails closed and creates no folder.</param>
+    public SealedGitRepoFactory(ISealedStore store, ISealAuditSink audit, SealedGitOptions options, ISealedGitPlatform? platform = null)
     {
         _store = store;
         _audit = audit;
         _options = options;
-        SweepStale(options, audit);
+        _platform = platform ?? MissingSealedGitPlatform.Instance;
+        SweepStale(options, audit, _platform);
     }
 
     /// <summary>Wipes stale temp folders of crashed runs under the temp root, once per process and root. Assumes one Bazaar server per temp root.</summary>
-    public static void SweepStale(SealedGitOptions options, ISealAuditSink audit)
+    public static void SweepStale(SealedGitOptions options, ISealAuditSink audit, ISealedGitPlatform? platform = null)
     {
         var root = Path.GetFullPath(options.TempRoot ?? Path.GetTempPath());
         if (!_swept.TryAdd(root, true))
@@ -31,7 +34,7 @@ public sealed class SealedGitRepoFactory : ISealedGitRepoFactory
             return;
         }
 
-        foreach (var failure in SecureTemp.SweepStale(root))
+        foreach (var failure in SecureTemp.SweepStale(platform ?? MissingSealedGitPlatform.Instance, root))
         {
             SealedGitRepo.AuditSafe(audit, "sealgit.wipe_failed", "*", $"Stale temp sweep under {root}: {failure.Message}");
         }
@@ -44,7 +47,7 @@ public sealed class SealedGitRepoFactory : ISealedGitRepoFactory
         {
             if (!_repos.TryGetValue(name, out var repo))
             {
-                _repos[name] = repo = new SealedGitRepo("vault:" + name, _store, _audit, _options);
+                _repos[name] = repo = new SealedGitRepo("vault:" + name, _store, _audit, _options, _platform);
             }
 
             return repo;
@@ -78,11 +81,13 @@ public sealed partial class SealedGitRepo : ISealedGitRepo, IDisposable
     private readonly ISealedStore _store;
     private readonly ISealAuditSink _audit;
     private readonly SealedGitOptions _options;
+    private readonly ISealedGitPlatform _platform;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private int _warnedTempRoot;
 
-    public SealedGitRepo(string scope, ISealedStore store, ISealAuditSink audit, SealedGitOptions options)
+    public SealedGitRepo(string scope, ISealedStore store, ISealAuditSink audit, SealedGitOptions options, ISealedGitPlatform? platform = null)
     {
+        _platform = platform ?? MissingSealedGitPlatform.Instance;
         Scope = scope;
         _store = store;
         _audit = audit;
@@ -168,7 +173,7 @@ public sealed partial class SealedGitRepo : ISealedGitRepo, IDisposable
                 if (!info.Exists)
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    SecureTemp.CreateOwnerOnly(target);
+                    _platform.CreateOwnerOnly(target);
                 }
 
                 using var scope = await _store.OpenScopeAsync(Scope, cancellationToken).ConfigureAwait(false);
@@ -202,7 +207,7 @@ public sealed partial class SealedGitRepo : ISealedGitRepo, IDisposable
 
     private async Task<Exception?> WipeAsync(string temp)
     {
-        var failure = SecureTemp.WipeAndDelete(temp);
+        var failure = SecureTemp.WipeAndDelete(_platform, temp);
         if (failure is not null)
         {
             try
@@ -223,7 +228,7 @@ public sealed partial class SealedGitRepo : ISealedGitRepo, IDisposable
         var root = Path.GetFullPath(_options.TempRoot ?? Path.GetTempPath());
         Directory.CreateDirectory(root);
         var dir = Path.Combine(root, SecureTemp.TempPrefix + Guid.NewGuid().ToString("N"));
-        SecureTemp.CreateOwnerOnly(dir);
+        _platform.CreateOwnerOnly(dir);
         return dir;
     }
 

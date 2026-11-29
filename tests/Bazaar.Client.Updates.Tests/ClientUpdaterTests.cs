@@ -219,7 +219,7 @@ public sealed class ClientUpdaterTests : IDisposable
         Assert.Equal(UpdateChannel.Lts, state.Channel);
     }
 
-    private sealed class FakeAdapter : IVelopackAdapter
+    private sealed class FakeAdapter : IClientUpdateEngine
     {
         public string? Installed { get; set; }
 
