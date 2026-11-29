@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Server.Wire.Discovery;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -13,8 +14,8 @@ namespace Bazaar.Server.Wire.Connection;
 public static class WireServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the connection manager, idempotent request layer and JSON codec. The host registers an
-    /// <see cref="IConnectionAuthenticator"/> and any <see cref="IWireRequestHandler"/>s.
+    /// Adds the connection manager, idempotent request layer and JSON codec, and advertises the floor (<c>ws</c> and <c>json</c>) on
+    /// discovery. The host registers an <see cref="IConnectionAuthenticator"/> and any <see cref="IWireRequestHandler"/>s.
     /// </summary>
     public static IServiceCollection AddBazaarWire(this IServiceCollection services, IConfiguration configuration)
     {
@@ -24,6 +25,7 @@ public static class WireServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<WireOptions>, WireOptionsValidator>());
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireCodec, JsonWireCodec>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireDiscoveryContribution, WireConnectionDiscoveryContribution>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PingHandler>());
         services.TryAddSingleton<WireConnectionRegistry>();
         services.TryAddSingleton<IWireConnectionDirectory>(sp => sp.GetRequiredService<WireConnectionRegistry>());

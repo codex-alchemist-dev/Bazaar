@@ -9,5 +9,6 @@
     <ProjectReference Include="..\Bazaar.Server.Wire.Abstractions\Bazaar.Server.Wire.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SchemaIdentity.Abstractions\Bazaar.Server.SchemaIdentity.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Wire.Discovery.Abstractions\Bazaar.Server.Wire.Discovery.Abstractions.csproj" />
   </ItemGroup>
 </Project>

@@ -16,4 +16,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Transport.QuicNative\Bazaar.Server.Transport.QuicNative.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Transport.QuicNative\Bazaar.Client.Transport.QuicNative.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
 </Project>

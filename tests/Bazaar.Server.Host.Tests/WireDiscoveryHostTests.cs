@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Discovery;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -26,14 +27,22 @@ public sealed class WireDiscoveryHostTests
         public Task<WireDiscoverySettingValues> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(new WireDiscoverySettingValues(Enabled, 300, 60));
     }
 
-    /// <summary>The host's own composition, as Program.cs wires it: component list entry, host pieces, and the conditional map.</summary>
-    private static async Task<WebApplication> StartAsync(FakeReader reader, Dictionary<string, string?>? config = null)
+    /// <summary>
+    /// The host's own composition, as Program.cs wires it: component list entry, host pieces, and the conditional map. The wire
+    /// connection module (which owns the <c>ws</c> and <c>json</c> floor) is composed too, unless <paramref name="composeWire"/> is false.
+    /// </summary>
+    private static async Task<WebApplication> StartAsync(FakeReader reader, Dictionary<string, string?>? config = null, bool composeWire = true)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Configuration.AddInMemoryCollection(config ?? []);
         builder.Services.AddSingleton<IWireDiscoverySettingsReader>(reader);
         builder.Services.AddBazaarHostWireDiscovery();
+        if (composeWire)
+        {
+            builder.Services.AddBazaarWire(builder.Configuration);
+        }
+
         builder.Services.AddCdaxModules(builder.Configuration, [HostComponents.All.Single(c => c.Manifest.Id == WireDiscoveryComponent.Id)]);
         builder.Services.Configure<WireDiscoveryOptions>(o => o.SettingsRefreshInterval = TimeSpan.FromMilliseconds(50));
         var app = builder.Build();
@@ -60,6 +69,19 @@ public sealed class WireDiscoveryHostTests
         Assert.Equal(["ws"], doc.RootElement.GetProperty("transports").EnumerateArray().Select(e => e.GetString()));
         Assert.Equal(["json"], doc.RootElement.GetProperty("codecs").EnumerateArray().Select(e => e.GetString()));
         Assert.Equal(HttpStatusCode.OK, await GetAsync(app, _route + "/schema/wire.cddl"));
+    }
+
+    [Fact]
+    public async Task Host_alone_advertises_no_transport_or_codec()
+    {
+        // The host no longer hard-codes the floor: without the wire module composed, nothing is advertised.
+        await using var app = await StartAsync(new FakeReader(true), composeWire: false);
+        var response = await app.GetTestClient().GetAsync(_route, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(doc.RootElement.GetProperty("transports").EnumerateArray());
+        Assert.Empty(doc.RootElement.GetProperty("codecs").EnumerateArray());
     }
 
     [Fact]

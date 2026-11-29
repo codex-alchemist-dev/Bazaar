@@ -14,7 +14,8 @@ public static class GrpcTransportServiceCollectionExtensions
     /// <summary>
     /// Adds the transport. The host must also register an <see cref="IWireTransportAuthenticator"/> and an
     /// <see cref="IWireConnectionHandoff"/>; without them the service cannot resolve and every call fails closed.
-    /// <see cref="WireTransportsEnabledOptions"/> decides which of <c>grpc</c> and <c>grpc-web</c> run (gRPC-Web is off by default).
+    /// <see cref="WireTransportsEnabledOptions"/> decides which of <c>grpc</c> and <c>grpc-web</c> run (gRPC-Web is off by default),
+    /// and the same ids are advertised on discovery.
     /// </summary>
     public static IServiceCollection AddBazaarGrpcTransport(this IServiceCollection services, Action<GrpcTransportOptions>? configure = null)
     {
@@ -33,6 +34,7 @@ public static class GrpcTransportServiceCollectionExtensions
             WireNames.Grpc, sp.GetRequiredService<IOptions<GrpcTransportOptions>>(), sp.GetRequiredService<IOptions<WireTransportsEnabledOptions>>()));
         services.AddSingleton<IWireTransportListener>(sp => new GrpcTransportListener(
             WireNames.GrpcWeb, sp.GetRequiredService<IOptions<GrpcTransportOptions>>(), sp.GetRequiredService<IOptions<WireTransportsEnabledOptions>>()));
+        services.AddBazaarGrpcWireDiscovery();
         return services;
     }
 
