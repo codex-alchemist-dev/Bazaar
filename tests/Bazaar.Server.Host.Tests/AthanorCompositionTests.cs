@@ -96,9 +96,9 @@ public sealed class AthanorCompositionTests : IDisposable
         services.AddSingleton<ISettingStore>(_settings);
         services.AddSingleton<IPermissionChecker>(_checker);
         services.AddSingleton<IAuditLog>(_audit);
-        services.AddSingleton<Bazaar.Server.Vault.Git.IGitProvider, Bazaar.Server.Vault.Git.LibGit2GitProvider>();
+        services.AddSingleton<Bazaar.Server.Git.IGitProvider, Bazaar.Server.Vault.Git.LibGit2GitProvider>();
         services.AddSingleton<Bazaar.Server.Vault.Writes.IVaultWriter>(sp => new Bazaar.Server.Vault.Writes.VaultWriter(
-            sp.GetRequiredService<Bazaar.Server.Vault.Git.IGitProvider>(), repo, new Bazaar.Server.Vault.Git.GitIdentity("Vault", "vault@example.test")));
+            sp.GetRequiredService<Bazaar.Server.Git.IGitProvider>(), repo, new Bazaar.Server.Git.GitIdentity("Vault", "vault@example.test")));
         services.AddBazaarHostAthanor(configuration);
         using var sp = services.BuildServiceProvider(validateScopes: true);
 

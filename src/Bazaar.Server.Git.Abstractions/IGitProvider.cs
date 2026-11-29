@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Vault.Git;
+namespace Bazaar.Server.Git;
 
 /// <summary>
 /// The git engine behind the Vault (doc 18, decision C12). The Vault's source of truth is a git repository of Markdown

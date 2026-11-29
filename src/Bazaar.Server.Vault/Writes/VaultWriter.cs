@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using System.Text.RegularExpressions;
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
 
 namespace Bazaar.Server.Vault.Writes;

@@ -1,3 +1,4 @@
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
 
 namespace Bazaar.Server.GitHub.Tests.Workspace;

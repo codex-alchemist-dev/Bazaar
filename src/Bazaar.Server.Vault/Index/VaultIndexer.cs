@@ -1,3 +1,4 @@
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Links;

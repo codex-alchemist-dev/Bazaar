@@ -1,5 +1,6 @@
 using Bazaar.Server.Athanor;
 using Bazaar.Server.Athanor.Vault;
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

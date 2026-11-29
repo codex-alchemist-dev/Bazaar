@@ -10,10 +10,10 @@ public interface IGitHistoryReader
     Task<IReadOnlyList<GitRefInfo>> ListRefsAsync(RepoRef repo, CancellationToken cancellationToken);
 
     /// <summary>Up to <paramref name="limit"/> commits reachable from <paramref name="tipSha"/>, newest first, each with its parents and times.</summary>
-    Task<IReadOnlyList<GitCommitInfo>> ReadHistoryAsync(RepoRef repo, string tipSha, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<GitHistoryCommit>> ReadHistoryAsync(RepoRef repo, string tipSha, int limit, CancellationToken cancellationToken);
 }
 
 /// <summary><paramref name="Kind"/> is <c>branch</c> or <c>tag</c>; <paramref name="Name"/> has no <c>refs/...</c> prefix.</summary>
 public sealed record GitRefInfo(string Kind, string Name, string TipSha);
 
-public sealed record GitCommitInfo(string Sha, IReadOnlyList<string> ParentShas, string AuthorName, DateTimeOffset AuthoredAt, DateTimeOffset CommittedAt, string Subject);
+public sealed record GitHistoryCommit(string Sha, IReadOnlyList<string> ParentShas, string AuthorName, DateTimeOffset AuthoredAt, DateTimeOffset CommittedAt, string Subject);

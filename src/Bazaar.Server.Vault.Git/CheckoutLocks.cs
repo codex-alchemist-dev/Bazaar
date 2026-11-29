@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Bazaar.Server.Git;
 
 namespace Bazaar.Server.Vault.Git;
 

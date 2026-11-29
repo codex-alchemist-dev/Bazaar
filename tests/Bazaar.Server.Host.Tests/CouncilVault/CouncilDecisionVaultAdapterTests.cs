@@ -1,4 +1,5 @@
 using Bazaar.Server.Council.Service;
+using Bazaar.Server.Git;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.CouncilVault;
 using Bazaar.Server.Vault.Git;

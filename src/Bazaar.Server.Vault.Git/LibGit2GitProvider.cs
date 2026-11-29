@@ -1,4 +1,6 @@
+using Bazaar.Server.Git;
 using LibGit2Sharp;
+using MergeResult = Bazaar.Server.Git.MergeResult;
 
 namespace Bazaar.Server.Vault.Git;
 
@@ -14,6 +16,21 @@ namespace Bazaar.Server.Vault.Git;
 public sealed class LibGit2GitProvider : IGitProvider, IGitBranchWriter
 {
     private static readonly string[] _mergeStateNames = ["MERGE_HEAD", "MERGE_MSG", "MERGE_MODE", "MERGE_RR"];
+    private const string _repoMarkerFile = "bazaar-repo";
+
+    private readonly IGitRepositoryDirectory? _directory;
+    private readonly IGitRemoteTransport? _remote;
+
+    /// <summary>
+    /// The host composes the provider with the repo directory (which repo a clone is) and the remote transport (for fetch and
+    /// push). Both are optional so that engine-only callers keep working: without a directory no worktree gets the repo marker,
+    /// and without a transport fetch and push fail with a clear error instead of guessing.
+    /// </summary>
+    public LibGit2GitProvider(IGitRepositoryDirectory? directory = null, IGitRemoteTransport? remote = null)
+    {
+        _directory = directory;
+        _remote = remote;
+    }
 
     public async Task<string> AddWorktreeAsync(string repoPath, string branch, string worktreePath, CancellationToken ct)
     {
@@ -22,13 +39,55 @@ public sealed class LibGit2GitProvider : IGitProvider, IGitBranchWriter
         var fullWorktreePath = Path.GetFullPath(worktreePath);
 
         using var _ = await CheckoutLocks.AcquireAsync(repoPath, ct).ConfigureAwait(false);
-        return await Task.Run(() =>
+        await Task.Run(() =>
         {
             using var repo = OpenRepository(repoPath);
             var reference = repo.Branches[branch] ?? repo.CreateBranch(branch);
             repo.Worktrees.Add(reference.CanonicalName, Path.GetFileName(fullWorktreePath), fullWorktreePath, false);
-            return fullWorktreePath;
         }, ct).ConfigureAwait(false);
+        // The marker is written after the worktree exists, so a failed add never leaves one behind.
+        var identity = await FindRepoRefAsync(repoPath, ct).ConfigureAwait(false);
+        if (identity is not null)
+        {
+            WriteRepoMarker(fullWorktreePath, identity);
+        }
+
+        return fullWorktreePath;
+    }
+
+    public Task FetchAsync(string repoPath, CancellationToken ct) =>
+        RemoteOrThrow().FetchAsync(repoPath, ct);
+
+    public Task PushAsync(string checkoutPath, string branch, CancellationToken ct) =>
+        RemoteOrThrow().PushAsync(checkoutPath, branch, ct);
+
+    private IGitRemoteTransport RemoteOrThrow() =>
+        _remote ?? throw new InvalidOperationException("No git remote transport is registered, so fetch and push are unavailable.");
+
+    /// <summary>The repo the host registered for this clone, or null when none matches. Nothing is guessed from the remote URL.</summary>
+    private async Task<RepoRef?> FindRepoRefAsync(string repoPath, CancellationToken ct)
+    {
+        if (_directory is null)
+        {
+            return null;
+        }
+
+        var clone = CheckoutLocks.Normalize(Path.GetFullPath(repoPath));
+        foreach (var info in await _directory.ListAsync(ct).ConfigureAwait(false))
+        {
+            if (string.Equals(CheckoutLocks.Normalize(Path.GetFullPath(info.LocalClonePath)), clone, StringComparison.Ordinal))
+            {
+                return info.Repo;
+            }
+        }
+
+        return null;
+    }
+
+    private static void WriteRepoMarker(string worktreePath, RepoRef repo)
+    {
+        using var worktree = OpenRepository(worktreePath);
+        File.WriteAllLines(Path.Combine(worktree.Info.Path, _repoMarkerFile), [repo.Provider, repo.FullName]);
     }
 
     public async Task<bool> DeleteMergedBranchAsync(string repoPath, string branch, CancellationToken ct)
