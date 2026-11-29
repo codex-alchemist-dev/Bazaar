@@ -196,6 +196,17 @@ public class InboundQuarantineRulesTests
             decision.Reasons);
     }
 
+    [Theory]
+    [InlineData("invoice.exe\0.pdf")]
+    [InlineData("invoice.exe\u0000")]
+    [InlineData("invoice.scr\0\0.txt")]
+    public void A_file_name_cut_short_by_a_null_character_is_screened_as_the_name_the_file_system_sees(string fileName)
+    {
+        var decision = InboundQuarantineRules.Evaluate(WithAttachments(fileName), _defaults);
+
+        Assert.Contains(QuarantineReason.ExecutableAttachment, decision.Reasons);
+    }
+
     [Fact]
     public void Negative_message_size_is_rejected()
     {
