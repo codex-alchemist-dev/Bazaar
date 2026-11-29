@@ -2,10 +2,11 @@ using System.Text.Json;
 using Bazaar.Vms.Sockets;
 using Cdax.Settings;
 
-namespace Bazaar.Server.VmTransport;
+namespace Bazaar.Server.VmTransport.HyperVSocket;
 
 /// <summary>
-/// The guest transport's operator settings (doc 16 WP7). Install scope, operator-changed; the registry audits every change.
+/// The Hyper-V socket transport's operator settings (doc 16 WP7). Install scope, operator-changed; the registry audits every change.
+/// The setting exists only where the Hyper-V socket provider is registered (Windows hosts).
 /// Nothing here is a security floor: peer identity comes from the hypervisor, not from the service GUID.
 /// </summary>
 public static class VmTransportSettings

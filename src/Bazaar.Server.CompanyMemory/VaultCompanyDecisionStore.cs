@@ -6,15 +6,15 @@ namespace Bazaar.Server.CompanyMemory;
 
 /// <summary>
 /// The decision store over a real Vault: reads <c>decisions/*.md</c> at the current head and creates records through
-/// <see cref="VaultWriter"/>, which owns numbering, trailers and the index hook (doc 18). Nothing is cached, so the Vault
+/// <see cref="IVaultWriter"/>, which owns numbering, trailers and the index hook (doc 18). Nothing is cached, so the Vault
 /// stays the single copy.
 /// </summary>
-public sealed class VaultCompanyDecisionStore(IGitProvider git, VaultWriter writer, string repoPath) : ICompanyDecisionStore
+public sealed class VaultCompanyDecisionStore(IGitProvider git, IVaultWriter writer, string repoPath) : ICompanyDecisionStore
 {
     private const string _decisionsPrefix = "decisions/";
 
     private readonly IGitProvider _git = git ?? throw new ArgumentNullException(nameof(git));
-    private readonly VaultWriter _writer = writer ?? throw new ArgumentNullException(nameof(writer));
+    private readonly IVaultWriter _writer = writer ?? throw new ArgumentNullException(nameof(writer));
     private readonly string _repoPath = !string.IsNullOrWhiteSpace(repoPath) ? repoPath : throw new ArgumentException("A Vault path is required.", nameof(repoPath));
 
     public async Task<IReadOnlyList<DecisionRecord>> ListAsync(CancellationToken ct)

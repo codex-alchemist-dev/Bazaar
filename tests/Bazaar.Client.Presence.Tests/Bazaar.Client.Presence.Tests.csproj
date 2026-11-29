@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat\Bazaar.Client.Chat.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Presence\Bazaar.Client.Presence.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Presence.Avalonia\Bazaar.Client.Presence.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Presence.Abstractions\Bazaar.Client.Presence.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Presence\Bazaar.Server.Presence.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Presence.Sources\Bazaar.Server.Presence.Sources.csproj" />

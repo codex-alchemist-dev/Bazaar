@@ -11,8 +11,9 @@ public static class VmTransportModule
     public const string Name = "vm_transport";
 
     /// <summary>
-    /// The module loads on Windows and Linux hosts. The listener is chosen by OS at registration: Hyper-V sockets on Windows, vsock on Linux.
-    /// Whether the host can really run it (Hyper-V enabled, vsock loaded) is a runtime fact the listener reports through its own IsSupported.
+    /// The module loads on Windows and Linux hosts. The module itself names no transport: each guest transport is a provider module
+    /// (Hyper-V sockets in Bazaar.Server.VmTransport.HyperVSocket, vsock in Bazaar.Server.VmTransport.Vsock) that the host registers for its OS.
+    /// Whether the host can really run a provider (Hyper-V enabled, vsock loaded) is a runtime fact the listener reports through its own IsSupported.
     /// </summary>
     public static HostRequirements Requirements { get; } = new(
         HostRequirements.CurrentSchemaVersion,
@@ -52,10 +53,10 @@ public sealed class GuestChannelFactory
 public static class VmTransportRegistration
 {
     /// <summary>
-    /// Registers the channel factory with default limits and the listener for this OS: Hyper-V sockets on Windows, vsock on Linux.
-    /// Neither binds a socket until the first wait. Every registration is TryAdd, so a host or a test can substitute its own before this call.
-    /// On any other OS no listener is registered. Also registers the channel registry, directory and registrar, and the fail-closed
-    /// <see cref="IAgentVmLookup"/> default.
+    /// Registers the channel factory with default limits, the channel registry, directory and registrar, and the fail-closed
+    /// <see cref="IAgentVmLookup"/> default. It registers no <see cref="IGuestConnectionListener"/>: the host registers the provider
+    /// modules it runs (AddBazaarVmTransportHyperVSocket on Windows, AddBazaarVmTransportVsock on Linux) or its own listener.
+    /// Every registration is TryAdd, so a host or a test can substitute its own before this call.
     /// </summary>
     public static IServiceCollection AddBazaarVmTransport(this IServiceCollection services)
     {
@@ -73,14 +74,6 @@ public static class VmTransportRegistration
         services.TryAddSingleton<IGuestChannelDirectory>(sp => new GuestChannelDirectory(
             sp.GetRequiredService<GuestChannelRegistry>(), sp.GetRequiredService<IAgentVmLookup>()));
         services.TryAddSingleton<GuestChannelRegistrar>();
-        if (OperatingSystem.IsWindows())
-        {
-            services.TryAddSingleton<IGuestConnectionListener>(_ => new HvSocketListener());
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            services.TryAddSingleton<IGuestConnectionListener>(_ => new VsockListener());
-        }
 
         return services;
     }

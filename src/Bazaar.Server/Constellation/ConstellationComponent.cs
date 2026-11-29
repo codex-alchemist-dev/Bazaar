@@ -1,12 +1,11 @@
 using Bazaar.Server.Constellation.Tiles;
+using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Settings;
-using Bazaar.Server.Vault.Data;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.Constellation;
 
@@ -43,8 +42,9 @@ public sealed class ConstellationComponent : ICdaxModule
         // The Vault graph wins when a Vault is configured. It is added before the empty default, so TryAdd keeps it.
         if (Guid.TryParse(configuration[VaultIdKey], out var vaultId))
         {
+            // The index comes from the Vault component (IVaultGraphIndex); core does not construct the Postgres repository.
             services.TryAddSingleton<IConstellationGraphSource>(sp => new VaultGraphSource(
-                new VaultIndexRepository(sp.GetRequiredService<NpgsqlDataSource>()),
+                sp.GetRequiredService<IVaultGraphIndex>(),
                 vaultId));
         }
 

@@ -3,6 +3,7 @@ using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Setup.Probes;
+using Cdax.Database;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

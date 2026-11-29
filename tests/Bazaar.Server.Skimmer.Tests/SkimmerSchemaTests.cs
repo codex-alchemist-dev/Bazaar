@@ -1,6 +1,7 @@
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Skimmer.Data;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Skimmer;
@@ -48,7 +49,7 @@ public sealed class SkimmerSchemaTests(SkimmerDb db) : IClassFixture<SkimmerDb>
         await using var before = db.DataSource.CreateCommand("SELECT count(*) FROM schema_migrations");
         var appliedBefore = (long)(await before.ExecuteScalarAsync(Ct))!;
 
-        var result = await new MigrationRunner(db.DataSource, new MigrationOptions(16))
+        var result = await new MigrationRunner(db.DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), "linux", Ct);
 
         Assert.Empty(result.Applied);

@@ -129,6 +129,7 @@ public sealed class MemoryComponentTests : IDisposable
         }
 
         new Bazaar.Server.Vault.VaultComponent().AddServices(services, Config(values));
+        new Bazaar.Server.Vault.Git.VaultGitComponent().AddServices(services, Config(values));
         new MemoryComponent().AddServices(services, Config(values));
         if (graph is not null)
         {

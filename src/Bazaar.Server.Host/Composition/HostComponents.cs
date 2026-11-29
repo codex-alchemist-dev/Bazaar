@@ -92,6 +92,7 @@ using Bazaar.Server.ThinkingGc;
 using Bazaar.Server.TimeMachine;
 using Bazaar.Server.Valkey;
 using Bazaar.Server.Vault;
+using Bazaar.Server.Vault.Git;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Vms;
 using Bazaar.Server.VmDisplay;
@@ -175,6 +176,7 @@ public static class HostComponents
         new DirectoryBackupComponent(),
         new PgBasebackupComponent(),
         new VaultComponent(),
+        new VaultGitComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),
         new MemoryComponent(),
