@@ -5,8 +5,6 @@ Bazaar.RyuseiFuda
 Bazaar.Server.AgentSafety
 Bazaar.Server.AgentSafety.Drill
 Bazaar.Server.Agents
-Bazaar.Server.Community
-Bazaar.Server.Diagnostics
 Bazaar.Server.Embeddings
 Bazaar.Server.Gateway
 Bazaar.Server.Gateway.Retention
