@@ -15,6 +15,6 @@
     <ProjectReference Include="..\..\src\Bazaar.Sdk\Bazaar.Sdk.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server\Bazaar.Server.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Core\Bazaar.Client.Core.csproj" />
-    <ProjectReference Include="..\..\external\Module.Constellation\src\Bazaar.Constellation.Rendering\Bazaar.Constellation.Rendering.csproj" />
+    <ProjectReference Include="..\..\external\Constellation.Renderer\src\Cdax.Constellation.Renderer\Cdax.Constellation.Renderer.csproj" />
   </ItemGroup>
 </Project>

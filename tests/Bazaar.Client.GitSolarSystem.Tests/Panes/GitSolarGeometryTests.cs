@@ -1,5 +1,5 @@
 using Bazaar.Client.GitSolarSystem.Panes;
-using Bazaar.Constellation.Rendering.Core;
+using Cdax.Constellation.Renderer.Core;
 
 namespace Bazaar.Client.GitSolarSystem.Tests.Panes;
 

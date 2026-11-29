@@ -1,5 +1,4 @@
 using Bazaar.Contracts.Gateway;
-using Cdax.Core;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.BrowserPool;
 using Bazaar.Server.BrowserPool.Abstractions;
@@ -26,6 +25,7 @@ using Bazaar.Server.VmDisplay.Kvm;
 using Bazaar.Server.VmEgress;
 using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.VmTransport;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

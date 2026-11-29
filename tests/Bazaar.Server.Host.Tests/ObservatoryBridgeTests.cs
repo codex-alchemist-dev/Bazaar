@@ -1,8 +1,8 @@
 using Bazaar.Contracts.Gateway;
-using Cdax.Core;
 using Bazaar.Server.Gateway.Usage;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Observatory;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
