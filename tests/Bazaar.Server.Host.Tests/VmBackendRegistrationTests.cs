@@ -1,5 +1,8 @@
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
+using Bazaar.Server.Vms.HyperV;
+using Bazaar.Server.Vms.Kvm;
+using Bazaar.Server.Vms.WindowsSandbox;
 using Bazaar.Server.Vms.Lifecycle;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +48,11 @@ public sealed class VmBackendRegistrationTests
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=unused"));
         services.AddLogging();
         services.AddBazaarVms(configuration);
+        // The order the host uses: the backend components register first, then the router is built from them.
+        new VmsHyperVComponent().AddServices(services, configuration);
+        new VmsKvmComponent().AddServices(services, configuration);
+        new VmsWindowsSandboxComponent().AddServices(services, configuration);
+        services.AddBazaarVmBackendRouter(configuration);
         return services;
     }
 
@@ -84,8 +92,9 @@ public sealed class VmBackendRegistrationTests
 
         var registrations = services.Where(d => d.ServiceType == typeof(IVmBackend)).ToList();
 
-        var only = Assert.Single(registrations);
-        Assert.Same(typeof(VmBackendRouter), only.ImplementationInstance?.GetType());
+        Assert.Single(registrations);
+        using var provider = services.BuildServiceProvider();
+        Assert.IsType<VmBackendRouter>(provider.GetRequiredService<IVmBackend>());
     }
 
     [Fact]
@@ -102,10 +111,10 @@ public sealed class VmBackendRegistrationTests
     [Fact]
     public void The_default_backend_comes_from_configuration_and_is_unset_by_default()
     {
-        using var configured = Services(KvmSection(), new Dictionary<string, string?> { [VmsCompositionExtensions.DefaultBackendKey] = "kvm" })
+        using var configured = Services(KvmSection(), new Dictionary<string, string?> { [VmBackendComposition.DefaultBackendKey] = "kvm" })
             .BuildServiceProvider();
         using var unset = Services(KvmSection()).BuildServiceProvider();
-        using var blank = Services(KvmSection(), new Dictionary<string, string?> { [VmsCompositionExtensions.DefaultBackendKey] = "  " })
+        using var blank = Services(KvmSection(), new Dictionary<string, string?> { [VmBackendComposition.DefaultBackendKey] = "  " })
             .BuildServiceProvider();
 
         Assert.Equal("kvm", Assert.IsType<VmBackendRouter>(configured.GetRequiredService<IVmBackend>()).DefaultBackend);
@@ -136,5 +145,19 @@ public sealed class VmBackendRegistrationTests
         Assert.Equal(VmBackendKeys.HyperV, BackfillService(all).LegacyBackendKey);
         Assert.Equal(VmBackendKeys.Kvm, BackfillService(kvmAndSandbox).LegacyBackendKey);
         Assert.Equal(VmBackendKeys.WindowsSandbox, BackfillService(sandboxOnly).LegacyBackendKey);
+    }
+
+    [Fact]
+    public async Task A_stored_backend_that_is_not_registered_fails_closed_through_the_composed_router()
+    {
+        // Only KVM is configured, but the VM was stored under Hyper-V. The router refuses it and calls no other backend.
+        using var provider = Services(KvmSection()).BuildServiceProvider();
+        var router = provider.GetRequiredService<IVmBackend>();
+        var stored = new VmHandle(Guid.NewGuid(), "ref", VmBackendKeys.HyperV);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => router.GetStateAsync(stored, CancellationToken.None));
+
+        Assert.Contains("'hyperv'", error.Message, StringComparison.Ordinal);
+        Assert.Contains("does not fall back", error.Message, StringComparison.Ordinal);
     }
 }
