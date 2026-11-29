@@ -2,6 +2,7 @@ using Bazaar.Server.Host.Components.OfflineSync;
 using Bazaar.Server.Http;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Identity.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 

@@ -1,13 +1,14 @@
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.SignIn.Handoff;
 using Bazaar.Server.WebAdmin;
+using Cdax.Identity;
 
 namespace Bazaar.Server.SignIn.Tests;
 
 public sealed class HandoffCodeStoreTests
 {
     private static readonly DateTimeOffset _t0 = new(2026, 11, 19, 12, 0, 0, TimeSpan.Zero);
-    private static readonly SignInIdentity _who = new(Guid.NewGuid(), PrincipalKind.Human, Guid.NewGuid());
+    private static readonly SignInIdentity _who = new(Guid.NewGuid(), Cdax.Core.PrincipalKind.User, Guid.NewGuid());
 
     [Fact]
     public async Task Code_redeems_once()

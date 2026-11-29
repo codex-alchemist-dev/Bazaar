@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.SignIn.Http;
+using Cdax.Identity;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
