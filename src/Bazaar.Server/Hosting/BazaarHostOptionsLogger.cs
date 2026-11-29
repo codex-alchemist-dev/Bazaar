@@ -9,12 +9,12 @@ public sealed partial class BazaarHostOptionsLogger(IOptions<BazaarHostOptions> 
 {
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        LogOptionsLoaded(logger, options.Value.DataRoot, options.Value.KekReference is not null);
+        LogOptionsLoaded(logger, options.Value.DataRoot);
         return Task.CompletedTask;
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Bazaar host options loaded. DataRoot={DataRoot} KekConfigured={KekConfigured}")]
-    private static partial void LogOptionsLoaded(ILogger logger, string dataRoot, bool kekConfigured);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bazaar host options loaded. DataRoot={DataRoot}")]
+    private static partial void LogOptionsLoaded(ILogger logger, string dataRoot);
 }

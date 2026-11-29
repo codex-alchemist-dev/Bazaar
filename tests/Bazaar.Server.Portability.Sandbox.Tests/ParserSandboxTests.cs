@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Bazaar.Server.Portability;
 
 namespace Bazaar.Server.Portability.Sandbox.Tests;
 
@@ -16,7 +17,8 @@ public class ParserSandboxTests
         IParserSignalSink? sink = null,
         IParserConfinement? confinement = null)
     {
-        var options = new ParserSandboxOptions { ImporterAssemblies = [_fixtures] };
+        // The Bazaar-side importers (DocxImporter) live in Bazaar.Server.Portability, so the child must load that assembly too.
+        var options = new ParserSandboxOptions { ImporterAssemblies = [_fixtures, typeof(DocxImporter).Assembly.Location] };
         if (tune is not null) options = tune(options);
         return new ParserSandboxRunner(options, confinement ?? HostProvider(), sink);
     }

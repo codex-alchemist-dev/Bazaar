@@ -4,6 +4,7 @@ using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
+using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.PrivacyAudit;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Audit;
@@ -66,10 +67,12 @@ public static class MemoryGraphSubcommand
             .Build();
 
         var options = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
-        var validation = new BazaarHostOptionsValidator().Validate(null, options);
-        if (validation.Failed)
+        var kekOptions = configuration.GetSection(KekHostOptions.SectionName).Get<KekHostOptions>() ?? new KekHostOptions();
+        var validations = new[] { new BazaarHostOptionsValidator().Validate(null, options), new KekHostOptionsValidator().Validate(null, kekOptions) };
+        var failures = validations.Where(result => result.Failed).SelectMany(result => result.Failures ?? []).ToList();
+        if (failures.Count > 0)
         {
-            await output.WriteLineAsync($"memory-graph refused: {string.Join(' ', validation.Failures)}", ct);
+            await output.WriteLineAsync($"memory-graph refused: {string.Join(' ', failures)}", ct);
             return 1;
         }
 

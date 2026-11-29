@@ -49,9 +49,11 @@ using Bazaar.Server.Host.Display;
 using Bazaar.Server.Host.GeneticMemory;
 using Bazaar.Server.Host.Http;
 using Bazaar.Server.Host.Startup;
+using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
+using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Kodo.Postgres;
@@ -64,7 +66,9 @@ using Bazaar.Server.Mentions.Postgres;
 using Bazaar.Server.Mirror.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org.Postgres;
+using Bazaar.Server.Portability;
 using Bazaar.Server.Portability.Postgres;
+using Bazaar.Server.Portability.Sandbox;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects.Postgres;
 using Bazaar.Server.Sanitization;
@@ -109,6 +113,7 @@ public static class HostApplicationExtensions
         services.AddBazaarDevAuth(configuration);
         services.AddSingleton<Cdax.Identity.Passkeys.IEnrolmentCaller, Bazaar.Server.Host.Auth.HostEnrolmentCaller>();
         services.AddBazaarHostOptions(configuration);
+        services.AddKekHostOptions(configuration);
         services.AddBazaarHostRuntime(configuration);
         services.AddBazaarRecoveryHook(configuration);
         services.AddBazaarSecrets();
@@ -148,6 +153,9 @@ public static class HostApplicationExtensions
         services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.AddModuleJobs();
         services.AddBazaarPortabilityPostgres();
+        // The importer modules contribute their assemblies to the parser child, and the sandbox component builds the runner from them (doc 44 section 8.3).
+        new PortabilityImportersComponent().AddServices(services, configuration);
+        new PortabilitySandboxComponent().AddServices(services, configuration);
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
@@ -238,6 +246,8 @@ public static class HostApplicationExtensions
         // The DM access flow reads gc.dm_access_approvers live from the settings store. Registered first, so the gc-metadata component keeps it.
         services.TryAddSingleton<Bazaar.Server.GcMetadata.IDmAccessOptionsSource, Components.GcMetadata.SettingsDmAccessOptionsSource>();
         services.AddCdaxModules(configuration, HostComponents.All);
+        // The VM backend router, built after the backend components have registered their backends (doc 16, "VM backend router").
+        services.AddBazaarVmBackendRouter(configuration);
         // Health's Postgres stores replace the in-memory defaults that the Health component registered above.
         services.AddBazaarHealthPostgres();
         services.AddBazaarEmbeddingsHost(configuration);

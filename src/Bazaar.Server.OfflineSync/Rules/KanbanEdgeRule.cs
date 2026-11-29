@@ -2,27 +2,6 @@ using Bazaar.OfflineSync;
 
 namespace Bazaar.Server.OfflineSync.Rules;
 
-/// <summary>A dependency edge: <see cref="From"/> must finish before <see cref="To"/>.</summary>
-/// <param name="From">The task the edge leaves.</param>
-/// <param name="To">The task the edge enters.</param>
-public readonly record struct KanbanEdge(string From, string To);
-
-/// <summary>State the Kanban edge rule needs: write-id claims and the edge set per graph with per-edge versions.</summary>
-public interface IKanbanEdgeState
-{
-    /// <summary>Atomically claims a write id. Returns false when the id was already claimed.</summary>
-    ValueTask<bool> TryClaimWriteAsync(Guid writeId, CancellationToken cancellationToken);
-
-    /// <summary>The edges currently present in a graph.</summary>
-    ValueTask<IReadOnlyCollection<KanbanEdge>> GetEdgesAsync(string graphId, CancellationToken cancellationToken);
-
-    /// <summary>The version of one edge; 0 when the edge was never added or removed.</summary>
-    ValueTask<long> GetEdgeVersionAsync(string graphId, KanbanEdge edge, CancellationToken cancellationToken);
-
-    /// <summary>Stores whether an edge is present and its new version.</summary>
-    ValueTask SetEdgeAsync(string graphId, KanbanEdge edge, bool present, long version, CancellationToken cancellationToken);
-}
-
 /// <summary>
 /// Merge rule for Kanban dependency edges (doc 56 section 5, item 3). Adds merge as a union. An add
 /// that would create a cycle in the result is rejected: the edge that closes the cycle is the one
