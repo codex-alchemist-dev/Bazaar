@@ -1,7 +1,8 @@
+using Bazaar.Server.MemberRoster;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.MemberRoster;
+namespace Bazaar.Server.MemberRoster.Postgres;
 
 /// <summary>
 /// Read-only SELECT over <c>agent</c>, <c>agent_model_policy</c>, <c>turn</c> and <c>gw_usage</c> (common migrations) and

@@ -82,6 +82,7 @@ using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
+using Bazaar.Server.MemberRoster.Postgres;
 using Bazaar.Server.Memory.GitVault;
 using Bazaar.Server.Mentions;
 using Bazaar.Server.Mirror;
@@ -202,6 +203,7 @@ public static class HostComponents
         new PasskeysFido2Component(),
         new CommunityGitHubComponent(),
         new MemberRosterComponent(),
+        new MemberRosterPostgresComponent(),
         new StatusProvidersComponent(),
         new ConstellationComponent(),
         new BackupComponent(),
