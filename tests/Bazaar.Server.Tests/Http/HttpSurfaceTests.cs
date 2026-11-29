@@ -80,46 +80,6 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
         return (app, new HttpClient { BaseAddress = new Uri(address) });
     }
 
-    private const string _tileBody = """{"view_id":"v1","graph_version":0,"tier":"Far","min_x":-1,"min_y":-1,"min_z":-1,"max_x":1,"max_y":1,"max_z":1,"max_nodes":10}""";
-
-    [Fact]
-    public async Task Tile_endpoint_requires_a_token()
-    {
-        var (app, client) = await StartAsync();
-        await using (app)
-        {
-            var response = await client.SendAsync(Req(HttpMethod.Post, "/constellation/tiles", null, Encoding.UTF8.GetBytes(_tileBody)), TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-        }
-    }
-
-    [Fact]
-    public async Task Tile_endpoint_returns_a_binary_frame_for_an_empty_graph()
-    {
-        var (app, client) = await StartAsync();
-        await using (app)
-        {
-            var response = await client.SendAsync(Req(HttpMethod.Post, "/constellation/tiles", "alice", Encoding.UTF8.GetBytes(_tileBody)), TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            Assert.Equal("application/x-bazaar-tile", response.Content.Headers.ContentType?.MediaType);
-        }
-    }
-
-    [Fact]
-    public async Task Tile_endpoint_rejects_a_bad_body_and_an_inverted_box()
-    {
-        var (app, client) = await StartAsync();
-        await using (app)
-        {
-            var bad = await client.SendAsync(Req(HttpMethod.Post, "/constellation/tiles", "alice", Encoding.UTF8.GetBytes("{not json")), TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
-
-            var inverted = _tileBody.Replace("\"min_x\":-1", "\"min_x\":5", StringComparison.Ordinal);
-            var response = await client.SendAsync(Req(HttpMethod.Post, "/constellation/tiles", "alice", Encoding.UTF8.GetBytes(inverted)), TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        }
-    }
-
     private static HttpRequestMessage Req(HttpMethod method, string url, string? token = "alice", byte[]? body = null, params (string, string)[] headers)
     {
         var request = new HttpRequestMessage(method, url);

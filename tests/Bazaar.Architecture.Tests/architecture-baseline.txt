@@ -8,7 +8,6 @@ src/Bazaar.Server/Hosting/BazaarHostOptionsLogger.cs
 src/Bazaar.Server/Hosting/BazaarHostOptionsValidator.cs
 src/Bazaar.Server/Hosting/BazaarHostServiceCollectionExtensions.cs
 src/Bazaar.Server/Http/AuthRefreshEndpoints.cs
-src/Bazaar.Server/Http/ConstellationTileRequest.cs
 src/Bazaar.Server/Http/HttpRateLimiter.cs
 src/Bazaar.Server/Http/HttpSurfaceEndpoints.cs
 src/Bazaar.Server/Http/HttpSurfaceOptions.cs
