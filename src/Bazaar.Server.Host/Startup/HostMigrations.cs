@@ -16,6 +16,8 @@ using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive;
+using Bazaar.Server.Health;
+using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail;
 using Bazaar.Server.Mirror;
@@ -46,7 +48,7 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(UsageRepository).Assembly),
         new ComponentMigrationSource(typeof(EnvironmentRepository).Assembly),
         new ComponentMigrationSource(typeof(CouncilStore).Assembly),
-        new ComponentMigrationSource(typeof(HiveComponent).Assembly),
+        new ComponentMigrationSource(typeof(PgHiveGrantStore).Assembly),
         new ComponentMigrationSource(typeof(TalentPoolComponent).Assembly),
         new ComponentMigrationSource(typeof(PostgresApplyResultStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresImportJobStore).Assembly),

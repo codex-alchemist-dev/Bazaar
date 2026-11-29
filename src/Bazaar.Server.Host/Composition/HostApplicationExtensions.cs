@@ -38,6 +38,7 @@ using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Git;
 using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
+using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Components.OfflineSync;
 using Bazaar.Server.Host.Components.SealedStorage;
@@ -154,6 +155,7 @@ public static class HostApplicationExtensions
         services.AddBazaarOrgPostgres();
         services.AddBazaarWalkthroughPostgres();
         services.AddBazaarWhatIfPostgres();
+        services.AddBazaarHivePostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();

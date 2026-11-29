@@ -1,7 +1,7 @@
 using System.Data.Common;
 using Bazaar.Server.Hive.Abstractions;
 
-namespace Bazaar.Server.Hive;
+namespace Bazaar.Server.Hive.Postgres;
 
 /// <summary>
 /// Postgres grant matrix (<c>hive_grant</c>, migration components/hive/0001, doc 25). Same behavior as
