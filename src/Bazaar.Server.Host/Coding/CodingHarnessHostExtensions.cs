@@ -120,6 +120,10 @@ public static class CodingHarnessHostExtensions
         // GitHub side (doc 21). The token provider and the adapter are the concretes in Bazaar.Server.GitHub; their own dependencies
         // (the identity token client, the HTTP client) are the host's to bind.
         services.TryAddSingleton<IGitHubTokenProvider, IdentityServiceGitHubTokenProvider>();
+        // The fetch and push credential seam (doc 52): a short-lived token narrowed to the one repository being fetched or pushed.
+        services.TryAddSingleton<IGitCredentialSource>(sp => new GitHubRepoCredentialSource(
+            sp.GetService<IGitRepositoryDirectory>(),
+            sp.GetService<IGitHubTokenProvider>()));
         services.TryAddSingleton<IGitHubRateState, InMemoryGitHubRateState>();
         // The adapter's options come from the same section the GitHub module reads (Bazaar:GitHub:Adapter), so the API base address
         // (GitHub Enterprise Server, or a test double) is one setting. The adapter refuses a base address that is not https.
