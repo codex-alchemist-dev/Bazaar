@@ -47,6 +47,29 @@ A build computes it from its embedded migration files; a running server computes
 3. Commit.
 4. After commit, hand `{"gc":…,"seq":…}` to the coalescing notifier, which sends `pg_notify('gc', …)` for the newest seq per GC in one transaction every few milliseconds (spike S3: `pg_notify` inside the append transaction gave unstable tails). Nothing is sent for a rolled-back append. Consumers treat it as a hint (see NOTIFY limits).
 
+## Database, Postgres and SQL modules
+**Owner direction (2026-11-29); contract details [PROPOSED].** The database layer is three modules, not a kernel capability and not Postgres code inside the server. Each has a manifest and loads like any other module.
+
+| Module | Project (Bazaar) | Extracted repo | Holds | Depends on |
+|---|---|---|---|---|
+| Database | `Bazaar.Server.Database` (+ `.Abstractions`) | `Module.Database`, `Cdax.Database` | The provider-neutral contract and the migration planner. No provider package. | `Cdax.Core` only |
+| Postgres | `Bazaar.Server.Postgres` | `Module.Postgres`, `Cdax.Postgres` | The Npgsql provider: implements the Database contract, the migration runner, `NOTIFY` listener, test kit, managed server. | Database |
+| SQL | `Bazaar.Server.Sql` | stays in Bazaar | The versioned SQL files (`Data/Sql/<namespace>/NNNN_name.sql`, per provider folder) and their embedded `IMigrationSource`. | Database |
+
+**Contract (`Cdax.Database.Abstractions`).** Built on the ADO.NET base classes, which Npgsql derives from, so no bespoke query API is invented:
+- `IDatabase`: `DbDataSource DataSource`, `DatabaseProviderInfo Provider` (id such as `postgres`, version), `DatabaseCapabilities Capabilities` (flags: `Transactions`, `AdvisoryLocks`, `ChangeNotification`, `FullTextSearch`, `VectorSearch`, `HashPartitioning`, `JsonDocuments`), and `ISqlDialect Dialect`.
+- `ISqlDialect`: identifier quoting, the current-time expression, and the placeholder style. SQL text stays SQL-first and lives in the SQL module per provider folder; the dialect only covers what code builds by hand.
+- `IMigrationRunner`: `MigrateAsync`, `GetStateAsync`, `EnsureCurrentAsync` (the existing semantics, doc 04 above). `IChangeNotifier`: publish and subscribe on a named channel, for GC fan-out; the Postgres provider maps it to `NOTIFY`.
+- Consumers (stores, Abstractions projects, `Bazaar.Server`) take `IDatabase` or `DbDataSource` and use `DbCommand`, `DbBatch` and `DbParameter`. They never name `Npgsql`.
+
+**Rules (enforced in `Bazaar.Architecture.Tests`).**
+1. Only `Bazaar.Server.Postgres` and per-feature `*.Postgres` store projects may reference `Npgsql`. `*.Abstractions` projects, `Bazaar.Server` and `Bazaar.Server.Host` may not. Features that need Postgres-only SQL (arrays, `jsonb`, binary import, `halfvec`) ship that store in their `*.Postgres` project behind their own Abstractions interface, as the Kodo and Identity stores do today.
+2. A feature that needs a capability checks `IDatabase.Capabilities` and degrades or refuses with a plain message; it never probes the provider name.
+3. SQL lives only in the SQL module. A provider folder (`postgres/`, later others) may add extensions and indexes only (existing rule).
+4. Module independence (owner, 2026-11-26): Database runs with no provider and reports "no provider" through the status port; a provider module without the SQL module has nothing to migrate.
+
+**Migration waves.** Each wave is its own PR and keeps main green: (1) docs, then the `Database` contracts and the neutral migration types; (2) the `Postgres` module implementing them, with the runner and test kit moved in; (3) consumers moved from `NpgsqlDataSource` to `IDatabase` and `DbDataSource`, one area at a time; (4) `Npgsql` removed from the two Abstractions projects (`Audit`, `Security`) and from `Bazaar.Server`; (5) the SQL files and `IMigrationSource` move into the SQL module. Extraction of `Module.Database` and `Module.Postgres` (doc 85 WP18) follows once rules 1 and 3 hold with no baseline.
+
 ## Data and interfaces
 Conventions: UUIDv7 ids (native `uuidv7()` in PG 18); `timestamptz` in UTC; singular table names; enums are `text` with CHECK; JSONB only for opaque payloads (anything filtered on gets a column); RESTRICT foreign keys, no cascades on log tables. Any column that can hold personal data is stored as `(key_id, ciphertext, nonce)`, never as plaintext.
 
