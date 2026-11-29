@@ -8,4 +8,3 @@ Bazaar.Server.EngineGcRecorder
 Bazaar.Server.EngineRelay
 Bazaar.Server.EngineTool
 Bazaar.Server.Sql
-Bazaar.Server.TalentPool.Http
