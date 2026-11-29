@@ -2,6 +2,7 @@ using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Policy;
+using Bazaar.Server.Gateway.Postgres;
 using Microsoft.Extensions.Hosting;
 
 namespace Bazaar.Server.Host.Composition;

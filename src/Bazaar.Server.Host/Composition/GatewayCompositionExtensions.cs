@@ -13,6 +13,7 @@ using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Health;
 using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Gateway.Policy;
+using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Gateway.Secrets;
 using Bazaar.Server.Gateway.Selection;
 using Bazaar.Server.Gateway.Usage;
@@ -63,7 +64,8 @@ public static class GatewayCompositionExtensions
         // The FreeLLMAPI options, validation, key check, diagnostics and HTTP client are registered by FreeLlmApiComponent.
         // TODO(component): the sidecar's hosted service must start before the FreeLLMAPI component's startup key check, so a managed sidecar has written the unified key first.
         services.AddBazaarFreeLlmApiSidecar();
-        services.TryAddSingleton<AgentModelPolicyRepository>();
+        // The gateway's Postgres stores (usage, agent policy, quota state, provider directory, embedding profile) come from its provider module.
+        services.AddBazaarGatewayPostgres();
         services.TryAddSingleton<Bazaar.Server.Skimmer.IGatekeeperPolicySeed, GatekeeperPolicySeedAdapter>();
 
         // The Claude Code terms acceptance lives in settings when a settings store exists; the component's in-memory store is the fallback.
@@ -87,15 +89,10 @@ public static class GatewayCompositionExtensions
         services.TryAddSingleton<HealthTracker>(sp =>
             new HealthTracker(sp.GetRequiredService<BreakerOptions>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<UsageRecorder>();
-        services.TryAddSingleton<QuotaStateRepository>();
         services.TryAddSingleton<RouteResolver>();
-        services.TryAddSingleton<GatewayDirectoryRepository>();
-        services.TryAddSingleton<IEmbeddingProfile, PostgresEmbeddingProfile>();
 
         services.TryAddSingleton<SecretScrubber>();
         services.TryAddSingleton<IProviderSecretSource>(sp => CreateProviderSecretSource(sp));
-        services.Replace(ServiceDescriptor.Singleton<IUsageStore, UsageRepository>());
-        services.Replace(ServiceDescriptor.Singleton<IAgentPolicyStore, AgentModelPolicyRepository>());
         // Config-defined sources overlay the stored directory: FreeLLMAPI first, then the owner's Anthropic key on top.
         // The Claude Code CLI provider (doc 91) goes on top, so its default route can fall back to the owner's key inside the Claude family.
         services.AddOptions<ClaudeLaneOptions>().BindConfiguration(ClaudeLaneOptions.SectionName).ValidateOnStart();

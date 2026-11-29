@@ -3,7 +3,7 @@ using Bazaar.Server.Gateway.Policy;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.Gateway.Data;
+namespace Bazaar.Server.Gateway.Postgres;
 
 /// <summary>JSON helpers shared by the gateway repositories: string arrays stored as jsonb.</summary>
 internal static class GatewayJson

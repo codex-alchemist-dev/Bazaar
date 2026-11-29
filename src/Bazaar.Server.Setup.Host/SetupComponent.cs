@@ -1,5 +1,6 @@
 using Bazaar.Server.Company;
 using Bazaar.Server.Company.Postgres;
+using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Modules.Postgres;
 using Bazaar.Server.RateLimits;
 using Bazaar.Server.Settings;
@@ -108,6 +109,8 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         services.AddSingleton<ISetupStep>(sp => new InstallSettingsStep(
             sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<ISetupSettingCatalog>()));
         services.AddSingleton<ISetupStep>(sp => new GatewaySourcesStep(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetService<IModelSourceCatalogue>()));
+        // The setup host composes the gateway feature, so it composes the gateway's Postgres stores too and never runs them in memory.
+        services.AddBazaarGatewayPostgres();
 
         // The company profile (install.identity) and the owner (owner, owner.recovery), applied before the seeds that need them: the
         // first-run seed finds the owner row this creates. The steps are in Bazaar.Server.Company, their Postgres stores and tables in Bazaar.Server.Company.Postgres.

@@ -12,6 +12,8 @@
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <!-- The embedding route source (IEmbeddingRouteSource) and the policy repository arrive through the gateway module, never by a direct Bazaar.Server reference. -->
     <ProjectReference Include="..\Bazaar.Server.Gateway\Bazaar.Server.Gateway.csproj" />
+    <!-- The policy repository (AgentModelPolicyRepository) is the Postgres store; this project adapts it and takes no Npgsql itself. -->
+    <ProjectReference Include="..\Bazaar.Server.Gateway.Postgres\Bazaar.Server.Gateway.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Abstractions\Bazaar.Server.Gateway.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.SystemPolicy.Abstractions\Bazaar.Server.Gateway.SystemPolicy.Abstractions.csproj" />
   </ItemGroup>

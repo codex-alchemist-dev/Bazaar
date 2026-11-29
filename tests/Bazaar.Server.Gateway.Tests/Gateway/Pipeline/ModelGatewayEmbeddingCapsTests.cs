@@ -4,6 +4,7 @@ using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Gateway.Ai;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
+using Bazaar.Server.Gateway.Postgres;
 
 namespace Bazaar.Server.Tests.Gateway.Pipeline;
 

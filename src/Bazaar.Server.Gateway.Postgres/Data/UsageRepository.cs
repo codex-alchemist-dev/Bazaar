@@ -2,7 +2,7 @@ using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Usage;
 using Npgsql;
 
-namespace Bazaar.Server.Gateway.Data;
+namespace Bazaar.Server.Gateway.Postgres;
 
 /// <summary>Append-only Postgres store for <c>gw_usage</c>. No prompt or completion text is ever written.</summary>
 public sealed class UsageRepository(NpgsqlDataSource dataSource) : IUsageStore

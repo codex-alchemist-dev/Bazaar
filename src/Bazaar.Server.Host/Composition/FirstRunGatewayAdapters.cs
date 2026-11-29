@@ -3,6 +3,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
+using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Setup.FirstRun.Gateway;
 using Cdax.Setup;
 
