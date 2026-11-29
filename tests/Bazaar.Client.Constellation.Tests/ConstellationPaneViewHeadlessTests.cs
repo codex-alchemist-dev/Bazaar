@@ -5,9 +5,10 @@ using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Constellation.Rendering;
-using Bazaar.Constellation.Rendering.Core;
 using Bazaar.Contracts.Graph;
 using Bazaar.Contracts.Panes;
+using Cdax.Constellation.Renderer;
+using Cdax.Constellation.Renderer.Core;
 
 namespace Bazaar.Client.Constellation.Tests;
 

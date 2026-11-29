@@ -3,7 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <!-- The generic renderer core lives in the Module.Constellation repo (external/Module.Constellation). -->
-    <ProjectReference Include="..\..\external\Module.Constellation\src\Bazaar.Constellation.Rendering\Bazaar.Constellation.Rendering.csproj" />
+    <!-- The generic renderer core lives in the Constellation.Renderer repo (external/Constellation.Renderer). -->
+    <ProjectReference Include="..\..\external\Constellation.Renderer\src\Cdax.Constellation.Renderer\Cdax.Constellation.Renderer.csproj" />
   </ItemGroup>
 </Project>
