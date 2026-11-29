@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Bazaar.RyuseiFuda.Kanban.Data;
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Kanban;

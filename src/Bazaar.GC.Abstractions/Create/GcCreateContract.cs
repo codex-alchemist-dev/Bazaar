@@ -52,5 +52,5 @@ public interface IGcEnsurer
     Task<bool> EnsureAsync(GcCreateRequest request, CancellationToken ct = default);
 }
 
-/// <summary>Thrown by <see cref="IGcEnsurer"/> for a rule break (blank title, duplicate or too many members, no members).</summary>
+/// <summary>Raised when a create request breaks a rule. The message names the rule, never the title.</summary>
 public sealed class GcCreateRefusedException(string message) : Exception(message);

@@ -223,6 +223,7 @@ public sealed class VmSecurityCompositionTests : IDisposable
     {
         var sp = Build();
 
+        // The host composes the egress provider for its OS, but no IEgressTargetResolver is registered yet, so the enforcer stays unavailable (fail closed, doc 16 WP9).
         Assert.IsType<UnavailableEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
         Assert.IsType<UnavailableVmPauser>(sp.GetRequiredService<IVmPauser>());
         Assert.IsType<UnavailableGuestScrubber>(sp.GetRequiredService<IGuestScrubber>());

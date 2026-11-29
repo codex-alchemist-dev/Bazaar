@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using Bazaar.Kodo.Anchoring;
+using Cdax.Kodo.Anchoring;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -26,7 +26,7 @@ public class KodoSurfaceTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services.AddSingleton<Bazaar.Kodo.Probes.Host.IHostReadings>(readings);
+        builder.Services.AddSingleton<global::Cdax.Kodo.Probes.Host.IHostReadings>(readings);
         builder.Services.AddSingleton<TimeProvider>(time);
         if (publisher is not null)
         {
@@ -55,7 +55,7 @@ public class KodoSurfaceTests
         // use a monitor whose pass has not run by asking a second app that never started its loop.
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services.AddSingleton<Bazaar.Kodo.Probes.Host.IHostReadings>(new FakeReadings());
+        builder.Services.AddSingleton<global::Cdax.Kodo.Probes.Host.IHostReadings>(new FakeReadings());
         builder.Services.AddSingleton<TimeProvider>(time);
         builder.Services.AddBazaarKodo();
         builder.Services.RemoveAll<IHostedService>();
@@ -264,7 +264,7 @@ public class KodoSurfaceTests
         var checkpoints = new FakeCheckpointStore(journal);
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services.AddSingleton<Bazaar.Kodo.Probes.Host.IHostReadings>(new FakeReadings());
+        builder.Services.AddSingleton<global::Cdax.Kodo.Probes.Host.IHostReadings>(new FakeReadings());
         builder.Services.AddSingleton<TimeProvider>(time);
         builder.Services.AddSingleton<IKodoJournalStore>(journal);
         builder.Services.AddSingleton<IKodoCheckpointStore>(checkpoints);
@@ -301,7 +301,7 @@ public class KodoSurfaceTests
     {
         public bool Enabled => true;
 
-        public Bazaar.Contracts.Kodo.KodoStatusSnapshotDto? Latest => null;
+        public global::Cdax.Kodo.Contracts.KodoStatusSnapshotDto? Latest => null;
 
         public IReadOnlyList<KodoJournalEntryView> RecentJournal(int limit) => [];
 

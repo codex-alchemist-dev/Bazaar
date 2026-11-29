@@ -23,7 +23,7 @@ public sealed record KodoStateChangeWire(string Previous, string State, string U
 public sealed record KodoFrameWire(long Revision, string Type, DateTimeOffset At, KodoStateChangeWire? StateChange, KodoSnapshotWire? Snapshot);
 
 /// <summary>
-/// Reads the read API's snapshot and the stream's frames in the server's own shape (<c>Bazaar.Contracts.Kodo</c>: the snapshot nests
+/// Reads the read API's snapshot and the stream's frames in the server's own shape (<c>global::Cdax.Kodo.Contracts</c>: the snapshot nests
 /// a <c>status</c> object) and maps them to the client's flat records. A body it cannot read yields false and a reason, never a guess.
 /// </summary>
 public static class KodoStreamCodec
@@ -32,10 +32,10 @@ public static class KodoStreamCodec
     public static bool TryReadSnapshot(ReadOnlySpan<byte> utf8, out KodoSnapshotWire? snapshot, out string? error)
     {
         snapshot = null;
-        Contracts.Kodo.KodoStatusSnapshotDto? dto;
+        global::Cdax.Kodo.Contracts.KodoStatusSnapshotDto? dto;
         try
         {
-            dto = Contracts.Kodo.KodoWireCodec.DecodeSnapshot(utf8);
+            dto = global::Cdax.Kodo.Contracts.KodoWireCodec.DecodeSnapshot(utf8);
         }
         catch (JsonException ex)
         {
@@ -58,10 +58,10 @@ public static class KodoStreamCodec
     public static bool TryReadFrame(ReadOnlySpan<byte> utf8, out KodoFrameWire? frame, out string? error)
     {
         frame = null;
-        Contracts.Kodo.KodoStreamEventDto? dto;
+        global::Cdax.Kodo.Contracts.KodoStreamEventDto? dto;
         try
         {
-            dto = Contracts.Kodo.KodoWireCodec.DecodeEvent(utf8);
+            dto = global::Cdax.Kodo.Contracts.KodoWireCodec.DecodeEvent(utf8);
         }
         catch (JsonException ex)
         {
@@ -81,7 +81,7 @@ public static class KodoStreamCodec
         return true;
     }
 
-    private static KodoSnapshotWire Map(Contracts.Kodo.KodoStatusSnapshotDto s) =>
+    private static KodoSnapshotWire Map(global::Cdax.Kodo.Contracts.KodoStatusSnapshotDto s) =>
         new(
             s.SchemaVersion,
             s.Revision,

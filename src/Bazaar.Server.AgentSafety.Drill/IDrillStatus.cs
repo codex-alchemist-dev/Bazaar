@@ -1,6 +1,6 @@
 namespace Bazaar.Server.AgentSafety.Drill;
 
-/// <summary>Read-only view of the drill for the status page and, later, Kodo. Reading it is always allowed.</summary>
+/// <summary>Read-only view of the drill for the status page and, later, Cdax.Kodo. Reading it is always allowed.</summary>
 public interface IDrillStatus
 {
     /// <summary>The most recent drill run, or null when none has run.</summary>
