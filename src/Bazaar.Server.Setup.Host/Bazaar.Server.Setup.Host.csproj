@@ -32,6 +32,7 @@
     <ProjectReference Include="..\Bazaar.Server.Vault\Bazaar.Server.Vault.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Constitution.Abstractions\Bazaar.Server.Setup.Constitution.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Company\Bazaar.Server.Company.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Company.Postgres\Bazaar.Server.Company.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.FirstRun\Bazaar.Server.Setup.FirstRun.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.FirstRun.Postgres\Bazaar.Server.Setup.FirstRun.Postgres.csproj" />
   </ItemGroup>

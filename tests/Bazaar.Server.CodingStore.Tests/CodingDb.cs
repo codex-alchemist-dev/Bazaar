@@ -1,4 +1,4 @@
-using Bazaar.Server.CodingStore.Data;
+using Bazaar.Server.CodingStore.Postgres;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Testing.Postgres;

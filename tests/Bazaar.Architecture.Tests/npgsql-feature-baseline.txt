@@ -1,24 +1,16 @@
 # Feature projects that still reference Npgsql directly instead of a .Postgres provider project. Only shrinks. Doc 04, Database module.
 Bazaar.Admin
-Bazaar.Approvals
-Bazaar.Client.Tui.Host
 Bazaar.Erasure
-Bazaar.Roles
 Bazaar.RyuseiFuda
-Bazaar.Search.PgFts
 Bazaar.Server.AgentSafety
 Bazaar.Server.AgentSafety.Drill
 Bazaar.Server.Agents
 Bazaar.Server.AuditReader
 Bazaar.Server.Calendar
-Bazaar.Server.CodingStore
 Bazaar.Server.ColumnSeal
 Bazaar.Server.Community
-Bazaar.Server.Company
 Bazaar.Server.CompanyMemory
-Bazaar.Server.Components.Backup.PgBasebackup
 Bazaar.Server.Council
-Bazaar.Server.Data.Migrations
 Bazaar.Server.Diagnostics
 Bazaar.Server.Embeddings
 Bazaar.Server.Engines
@@ -33,7 +25,6 @@ Bazaar.Server.GeneticMemory
 Bazaar.Server.GitHub
 Bazaar.Server.Health
 Bazaar.Server.Hive
-Bazaar.Server.Host
 Bazaar.Server.Identity.Kek
 Bazaar.Server.Interrupts
 Bazaar.Server.LoopGuard
@@ -43,13 +34,9 @@ Bazaar.Server.Mirror
 Bazaar.Server.Modules
 Bazaar.Server.OpsPorts
 Bazaar.Server.Org
-Bazaar.Server.OutcomeLedger
 Bazaar.Server.Playtest
-Bazaar.Server.Projects
 Bazaar.Server.PsychWard
 Bazaar.Server.Remote
-Bazaar.Server.Reputation
-Bazaar.Server.ReviewLedger
 Bazaar.Server.SchemaIdentity
 Bazaar.Server.Security
 Bazaar.Server.Settings
@@ -68,4 +55,3 @@ Bazaar.Server.VmMounts
 Bazaar.Server.Vms
 Bazaar.Server.Walkthrough
 Bazaar.Server.WhatIf
-Bazaar.Testing

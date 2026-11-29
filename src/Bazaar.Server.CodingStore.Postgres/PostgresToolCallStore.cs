@@ -1,7 +1,7 @@
 using Bazaar.Contracts.Coding;
 using Npgsql;
 
-namespace Bazaar.Server.CodingStore.Data;
+namespace Bazaar.Server.CodingStore.Postgres;
 
 /// <summary>
 /// SQL-first store over the append-only <c>tool_calls</c> table (migration coding/0001, doc 17 WP2). Inserts rows, records an

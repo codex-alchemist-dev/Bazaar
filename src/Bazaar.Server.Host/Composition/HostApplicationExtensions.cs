@@ -1,7 +1,7 @@
-using Cdax.Jobs.DependencyInjection;
-using Cdax.Jobs.Postgres;
+using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure;
 using Bazaar.Sanitization;
+using Bazaar.Roles.Postgres;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
@@ -25,6 +25,7 @@ using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Hive.Approvals;
+using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Components.OfflineSync;
 using Bazaar.Server.Host.Components.SealedStorage;
@@ -35,11 +36,11 @@ using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Postgres;
-using Cdax.Jobs;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
+using Bazaar.Server.Projects.Postgres;
 using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
@@ -53,6 +54,9 @@ using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Passkeys;
+using Cdax.Jobs;
+using Cdax.Jobs.DependencyInjection;
+using Cdax.Jobs.Postgres;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -93,6 +97,8 @@ public static class HostApplicationExtensions
         services.AddBazaarDevSandboxWindows();
         services.AddBazaarDevSandboxWasmtime();
         services.AddBazaarVmSecurity(configuration);
+        // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
+        services.AddApprovalsPostgres();
         services.AddBazaarAgentSafetyModule(configuration);
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
@@ -111,7 +117,9 @@ public static class HostApplicationExtensions
         services.AddBazaarPortabilityPostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
+        services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();
 
@@ -178,6 +186,10 @@ public static class HostApplicationExtensions
         services.AddBazaarEmbeddingsHost(configuration);
         services.AddBazaarGcForkTarget();
         services.AddBazaarReplayWire();
+
+        // Agent tool policy and session taint (doc 15). The Agents component cannot reference the Security implementation, so the host
+        // composes these: the policy engine every tool call goes through, and the session taint directory modules read.
+        services.AddAgentToolPolicyAndTaint();
 
         // The memory graph (Bazaar.Server.Constellation) is wired here, not in a component: the Constellation component cannot
         // reference its own module project, and the graph sink depends on the Memory module. Only when Constellation is enabled.

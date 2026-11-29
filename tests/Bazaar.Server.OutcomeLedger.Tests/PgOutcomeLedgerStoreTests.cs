@@ -1,5 +1,6 @@
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Abstractions;
+using Bazaar.Server.OutcomeLedger.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

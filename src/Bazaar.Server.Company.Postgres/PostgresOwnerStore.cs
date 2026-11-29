@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace Bazaar.Server.Company;
+namespace Bazaar.Server.Company.Postgres;
 
 /// <summary>
 /// The Postgres <see cref="IOwnerStore"/>: the owner <c>human</c> row (remote 0001, role owner, status active) and the

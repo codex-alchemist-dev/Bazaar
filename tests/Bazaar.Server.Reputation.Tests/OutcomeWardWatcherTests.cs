@@ -1,4 +1,5 @@
 using Bazaar.Server.PsychWard.Abstractions;
+using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
@@ -102,7 +103,7 @@ public class OutcomeWardWatcherTests(LedgerDb db) : IClassFixture<LedgerDb>
         await db.AddOutcomeAsync(agent, "docs", 0m, _t0.AddHours(4));
         var intake = new CapturingIntake();
 
-        var admitted = await new OutcomeWardWatcher(db.DataSource, intake, new OutcomeWardWatcherOptions()).CheckAsync(agent.ToString(), "csharp", TestContext.Current.CancellationToken);
+        var admitted = await new OutcomeWardWatcher(new PgOutcomeWindowSource(db.DataSource), intake, new OutcomeWardWatcherOptions()).CheckAsync(agent.ToString(), "csharp", TestContext.Current.CancellationToken);
 
         Assert.True(admitted);
         var report = Assert.Single(intake.Reports);
@@ -120,7 +121,7 @@ public class OutcomeWardWatcherTests(LedgerDb db) : IClassFixture<LedgerDb>
         }
 
         var intake = new CapturingIntake();
-        await new OutcomeWardWatcher(db.DataSource, intake, new OutcomeWardWatcherOptions { WindowSize = 3 }).CheckAsync(agent.ToString(), "t", TestContext.Current.CancellationToken);
+        await new OutcomeWardWatcher(new PgOutcomeWindowSource(db.DataSource), intake, new OutcomeWardWatcherOptions { WindowSize = 3 }).CheckAsync(agent.ToString(), "t", TestContext.Current.CancellationToken);
 
         Assert.Equal(3, Assert.Single(intake.Reports).Window.Length);
     }
@@ -131,7 +132,7 @@ public class OutcomeWardWatcherTests(LedgerDb db) : IClassFixture<LedgerDb>
         var agent = Guid.CreateVersion7();
         await db.AddOutcomeAsync(agent, "t", 0m, _t0);
 
-        var admitted = await new OutcomeWardWatcher(db.DataSource, new CapturingIntake(throws: true), new OutcomeWardWatcherOptions()).CheckAsync(agent.ToString(), "t", TestContext.Current.CancellationToken);
+        var admitted = await new OutcomeWardWatcher(new PgOutcomeWindowSource(db.DataSource), new CapturingIntake(throws: true), new OutcomeWardWatcherOptions()).CheckAsync(agent.ToString(), "t", TestContext.Current.CancellationToken);
 
         Assert.False(admitted);
     }
@@ -141,7 +142,7 @@ public class OutcomeWardWatcherTests(LedgerDb db) : IClassFixture<LedgerDb>
     {
         var intake = new CapturingIntake();
 
-        var admitted = await new OutcomeWardWatcher(db.DataSource, intake, new OutcomeWardWatcherOptions()).CheckAsync("agent-a", "t", TestContext.Current.CancellationToken);
+        var admitted = await new OutcomeWardWatcher(new PgOutcomeWindowSource(db.DataSource), intake, new OutcomeWardWatcherOptions()).CheckAsync("agent-a", "t", TestContext.Current.CancellationToken);
 
         Assert.False(admitted);
         Assert.Empty(intake.Reports);

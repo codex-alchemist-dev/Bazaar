@@ -68,8 +68,19 @@ public class ModuleNeutralityTests
         return found;
     }
 
+    /// <summary>
+    /// Projects that are Postgres by nature although the name does not say so: the host composition roots, the database test kit,
+    /// the migration adapter, and providers named after the product (Pg Full Text Search, pg_basebackup).
+    /// </summary>
+    internal static readonly string[] PostgresByNature =
+    [
+        "Bazaar.Server.Host", "Bazaar.Client.Tui.Host", "Bazaar.Server.Setup.Host", "Bazaar.Testing", "Bazaar.Server.Data.Migrations",
+        "Bazaar.Search.PgFts", "Bazaar.Server.Components.Backup.PgBasebackup",
+    ];
+
     internal static bool IsPostgresProvider(string name) =>
-        name.Contains("Postgres", StringComparison.Ordinal) || name.Contains("Npgsql", StringComparison.Ordinal);
+        name.Contains("Postgres", StringComparison.Ordinal) || name.Contains("Npgsql", StringComparison.Ordinal)
+        || PostgresByNature.Contains(name, StringComparer.Ordinal);
 
     private static HashSet<string> NpgsqlFeatureLeaks() =>
         SrcProjectFiles()

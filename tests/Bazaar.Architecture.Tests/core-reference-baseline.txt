@@ -3,4 +3,3 @@ project:Bazaar.Server.Security
 project:Bazaar.Server.Settings
 project:Bazaar.Server.Providers
 project:Bazaar.Server.Constellation.Algorithms
-project:Bazaar.Server.Agents
