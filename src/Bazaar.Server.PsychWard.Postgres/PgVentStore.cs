@@ -1,7 +1,7 @@
 using Bazaar.Server.PsychWard.Abstractions;
 using Npgsql;
 
-namespace Bazaar.Server.PsychWard;
+namespace Bazaar.Server.PsychWard.Postgres;
 
 /// <summary>Postgres <see cref="IVentStore"/> (<c>vent</c> and <c>vent_open_failure</c>, migration components/psych_ward/0001). Keyed by failure reference.</summary>
 public sealed class PgVentStore(NpgsqlDataSource dataSource) : IVentStore

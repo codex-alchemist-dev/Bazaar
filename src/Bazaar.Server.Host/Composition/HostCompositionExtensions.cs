@@ -19,6 +19,7 @@ using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
 using Bazaar.Server.Providers.Windows.Postgres;
 using Bazaar.Server.PsychWard;
+using Bazaar.Server.PsychWard.Postgres;
 using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
@@ -216,6 +217,7 @@ public static class HostCompositionExtensions
         services.TryAddSingleton<UsageRecorder>();
         services.AddBazaarSoulBindings();
         services.AddBazaarPsychWard();
+        services.AddBazaarPsychWardPostgres();
         services.AddReputationPostgres();
         services.AddBazaarOutcomeLedger();
         services.AddOutcomeLedgerPostgres();

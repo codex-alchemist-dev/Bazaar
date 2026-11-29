@@ -2,7 +2,7 @@ using Bazaar.Contracts.Gc;
 using Bazaar.Server.PsychWard.Abstractions;
 using Npgsql;
 
-namespace Bazaar.Server.PsychWard;
+namespace Bazaar.Server.PsychWard.Postgres;
 
 /// <summary>
 /// <see cref="IWardOwnerSource"/> over the <c>human</c> table (remote namespace, doc 32): the one active person with role

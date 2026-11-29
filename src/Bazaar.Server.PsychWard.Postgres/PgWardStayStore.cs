@@ -4,7 +4,7 @@ using Bazaar.Server.PsychWard.Abstractions;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.PsychWard;
+namespace Bazaar.Server.PsychWard.Postgres;
 
 /// <summary>JSON shapes for the check-in column, source-generated so the module stays AOT compatible.</summary>
 [JsonSerializable(typeof(WardCheckIn))]
@@ -83,30 +83,4 @@ public sealed class PgWardStayStore(NpgsqlDataSource dataSource) : IWardStayStor
         r.IsDBNull(5) ? null : JsonSerializer.Deserialize(r.GetString(5), PsychWardJsonContext.Default.WardCheckIn),
         r.IsDBNull(6) ? null : r.GetFieldValue<DateTimeOffset>(6),
         r.IsDBNull(7) ? null : r.GetGuid(7));
-}
-
-/// <summary>The snake_case names stored for each trigger.</summary>
-internal static class TriggerNames
-{
-    public static string ToName(WardTrigger trigger) => trigger switch
-    {
-        WardTrigger.LoopGuard => "loop_guard",
-        WardTrigger.RepeatedFailure => "repeated_failure",
-        WardTrigger.DeniedCallOrCanary => "denied_call_or_canary",
-        WardTrigger.TokenHardStop => "token_hard_stop",
-        WardTrigger.SelfReferral => "self_referral",
-        WardTrigger.OwnerReferral => "owner_referral",
-        _ => throw new ArgumentOutOfRangeException(nameof(trigger), trigger, null),
-    };
-
-    public static WardTrigger FromName(string name) => name switch
-    {
-        "loop_guard" => WardTrigger.LoopGuard,
-        "repeated_failure" => WardTrigger.RepeatedFailure,
-        "denied_call_or_canary" => WardTrigger.DeniedCallOrCanary,
-        "token_hard_stop" => WardTrigger.TokenHardStop,
-        "self_referral" => WardTrigger.SelfReferral,
-        "owner_referral" => WardTrigger.OwnerReferral,
-        _ => throw new InvalidOperationException($"Unknown ward trigger '{name}' in ward_stay."),
-    };
 }
