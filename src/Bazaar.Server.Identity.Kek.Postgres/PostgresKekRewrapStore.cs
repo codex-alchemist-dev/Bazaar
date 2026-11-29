@@ -1,7 +1,7 @@
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.Identity.Kek;
+namespace Bazaar.Server.Identity.Kek.Postgres;
 
 /// <summary>
 /// The Postgres re-wrap store over <c>person_key</c> (GC per-person data keys, docs/design/04). A row's associated data is its

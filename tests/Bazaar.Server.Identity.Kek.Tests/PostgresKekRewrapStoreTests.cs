@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Identity.Kek.Postgres;
 using Npgsql;
 
 namespace Bazaar.Server.Identity.Kek.Tests;
