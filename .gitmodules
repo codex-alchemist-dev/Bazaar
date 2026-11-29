@@ -1,0 +1,3 @@
+[submodule "external/Module.Notifications"]
+	path = external/Module.Notifications
+	url = https://github.com/codex-alchemist-dev/Module.Notifications
