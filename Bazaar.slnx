@@ -264,6 +264,7 @@
     <Project Path="src/Bazaar.Server.Gateway/Bazaar.Server.Gateway.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.Catalogue.Abstractions/Bazaar.Server.Gateway.Catalogue.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.Catalogue/Bazaar.Server.Gateway.Catalogue.csproj" />
+    <Project Path="src/Bazaar.Server.Gateway.Catalogue.Postgres/Bazaar.Server.Gateway.Catalogue.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.SystemPolicy.Abstractions/Bazaar.Server.Gateway.SystemPolicy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.SystemPolicy/Bazaar.Server.Gateway.SystemPolicy.csproj" />
     <Project Path="src/Bazaar.Secrets.Abstractions/Bazaar.Secrets.Abstractions.csproj" />

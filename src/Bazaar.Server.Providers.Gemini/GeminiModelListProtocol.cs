@@ -1,39 +1,39 @@
+using System.Net.Http.Headers;
 using System.Text.Json;
+using Bazaar.Server.Gateway.Catalogue;
 
-namespace Bazaar.Server.Gateway.Catalogue;
-
-/// <summary>One page of a provider's model list: the ids, and the cursor to ask for the next page (null on the last page).</summary>
-public sealed record ModelListPage(IReadOnlyList<string> Ids, string? NextCursor);
+namespace Bazaar.Server.Gateway.Adapters.Gemini;
 
 /// <summary>
-/// Page readers for the two native list endpoints. Anthropic: <c>GET /v1/models</c> answers <c>{data:[{id}], has_more, last_id}</c>
-/// and pages with <c>after_id</c>. Gemini: <c>GET /models</c> answers <c>{models:[{name:"models/x"}], nextPageToken}</c> and pages with
-/// <c>pageToken</c>; the <c>models/</c> prefix is removed because the gateway names a Gemini model without it. Neither reader throws:
-/// a body of the wrong shape yields <c>false</c>.
+/// The gemini_generate_content model-list reader: <c>GET {base}/models</c> with <c>x-goog-api-key</c>, paged with <c>pageToken</c>.
+/// The body is <c>{models:[{name:"models/x"}], nextPageToken}</c>; the <c>models/</c> prefix is removed because the gateway names a Gemini
+/// model without it. Neither method throws: a body of the wrong shape yields <c>false</c>.
 /// </summary>
-public static class ModelListParsers
+public sealed class GeminiModelListProtocol : IModelListProtocol
 {
     private const string _geminiPrefix = "models/";
+    private const int _pageSize = 1000;
 
-    public static bool TryParseAnthropic(string json, out ModelListPage page)
+    public string WireName => GeminiGenerateContentAdapterComponent.WireName;
+
+    public Uri? BuildPageUri(string baseUrl, string? cursor)
     {
-        page = new ModelListPage([], null);
-        if (!TryRoot(json, "data", out var data, out var root))
-        {
-            return false;
-        }
-
-        var ids = Collect(data, "id", stripPrefix: false);
-        var hasMore = root.TryGetProperty("has_more", out var more) && more.ValueKind == JsonValueKind.True;
-        string? last = root.TryGetProperty("last_id", out var lastId) && lastId.ValueKind == JsonValueKind.String ? lastId.GetString() : null;
-        page = new ModelListPage(ids, hasMore && !string.IsNullOrEmpty(last) ? last : null);
-        return true;
+        var uriText = $"{baseUrl}/models?pageSize={_pageSize}" + (cursor is null ? "" : $"&pageToken={Uri.EscapeDataString(cursor)}");
+        return Uri.TryCreate(uriText, UriKind.Absolute, out var uri) ? uri : null;
     }
 
-    public static bool TryParseGemini(string json, out ModelListPage page)
+    public void ApplyHeaders(HttpRequestMessage request, string? key)
+    {
+        if (!string.IsNullOrEmpty(key))
+        {
+            request.Headers.TryAddWithoutValidation("x-goog-api-key", key);
+        }
+    }
+
+    public bool TryReadPage(string body, out ModelListPage page)
     {
         page = new ModelListPage([], null);
-        if (!TryRoot(json, "models", out var models, out var root))
+        if (!TryRoot(body, "models", out var models, out var root))
         {
             return false;
         }

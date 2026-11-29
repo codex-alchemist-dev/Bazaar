@@ -1,5 +1,6 @@
 using System.Net;
 using Bazaar.Contracts.Gateway;
+using Bazaar.Server.Gateway.Adapters.OpenAi;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Pipeline;
 
@@ -55,17 +56,17 @@ public sealed class CatalogueTests
     [InlineData("{\"other\": []}")]
     public void Parser_refuses_bodies_that_are_not_a_model_list(string body)
     {
-        Assert.False(OpenAiModelListParser.TryParse(body, out var ids));
-        Assert.Empty(ids);
+        Assert.False(new OpenAiModelListProtocol().TryReadPage(body, out var page));
+        Assert.Empty(page.Ids);
     }
 
     [Fact]
     public void Parser_reads_ids_and_skips_rows_without_one()
     {
-        var ok = OpenAiModelListParser.TryParse("{\"data\":[{\"id\":\"a\"},{\"id\":3},{},{\"id\":\" \"},{\"id\":\"b\"},\"x\"]}", out var ids);
+        var ok = new OpenAiModelListProtocol().TryReadPage("{\"data\":[{\"id\":\"a\"},{\"id\":3},{},{\"id\":\" \"},{\"id\":\"b\"},\"x\"]}", out var page);
 
         Assert.True(ok);
-        Assert.Equal(["a", "b"], ids);
+        Assert.Equal(["a", "b"], page.Ids);
     }
 
     [Fact]
@@ -154,7 +155,7 @@ public sealed class CatalogueTests
     public async Task Lister_reads_an_openai_list_with_the_bearer_key()
     {
         var handler = new FakeHandler(HttpStatusCode.OK, "{\"data\":[{\"id\":\"m1\"},{\"id\":\"m2\"}]}");
-        var lister = new HttpProviderModelLister(new FakeStore([Provider()], []), new FakeSecrets("sekret"), new HttpClient(handler));
+        var lister = new HttpProviderModelLister(new FakeStore([Provider()], []), new FakeSecrets("sekret"), new HttpClient(handler), ModelListProtocols.All);
 
         var ids = await lister.ListModelIdsAsync("p", TestContext.Current.CancellationToken);
 
@@ -169,12 +170,12 @@ public sealed class CatalogueTests
         var ct = TestContext.Current.CancellationToken;
         var store = new FakeStore([Provider("p"), Provider("g", adapter: "unknown_family")], []);
 
-        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets("k"), new HttpClient(new FakeHandler(HttpStatusCode.OK, "{\"data\":[]}"))).ListModelIdsAsync("g", ct));
-        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets(null), new HttpClient(new FakeHandler(HttpStatusCode.OK, "{\"data\":[]}"))).ListModelIdsAsync("p", ct));
-        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets("k"), new HttpClient(new FakeHandler(HttpStatusCode.Unauthorized, ""))).ListModelIdsAsync("p", ct));
-        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets("k"), new HttpClient(new FakeHandler(HttpStatusCode.OK, "nope"))).ListModelIdsAsync("p", ct));
-        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets("k"), new HttpClient(new ThrowingHandler())).ListModelIdsAsync("p", ct));
-        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets("k"), new HttpClient(new FakeHandler(HttpStatusCode.OK, "{}"))).ListModelIdsAsync("unknown", ct));
+        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets("k"), new HttpClient(new FakeHandler(HttpStatusCode.OK, "{\"data\":[]}")), ModelListProtocols.All).ListModelIdsAsync("g", ct));
+        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets(null), new HttpClient(new FakeHandler(HttpStatusCode.OK, "{\"data\":[]}")), ModelListProtocols.All).ListModelIdsAsync("p", ct));
+        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets("k"), new HttpClient(new FakeHandler(HttpStatusCode.Unauthorized, "")), ModelListProtocols.All).ListModelIdsAsync("p", ct));
+        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets("k"), new HttpClient(new FakeHandler(HttpStatusCode.OK, "nope")), ModelListProtocols.All).ListModelIdsAsync("p", ct));
+        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets("k"), new HttpClient(new ThrowingHandler()), ModelListProtocols.All).ListModelIdsAsync("p", ct));
+        Assert.Null(await new HttpProviderModelLister(store, new FakeSecrets("k"), new HttpClient(new FakeHandler(HttpStatusCode.OK, "{}")), ModelListProtocols.All).ListModelIdsAsync("unknown", ct));
     }
 
     private sealed class FakeStore : ICatalogueStore
