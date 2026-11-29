@@ -60,10 +60,10 @@ public sealed class ConstellationTileRouteTests : IAsyncLifetime
         await _app.DisposeAsync();
     }
 
-    // Stands in for HttpSurfaceEndpoints.Guarded: a bearer of "alice" runs the route, anything else answers 401.
+    // Stands in for HttpSurfaceEndpoints.Guarded: "alice" runs the route as the owner, "bob" as a plain member, anything else answers 401.
     private static Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run) =>
-        http.Request.Headers.Authorization.ToString() == "Bearer alice"
-            ? run(http, new PrincipalRef(_alice, "human"))
+        http.Request.Headers.Authorization.ToString() is "Bearer alice" or "Bearer bob"
+            ? run(http, new PrincipalRef(_alice, http.Request.Headers.Authorization.ToString() == "Bearer alice" ? "owner" : "human"))
             : Task.FromResult<IResult>(Results.Json(new { error = "unauthorized" }, statusCode: StatusCodes.Status401Unauthorized));
 
     private async Task<HttpResponseMessage> PostTilesAsync(string body, string? token = "alice")
@@ -99,6 +99,15 @@ public sealed class ConstellationTileRouteTests : IAsyncLifetime
         Assert.Equal(7L, _tiles.Last.GraphVersion);
         Assert.Equal(ZoomTier.Far, _tiles.Last.Tier);
         Assert.Equal(10, _tiles.Last.MaxNodes);
+    }
+
+    [Fact]
+    public async Task A_member_who_is_not_the_owner_gets_no_tile_from_a_handler_that_knows_nothing_about_viewers()
+    {
+        using var response = await PostTilesAsync(_validBody, token: "bob");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(0, _tiles.Calls);
     }
 
     [Fact]

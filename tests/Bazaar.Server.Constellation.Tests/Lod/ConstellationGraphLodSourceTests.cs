@@ -1,6 +1,12 @@
 using Bazaar.Contracts.Graph;
+using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Lod;
 using Bazaar.Server.Constellation.Tiles;
+using Bazaar.Server.Wire.Sync;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Tests.Constellation.Lod;
 
@@ -111,6 +117,20 @@ public class ConstellationGraphLodSourceTests
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             new ConstellationGraphLodSource(new FixedGraph(TwoTriangles()), new AllowOnly(_reader, _graph), _graph, 0));
+    }
+
+    [Fact]
+    public void The_graph_lod_feed_is_not_registered_until_it_takes_a_viewer()
+    {
+        // The default component wiring registers no IGraphLodSource: the LOD feed reads the whole snapshot and has no
+        // viewer check yet (docs/design/19, "Built status: tile endpoint visibility"). Registering it is the step that must
+        // first take the viewer, so this test fails when that registration lands without one.
+        var services = new ServiceCollection();
+
+        services.AddCdaxModules(new ConfigurationBuilder().Build(), [new ConstellationComponent()]);
+
+        using var provider = services.BuildServiceProvider();
+        Assert.Null(provider.GetService<IGraphLodSource>());
     }
 
     private sealed class FixedGraph(GraphSnapshot snapshot) : IConstellationGraphSource

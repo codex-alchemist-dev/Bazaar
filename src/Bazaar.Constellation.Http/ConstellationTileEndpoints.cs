@@ -35,10 +35,21 @@ public static class ConstellationTileEndpoints
     // A RequestDelegate keeps the route free of reflection (the project is AOT compatible).
     private static RequestDelegate Route(
         Func<HttpContext, Func<HttpContext, PrincipalRef, Task<IResult>>, Task<IResult>> guard,
-        Func<HttpContext, Task<IResult>> run) =>
-        async http => await (await guard(http, (h, _) => run(h))).ExecuteAsync(http).ConfigureAwait(false);
+        Func<HttpContext, PrincipalRef, Task<IResult>> run) =>
+        async http => await (await guard(http, run)).ExecuteAsync(http).ConfigureAwait(false);
 
-    private static async Task<IResult> TileAsync(HttpContext http)
+    /// <summary>
+    /// The viewer for a principal (doc 19, "Visibility"): the owner sees the whole graph, an agent what the Vault grants it, and
+    /// anyone else nothing. Without an <see cref="IGraphViewerFactory"/> an agent reads nothing.
+    /// </summary>
+    private static GraphViewer ViewerFor(PrincipalRef principal, IServiceProvider services) => principal.Kind switch
+    {
+        "owner" => GraphViewer.Owner,
+        "agent" => services.GetService<IGraphViewerFactory>()?.ForAgent(principal.Id) ?? new GraphViewer(IsOwner: false, AgentOwner: null),
+        _ => new GraphViewer(IsOwner: false, AgentOwner: null),
+    };
+
+    private static async Task<IResult> TileAsync(HttpContext http, PrincipalRef principal)
     {
         var length = http.Request.ContentLength;
         if (length is null or < 1) return Error(StatusCodes.Status400BadRequest, "bad_request");
@@ -68,7 +79,8 @@ public static class ConstellationTileEndpoints
             return Error(StatusCodes.Status400BadRequest, "bad_request");
         }
 
-        var response = await http.RequestServices.GetRequiredService<IConstellationTileHandler>().HandleAsync(request, http.RequestAborted);
+        var viewer = ViewerFor(principal, http.RequestServices);
+        var response = await http.RequestServices.GetRequiredService<IConstellationTileHandler>().HandleAsync(request, viewer, http.RequestAborted);
         http.Response.StatusCode = response.StatusCode;
         http.Response.ContentType = response.ContentType;
         await http.Response.Body.WriteAsync(response.Body, http.RequestAborted);

@@ -8,8 +8,6 @@ core-reference-baseline 1
 feature-abstractions-baseline 7
 host-durable-store-baseline 7
 module-manifest-baseline 0
-module-manifest-baseline 0
-module-manifest-baseline 0
 module-server-reference-baseline 3
 npgsql-feature-baseline 0
 windows-api-scope-baseline 2

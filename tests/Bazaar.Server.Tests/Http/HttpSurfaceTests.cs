@@ -3,8 +3,11 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Bazaar.Constellation.Http;
 using Bazaar.Contracts.Gc;
+using Bazaar.Contracts.Graph;
 using Bazaar.Server.Constellation;
+using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Http;
 using Bazaar.Server.Providers;
@@ -24,6 +27,8 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
 {
     private static readonly Guid _alice = Guid.Parse("00000000-0000-7000-8000-0000000000a1");
     private static readonly Guid _bob = Guid.Parse("00000000-0000-7000-8000-0000000000b2");
+    private static readonly Guid _owner = Guid.Parse("00000000-0000-7000-8000-0000000000f0");
+    private static readonly Guid _agent = Guid.Parse("00000000-0000-7000-8000-0000000000a9");
     private static readonly Guid _readableGc = Guid.Parse("00000000-0000-7000-8000-00000000c001");
 
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
@@ -36,18 +41,44 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
             gcId == _readableGc && viewer.Id == _alice ? GcReadGrant.Through(5) : GcReadGrant.Denied);
     }
 
+    /// <summary>A graph that differs by viewer scope, like the Vault graph does. It knows no viewer beyond the owner and one agent.</summary>
+    private sealed class ViewerGraphs : IConstellationGraphSource
+    {
+        public Task<GraphSnapshot> GetSnapshotAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(Chain(5, 6));
+
+        public Task<GraphSnapshot> GetSnapshotAsync(GraphViewer viewer, CancellationToken cancellationToken = default) =>
+            Task.FromResult(viewer.IsOwner ? Chain(5, 6)
+                : viewer.AgentOwner == "agent:a" ? Chain(7, 2)
+                : new GraphSnapshot(0, [], []));
+    }
+
+    private sealed class AgentViewers : IGraphViewerFactory
+    {
+        public GraphViewer ForAgent(Guid agentId) => new(IsOwner: false, AgentOwner: "agent:a");
+    }
+
+    private static GraphSnapshot Chain(long version, int count) =>
+        new(version,
+            Enumerable.Range(0, count).Select(i => new GraphNode($"n{i}")).ToArray(),
+            Enumerable.Range(0, count - 1).Select(i => new GraphEdge($"n{i}", $"n{i + 1}")).ToArray());
+
     private static async Task<(WebApplication App, HttpClient Client)> StartAsync()
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddBazaarWire(builder.Configuration);
         builder.Services.AddSingleton<IConnectionAuthenticator>(new FakeAuthenticator()
-            .Allow("alice", new PrincipalRef(_alice, "human")).Allow("bob", new PrincipalRef(_bob, "human")));
+            .Allow("alice", new PrincipalRef(_alice, "human")).Allow("bob", new PrincipalRef(_bob, "human"))
+            .Allow("owner", new PrincipalRef(_owner, "owner")).Allow("agent", new PrincipalRef(_agent, "agent")));
         builder.Services.AddSingleton<IGcReadAccess, GrantTable>();
         builder.Services.AddBazaarHttpRateLimiting(builder.Configuration);
+        builder.Services.AddSingleton<IConstellationGraphSource, ViewerGraphs>();
+        builder.Services.AddSingleton<IGraphViewerFactory>(new AgentViewers());
         new ConstellationComponent().AddServices(builder.Services, builder.Configuration);
         var app = builder.Build();
         app.MapBazaarHttpSurface();
+        app.MapBazaarConstellationRoutes(HttpSurfaceEndpoints.Guarded);
         await app.StartAsync(TestContext.Current.CancellationToken);
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         return (app, new HttpClient { BaseAddress = new Uri(address) });
@@ -78,4 +109,35 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
         Assert.True(a.TryAcquire(_alice, out _));
     }
 
+    private static async Task<(int Status, string[] Ids)> TileAsync(HttpClient client, string token, long graphVersion)
+    {
+        var body = $$"""{"view_id":"v","graph_version":{{graphVersion}},"tier":"Far","min_x":-1000000,"min_y":-1000000,"min_z":-1000000,"max_x":1000000,"max_y":1000000,"max_z":1000000,"max_nodes":100}""";
+        using var request = Req(HttpMethod.Post, "/constellation/tiles", token, Encoding.UTF8.GetBytes(body));
+        request.Content!.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+        if (!response.IsSuccessStatusCode) return ((int)response.StatusCode, []);
+        var frame = TileFrameBinaryCodec.Decode(await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        return ((int)response.StatusCode, frame.NodeIds.ToArray());
+    }
+
+    [Fact]
+    public async Task Tile_endpoint_serves_each_principal_only_its_own_projection()
+    {
+        var (app, client) = await StartAsync();
+        using var _ = client;
+        await using var __ = app;
+
+        var owner = await TileAsync(client, "owner", 5);
+        var agent = await TileAsync(client, "agent", 7);
+        var human = await TileAsync(client, "alice", 0);
+
+        Assert.Equal(6, owner.Ids.Length);
+        Assert.Equal(["n0", "n1"], agent.Ids);
+        // A signed-in member who is neither the owner nor an agent reads nothing: an empty tile, never the owner's graph.
+        Assert.Equal(200, human.Status);
+        Assert.Empty(human.Ids);
+        // Another principal's graph version is a stale view, not a way to read that graph.
+        Assert.Equal(409, (await TileAsync(client, "agent", 5)).Status);
+        Assert.Equal(409, (await TileAsync(client, "alice", 5)).Status);
+    }
 }
