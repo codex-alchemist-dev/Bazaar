@@ -2,19 +2,6 @@ using Bazaar.Server.VmDisplay.Abstractions;
 
 namespace Bazaar.Server.VmDisplay.AgentTools;
 
-/// <summary>Which of an agent's own displays a tool call addresses.</summary>
-public enum AgentDisplayKind
-{
-    /// <summary>The agent's Linux VM.</summary>
-    Linux,
-
-    /// <summary>The agent's Windows VM.</summary>
-    Windows,
-
-    /// <summary>The agent's browser session.</summary>
-    Browser,
-}
-
 /// <summary>
 /// Maps a calling agent to its own display targets. The tools take the agent id from the dispatcher's call context and never from
 /// the model's arguments, so an agent can only ever address its own VMs and browser session. The host supplies the implementation
