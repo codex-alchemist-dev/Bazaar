@@ -1,7 +1,7 @@
 namespace Bazaar.Server.Vms.Environments;
 
 /// <summary>
-/// The two reads the cross-module directory needs from <c>environment_vm</c>. <see cref="EnvironmentRepository"/> is the production
+/// The two reads the cross-module directory needs from <c>environment_vm</c>. <see cref="IEnvironmentRepository"/> is the production
 /// source; the seam lets the mapping and filtering be tested without a database.
 /// </summary>
 public interface IEnvironmentVmReader

@@ -112,10 +112,10 @@ public static class VmSecurityCompositionExtensions
 
         // The channel opener (doc 16 "Channel opener", PROPOSED) runs only when a nonce source exists: the targets come from the VM store, but the
         // Hello nonce does not, and no backend issues or delivers one yet. Without a source there are no targets and no hosted service.
-        if (services.Any(d => d.ServiceType == typeof(IGuestNonceSource)) && services.Any(d => d.ServiceType == typeof(EnvironmentRepository)))
+        if (services.Any(d => d.ServiceType == typeof(IGuestNonceSource)) && services.Any(d => d.ServiceType == typeof(IEnvironmentRepository)))
         {
             services.TryAddSingleton<IGuestOpenTargets>(sp => new RunningVmGuestOpenTargets(
-                new RepositoryRunningVmSource(sp.GetRequiredService<EnvironmentRepository>()),
+                new RepositoryRunningVmSource(sp.GetRequiredService<IEnvironmentRepository>()),
                 sp.GetRequiredService<IGuestNonceSource>()));
         }
 

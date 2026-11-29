@@ -15,7 +15,7 @@ public sealed record VmBackendBackfillReport(
 /// ran one backend: the first configured one in the order Hyper-V, KVM, Windows Sandbox. The backfill names that backend once, and only
 /// NULL rows change, so a second run is a no-op. With no backend configured it writes nothing and the NULL rows keep failing closed.
 /// </summary>
-public sealed class VmBackendBackfill(EnvironmentRepository repository)
+public sealed class VmBackendBackfill(IEnvironmentRepository repository)
 {
     /// <summary>The backend keys in the order the old Host picked them: Hyper-V first, then KVM, then Windows Sandbox.</summary>
     public static readonly IReadOnlyList<string> LegacyOrder = [VmBackendKeys.HyperV, VmBackendKeys.Kvm, VmBackendKeys.WindowsSandbox];
