@@ -19,6 +19,11 @@ public static class CommunityDraftSqlText
     /// <summary>One draft by id.</summary>
     public const string Select = "SELECT " + _columns + " FROM community_draft WHERE draft_id = @draft_id";
 
+    /// <summary>One posted draft by receipt id, matching the stored id or the backfilled owner/repo#number form (migration 0006).</summary>
+    public const string SelectByReceipt =
+        "SELECT " + _columns + " FROM community_draft WHERE status = 'Posted' AND (external_id = @external_id OR external_ref = @external_id) " +
+        "ORDER BY created_at DESC, draft_id DESC LIMIT 1";
+
     /// <summary>Open pending drafts, newest first. Served by the (status, created_at) index.</summary>
     public const string ListPending =
         "SELECT " + _columns + " FROM community_draft WHERE status = 'Pending' AND approval_expires_at > @open_at " +
@@ -80,6 +85,16 @@ public sealed class NpgsqlCommunityDraftStore(NpgsqlDataSource dataSource) : ICo
     {
         await using var cmd = dataSource.CreateCommand(CommunityDraftSqlText.Select);
         cmd.Parameters.AddWithValue("draft_id", draftId);
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? Map(reader) : null;
+    }
+
+    /// <inheritdoc />
+    public async Task<CommunityDraft?> FindByReceiptAsync(string externalId, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(externalId);
+        await using var cmd = dataSource.CreateCommand(CommunityDraftSqlText.SelectByReceipt);
+        cmd.Parameters.AddWithValue("external_id", externalId);
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         return await reader.ReadAsync(ct).ConfigureAwait(false) ? Map(reader) : null;
     }

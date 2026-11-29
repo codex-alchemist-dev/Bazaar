@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.OfflineSync.PlatformKeys\Bazaar.Client.OfflineSync.PlatformKeys.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.OfflineSync.PlatformKeys.Dpapi\Bazaar.Client.OfflineSync.PlatformKeys.Dpapi.csproj" />
   </ItemGroup>
 </Project>

@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CompanyMemory\Bazaar.Server.CompanyMemory.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CompanyMemory.Postgres\Bazaar.Server.CompanyMemory.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CompanyMemory.Abstractions\Bazaar.Server.CompanyMemory.Abstractions.csproj" />
   </ItemGroup>
 </Project>

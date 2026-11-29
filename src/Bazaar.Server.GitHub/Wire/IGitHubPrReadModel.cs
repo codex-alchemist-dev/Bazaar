@@ -5,7 +5,7 @@ namespace Bazaar.Server.GitHub.Wire;
 
 /// <summary>
 /// The server-side PR read model behind <c>pr.list</c>, <c>pr.summary</c> and the merge checks gate (doc 21, Client PR wire).
-/// It owns what <see cref="IGitHubAdapter"/> does not expose: the PR directory (<c>github_pr</c>), summaries, checks and the
+/// It owns what the forge provider does not expose: the PR directory (<c>github_pr</c>), summaries, checks and the
 /// card link. Its implementation is not part of this change; the wire handlers are tested against fakes.
 /// </summary>
 public interface IGitHubPrReadModel

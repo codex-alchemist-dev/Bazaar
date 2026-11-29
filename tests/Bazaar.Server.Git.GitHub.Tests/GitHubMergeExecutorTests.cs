@@ -52,7 +52,7 @@ public class GitHubMergeExecutorTests
         await executor.SquashMergeAsync(Pr(), Request(), CancellationToken.None);
 
         var lease = Assert.Single(credentials.Leases);
-        Assert.Equal(GitOperation.Push, lease.Operation);
+        Assert.Equal(GitOperation.ForgeWrite, lease.Operation);
         Assert.Equal(new RepoRef("github", "octo/hello"), lease.Repo);
         Assert.Throws<ObjectDisposedException>(() => lease.Credential.Reveal());
         Assert.Equal("Bearer " + FakeCredentialSource.Secret, http.Requests.Single().Token);

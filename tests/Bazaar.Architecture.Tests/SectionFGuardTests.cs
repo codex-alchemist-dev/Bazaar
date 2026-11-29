@@ -43,23 +43,84 @@ public class SectionFGuardTests
             .Where(p => ProjectOf(p) is { } project && !IsWindowsProvider(project))
             .Order(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Provider project name suffixes (last dot segment). A provider implements a neutral module's Abstractions; it does not own
+    /// one, so it is exempt from the Abstractions rule. Providers still declare a manifest (decision 2026-11-29).
+    /// </summary>
+    internal static readonly string[] ProviderSuffixes =
+    [
+        "Postgres", "Npgsql", "Windows", "Linux", "Dpapi", "Tpm", "Keyring", "OpenBao", "Fido2", "Roslyn", "HyperV", "Kvm",
+        "Vsock", "HyperVSocket", "Nftables", "Wasmtime", "Gemini", "OpenAi", "Anthropic", "FreeLlmApi", "ClaudeCode", "ClaudeLane",
+        "Restic", "PgBasebackup", "DirectoryTarget", "Remote", "Gateway", "FileSystem", "LibGit2", "GitHub", "GitLab", "Git",
+        "Cloudflare", "Generic", "ScamBait", "MimeKit", "Fcm", "UnifiedPush", "WebView2", "Garnet", "Valkey", "WindowsSandbox",
+        "Fake", "Vault",
+    ];
+
+    /// <summary>
+    /// Named hosts and the core kernel. They compose modules rather than being composed, so the feature rules do not apply
+    /// (core is a named host, decision 2026-11-29).
+    /// </summary>
+    internal static readonly string[] NamedHostProjects =
+        ["Bazaar.Server", "Bazaar.Server.Host", "Bazaar.Server.Setup.Host", "Bazaar.Admin"];
+
+    /// <summary>True for a provider project: its last dot segment is a provider suffix, or it is a &lt;Neutral&gt;.Module.&lt;Provider&gt; project.</summary>
+    internal static bool IsProviderProject(string project) =>
+        project.Contains(".Module.", StringComparison.Ordinal)
+        || ProviderSuffixes.Contains(project.Split('.')[^1], StringComparer.Ordinal);
+
     /// <summary>Project names the host references that live in src (names only).</summary>
     internal static IEnumerable<string> HostComposedProjects(IEnumerable<string> hostReferenceNames, IEnumerable<string> srcProjectNames)
     {
         var src = srcProjectNames.ToHashSet(StringComparer.Ordinal);
-        return hostReferenceNames.Where(src.Contains).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+        return hostReferenceNames
+            .Where(n => src.Contains(n) && !n.EndsWith(".Abstractions", StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal);
     }
 
-    /// <summary>Composed feature projects that have no <c>&lt;Name&gt;.Abstractions</c> project among the src project names.</summary>
-    internal static IEnumerable<string> MissingAbstractions(IEnumerable<string> composed, IEnumerable<string> srcProjectNames)
+    /// <summary>
+    /// The doc-named home of a server feature's Abstractions (doc 56 names Bazaar.OfflineSync.Abstractions for Bazaar.Server.OfflineSync).
+    /// Only Bazaar.Server.&lt;X&gt; maps to Bazaar.&lt;X&gt;.Abstractions; any other name has no alias.
+    /// </summary>
+    internal static string DocNamedAbstractions(string project) =>
+        project.StartsWith("Bazaar.Server.", StringComparison.Ordinal)
+            ? "Bazaar." + project["Bazaar.Server.".Length..] + ".Abstractions"
+            : project + ".Abstractions";
+
+    /// <summary>
+    /// True for a part project (<c>&lt;Feature&gt;.&lt;Part&gt;</c>) that references <c>&lt;Feature&gt;.Abstractions</c>: it is part of that feature and
+    /// shares its Abstractions (doc 40, "Feature parts", PROPOSED 2026-11-29).
+    /// </summary>
+    internal static bool SharesFeatureAbstractions(string project, ISet<string> src, Func<string, IEnumerable<string>> referencesOf)
+    {
+        var parts = project.Split('.');
+        var refs = referencesOf(project).ToHashSet(StringComparer.Ordinal);
+        for (var n = parts.Length - 1; n >= 2; n--)
+        {
+            var abstractions = string.Join('.', parts[..n]) + ".Abstractions";
+            if (abstractions != project && src.Contains(abstractions) && refs.Contains(abstractions)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Composed feature projects that have no <c>&lt;Name&gt;.Abstractions</c> project among the src project names. A part project that references
+    /// its feature's Abstractions is covered by it (<see cref="SharesFeatureAbstractions"/>) when <paramref name="referencesOf"/> is given.
+    /// </summary>
+    internal static IEnumerable<string> MissingAbstractions(IEnumerable<string> composed, IEnumerable<string> srcProjectNames, Func<string, IEnumerable<string>>? referencesOf = null)
     {
         var src = srcProjectNames.ToHashSet(StringComparer.Ordinal);
-        return composed.Where(p => !src.Contains(p + ".Abstractions")).Order(StringComparer.Ordinal);
+        return composed
+            .Where(p => !NamedHostProjects.Contains(p, StringComparer.Ordinal) && !IsProviderProject(p))
+            .Where(p => !src.Contains(p + ".Abstractions") && !src.Contains(DocNamedAbstractions(p)))
+            .Where(p => referencesOf is null || !SharesFeatureAbstractions(p, src, referencesOf))
+            .Order(StringComparer.Ordinal);
     }
 
     /// <summary>Composed projects whose source declares no type named *Manifest. <paramref name="projectSources"/> maps name to its source text.</summary>
     internal static IEnumerable<string> MissingManifest(IEnumerable<string> composed, IReadOnlyDictionary<string, string> projectSources) =>
         composed
+            .Where(p => !NamedHostProjects.Contains(p, StringComparer.Ordinal))
             .Where(p => !projectSources.TryGetValue(p, out var text) || !_manifestType.IsMatch(text))
             .Order(StringComparer.Ordinal);
 
@@ -99,7 +160,7 @@ public class SectionFGuardTests
         WindowsScopeOffenders(ArchitectureRules.SourceFiles(SrcProjectDirectories()));
 
     private static IEnumerable<string> AbstractionsOffenders() =>
-        MissingAbstractions(ComposedNames(), SrcProjectNames());
+        MissingAbstractions(ComposedNames(), SrcProjectNames(), name => ArchitectureRules.ProjectReferenceNames(RepoPaths.ProjectFile(name)));
 
     private static IEnumerable<string> ManifestOffenders()
     {
@@ -140,14 +201,25 @@ public class SectionFGuardTests
     {
         Assert.Equal(["src/Bazaar.Server.Seeded/Leak.cs"], WindowsScopeOffenders([
             ("src/Bazaar.Server.Seeded/Leak.cs", "using Microsoft.Win32;"),
+            ("src/Bazaar.Server.Seeded/Handles.cs", "using Microsoft.Win32.SafeHandles;"),
             ("src/Bazaar.Server.Seeded.Windows/Ok.cs", "using Microsoft.Win32;"),
             ("src/Bazaar.Server.Seeded/Clean.cs", "class C {}"),
         ]).ToArray());
 
         Assert.True(IsWindowsProvider("Bazaar.Client.Windows") && IsWindowsProvider("Bazaar.Secrets.Windows") && !IsWindowsProvider("Bazaar.Garnet"));
 
-        var names = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Lonely" };
-        Assert.Equal(["Bazaar.Lonely"], MissingAbstractions(["Bazaar.Seeded", "Bazaar.Lonely"], names).ToArray());
+        var names = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Lonely", "Bazaar.OfflineSync.Abstractions" };
+        Assert.Equal(["Bazaar.Server.Lonely"], MissingAbstractions(["Bazaar.Server.Lonely"], names));
+        Assert.Empty(MissingAbstractions(["Bazaar.Server.OfflineSync"], names));
+        Assert.Equal(["Bazaar.Lonely"], MissingAbstractions(["Bazaar.Seeded", "Bazaar.Lonely", "Bazaar.Server", "Bazaar.Store.Postgres", "Bazaar.Store.Module.Fido2"], names).ToArray());
+        var partRefs = new Dictionary<string, string[]>
+        {
+            ["Bazaar.Seeded.Part"] = ["Bazaar.Seeded.Abstractions"],
+            ["Bazaar.Seeded.Loose"] = [],
+        };
+        var partNames = new[] { "Bazaar.Seeded", "Bazaar.Seeded.Abstractions", "Bazaar.Seeded.Part", "Bazaar.Seeded.Loose" };
+        Assert.Equal(["Bazaar.Seeded.Loose"], MissingAbstractions(["Bazaar.Seeded.Part", "Bazaar.Seeded.Loose"], partNames, n => partRefs[n]).ToArray());
+        Assert.True(IsProviderProject("Bazaar.Store.Postgres") && IsProviderProject("Bazaar.Store.Module.Fido2") && !IsProviderProject("Bazaar.Store"));
 
         var sources = new Dictionary<string, string>
         {

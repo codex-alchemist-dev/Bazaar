@@ -35,6 +35,7 @@ public sealed class AuditComponent : ICdaxModule
         // Anchoring is off by default: this registers nothing unless the AuditAnchor section enables it, and throws at startup when it
         // is enabled without a valid target.
         services.AddAuditAnchoring(configuration);
+        services.AddAuditAnchoringPostgres(configuration);
     }
 
     /// <summary>

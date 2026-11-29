@@ -1,3 +1,4 @@
+using Bazaar.Server.Walkthrough.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
