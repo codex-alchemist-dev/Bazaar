@@ -39,8 +39,6 @@ public static class HttpSurfaceEndpoints
         routes.MapMethods("/blobs/uploads/{id}", ["PATCH"], (HttpContext http, string id) => Guarded(http, (h, p) => AppendAsync(h, p, id)));
         routes.MapGet("/blobs/{hash}", (HttpContext http, string hash) => Guarded(http, (h, p) => DownloadAsync(h, p, hash)));
         routes.MapPost("/constellation/tiles", (Func<HttpContext, Task<IResult>>)(http => Guarded(http, ConstellationTileAsync)));
-        routes.MapGet("/vault/search", (Func<HttpContext, Task<IResult>>)(http => Guarded(http, SearchVaultAsync)));
-        routes.MapGet("/vault/doc", (Func<HttpContext, Task<IResult>>)(http => Guarded(http, ReadVaultDocAsync)));
         routes.MapBazaarAuthRefreshRoutes();
         return routes;
     }
@@ -228,90 +226,6 @@ public static class HttpSurfaceEndpoints
         return Results.Stream(blob.Content, "application/octet-stream", fileDownloadName: id, entityTag: new Microsoft.Net.Http.Headers.EntityTagHeaderValue($"\"{id}\""), enableRangeProcessing: true);
     }
 
-    /// <summary>
-    /// <c>GET /vault/search?vault=&amp;q=&amp;project=&amp;type=&amp;limit=</c> returns one card per matching document. Access is
-    /// decided in SQL before ranking (doc 18, "Access"): the owner reads everything, an agent reads <c>company/</c>, <c>shared/</c>,
-    /// its own area and private memory, and the project areas of its projects, and anyone else reads nothing.
-    /// </summary>
-    private static async Task<IResult> SearchVaultAsync(HttpContext http, PrincipalRef principal)
-    {
-        var services = http.RequestServices;
-        var options = services.GetRequiredService<HttpSurfaceOptions>();
-        var q = http.Request.Query;
-        if (!Guid.TryParse(q["vault"].ToString(), out var vaultId)) return Error(StatusCodes.Status400BadRequest, "bad_request");
-        var text = q["q"].ToString();
-        var project = q["project"].ToString();
-        var type = q["type"].ToString();
-        if (text.Length is 0 or > _maxQueryLength || project.Length > _maxQueryLength || type.Length > _maxQueryLength)
-            return Error(StatusCodes.Status400BadRequest, "bad_request");
-        var limit = int.TryParse(q["limit"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var asked)
-            ? Math.Clamp(asked, 1, options.SearchMaxResults)
-            : Math.Min(10, options.SearchMaxResults);
-
-        var search = services.GetService<Vault.Search.IVaultSearchService>();
-        if (search is null) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
-
-        var caller = VaultCallerFor(principal, services);
-        var result = await search.SearchAsync(
-            new Vault.Search.VaultSearchQuery(
-                vaultId,
-                text,
-                caller,
-                project.Length == 0 ? null : project,
-                type.Length == 0 ? null : type,
-                limit),
-            http.RequestAborted);
-
-        var cards = result.Cards.Select(c => new
-        {
-            doc_id = c.DocId,
-            ordinal = c.Ordinal,
-            path = c.Path,
-            title = c.Title,
-            type = c.Type,
-            project = c.Project,
-            heading_path = c.HeadingPath,
-            basis = c.Basis.ToString(),
-            score = c.Score,
-            gist = c.Gist,
-            approx_tokens = c.ApproxTokens,
-        });
-        return Results.Json(new { cards, lexical_only = result.LexicalOnly, indexed_commit = result.IndexedCommit });
-    }
-
-    /// <summary>
-    /// <c>GET /vault/doc?vault=&amp;doc=&amp;ordinal=</c> returns one block's body. The same access rule as search applies, so a
-    /// document the caller cannot read answers 404, like one that does not exist.
-    /// </summary>
-    private static async Task<IResult> ReadVaultDocAsync(HttpContext http, PrincipalRef principal)
-    {
-        var q = http.Request.Query;
-        if (!Guid.TryParse(q["vault"].ToString(), out var vaultId)
-            || !Guid.TryParse(q["doc"].ToString(), out var docId)
-            || !int.TryParse(q["ordinal"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var ordinal))
-            return Error(StatusCodes.Status400BadRequest, "bad_request");
-
-        var search = http.RequestServices.GetService<Vault.Search.IVaultSearchService>();
-        if (search is null) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
-
-        var body = await search.FetchBodyAsync(vaultId, docId, ordinal, VaultCallerFor(principal, http.RequestServices), http.RequestAborted);
-        if (body is null) return Error(StatusCodes.Status404NotFound, "not_found");
-        return Results.Json(new { body });
-    }
-
-    /// <summary>
-    /// Owner reads everything; an agent reads <c>company/</c>, <c>shared/</c>, its own area, its own private memory and the
-    /// project areas of the projects it is a member of, resolved now from the registered <see cref="IProjectMembership"/>.
-    /// With no membership source an agent carries no projects and reads no project area. Anyone else reads nothing
-    /// (<see cref="Vault.Search.IVaultCallerFactory"/>).
-    /// </summary>
-    private static Vault.Search.VaultCaller VaultCallerFor(PrincipalRef principal, IServiceProvider services) => principal.Kind switch
-    {
-        "owner" => Vault.Search.VaultCaller.Owner,
-        "agent" => services.GetService<Vault.Search.IVaultCallerFactory>()?.ForAgent(principal.Id)
-            ?? new Vault.Search.VaultCaller(IsOwner: false, AgentOwner: null),
-        _ => new Vault.Search.VaultCaller(IsOwner: false, AgentOwner: null),
-    };
 
     private static GcPrincipal ToViewer(PrincipalRef principal) => new(
         principal.Id,

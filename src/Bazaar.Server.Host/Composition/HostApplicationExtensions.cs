@@ -52,6 +52,7 @@ using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
 using Bazaar.Server.VmDensity.HostProbes;
 using Bazaar.Server.Wire.Connection;
+using Bazaar.Vault.Http;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Passkeys;
@@ -230,6 +231,7 @@ public static class HostApplicationExtensions
         services.AddBazaarBlobFileSystem(configuration);
         services.AddBazaarHttpSurface(configuration);
         services.AddBazaarSearchHttp(configuration);
+        services.AddBazaarVaultHttp(configuration);
         services.TryAddSingleton<IOfflineSyncRequestAuthenticator, HostOfflineSyncAuthenticator>();
         services.AddBazaarCompanyReadOptions();
         services.AddBazaarArchive();
