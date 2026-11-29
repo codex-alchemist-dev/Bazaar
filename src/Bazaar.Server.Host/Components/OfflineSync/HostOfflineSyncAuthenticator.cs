@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Globalization;
 using Bazaar.Server.Http;
 using Bazaar.Server.Http.Auth;
@@ -18,7 +19,7 @@ namespace Bazaar.Server.Host.Components.OfflineSync;
 public sealed class HostOfflineSyncAuthenticator(
     IConnectionAuthenticator authenticator,
     IOptions<WireOptions> wire,
-    HttpRateLimiter rateLimiter,
+    IHttpRateLimiter rateLimiter,
     TimeProvider time) : IOfflineSyncRequestAuthenticator
 {
     /// <inheritdoc />

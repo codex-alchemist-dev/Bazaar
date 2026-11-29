@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Collections.Immutable;
 using System.Net;
 using System.Net.Http.Headers;
@@ -53,7 +54,7 @@ public sealed class GeneticMemoryHostTests
         builder.Services.AddSingleton<IConnectionAuthenticator, TokenAuthenticator>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton(Options.Create(new WireOptions()));
-        builder.Services.AddSingleton(new HttpRateLimiter(new HttpSurfaceOptions(), TimeProvider.System));
+        builder.Services.AddSingleton<IHttpRateLimiter>(new HttpRateLimiter(new HttpRateLimitOptions(), TimeProvider.System));
         var app = builder.Build();
         app.UseBazaarGetOnly();
         app.MapBazaarGeneticMemoryHost();

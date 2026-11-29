@@ -1,12 +1,12 @@
 using System.Collections.Concurrent;
 
-namespace Bazaar.Server.Http;
+namespace Bazaar.Http.RateLimiting;
 
 /// <summary>
 /// Token bucket per principal for the HTTP surface. A distinct type with its own state, so wire traffic can never consume it
 /// (doc 02 WP10: separate rate bucket).
 /// </summary>
-public sealed class HttpRateLimiter(HttpSurfaceOptions options, TimeProvider time)
+public sealed class HttpRateLimiter(HttpRateLimitOptions options, TimeProvider time) : IHttpRateLimiter
 {
     private const int _pruneAbove = 10_000;
 
@@ -18,7 +18,7 @@ public sealed class HttpRateLimiter(HttpSurfaceOptions options, TimeProvider tim
         public DateTimeOffset Stamp = stamp;
     }
 
-    /// <summary>Takes one token for <paramref name="principal"/>; false means rate limited, with the seconds to wait.</summary>
+    /// <inheritdoc />
     public bool TryAcquire(Guid principal, out int retryAfterSeconds)
     {
         var now = time.GetUtcNow();

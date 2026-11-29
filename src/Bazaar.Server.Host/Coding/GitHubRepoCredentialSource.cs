@@ -16,6 +16,13 @@ public sealed class GitHubRepoCredentialSource(IGitRepositoryDirectory? director
     public async Task<GitCredential> LeaseAsync(RepoRef repo, GitOperation operation, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(repo);
+        // This source holds only GitHub App tokens. A GitLab (or any other forge) repository is refused here, so a GitHub token never
+        // reaches another forge's host. No token is asked for.
+        if (!string.Equals(repo.Provider, "github", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new GitCredentialUnavailableException(repo, operation);
+        }
+
         var repositories = directory ?? throw new InvalidOperationException("No git repository directory is registered, so no credential can be leased.");
         var tokenProvider = tokens ?? throw new InvalidOperationException("No GitHub token provider is registered, so no credential can be leased.");
 

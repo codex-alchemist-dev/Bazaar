@@ -32,5 +32,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
     <Using Include="Cdax.Portability" />
+    <ProjectReference Include="..\..\src\Bazaar.Http.RateLimiting\Bazaar.Http.RateLimiting.csproj" />
   </ItemGroup>
 </Project>

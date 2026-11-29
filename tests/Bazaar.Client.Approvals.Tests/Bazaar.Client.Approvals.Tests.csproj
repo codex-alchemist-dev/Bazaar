@@ -21,4 +21,7 @@
     <!-- Only the cross-check that the phone signs the server's exact message layout. -->
     <ProjectReference Include="..\..\src\Bazaar.Server\Bazaar.Server.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.Security\Bazaar.Server.Security.csproj" />
+  </ItemGroup>
 </Project>

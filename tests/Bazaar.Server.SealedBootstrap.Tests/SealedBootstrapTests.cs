@@ -28,8 +28,11 @@ public sealed class SealedBootstrapTests : IDisposable
 
     private string SealedRoot => Path.Combine(_dir, "sealed");
 
-    private SealedBootstrapStore Bootstrap(SealedBootstrapOptions? options = null) =>
-        new(new SealedStore(new SealedStoreOptions { RootPath = SealedRoot }, FileKekProvider.Open(Path.Combine(_dir, "keys", "kek.bin")), _anchor, _audit), _audit, options);
+    /// <summary>The provider this host would register: Windows or Linux (doc 61 bootstrap identity).</summary>
+    private static IFileIdentityReader PlatformIdentity() => OperatingSystem.IsWindows() ? new WindowsFileIdentityReader() : new LinuxFileIdentityReader();
+
+    private SealedBootstrapStore Bootstrap(SealedBootstrapOptions? options = null, IFileIdentityReader? fileIdentity = null) =>
+        new(new SealedStore(new SealedStoreOptions { RootPath = SealedRoot }, FileKekProvider.Open(Path.Combine(_dir, "keys", "kek.bin")), _anchor, _audit), _audit, options, fileIdentity: fileIdentity ?? PlatformIdentity());
 
     private string PlainFile(string name, string content)
     {
@@ -177,6 +180,25 @@ public sealed class SealedBootstrapTests : IDisposable
 
         Assert.True(File.Exists(target));
         Assert.Empty(await store.ListNamesAsync());
+    }
+
+    [Fact]
+    public async Task Without_a_file_identity_provider_every_import_is_refused_and_nothing_else_changes()
+    {
+        var path = PlainFile("db.txt", _canary);
+        // No provider registered: the store is built with no identity reader, as the component does when the host registers none.
+        using var unavailable = new SealedBootstrapStore(
+            new SealedStore(new SealedStoreOptions { RootPath = SealedRoot }, FileKekProvider.Open(Path.Combine(_dir, "keys", "kek.bin")), _anchor, _audit), _audit);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => unavailable.ImportPlaintextFileAsync("database", path).AsTask());
+
+        Assert.Equal(_canary, File.ReadAllText(path));
+        Assert.Empty(await unavailable.ListNamesAsync());
+        Assert.Contains(_audit.Events, e => e.Kind == "bootstrap.import.refused");
+
+        await unavailable.SetAsync("database", _canary);
+        Assert.Equal(_canary, await unavailable.GetAsync("database"));
+        Assert.True(await unavailable.RemoveAsync("database"));
     }
 
     [Fact]
@@ -329,6 +351,7 @@ public sealed class SealedBootstrapTests : IDisposable
         services.AddSingleton<ISealAuditSink>(_audit);
         services.AddSingleton<IKekCustodyAuditSink>(new NullCustodyAudit());
         services.AddSingleton<IKekKeyring>(new OfflineKeyring());
+        services.AddSingleton(PlatformIdentity());
 
         services.AddCdaxModules(configuration, [new KekComponent(), new SealedStorageComponent(), new SealedBootstrapComponent()]);
         using var provider = services.BuildServiceProvider();

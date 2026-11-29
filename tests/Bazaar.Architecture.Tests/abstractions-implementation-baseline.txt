@@ -1,3 +1,1 @@
 # Abstractions projects that reference an implementation or a database/git package. Only shrinks. DECISIONS-LOG round 39.
-Bazaar.Server.CodingRunner.Abstractions -> project:Bazaar.Server.Coding
-Bazaar.Server.Portability.Sandbox.Abstractions -> project:Bazaar.Server.Portability

@@ -6,10 +6,7 @@
     <RootNamespace>Bazaar.Server.Portability.Sandbox</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <!-- SourceRecord and ImportLimits are the contract types the child process returns and enforces. -->
-    <ProjectReference Include="..\Bazaar.Server.Portability\Bazaar.Server.Portability.csproj" />
-  </ItemGroup>
-  <ItemGroup>
+    <!-- SourceRecord and ImportLimits are the contract types the child process returns and enforces. They live in the external Cdax.Portability package, so this project needs no Bazaar.Server.Portability reference. -->
     <Using Include="Cdax.Portability" />
     <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
   </ItemGroup>

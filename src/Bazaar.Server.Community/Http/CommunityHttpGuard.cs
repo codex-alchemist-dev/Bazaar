@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Globalization;
 using Bazaar.Server.Http;
 using Bazaar.Server.Wire.Connection;
@@ -33,7 +34,7 @@ internal static class CommunityHttpGuard
         if (!auth.Ok || auth.Principal is null || (auth.ExpiresAt is { } expiry && expiry <= services.GetRequiredService<TimeProvider>().GetUtcNow()))
             return Unauthorized(http);
 
-        if (!services.GetRequiredService<HttpRateLimiter>().TryAcquire(auth.Principal.Id, out var retryAfter))
+        if (!services.GetRequiredService<IHttpRateLimiter>().TryAcquire(auth.Principal.Id, out var retryAfter))
         {
             http.Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
             return Error(StatusCodes.Status429TooManyRequests, "rate_limited");

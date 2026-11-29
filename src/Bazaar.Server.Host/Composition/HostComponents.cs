@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using Bazaar.Archive;
 using Bazaar.Conduit;
 using Bazaar.Lucky;
@@ -178,9 +179,15 @@ public static class HostComponents
         new ResticBackupComponent(),
         new DirectoryBackupComponent(),
         new PgBasebackupComponent(),
+        new HttpRateLimitingComponent(),
         new VaultComponent(),
         new VaultGitComponent(),
         new LibGit2RemoteComponent(),
+        // Forge composition (doc 52, "Forges"): the neutral Git module (forge registry, merge gate, read service), then the GitHub and
+        // GitLab providers. Both providers depend on "git", so the kernel starts the module first.
+        new Bazaar.Server.Git.GitServerComponent(),
+        new Bazaar.Server.Git.GitHub.GitHubComponent(),
+        new Bazaar.Server.Git.GitLab.GitLabComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),
         new MemoryComponent(),
