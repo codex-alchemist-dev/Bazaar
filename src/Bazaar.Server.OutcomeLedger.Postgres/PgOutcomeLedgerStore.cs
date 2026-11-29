@@ -1,7 +1,7 @@
 using Bazaar.Server.OutcomeLedger.Abstractions;
 using Npgsql;
 
-namespace Bazaar.Server.OutcomeLedger;
+namespace Bazaar.Server.OutcomeLedger.Postgres;
 
 /// <summary>
 /// Postgres ledger over <c>outcome_event</c> and <c>outcome_attribution</c> (common/0013, append-only). The event insert

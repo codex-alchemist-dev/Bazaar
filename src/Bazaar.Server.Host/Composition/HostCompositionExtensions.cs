@@ -12,6 +12,7 @@ using Bazaar.Server.Host.Status;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.LoopGuard;
 using Bazaar.Server.OutcomeLedger;
+using Bazaar.Server.OutcomeLedger.Postgres;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
@@ -182,6 +183,7 @@ public static class HostCompositionExtensions
         services.AddBazaarPsychWard();
         services.AddWardOutcomeListener();
         services.AddBazaarOutcomeLedger();
+        services.AddOutcomeLedgerPostgres();
         services.AddBazaarLoopTripHandling();
         return services;
     }
