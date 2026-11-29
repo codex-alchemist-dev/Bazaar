@@ -8,7 +8,7 @@ public class ReplaySanitizerTests
     [Fact]
     public void Email_address_in_a_string_field_is_rejected()
     {
-        var json = Document("""{ "seq": 1, "kind": "gc_message", "text": "write to dev@example.org", "keys": { "speaker": "agent-alpha" } }""");
+        var json = Document("""{ "seq": 1, "kind": "message", "text": "write to dev@example.org", "keys": { "speaker": "agent-alpha" } }""");
 
         var error = Assert.Throws<ReplayFixtureException>(() => ReplayFixtureLoader.Parse(json, "email"));
 
@@ -23,7 +23,7 @@ public class ReplaySanitizerTests
     [InlineData(FakeSecrets.SlackBotToken)]
     public void Key_like_prefix_in_a_string_field_is_rejected(string value)
     {
-        var json = Document($$"""{ "seq": 1, "kind": "gc_message", "text": "token {{value}}", "keys": { "speaker": "agent-alpha" } }""");
+        var json = Document($$"""{ "seq": 1, "kind": "message", "text": "token {{value}}", "keys": { "speaker": "agent-alpha" } }""");
 
         var error = Assert.Throws<ReplayFixtureException>(() => ReplayFixtureLoader.Parse(json, "key"));
 
@@ -45,7 +45,7 @@ public class ReplaySanitizerTests
     [Fact]
     public void Words_that_only_contain_a_prefix_are_accepted()
     {
-        var json = Document("""{ "seq": 1, "kind": "gc_message", "text": "task-list and risk-report and ask-me", "keys": { "speaker": "agent-alpha" } }""");
+        var json = Document("""{ "seq": 1, "kind": "message", "text": "task-list and risk-report and ask-me", "keys": { "speaker": "agent-alpha" } }""");
 
         var fixture = ReplayFixtureLoader.Parse(json, "benign");
 
