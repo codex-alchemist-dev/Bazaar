@@ -8,6 +8,7 @@ using Bazaar.Server.Setup;
 using Bazaar.Server.Vault.Search;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

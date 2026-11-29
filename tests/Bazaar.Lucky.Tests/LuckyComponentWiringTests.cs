@@ -1,7 +1,7 @@
-using Cdax.Core;
 using Bazaar.Lucky;
 using Bazaar.Sanitization;
 using Bazaar.Server.Sanitization;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

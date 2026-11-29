@@ -2,6 +2,7 @@ using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Discovery;
 using Bazaar.Wire.Abstractions;
 using Bazaar.Wire.Schema;
+using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Host.Composition;

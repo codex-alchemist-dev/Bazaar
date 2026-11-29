@@ -23,7 +23,7 @@ public sealed class GcEditHandler(
     IGcBodyCodec bodies,
     IGcWriteAccess access,
     PgGcEditSource source,
-    Bazaar.Server.Settings.ISettingStore settings,
+    Cdax.Settings.ISettingStore settings,
     TimeProvider? timeProvider = null) : IWireRequestHandler
 {
     private readonly GcMessageEditor _editor = new(writer, bodies, source, settings, timeProvider);
