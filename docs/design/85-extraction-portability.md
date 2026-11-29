@@ -204,6 +204,8 @@ None is built now. Each is its own PR with its test and states `Docs section thi
 | WP13 | `Bazaar.Conduit.Lan` | R-40 | none |
 | WP14 | `IReportFormat<TReport>` in doc 76's framework | R-29 | WP3 |
 
+**Kodo extraction (WP15, 2026-11-29, owner request).** Kodo is extracted to `codex-alchemist-dev/Module.Kodo` (library `Kodo` with wire DTOs in `Kodo.Contracts`, `Kodo.Testing`, `Kodo.Tests`). It builds and tests alone on .NET 11. Its namespaces drop the `Bazaar` prefix; the remaining P-02 setting-key work is open. Doc 46 section 19 item 13 records the decision.
+
 Wire transports and codecs belong to doc 90's work packages; no package here.
 
 ## 14. Overlaps with existing docs
