@@ -5,6 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Bazaar.Server.Notifications.UnifiedPush.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\external\Module.Notifications\src\Module.Notifications\Module.Notifications.csproj" />
   </ItemGroup>
 </Project>
