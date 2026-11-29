@@ -110,6 +110,7 @@
     <ProjectReference Include="..\Bazaar.Conduit\Bazaar.Conduit.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CompanyKnowledge\Bazaar.Server.CompanyKnowledge.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GeneticMemory\Bazaar.Server.GeneticMemory.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.GeneticMemory.Postgres\Bazaar.Server.GeneticMemory.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Hive.Approvals\Bazaar.Server.Hive.Approvals.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Projects\Bazaar.Server.Projects.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Projects.Postgres\Bazaar.Server.Projects.Postgres.csproj" />

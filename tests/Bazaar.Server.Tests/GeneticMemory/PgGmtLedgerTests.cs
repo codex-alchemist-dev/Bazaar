@@ -1,5 +1,6 @@
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.GeneticMemory.Abstractions;
+using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

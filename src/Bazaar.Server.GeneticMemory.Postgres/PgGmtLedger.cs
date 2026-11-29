@@ -1,7 +1,7 @@
 using Bazaar.Server.GeneticMemory.Abstractions;
 using Npgsql;
 
-namespace Bazaar.Server.GeneticMemory;
+namespace Bazaar.Server.GeneticMemory.Postgres;
 
 /// <summary>
 /// Postgres review queue (<c>gmt_candidate</c>, migration components/genetic_memory/0001). Same behavior as <see cref="InMemoryGmtLedger"/>.
