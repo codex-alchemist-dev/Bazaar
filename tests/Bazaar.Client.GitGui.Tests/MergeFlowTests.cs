@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using Bazaar.Client.GitGui.Merge;
 using Bazaar.Client.GitGui.Panes;
 using Bazaar.Client.GitGui.ViewModels;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Git;
 
 #pragma warning disable xUnit1051

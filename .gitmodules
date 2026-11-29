@@ -1,3 +1,6 @@
+[submodule "external/Module.Rubedo"]
+	path = external/Module.Rubedo
+	url = https://github.com/codex-alchemist-dev/Module.Rubedo
 [submodule "external/Module.Ouroboros"]
 	path = external/Module.Ouroboros
 	url = https://github.com/codex-alchemist-dev/Module.Ouroboros.git
@@ -32,3 +35,6 @@
 [submodule "external/Module.Portability"]
 	path = external/Module.Portability
 	url = https://github.com/codex-alchemist-dev/Module.Portability.git
+[submodule "external/Module.Setup"]
+	path = external/Module.Setup
+	url = https://github.com/codex-alchemist-dev/Module.Setup

@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.Constitution.Tests;
 
 internal sealed class FakeVault : IConstitutionVault

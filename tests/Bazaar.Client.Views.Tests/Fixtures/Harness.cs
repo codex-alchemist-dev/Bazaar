@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Bazaar.Client.Theme;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Views;
 
 namespace Bazaar.Client.Views.Tests.Fixtures;
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bazaar.Server.RateLimits;
+using Cdax.Setup;
 using Microsoft.AspNetCore.Http;
 
 namespace Bazaar.Server.Setup.Http;

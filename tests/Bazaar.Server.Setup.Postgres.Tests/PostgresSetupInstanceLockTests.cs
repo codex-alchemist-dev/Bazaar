@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Testing.Postgres;

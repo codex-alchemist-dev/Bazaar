@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Bazaar.Rubedo;
-using Bazaar.Rubedo.Rules;
+using Cdax.Rubedo;
+using Cdax.Rubedo.Rules;
 
 namespace Bazaar.Client.Layout;
 

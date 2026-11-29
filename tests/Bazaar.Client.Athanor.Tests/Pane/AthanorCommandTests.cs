@@ -259,7 +259,7 @@ public sealed class AthanorCommandTests
     {
         var module = new AthanorPaneModule();
         Assert.Null(module.CommandHandler);
-        _ = PaneRegistry.Compose(PaneViews.Instance, [module], new PaneModuleContext());
+        _ = PaneRegistry.Compose([module], new PaneModuleContext());
         Assert.NotNull(module.CommandHandler);
     }
 }

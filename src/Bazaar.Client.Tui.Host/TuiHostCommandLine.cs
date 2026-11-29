@@ -3,6 +3,7 @@ using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Client.Tui.Installer;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Cdax.Setup;
 
 namespace Bazaar.Client.Tui.Host;
 

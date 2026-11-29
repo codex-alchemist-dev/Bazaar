@@ -1,8 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Bazaar.Client.Views.Tests.Fixtures;
-using Bazaar.Rubedo;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo;
+using Cdax.Rubedo.Views;
 
 namespace Bazaar.Client.Views.Tests;
 
@@ -178,7 +178,7 @@ public class FailClosedTests
         var document = new ViewDocument(
             ViewValidator.SupportedDslVersion,
             "bazaar.test.view",
-            new Dictionary<string, ViewDataSource>(StringComparer.Ordinal) { ["count"] = new ViewDataSource("fixture:count", Bazaar.Rubedo.RubedoType.Number) },
+            new Dictionary<string, ViewDataSource>(StringComparer.Ordinal) { ["count"] = new ViewDataSource("fixture:count", Cdax.Rubedo.RubedoType.Number) },
             ViewFixtures.Node("text", [], ("value", new ViewExpr("count + 1"))),
             new Dictionary<string, ViewAction>());
 
