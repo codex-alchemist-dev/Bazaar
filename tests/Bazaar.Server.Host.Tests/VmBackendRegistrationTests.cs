@@ -2,8 +2,9 @@ using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Vms.HyperV;
 using Bazaar.Server.Vms.Kvm;
-using Bazaar.Server.Vms.WindowsSandbox;
 using Bazaar.Server.Vms.Lifecycle;
+using Bazaar.Server.Vms.Postgres;
+using Bazaar.Server.Vms.WindowsSandbox;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -47,6 +48,7 @@ public sealed class VmBackendRegistrationTests
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=unused"));
         services.AddLogging();
+        services.AddBazaarVmsPostgres();
         services.AddBazaarVms(configuration);
         // The order the host uses: the backend components register first, then the router is built from them.
         new VmsHyperVComponent().AddServices(services, configuration);

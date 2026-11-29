@@ -128,6 +128,7 @@ public static class HostApplicationExtensions
         services.AddBazaarPostgresCredentialLeases();
         services.AddSecretStoreLeasedCredentialValues();
         services.AddLeasedCredentialMatcher();
+        services.AddBazaarVmsPostgres();
         services.AddBazaarVms(configuration);
         // Developer sandbox (doc 48 section 2.1) composes through its components in HostComponents (see DevSandboxComponent): the core, then
         // each OS provider and engine, which adds itself only when its launch plan is registered (none in production, so every run is refused).
