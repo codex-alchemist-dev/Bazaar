@@ -53,7 +53,7 @@ A build computes it from its embedded migration files; a running server computes
 | Module | Project (Bazaar) | Extracted repo | Holds | Depends on |
 |---|---|---|---|---|
 | Database | `Bazaar.Server.Database` (+ `.Abstractions`) | `Module.Database`, `Cdax.Database` | The provider-neutral contract and the migration planner. No provider package. | `Cdax.Core` only |
-| Postgres | `Bazaar.Server.Postgres` | `Module.Postgres`, `Cdax.Postgres` | The Npgsql provider: implements the Database contract, the migration runner, `NOTIFY` listener, test kit, managed server. | Database |
+| Postgres | `Bazaar.Server.Postgres` | `Database.Module.Postgres`, `Cdax.Database.Postgres` | The Npgsql provider: implements the Database contract, the migration runner, `NOTIFY` listener, test kit, managed server. | Database |
 | SQL | `Bazaar.Server.Sql` | stays in Bazaar | The versioned SQL files (`Data/Sql/<namespace>/NNNN_name.sql`, per provider folder) and their embedded `IMigrationSource`. | Database |
 
 **Contract (`Cdax.Database.Abstractions`).** Built on the ADO.NET base classes, which Npgsql derives from, so no bespoke query API is invented:
@@ -68,7 +68,7 @@ A build computes it from its embedded migration files; a running server computes
 3. SQL lives only in the SQL module. A provider folder (`postgres/`, later others) may add extensions and indexes only (existing rule).
 4. Module independence (owner, 2026-11-26): Database runs with no provider and reports "no provider" through the status port; a provider module without the SQL module has nothing to migrate.
 
-**Migration waves.** Each wave is its own PR and keeps main green: (1) docs, then the `Database` contracts and the neutral migration types; (2) the `Postgres` module implementing them, with the runner and test kit moved in; (3) consumers moved from `NpgsqlDataSource` to `IDatabase` and `DbDataSource`, one area at a time; (4) `Npgsql` removed from the two Abstractions projects (`Audit`, `Security`) and from `Bazaar.Server`; (5) the SQL files and `IMigrationSource` move into the SQL module. Extraction of `Module.Database` and `Module.Postgres` (doc 85 WP18) follows once rules 1 and 3 hold with no baseline.
+**Migration waves.** Each wave is its own PR and keeps main green: (1) docs, then the `Database` contracts and the neutral migration types; (2) the `Postgres` module implementing them, with the runner and test kit moved in; (3) consumers moved from `NpgsqlDataSource` to `IDatabase` and `DbDataSource`, one area at a time; (4) `Npgsql` removed from the two Abstractions projects (`Audit`, `Security`) and from `Bazaar.Server`; (5) the SQL files and `IMigrationSource` move into the SQL module. Extraction of `Module.Database` and `Database.Module.Postgres` (doc 85 WP18) follows once rules 1 and 3 hold with no baseline.
 
 ## Data and interfaces
 Conventions: UUIDv7 ids (native `uuidv7()` in PG 18); `timestamptz` in UTC; singular table names; enums are `text` with CHECK; JSONB only for opaque payloads (anything filtered on gets a column); RESTRICT foreign keys, no cascades on log tables. Any column that can hold personal data is stored as `(key_id, ciphertext, nonce)`, never as plaintext.
