@@ -8,6 +8,7 @@ using Bazaar.Archive.Http;
 using Bazaar.Conduit;
 using Bazaar.Lucky;
 using Bazaar.Roles;
+using Bazaar.Roles.Postgres;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.RyuseiFuda.Roadmap;
@@ -16,6 +17,7 @@ using Bazaar.Search.Http;
 using Bazaar.Search.PgFts;
 using Bazaar.Server.AccountApproval;
 using Bazaar.Server.AccountApproval.OwnerQueue;
+using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Analytics.Git;
@@ -49,6 +51,7 @@ using Bazaar.Server.Components.Backup.Restic;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Council;
+using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.Council.Http;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
@@ -83,6 +86,7 @@ using Bazaar.Server.Host.Components.ReadAudit;
 using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Kek.OpenBao;
+using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Kodo;
 using Bazaar.Server.LoopGuard;
@@ -119,9 +123,11 @@ using Bazaar.Server.SealedGit.Linux;
 using Bazaar.Server.SealedGit.Windows;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.SealedVault;
+using Bazaar.Server.Secrets.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
 using Bazaar.Server.SignIn.Passkeys;
+using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Skimmer;
 using Bazaar.Server.SoulProfile;
@@ -174,6 +180,7 @@ public static class HostComponents
     public static IReadOnlyList<ICdaxModule> All { get; } =
     [
         new AuditComponent(),
+        new Bazaar.Server.Security.SecurityComponent(),
         new ReadAuditComponent(),
         new Bazaar.Server.ReadAudit.Npgsql.ReadAuditNpgsqlComponent(),
         new SettingsComponent(),
@@ -194,6 +201,7 @@ public static class HostComponents
         new CatalogueComponent(),
         new KekComponent(),
         new KekCustodyAuditComponent(),
+        new Bazaar.Server.Identity.IdentityComponent(),
         new Bazaar.Server.Identity.Kek.DpapiKekComponent(),
         new Bazaar.Server.Identity.Kek.Tpm.TpmKekComponent(),
         new Bazaar.Secrets.Keyring.KeyringKekComponent(),
@@ -267,6 +275,13 @@ public static class HostComponents
         new AnalyticsGitComponent(),
         new AccountApprovalComponent(),
         new OwnerQueueComponent(),
+        // Provider manifests for the Postgres stores (kind Provider). The host still composes each store where it is needed.
+        new RolesPostgresComponent(),
+        new AccountApprovalPostgresComponent(),
+        new DeviceEnrolmentPostgresComponent(),
+        new IdentityPostgresComponent(),
+        new SecretsPostgresComponent(),
+        new SignInPostgresComponent(),
         new ApprovalsComponent(),
         new ApprovalsPostgresComponent(),
         new ApprovalsHttpComponent(),
