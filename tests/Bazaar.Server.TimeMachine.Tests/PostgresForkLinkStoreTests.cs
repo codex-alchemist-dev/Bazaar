@@ -1,3 +1,4 @@
+using Bazaar.Server.TimeMachine.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
@@ -14,7 +15,7 @@ public sealed class PostgresForkLinkStoreTests
 
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        var assembly = typeof(TimeMachineComponent).Assembly;
+        var assembly = typeof(PostgresForkLinkStore).Assembly;
         foreach (var name in assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
         {
             using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);

@@ -75,6 +75,8 @@ using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Souls.Postgres.Retirement;
+using Bazaar.Server.Souls.Retirement;
+using Bazaar.Server.TimeMachine.Postgres;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
 using Bazaar.Server.Walkthrough.Postgres;
@@ -163,6 +165,7 @@ public static class HostApplicationExtensions
         services.AddBazaarOrgPostgres();
         services.AddBazaarWalkthroughPostgres();
         services.AddBazaarWhatIfPostgres();
+        services.AddBazaarTimeMachinePostgres();
         services.AddBazaarHivePostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
