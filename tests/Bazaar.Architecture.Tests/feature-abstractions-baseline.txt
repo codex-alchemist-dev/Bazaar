@@ -17,7 +17,6 @@ Bazaar.Server.AgentSafety
 Bazaar.Server.Analytics.Git
 Bazaar.Server.Analytics.Postgres
 Bazaar.Server.Approvals.Http
-Bazaar.Server.Athanor.Abstractions
 Bazaar.Server.Athanor.Vault
 Bazaar.Server.AuditReader
 Bazaar.Server.Blobs.FileSystem
@@ -30,7 +29,6 @@ Bazaar.Server.BrowserPool.Egress
 Bazaar.Server.BrowserPool.Gate
 Bazaar.Server.BrowserPool.Image
 Bazaar.Server.BrowserPool.LinuxHost
-Bazaar.Server.Calendar.Abstractions
 Bazaar.Server.CodingStore.Postgres
 Bazaar.Server.CodingWorkspace.GitHub
 Bazaar.Server.Community.GitHub
@@ -92,7 +90,6 @@ Bazaar.Server.Mentions
 Bazaar.Server.Observatory.Postgres
 Bazaar.Server.OfflineSync
 Bazaar.Server.OfflineSync.Postgres
-Bazaar.Server.Org.Abstractions
 Bazaar.Server.OutcomeLedger.Postgres
 Bazaar.Server.Portability.Postgres
 Bazaar.Server.Presence.Postgres

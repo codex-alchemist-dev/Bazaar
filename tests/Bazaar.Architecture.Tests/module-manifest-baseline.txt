@@ -17,14 +17,12 @@ Bazaar.Server.AccountApproval.Postgres
 Bazaar.Server.AgentSafety
 Bazaar.Server.Approvals.Http
 Bazaar.Server.Athanor
-Bazaar.Server.Athanor.Abstractions
 Bazaar.Server.Athanor.Vault
 Bazaar.Server.Blobs
 Bazaar.Server.Blobs.FileSystem
 Bazaar.Server.Blobs.Http
 Bazaar.Server.Blobs.Postgres
 Bazaar.Server.BrowserPool.Abstractions
-Bazaar.Server.Calendar.Abstractions
 Bazaar.Server.Coding
 Bazaar.Server.CodingEdit
 Bazaar.Server.CodingGit
@@ -68,7 +66,6 @@ Bazaar.Server.Mail.Generic
 Bazaar.Server.Mail.MimeKit
 Bazaar.Server.Mail.ScamBait
 Bazaar.Server.OfflineSync.Postgres
-Bazaar.Server.Org.Abstractions
 Bazaar.Server.OutcomeLedger
 Bazaar.Server.OutcomeLedger.Postgres
 Bazaar.Server.Portability.Postgres
