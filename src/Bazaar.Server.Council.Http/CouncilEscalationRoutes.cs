@@ -49,7 +49,7 @@ public static class CouncilEscalationRoutes
 
     private static async Task<IResult> ListAsync(HttpContext http)
     {
-        if (http.RequestServices.GetService<CouncilEscalationService>() is not { } service)
+        if (http.RequestServices.GetService<ICouncilEscalation>() is not { } service)
         {
             return Error(StatusCodes.Status503ServiceUnavailable, "not_configured");
         }
@@ -80,7 +80,7 @@ public static class CouncilEscalationRoutes
 
     private static async Task<IResult> ResolveAsync(HttpContext http)
     {
-        if (http.RequestServices.GetService<CouncilEscalationService>() is not { } service)
+        if (http.RequestServices.GetService<ICouncilEscalation>() is not { } service)
         {
             return Error(StatusCodes.Status503ServiceUnavailable, "not_configured");
         }
