@@ -1,7 +1,9 @@
+using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Kanban.Data;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.RyuseiFuda.Kanban.Data;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>Append-only access to <c>task_events</c> (doc 12, Events). Rows are written in the same transaction as the change they describe.</summary>
 public sealed class TaskEventRepository(NpgsqlDataSource dataSource)
@@ -14,7 +16,7 @@ public sealed class TaskEventRepository(NpgsqlDataSource dataSource)
     /// <summary>
     /// Channel for task-event wake hints (doc 12, WP8). A notification is a hint only: consumers read the event rows.
     /// </summary>
-    public const string NotifyChannel = "kanban_event";
+    public const string NotifyChannel = TaskEventKinds.NotifyChannel;
 
     /// <summary>
     /// Appends one event and returns its seq, then sends a <c>NOTIFY</c> on <see cref="NotifyChannel"/> inside the same

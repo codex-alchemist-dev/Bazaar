@@ -1,9 +1,11 @@
+using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Kanban.Data;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>
 /// Writes the <c>assignment</c> inbox item that wakes a card's new assignee (doc 12, "Assignment wake"; doc 06, "Wake model").
@@ -16,7 +18,7 @@ public static class AssignmentInbox
 
     /// <summary>
     /// Enqueues one item for <paramref name="newAssignee"/> when the assignee changed to an agent that is not the actor and can be
-    /// woken (<see cref="RyuseiFireWriter.TargetStatus"/>). Returns whether a new item was written.
+    /// woken (<see cref="RyuseiFireSupport.TargetStatus"/>). Returns whether a new item was written.
     /// </summary>
     public static async Task<bool> EnqueueAsync(
         NpgsqlTransaction tx, Guid taskId, Guid? previousAssignee, Guid? newAssignee, TaskActor actor, long versionAfter, CancellationToken ct)
@@ -36,7 +38,7 @@ public static class AssignmentInbox
         await using var cmd = new NpgsqlCommand("SELECT state FROM agent WHERE agent_id = @id", tx.Connection, tx);
         cmd.Parameters.AddWithValue("id", agentId);
         var state = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) as string;
-        if (RyuseiFireWriter.TargetStatus(state) is RyuseiFireTargetStatus.Missing or RyuseiFireTargetStatus.Retired)
+        if (RyuseiFireSupport.TargetStatus(state) is RyuseiFireTargetStatus.Missing or RyuseiFireTargetStatus.Retired)
         {
             return false;
         }

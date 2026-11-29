@@ -1,6 +1,8 @@
+using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Kanban.Data;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Kanban.Data;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>
 /// Reads for the deadline scanner (doc 12, WP11). A task is due-passed for one due time once its <c>due_at</c> is at or before

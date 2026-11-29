@@ -4,13 +4,12 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Roadmap;
 
 /// <summary>
 /// The objective roadmap (doc 38, Layer 3) as a Bazaar Component. Registers <see cref="RoadmapSnapshotService"/>, which reads
-/// the Vault index and the kanban task tables through the shared <c>NpgsqlDataSource</c>. It depends on <c>vault</c> (the
+/// the Vault index and the kanban task tables through <see cref="IRoadmapStore"/>. It depends on <c>vault</c> (the
 /// documents) and <c>kanban</c> (the task links and states).
 /// </summary>
 /// <remarks>
@@ -34,6 +33,7 @@ public sealed class RoadmapComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.TryAddSingleton(sp => new RoadmapSnapshotService(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The IRoadmapStore comes from the storage provider (Bazaar.RyuseiFuda.Postgres).
+        services.TryAddSingleton<RoadmapSnapshotService>();
     }
 }

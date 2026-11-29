@@ -1,23 +1,14 @@
 using System.Text.Json.Nodes;
+using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Orrery;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Orrery;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>
 /// SQL-first access to <c>ryusei_fire</c> and the agent lookups the tick needs (doc 38, Data model). Every method takes the
 /// tick's transaction, so a fire row and the trigger change it records commit together.
 /// </summary>
-/// <summary>
-/// What a wake decision reads from the database, read in the decision's transaction: the targets' status, the fires and wakes
-/// the guards count, and the last woke fire. The tick and the event bridge both build it through
-/// <see cref="RyuseiFireRepository.LoadContextAsync"/>, so both apply the same guards to the same counts.
-/// </summary>
-public sealed record RyuseiFireContext(
-    IReadOnlyList<RyuseiFireTarget> Targets,
-    int FiresInLast24Hours,
-    DateTimeOffset? LastWokeAt,
-    int WakesInLastHour);
-
 public static class RyuseiFireRepository
 {
     // A fire already recorded for this trigger and instant is a no-op. The unique key is what makes a crash-retried fire safe.
@@ -64,7 +55,7 @@ public static class RyuseiFireRepository
         ArgumentNullException.ThrowIfNull(trigger);
         var states = await AgentStatesAsync(tx, trigger.TargetAgentIds, ct).ConfigureAwait(false);
         var targets = trigger.TargetAgentIds
-            .Select(id => new RyuseiFireTarget(id, RyuseiFireWriter.TargetStatus(states.GetValueOrDefault(id))))
+            .Select(id => new RyuseiFireTarget(id, RyuseiFireSupport.TargetStatus(states.GetValueOrDefault(id))))
             .ToArray();
         var firesInDay = await CountWokeSinceAsync(tx, trigger.TriggerId, now - TimeSpan.FromHours(24), ct).ConfigureAwait(false);
         var lastWoke = await LastWokeAtAsync(tx, trigger.TriggerId, ct).ConfigureAwait(false);

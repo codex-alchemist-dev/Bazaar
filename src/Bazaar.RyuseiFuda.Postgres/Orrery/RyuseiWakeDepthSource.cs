@@ -1,6 +1,8 @@
+using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Orrery;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Orrery;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>
 /// SQL-first <see cref="IRyuseiWakeDepthSource"/> over <c>ryusei_fire</c> joined to <c>ryusei_trigger</c> (doc 38, Chain depth).

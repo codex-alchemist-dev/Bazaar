@@ -1,4 +1,5 @@
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Server.Tests.Kanban.Data;
 using Bazaar.Testing.Postgres;
@@ -69,7 +70,7 @@ public sealed class RyuseiObservatoryDatabaseTests(KanbanDb db) : IClassFixture<
         var projectId = Guid.CreateVersion7();
         var row = await InsertActiveTimerAsync(projectId);
         var sink = new RecordingSink();
-        var service = new RyuseiTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource), observatory: sink);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource), observatory: sink);
 
         var result = await service.PauseAsync(Owner, row.TriggerId, _base, Ct);
 
@@ -89,7 +90,7 @@ public sealed class RyuseiObservatoryDatabaseTests(KanbanDb db) : IClassFixture<
         var projectId = Guid.CreateVersion7();
         var row = await InsertActiveTimerAsync(projectId);
         var sink = new RecordingSink();
-        var service = new RyuseiTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource), observatory: sink);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource), observatory: sink);
 
         // A stranger agent that is not a target cannot pause the trigger.
         var stranger = RyuseiActor.ForAgent(Guid.CreateVersion7(), projectId);
@@ -106,7 +107,7 @@ public sealed class RyuseiObservatoryDatabaseTests(KanbanDb db) : IClassFixture<
         var projectId = Guid.CreateVersion7();
         var target = Guid.CreateVersion7();
         var sink = new RecordingSink();
-        var service = new RyuseiTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource), observatory: sink);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource), observatory: sink);
 
         var result = await service.CreateAsync(
             Owner,

@@ -13,6 +13,12 @@ public static class TaskEventKinds
     public const string DuePassed = "task.due_passed";
     public const string GateRecorded = "task.gate_recorded";
     public const string ReviewApproved = "task.review_approved";
+
+    /// <summary>
+    /// The notification channel for task-event wake hints (doc 12, WP8). A notification is a hint only: consumers read the event
+    /// rows. The store sends it with each appended event, and the Ryusei event listener listens on it.
+    /// </summary>
+    public const string NotifyChannel = "kanban_event";
 }
 
 /// <summary>A row of <c>tasks</c>. <see cref="Version"/> is the optimistic-lock value the next write must match.</summary>

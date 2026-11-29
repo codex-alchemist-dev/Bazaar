@@ -45,7 +45,7 @@ public static class KanbanHealthFacts
 /// The Kanban module's health feeder. The health project id is the board's project id (a GUID); any other id is a gap. Column moves
 /// are read for the UTC day. The board snapshot is a "now" fact, so it is only reported for today: a past day gets no board share.
 /// </summary>
-public sealed class KanbanHealthFactSource(TaskRepository tasks, TaskEdgeRepository edges, TaskEventRepository events, TimeProvider timeProvider) : IHealthFactSource
+public sealed class KanbanHealthFactSource(IKanbanTaskStore store, TimeProvider timeProvider) : IHealthFactSource
 {
     public async Task<HealthFacts> ReadAsync(string projectId, DateOnly day, CancellationToken cancellationToken = default)
     {
@@ -54,20 +54,20 @@ public sealed class KanbanHealthFactSource(TaskRepository tasks, TaskEdgeReposit
 
         var start = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime);
-        var transitions = await events.ListTransitionsAsync(project, start, start.AddDays(1), cancellationToken).ConfigureAwait(false);
+        var transitions = await store.ListTransitionsAsync(project, start, start.AddDays(1), cancellationToken).ConfigureAwait(false);
 
         if (day != today)
             return KanbanHealthFacts.Build([], [], transitions, includeBoard: false);
 
-        var board = await tasks.ListByProjectAsync(project, ct: cancellationToken).ConfigureAwait(false);
-        var projectEdges = await edges.ListForProjectAsync(project, ct: cancellationToken).ConfigureAwait(false);
+        var board = await store.ListByProjectAsync(project, cancellationToken).ConfigureAwait(false);
+        var projectEdges = await store.ListEdgesForProjectAsync(project, cancellationToken).ConfigureAwait(false);
         return KanbanHealthFacts.Build(board, projectEdges, transitions, includeBoard: true);
     }
 }
 
 /// <summary>Every project that has a task is a health project, by its project id.</summary>
-public sealed class KanbanHealthProjectSource(TaskRepository tasks) : IHealthProjectSource
+public sealed class KanbanHealthProjectSource(IKanbanTaskStore store) : IHealthProjectSource
 {
     public async Task<IReadOnlyList<string>> ListProjectsAsync(CancellationToken cancellationToken = default) =>
-        [.. (await tasks.ListProjectIdsAsync(cancellationToken).ConfigureAwait(false)).Select(id => id.ToString("D"))];
+        [.. (await store.ListProjectIdsAsync(cancellationToken).ConfigureAwait(false)).Select(id => id.ToString("D"))];
 }

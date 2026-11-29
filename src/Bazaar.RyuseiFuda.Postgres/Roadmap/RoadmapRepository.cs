@@ -1,7 +1,8 @@
 using Bazaar.Contracts.Roadmap;
+using Bazaar.RyuseiFuda.Roadmap;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Roadmap;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>
 /// Reads the rows the roadmap needs: the objective and phase documents of one Vault, and the states of the tasks linked to each

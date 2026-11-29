@@ -1,9 +1,11 @@
 using System.Globalization;
+using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Context;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Kanban.Data;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>
 /// Gives a turn that was woken by a card assignment the card it was woken for (doc 12, "Assignment wake"; doc 06, "Context").

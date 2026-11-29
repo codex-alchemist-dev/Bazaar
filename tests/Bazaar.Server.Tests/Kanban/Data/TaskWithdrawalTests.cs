@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.Tests.Kanban.Data;
@@ -54,7 +55,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, from);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var before = await ReadAsync(task);
 
         var status = await service.WithdrawAsync(task, TaskActor.SystemActor, _reason, Ct);
@@ -78,7 +79,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.InProgress);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         Assert.Equal(TaskWithdrawalStatus.NotAuthorised,
             await service.WithdrawAsync(task, new TaskActor(TaskActorKind.Agent, Guid.CreateVersion7()), _reason, Ct));
@@ -93,7 +94,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Done);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         Assert.Equal(TaskWithdrawalStatus.NotAuthorised, await service.WithdrawAsync(task, TaskActor.SystemActor, _reason, Ct));
         Assert.Equal(TaskState.Done, (await ReadAsync(task)).State);
@@ -108,7 +109,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.WithdrawAsync(task, TaskActor.SystemActor, _reason, Ct);
         var version = (await ReadAsync(task)).Version;
 
@@ -125,7 +126,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.WithdrawAsync(task, TaskActor.SystemActor, _reason, Ct);
         var version = (await ReadAsync(task)).Version;
 
@@ -141,7 +142,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.TransitionAsync(task, TaskState.Withdrawn, _owner, _reason, 1, Ct);
 
@@ -156,7 +157,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         var board = await NewBoardAsync();
         var blocker = await AddTaskAsync(board, TaskState.InProgress, "blocker");
         var dependent = await AddTaskAsync(board, TaskState.Ready, "dependent");
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.AddBlockerAsync(dependent, blocker, _owner, Ct);
         Assert.False((await service.CheckStartAsync(dependent, Ct)).Allowed);
 
@@ -178,7 +179,7 @@ public sealed class TaskWithdrawalTests(KanbanDb db) : IClassFixture<KanbanDb>
         var kept = await AddTaskAsync(board, TaskState.Ready, "kept");
         var gone = await AddTaskAsync(board, TaskState.Backlog, "gone");
         var blocked = await AddTaskAsync(board, TaskState.Backlog, "blocked by gone");
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.AddBlockerAsync(blocked, gone, _owner, Ct);
         await service.WithdrawAsync(gone, TaskActor.SystemActor, _reason, Ct);
 

@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gc;
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Postgres;
@@ -32,7 +33,7 @@ public sealed class RyuseiTickServiceTests(KanbanDb db) : IClassFixture<KanbanDb
     /// <summary>A clock per test. Rows due before its instant are picked up by the pass.</summary>
     private static FakeTimeProvider Clock(DateTimeOffset now) => new(now);
 
-    private RyuseiTickService Tick(TimeProvider time) => new(db.DataSource, new RyuseiLimits(), time);
+    private RyuseiTickService Tick(TimeProvider time) => RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, new RyuseiLimits(), time);
 
     private async Task InsertAgentAsync(Guid agentId, string state)
     {
@@ -337,7 +338,7 @@ public sealed class RyuseiTickServiceTests(KanbanDb db) : IClassFixture<KanbanDb
         var row = await InsertCommittedAsync(trigger);
 
         var gcLog = new RecordingGcLog(seq: 7);
-        var tick = new RyuseiTickService(db.DataSource, new RyuseiLimits(), Clock(_base), gcLog: gcLog);
+        var tick = RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, new RyuseiLimits(), Clock(_base), gcLog: gcLog);
         await tick.TickAsync(Ct);
 
         // One line, in the attach GC, system kind, carrying the trigger id and the target id.
@@ -378,7 +379,7 @@ public sealed class RyuseiTickServiceTests(KanbanDb db) : IClassFixture<KanbanDb
 
         // The cap was 8 when the trigger was made; the operator has since lowered it to 1.
         var gcLog = new RecordingGcLog(seq: 9);
-        var tick = new RyuseiTickService(db.DataSource, new RyuseiLimits { MaxPingFanout = 1 }, Clock(_base), gcLog: gcLog);
+        var tick = RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, new RyuseiLimits { MaxPingFanout = 1 }, Clock(_base), gcLog: gcLog);
         await tick.TickAsync(Ct);
 
         // No line is posted and nobody is woken, but the fire is on record with its reason.
@@ -400,7 +401,7 @@ public sealed class RyuseiTickServiceTests(KanbanDb db) : IClassFixture<KanbanDb
         var row = await InsertCommittedAsync(trigger);
 
         var gcLog = new RecordingGcLog(seq: 1);
-        var tick = new RyuseiTickService(db.DataSource, new RyuseiLimits(), Clock(_base), gcLog: gcLog, gcCreate: new GcCreateService(db.DataSource));
+        var tick = RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, new RyuseiLimits(), Clock(_base), gcLog: gcLog, gcCreate: new GcCreateService(db.DataSource));
         await tick.TickAsync(Ct);
 
         // The line goes into the GC that was just created: the same deterministic id the service derives.

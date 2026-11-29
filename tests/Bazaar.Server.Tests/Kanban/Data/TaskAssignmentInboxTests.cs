@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Agents.Postgres;
@@ -57,7 +58,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task Assigning_a_card_wakes_the_assignee_once()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var agent = await AddAgentAsync();
         var task = await AddTaskAsync();
 
@@ -75,7 +76,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task Reassigning_wakes_the_new_assignee_and_not_the_old_one()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var first = await AddAgentAsync();
         var second = await AddAgentAsync();
         var task = await AddTaskAsync();
@@ -91,7 +92,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task Replaying_an_assignment_writes_nothing_more()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var agent = await AddAgentAsync();
         var task = await AddTaskAsync();
 
@@ -142,7 +143,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task Claiming_a_ready_card_makes_no_row_for_the_claimer()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var agent = await AddAgentAsync();
         var task = await AddTaskAsync(TaskState.Ready);
 
@@ -156,7 +157,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task A_human_or_unknown_assignee_makes_no_row()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var human = Guid.CreateVersion7();
         var task = await AddTaskAsync();
 
@@ -170,7 +171,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task A_resting_assignee_gets_an_item_that_accumulates_but_is_not_woken()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var agent = await AddAgentAsync("resting");
         var task = await AddTaskAsync();
 
@@ -185,7 +186,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task An_active_assignee_is_listed_as_due_to_wake()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var agent = await AddAgentAsync();
         var task = await AddTaskAsync();
 
@@ -198,7 +199,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task A_retired_assignee_gets_no_row()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var agent = await AddAgentAsync("retired");
         var task = await AddTaskAsync();
 
@@ -233,7 +234,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task A_gc_member_agent_may_assign_another_agent_and_the_assignee_is_woken()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var assigner = await AddAgentAsync();
         var target = await AddAgentAsync();
         var (task, gc) = await AddTaskWithGcAsync();
@@ -249,7 +250,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task An_agent_outside_the_gc_or_who_left_it_is_refused_and_nothing_changes()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var outsider = await AddAgentAsync();
         var leaver = await AddAgentAsync();
         var target = await AddAgentAsync();
@@ -270,7 +271,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task An_agent_assigning_itself_must_claim_instead_even_as_a_gc_member()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var agent = await AddAgentAsync();
         var (task, gc) = await AddTaskWithGcAsync();
         await JoinAsync(gc, agent);
@@ -284,7 +285,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task The_system_actor_may_assign()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var agent = await AddAgentAsync();
         var task = await AddTaskAsync();
 
@@ -298,7 +299,7 @@ public sealed class TaskAssignmentInboxTests(KanbanDb db) : IClassFixture<Kanban
     public async Task Unassigning_writes_nothing()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var agent = await AddAgentAsync();
         var task = await AddTaskAsync();
         await service.AssignAsync(task, agent, _owner, 1, Ct);

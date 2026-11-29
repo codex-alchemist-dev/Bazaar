@@ -1,30 +1,27 @@
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Write;
-using Bazaar.Server.Security.Audit;
-using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Orrery;
 
 /// <summary>
-/// The RyuseiFuda scheduler tick (doc 38, Layer 2 firing, WP-R5 and WP-R6). One pass claims due timer, interval and armed watcher
-/// triggers with <c>FOR UPDATE SKIP LOCKED</c>, decides each with <see cref="RyuseiTickRules"/>, and in one transaction writes the
-/// fire through <see cref="RyuseiFireWriter"/>: the <c>ryusei_fire</c> row, the trigger's runtime columns (version-checked) and one
-/// inbox item per woken target. The inbox item's source key is the fire id (doc 06, <c>(agent_id, source_key, kind)</c>), so a
-/// retried fire is a no-op.
+/// The RyuseiFuda scheduler tick (doc 38, Layer 2 firing, WP-R5 and WP-R6). One pass (<see cref="IRyuseiTickStore.RunPassAsync"/>)
+/// claims due timer, interval and armed watcher triggers with <c>FOR UPDATE SKIP LOCKED</c>, decides each with
+/// <see cref="RyuseiTickRules"/>, and in one transaction writes the fire: the <c>ryusei_fire</c> row, the trigger's runtime columns
+/// (version-checked) and one inbox item per woken target. The inbox item's source key is the fire id (doc 06,
+/// <c>(agent_id, source_key, kind)</c>), so a retried fire is a no-op.
 /// </summary>
 /// <remarks>
 /// The tick enqueues wakes; it never starts a turn, so the normal wake priority and digest apply (doc 38). Triggers have no
-/// authority of their own, so a fire writes no task state and no GC line here (WP-R7 adds the attach and new-GC pings).
+/// authority of their own, so a fire writes no task state and no GC line here (WP-R7 adds the attach and new-GC pings). This class
+/// holds the decisions that need no database (the rules, the zone, the ping post); the store holds the transaction.
 /// </remarks>
-public sealed class RyuseiTickService
+public sealed class RyuseiTickService : IRyuseiTickPolicy
 {
     /// <summary>The most triggers one pass claims. A later pass takes the rest.</summary>
     public const int BatchSize = 100;
 
-    private readonly NpgsqlDataSource _dataSource;
-    private readonly RyuseiTriggerRepository _triggers;
-    private readonly RyuseiFireWriter _writer;
+    private readonly IRyuseiTickStore _store;
     private readonly RyuseiLimits _limits;
     private readonly TimeProvider _time;
     private readonly Func<RyuseiTriggerRecord, TimeZoneInfo> _zoneOf;
@@ -42,20 +39,19 @@ public sealed class RyuseiTickService
     /// tick's transaction commits, once per trip.
     /// </param>
     public RyuseiTickService(
-        NpgsqlDataSource dataSource,
+        IRyuseiTickStore store,
         RyuseiLimits limits,
         TimeProvider time,
         Func<RyuseiTriggerRecord, TimeZoneInfo>? zoneOf = null,
         IGcLogWriter? gcLog = null,
         IGcEnsurer? gcCreate = null,
-        ITransactionalAuditLog? audit = null,
         IPsychWardAdmission? ward = null,
         IRyuseiObservatory? observatory = null)
     {
-        ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(limits);
         ArgumentNullException.ThrowIfNull(time);
-        _dataSource = dataSource;
+        _store = store;
         _limits = limits;
         _time = time;
         _zoneOf = zoneOf ?? (_ => TimeZoneInfo.Utc);
@@ -63,96 +59,31 @@ public sealed class RyuseiTickService
         _gcCreate = gcCreate;
         _ward = ward ?? new NoOpPsychWardAdmission();
         _observatory = observatory ?? NullRyuseiObservatory.Instance;
-        _triggers = new RyuseiTriggerRepository(dataSource);
-        // A null audit log is allowed (for example, in tests that build the tick directly). The fire rows are still written, and
-        // the fire audit line is skipped, so nothing else depends on the audit being installed.
-        _writer = new RyuseiFireWriter(dataSource, audit);
     }
 
     /// <summary>Runs one pass and returns how many fire rows it wrote (woke, refused or skipped).</summary>
     public async Task<int> TickAsync(CancellationToken ct = default)
     {
         var now = _time.GetUtcNow();
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-
-        var due = await _triggers.ClaimDueAsync(tx, now, BatchSize, ct).ConfigureAwait(false);
-        var written = 0;
-        var admissions = new List<PsychWardAdmission>();
-        var observed = new List<RyuseiObservatoryEvent>();
-        foreach (var trigger in due)
-        {
-            if (await ProcessAsync(tx, trigger, now, admissions, observed, ct).ConfigureAwait(false))
-            {
-                written++;
-            }
-        }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
+        var pass = await _store.RunPassAsync(now, BatchSize, this, ct).ConfigureAwait(false);
 
         // The hook runs after commit: the trip and the pause are already durable, and a hook failure cannot roll them back.
-        foreach (var admission in admissions)
+        foreach (var admission in pass.Admissions)
         {
             await _ward.AdmitAsync(admission, ct).ConfigureAwait(false);
         }
 
         // The events describe committed fires only, so they go out after the commit (doc 38, Observability).
-        await RyuseiObservatoryEvents.EmitAsync(_observatory, observed, ct).ConfigureAwait(false);
-        return written;
+        await RyuseiObservatoryEvents.EmitAsync(_observatory, pass.Observed, ct).ConfigureAwait(false);
+        return pass.Written;
     }
 
-    private async Task<bool> ProcessAsync(
-        NpgsqlTransaction tx,
-        RyuseiTriggerRecord trigger,
-        DateTimeOffset now,
-        List<PsychWardAdmission> admissions,
-        List<RyuseiObservatoryEvent> observed,
-        CancellationToken ct)
-    {
-        if (RyuseiTickRules.IsExpiredWatcher(trigger, now))
-        {
-            // Expired before its armed fire: nothing fired, so there is no fire row.
-            await _writer.ExpireAsync(tx, trigger, now, "watcher_past_expiry", ct).ConfigureAwait(false);
-            return false;
-        }
+    /// <inheritdoc />
+    TimeZoneInfo IRyuseiTickPolicy.ZoneOf(RyuseiTriggerRecord trigger) => _zoneOf(trigger);
 
-        RyuseiFireDecision? decision;
-        var spec = RyuseiFireWriter.TryDecodeSpec(trigger);
-        if (spec is null)
-        {
-            decision = RyuseiTickRules.Malformed(trigger, "The stored spec does not decode.");
-        }
-        else
-        {
-            var input = await BuildInputAsync(tx, trigger, spec, now, ct).ConfigureAwait(false);
-            decision = RyuseiTickRules.Decide(input, now, _limits);
-        }
-
-        if (decision is null)
-        {
-            return false;
-        }
-
-        // An attach fire posts its system line first (WP-R7). The line is idempotent on (trigger, fire instant), so a retried
-        // batch returns the same seq and the inbox keys stay stable.
-        RyuseiPingPosted? ping = null;
-        if (decision.Woke && trigger.PingMode != RyuseiPingMode.None)
-        {
-            (ping, decision) = await PostPingAsync(trigger, decision, ct).ConfigureAwait(false);
-        }
-
-        var applied = await _writer.ApplyAsync(tx, trigger, decision, now, ping, observed, ct).ConfigureAwait(false);
-        if (applied && decision.Trip is { } trip)
-        {
-            admissions.Add(new PsychWardAdmission(
-                trigger.TriggerId,
-                trip,
-                RyuseiTickRules.GuardEventKind(trip),
-                trigger.TargetAgentIds.ToArray()));
-        }
-
-        return applied;
-    }
+    /// <inheritdoc />
+    RyuseiFireDecision? IRyuseiTickPolicy.Decide(RyuseiTickInput input, DateTimeOffset now) =>
+        RyuseiTickRules.Decide(input, now, _limits);
 
     /// <summary>
     /// Posts the ping line for an attach fire, or creates the GC and then posts its line for a new_gc fire. Returns the posted
@@ -160,7 +91,7 @@ public sealed class RyuseiTickService
     /// instead of poisoning the batch. A new GC is created in its own transaction first, so the line's GC exists when the line
     /// goes in. Both steps are idempotent on (trigger, fire instant).
     /// </summary>
-    private async Task<(RyuseiPingPosted? Ping, RyuseiFireDecision Decision)> PostPingAsync(
+    async Task<(RyuseiPingPosted? Ping, RyuseiFireDecision Decision)> IRyuseiTickPolicy.PostPingAsync(
         RyuseiTriggerRecord trigger,
         RyuseiFireDecision decision,
         CancellationToken ct)
@@ -211,23 +142,5 @@ public sealed class RyuseiTickService
         {
             return (null, RyuseiTickRules.Malformed(trigger, "The ping GC is missing or archived."));
         }
-    }
-
-    private async Task<RyuseiTickInput> BuildInputAsync(
-        NpgsqlTransaction tx,
-        RyuseiTriggerRecord trigger,
-        RyuseiTriggerSpec spec,
-        DateTimeOffset now,
-        CancellationToken ct)
-    {
-        var context = await RyuseiFireRepository.LoadContextAsync(tx, trigger, now, ct).ConfigureAwait(false);
-        return new RyuseiTickInput(
-            trigger,
-            spec,
-            _zoneOf(trigger),
-            context.Targets,
-            context.FiresInLast24Hours,
-            context.LastWokeAt,
-            context.WakesInLastHour);
     }
 }

@@ -1,7 +1,7 @@
 namespace Bazaar.RyuseiFuda.Kanban.Data;
 
 /// <summary>Maps Kanban enums to the text values the CHECK constraint accepts (0012, widened by kanban/0003). Unknown text is an error, never a default.</summary>
-internal static class KanbanText
+public static class KanbanText
 {
     public static string ToSql(TaskState state) => state switch
     {

@@ -1,6 +1,8 @@
+using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Kanban.Data;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Kanban.Data;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>SQL-first read of the board list (doc 12, "Board names"): named boards plus boards that still hold non-withdrawn tasks.</summary>
 public sealed class BoardDirectoryRepository(NpgsqlDataSource dataSource) : IBoardDirectoryReader

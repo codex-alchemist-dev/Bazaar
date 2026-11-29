@@ -3,11 +3,11 @@ using Bazaar.RyuseiFuda.Kanban.Health;
 using Bazaar.RyuseiFuda.Kanban.Wire;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Health;
-using Cdax.Jobs;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -15,8 +15,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Bazaar.RyuseiFuda.Kanban;
 
 /// <summary>
-/// Kanban as a Bazaar Component (docs/design/12-kanban-and-dependencies.md, docs/design/BAZAAR-COMPONENTS.md). Registers the task
-/// repositories and <see cref="TaskService"/>. It needs the shared <c>NpgsqlDataSource</c> from the kernel and depends on no other component.
+/// Kanban as a Bazaar Component (docs/design/12-kanban-and-dependencies.md, docs/design/BAZAAR-COMPONENTS.md). Registers
+/// <see cref="TaskService"/>. The storage comes from a provider project (<c>Bazaar.RyuseiFuda.Postgres</c>) that registers the stores; this component depends on no other component.
 /// </summary>
 public sealed class KanbanComponent : ICdaxModule
 {
@@ -41,13 +41,8 @@ public sealed class KanbanComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.TryAddSingleton<TaskRepository>();
-        services.TryAddSingleton<TaskEdgeRepository>();
-        services.TryAddSingleton<TaskEventRepository>();
-        services.TryAddSingleton<TaskLinkRepository>();
+        // The task service needs an IKanbanTaskStore, which the storage provider registers (Bazaar.RyuseiFuda.Postgres).
         services.TryAddSingleton<TaskService>();
-        services.TryAddSingleton<BoardDirectoryRepository>();
-        services.TryAddSingleton<IBoardDirectoryReader>(sp => sp.GetRequiredService<BoardDirectoryRepository>());
 
         // Agent tool (doc 12, WP5). The turn path builds its tool registry from every ToolRegistration, so this is what makes
         // kanban.transition runnable. Policy (doc 15) fails closed without a capability: a board move is autonomous with a
@@ -58,10 +53,8 @@ public sealed class KanbanComponent : ICdaxModule
         services.AddSingleton(TransitionCapability);
         services.AddSingleton(KanbanTransitionTool.Definition);
 
-        // The card a turn woken by an assignment shows the model (doc 12, Assignment wake). Without it that turn has no context.
-        services.AddSingleton<Bazaar.Server.Agents.Turns.Context.IContextSource>(sp => new AssignmentContextSource(sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
-
-        services.AddSingleton<Bazaar.Server.Agents.Turns.ITurnReplyTarget>(sp => new AssignmentReplyTarget(sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
+        // The assignment-wake context source and reply target (doc 12, Assignment wake) read the card from the database, so the storage
+        // provider registers them (Bazaar.RyuseiFuda.Postgres).
 
         // Board read over the wire (doc 12, board view). Owner-only until project membership is decided (see BoardAccess.cs).
         services.TryAddSingleton<IBoardAccessPolicy, OwnerOnlyBoardAccess>();
@@ -75,7 +68,6 @@ public sealed class KanbanComponent : ICdaxModule
         var deadline = new DeadlineScanOptions();
         configuration.GetSection(DeadlineScanOptions.SectionName).Bind(deadline);
         services.TryAddSingleton(deadline);
-        services.TryAddSingleton<TaskDeadlineRepository>();
         services.TryAddSingleton<DeadlineScanHandler>();
         services.AddSingleton<IJobHandler>(sp => sp.GetRequiredService<DeadlineScanHandler>());
         services.AddSingleton(new RecurringJob(DeadlineScanHandler.JobKind, deadline.Interval));

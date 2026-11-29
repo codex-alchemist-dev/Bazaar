@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
@@ -60,7 +61,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var agent = Agent();
 
         var result = await service.TransitionAsync(task, TaskState.InProgress, agent, null, expectedVersion: 1, Ct);
@@ -79,7 +80,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var results = await Task.WhenAll(
             service.TransitionAsync(task, TaskState.InProgress, Agent(), null, 1, Ct),
@@ -97,7 +98,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.TransitionAsync(task, TaskState.InProgress, Agent(), null, expectedVersion: 9, Ct);
 
@@ -114,7 +115,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var board = await NewBoardAsync();
         var blocker = await AddTaskAsync(board, TaskState.Ready);
         var blocked = await AddTaskAsync(board, TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         Assert.Equal(EdgeStatus.Added, (await service.AddBlockerAsync(blocked, blocker, _owner, Ct)).Status);
 
         var result = await service.TransitionAsync(blocked, TaskState.InProgress, Agent(), null, 1, Ct);
@@ -134,7 +135,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var board = await NewBoardAsync();
         var blocker = await AddTaskAsync(board, TaskState.InProgress);
         var blocked = await AddTaskAsync(board, TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.AddBlockerAsync(blocked, blocker, _owner, Ct);
 
         var check = await service.CheckStartAsync(blocked, Ct);
@@ -151,7 +152,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var board = await NewBoardAsync();
         var first = await AddTaskAsync(board, TaskState.Ready);
         var dependent = await AddTaskAsync(board, TaskState.Backlog);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.AddBlockerAsync(dependent, first, _owner, Ct);
 
         var worker = Agent();
@@ -173,7 +174,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var board = await NewBoardAsync();
         var first = await AddTaskAsync(board, TaskState.Review);
         var dependent = await AddTaskAsync(board, TaskState.Backlog);
-        var service = new TaskService(db.DataSource, new TaskServiceOptions { AutoReady = false });
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, new TaskServiceOptions { AutoReady = false });
         await service.AddBlockerAsync(dependent, first, _owner, Ct);
 
         await service.TransitionAsync(first, TaskState.Done, _owner, null, 1, Ct);
@@ -188,7 +189,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var board = await NewBoardAsync();
         var first = await AddTaskAsync(board, TaskState.Review);
         var dependent = await AddTaskAsync(board, TaskState.Backlog);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.AddBlockerAsync(dependent, first, _owner, Ct);
         await service.TransitionAsync(first, TaskState.Done, _owner, null, 1, Ct);
         Assert.Equal(TaskState.Ready, (await ReadAsync(dependent)).State);
@@ -208,7 +209,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Review);
         await LinkAsync(task, TaskLinkKind.Pr, "codex-alchemist-dev/Bazaar#1");
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.TransitionAsync(task, TaskState.Done, _owner, null, 1, Ct);
 
@@ -223,7 +224,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Backlog);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.TransitionAsync(task, TaskState.Done, _owner, null, 1, Ct);
 
@@ -238,7 +239,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var board = await NewBoardAsync();
         var a = await AddTaskAsync(board);
         var b = await AddTaskAsync(board);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var results = await Task.WhenAll(
             service.AddBlockerAsync(b, a, _owner, Ct),
@@ -256,7 +257,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var a = await AddTaskAsync(board);
         var b = await AddTaskAsync(board);
         var c = await AddTaskAsync(board);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.AddBlockerAsync(b, a, _owner, Ct);
         await service.AddBlockerAsync(c, b, _owner, Ct);
 
@@ -274,7 +275,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var two = await NewBoardAsync();
         var a = await AddTaskAsync(one);
         var b = await AddTaskAsync(two);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         Assert.Equal(EdgeStatus.CrossProject, (await service.AddBlockerAsync(a, b, _owner, Ct)).Status);
         Assert.Equal(EdgeStatus.NotFound, (await service.AddBlockerAsync(a, Guid.CreateVersion7(), _owner, Ct)).Status);
@@ -288,7 +289,7 @@ public sealed class TaskServiceTests(KanbanDb db) : IClassFixture<KanbanDb>
         var board = await NewBoardAsync();
         var blocker = await AddTaskAsync(board, TaskState.Ready);
         var blocked = await AddTaskAsync(board, TaskState.Ready);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.AddBlockerAsync(blocked, blocker, _owner, Ct);
 
         var removed = await service.RemoveBlockerAsync(blocked, blocker, _owner, Ct);

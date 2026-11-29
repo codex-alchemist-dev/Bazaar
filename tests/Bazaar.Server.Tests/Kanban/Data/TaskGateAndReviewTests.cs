@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.Tests.Kanban.Data;
@@ -57,7 +58,7 @@ public sealed class TaskGateAndReviewTests(KanbanDb db) : IClassFixture<KanbanDb
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Review, TaskGate.Owner);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var refused = await service.TransitionAsync(task, TaskState.Done, _owner, null, 1, Ct);
         Assert.Equal(TransitionOutcome.GateNotSatisfied, refused.Outcome);
@@ -77,7 +78,7 @@ public sealed class TaskGateAndReviewTests(KanbanDb db) : IClassFixture<KanbanDb
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Review, TaskGate.Owner);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         await service.RecordGateDecisionAsync(task, TaskGateOutcome.Approved, _owner, "owner:approve", Ct);
         await service.RecordGateDecisionAsync(task, TaskGateOutcome.Rejected, _owner, "owner:reject", Ct);
@@ -92,7 +93,7 @@ public sealed class TaskGateAndReviewTests(KanbanDb db) : IClassFixture<KanbanDb
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Review, TaskGate.Council);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var byOwner = await service.RecordGateDecisionAsync(task, TaskGateOutcome.Approved, _owner, "council:1", Ct);
         Assert.Equal(TransitionOutcome.NotAuthorised, byOwner.Outcome);
@@ -111,7 +112,7 @@ public sealed class TaskGateAndReviewTests(KanbanDb db) : IClassFixture<KanbanDb
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Review);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.RecordGateDecisionAsync(task, TaskGateOutcome.Approved, _owner, "owner:approve", Ct);
 
@@ -126,7 +127,7 @@ public sealed class TaskGateAndReviewTests(KanbanDb db) : IClassFixture<KanbanDb
         var board = await NewBoardAsync();
         var assignee = Guid.CreateVersion7();
         var task = await AddTaskAsync(board, TaskState.Review, owner: assignee);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var reviewer = new TaskActor(TaskActorKind.Agent, Guid.CreateVersion7());
 
         var result = await service.RecordReviewApprovalAsync(task, reviewer, Ct);
@@ -146,7 +147,7 @@ public sealed class TaskGateAndReviewTests(KanbanDb db) : IClassFixture<KanbanDb
         var board = await NewBoardAsync();
         var assignee = Guid.CreateVersion7();
         var task = await AddTaskAsync(board, TaskState.Review, owner: assignee);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.RecordReviewApprovalAsync(task, new TaskActor(TaskActorKind.Agent, assignee), Ct);
 
@@ -161,7 +162,7 @@ public sealed class TaskGateAndReviewTests(KanbanDb db) : IClassFixture<KanbanDb
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.InProgress);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.RecordReviewApprovalAsync(task, _owner, Ct);
 
@@ -177,7 +178,7 @@ public sealed class TaskGateAndReviewTests(KanbanDb db) : IClassFixture<KanbanDb
         var task = await AddTaskAsync(board, TaskState.Review);
         const string pr = "codex-alchemist-dev/Bazaar#900";
         await LinkAsync(task, TaskLinkKind.Pr, pr);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var outcomes = await service.PrMergedAsync(pr, Ct);
 
@@ -194,7 +195,7 @@ public sealed class TaskGateAndReviewTests(KanbanDb db) : IClassFixture<KanbanDb
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board, TaskState.Review);
         await LinkAsync(task, TaskLinkKind.Pr, "codex-alchemist-dev/Bazaar#901");
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         await service.RecordReviewApprovalAsync(task, _owner, Ct);
 
         var result = await service.TransitionAsync(task, TaskState.Done, _owner, null, 2, Ct);
@@ -211,7 +212,7 @@ public sealed class TaskGateAndReviewTests(KanbanDb db) : IClassFixture<KanbanDb
         var task = await AddTaskAsync(board, TaskState.Ready);
         const string pr = "codex-alchemist-dev/Bazaar#902";
         await LinkAsync(task, TaskLinkKind.Pr, pr);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var outcomes = await service.PrMergedAsync(pr, Ct);
 

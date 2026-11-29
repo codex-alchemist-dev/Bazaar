@@ -2,7 +2,6 @@ using Bazaar.Contracts.Ryusei;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.Wire.Connection;
-using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Orrery;
 
@@ -13,13 +12,13 @@ namespace Bazaar.RyuseiFuda.Orrery;
 /// </summary>
 public sealed class RyuseiTriggerListWireHandler : IWireRequestHandler
 {
-    private readonly RyuseiTriggerRepository _triggers;
+    private readonly IRyuseiTriggerStore _triggers;
 
-    /// <param name="dataSource">The database the trigger rows live in.</param>
-    public RyuseiTriggerListWireHandler(NpgsqlDataSource dataSource)
+    /// <param name="triggers">The store the trigger rows live in.</param>
+    public RyuseiTriggerListWireHandler(IRyuseiTriggerStore triggers)
     {
-        ArgumentNullException.ThrowIfNull(dataSource);
-        _triggers = new RyuseiTriggerRepository(dataSource);
+        ArgumentNullException.ThrowIfNull(triggers);
+        _triggers = triggers;
     }
 
     /// <inheritdoc />
@@ -50,7 +49,7 @@ public sealed class RyuseiTriggerListWireHandler : IWireRequestHandler
             return WireReply.Fail(WireErrorCodes.NotFound);
         }
 
-        var rows = await _triggers.ListByProjectAsync(request.ProjectId, ct: cancellationToken).ConfigureAwait(false);
+        var rows = await _triggers.ListByProjectAsync(request.ProjectId, null, cancellationToken).ConfigureAwait(false);
         var chips = rows
             .Select(row => new RyuseiTriggerChip(
                 row.TriggerId,
