@@ -11,6 +11,6 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Bazaar.Tabula\Bazaar.Tabula.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.ProgramLogs\Bazaar.Server.ProgramLogs.csproj" />
   </ItemGroup>
 </Project>
