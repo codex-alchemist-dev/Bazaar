@@ -1,6 +1,7 @@
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
+using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingReview;
 using Bazaar.Server.CodingStore;
@@ -69,6 +70,10 @@ public static class CodingHarnessHostExtensions
 
         services.AddRunningTurnParentDirectory();
         services.AddBazaarCodingHarnessAgentPorts(configuration!);
+        // The operator's repos are also the git directory in production, so the engine's registered-clone marker, the push
+        // credential source and the coding repo source all read the same installation and repository (TryAdd: a host
+        // registration made first still wins).
+        services.TryAddSingleton<IGitRepositoryDirectory>(sp => new CodingWorkspaceRepoDirectory(sp.GetRequiredService<CodingWorkspaceOptions>()));
         services.AddBazaarCodingWorkspaceSources(configuration);
         services.AddBazaarCodingTaskWorkspace(configuration);
         services.AddBazaarCodingPermissions();
