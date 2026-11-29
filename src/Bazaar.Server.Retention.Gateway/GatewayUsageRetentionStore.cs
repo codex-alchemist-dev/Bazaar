@@ -1,7 +1,7 @@
 using Bazaar.Server.Retention;
 using Npgsql;
 
-namespace Bazaar.Server.Gateway.Retention;
+namespace Bazaar.Server.Retention.Gateway;
 
 /// <summary>
 /// The retention store for <c>gw_usage</c> (doc 05, doc 48 section 9). Usage rows are keyed by agent, not person or GC, so no
