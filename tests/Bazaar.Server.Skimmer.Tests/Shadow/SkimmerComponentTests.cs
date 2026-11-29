@@ -1,5 +1,6 @@
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Skimmer;
+using Bazaar.Server.Skimmer.Postgres;
 using Bazaar.Server.Skimmer.Shadow;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
@@ -39,6 +40,7 @@ public sealed class SkimmerComponentTests
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(config).Build();
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=x"));
+        services.AddBazaarSkimmerPostgres();
         services.AddSingleton<IModelGateway>(new NoGateway());
         services.AddSingleton<IGatekeeperPolicySeed>(seed);
         services.AddSingleton<IShadowMessageSource>(new NoSource());

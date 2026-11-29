@@ -1,4 +1,5 @@
 using Bazaar.Server.Skimmer.Data;
+using Bazaar.Server.Skimmer.Postgres;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.Tests.Skimmer;

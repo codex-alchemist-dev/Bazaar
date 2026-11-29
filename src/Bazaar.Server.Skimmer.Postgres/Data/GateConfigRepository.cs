@@ -1,6 +1,7 @@
+using Bazaar.Server.Skimmer.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Skimmer.Data;
+namespace Bazaar.Server.Skimmer.Postgres;
 
 /// <summary>SQL-first access to <c>gate_config</c> (doc 13). Mode and thresholds are read from the settings registry, not here.</summary>
 public sealed class GateConfigRepository(NpgsqlDataSource dataSource)

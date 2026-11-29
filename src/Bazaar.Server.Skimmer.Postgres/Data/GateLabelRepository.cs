@@ -1,9 +1,10 @@
+using Bazaar.Server.Skimmer.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Skimmer.Data;
+namespace Bazaar.Server.Skimmer.Postgres;
 
 /// <summary>SQL-first access to <c>gate_labels</c> (doc 13, "Measurement" and "Feedback"). Labels are append-only in practice: this repository never updates or deletes.</summary>
-public sealed class GateLabelRepository(NpgsqlDataSource dataSource)
+public sealed class GateLabelRepository(NpgsqlDataSource dataSource) : IGateLabelStore
 {
     private const string _insertSql = """
         INSERT INTO gate_labels (id, decision_id, label, source, labeller) VALUES (@id, @decision_id, @label, @source, @labeller)
@@ -21,6 +22,9 @@ public sealed class GateLabelRepository(NpgsqlDataSource dataSource)
         cmd.Parameters.AddWithValue("labeller", label.Labeller);
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    Task IGateLabelStore.InsertAsync(NewGateLabel label, CancellationToken ct) => InsertAsync(label, ct: ct);
 
     /// <summary>The labels on one decision, oldest first.</summary>
     public async Task<IReadOnlyList<GateLabelRecord>> ListForDecisionAsync(Guid decisionId, CancellationToken ct = default)
