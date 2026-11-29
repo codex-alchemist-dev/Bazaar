@@ -1,4 +1,4 @@
-using Bazaar.Kodo.Journal;
+using Cdax.Kodo.Journal;
 using Bazaar.Server.Data.Migrations;
 using Cdax.Database;
 using Npgsql;

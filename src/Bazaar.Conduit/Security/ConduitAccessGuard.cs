@@ -38,7 +38,7 @@ public sealed class ConduitAccessGuard
     /// <summary>The options this guard enforces.</summary>
     public ConduitAccessOptions Options => _options;
 
-    /// <summary>Number of (listener, client) pairs with state held in memory. Diagnostic; used by tests and Kodo.</summary>
+    /// <summary>Number of (listener, client) pairs with state held in memory. Diagnostic; used by tests and Cdax.Kodo.</summary>
     public int TrackedClientCount
     {
         get
