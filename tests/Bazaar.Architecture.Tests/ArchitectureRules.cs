@@ -91,6 +91,16 @@ internal static partial class ArchitectureRules
             .Select(p => p.Project)
             .Order(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Restricted project names whose declared ProjectReferences include Bazaar.Server.Host, in name order. The host composes
+    /// modules at run time; a module that links the host project inverts that rule (no baseline: zero offenders is the rule).
+    /// </summary>
+    public static IEnumerable<string> ModuleHostReferences(IEnumerable<(string Project, IEnumerable<string> References)> projects) =>
+        projects
+            .Where(p => IsServerReferenceRestricted(p.Project) && p.References.Contains("Bazaar.Server.Host", StringComparer.Ordinal))
+            .Select(p => p.Project)
+            .Order(StringComparer.Ordinal);
+
     /// <summary>ProjectReference names declared in a .csproj file.</summary>
     public static IEnumerable<string> ProjectReferenceNames(string csprojPath) =>
         XDocument.Load(csprojPath)
