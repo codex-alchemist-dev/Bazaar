@@ -24,6 +24,7 @@ using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
 using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.Diagnostics;
 using Bazaar.Server.Diagnostics.Adapters;
+using Bazaar.Server.Engines.Postgres;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
 using Bazaar.Server.Gateway.Adapters.Gemini;
@@ -144,6 +145,7 @@ public static class HostApplicationExtensions
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddBazaarEnginesPostgres();
         services.AddBazaarGcReactionsPostgres();
         services.AddBazaarCalendarPostgres();
         services.AddBazaarAuditReaderPostgres();

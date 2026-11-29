@@ -69,7 +69,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PostgresToolCallStore).Assembly),
         new ComponentMigrationSource(typeof(PgAgentFirstRunSeeds).Assembly),
         new EmbeddedMigrationSource(typeof(PgPresenceStore).Assembly),
-        new EmbeddedMigrationSource(typeof(Bazaar.Server.Engines.EnginesComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Engines.Postgres.Grants.EngineGrantStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresHandoffCodeStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresModuleSelection).Assembly),
         new EmbeddedMigrationSource(typeof(PgKodoJournalStore).Assembly),

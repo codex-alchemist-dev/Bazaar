@@ -1,7 +1,8 @@
 using Bazaar.Contracts.Engines;
+using Bazaar.Server.Engines.Grants;
 using Npgsql;
 
-namespace Bazaar.Server.Engines.Grants;
+namespace Bazaar.Server.Engines.Postgres.Grants;
 
 /// <summary>
 /// Issues and checks rows in <c>engine_grants</c> (migration <c>engines/0001</c>). SQL-first over one shared
