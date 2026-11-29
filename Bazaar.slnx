@@ -69,7 +69,7 @@
     <Project Path="src/Bazaar.Server.CompanyMemory.Abstractions/Bazaar.Server.CompanyMemory.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Constitution/Bazaar.Server.Constitution.csproj" />
     <Project Path="src/Bazaar.Server.Constitution.Abstractions/Bazaar.Server.Constitution.Abstractions.csproj" />
-    <Project Path="src/Bazaar.Rubedo/Bazaar.Rubedo.csproj" />
+    <Project Path="external/Module.Rubedo/src/Cdax.Rubedo/Cdax.Rubedo.csproj" />
     <Project Path="src/Bazaar.Rubedo.Analysis/Bazaar.Rubedo.Analysis.csproj" />
     <Project Path="src/Bazaar.Rubedo.Docs/Bazaar.Rubedo.Docs.csproj" />
     <Project Path="src/Bazaar.Rubedo.Docs.Tool/Bazaar.Rubedo.Docs.Tool.csproj" />
@@ -361,6 +361,7 @@
     <Project Path="src/Bazaar.Server.Providers.ClaudeCode.Windows/Bazaar.Server.Providers.ClaudeCode.Windows.csproj" />
     <Project Path="src/Bazaar.Server.Providers.Anthropic/Bazaar.Server.Providers.Anthropic.csproj" />
     <Project Path="src/Bazaar.Server.Providers.Gemini/Bazaar.Server.Providers.Gemini.csproj" />
+    <Project Path="src/Bazaar.Server.Providers.OpenAi/Bazaar.Server.Providers.OpenAi.csproj" />
     <Project Path="src/Bazaar.Client.OfflineSync.PlatformKeys/Bazaar.Client.OfflineSync.PlatformKeys.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife/Bazaar.Server.WorkLife.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Scheduler/Bazaar.Server.WorkLife.Scheduler.csproj" />

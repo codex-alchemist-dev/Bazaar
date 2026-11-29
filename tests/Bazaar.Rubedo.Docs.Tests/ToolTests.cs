@@ -1,4 +1,5 @@
 using Bazaar.Rubedo.Docs.Tool;
+using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.Docs.Tests;
 

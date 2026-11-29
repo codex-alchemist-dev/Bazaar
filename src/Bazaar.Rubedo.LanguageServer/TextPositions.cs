@@ -1,3 +1,4 @@
+using Cdax.Rubedo;
 namespace Bazaar.Rubedo.LanguageServer;
 
 /// <summary>

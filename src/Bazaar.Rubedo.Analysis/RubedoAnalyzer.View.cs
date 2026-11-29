@@ -2,7 +2,8 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Views;
+using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.Analysis;
 

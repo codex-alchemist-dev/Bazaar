@@ -1,15 +1,14 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Bazaar.Rubedo.Semantics;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Semantics;
+using Cdax.Rubedo.Views;
+using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.Docs.Tests;
 
 /// <summary>Tests of the generated reference (doc 41d section 6): determinism, completeness, worked examples and the CI drift check.</summary>
 public partial class ReferenceTests
 {
-    private static readonly string[] _scannedProjects = ["Bazaar.Rubedo", "Bazaar.Rubedo.Analysis"];
-
     private static readonly string[] _actionWireNames = ["navigate", "invoke", "openPane", "setSetting"];
 
     private static string Corpus => File.ReadAllText(RepoPaths.GoldenCorpus);
@@ -123,8 +122,14 @@ public partial class ReferenceTests
     public void Every_code_in_the_engine_source_is_documented()
     {
         var found = new SortedSet<string>(StringComparer.Ordinal);
-        IEnumerable<string> files = _scannedProjects
-            .SelectMany(project => Directory.EnumerateFiles(Path.Combine(RepoPaths.Root, "src", project), "*.cs", SearchOption.AllDirectories))
+        // The engine source is in the Module.Rubedo submodule; the analysis source is in this repository.
+        string[] scannedDirectories =
+        [
+            Path.Combine(RepoPaths.Root, "external", "Module.Rubedo", "src", "Cdax.Rubedo"),
+            Path.Combine(RepoPaths.Root, "src", "Bazaar.Rubedo.Analysis"),
+        ];
+        IEnumerable<string> files = scannedDirectories
+            .SelectMany(directory => Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories))
             .Where(file => !file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal));
         foreach (string file in files)
         {

@@ -6,7 +6,7 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.RyuseiFuda.Panes;
 using Bazaar.Client.Views.Tests.Fixtures;
 using Bazaar.Contracts.Panes;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Views;
 
 namespace Bazaar.Client.Views.Tests;
 

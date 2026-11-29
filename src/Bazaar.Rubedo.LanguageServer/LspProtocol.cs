@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.LanguageServer;
 
