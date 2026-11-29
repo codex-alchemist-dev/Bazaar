@@ -508,6 +508,7 @@
     <Project Path="src/Bazaar.Server.Agents.Abstractions/Bazaar.Server.Agents.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Agents/Bazaar.Server.Agents.csproj" />
     <Project Path="src/Bazaar.Server.Identity.Postgres/Bazaar.Server.Identity.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Skimmer.Abstractions/Bazaar.Server.Skimmer.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Skimmer/Bazaar.Server.Skimmer.csproj" />
     <Project Path="src/Bazaar.Server.Identity.Abstractions/Bazaar.Server.Identity.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Identity/Bazaar.Server.Identity.csproj" />
