@@ -139,6 +139,7 @@ jobs:
             submodules: recursive
         with:
           persist-credentials: false
+          submodules: true
 
       - name: Find affected projects
         id: affected
@@ -180,6 +181,7 @@ jobs:
             submodules: recursive
         with:
           persist-credentials: false
+          submodules: true
 
       # The SDK version comes from global.json at the repo root (.NET 11, pinned).
       - name: Set up .NET SDK from global.json
@@ -297,6 +299,7 @@ jobs:
             submodules: recursive
         with:
           persist-credentials: false
+          submodules: true
 
       # The SDK version comes from global.json at the repo root (.NET 11, pinned).
       - name: Set up .NET SDK from global.json
@@ -421,6 +424,7 @@ jobs:
           # Full history: the Play versionCode is the commit count (packaging/android/build-android.sh).
           fetch-depth: 0
           persist-credentials: false
+          submodules: true
 
       - name: Set up .NET SDK from global.json
         if: needs.changes.outputs.code == 'true'
@@ -529,6 +533,7 @@ jobs:
             submodules: recursive
         with:
           persist-credentials: false
+          submodules: true
 
       - name: Set up .NET SDK from global.json
         if: needs.changes.outputs.code == 'true'
@@ -592,6 +597,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          submodules: true
 
       # Why the CLI and not gitleaks/gitleaks-action:
       # gitleaks-action v2 needs a GITLEAKS_LICENSE secret for organisation-owned
@@ -655,6 +661,7 @@ jobs:
             submodules: recursive
         with:
           persist-credentials: false
+          submodules: true
 
       - name: Set up .NET SDK from global.json
         if: needs.changes.outputs.code == 'true'

@@ -45,6 +45,7 @@ jobs:
             submodules: recursive
         with:
           persist-credentials: false
+          submodules: true
 
       # The packaging scripts never install tools themselves; this step does, once, with the distro package manager.
       # It installs only what is missing and uses sudo when the runner user is not root.

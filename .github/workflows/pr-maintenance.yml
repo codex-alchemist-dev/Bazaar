@@ -48,6 +48,7 @@ jobs:
             submodules: recursive
         with:
           persist-credentials: false
+          submodules: true
 
       - name: Merge main into behind branches
         env:
@@ -67,6 +68,7 @@ jobs:
             submodules: recursive
         with:
           persist-credentials: false
+          submodules: true
 
       - name: Re-run the failed Windows WebSocket job once
         env:

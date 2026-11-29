@@ -41,6 +41,7 @@ jobs:
             submodules: recursive
         with:
           persist-credentials: false
+          submodules: true
 
       # build-tarball.sh publishes the client, so the runner needs the SDK pinned in global.json (the
       # Flatpak build itself needs no .NET SDK extension).

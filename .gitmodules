@@ -4,3 +4,6 @@
 [submodule "external/Module.Backup"]
 	path = external/Module.Backup
 	url = https://github.com/codex-alchemist-dev/Module.Backup
+[submodule "external/Module.Annales"]
+	path = external/Module.Annales
+	url = https://github.com/codex-alchemist-dev/module.annales
