@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
+namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
 /// <summary>The Linux launch wrapper: the systemd-run argv the neutral pool used to build, and the component that registers it.</summary>
 public class SystemdRunLaunchWrapperTests

@@ -3,7 +3,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Bazaar.Server.BrowserPool.Abstractions;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost;
+namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>
 /// <see cref="IPoolVmHost"/> for a Linux pool VM in which the Bazaar process itself runs as root. Every command is a

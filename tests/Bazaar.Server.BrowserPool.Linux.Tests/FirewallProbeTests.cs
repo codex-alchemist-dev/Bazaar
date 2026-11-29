@@ -1,9 +1,9 @@
 using System.Net;
 using Bazaar.Server.BrowserPool.Abstractions;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 using Microsoft.Extensions.Configuration;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
+namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
 /// <summary>
 /// The active firewall probe (docs/design/59-desktop-density-and-guest-display.md, section 7) through the fake process runner: every

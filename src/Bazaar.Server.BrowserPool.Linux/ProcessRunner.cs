@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost;
+namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>One process to run: an argument vector (never a shell string), optional stdin text, and the limits.</summary>
 /// <param name="Argv">Program and arguments; element 0 is the program.</param>

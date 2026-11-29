@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using Bazaar.Server.BrowserPool.Abstractions;
 using Microsoft.Extensions.Configuration;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost;
+namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>Settings for <see cref="LinuxPoolVmHost"/>. The defaults suit a pool VM whose Bazaar process runs as root.</summary>
 public sealed partial class LinuxPoolHostOptions : IPoolHostPaths
