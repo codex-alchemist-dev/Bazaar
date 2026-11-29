@@ -1,4 +1,4 @@
-using Bazaar.Server.PsychWard;
+using Bazaar.Server.PsychWard.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

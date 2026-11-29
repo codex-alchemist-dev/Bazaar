@@ -1,10 +1,11 @@
-using Cdax.Setup;
 using System.Text;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Interrupts;
+using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Testing.Postgres;
+using Cdax.Setup;
 using Cdax.Testing;
 using Npgsql;
 

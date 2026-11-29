@@ -3,7 +3,6 @@ using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.AgentSafety.Anomaly;
 using Bazaar.Server.AgentSafety.AutoContainment;
 using Bazaar.Server.AgentSafety.Containment;
-using Bazaar.Server.AgentSafety.Persistence;
 using Bazaar.Server.AgentSafety.Startup;
 using Bazaar.Server.AgentSafety.Wake;
 using Bazaar.Server.Identity.Leases;
@@ -31,7 +30,9 @@ namespace Bazaar.Server.AgentSafety;
 /// once and holds no feature code itself.
 /// </summary>
 /// <remarks>
-/// Durable implementations are registered before <c>AddAgentSafety</c>, so its in-memory defaults (TryAdd) never take effect.
+/// Durable implementations are registered before <c>AddAgentSafety</c>, so its in-memory defaults (TryAdd) never take effect. The Postgres
+/// nonce and containment record stores are registered by <c>AddBazaarAgentSafetyPostgres</c> (Bazaar.Server.AgentSafety.Postgres), which the host
+/// calls first.
 /// The VM pauser is real when the Vms lifecycle is composed; otherwise it is fail closed. The token revoker is real and runs over
 /// the Identity lease store. A containment enforcer starts after the gate and re-applies containment for agents contained before the start.
 /// </remarks>
@@ -45,7 +46,6 @@ public static class AgentSafetyModule
 
         services.TryAddSingleton<IKillSwitchStateStore, PostgresKillSwitchStateStore>();
         services.TryAddSingleton<IContainmentStateStore, PostgresContainmentStateStore>();
-        services.TryAddSingleton<INonceStore, PostgresNonceStore>();
         services.TryAddSingleton<ITokenBudgetStore, PostgresTokenBudgetStore>();
         services.AddBazaarApprovals();
         services.TryAddSingleton<IAgentContainmentCheck, StoreAgentContainmentCheck>();
@@ -105,7 +105,6 @@ public static class AgentSafetyModule
             sp.GetService<TimeProvider>(),
             releaseGuard: sp.GetService<ContainmentReleaseGuard>()));
         services.AddBazaarAnomalyDetection();
-        services.TryAddSingleton<IContainmentRecordStore, PostgresContainmentRecordStore>();
         services.AddBazaarAutoContainment();
         // The wake loop (doc 06) asks the kill switch before every wake. Replace, so the answer does not depend on registration order.
         services.Replace(ServiceDescriptor.Singleton<IAgentWakeGate>(sp => new KillSwitchWakeGate(sp.GetRequiredService<KillSwitchEngine>())));

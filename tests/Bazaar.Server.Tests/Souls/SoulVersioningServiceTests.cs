@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Soul;
 using Bazaar.Server.Souls;
+using Bazaar.Server.Souls.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

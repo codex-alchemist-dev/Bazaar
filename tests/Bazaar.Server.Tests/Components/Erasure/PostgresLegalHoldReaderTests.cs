@@ -1,5 +1,5 @@
-using Bazaar.Erasure;
 using Bazaar.Erasure.Abstractions;
+using Bazaar.Erasure.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

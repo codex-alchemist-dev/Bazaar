@@ -8,8 +8,9 @@ namespace Bazaar.Server.TimeMachine;
 
 /// <summary>
 /// Time Machine as a Bazaar Component (docs/design/26-fun-systems.md, section 4). Registers the replay projector, the fork service
-/// and the Postgres fork-link store. It depends on no component: the GC read seams (<c>IGcLogReader</c>, <c>IGcReadAccess</c>)
-/// and <see cref="IForkTargetProvisioner"/> come from the GC module, which is a soft dependency so it starts first when enabled.
+/// and the in-memory fork-link default; the Postgres stores come from <c>AddBazaarTimeMachinePostgres</c>. It depends on no component:
+/// the GC read seams (<c>IGcLogReader</c>, <c>IGcReadAccess</c>) and <see cref="IForkTargetProvisioner"/> come from the GC module,
+/// which is a soft dependency so it starts first when enabled.
 /// </summary>
 public sealed class TimeMachineComponent : ICdaxModule
 {
@@ -34,14 +35,14 @@ public sealed class TimeMachineComponent : ICdaxModule
 public static class TimeMachineRegistration
 {
     /// <summary>
-    /// Registers the projector, the fork service and the Postgres link store. The host must register an <c>NpgsqlDataSource</c>,
-    /// the GC read services and an <see cref="IForkTargetProvisioner"/>. Replay frame sources are optional: register them from
-    /// the modules that own them, and a missing one shows as an unavailable part.
+    /// Registers the projector, the fork service and the in-memory fork-link store (not durable). The host must register the GC read
+    /// services and an <see cref="IForkTargetProvisioner"/>, and calls <c>AddBazaarTimeMachinePostgres</c> for the durable stores.
+    /// Replay frame sources are optional: register them from the modules that own them, and a missing one shows as an unavailable part.
     /// </summary>
     public static IServiceCollection AddBazaarTimeMachine(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<IForkLinkStore, PostgresForkLinkStore>();
+        services.TryAddSingleton<IForkLinkStore, InMemoryForkLinkStore>();
         services.TryAddSingleton<IReplayProjector>(sp => new ReplayProjector(
             sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcLogReader>(),
             sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcReadAccess>(),
@@ -52,9 +53,8 @@ public static class TimeMachineRegistration
         services.TryAddSingleton<IReplayPointLister>(sp => new ReplayPointLister(
             sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcLogReader>(),
             sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcReadAccess>(),
-            // A registered source wins; else the audit_log reader when the host has a data source; else GC points only.
-            sp.GetService<IReplayMarkerSource>()
-                ?? (sp.GetService<Npgsql.NpgsqlDataSource>() is { } dataSource ? new PostgresReplayMarkerSource(dataSource) : null)));
+            // A registered source wins (the Postgres audit_log reader comes from AddBazaarTimeMachinePostgres); else GC points only.
+            sp.GetService<IReplayMarkerSource>()));
         services.TryAddSingleton<IForkService>(sp => new ForkService(
             sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcReadAccess>(),
             sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcLogReader>(),

@@ -1,6 +1,6 @@
 using System.Data.Common;
-using Bazaar.Erasure;
 using Bazaar.Erasure.Abstractions;
+using Bazaar.Erasure.Postgres;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Testing.Postgres;
 using Npgsql;
