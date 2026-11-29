@@ -401,8 +401,10 @@
     <Project Path="src/Bazaar.Server.Host/Bazaar.Server.Host.csproj" />
     <Project Path="src/Bazaar.Server.GitHub/Bazaar.Server.GitHub.csproj" />
     <Project Path="src/Bazaar.Server.Git.Abstractions/Bazaar.Server.Git.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Git.LibGit2/Bazaar.Server.Git.LibGit2.csproj" />
     <Project Path="src/Bazaar.Server.Git/Bazaar.Server.Git.csproj" />
     <Project Path="tests/Bazaar.Server.Git.Tests/Bazaar.Server.Git.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Git.LibGit2.Tests/Bazaar.Server.Git.LibGit2.Tests.csproj" />
     <Project Path="src/Bazaar.Server.Git.GitLab/Bazaar.Server.Git.GitLab.csproj" />
     <Project Path="tests/Bazaar.Server.Git.GitLab.Tests/Bazaar.Server.Git.GitLab.Tests.csproj" />
     <Project Path="src/Bazaar.Server.Git.GitHub/Bazaar.Server.Git.GitHub.csproj" />
