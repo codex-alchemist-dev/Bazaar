@@ -2,6 +2,7 @@ using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.GeneticMemory.Abstractions;
+using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Cdax.Core;
@@ -95,17 +96,36 @@ public sealed class GeneticMemoryComponentTests
     }
 
     [Fact]
-    public void The_ledger_is_in_memory_without_a_data_source_and_postgres_with_one()
+    public void The_component_alone_keeps_the_ledger_in_memory_even_with_a_data_source()
     {
-        using var without = Build(Config(), withSink: false);
         using var dataSource = NpgsqlDataSource.Create("Host=localhost;Database=unused;Username=unused");
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
         new GeneticMemoryComponent().AddServices(services, Config());
-        using var with = services.BuildServiceProvider();
+        using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<InMemoryGmtLedger>(without.GetRequiredService<IGmtLedger>());
+        Assert.IsType<InMemoryGmtLedger>(provider.GetRequiredService<IGmtLedger>());
+    }
+
+    [Fact]
+    public void The_postgres_provider_uses_the_ledger_in_postgres_with_a_data_source_and_memory_without_one()
+    {
+        using var dataSource = NpgsqlDataSource.Create("Host=localhost;Database=unused;Username=unused");
+        var withSource = new ServiceCollection();
+        withSource.AddSingleton(dataSource);
+        new GeneticMemoryComponent().AddServices(withSource, Config());
+        withSource.AddBazaarGeneticMemoryPostgres();
+        using var with = withSource.BuildServiceProvider();
+
+        using var without = Build(Config(), withSink: false);
+        var withoutSource = new ServiceCollection();
+        new GeneticMemoryComponent().AddServices(withoutSource, Config());
+        withoutSource.AddBazaarGeneticMemoryPostgres();
+        using var fallback = withoutSource.BuildServiceProvider();
+
         Assert.IsType<PgGmtLedger>(with.GetRequiredService<IGmtLedger>());
+        Assert.IsType<InMemoryGmtLedger>(fallback.GetRequiredService<IGmtLedger>());
+        Assert.IsType<InMemoryGmtLedger>(without.GetRequiredService<IGmtLedger>());
     }
 
     [Fact]

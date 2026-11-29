@@ -84,3 +84,13 @@ Bazaar.Server.Vms.WindowsSandbox
 Bazaar.Server.Wire
 Bazaar.Settings.Composition
 Bazaar.Wire.Schema
+Bazaar.Server.Calendar.Postgres
+Bazaar.Server.CompanyMemory.Postgres
+Bazaar.Server.GcReactions.Postgres
+Bazaar.Server.GeneticMemory.Postgres
+Bazaar.Server.Org.Postgres
+Bazaar.Server.Playtest.Postgres
+Bazaar.Server.Walkthrough.Postgres
+Bazaar.Server.WhatIf.Postgres
+Bazaar.Server.SignIn.Passkeys.Postgres
+Bazaar.Server.SignIn.WebAuthn.Postgres

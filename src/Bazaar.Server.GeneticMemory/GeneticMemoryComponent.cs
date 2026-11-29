@@ -6,7 +6,6 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.GeneticMemory;
 
@@ -35,9 +34,8 @@ public sealed class GeneticMemoryComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(ReadOptions(configuration.GetSection(SectionName)));
-        // With an NpgsqlDataSource the queue survives restarts; without one the in-memory ledger keeps a dev host working.
-        services.TryAddSingleton<IGmtLedger>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PgGmtLedger(dataSource) : new InMemoryGmtLedger());
+        // In-memory by default. The Postgres provider (Bazaar.Server.GeneticMemory.Postgres) replaces it when a database is configured.
+        services.TryAddSingleton<IGmtLedger, InMemoryGmtLedger>();
         services.TryAddSingleton(sp => new GeneticMemoryService(
             sp.GetRequiredService<IGmtLedger>(),
             sp.GetRequiredService<IGmtLessonWriter>(),
