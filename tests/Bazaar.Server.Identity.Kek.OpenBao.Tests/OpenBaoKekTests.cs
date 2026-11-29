@@ -197,7 +197,8 @@ public sealed class OpenBaoKekTests
             var missing = new ServiceCollection();
             missing.AddCdaxModules(config, [new KekComponent()]);
             using var bare = missing.BuildServiceProvider();
-            Assert.Throws<NotSupportedException>(() => bare.GetRequiredService<IKekProvider>());
+            var missingModule = Assert.Throws<InvalidOperationException>(() => bare.GetRequiredService<IKekProvider>());
+            Assert.Contains("identity-kek-openbao", missingModule.Message);
         }
         finally
         {

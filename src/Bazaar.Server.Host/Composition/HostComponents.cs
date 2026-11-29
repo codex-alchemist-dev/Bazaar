@@ -30,6 +30,7 @@ using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
+using Bazaar.Server.Mentions;
 using Bazaar.Server.Council;
 using Bazaar.Server.Embeddings;
 using Bazaar.Server.Fun;
@@ -132,6 +133,9 @@ public static class HostComponents
         new GatewayRetentionComponent(),
         new CatalogueComponent(),
         new KekComponent(),
+        new Bazaar.Server.Identity.Kek.DpapiKekComponent(),
+        new Bazaar.Server.Identity.Kek.Tpm.TpmKekComponent(),
+        new Bazaar.Secrets.Keyring.KeyringKekComponent(),
         new OpenBaoKekComponent(),
         new GcComponent(),
         new GcMetadataComponent(),
@@ -160,6 +164,7 @@ public static class HostComponents
         new BackupComponent(),
         new VaultComponent(),
         new VaultGitComponent(),
+        new MentionsComponent(),
         new TimeMachineComponent(),
         new MemoryComponent(),
         new EmbeddingsComponent(),
