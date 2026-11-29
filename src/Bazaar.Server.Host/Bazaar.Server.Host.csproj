@@ -103,6 +103,7 @@
     <ProjectReference Include="..\Bazaar.Server.Hive\Bazaar.Server.Hive.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Hive.Postgres\Bazaar.Server.Hive.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TalentPool.Component\Bazaar.Server.TalentPool.Component.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.TalentPool.Postgres\Bazaar.Server.TalentPool.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TimeMachine\Bazaar.Server.TimeMachine.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TimeMachine.Postgres\Bazaar.Server.TimeMachine.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Playtest.Postgres\Bazaar.Server.Playtest.Postgres.csproj" />

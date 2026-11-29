@@ -37,7 +37,7 @@ public sealed class TalentToolGrantApprover(
 
     /// <summary>The args hash the owner's device must sign for a template version: SHA-256 of <c>hire_key</c>, a newline and the tool-list hash.</summary>
     public static byte[] ArgsHashFor(string hireKey, IReadOnlyList<string> tools) =>
-        SHA256.HashData(Encoding.UTF8.GetBytes(hireKey + "\n" + PostgresToolGrantApproval.ToolsSha(tools)));
+        SHA256.HashData(Encoding.UTF8.GetBytes(hireKey + "\n" + TalentToolGrantHash.ToolsSha(tools)));
 
     /// <summary>Verifies the owner's signed payload and records the approval for the stored tool list of that version.</summary>
     /// <returns>The outcome. Only <see cref="ToolGrantApprovalResult.Approved"/> records anything.</returns>
