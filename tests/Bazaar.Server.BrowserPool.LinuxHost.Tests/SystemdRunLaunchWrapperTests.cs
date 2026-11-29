@@ -2,6 +2,8 @@ using Bazaar.Server.BrowserPool.Abstractions;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
 
@@ -73,12 +75,57 @@ public class SystemdRunLaunchWrapperTests
     }
 
     [Fact]
-    public void Off_linux_no_wrapper_is_registered_so_a_wrapped_pool_refuses_to_launch()
+    public void Off_linux_no_wrapper_or_host_paths_are_registered()
     {
         var services = new ServiceCollection();
         BrowserPoolLinuxHostComponent.AddServices(services, new ConfigurationBuilder().Build(), isLinux: false);
 
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IPoolLaunchWrapper));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IPoolHostPaths));
+    }
+
+    [Fact]
+    public void Off_linux_the_default_systemd_setting_is_ignored_and_the_launch_runs_unwrapped()
+    {
+        var lines = new List<string>();
+        var services = new ServiceCollection();
+        services.AddOptions<BrowserPoolOptions>();
+        services.AddSingleton<ILogger<BrowserPoolOptions>>(new CapturingLogger(lines));
+        BrowserPoolLinuxHostComponent.AddServices(services, new ConfigurationBuilder().Build(), isLinux: false);
+
+        using ServiceProvider sp = services.BuildServiceProvider();
+        BrowserPoolOptions options = sp.GetRequiredService<IOptions<BrowserPoolOptions>>().Value;
+        Assert.False(options.UseSystemdRun);
+
+        // No wrapper is registered off Linux: the launch is built without the scope prefix and is not refused.
+        PoolLaunchSpec spec = PoolCommandLine.Build(options, "sess1", 3, new PoolSessionRequest("agent-1"), _egress);
+        Assert.DoesNotContain("systemd-run", spec.Launch);
+        Assert.Contains("/usr/bin/setpriv", spec.Launch);
+        Assert.Single(lines, l => l.Contains("UseSystemdRun is ignored on this host", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Off_linux_the_ignore_line_is_not_written_when_the_setting_is_already_off()
+    {
+        var lines = new List<string>();
+        var services = new ServiceCollection();
+        services.AddOptions<BrowserPoolOptions>().Configure(o => o.UseSystemdRun = false);
+        services.AddSingleton<ILogger<BrowserPoolOptions>>(new CapturingLogger(lines));
+        BrowserPoolLinuxHostComponent.AddServices(services, new ConfigurationBuilder().Build(), isLinux: false);
+
+        using ServiceProvider sp = services.BuildServiceProvider();
+        Assert.False(sp.GetRequiredService<IOptions<BrowserPoolOptions>>().Value.UseSystemdRun);
+        Assert.Empty(lines);
+    }
+
+    private sealed class CapturingLogger(List<string> lines) : ILogger<BrowserPoolOptions>
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            lines.Add(formatter(state, exception));
     }
 }
