@@ -5,7 +5,7 @@ using Bazaar.Server.CodingStore.Postgres;
 using Bazaar.Server.Company;
 using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
-using Bazaar.Server.CompanyMemory;
+using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Data.Migrations;
@@ -59,7 +59,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(GeneticMemoryComponent).Assembly),
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
         new ComponentMigrationSource(typeof(HealthServerComponent).Assembly),
-        new ComponentMigrationSource(typeof(CompanyMemoryComponent).Assembly),
+        new ComponentMigrationSource(typeof(PgDecisionLinkIndex).Assembly),
         new ComponentMigrationSource(typeof(MirrorComponent).Assembly),
         new ComponentMigrationSource(typeof(MailComponent).Assembly),
         new ComponentMigrationSource(typeof(PgGcReactionStore).Assembly),
