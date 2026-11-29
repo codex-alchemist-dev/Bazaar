@@ -9,7 +9,7 @@ using Bazaar.Contracts.Panes;
 namespace Bazaar.Client.GitGui.Panes;
 
 /// <summary>What the pane factories read from the head: the services it injected, with the shipped defaults for the optional ones.</summary>
-internal sealed record GitGuiServices(
+public sealed record GitGuiServices(
     IGitGuiClient Client,
     IGitProviderUiRegistry Providers,
     IGitRepoSource? Repos,
@@ -17,7 +17,7 @@ internal sealed record GitGuiServices(
     DiffSurfaceRegistry Surfaces,
     IOwnerMergeApprover? MergeApprover)
 {
-    internal static GitGuiServices From(PaneModuleContext context) => new(
+    public static GitGuiServices From(PaneModuleContext context) => new(
         context.Get<IGitGuiClient>() ?? new DisconnectedGitGuiClient(),
         context.Get<IGitProviderUiRegistry>() ?? new GitProviderUiRegistry([]),
         context.Get<IGitRepoSource>(),
@@ -47,7 +47,7 @@ internal sealed class DisconnectedGitGuiClient : IGitGuiClient
 /// <summary>Pane <c>git.view</c>: repos, branches and recent commits.</summary>
 public sealed class GitViewPaneViewModel : IPaneViewModel
 {
-    internal GitViewPaneViewModel(PaneDescriptor descriptor, GitViewViewModel? view)
+    public GitViewPaneViewModel(PaneDescriptor descriptor, GitViewViewModel? view)
     {
         Kind = descriptor.Kind;
         Title = "Git";
@@ -65,7 +65,7 @@ public sealed class GitViewPaneViewModel : IPaneViewModel
 /// <summary>Pane <c>git.prs</c>: the PR list of one repo.</summary>
 public sealed class GitPrsPaneViewModel : IPaneViewModel
 {
-    internal GitPrsPaneViewModel(PaneDescriptor descriptor, GitGuiServices services)
+    public GitPrsPaneViewModel(PaneDescriptor descriptor, GitGuiServices services)
     {
         Kind = descriptor.Kind;
         var (provider, repo) = GitGuiModel.ReadRepo(descriptor);
@@ -83,7 +83,7 @@ public sealed class GitPrsPaneViewModel : IPaneViewModel
 /// <summary>Pane <c>git.pr</c>: one PR with files, checks, reviews and the merge card.</summary>
 public sealed class GitPrPaneViewModel : IPaneViewModel
 {
-    internal GitPrPaneViewModel(PaneDescriptor descriptor, GitGuiServices services)
+    public GitPrPaneViewModel(PaneDescriptor descriptor, GitGuiServices services)
     {
         Kind = descriptor.Kind;
         var (provider, repo) = GitGuiModel.ReadRepo(descriptor);
@@ -105,7 +105,7 @@ public sealed class GitPrPaneViewModel : IPaneViewModel
 /// <summary>Pane <c>git.diff</c>: the diff of one file of a PR.</summary>
 public sealed class GitDiffPaneViewModel : IPaneViewModel
 {
-    internal GitDiffPaneViewModel(PaneDescriptor descriptor, GitGuiServices services)
+    public GitDiffPaneViewModel(PaneDescriptor descriptor, GitGuiServices services)
     {
         Kind = descriptor.Kind;
         var (provider, repo) = GitGuiModel.ReadRepo(descriptor);

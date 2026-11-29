@@ -225,7 +225,7 @@ internal static class GitGuiPaneViews
     }
 
     private static Border DiffBlock(DiffSurfaceRegistry surfaces, DiffModel model) =>
-        new Border { Height = 420, Child = surfaces.Resolve().Create(model) };
+        new Border { Height = 420, Child = (Control)(surfaces.Resolve()?.Create(model) ?? NativeDiffSurface.CreateControl(model)) };
 
     /// <summary>
     /// Builds a host panel, fills it with <paramref name="render"/> now and after every change of <paramref name="source"/>, and

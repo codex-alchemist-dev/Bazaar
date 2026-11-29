@@ -88,9 +88,12 @@ public sealed class RegistryAndContributionTests
     public void Diff_registry_returns_native_for_monaco_until_one_is_registered()
     {
         var registry = new DiffSurfaceRegistry();
+        Assert.Null(registry.Resolve());
 
-        Assert.Equal(DiffSurfaceKind.Native, registry.Resolve().Kind);
-        Assert.Equal(DiffSurfaceKind.Native, registry.Resolve(DiffSurfaceKind.Monaco).Kind);
+        registry.Register(new StubNative());
+
+        Assert.Equal(DiffSurfaceKind.Native, registry.Resolve()!.Kind);
+        Assert.Equal(DiffSurfaceKind.Native, registry.Resolve(DiffSurfaceKind.Monaco)!.Kind);
     }
 
     [Fact]
@@ -101,13 +104,20 @@ public sealed class RegistryAndContributionTests
         registry.Register(monaco);
 
         Assert.Same(monaco, registry.Resolve(DiffSurfaceKind.Monaco));
-        Assert.Equal(DiffSurfaceKind.Native, registry.Resolve().Kind);
+        Assert.Null(registry.Resolve());
     }
 
     private sealed class StubMonaco : IDiffSurface
     {
         public DiffSurfaceKind Kind => DiffSurfaceKind.Monaco;
 
-        public Avalonia.Controls.Control Create(DiffModel model) => new Avalonia.Controls.TextBlock();
+        public object Create(DiffModel model) => new object();
+    }
+
+    private sealed class StubNative : IDiffSurface
+    {
+        public DiffSurfaceKind Kind => DiffSurfaceKind.Native;
+
+        public object Create(DiffModel model) => new object();
     }
 }
