@@ -1,10 +1,8 @@
 # Bazaar.Server (core) leaks the neutral-plus-provider rule forbids. Only shrinks. DECISIONS-LOG round 39.
 project:Bazaar.Server.Security
 project:Bazaar.Server.Settings
-project:Bazaar.Server.PrivacyAudit
 project:Bazaar.Server.Providers
 project:Bazaar.Server.Providers.Linux
-project:Bazaar.Server.Mentions
 project:Bazaar.Server.Constellation.Algorithms
 project:Bazaar.Server.Vault
 project:Bazaar.Server.Agents

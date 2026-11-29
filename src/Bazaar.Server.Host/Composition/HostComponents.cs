@@ -33,6 +33,7 @@ using Bazaar.Server.Components.Backup.PgBasebackup;
 using Bazaar.Server.Components.Backup.Restic;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
+using Bazaar.Server.Mentions;
 using Bazaar.Server.Council;
 using Bazaar.Server.Embeddings;
 using Bazaar.Server.Fun;
@@ -165,9 +166,12 @@ public static class HostComponents
         new DirectoryBackupComponent(),
         new PgBasebackupComponent(),
         new VaultComponent(),
+        new MentionsComponent(),
         new TimeMachineComponent(),
         new MemoryComponent(),
         new EmbeddingsComponent(),
+        new EmbeddingsRemoteComponent(),
+        new EmbeddingsGatewayComponent(),
         // Sealed storage (doc 61). The kernel orders them: sealed-storage, then sealed-git, then sealed-vault (after memory). sealed-vault
         // changes nothing unless Bazaar:SealedVault:Enabled is true.
         new SealedStorageComponent(),
