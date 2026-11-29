@@ -126,6 +126,7 @@ public static class HostComponents
     [
         new AuditComponent(),
         new ReadAuditComponent(),
+        new Bazaar.Server.ReadAudit.Npgsql.ReadAuditNpgsqlComponent(),
         new SettingsComponent(),
         new SetupComponent(),
         new WalkthroughComponent(),
@@ -155,6 +156,7 @@ public static class HostComponents
         new InterruptsComponent(),
         new OrgComponent(),
         new CompanyBuildComponent(),
+        new Bazaar.Server.Company.Postgres.CompanyPostgresComponent(),
         new FunComponent(),
         new LuckyComponent(),
         new KanbanComponent(),
@@ -221,6 +223,7 @@ public static class HostComponents
         new WireDiscoveryComponent(),
         new RemoteComponent(),
         new OfflineSyncComponent(),
+        new Bazaar.Server.OfflineSync.Postgres.OfflineSyncPostgresComponent(),
         new GitHubComponent(),
         new OpenAiChatAdapterComponent(),
         new AnthropicMessagesAdapterComponent(),
