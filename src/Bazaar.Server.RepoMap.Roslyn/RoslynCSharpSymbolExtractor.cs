@@ -1,8 +1,9 @@
+using Bazaar.Server.RepoMap;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace Bazaar.Server.RepoMap;
+namespace Bazaar.Server.RepoMap.Roslyn;
 
 /// <summary>
 /// Extracts C# declarations from Roslyn syntax trees. No compilation or semantic model is built, so the result is what the source says,

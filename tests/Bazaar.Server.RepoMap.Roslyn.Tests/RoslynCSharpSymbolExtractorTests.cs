@@ -1,4 +1,6 @@
-namespace Bazaar.Server.RepoMap.Tests;
+using Bazaar.Server.RepoMap;
+
+namespace Bazaar.Server.RepoMap.Roslyn.Tests;
 
 public sealed class RoslynCSharpSymbolExtractorTests
 {
