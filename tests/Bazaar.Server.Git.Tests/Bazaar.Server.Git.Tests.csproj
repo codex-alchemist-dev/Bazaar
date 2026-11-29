@@ -12,6 +12,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Git\Bazaar.Server.Git.csproj" />
   </ItemGroup>
 </Project>

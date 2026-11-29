@@ -122,7 +122,7 @@ Keys are install-scoped; the operator changes them in the setup wizard or advanc
 
 | Key | Type | Default | Scope (install/project/agent) | Who may change | Change needs approval? |
 |---|---|---|---|---|---|
-| `backup.offsite_target` | enum: none, restic-s3, restic-b2, custom | none | install | operator | Yes (owner). Data leaves the install; needs counsel (processor terms) |
+| `backup.offsite_target` | enum: none, restic-s3, restic-b2, directory, custom | none | install | operator | Yes (owner). Data leaves the install; needs counsel (processor terms) |
 | `backup.offsite_restic_path` [PROPOSED] | string | restic | install | operator | Yes (owner). Runs a program on the host |
 | `backup.offsite_repository` [PROPOSED] | string | (empty) | install | operator | Yes (owner). Names where data leaves the install |
 | `backup.offsite_credentials_ref` [PROPOSED] | string (secret reference) | (empty) | install | operator | Yes (owner). Reference only, never the value |
@@ -169,6 +169,13 @@ Status: [PROPOSED] (agent decision, 2026-11-18, implementation detail under the 
 5. **Upload after backup.** After a base backup succeeds and retention has run, `BaseBackupJob` uploads the finished set directory through `IBackupTarget.PutDirectoryAsync` with tags `bazaar`, `base-backup` and `set-<setId>`. A target named `none` is skipped with no run record, because a run record would read as a shipped copy. Otherwise the upload is recorded as its own `BackupKind.Offsite` run in `IBackupRunLog` (Running, then Succeeded with the snapshot id in `Detail`, or Failed with the exception type and message).
 6. **Failure and retry.** Doc 33 sets no retry rule, so: up to 3 attempts per backup run with a fixed delay between attempts (default 30 s; `Bazaar:Backup:Base:OffsiteRetryDelay`), then one Failed Offsite run. The local set is never deleted or changed by an upload failure, and the base-backup run keeps its own Succeeded state. The next scheduled backup is the next chance; an earlier set that was never uploaded is not re-sent yet (open point). Cancellation is not retried.
 7. **Tests.** `tests/Bazaar.Server.Components.Backup.Tests`: `none` uploads nothing; a restic target is called after a base backup; flipping the cookie flag between two uploads changes the restic `--exclude` arguments; an upload failure keeps the local set and is recorded.
+
+8. **Provider modules [PROPOSED, 2026-11-29, coordinator audit P2 #7].** The offsite targets and the base-backup engine are provider modules on the backup contracts in `Cdax.Backup` (`IBackupTarget`, `IBackupEngine`; external/Module.Backup), not code inside the backup component. Each provider module ships its own `ComponentManifest` and registers its implementation in DI; the backup component depends on none of them:
+   - `Bazaar.Server.Components.Backup.Restic` serves `restic_s3` and `restic_b2` (`IBackupTargetProvider`). It owns the restic CLI, the restic exclude arguments and the `NAME=value` credentials parser.
+   - `Bazaar.Server.Components.Backup.PgBasebackup` provides `IBackupEngine` through `pg_basebackup` and `pg_verifybackup`. It is the only backup module that uses the Postgres connection string.
+   - `Bazaar.Server.Components.Backup.DirectoryTarget` serves `directory` (`IBackupTargetProvider`). It copies a finished set into `backup.offsite_directory` (a local or mounted folder) as one snapshot per upload, applies the same cookie-profile rules as restic, and writes a snapshot sidecar so `ListAsync` can read it back. Setting `backup.offsite_directory` (string, default empty, install scope, operator, Tier 2) is the folder; an empty value fails the upload, like an empty restic repository.
+   - The shared seam is `IBackupTargetProvider` (one per setting kind, `CreateAsync(settings, credentials, ct)`), in `Bazaar.Server.Components.Backup.Abstractions`. `BackupTargetResolver` (backup component) handles `none` and `custom` itself and dispatches every other kind to the matching provider. No installed provider for a configured kind fails the upload with the kind name.
+   - A provider module that is not installed leaves its kind unavailable; `none` still works with no provider installed.
 
 ## Testing
 - Real PostgreSQL 18: base backup, write rows, archive, point-in-time restore to a timestamp; GC row counts and max seq per GC match.

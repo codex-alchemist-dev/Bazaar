@@ -186,7 +186,7 @@ public sealed class VaultEditorWorkspaceStore : IEditorWorkspaceStore
                     return new EditorWriteResult(EditorWriteStatus.Blocked);
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or LibGit2Sharp.LibGit2SharpException or ArgumentException or InvalidOperationException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or GitOperationException or ArgumentException or InvalidOperationException)
         {
             throw new EditorStoreUnavailableException("The Vault could not take the save.", e);
         }
@@ -197,7 +197,7 @@ public sealed class VaultEditorWorkspaceStore : IEditorWorkspaceStore
             {
                 await _git.PruneWorktreesAsync(_options.RepoPath, CancellationToken.None).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is IOException or LibGit2Sharp.LibGit2SharpException)
+            catch (Exception e) when (e is IOException or GitOperationException)
             {
                 // A stale worktree is pruned by the next save or at startup recovery.
             }
@@ -207,7 +207,7 @@ public sealed class VaultEditorWorkspaceStore : IEditorWorkspaceStore
                 // A branch that landed, or never got a commit, is merged into HEAD and has done its job; an unmerged one (a conflict) is kept.
                 await _git.DeleteMergedBranchAsync(_options.RepoPath, branch, CancellationToken.None).ConfigureAwait(false);
             }
-            catch (Exception e) when (e is IOException or LibGit2Sharp.LibGit2SharpException)
+            catch (Exception e) when (e is IOException or GitOperationException)
             {
                 // A leftover merged branch is harmless.
             }

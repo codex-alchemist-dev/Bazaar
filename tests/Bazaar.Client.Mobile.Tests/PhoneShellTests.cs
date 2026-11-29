@@ -10,7 +10,7 @@ public class PhoneShellTests
     [AvaloniaFact]
     public void Shell_starts_folded()
     {
-        var shell = new PhoneShell(new PaneRegistry(TestPaneViews.Instance));
+        var shell = new PhoneShell(new PaneRegistry());
 
         Assert.Equal(LayoutVariant.Folded, shell.Layout);
     }
@@ -30,7 +30,7 @@ public class PhoneShellTests
     [AvaloniaFact]
     public void Half_open_follows_width_under_the_default_policy()
     {
-        var shell = new PhoneShell(new PaneRegistry(TestPaneViews.Instance));
+        var shell = new PhoneShell(new PaneRegistry());
 
         Assert.Equal(LayoutVariant.Folded, shell.ApplyPosture(PostureKind.HalfOpen, HalfOpenLayoutPolicy.UnfoldedIfWide, 400));
         Assert.Equal(LayoutVariant.Unfolded, shell.ApplyPosture(PostureKind.HalfOpen, HalfOpenLayoutPolicy.UnfoldedIfWide, 700));
@@ -61,7 +61,7 @@ public class PhoneShellTests
     [AvaloniaFact]
     public void Empty_registry_shows_no_pages_and_no_panes()
     {
-        var shell = new PhoneShell(new PaneRegistry(TestPaneViews.Instance));
+        var shell = new PhoneShell(new PaneRegistry());
 
         Assert.Empty(shell.Pages);
         Assert.Equal(-1, shell.SelectedPage);
@@ -80,7 +80,7 @@ public class PhoneShellTests
 
     private static PaneRegistry Registry(params string[] kinds)
     {
-        var registry = new PaneRegistry(TestPaneViews.Instance);
+        var registry = new PaneRegistry();
         foreach (var kind in kinds)
         {
             registry.Register(kind, descriptor => new GenericPaneViewModel(descriptor));

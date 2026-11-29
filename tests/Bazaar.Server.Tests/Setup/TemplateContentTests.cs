@@ -1,6 +1,7 @@
 using System.Text;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
 

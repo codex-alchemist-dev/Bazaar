@@ -1,9 +1,9 @@
 using Bazaar.Server.CompanyBuild.Abstractions;
 using Bazaar.Server.CompanyBuild.Settings;
-using Bazaar.Server.Setup;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
+using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

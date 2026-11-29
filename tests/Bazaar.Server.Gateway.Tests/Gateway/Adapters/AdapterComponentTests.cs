@@ -75,7 +75,7 @@ public class AdapterComponentTests
         var services = new ServiceCollection();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Bazaar:Components:adapter-anthropic-messages:Enabled"] = "false",
+            ["Cdax:Modules:adapter-anthropic-messages:Enabled"] = "false",
         }).Build();
 
         services.AddCdaxModules(configuration, AdapterComponents());

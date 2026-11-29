@@ -1,0 +1,42 @@
+using Bazaar.Server.Gateway.Adapters;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Bazaar.Server.Gateway.Adapters.OpenAi;
+
+/// <summary>
+/// The OpenAI-compatible chat wire-family adapter as a Bazaar Component (docs/design/05-model-gateway.md,
+/// docs/design/BAZAAR-COMPONENTS.md). It registers the plain adapter and the factory that neutral code uses. A registered
+/// <see cref="IOpenAiChatAdapterWrapper"/> (FreeLLMAPI routing, when enabled) wraps the plain adapter.
+/// </summary>
+public sealed class OpenAiChatAdapterComponent : ICdaxModule
+{
+    /// <summary>The adapter name stored on provider rows.</summary>
+    public const string WireName = "openai_chat";
+
+    public static ComponentManifest ManifestDefinition { get; } = new(
+        Id: "adapter-openai-chat",
+        Version: "0.1.0",
+        Kind: ComponentKind.Adapter,
+        DependsOn: [],
+        Provides: ["gateway:adapter:" + WireName]);
+
+    public ComponentManifest Manifest => ManifestDefinition;
+
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddSingleton<IOpenAiChatAdapterFactory, OpenAiChatAdapterFactory>();
+        services.AddSingleton(new ModelAdapterRegistration(WireName, CreateAdapter));
+    }
+
+    private static IModelAdapter CreateAdapter(IServiceProvider sp)
+    {
+        var plain = sp.GetRequiredService<IOpenAiChatAdapterFactory>()
+            .Create(sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<TimeProvider>());
+
+        // Wrappers are neutral features (FreeLLMAPI). With none registered, the plain adapter is the registration.
+        return sp.GetService<IOpenAiChatAdapterWrapper>()?.Wrap(plain, sp) ?? plain;
+    }
+}

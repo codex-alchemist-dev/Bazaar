@@ -16,11 +16,15 @@
     <PackageReference Include="Npgsql" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Gc\Bazaar.Server.Gc.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mentions\Bazaar.Server.Mentions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Remote\Bazaar.Server.Remote.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Sanitization\Bazaar.Server.Sanitization.csproj" />
     <ProjectReference Include="..\..\external\Module.Status\src\Cdax.Status\Cdax.Status.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Wire\Bazaar.Server.Wire.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Components.Backup.Restic\Bazaar.Server.Components.Backup.Restic.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Components.Backup.PgBasebackup\Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Components.Backup.DirectoryTarget\Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Http.Auth.Abstractions\Bazaar.Server.Http.Auth.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Abstractions\Bazaar.Server.Identity.Abstractions.csproj" />
@@ -33,17 +37,23 @@
     <ProjectReference Include="..\Bazaar.Server.Security\Bazaar.Server.Security.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Jobs\Bazaar.Server.Jobs.csproj" />
     <ProjectReference Include="..\Bazaar.Server\Bazaar.Server.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Vault\Bazaar.Server.Vault.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
+    <ProjectReference Include="..\Bazaar.Search\Bazaar.Search.csproj" />
+    <ProjectReference Include="..\Bazaar.Search.PgFts\Bazaar.Search.PgFts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Selection\Bazaar.Server.Gateway.Selection.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.ClaudeCode\Bazaar.Server.Providers.ClaudeCode.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.ClaudeCode.Windows\Bazaar.Server.Providers.ClaudeCode.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.Anthropic\Bazaar.Server.Providers.Anthropic.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.Gemini\Bazaar.Server.Providers.Gemini.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Providers.OpenAi\Bazaar.Server.Providers.OpenAi.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek\Bazaar.Server.Identity.Kek.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DataVolume\Bazaar.Server.DataVolume.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DataVolume.Linux\Bazaar.Server.DataVolume.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DataVolume.Windows\Bazaar.Server.DataVolume.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Secrets\Bazaar.Secrets.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Blobs\Bazaar.Server.Blobs.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Blobs.FileSystem\Bazaar.Server.Blobs.FileSystem.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.OpenBao\Bazaar.Server.Identity.Kek.OpenBao.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Dpapi\Bazaar.Server.Identity.Kek.Dpapi.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Tpm\Bazaar.Server.Identity.Kek.Tpm.csproj" />
@@ -110,6 +120,8 @@
     <ProjectReference Include="..\Bazaar.Server.VmMounts\Bazaar.Server.VmMounts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmMounts.Providers\Bazaar.Server.VmMounts.Providers.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmTransport\Bazaar.Server.VmTransport.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.VmTransport.HyperVSocket\Bazaar.Server.VmTransport.HyperVSocket.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.VmTransport.Vsock\Bazaar.Server.VmTransport.Vsock.csproj" />
     <ProjectReference Include="..\Bazaar.Components.ManagedPostgres\Bazaar.Components.ManagedPostgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Community\Bazaar.Server.Community.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GitHub\Bazaar.Server.GitHub.csproj" />

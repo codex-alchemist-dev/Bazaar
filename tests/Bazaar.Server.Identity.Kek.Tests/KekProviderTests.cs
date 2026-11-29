@@ -283,7 +283,7 @@ public sealed class KekProviderTests : IDisposable
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
             ["Bazaar:Host:DataRoot"] = _root,
-            ["Bazaar:Components:identity-kek:Enabled"] = "false",
+            ["Cdax:Modules:identity-kek:Enabled"] = "false",
         });
         var services = new ServiceCollection();
 

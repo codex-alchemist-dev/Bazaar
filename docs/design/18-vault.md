@@ -86,6 +86,8 @@ The writer contract (`IVaultWriter`, the edit request and result types, `Decisio
 
 **Search [PROPOSED].** Two candidate lists: full-text (or BM25 on Linux) over blocks, and HNSW cosine over block embeddings. Fused with Reciprocal Rank Fusion (k from `vault.search.rrf_k`), then collapsed to documents. Results are filtered by the caller's access before ranking. With no embedding provider, search is lexical only and the response says so.
 
+**Vault-owned exception to the Search provider contract (recorded 2026-11-29, coordinator decision).** The lexical block index (`vault_blocks.tsv`, built with the `english` text config) and its access clause in SQL stay Vault-owned. They do not go through `ISearchProvider` (doc 03, "Project split"): that contract indexes whole documents under `simple` and cannot apply the caller's access filter before ranking. Constellation's lexical read (`PgMemoryContextReader`) uses the same Vault index and falls under this exception. The Postgres-specific FTS SQL belongs in a Postgres provider once the Database contract lands; moving it is a separate thread and not part of this decision.
+
 **Access (per-agent privacy) [PROPOSED].**
 - Git has no per-path ACLs. The Vault service enforces access: every read, search hit and link resolution checks the caller's principal against the document's `area` and `owner`.
 - Defaults: the owner reads everything. An agent reads its own private memory, `company/`, its projects' areas and shared areas. Other agents do not read private memory (08's rule). Peer reads of private memory follow `vault.memory_peer_read` (default: none).
@@ -234,6 +236,7 @@ Offline edits merge by the rules in doc 49 section 4, implemented per doc 56.
 8. **Twin folder and drafts.** Doc 25 names no Twin folder, and doc 19's draft visibility (Q3) and `draft` type are open. The `twin/` and `drafts/` paths above are proposals until 25 and 19 confirm them.
 
 9. **Sparse worktrees: not built (owner, 2026-10-30).** LibGit2Sharp has no sparse API (S23 scenario A4). `IGitProvider` uses full worktrees until a libgit2 path exists. A worktree therefore contains every path, not only the agent's area. Revisit with the git CLI option (question on engine fallback) or a libgit2 change.
+10. **Vault lexical text config.** Vault's block index uses `english` and the Search provider uses `simple`, so the same words can rank differently in each. Not changed, because a change would alter search ranking; decide the config in a separate change with ranking tests.
 
 ## Questions for the owner
 1. Repo: a separate private `<company>-vault` repo (default), or a folder in the company repo?

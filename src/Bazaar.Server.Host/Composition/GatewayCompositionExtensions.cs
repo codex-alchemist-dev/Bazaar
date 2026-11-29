@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.Gateway;

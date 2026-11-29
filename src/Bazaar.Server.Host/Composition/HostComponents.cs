@@ -1,4 +1,7 @@
+using Cdax.Setup;
 using Bazaar.Archive;
+using Bazaar.Search;
+using Bazaar.Search.PgFts;
 using Bazaar.Conduit;
 using Bazaar.Lucky;
 using Bazaar.Roles;
@@ -28,9 +31,11 @@ using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Components.Backup;
+using Bazaar.Server.Components.Backup.DirectoryTarget;
+using Bazaar.Server.Components.Backup.PgBasebackup;
+using Bazaar.Server.Components.Backup.Restic;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
-using Bazaar.Server.Mentions;
 using Bazaar.Server.Council;
 using Bazaar.Server.Embeddings;
 using Bazaar.Server.Fun;
@@ -62,6 +67,7 @@ using Bazaar.Server.Mail;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
 using Bazaar.Server.Memory.GitVault;
+using Bazaar.Server.Mentions;
 using Bazaar.Server.Mirror;
 using Bazaar.Server.Modules;
 using Bazaar.Server.Observatory;
@@ -86,6 +92,7 @@ using Bazaar.Server.ThinkingGc;
 using Bazaar.Server.TimeMachine;
 using Bazaar.Server.Valkey;
 using Bazaar.Server.Vault;
+using Bazaar.Server.Vault.Git;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Vms;
 using Bazaar.Server.VmDisplay;
@@ -132,6 +139,7 @@ public static class HostComponents
         new GatewayRetentionComponent(),
         new CatalogueComponent(),
         new KekComponent(),
+        new KekCustodyAuditComponent(),
         new Bazaar.Server.Identity.Kek.DpapiKekComponent(),
         new Bazaar.Server.Identity.Kek.Tpm.TpmKekComponent(),
         new Bazaar.Secrets.Keyring.KeyringKekComponent(),
@@ -161,7 +169,14 @@ public static class HostComponents
         new StatusProvidersComponent(),
         new ConstellationComponent(),
         new BackupComponent(),
+        new SearchComponent(),
+        new PgFtsSearchComponent(),
+        // Backup provider modules (doc 33, "Provider modules [PROPOSED]"): offsite targets and the base-backup engine.
+        new ResticBackupComponent(),
+        new DirectoryBackupComponent(),
+        new PgBasebackupComponent(),
         new VaultComponent(),
+        new VaultGitComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),
         new MemoryComponent(),

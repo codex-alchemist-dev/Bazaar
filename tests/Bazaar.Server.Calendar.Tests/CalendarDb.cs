@@ -3,6 +3,7 @@ using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Calendar.Tests;
@@ -24,7 +25,7 @@ public sealed class CalendarDb : PgFixture, IAsyncLifetime
             return;
         await base.InitializeAsync();
         _pool = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ConnectionString) { MaxPoolSize = 12 }.ConnectionString);
-        await new MigrationRunner(DataSource, new MigrationOptions(16))
+        await new MigrationRunner(DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(MigrationSource(), "linux", CancellationToken.None);
     }
 

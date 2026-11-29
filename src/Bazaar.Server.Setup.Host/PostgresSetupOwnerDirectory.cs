@@ -1,4 +1,5 @@
 using Bazaar.Server.Setup.Http;
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.Host;

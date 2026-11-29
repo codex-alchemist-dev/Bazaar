@@ -23,7 +23,7 @@ public class AnalyticsPaneTests
     [Fact]
     public void Registers_the_analytics_kind_and_reads_the_model()
     {
-        var registry = new PaneRegistry(new PlainViews());
+        var registry = new PaneRegistry();
         new AgentAnalyticsPaneModule().Register(registry, new PaneModuleContext());
 
         Assert.Equal([PaneKinds.AgentAnalytics], registry.Kinds);
@@ -69,11 +69,4 @@ public class AnalyticsPaneTests
     private static PaneDescriptor Descriptor(string json) =>
         new(PaneKinds.AgentAnalytics, "Company analytics", string.Empty, JsonElement.Parse(json));
 
-    private sealed class PlainViews : IPaneViewFactory
-    {
-        public Control Create(IPaneViewModel pane) => new TextBlock { Text = pane.Kind };
-
-        public Control WithTitle(string title, Control body) =>
-            new StackPanel { Children = { new TextBlock { Text = title }, body } };
-    }
 }

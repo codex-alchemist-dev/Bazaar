@@ -2,6 +2,7 @@ using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Mentions;
 using Bazaar.Server.Tests.Gc;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Mentions;
@@ -22,13 +23,13 @@ public sealed class MentionsBackfillDb : PgFixture, IAsyncLifetime
         if (PgSource.IsUnsupportedHost)
             return;
         await base.InitializeAsync();
-        await new MigrationRunner(DataSource, new MigrationOptions(16))
+        await new MigrationRunner(DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(new WithoutNamespace(Embedded, Namespace), "linux", CancellationToken.None);
     }
 
     /// <summary>Applies what is still pending, which is the <c>mentions</c> namespace. Returns what was applied.</summary>
     public async Task<MigrationResult> ApplyMentionsAsync(CancellationToken ct) =>
-        await new MigrationRunner(DataSource, new MigrationOptions(16)).MigrateAsync(Embedded, "linux", ct);
+        await new MigrationRunner(DataSource, new BazaarMigrationOptions(16)).MigrateAsync(Embedded, "linux", ct);
 
     private sealed class WithoutNamespace(IMigrationSource inner, string excluded) : IMigrationSource
     {

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.Analysis.Tests;
 

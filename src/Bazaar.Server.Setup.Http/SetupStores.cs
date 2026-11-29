@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.Http;
 
 /// <summary>The state of one setup step, as the progress source reports it.</summary>
