@@ -1,5 +1,5 @@
 using Bazaar.Server.BrowserPool.Abstractions;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

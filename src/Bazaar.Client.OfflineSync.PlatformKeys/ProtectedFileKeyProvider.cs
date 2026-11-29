@@ -28,10 +28,6 @@ public sealed class ProtectedFileKeyProvider : IOfflineQueueKeyProvider
         _protector = protector;
     }
 
-    /// <summary>Picks the platform wrapper: DPAPI on Windows, the key file alone elsewhere.</summary>
-    public static ProtectedFileKeyProvider ForPlatform(string path) =>
-        new(path, OperatingSystem.IsWindows() ? new DpapiOfflineKeyProtector() : new KeyFileOfflineKeyProtector());
-
     /// <inheritdoc />
     public ReadOnlyMemory<byte> GetKey()
     {

@@ -133,6 +133,7 @@ public static class HostApplicationExtensions
         services.AddBazaarDiagnosticsPostgres();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovals();
+        services.AddBazaarOwnerApprovalsPostgres();
         // The owner queue as the web admin approvals section (doc 51 section 5).
         services.AddBazaarAdminApprovalSource();
         services.AddBazaarRetirementLedger();

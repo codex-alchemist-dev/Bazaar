@@ -24,7 +24,6 @@ Bazaar.Server.OpsPorts
 Bazaar.Server.PsychWard
 Bazaar.Server.Remote
 Bazaar.Server.SchemaIdentity
-Bazaar.Server.Security
 Bazaar.Server.Settings
 Bazaar.Server.Setup.Probes
 Bazaar.Server.Skimmer
