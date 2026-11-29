@@ -8,7 +8,7 @@ namespace Bazaar.Server.Wire.Sync;
 /// notification is only a prompt: each GC has one <see cref="GcFeed"/> that reads the log after its own high-water
 /// mark, so a burst of notifications coalesces into one read and a lost or late notification costs latency, never data.
 /// </summary>
-public sealed class GcDispatcher : IDisposable
+public sealed class GcDispatcher : IGcStreamRevoker, IDisposable
 {
     private readonly ConcurrentDictionary<Guid, GcFeed> _feeds = new();
     private readonly IGcStreamSource _source;
@@ -74,7 +74,7 @@ public sealed class GcDispatcher : IDisposable
         }
     }
 
-    /// <summary>Re-checks every subscriber's access after a membership change; those no longer allowed get <c>stream.revoked</c>.</summary>
+    /// <inheritdoc />
     public async Task RecheckAccessAsync(Guid gcId, IGcAccessPolicy access, CancellationToken ct)
     {
         if (!_feeds.TryGetValue(gcId, out var feed))

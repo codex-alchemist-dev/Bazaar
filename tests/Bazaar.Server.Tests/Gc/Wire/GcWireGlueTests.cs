@@ -268,6 +268,83 @@ public sealed class GcWireGlueTests(GcDb db) : IClassFixture<GcDb>
         await Task.WhenAny(dispatching, Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None));
     }
 
+    // Access is rechecked on subscribe and on membership change (doc 02): a removed member's open stream is revoked, not left running.
+    [Fact]
+    public async Task A_member_who_leaves_loses_their_open_stream_and_gets_no_later_message()
+    {
+        var (seen, texts, _) = await LeaveWhileSubscribedAsync(
+            subscriber: false, requestId: "leave-live", text: "said after the leave", stop: (t, _) => t == WireTypes.StreamRevoked);
+
+        Assert.Contains(WireTypes.StreamRevoked, seen);
+        Assert.DoesNotContain("said after the leave", texts);
+    }
+
+    [Fact]
+    public async Task A_remaining_member_keeps_their_stream_when_another_member_leaves()
+    {
+        var (seen, texts, streams) = await LeaveWhileSubscribedAsync(
+            subscriber: true, requestId: "leave-other", text: "still here", stop: (t, last) => t == WireTypes.GcMessage && last == "still here");
+
+        Assert.DoesNotContain(WireTypes.StreamRevoked, seen);
+        Assert.Contains("still here", texts);
+        Assert.Equal(1, streams);
+    }
+
+    /// <summary>One of two members holds an open stream, the other leaves, then a message is sent; reads the stream until <paramref name="stop"/>.</summary>
+    private async Task<(List<string> Seen, List<string> Texts, int Streams)> LeaveWhileSubscribedAsync(
+        bool subscriber, string requestId, string text, Func<string, string?, bool> stop)
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var leaver = Human(Guid.CreateVersion7());
+        var stayer = Human(Guid.CreateVersion7());
+        var gc = await GcWithMemberAsync(leaver);
+        await AddMemberAsync(gc, stayer.Id);
+        var notifications = new ChannelGcNotifications();
+        var writer = new GcLogWriter(db.DataSource, notifications);
+        var dispatcher = new GcDispatcher(Source, new SyncOptions());
+        var streamAccess = new GcStreamAccessPolicy(Access);
+        var engine = new SubscriptionEngine(Source, streamAccess, dispatcher, new SyncOptions());
+        using var running = new CancellationTokenSource();
+        var dispatching = dispatcher.RunAsync(notifications, null, running.Token);
+        var outbound = new BoundedOutbound(1000);
+        using var session = engine.CreateSession((subscriber ? stayer : leaver).Id, PrincipalKind.Human, _codec, outbound);
+        var outcome = await session.SubscribeAsync(new Subscribe([new StreamCursor(WireStreams.Gc(gc), 0, 0)]), ct);
+        Assert.Equal(SubscribeStatuses.Ok, outcome.Result.Results.Single().Status);
+        _ = outcome.StartAsync();
+
+        var leave = new GcMemberRemoveHandler(
+            writer, new GcReadAccess(db.DataSource), new Bazaar.Server.Gc.Postgres.PgGcMembershipSource(db.DataSource), dispatcher, streamAccess);
+        var reply = await leave.HandleAsync(
+            Context(new FakeWireConnection(db.DataSource, leaver), WireTypes.GcMemberRemove, requestId, new GcMemberRemove(gc, leaver.Id)), ct);
+        Assert.True(reply.IsOk);
+        await writer.AppendAsync(TextAppend(gc, stayer, text, requestId + "-msg"), ct);
+
+        var seen = new List<string>();
+        var texts = new List<string>();
+        using var window = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        window.CancelAfter(TimeSpan.FromSeconds(10));
+        try
+        {
+            await foreach (var envelope in outbound.ReadAllAsync(window.Token))
+            {
+                seen.Add(envelope.T);
+                if (envelope.T == WireTypes.GcMessage)
+                    texts.Add(_codec.DecodePayload<WireGcMessage>(envelope).Text);
+                if (stop(envelope.T, texts.Count > 0 ? texts[^1] : null))
+                    break;
+            }
+        }
+        catch (OperationCanceledException) when (window.IsCancellationRequested && !ct.IsCancellationRequested)
+        {
+        }
+
+        var streams = session.Streams.Count;
+        running.Cancel();
+        await Task.WhenAny(dispatching, Task.Delay(TimeSpan.FromSeconds(5), CancellationToken.None));
+        return (seen, texts, streams);
+    }
+
     private static async Task<WireReply> EditAsync(FakeWireConnection connection, Guid gc, Guid messageId, string text, string requestId)
     {
         var handler = new GcEditHandler(
