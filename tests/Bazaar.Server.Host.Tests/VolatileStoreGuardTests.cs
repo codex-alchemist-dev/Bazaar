@@ -47,6 +47,26 @@ public sealed class VolatileStoreGuardTests
     }
 
     [Fact]
+    public void Find_sees_an_in_memory_default_hidden_behind_a_factory()
+    {
+        var services = new ServiceCollection();
+        services.AddKeyedSingleton<IThing, MemoryThing>("memory");
+        services.AddSingleton<IThing>(sp => sp.GetRequiredKeyedService<IThing>("memory"));
+        using var provider = services.BuildServiceProvider();
+        Assert.Single(VolatileStoreGuard.Find(services, provider.GetService));
+    }
+
+    [Fact]
+    public void Find_ignores_a_keyed_in_memory_store_when_the_default_is_durable()
+    {
+        var services = new ServiceCollection();
+        services.AddKeyedSingleton<IThing, MemoryThing>("memory");
+        services.AddSingleton<IThing, DurableThing>();
+        using var provider = services.BuildServiceProvider();
+        Assert.Empty(VolatileStoreGuard.Find(services, provider.GetService));
+    }
+
+    [Fact]
     public async Task Start_refuses_in_production_and_names_the_service()
     {
         var services = new ServiceCollection();
