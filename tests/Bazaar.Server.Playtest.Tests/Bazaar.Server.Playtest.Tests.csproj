@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Playtest\Bazaar.Server.Playtest.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Playtest.Postgres\Bazaar.Server.Playtest.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
   </ItemGroup>
 </Project>

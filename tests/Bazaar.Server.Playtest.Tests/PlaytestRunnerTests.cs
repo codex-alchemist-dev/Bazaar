@@ -168,7 +168,7 @@ public sealed class PlaytestRunnerTests
     [Fact]
     public void Migration_is_embedded_in_the_playtest_namespace()
     {
-        var names = typeof(PlaytestComponent).Assembly.GetManifestResourceNames();
+        var names = typeof(Bazaar.Server.Playtest.Postgres.PostgresPlaytestRunStore).Assembly.GetManifestResourceNames();
         Assert.Contains(names, n => n.Contains("playtest", StringComparison.Ordinal) && n.EndsWith("0001_playtest_run.sql", StringComparison.Ordinal));
     }
 }

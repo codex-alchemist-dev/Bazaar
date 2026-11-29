@@ -1,4 +1,5 @@
 using Bazaar.Server.Playtest.Abstractions;
+using Bazaar.Server.Playtest.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
@@ -26,7 +27,7 @@ public sealed class PostgresPlaytestRunStoreTests
 
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        var assembly = typeof(PlaytestComponent).Assembly;
+        var assembly = typeof(PostgresPlaytestRunStore).Assembly;
         foreach (var name in assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
         {
             using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
