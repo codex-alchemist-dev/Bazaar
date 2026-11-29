@@ -271,6 +271,12 @@ public static class HostComponents
         new BrowserPoolGateComponent(),
         new BrowserPoolAuditComponent(),
         new BrowserPoolEgressComponent(),
+        // Feature manifests for baseline zero (declared only; the host still registers these features' services itself).
+        new Bazaar.Server.PsychWard.PsychWardComponent(),
+        new Bazaar.Server.Sanitization.SanitizationComponent(),
+        new Bazaar.Server.Souls.SoulsComponent(),
+        new Bazaar.Server.Subagents.SubagentsComponent(),
+        new Bazaar.Server.Wire.WireComponent(),
     ];
 
     /// <summary>
