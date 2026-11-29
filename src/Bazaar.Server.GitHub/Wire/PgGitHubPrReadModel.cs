@@ -1,7 +1,10 @@
 using System.Globalization;
 using System.Text;
 using Bazaar.Contracts.GitHub;
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
+using PrRef = Bazaar.Server.GitHub.Adapter.PrRef;
+using PrChecksState = Bazaar.Server.GitHub.Adapter.PrChecksState;
 using Bazaar.Server.GitHub.Ingress;
 using Npgsql;
 
@@ -13,10 +16,10 @@ namespace Bazaar.Server.GitHub.Wire;
 /// does not know, or one the PR service has not yet given a repo name, is unknown: it is never guessed from GitHub.
 /// </summary>
 /// <param name="dataSource">The shared database source.</param>
-/// <param name="adapter">The GitHub adapter, for checks and files.</param>
+/// <param name="forges">The forge registry; the GitHub provider reads checks and files.</param>
 /// <param name="directory">Tells an agent author from a human one.</param>
 /// <param name="installationId">The installation that reads the watched repos (<c>Bazaar:GitHub:Ingress:InstallationId</c>; PROPOSED, doc 21).</param>
-public sealed class PgGitHubPrReadModel(NpgsqlDataSource dataSource, IGitHubAdapter adapter, IGitHubGcDirectory directory, long installationId) : IGitHubPrReadModel
+public sealed class PgGitHubPrReadModel(NpgsqlDataSource dataSource, IForgeRegistry forges, IGitHubGcDirectory directory, long installationId) : IGitHubPrReadModel
 {
     /// <summary>Largest page <see cref="ListAsync"/> returns.</summary>
     public const int MaxPageSize = 50;
@@ -122,7 +125,8 @@ public sealed class PgGitHubPrReadModel(NpgsqlDataSource dataSource, IGitHubAdap
             card = reader.IsDBNull(1) ? null : reader.GetGuid(1);
         }
 
-        var files = await adapter.GetPrFilesAsync(pr, head, cancellationToken).ConfigureAwait(false);
+        using var installation = GitHubInstallationScope.Use(pr.InstallationId);
+        var files = await GitHubForge.Resolve(forges).GetPrFilesAsync(GitHubForge.ToForge(pr), head, cancellationToken).ConfigureAwait(false);
         var changed = files.Select(f => new PrChangedFile(f.Path, f.Status, f.Additions, f.Deletions)).ToList();
         var checks = await GetChecksAsync(pr, head, cancellationToken).ConfigureAwait(false);
         return new PrSummaryReply(prId, head, SummaryText(changed), changed, checks, ReviewerApproved: false, card,
@@ -133,7 +137,9 @@ public sealed class PgGitHubPrReadModel(NpgsqlDataSource dataSource, IGitHubAdap
     public async Task<PrChecksRollup> GetChecksAsync(PrRef pr, string headSha, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pr);
-        return ToRollup(await adapter.GetChecksStateAsync(pr, headSha, cancellationToken).ConfigureAwait(false));
+        using var installation = GitHubInstallationScope.Use(pr.InstallationId);
+        var checks = await GitHubForge.Resolve(forges).GetChecksAsync(GitHubForge.ToForge(pr), headSha, cancellationToken).ConfigureAwait(false);
+        return ToRollup(GitHubForge.Rollup(checks));
     }
 
     /// <summary>The one-line summary text: no author-written summary is stored, so it states the size of the change.</summary>

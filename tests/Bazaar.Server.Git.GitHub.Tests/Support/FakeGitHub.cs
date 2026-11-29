@@ -70,7 +70,7 @@ internal sealed class FakeGitHub : HttpMessageHandler
         var token = request.Headers.TryGetValues("Authorization", out var values) ? values.Single() : null;
         lock (_requests)
         {
-            _requests.Add(new RecordedRequest(request.Method, path, request.RequestUri, body, token));
+            _requests.Add(new RecordedRequest(request.Method, path, request.RequestUri, body, token, request.Headers.TryGetValues("If-None-Match", out var match) ? match.Single() : null));
         }
 
         var key = Key(request.Method, path);
@@ -87,4 +87,4 @@ internal sealed class FakeGitHub : HttpMessageHandler
     private static string Key(HttpMethod method, string path) => $"{method.Method} {path}";
 }
 
-internal sealed record RecordedRequest(HttpMethod Method, string Path, Uri Uri, string? Body, string? Token);
+internal sealed record RecordedRequest(HttpMethod Method, string Path, Uri Uri, string? Body, string? Token, string? IfNoneMatch = null);

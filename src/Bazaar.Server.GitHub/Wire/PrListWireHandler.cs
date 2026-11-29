@@ -32,7 +32,7 @@ public sealed class PrListWireHandler(IGitHubPrReadModel reads, TimeProvider? ti
             var reply = await reads.ListAsync(request, cancellationToken).ConfigureAwait(false);
             return WireReply.Ok(context.Connection.Codec, reply);
         }
-        catch (GitHubApiException error)
+        catch (Exception error) when (PrWireSupport.IsGitHubFailure(error))
         {
             return PrWireSupport.MapGitHubFailure(error, _time);
         }
