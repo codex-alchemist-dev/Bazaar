@@ -37,6 +37,9 @@ public sealed class KekComponent : ICdaxModule
     /// <summary>The configuration key holding the boot root (doc 63 section 2): the plain folder that holds the KEK file.</summary>
     public const string BootRootKey = "Bazaar:Host:BootRoot";
 
+    /// <summary>The configuration key holding the keyring mode for the <c>file</c> provider (doc 61 Q2): <c>auto</c> (default) or <c>required</c>.</summary>
+    public const string KekKeyringKey = "Bazaar:Identity:KekKeyring";
+
     public ComponentManifest Manifest => ManifestDefinition;
 
     /// <summary>
@@ -77,16 +80,29 @@ public sealed class KekComponent : ICdaxModule
             var kind = KekProviderFactory.NormaliseKind(configuration[KekProviderKey]);
             var plugged = sp.GetServices<IKekProviderKind>().FirstOrDefault(k => string.Equals(k.Kind, kind, StringComparison.Ordinal));
             var bootRoot = configuration[BootRootKey];
-            if (!string.IsNullOrWhiteSpace(bootRoot))
-                return plugged is not null
-                    ? plugged.Create(key => configuration[key], bootRoot)
-                    : KekProviderFactory.Create(kind, bootRoot, KekOpenMode.OpenExisting);
+            var root = !string.IsNullOrWhiteSpace(bootRoot)
+                ? bootRoot
+                : configuration[DataRootKey]
+                    ?? throw new InvalidOperationException($"{BootRootKey} or {DataRootKey} is required to open the KEK.");
+            if (plugged is not null)
+                return plugged.Create(key => configuration[key], root);
 
-            var dataRoot = configuration[DataRootKey]
-                ?? throw new InvalidOperationException($"{BootRootKey} or {DataRootKey} is required to open the KEK.");
-            return plugged is not null
-                ? plugged.Create(key => configuration[key], dataRoot)
-                : KekProviderFactory.Create(kind, dataRoot, new TpmKekOptions(Pcrs: configuration[TpmPcrsKey] ?? "7"));
+            // With a boot root the install follows doc 63: the key lives outside the encrypted data root and the host only
+            // opens it. Without one the install predates doc 63 and keeps the old location until it is migrated.
+            var openMode = string.IsNullOrWhiteSpace(bootRoot) ? KekOpenMode.CreateIfMissing : KekOpenMode.OpenExisting;
+            if (kind != "file")
+                return string.IsNullOrWhiteSpace(bootRoot)
+                    ? KekProviderFactory.Create(kind, root, new TpmKekOptions(Pcrs: configuration[TpmPcrsKey] ?? "7"))
+                    : KekProviderFactory.Create(kind, root, openMode);
+
+            // The file kind seals its key file with the OS keyring where one is usable (doc 61 Q2). A host or test may register its own
+            // keyring; otherwise the OS default. There is no default audit sink: a KEK open that may need to record a fallback or
+            // migration must have one (doc 48 section 5). The open is bounded by the key file lock timeout.
+            var keyringMode = KekProviderFactory.ParseKeyringMode(configuration[KekKeyringKey]);
+            var keyring = sp.GetService<IKekKeyring>() ?? KekProviderFactory.DefaultKeyring();
+            var audit = sp.GetRequiredService<IKekCustodyAuditSink>();
+            var time = sp.GetService<TimeProvider>() ?? TimeProvider.System;
+            return KekProviderFactory.CreateAsync(kind, root, keyring, keyringMode, audit, time, openMode).AsTask().GetAwaiter().GetResult();
         });
         // The secret store (doc 14 ISecretStore) takes the same host KEK through its key-id-aware contract: one custody path.
         services.AddSingleton<Bazaar.Secrets.IKekProvider>(sp => new SecretsKekAdapter(sp.GetRequiredService<IKekProvider>()));
