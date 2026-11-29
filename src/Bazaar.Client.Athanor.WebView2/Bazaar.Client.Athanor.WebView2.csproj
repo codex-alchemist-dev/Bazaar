@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.Athanor.Abstractions\Bazaar.Client.Athanor.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Athanor\Bazaar.Client.Athanor.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Athanor.Avalonia\Bazaar.Client.Athanor.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Athanor.Bundle\Bazaar.Client.Athanor.Bundle.csproj" />
   </ItemGroup>
 </Project>
