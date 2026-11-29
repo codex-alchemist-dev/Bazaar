@@ -5,7 +5,6 @@ using Cdax.Status;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.StatusProviders;
 
@@ -29,7 +28,6 @@ public static class StatusProvidersRegistration
     public static IServiceCollection AddBazaarStatusProviders(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<IStatusFactsSource>(sp => new PostgresStatusFactsSource(sp.GetRequiredService<NpgsqlDataSource>()));
         services.AddSingleton<IAdminQueueDepthSource>(sp => new AgentQueueDepthSource(sp.GetRequiredService<IStatusFactsSource>()));
         services.AddSingleton<IAdminHealthSource>(sp => new CoreHealthSource(sp.GetRequiredService<IStatusFactsSource>()));
         return services;
