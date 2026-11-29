@@ -1,6 +1,9 @@
 [submodule "external/Module.Tabula"]
 	path = external/Module.Tabula
 	url = https://github.com/codex-alchemist-dev/Module.Tabula
+[submodule "external/Module.Backup"]
+	path = external/Module.Backup
+	url = https://github.com/codex-alchemist-dev/Module.Backup
 [submodule "external/Module.Annales"]
 	path = external/Module.Annales
 	url = https://github.com/codex-alchemist-dev/module.annales
@@ -10,3 +13,6 @@
 [submodule "external/Module.Blob"]
 	path = external/Module.Blob
 	url = https://github.com/codex-alchemist-dev/Module.Blob.git
+[submodule "external/Module.Status"]
+	path = external/Module.Status
+	url = https://github.com/codex-alchemist-dev/Module.Status
