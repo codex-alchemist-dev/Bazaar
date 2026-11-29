@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Bazaar.Conduit.Setup;
 using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Conduit.Tests.Setup;

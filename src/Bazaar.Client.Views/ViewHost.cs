@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Views;
 
 namespace Bazaar.Client.Views;
 

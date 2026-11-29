@@ -1,6 +1,6 @@
 using System.Text;
-using Bazaar.Rubedo;
-using Bazaar.Rubedo.Semantics;
+using Cdax.Rubedo;
+using Cdax.Rubedo.Semantics;
 
 namespace Bazaar.Rubedo.Analysis;
 

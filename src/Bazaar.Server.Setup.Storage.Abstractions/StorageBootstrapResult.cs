@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.Storage;
 
 /// <summary>What the pre-start volume bootstrap did (doc 63 section 10, setup mechanics).</summary>

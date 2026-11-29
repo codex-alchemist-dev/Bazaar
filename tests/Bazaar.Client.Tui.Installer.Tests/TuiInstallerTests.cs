@@ -1,6 +1,7 @@
 using Bazaar.Client.Tui.Tests;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Client.Tui.Installer.Tests;

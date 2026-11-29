@@ -9,7 +9,8 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The golden corpora are owned by Bazaar.Rubedo.Tests; the fuzz tests read the same files. -->
-    <None Include="..\Bazaar.Rubedo.Tests\Golden\**\*.json" Link="Golden\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\external\Module.Rubedo\tests\Cdax.Rubedo.Tests\Golden\**\*.json" Link="Golden\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Bazaar.Rubedo.Tests\Golden\pilots\gc-feed.view.json" Link="Golden\pilots\gc-feed.view.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

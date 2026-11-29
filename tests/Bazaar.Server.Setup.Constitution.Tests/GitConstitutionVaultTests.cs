@@ -1,5 +1,6 @@
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Index;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Constitution.Tests;
 

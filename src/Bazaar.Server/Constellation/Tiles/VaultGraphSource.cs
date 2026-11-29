@@ -1,6 +1,6 @@
 using System.Text;
 using Bazaar.Contracts.Graph;
-using Bazaar.Server.Vault.Data;
+using Bazaar.Server.Vault.Index;
 
 namespace Bazaar.Server.Constellation.Tiles;
 
@@ -13,7 +13,7 @@ namespace Bazaar.Server.Constellation.Tiles;
 /// This source is global to the Vault. It does not filter by viewer: per-viewer access belongs to the caller that wraps it, so the
 /// snapshot stays the same for every reader and the layout stays deterministic.
 /// </remarks>
-public sealed class VaultGraphSource(VaultIndexRepository index, Guid vaultId) : IConstellationGraphSource
+public sealed class VaultGraphSource(IVaultGraphIndex index, Guid vaultId) : IConstellationGraphSource
 {
     /// <summary>Reads the Vault index and builds the graph. Reads all documents on each call; the layout cache keys on the version.</summary>
     public async Task<GraphSnapshot> GetSnapshotAsync(CancellationToken cancellationToken = default)

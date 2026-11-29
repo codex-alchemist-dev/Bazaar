@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using System.Net;
 using System.Text.Json;
 using Bazaar.Server.Setup.Http.Tests.Support;

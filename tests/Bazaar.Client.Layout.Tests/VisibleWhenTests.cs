@@ -1,4 +1,4 @@
-using Bazaar.Rubedo.Rules;
+using Cdax.Rubedo.Rules;
 
 namespace Bazaar.Client.Layout.Tests;
 

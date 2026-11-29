@@ -12,6 +12,7 @@ using Bazaar.Client.Athanor.Pane;
 using Bazaar.Client.Calcinato.Session;
 using Bazaar.Client.Chat;
 using Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Chat.Avalonia;
 using Bazaar.Client.ColdArchive;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.Constellation.Abstractions;
@@ -146,7 +147,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         var loadedIds = Loaded.Loaded.Select(m => m.Id).ToHashSet(StringComparer.Ordinal);
         var shipped = modules.Where(m => m is not IClientModule client || loadedIds.Contains(client.Manifest.Id));
-        Registry = CalcinatoTerminalPanes.Compose(PaneViews.Instance, shipped, context, _terminals);
+        Registry = CalcinatoTerminalPanes.Compose(shipped, context, _terminals);
 
         RegisterCommands();
         _surface.Bind(Registry.Contains, ShowAsync);

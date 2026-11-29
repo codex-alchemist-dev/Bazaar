@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.Core.Panes;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Constellation.Rendering;
 using Bazaar.Contracts.Graph;
 using Bazaar.Contracts.Panes;

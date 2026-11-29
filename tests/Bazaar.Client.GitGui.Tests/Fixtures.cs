@@ -59,7 +59,7 @@ internal static class Fixtures
             context = context.With(approver);
         }
 
-        return PaneRegistry.Compose(new PlainViews(), GitGuiPanes.Modules, context);
+        return PaneRegistry.Compose(GitGuiPanes.Modules, context);
     }
 }
 
@@ -93,10 +93,3 @@ internal sealed class FakeRepoSource : IGitRepoSource
 }
 
 /// <summary>A plain view factory: the title as a text block above the body. The Client.Core factory is not referenced here.</summary>
-internal sealed class PlainViews : IPaneViewFactory
-{
-    public Control Create(IPaneViewModel pane) => new TextBlock { Text = pane.Kind };
-
-    public Control WithTitle(string title, Control body) =>
-        new StackPanel { Children = { new TextBlock { Text = title }, body } };
-}
