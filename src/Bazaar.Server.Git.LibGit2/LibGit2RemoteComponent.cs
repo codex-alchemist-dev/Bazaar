@@ -16,7 +16,7 @@ public sealed class LibGit2RemoteComponent : ICdaxModule
         Id: "git.libgit2.remote",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["git"],
+        DependsOn: [],
         Provides: ["provider:git-remote-libgit2"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
@@ -25,8 +25,13 @@ public sealed class LibGit2RemoteComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
-        services.TryAddSingleton<IGitRemoteTransport>(sp => new LibGit2RemoteTransport(
-            sp.GetRequiredService<IGitCredentialSource>(),
-            new LibGit2RemoteOptions()));
+        // The host may ship without a credential source. The transport is then absent (null), and the Vault
+        // provider reports "remote transport is not registered" when a fetch or push is attempted, instead of
+        // failing the whole container.
+        services.TryAddSingleton<IGitRemoteTransport>(sp =>
+        {
+            var credentials = sp.GetService<IGitCredentialSource>();
+            return credentials is null ? null! : new LibGit2RemoteTransport(credentials, new LibGit2RemoteOptions());
+        });
     }
 }
