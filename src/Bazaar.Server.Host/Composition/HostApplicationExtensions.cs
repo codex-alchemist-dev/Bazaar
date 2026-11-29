@@ -34,6 +34,7 @@ using Bazaar.Server.Host.Http;
 using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
+using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.OfflineSync;
@@ -75,6 +76,7 @@ public static class HostApplicationExtensions
         services.AddBazaarDevAuth(configuration);
         services.AddSingleton<Cdax.Identity.Passkeys.IEnrolmentCaller, Bazaar.Server.Host.Auth.HostEnrolmentCaller>();
         services.AddBazaarHostOptions(configuration);
+        services.AddKekHostOptions(configuration);
         services.AddBazaarHostRuntime(configuration);
         services.AddBazaarRecoveryHook(configuration);
         services.AddBazaarSecrets();
