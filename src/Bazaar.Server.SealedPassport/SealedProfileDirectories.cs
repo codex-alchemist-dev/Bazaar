@@ -23,18 +23,20 @@ public sealed class SealedProfileDirectories : ISealedProfileDirectories
     private readonly SealedPassportStore _passport;
     private readonly SealedPassportOptions _options;
     private readonly IMountRootVerifier? _verifier;
+    private readonly ISealedProfileFolderAccess _access;
     private readonly Lock _gate = new();
     private readonly HashSet<Guid> _open = [];
 
     /// <summary>Test hook: runs after the profile is first looked up and before the folder lease is taken.</summary>
     internal Func<Task>? AfterProfileLookup { get; set; }
 
-    public SealedProfileDirectories(ISealedStore store, SealedPassportStore passport, SealedPassportOptions options, IMountRootVerifier? verifier)
+    public SealedProfileDirectories(ISealedStore store, SealedPassportStore passport, SealedPassportOptions options, IMountRootVerifier? verifier, ISealedProfileFolderAccess? access = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _passport = passport ?? throw new ArgumentNullException(nameof(passport));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _verifier = verifier;
+        _access = access ?? FailClosedFolderAccess.Instance;
 
         // Lets the store's delete wipe a leftover folder while it holds the profile's folder lease.
         passport.Folders = this;
@@ -111,7 +113,7 @@ public sealed class SealedProfileDirectories : ISealedProfileDirectories
 
             await File.WriteAllBytesAsync(marker, [], ct).ConfigureAwait(false);
             markerWritten = true;
-            ProfileFolderWipe.CreateOwnerOnly(folder);
+            _access.CreateOwnerOnly(folder);
             made = true;
 
             var known = new Dictionary<string, (long Generation, byte[] Hash)>(StringComparer.Ordinal);
@@ -130,7 +132,7 @@ public sealed class SealedProfileDirectories : ISealedProfileDirectories
                                 throw new SealTamperedException(scope.Scope, file.Path, "A sealed path points outside the profile folder.");
                             }
 
-                            ProfileFolderWipe.CreateOwnerOnly(Path.GetDirectoryName(target)!);
+                            _access.CreateOwnerOnly(Path.GetDirectoryName(target)!);
                             await File.WriteAllBytesAsync(target, file.Content, ct).ConfigureAwait(false);
                             known[file.Path] = (file.Generation, SHA256.HashData(file.Content));
                         }
@@ -335,7 +337,7 @@ public sealed class SealedProfileDirectories : ISealedProfileDirectories
         }
     }
 
-    /// <summary>The canonical mount root, after the floor checks: configured, no link component, owner-only (Unix), and confirmed by the verifier.</summary>
+    /// <summary>The canonical mount root, after the floor checks: configured, no link component, owner-only (checked by the OS provider), and confirmed by the verifier.</summary>
     private async Task<string> VerifiedRootAsync(CancellationToken ct)
     {
         if (!_options.AllowPlaintextProfileFolders)
@@ -354,20 +356,19 @@ public sealed class SealedProfileDirectories : ISealedProfileDirectories
         }
 
         var root = SealedPaths.Canonicalize(_options.MountRoot);
+        if (_access is FailClosedFolderAccess)
+        {
+            await Refuse(FailClosedFolderAccess.Problem).ConfigureAwait(false);
+        }
+
         if (!Directory.Exists(root))
         {
-            ProfileFolderWipe.CreateOwnerOnly(root);
+            _access.CreateOwnerOnly(root);
         }
 
-        if (!OperatingSystem.IsWindows()
-            && (File.GetUnixFileMode(root) & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute)) != 0)
+        if (_access.CheckRoot(root) is { } rootProblem)
         {
-            await Refuse("The mount root is open to group or others.").ConfigureAwait(false);
-        }
-
-        if (OperatingSystem.IsWindows() && RootAcl.Check(root) is { } aclProblem)
-        {
-            await Refuse(aclProblem).ConfigureAwait(false);
+            await Refuse(rootProblem).ConfigureAwait(false);
         }
 
         if (_verifier is null)
