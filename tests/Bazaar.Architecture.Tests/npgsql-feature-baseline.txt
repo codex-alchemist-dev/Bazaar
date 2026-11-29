@@ -9,12 +9,8 @@ Bazaar.Server.Gc
 Bazaar.Server.Gc.Archive
 Bazaar.Server.Gc.Skimmer
 Bazaar.Server.GcMetadata
-Bazaar.Server.GitHub
 Bazaar.Server.Identity.Kek
-Bazaar.Server.Remote
 Bazaar.Server.Settings
 Bazaar.Server.Setup.Probes
-Bazaar.Server.Skimmer
 Bazaar.Server.TalentPool.Component
-Bazaar.Server.ThinkingGc
 Bazaar.Server.Vault

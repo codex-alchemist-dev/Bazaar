@@ -89,6 +89,7 @@ using Bazaar.Server.TimeMachine.Postgres;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
 using Bazaar.Server.Vms.Lifecycle;
+using Bazaar.Server.Vms.Postgres;
 using Bazaar.Server.Walkthrough.Postgres;
 using Bazaar.Server.WhatIf.Postgres;
 using Bazaar.Server.Wire.Connection;
