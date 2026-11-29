@@ -44,7 +44,7 @@ public sealed class BootRootPreflightTests : IDisposable
     [Fact]
     public void An_existing_KEK_lets_the_start_go_on()
     {
-        (KekComponent.OpenOrCreate(Config()) as IDisposable)?.Dispose();
+        (KekComponent.OpenOrCreate(Config(), Bazaar.Server.Host.Composition.HostKekProviders.All) as IDisposable)?.Dispose();
 
         Assert.Equal(0, BootRootPreflight.Check(Config(), TextWriter.Null));
     }
