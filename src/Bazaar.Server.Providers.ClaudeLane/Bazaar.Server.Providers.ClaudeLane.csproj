@@ -12,4 +12,8 @@
     <ProjectReference Include="..\Bazaar.Server.Providers.ClaudeCode\Bazaar.Server.Providers.ClaudeCode.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.FreeLlmApi\Bazaar.Server.Providers.FreeLlmApi.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+  </ItemGroup>
 </Project>

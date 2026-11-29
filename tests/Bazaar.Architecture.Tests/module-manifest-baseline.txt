@@ -1,8 +1,6 @@
 # Shrink-only section F ratchet: Host-composed feature projects without a manifest (a *Manifest type or ComponentManifest/ManifestDefinition). Remove a line when it stops offending.
 Bazaar.Approvals
 Bazaar.Approvals.Postgres
-Bazaar.Archive.Gc
-Bazaar.Archive.Http
 Bazaar.Components.ManagedPostgres
 Bazaar.Constellation.Http
 Bazaar.Erasure
@@ -10,7 +8,6 @@ Bazaar.Install
 Bazaar.ModulePermissions
 Bazaar.ModulePermissions.Audit
 Bazaar.Roles.Postgres
-Bazaar.Search.Http
 Bazaar.Secrets
 Bazaar.Server
 Bazaar.Server.AccountApproval.Postgres
@@ -18,11 +15,6 @@ Bazaar.Server.AgentSafety
 Bazaar.Server.Approvals.Http
 Bazaar.Server.Athanor
 Bazaar.Server.Athanor.Abstractions
-Bazaar.Server.Athanor.Vault
-Bazaar.Server.Blobs
-Bazaar.Server.Blobs.FileSystem
-Bazaar.Server.Blobs.Http
-Bazaar.Server.Blobs.Postgres
 Bazaar.Server.BrowserPool.Abstractions
 Bazaar.Server.Calendar.Abstractions
 Bazaar.Server.Coding
@@ -49,10 +41,6 @@ Bazaar.Server.DevSandbox.Wasm.Wasmtime
 Bazaar.Server.DevSandbox.Windows
 Bazaar.Server.DeviceEnrolment.Postgres
 Bazaar.Server.Diagnostics.Adapters
-Bazaar.Server.Gateway
-Bazaar.Server.Gateway.Catalogue.Postgres
-Bazaar.Server.Gateway.Selection
-Bazaar.Server.Gc.Archive
 Bazaar.Server.Git.Abstractions
 Bazaar.Server.Health.Abstractions
 Bazaar.Server.Hive.Approvals
@@ -61,12 +49,7 @@ Bazaar.Server.Identity
 Bazaar.Server.Identity.Abstractions
 Bazaar.Server.Identity.Postgres
 Bazaar.Server.Interrupts.Abstractions
-Bazaar.Server.Kodo.Postgres
 Bazaar.Server.LoopGuard
-Bazaar.Server.Mail.Cloudflare
-Bazaar.Server.Mail.Generic
-Bazaar.Server.Mail.MimeKit
-Bazaar.Server.Mail.ScamBait
 Bazaar.Server.OfflineSync.Postgres
 Bazaar.Server.Org.Abstractions
 Bazaar.Server.OutcomeLedger
@@ -74,9 +57,6 @@ Bazaar.Server.OutcomeLedger.Postgres
 Bazaar.Server.Portability.Postgres
 Bazaar.Server.Presence.Postgres
 Bazaar.Server.Projects.Postgres
-Bazaar.Server.Providers.ClaudeLane
-Bazaar.Server.Providers.Linux
-Bazaar.Server.Providers.Windows
 Bazaar.Server.PsychWard
 Bazaar.Server.ReadAudit.Npgsql
 Bazaar.Server.RepoMap
@@ -120,5 +100,4 @@ Bazaar.Server.Vms.Kvm
 Bazaar.Server.Vms.WindowsSandbox
 Bazaar.Server.Wire
 Bazaar.Settings.Composition
-Bazaar.Vault.Http
 Bazaar.Wire.Schema
