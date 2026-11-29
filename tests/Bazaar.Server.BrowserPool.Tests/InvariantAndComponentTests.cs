@@ -108,11 +108,11 @@ public class StructuralInvariantTests
     {
         var bazaar = typeof(BrowserPoolService).Assembly.GetReferencedAssemblies()
             .Select(a => a.Name!)
-            .Where(n => n.StartsWith("Bazaar.", StringComparison.Ordinal))
-            .Order()
+            .Where(n => n.StartsWith("Bazaar.", StringComparison.Ordinal) || n.StartsWith("Cdax.", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(["Cdax.Core", "Cdax.Core.Hosting", "Bazaar.Server.BrowserPool.Abstractions"], bazaar);
+        Assert.Equal(["Bazaar.Server.BrowserPool.Abstractions", "Cdax.Core", "Cdax.Core.Hosting"], bazaar);
     }
 
     [Fact]
