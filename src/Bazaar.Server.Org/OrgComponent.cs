@@ -1,4 +1,6 @@
-using Bazaar.Core;
+using Cdax.Core;
+using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Org.Data;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +13,7 @@ namespace Bazaar.Server.Org;
 /// depend on the shared database and the GC components. Host composition maps <c>POST /company/org</c> with
 /// <see cref="OrgReadRoute.MapCompanyOrg"/>.
 /// </summary>
-public sealed class OrgComponent : IBazaarComponent
+public sealed class OrgComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "org",
@@ -30,5 +32,7 @@ public sealed class OrgComponent : IBazaarComponent
         services.TryAddSingleton<OrgRelationRepository>();
         services.TryAddSingleton<IOrgRelationReader>(sp => sp.GetRequiredService<OrgRelationRepository>());
         services.TryAddSingleton<OrgLoanService>();
+        services.TryAddSingleton<IOrgDirectory>(sp =>
+            new AgentOrgDirectory(sp.GetRequiredService<IAgentDirectoryReader>(), sp.GetService<IBoardDirectoryReader>()));
     }
 }

@@ -1,7 +1,9 @@
-using Bazaar.Core;
+using Cdax.Core;
 using Bazaar.Server.Vault.Search;
+using Bazaar.Server.Vault.Writes;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Vault;
 
@@ -13,7 +15,7 @@ namespace Bazaar.Server.Vault;
 /// Registers the read side (<c>AddBazaarVaultSearch</c>). The write side (indexer, <c>IGitProvider</c>, link resolver) has no
 /// registration in the host yet; add it here when it lands, so the component stays the single owner of its services.
 /// </remarks>
-public sealed class VaultComponent : IBazaarComponent
+public sealed class VaultComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "vault",
@@ -32,5 +34,8 @@ public sealed class VaultComponent : IBazaarComponent
         ArgumentNullException.ThrowIfNull(configuration);
         // Read side: hybrid search, link expansion and body fetch (GET /vault/search). Needs the host's NpgsqlDataSource.
         services.AddBazaarVaultSearch();
+        // Page writes (doc 18) are the writer itself: forward the one VaultWriter instance, so the vault lane stays single.
+        // Resolving fails until the host registers a VaultWriter, like the other write-side services.
+        services.TryAddSingleton<IVaultPageWriter>(sp => sp.GetRequiredService<VaultWriter>());
     }
 }

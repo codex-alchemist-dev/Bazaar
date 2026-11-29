@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
-using Bazaar.PrivacyAudit;
 using Bazaar.Server.Constellation.Memory;
+using Bazaar.Server.PrivacyAudit;
 using Bazaar.Server.Security.Audit;
 
 namespace Bazaar.Server.Memory.GitVault;
@@ -51,6 +51,10 @@ public sealed class AuditingMemoryGraphStore(IMemoryGraphStore inner, IAuditLog 
     /// <inheritdoc />
     public Task<IReadOnlyList<MemoryGraphRevision>> ListRevisionsAsync(string noteId, CancellationToken ct) =>
         _inner.ListRevisionsAsync(noteId, ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<MemoryGraphRevision>> ListRevisionsByDocAsync(Guid docId, CancellationToken ct) =>
+        _inner.ListRevisionsByDocAsync(docId, ct);
 
     private Task AppendAsync(string kind, string actor, MemoryGraphRevision revision, CancellationToken ct)
     {

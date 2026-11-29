@@ -1,4 +1,4 @@
-using Bazaar.Core;
+using Cdax.Core;
 using Bazaar.Server.VmDisplay.Abstractions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +12,7 @@ namespace Bazaar.Server.VmDisplay;
 /// <see cref="IBrowserPageDriver"/>, and the real <see cref="IDisplayGate"/> and <see cref="IDisplayAuditSink"/>. Until the host
 /// supplies a gate the module refuses everything.
 /// </summary>
-public sealed class VmDisplayComponent : IBazaarComponent
+public sealed class VmDisplayComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "vm-display",
@@ -34,5 +34,14 @@ public sealed class VmDisplayComponent : IBazaarComponent
         services.TryAddSingleton<IDisplayGate, UnconfiguredDisplayGate>();
         services.TryAddSingleton<IDisplayAuditSink, NoopDisplayAuditSink>();
         services.TryAddSingleton<IGuestDisplay, GuestDisplayService>();
+        // The same instance answers the native size read, so pointer input can be scaled from a downscaled frame.
+        services.TryAddSingleton<IDisplayNativeSizeReader>(sp => sp.GetRequiredService<IGuestDisplay>() as IDisplayNativeSizeReader ?? NoNativeSize.Instance);
     }
+}
+
+internal sealed class NoNativeSize : IDisplayNativeSizeReader
+{
+    public static NoNativeSize Instance { get; } = new();
+
+    public (int Width, int Height)? TryGetNativeSize(DisplayTarget target) => null;
 }

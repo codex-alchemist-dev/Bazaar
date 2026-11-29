@@ -1,4 +1,4 @@
-using Bazaar.Core;
+using Cdax.Core;
 using Bazaar.Server.VmDisplay.Abstractions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +17,13 @@ public class ComponentAndTypesTests
         before?.Invoke(services);
         new VmDisplayComponent().AddServices(services, config ?? Config());
         return services.BuildServiceProvider();
+    }
+
+    [Fact]
+    public void The_native_size_reader_is_the_same_instance_as_the_display_service()
+    {
+        using ServiceProvider sp = Provider();
+        Assert.Same(sp.GetRequiredService<IGuestDisplay>(), sp.GetRequiredService<IDisplayNativeSizeReader>());
     }
 
     [Fact]

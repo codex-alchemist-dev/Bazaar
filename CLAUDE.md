@@ -8,7 +8,7 @@ Design docs (final decisions, status-tagged): `docs/deep-dives/` — start with 
 
 - Before coding, read the relevant design doc (`docs/design/`, `docs/deep-dives/`) and the DECIDED items in `docs/design/DECISIONS-LOG.md`. Structure in the docs is binding. Do not invent spec; ask the owner for unspecified details.
 - Docs first: a change to design or structure lands as a docs PR before the code PR.
-- Every new feature is its own module project on Bazaar.Core (`Bazaar.<Module>` plus `Bazaar.<Module>.Abstractions`). Bazaar.Core holds no features, and Bazaar.Server and Bazaar.Client.Core must not gain feature code. Architecture tests in `tests/Bazaar.Architecture.Tests` enforce this.
+- Every new feature is its own module project on Cdax.Core (`Bazaar.<Module>` plus `Bazaar.<Module>.Abstractions`). Cdax.Core holds no features, and Bazaar.Server and Bazaar.Client.Core must not gain feature code. Architecture tests in `tests/Bazaar.Architecture.Tests` enforce this.
 - Every PR states the docs section it implements, as a line `Docs section this implements: <doc path and section>` in the PR body.
 
 ## Decisions in force (as of 2026-10-24)
@@ -24,7 +24,7 @@ Design docs (final decisions, status-tagged): `docs/deep-dives/` — start with 
 - **UI:** fully themeable (one theme file drives Avalonia and Monaco); fuzzy command palette opened by a mnemonic, no Ctrl chords; Discord-style GC messages (avatar, role badge, model badge, cost chip, presence, timestamp, profile cards, status/activity).
 - **Agent VMs:** each agent gets a Windows VM and a Linux VM (owner, 2026-10-24), headless by default, one configurable as fully headed on a capable server. Sizing and SMB file sharing are OPEN (benchmark).
 - **Claude lane** routes through Anthropic (owner's API key) and/or FreeLLMAPI by availability; subscription logins stay off every route except the Claude Code CLI provider (doc 91). **Backups:** operator's choice, documented. **Android** ships first as a Google Play closed test.
-- **Server admin** is a panel inside the apps, plus an allowed read-only browser status page. A TUI status client is OPEN.
+- **Server admin** is a panel inside the apps, plus an allowed read-only browser status page. A server TUI (install wizard plus live ops) is DECIDED (owner, 2026-11-19; doc 58), as a separate client module.
 - **Clients: Avalonia** (shared `UI.Core` library plus thin Windows, Android, Linux heads). WinUI 3 and Jetpack Compose are retired. Android stays a "development console", not a mobile IDE.
 - **GCs are the coordination system.** Append-only, never purged (messages can be edited, but every version is kept with an "edited" marker). DMs are two-member GCs: the owner reads all, other members can request access. Each agent has its own timezone and schedule for the work-life simulation. Events and software reactions serve GCs, never replace them. Kanban is a dependency board. The Constellation (ex-Mood Board) and the Vault are two views of one knowledge graph.
 - **Email is external-only.** Internal agent coordination stays in GCs.
