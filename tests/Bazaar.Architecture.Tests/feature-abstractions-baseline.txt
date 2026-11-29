@@ -4,9 +4,11 @@ Bazaar.Archive.Gc
 Bazaar.Archive.Http
 Bazaar.Components.ManagedPostgres
 Bazaar.Conduit
+Bazaar.Constellation.Http
 Bazaar.ModulePermissions.Audit
 Bazaar.RateLimits.Cache
 Bazaar.Roles.Postgres
+Bazaar.Search.Http
 Bazaar.Search.PgFts
 Bazaar.Server
 Bazaar.Server.AccountApproval.OwnerQueue
@@ -19,6 +21,7 @@ Bazaar.Server.Athanor.Abstractions
 Bazaar.Server.Athanor.Vault
 Bazaar.Server.AuditReader
 Bazaar.Server.Blobs.FileSystem
+Bazaar.Server.Blobs.Http
 Bazaar.Server.Blobs.Postgres
 Bazaar.Server.BrowserPool.Abstractions
 Bazaar.Server.BrowserPool.Audit
@@ -64,6 +67,8 @@ Bazaar.Server.Gc
 Bazaar.Server.Gc.Archive
 Bazaar.Server.Gc.Skimmer
 Bazaar.Server.Git.Abstractions
+Bazaar.Server.Git.GitHub
+Bazaar.Server.Git.GitLab
 Bazaar.Server.Git.LibGit2
 Bazaar.Server.GitHub
 Bazaar.Server.Health.Abstractions
@@ -103,6 +108,8 @@ Bazaar.Server.Providers.Windows
 Bazaar.Server.ReadAudit.Npgsql
 Bazaar.Server.RepoMap.Roslyn
 Bazaar.Server.Reputation.Postgres
+Bazaar.Server.SealedBootstrap.Linux
+Bazaar.Server.SealedBootstrap.Windows
 Bazaar.Server.SealedGit.Linux
 Bazaar.Server.SealedGit.Windows
 Bazaar.Server.SealedPassport.Linux
@@ -130,8 +137,9 @@ Bazaar.Server.TalentPool.Http
 Bazaar.Server.Vault
 Bazaar.Server.Vault.Git
 Bazaar.Server.VmDensity.Abstractions
-Bazaar.Server.VmDensity.HostProbes
+Bazaar.Server.VmDensity.Linux
 Bazaar.Server.VmDensity.Vms
+Bazaar.Server.VmDensity.Windows
 Bazaar.Server.VmDisplay.Abstractions
 Bazaar.Server.VmDisplay.AgentTools
 Bazaar.Server.VmDisplay.AgentTools.Vms
@@ -151,4 +159,5 @@ Bazaar.Server.Vms.HyperV
 Bazaar.Server.Vms.Kvm
 Bazaar.Server.Vms.WindowsSandbox
 Bazaar.Settings.Composition
+Bazaar.Vault.Http
 Bazaar.Wire.Schema
