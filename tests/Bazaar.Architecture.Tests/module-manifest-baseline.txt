@@ -3,15 +3,6 @@ Bazaar.Components.ManagedPostgres
 Bazaar.Constellation.Http
 Bazaar.Server.AgentSafety
 Bazaar.Server.Athanor
-Bazaar.Server.Coding
-Bazaar.Server.CodingEdit
-Bazaar.Server.CodingGit
-Bazaar.Server.CodingPermissions
-Bazaar.Server.CodingReview
-Bazaar.Server.CodingRunner
-Bazaar.Server.CodingStore
-Bazaar.Server.CodingStore.Postgres
-Bazaar.Server.CodingWorkspace
 Bazaar.Server.Constellation.Postgres
 Bazaar.Server.Diagnostics.Adapters
 Bazaar.Server.Presence.Postgres
