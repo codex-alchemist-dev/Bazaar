@@ -1,5 +1,5 @@
 using Bazaar.Client.Constellation.Adapter;
-using Bazaar.Constellation.Rendering.Core;
+using Cdax.Constellation.Renderer.Core;
 
 namespace Bazaar.Client.Constellation.Tests;
 

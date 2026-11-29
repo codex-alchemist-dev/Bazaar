@@ -1,5 +1,5 @@
 using Bazaar.Client.GitSolarSystem.Abstractions;
-using Bazaar.Constellation.Rendering.Core;
+using Cdax.Constellation.Renderer.Core;
 
 namespace Bazaar.Client.GitSolarSystem.Panes;
 

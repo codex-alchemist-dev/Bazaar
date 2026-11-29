@@ -1,14 +1,14 @@
 namespace Bazaar.Architecture.Tests;
 
 /// <summary>
-/// Boundary of the generic renderer core (Bazaar.Constellation.Rendering.Core), which is prepared for later
+/// Boundary of the generic renderer core (Cdax.Constellation.Renderer.Core), which is prepared for later
 /// extraction. The design note is docs/design/constellation-render-core.md.
 /// </summary>
 public class ConstellationRenderCoreBoundaryTests
 {
-    // The core lives in the Module.Constellation repo, checked out as a submodule (docs/design/constellation-renderer-extraction.md).
+    // The core lives in the Constellation.Renderer repo, checked out as a submodule (docs/design/constellation-renderer-extraction.md).
     private static readonly string _renderingDirectory =
-        Path.Combine(RepoPaths.Root, "external", "Module.Constellation", "src", "Bazaar.Constellation.Rendering");
+        Path.Combine(RepoPaths.Root, "external", "Constellation.Renderer", "src", "Cdax.Constellation.Renderer");
 
     private static readonly string _coreDirectory = Path.Combine(_renderingDirectory, "Core");
 
@@ -24,12 +24,12 @@ public class ConstellationRenderCoreBoundaryTests
 
     [Fact]
     public void Rendering_project_declares_no_project_references() =>
-        Assert.Empty(ArchitectureRules.ProjectReferenceNames(Path.Combine(_renderingDirectory, "Bazaar.Constellation.Rendering.csproj")));
+        Assert.Empty(ArchitectureRules.ProjectReferenceNames(Path.Combine(_renderingDirectory, "Cdax.Constellation.Renderer.csproj")));
 
     [Fact]
     public void Compiled_rendering_assembly_references_no_other_bazaar_assembly() =>
         Assert.Empty(ArchitectureRules.ConstellationCoreAssemblyViolations(
-            ArchitectureRules.ReferencedNames(typeof(Bazaar.Constellation.Rendering.Core.Camera2D).Assembly)));
+            ArchitectureRules.ReferencedNames(typeof(Cdax.Constellation.Renderer.Core.Camera2D).Assembly)));
 
     [Fact]
     public void Seeded_core_using_of_contracts_is_flagged() =>
@@ -63,9 +63,9 @@ public class ConstellationRenderCoreBoundaryTests
                 "src/Bazaar.Constellation.Rendering/Core/Clean.cs",
                 """
                 using System;
-                using Bazaar.Constellation.Rendering.Core;
+                using Cdax.Constellation.Renderer.Core;
 
-                namespace Bazaar.Constellation.Rendering.Core.Sub;
+                namespace Cdax.Constellation.Renderer.Core.Sub;
 
                 public sealed class Clean { }
                 """)]));
@@ -77,5 +77,5 @@ public class ConstellationRenderCoreBoundaryTests
     [Fact]
     public void Seeded_rendering_and_core_assembly_names_are_allowed() =>
         Assert.Empty(ArchitectureRules.ConstellationCoreAssemblyViolations(
-            ["System.Runtime", "Bazaar.Constellation.Rendering", "Bazaar.Constellation.Rendering.Core"]));
+            ["System.Runtime", "Bazaar.Constellation.Rendering", "Cdax.Constellation.Renderer.Core"]));
 }
