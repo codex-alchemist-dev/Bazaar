@@ -1,11 +1,11 @@
 namespace Bazaar.Client.Updates;
 
 /// <summary>
-/// The thin seam over the Velopack library. Everything Bazaar decides (channel, decision rules, verification) sits
+/// The thin seam over the self-update engine (Velopack, in Bazaar.Client.Updates.Velopack). Everything Bazaar decides (channel, decision rules, verification) sits
 /// above it, so tests use a fake and never touch the network or an installed app. It is stateful: a check remembers the
 /// offer that the next download and apply act on.
 /// </summary>
-public interface IVelopackAdapter
+public interface IClientUpdateEngine
 {
     /// <summary>The running version, or null when this process is not a Velopack install.</summary>
     string? InstalledVersion { get; }
