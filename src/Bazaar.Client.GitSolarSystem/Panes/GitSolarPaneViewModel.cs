@@ -5,9 +5,9 @@ using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.Panes.Abstractions;
-using Bazaar.Constellation.Rendering.Core;
 using Bazaar.Contracts.Graph;
 using Bazaar.Contracts.Panes;
+using Cdax.Constellation.Renderer.Core;
 
 namespace Bazaar.Client.GitSolarSystem.Panes;
 

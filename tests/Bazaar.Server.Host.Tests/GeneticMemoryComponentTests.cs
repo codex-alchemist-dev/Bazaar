@@ -1,10 +1,10 @@
-using Cdax.Core;
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.GeneticMemory.Abstractions;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;

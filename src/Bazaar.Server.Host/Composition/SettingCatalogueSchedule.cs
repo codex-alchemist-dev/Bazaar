@@ -1,6 +1,7 @@
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Gateway.Catalogue;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Host.Composition;
 

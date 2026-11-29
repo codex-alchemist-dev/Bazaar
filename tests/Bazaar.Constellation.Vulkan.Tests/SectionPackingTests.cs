@@ -1,5 +1,5 @@
 using System.Runtime.InteropServices;
-using Bazaar.Constellation.Rendering.Core;
+using Cdax.Constellation.Renderer.Core;
 using Vortice.Vulkan;
 
 namespace Bazaar.Constellation.Vulkan.Tests;

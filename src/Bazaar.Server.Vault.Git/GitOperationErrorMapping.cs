@@ -54,6 +54,13 @@ public sealed class GitOperationErrorMapping(LibGit2GitProvider inner) : IGitPro
     public Task<bool> CreateBranchAsync(string repoPath, string branch, string commitSha, CancellationToken ct) =>
         Map(() => inner.CreateBranchAsync(repoPath, branch, commitSha, ct));
 
+    // The engine does not implement these yet; the interface defaults answer NotSupportedException, so call them through the interface.
+    public Task FetchAsync(string repoPath, CancellationToken ct) =>
+        MapVoid(() => ((IGitProvider)inner).FetchAsync(repoPath, ct));
+
+    public Task PushAsync(string checkoutPath, string branch, CancellationToken ct) =>
+        MapVoid(() => ((IGitProvider)inner).PushAsync(checkoutPath, branch, ct));
+
     private static async Task MapVoid(Func<Task> operation)
     {
         try
