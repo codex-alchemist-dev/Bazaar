@@ -19,13 +19,25 @@ public sealed class WindowsDataVolumeComponent : ICdaxModule
         DependsOn: ["data-volume"],
         Provides: ["storage:data-volume:provider:bitlocker-vhdx"]);
 
+    private readonly Func<bool> _isWindows;
+
+    public WindowsDataVolumeComponent()
+        : this(OperatingSystem.IsWindows)
+    {
+    }
+
+    /// <summary>Tests inject the platform check, so the Windows wiring can be composed on a Linux runner. Production uses the parameterless constructor.</summary>
+    internal WindowsDataVolumeComponent(Func<bool> isWindows) => _isWindows = isWindows;
+
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!_isWindows())
             return;
 
+        // The injected guard replaces OperatingSystem.IsWindows(), which the platform analyser tracks; production passes exactly that.
+#pragma warning disable CA1416
         services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
         services.AddSingleton<IBitLockerVolumes, PowerShellBitLockerVolumes>();
         services.AddSingleton<IVirtualDisks, DiskpartVirtualDisks>();
@@ -39,5 +51,6 @@ public sealed class WindowsDataVolumeComponent : ICdaxModule
             provider.GetRequiredService<IBitLockerVolumes>(),
             provider.GetRequiredService<IMountPointReader>(),
             provider.GetRequiredService<ICommandRunner>()));
+#pragma warning restore CA1416
     }
 }
