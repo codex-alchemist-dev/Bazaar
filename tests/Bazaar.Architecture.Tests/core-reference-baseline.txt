@@ -4,6 +4,5 @@ project:Bazaar.Server.Settings
 project:Bazaar.Server.Providers
 project:Bazaar.Server.Providers.Linux
 project:Bazaar.Server.Constellation.Algorithms
-project:Bazaar.Server.Agents
 package:Markdig
 package:YamlDotNet
