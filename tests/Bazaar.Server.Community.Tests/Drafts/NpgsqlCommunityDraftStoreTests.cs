@@ -25,6 +25,16 @@ public sealed class NpgsqlCommunityDraftStoreTests
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
+    private static async Task ApplyMigrationAsync(NpgsqlDataSource dataSource, string file, CancellationToken ct)
+    {
+        var assembly = typeof(Bazaar.Server.Sql.SqlAssembly).Assembly;
+        var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith(file, StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(name)!;
+        var sql = await new StreamReader(stream).ReadToEndAsync(ct);
+        await using var cmd = dataSource.CreateCommand(sql);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
     private static CommunityDraft NewDraft(DraftFixture f) => f.NewDraft(gatesPass: false);
 
     [Fact]
@@ -285,5 +295,54 @@ public sealed class NpgsqlCommunityDraftStoreTests
         Assert.Contains("GRANT SELECT, INSERT, UPDATE ON community_draft TO bazaar_app;", text, StringComparison.Ordinal);
         Assert.DoesNotContain("DELETE", text.Replace("-- ", string.Empty, StringComparison.Ordinal).Split("CREATE TABLE")[1], StringComparison.Ordinal);
         Assert.Contains("'Pending', 'Posting', 'Posted', 'Denied', 'Edited', 'Failed', 'Expired'", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_receipt_is_found_by_the_old_node_id_and_by_the_backfilled_owner_repo_number_form()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await CreateDbAsync(ct);
+        using var f = new DraftFixture();
+        var store = new NpgsqlCommunityDraftStore(db.DataSource);
+        var old = NewDraft(f);
+        var postedOld = old with { Status = CommunityDraftStatus.Posted, ExternalId = "PR_kwDOold123", Url = "https://github.com/acme/widgets/pull/42" };
+        // A posted draft with no pull request URL cannot be backfilled and stays findable by its node id only.
+        var noUrl = NewDraft(f) with { DraftId = Guid.NewGuid(), Status = CommunityDraftStatus.Posted, ExternalId = "PR_kwDOnourl", Url = "https://example.test/x" };
+        Assert.True(await store.TryAddAsync(postedOld, ct));
+        Assert.True(await store.TryAddAsync(noUrl, ct));
+
+        // The shipped backfill runs over rows that already exist, as it does on an upgraded server.
+        await ApplyMigrationAsync(db.DataSource, "0006_community_draft_receipt_ref.sql", ct);
+
+        Assert.Equal(old.DraftId, (await store.FindByReceiptAsync("PR_kwDOold123", ct))!.DraftId);
+        Assert.Equal(old.DraftId, (await store.FindByReceiptAsync("acme/widgets#42", ct))!.DraftId);
+        Assert.Equal(noUrl.DraftId, (await store.FindByReceiptAsync("PR_kwDOnourl", ct))!.DraftId);
+        Assert.Null(await store.FindByReceiptAsync("acme/widgets#43", ct));
+
+        // A receipt posted after the change stores the new form directly and is found by it.
+        var fresh = NewDraft(f) with { DraftId = Guid.NewGuid(), Status = CommunityDraftStatus.Posted, ExternalId = "acme/widgets#44", Url = "https://github.com/acme/widgets/pull/44" };
+        Assert.True(await store.TryAddAsync(fresh, ct));
+        Assert.Equal(fresh.DraftId, (await store.FindByReceiptAsync("acme/widgets#44", ct))!.DraftId);
+    }
+
+    [Fact]
+    public void Migration_0006_is_present_ordered_after_0005_and_backfills_from_the_pull_request_url()
+    {
+        var assembly = typeof(Bazaar.Server.Sql.SqlAssembly).Assembly;
+        var names = assembly.GetManifestResourceNames()
+            .Where(n => n.Contains("community", StringComparison.OrdinalIgnoreCase) && n.EndsWith(".sql", StringComparison.Ordinal))
+            .ToList();
+        var files = names.Select(n => n.Split('.')[^2]).OrderBy(n => n, StringComparer.Ordinal).ToList();
+
+        Assert.Contains("0006_community_draft_receipt_ref", files);
+        Assert.True(files.IndexOf("0006_community_draft_receipt_ref") > files.IndexOf("0005_community_draft"));
+        Assert.Equal(files.Select(n => n[..4]).Distinct().Count(), files.Count);
+
+        var name = names.Single(n => n.EndsWith("0006_community_draft_receipt_ref.sql", StringComparison.Ordinal));
+        using var stream = assembly.GetManifestResourceStream(name)!;
+        var text = new StreamReader(stream).ReadToEnd();
+        Assert.Contains("ADD COLUMN external_ref", text, StringComparison.Ordinal);
+        Assert.Contains("/pull/", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("UPDATE community_action", text, StringComparison.Ordinal);
     }
 }

@@ -81,6 +81,11 @@ internal sealed class GitHubApiClient
             }
 
             var message = $"GitHub {method} {relativePath} failed with HTTP {(int)outcome.Status}.";
+            if (outcome.MissingPermission is { } missing)
+            {
+                throw new GitHubPermissionMissingException(missing);
+            }
+
             if (outcome.RateLimited)
             {
                 // A wait beyond the cap (a primary quota reset far away) is not worth holding the caller for.
@@ -172,7 +177,52 @@ internal sealed class GitHubApiClient
         }
 
         var (limited, wait, beyondCap) = ReadRateLimit(response);
-        return new Attempt(false, response.StatusCode, string.Empty, false, limited, wait, beyondCap, null, null, null, null);
+        var missing = !limited && response.StatusCode == HttpStatusCode.Forbidden
+            ? await ReadMissingPermissionAsync(response, url, cancellationToken)
+            : null;
+        return new Attempt(false, response.StatusCode, string.Empty, false, limited, wait, beyondCap, null, null, null, null, missing);
+    }
+
+    private static readonly string[] _namedPermissions = ["pull_requests", "checks", "statuses"];
+
+    /// <summary>
+    /// The pull request, checks or statuses permission a 403 says the App lacks, or null for any other 403. GitHub names what the
+    /// endpoint accepts in <c>X-Accepted-GitHub-Permissions</c> (for example <c>pull_requests=read</c>); without it, the message
+    /// "Resource not accessible by integration" plus the endpoint path identifies the permission. The body is read only to match that
+    /// phrase and is never copied into an error.
+    /// </summary>
+    private static async Task<string?> ReadMissingPermissionAsync(HttpResponseMessage response, string url, CancellationToken cancellationToken)
+    {
+        if (response.Headers.TryGetValues("X-Accepted-GitHub-Permissions", out var accepted))
+        {
+            foreach (var entry in accepted.SelectMany(v => v.Split([',', ';'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)))
+            {
+                var name = entry.Split('=', 2)[0].Trim();
+                if (_namedPermissions.Contains(name, StringComparer.Ordinal))
+                {
+                    return name;
+                }
+            }
+        }
+
+        var text = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!text.Contains("not accessible by integration", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var path = new Uri(url).AbsolutePath;
+        if (path.Contains("/check-runs", StringComparison.Ordinal) || path.Contains("/check-suites", StringComparison.Ordinal))
+        {
+            return "checks";
+        }
+
+        if (path.Contains("/statuses", StringComparison.Ordinal) || path.Contains("/status", StringComparison.Ordinal))
+        {
+            return "statuses";
+        }
+
+        return path.Contains("/pulls", StringComparison.Ordinal) ? "pull_requests" : null;
     }
 
     /// <summary>GitHub's <c>X-Poll-Interval</c> (seconds), which the Events API caller must not poll faster than.</summary>
@@ -251,7 +301,7 @@ internal sealed class GitHubApiClient
         return "?" + string.Join('&', query.Select(q => $"{Uri.EscapeDataString(q.Name)}={Uri.EscapeDataString(q.Value)}"));
     }
 
-    private readonly record struct Attempt(bool Succeeded, HttpStatusCode Status, string Body, bool HasNextPage, bool RateLimited, TimeSpan? RetryAfter, bool WaitIsBeyondCap, string? ETag, TimeSpan? PollInterval, int? RateRemaining, DateTimeOffset? RateReset);
+    private readonly record struct Attempt(bool Succeeded, HttpStatusCode Status, string Body, bool HasNextPage, bool RateLimited, TimeSpan? RetryAfter, bool WaitIsBeyondCap, string? ETag, TimeSpan? PollInterval, int? RateRemaining, DateTimeOffset? RateReset, string? MissingPermission = null);
 }
 
 /// <summary>

@@ -9,8 +9,8 @@ namespace Bazaar.Server.Host.Coding;
 /// <summary>
 /// Leases the short-lived GitHub installation token for a fetch, a push or a forge call (doc 52, the credential seam). It finds the
 /// repository in <see cref="IGitRepositoryDirectory"/>, then asks the Identity Service token provider for a token narrowed to that one
-/// repository. The permissions cover what the GitHub forge provider and the git transport do: a read token reads contents, pull
-/// requests, checks and statuses; a push token writes contents and pull requests. The token leaves this class only inside the
+/// repository. A fetch token reads contents and a push token writes contents (as before). Forge API tokens
+/// add what the GitHub forge provider needs: pull requests, checks and statuses to read, pull requests to write. The token leaves this class only inside the
 /// returned <see cref="GitCredential"/>, which the caller disposes after the call. Lives in the host because only the host holds both
 /// the directory and the token provider.
 /// <para>
@@ -64,9 +64,15 @@ public sealed class GitHubRepoCredentialSource(IGitRepositoryDirectory? director
         (await repositories.ListAsync(cancellationToken).ConfigureAwait(false))
             .FirstOrDefault(r => r.Repo.Provider == repo.Provider && string.Equals(r.Repo.FullName, repo.FullName, StringComparison.OrdinalIgnoreCase));
 
-    private static Dictionary<string, string> PermissionsFor(GitOperation operation) => operation == GitOperation.Push
-        ? new() { ["contents"] = "write", ["pull_requests"] = "write" }
-        : new() { ["contents"] = "read", ["pull_requests"] = "read", ["checks"] = "read", ["statuses"] = "read" };
+    // Least privilege: a git fetch or push keeps exactly the contents scope it always had. Only the forge API calls (pull requests,
+    // checks, statuses) ask for more, and an App without those permissions fails that call with a typed, named error.
+    private static Dictionary<string, string> PermissionsFor(GitOperation operation) => operation switch
+    {
+        GitOperation.Push => new() { ["contents"] = "write" },
+        GitOperation.ForgeWrite => new() { ["contents"] = "write", ["pull_requests"] = "write" },
+        GitOperation.ForgeRead => new() { ["contents"] = "read", ["pull_requests"] = "read", ["checks"] = "read", ["statuses"] = "read" },
+        _ => new() { ["contents"] = "read" },
+    };
 }
 
 /// <summary>Host composition of the GitHub credential source (doc 52, the credential seam).</summary>

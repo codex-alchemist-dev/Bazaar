@@ -23,6 +23,16 @@ public class GitHubApiException : Exception
 }
 
 /// <summary>
+/// GitHub refused a call with 403 because the App's installation lacks a permission (<c>pull_requests</c>, <c>checks</c> or
+/// <c>statuses</c>). <see cref="Permission"/> names it so the operator can grant it. The message never contains a token or a body.
+/// </summary>
+public sealed class GitHubPermissionMissingException(string permission, Exception? inner = null)
+    : GitHubApiException(HttpStatusCode.Forbidden, $"GitHub App is missing the {permission} permission.", inner)
+{
+    public string Permission { get; } = permission;
+}
+
+/// <summary>
 /// GitHub refused the squash merge: the pull request is not mergeable (405), its head no longer matches the pinned sha (409), or
 /// the request was invalid (422). The merge is void and the owner re-approves.
 /// </summary>

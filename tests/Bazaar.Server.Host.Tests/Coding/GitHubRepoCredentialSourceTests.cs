@@ -25,11 +25,34 @@ public class GitHubRepoCredentialSourceTests
         var scope = Assert.Single(tokens.Scopes);
         Assert.Equal(4242, scope.InstallationId);
         Assert.Equal([9001L], scope.RepositoryIds);
-        Assert.Equal("read", scope.Permissions["contents"]);
-        // The forge provider reads pull requests, checks and statuses with the same lease.
-        Assert.Equal("read", scope.Permissions["pull_requests"]);
-        Assert.Equal("read", scope.Permissions["checks"]);
-        Assert.Equal("read", scope.Permissions["statuses"]);
+        // Least privilege: a fetch keeps exactly the contents scope it always had.
+        Assert.Equal(new Dictionary<string, string> { ["contents"] = "read" }, scope.Permissions);
+    }
+
+    [Fact]
+    public async Task A_forge_read_adds_only_the_pull_request_checks_and_status_reads()
+    {
+        var tokens = new FakeTokens();
+        var source = new GitHubRepoCredentialSource(new Directory(), tokens);
+
+        using var credential = await source.LeaseAsync(Widgets, GitOperation.ForgeRead, Ct);
+
+        Assert.Equal(
+            new Dictionary<string, string> { ["contents"] = "read", ["pull_requests"] = "read", ["checks"] = "read", ["statuses"] = "read" },
+            Assert.Single(tokens.Scopes).Permissions);
+    }
+
+    [Fact]
+    public async Task A_forge_write_adds_only_pull_request_write()
+    {
+        var tokens = new FakeTokens();
+        var source = new GitHubRepoCredentialSource(new Directory(), tokens);
+
+        using var credential = await source.LeaseAsync(Widgets, GitOperation.ForgeWrite, Ct);
+
+        Assert.Equal(
+            new Dictionary<string, string> { ["contents"] = "write", ["pull_requests"] = "write" },
+            Assert.Single(tokens.Scopes).Permissions);
     }
 
     [Fact]
@@ -40,10 +63,8 @@ public class GitHubRepoCredentialSourceTests
 
         using var credential = await source.LeaseAsync(Widgets, GitOperation.Push, Ct);
 
-        var permissions = Assert.Single(tokens.Scopes).Permissions;
-        Assert.Equal("write", permissions["contents"]);
-        // Opening a draft PR and posting a review need pull request write.
-        Assert.Equal("write", permissions["pull_requests"]);
+        // Least privilege: a push keeps exactly the contents scope it always had.
+        Assert.Equal(new Dictionary<string, string> { ["contents"] = "write" }, Assert.Single(tokens.Scopes).Permissions);
         Assert.Equal("token-for-write", credential.Reveal());
     }
 
