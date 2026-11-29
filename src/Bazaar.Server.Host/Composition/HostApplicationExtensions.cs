@@ -37,6 +37,10 @@ using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Kodo.Postgres;
+using Bazaar.Server.Mail.Cloudflare;
+using Bazaar.Server.Mail.Generic;
+using Bazaar.Server.Mail.MimeKit;
+using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
@@ -212,6 +216,12 @@ public static class HostApplicationExtensions
         // Module selection, the rebuild queue and the catalogue snapshot the TUI reads (doc 37 section 4a, PROPOSED).
         services.AddBazaarModuleSelectionPostgres(HostComponents.All.Select(c => c.Manifest));
         services.AddBazaarBackupOffsite();
+        // Mail provider back ends (doc 22): the MimeKit parser and encoder, then the back ends. The neutral mail component
+        // registers the send ledger; each provider registers its own services here, so the core never names a provider.
+        services.AddBazaarMailMimeKit();
+        services.AddBazaarMailGeneric();
+        services.AddBazaarMailCloudflare();
+        services.AddBazaarMailScamBait();
         // The community draft seams: policy source, GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).
         services.AddBazaarCommunityHost();
         // The Council's Vault decision writer (C24). It resolves the Vault writer on first use.
