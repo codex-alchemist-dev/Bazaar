@@ -1,3 +1,4 @@
+using Bazaar.Contracts.Telemetry;
 using System.Collections.Immutable;
 using Cdax.Telemetry.Grouping;
 using Npgsql;
@@ -266,7 +267,7 @@ public sealed class PostgresCrashStore(NpgsqlDataSource dataSource) : ICrashInta
 
         return new StoredCrashReport(
             r.GetGuid(0), r.GetGuid(1), r.GetString(2), r.GetFieldValue<DateTimeOffset>(3), r.GetFieldValue<DateTimeOffset>(4),
-            r.GetString(5), Enum.Parse<Bazaar.Diagnostics.Ingestion.SymbolsState>(r.GetString(6)), r.GetString(7),
+            r.GetString(5), Enum.Parse<Bazaar.Contracts.Telemetry.SymbolsState>(r.GetString(6)), r.GetString(7),
             new SealedPayload(r.GetString(8), r.GetFieldValue<byte[]>(9), r.GetFieldValue<byte[]>(10), r.GetFieldValue<byte[]>(11)));
     }
 

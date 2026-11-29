@@ -18,7 +18,7 @@ namespace Bazaar.Server.SealedPassport;
 /// Configuration (<c>Bazaar:SealedPassport</c>): <c>AllowPlaintextProfileFolders</c> (default false; without it no plaintext profile folder can be opened), <c>MountRoot</c> (optional; also needed),
 /// <c>LeaseTimeoutSeconds</c> (default 30), <c>ExcludedFolders</c> (Chromium cache folder names never sealed; default list in
 /// <see cref="SealedPassportOptions"/>). The mount root is confirmed by the registered <see cref="IMountRootVerifier"/>; none registered means
-/// every open is refused.
+/// every open is refused. The OS provider (<see cref="ISealedProfileFolderAccess"/>, from the Windows or Linux project) checks the root's permissions; none registered also refuses every open.
 /// </remarks>
 public sealed class SealedPassportComponent : ICdaxModule
 {
@@ -44,7 +44,7 @@ public sealed class SealedPassportComponent : ICdaxModule
         services.AddSingleton<IBrowserProfileDirectory>(sp => sp.GetRequiredService<SealedPassportStore>());
         services.AddSingleton<IBrowserCookieSource>(sp => new SealedBrowserCookieSource(sp.GetRequiredService<SealedPassportStore>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ISealedProfileDirectories>(sp => new SealedProfileDirectories(
-            sp.GetRequiredService<ISealedStore>(), sp.GetRequiredService<SealedPassportStore>(), options, sp.GetService<IMountRootVerifier>()));
+            sp.GetRequiredService<ISealedStore>(), sp.GetRequiredService<SealedPassportStore>(), options, sp.GetService<IMountRootVerifier>(), sp.GetService<ISealedProfileFolderAccess>()));
         services.AddSingleton<ISealedPassportImporter>(sp => new SealedPassportImporter(sp.GetRequiredService<ISealedStore>(), sp.GetRequiredService<SealedPassportStore>(), options));
         services.AddSingleton<IHostedService>(sp => new ProfileFolderSweeper(sp.GetRequiredService<ISealedProfileDirectories>()));
     }
