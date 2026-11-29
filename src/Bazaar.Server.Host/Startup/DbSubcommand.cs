@@ -36,7 +36,8 @@ public static class DbSubcommand
                 Options.Create(settings),
                 new ProcessPostgresCommandRunner(),
                 PasswordStore(settings),
-                TimeProvider.System);
+                TimeProvider.System,
+                OperatingSystem.IsWindows() ? new WindowsDataDirectoryAccessRestrictor() : null);
 
             switch (args[0].ToLowerInvariant())
             {

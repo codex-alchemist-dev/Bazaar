@@ -5,12 +5,6 @@ using Npgsql;
 namespace Bazaar.Server.Security.Audit.Db;
 
 /// <summary>
-/// A checkpoint as stored: the checkpoint record, the signing key identifier and the signature over
-/// <see cref="AuditCheckpoint.SignedBytes"/>. The store never signs and never holds a key.
-/// </summary>
-public sealed record StoredAuditCheckpoint(AuditCheckpoint Checkpoint, string KeyId, byte[] Signature);
-
-/// <summary>
 /// Writes and reads the <c>audit_checkpoint</c> table (migration audit/0001, design doc 48 section 5.2). The writer enforces the
 /// rules that make the checkpoints a usable chain of their own: each checkpoint covers the rows right after the previous
 /// one, and its chain head must match the <c>audit_log</c> row at its last sequence number. Both checks run in the same

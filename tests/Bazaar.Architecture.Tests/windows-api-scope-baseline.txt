@@ -3,11 +3,5 @@ src/Bazaar.Client.Calcinato.Pty/ConPtyBackend.cs
 src/Bazaar.Client.Calcinato.Pty/ConPtySession.cs
 src/Bazaar.Client.Calcinato.Pty/Win32Native.cs
 src/Bazaar.Client.Calcinato.Pty/WindowsConsoleMode.cs
-src/Bazaar.Client.OfflineSync.PlatformKeys/DpapiOfflineKeyProtector.cs
-src/Bazaar.Components.ManagedPostgres/Process/PostgresProcessController.cs
-src/Bazaar.Server.BrowserPool.LinuxHost/DevToolsPipeSet.cs
 src/Bazaar.Server.Garnet/GarnetProcessLauncher.cs
 src/Bazaar.Server.Garnet/WindowsJobObject.cs
-src/Bazaar.Server.Identity.Kek/DirectorySync.cs
-src/Bazaar.Server.SealedStorage.Linux/LinuxFileZeroer.cs
-src/Shared/VmSockets/LinuxVsock.cs
