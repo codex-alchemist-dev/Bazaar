@@ -1,9 +1,10 @@
+using Bazaar.Server.Agents.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Data;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>SQL-first access to <c>inbox_item</c> (doc 06, "Wake model"). Priority is supplied by the caller.</summary>
-public sealed class InboxRepository(NpgsqlDataSource dataSource)
+public sealed class InboxRepository(NpgsqlDataSource dataSource) : IInboxStore
 {
     private const string _enqueueSql = """
         INSERT INTO inbox_item (agent_id, kind, gc_id, gc_seq, source_ref, priority, due_at)

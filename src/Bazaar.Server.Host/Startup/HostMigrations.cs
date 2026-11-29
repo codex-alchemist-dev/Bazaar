@@ -1,5 +1,5 @@
 using Bazaar.Server.AccountApproval.Postgres;
-using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Calendar.Postgres;
 using Bazaar.Server.CodingStore.Postgres;
 using Bazaar.Server.Company;

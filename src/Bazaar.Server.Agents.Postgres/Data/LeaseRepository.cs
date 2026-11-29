@@ -1,12 +1,13 @@
+using Bazaar.Server.Agents.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Data;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>
 /// The per-agent lease (doc 06, "Concurrency and recovery"): one row per agent, so at most one active turn.
 /// Expiry is compared with database <c>now()</c>. A lease is taken only when free or expired.
 /// </summary>
-public sealed class LeaseRepository(NpgsqlDataSource dataSource)
+public sealed class LeaseRepository(NpgsqlDataSource dataSource) : ILeaseStore
 {
     /// <summary>Takes the lease if it is free or expired. Returns false while another holder's lease is live.</summary>
     public async Task<bool> TryAcquireAsync(Guid agentId, string holder, TimeSpan duration, CancellationToken ct = default)

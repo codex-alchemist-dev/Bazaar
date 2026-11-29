@@ -3,7 +3,7 @@ using System.Text;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.Agents.Data;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>Helpers shared by the agent runtime repositories: snake_case enum text and jsonb parameters.</summary>
 internal static class AgentSql

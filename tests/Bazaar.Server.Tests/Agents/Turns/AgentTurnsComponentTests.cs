@@ -1,4 +1,5 @@
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Mentions;
 using Bazaar.Server.Mentions.Postgres;
@@ -13,12 +14,13 @@ namespace Bazaar.Server.Tests.Agents.Turns;
 public sealed class AgentTurnsComponentTests
 {
     [Fact]
-    public async Task Component_registers_the_agent_repository_without_connecting()
+    public async Task Postgres_provider_registers_the_agent_repository_without_connecting()
     {
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar");
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
         services.AddBazaarMentionsPostgres();
+        services.AddBazaarAgentsPostgres();
 
         services.AddCdaxModules(new ConfigurationBuilder().Build(), [new AgentTurnsComponent()]);
 

@@ -20,15 +20,15 @@ public interface IGitHubGcDirectory
     Task<Guid?> ResolveAgentAsync(string login, CancellationToken cancellationToken);
 }
 
-/// <summary>Writes one inbox item (doc 06). The default implementation wraps <see cref="InboxRepository"/>; it is a port so the sink is testable.</summary>
+/// <summary>Writes one inbox item (doc 06). The default implementation wraps <see cref="IInboxStore"/>; it is a port so the sink is testable.</summary>
 public interface IGitHubInboxWriter
 {
     /// <summary>Returns false when the item already existed (a replay).</summary>
     Task<bool> EnqueueAsync(InboxEnqueue item, CancellationToken cancellationToken);
 }
 
-/// <summary><see cref="IGitHubInboxWriter"/> over the agent runtime's <see cref="InboxRepository"/>.</summary>
-public sealed class InboxRepositoryGitHubInboxWriter(InboxRepository repository) : IGitHubInboxWriter
+/// <summary><see cref="IGitHubInboxWriter"/> over the agent runtime's <see cref="IInboxStore"/>.</summary>
+public sealed class InboxRepositoryGitHubInboxWriter(IInboxStore repository) : IGitHubInboxWriter
 {
     public Task<bool> EnqueueAsync(InboxEnqueue item, CancellationToken cancellationToken) => repository.EnqueueAsync(item, cancellationToken);
 }

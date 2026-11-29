@@ -1,6 +1,8 @@
+using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.Agents.Turns.Tools.Db;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Turns.Tools.Db;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>
 /// Reads and writes the <c>in_flight_call</c> table (migration <c>turns_inflight/0001</c>, doc 06). The row is the crash

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bazaar.Contracts.Gateway;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns;
@@ -31,7 +32,7 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
 
     private TurnRunner Runner(ScriptedModelGateway gateway, RecordingToolDispatcher dispatcher, TurnRunnerOptions? options = null) =>
-        new(db.DataSource, gateway, dispatcher, options);
+        PgTurnRunner.Create(db.DataSource, gateway, dispatcher, options);
 
     private static TurnRequest Request(Guid agentId) =>
         new(agentId, Guid.CreateVersion7(), "mention", _route, [new ModelMessage(ModelRole.User, "hello")]);

@@ -1,6 +1,7 @@
+using Bazaar.Server.Agents.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Data;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>
 /// Postgres implementation of <see cref="IAgentFirstRunSeeds"/> over the <c>agent</c> table (migration <c>agents/0001</c>).

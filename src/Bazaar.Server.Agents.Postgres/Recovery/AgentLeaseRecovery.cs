@@ -1,10 +1,7 @@
-using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Recovery;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Recovery;
-
-/// <summary>Counts from one recovery pass. Every count is zero on a pass that finds nothing to do.</summary>
-public sealed record LeaseRecoveryReport(int ExpiredLeases, int TurnsAbandoned, int StepsAbandoned, int StepsUnknown, int ItemsReleased);
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>
 /// Crash recovery for expired agent leases (doc 06, "Concurrency and recovery"). For each expired lease, in one
@@ -14,7 +11,7 @@ public sealed record LeaseRecoveryReport(int ExpiredLeases, int TurnsAbandoned, 
 /// Completed steps are never touched. A live or renewed lease is never touched, because only rows still expired at
 /// delete time are taken. Running a pass again finds nothing new.
 /// </summary>
-public sealed class AgentLeaseRecovery(NpgsqlDataSource dataSource)
+public sealed class AgentLeaseRecovery(NpgsqlDataSource dataSource) : IAgentLeaseRecovery
 {
     public async Task<LeaseRecoveryReport> RecoverExpiredAsync(CancellationToken ct = default)
     {

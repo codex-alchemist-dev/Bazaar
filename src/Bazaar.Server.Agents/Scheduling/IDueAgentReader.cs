@@ -1,10 +1,9 @@
 using Bazaar.Server.Agents.Data;
-using Npgsql;
 
 namespace Bazaar.Server.Agents.Scheduling;
 
 /// <summary>
-/// Reads the agents that have due work and are allowed to wake. A seam over <see cref="InboxRepository.PeekDueAgentsAsync"/>
+/// Reads the agents that have due work and are allowed to wake. A seam over <see cref="IInboxStore.PeekDueAgentsAsync"/>
 /// so <see cref="InboxAgentScheduler"/> can be tested without PostgreSQL.
 /// </summary>
 public interface IDueAgentReader
@@ -13,11 +12,9 @@ public interface IDueAgentReader
     Task<IReadOnlyList<DueAgent>> PeekDueAgentsAsync(int limit, CancellationToken ct);
 }
 
-/// <summary>The production <see cref="IDueAgentReader"/>: a thin wrapper over <see cref="InboxRepository"/>.</summary>
-public sealed class InboxDueAgentReader(NpgsqlDataSource dataSource) : IDueAgentReader
+/// <summary>The production <see cref="IDueAgentReader"/>: a thin wrapper over <see cref="IInboxStore"/>.</summary>
+public sealed class InboxDueAgentReader(IInboxStore inbox) : IDueAgentReader
 {
-    private readonly InboxRepository _inbox = new(dataSource);
-
     public Task<IReadOnlyList<DueAgent>> PeekDueAgentsAsync(int limit, CancellationToken ct) =>
-        _inbox.PeekDueAgentsAsync(limit, ct);
+        inbox.PeekDueAgentsAsync(limit, ct);
 }

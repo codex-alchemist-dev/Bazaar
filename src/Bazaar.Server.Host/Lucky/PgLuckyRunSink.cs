@@ -26,7 +26,7 @@ public sealed class PgLuckyRunSink(
     GcCreateService gcCreate,
     IGcLogWriter gcLog,
     IGcBodyCodec bodies,
-    InboxRepository inbox,
+    IInboxStore inbox,
     TaskService tasks) : ILuckyRunSink
 {
     private const string _messageSeqSql = "SELECT message_id FROM gc_message WHERE gc_id = $1 AND first_seq = $2";

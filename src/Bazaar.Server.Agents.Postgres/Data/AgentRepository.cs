@@ -1,12 +1,13 @@
+using Bazaar.Server.Agents.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Data;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>SQL-first access to the <c>agent</c> table (doc 06, "Lifecycle").</summary>
 public sealed class AgentRepository(
     NpgsqlDataSource dataSource,
     IAgentLifecycleObserver? lifecycleObserver = null,
-    IAgentHandleAssigner? handles = null) : IAgentDirectoryReader
+    IAgentHandleAssigner? handles = null) : IAgentStore
 {
     /// <summary>
     /// Creates an agent in <see cref="AgentState.Created"/>. Returns its id. With an <see cref="IAgentHandleAssigner"/>, the new
@@ -60,23 +61,23 @@ public sealed class AgentRepository(
     }
 
     /// <summary>
-    /// Moves the agent from <paramref name="from"/> to <paramref name="to"/> only if it is still in <paramref name="from"/>.
+    /// Moves the agent from <paramref name="fromState"/> to <paramref name="toState"/> only if it is still in <paramref name="fromState"/>.
     /// Returns false when the state changed underneath the caller. Throws when the move is not in the lifecycle.
     /// </summary>
-    public async Task<bool> SetStateAsync(Guid agentId, AgentState from, AgentState to, CancellationToken ct = default)
+    public async Task<bool> SetStateAsync(Guid agentId, AgentState fromState, AgentState toState, CancellationToken ct = default)
     {
-        if (!AgentLifecycle.CanMove(from, to))
-            throw new InvalidOperationException($"An agent cannot move from {from} to {to}.");
+        if (!AgentLifecycle.CanMove(fromState, toState))
+            throw new InvalidOperationException($"An agent cannot move from {fromState} to {toState}.");
 
         await using var cmd = dataSource.CreateCommand("""
             UPDATE agent SET state = @to, updated_at = now()
             WHERE agent_id = @agent_id AND state = @from
             """);
         cmd.Parameters.AddWithValue("agent_id", agentId);
-        cmd.Parameters.AddWithValue("from", AgentSql.ToDb(from));
-        cmd.Parameters.AddWithValue("to", AgentSql.ToDb(to));
+        cmd.Parameters.AddWithValue("from", AgentSql.ToDb(fromState));
+        cmd.Parameters.AddWithValue("to", AgentSql.ToDb(toState));
         var changed = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
-        if (changed && to == AgentState.Retired && lifecycleObserver is not null)
+        if (changed && toState ==AgentState.Retired && lifecycleObserver is not null)
             await lifecycleObserver.AgentRetiredAsync(agentId, ct).ConfigureAwait(false);
         return changed;
     }

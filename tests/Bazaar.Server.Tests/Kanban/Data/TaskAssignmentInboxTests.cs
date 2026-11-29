@@ -2,6 +2,7 @@ using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
