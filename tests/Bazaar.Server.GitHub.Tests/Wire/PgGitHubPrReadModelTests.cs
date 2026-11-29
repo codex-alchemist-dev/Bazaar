@@ -1,5 +1,9 @@
 using Bazaar.Contracts.GitHub;
 using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.GitHub.Tests.Support;
+using CheckRun = Bazaar.Server.Git.CheckRun;
+using CheckState = Bazaar.Server.Git.CheckState;
+using PrFile = Bazaar.Server.Git.PrFile;
 using Bazaar.Server.GitHub.Events;
 using Bazaar.Server.GitHub.Ingress;
 using Bazaar.Server.GitHub.Wire;
@@ -13,25 +17,28 @@ public sealed class PgGitHubPrReadModelTests
 {
     private static readonly string _head = new('a', 40);
 
-    private sealed class Adapter : IGitHubAdapter
+    /// <summary>The forge double with a settable checks rollup and a record of the heads it was asked about.</summary>
+    private sealed class Adapter
     {
-        public PrChecksState Checks { get; set; } = PrChecksState.Passing;
-        public List<string> CheckedHeads { get; } = [];
-
-        public Task<IReadOnlyList<PrFile>> GetPrFilesAsync(PrRef pr, string headSha, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<PrFile>>([new PrFile("a.cs", "modified", 3, 1, null), new PrFile("b.cs", "added", 5, 0, null)]);
-
-        public Task<PrChecksState> GetChecksStateAsync(PrRef pr, string headSha, CancellationToken cancellationToken)
+        public Adapter() => Forge = new FakeForge
         {
-            CheckedHeads.Add(headSha);
-            return Task.FromResult(Checks);
+            Files = [new PrFile("a.cs", "modified", 3, 1, null, false), new PrFile("b.cs", "added", 5, 0, null, false)],
+        };
+
+        public FakeForge Forge { get; }
+
+        public PrChecksState Checks
+        {
+            set => Forge.Checks = value switch
+            {
+                PrChecksState.Passing => [new CheckRun("ci", CheckState.Success, _head, null)],
+                PrChecksState.Failing => [new CheckRun("ci", CheckState.Failure, _head, null)],
+                PrChecksState.Pending => [new CheckRun("ci", CheckState.Pending, _head, null)],
+                _ => [],
+            };
         }
 
-        public Task<PullRequestRef> OpenDraftPrAsync(OpenPrRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task PostReviewAsync(PrRef pr, ReviewRequest review, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<string> GetHeadShaAsync(PrRef pr, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<RepositoryEventsPage> ListRepositoryEventsAsync(RepositoryEventsRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<string> GetRepositoryNodeIdAsync(long installationId, string owner, string repo, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public List<string> CheckedHeads => Forge.CheckedHeads;
     }
 
     private sealed class AgentDirectory(string agentLogin) : IGitHubGcDirectory
@@ -73,7 +80,7 @@ public sealed class PgGitHubPrReadModelTests
     }
 
     private static PgGitHubPrReadModel Model(NpgsqlDataSource ds, Adapter adapter, long installation = 99) =>
-        new(ds, adapter, new AgentDirectory("bot-bazaar[bot]"), installation);
+        new(ds, adapter.Forge, new AgentDirectory("bot-bazaar[bot]"), installation);
 
     private static Task<PgTestDatabase> CreateDbAsync(string name, Func<NpgsqlDataSource, CancellationToken, Task> migrate, CancellationToken ct)
     {

@@ -2,8 +2,17 @@ namespace Bazaar.Server.Git;
 
 public enum GitOperation
 {
+    /// <summary>A git fetch. Contents read only.</summary>
     Read,
+
+    /// <summary>A git push. Contents write only.</summary>
     Push,
+
+    /// <summary>A forge API read of pull requests, checks and statuses (contents read plus those reads).</summary>
+    ForgeRead,
+
+    /// <summary>A forge API write of pull requests, such as opening, reviewing or merging one (contents and pull requests write).</summary>
+    ForgeWrite,
 }
 
 /// <summary>

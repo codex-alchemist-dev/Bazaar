@@ -2,9 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
-using System.Security.AccessControl;
 using System.Security.Cryptography;
-using System.Security.Principal;
 using System.Text;
 
 namespace Bazaar.Components.ManagedPostgres;
@@ -22,6 +20,7 @@ public sealed class PostgresProcessController : IAsyncDisposable
 
     private readonly PostgresProcessOptions _options;
     private readonly IPostgresCommandRunner _runner;
+    private readonly IDataDirectoryAccessRestrictor? _dataDirectoryAccess;
     private readonly SemaphoreSlim _lifecycleGate = new(1, 1);
     private volatile PostgresProcessState _state = PostgresProcessState.Stopped;
     private volatile bool _stopRequested;
@@ -31,7 +30,10 @@ public sealed class PostgresProcessController : IAsyncDisposable
     private Task? _supervisor;
 
     /// <summary>Creates a controller. Throws when the options cannot work.</summary>
-    public PostgresProcessController(PostgresProcessOptions options, IPostgresCommandRunner runner)
+    public PostgresProcessController(
+        PostgresProcessOptions options,
+        IPostgresCommandRunner runner,
+        IDataDirectoryAccessRestrictor? dataDirectoryAccess = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(runner);
@@ -39,6 +41,7 @@ public sealed class PostgresProcessController : IAsyncDisposable
 
         _options = options;
         _runner = runner;
+        _dataDirectoryAccess = dataDirectoryAccess;
     }
 
     /// <summary>Lifecycle state as the controller sees it.</summary>
@@ -412,19 +415,12 @@ public sealed class PostgresProcessController : IAsyncDisposable
         }
     }
 
-    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static void RestrictDataDirectoryToCurrentUser(string path)
+    private void RestrictDataDirectoryToCurrentUser(string path)
     {
-        using var identity = WindowsIdentity.GetCurrent();
-        var security = new DirectorySecurity();
-        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-        security.AddAccessRule(new FileSystemAccessRule(
-            identity.User!,
-            FileSystemRights.FullControl,
-            InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
-            PropagationFlags.None,
-            AccessControlType.Allow));
-        new DirectoryInfo(path).SetAccessControl(security);
+        // Fail closed: Windows never starts a cluster whose data directory it could not restrict.
+        var restrictor = _dataDirectoryAccess
+            ?? throw new PostgresProcessException("Windows needs a data directory access provider. The host registers Bazaar.Server.Providers.Windows.");
+        restrictor.RestrictToCurrentUser(path);
     }
 
     private async Task<(IPostgresChild Child, bool Adopted)> StartCoreAsync(CancellationToken cancellationToken)

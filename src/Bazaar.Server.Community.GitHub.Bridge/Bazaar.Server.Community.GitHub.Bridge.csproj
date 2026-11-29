@@ -9,6 +9,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.GitHub\Bazaar.Server.GitHub.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Git.Abstractions\Bazaar.Server.Git.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Git.GitHub\Bazaar.Server.Git.GitHub.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Community.GitHub\Bazaar.Server.Community.GitHub.csproj" />
   </ItemGroup>
 </Project>

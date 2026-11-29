@@ -7,9 +7,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Bazaar.Server.Calendar;
 
 /// <summary>
-/// The Company Calendar module (docs/design/24 section 4). Registers the repository and the writer, which depend on the shared
-/// database and the GC components. Host composition maps <c>POST /company/calendar</c> with
-/// <see cref="CalendarReadRoute.MapCompanyCalendar"/>.
+/// The Company Calendar module (docs/design/24 section 4). Registers the writer, which depends on the event store and the GC
+/// components. The store is the Postgres provider's (<c>AddBazaarCalendarPostgres</c>, Bazaar.Server.Calendar.Postgres). Host
+/// composition maps <c>POST /company/calendar</c> with <see cref="CalendarReadRoute.MapCompanyCalendar"/>.
 /// </summary>
 public sealed class CalendarComponent : ICdaxModule
 {
@@ -27,7 +27,6 @@ public sealed class CalendarComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.TryAddSingleton<CalendarRepository>();
         services.TryAddSingleton<ICalendarService, CalendarService>();
     }
 }

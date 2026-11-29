@@ -29,7 +29,7 @@ public static class GitHubAgentToolsRegistration
         new RateRule(30, TimeSpan.FromHours(1)));
 
     /// <summary>
-    /// Adds both tools, their policy entries and model definitions. Both need <c>IGitHubAdapter</c> and <c>IGitHubTokenProvider</c>
+    /// Adds both tools, their policy entries and model definitions. Both need <c>IForgeRegistry</c>, <c>IGitHubEventsSource</c> and <c>IGitHubTokenProvider</c>
     /// (from <c>AddBazaarGitHub</c>) and count writes against <c>Bazaar:GitHub:WritesPerHour</c> per installation, through the host's
     /// <see cref="IRateLimiter"/> or an in-memory default. With no token source configured, a call returns a refusal and sends nothing.
     /// </summary>

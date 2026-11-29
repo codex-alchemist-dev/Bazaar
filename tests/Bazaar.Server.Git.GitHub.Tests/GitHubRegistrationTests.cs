@@ -22,6 +22,7 @@ public class GitHubRegistrationTests
         Assert.IsType<GitHubMergeExecutor>(executor);
         Assert.Equal("github", forge.ProviderId);
         Assert.Equal("github", executor.ProviderId);
+        Assert.IsType<GitHubEventsSource>(provider.GetRequiredService<IGitHubEventsSource>());
     }
 
     [Fact]

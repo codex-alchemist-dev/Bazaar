@@ -6,10 +6,8 @@ Bazaar.Server.AgentSafety
 Bazaar.Server.AgentSafety.Drill
 Bazaar.Server.Agents
 Bazaar.Server.AuditReader
-Bazaar.Server.Calendar
 Bazaar.Server.ColumnSeal
 Bazaar.Server.Community
-Bazaar.Server.CompanyMemory
 Bazaar.Server.Council
 Bazaar.Server.Diagnostics
 Bazaar.Server.Embeddings
@@ -20,8 +18,6 @@ Bazaar.Server.Gc
 Bazaar.Server.Gc.Archive
 Bazaar.Server.Gc.Skimmer
 Bazaar.Server.GcMetadata
-Bazaar.Server.GcReactions
-Bazaar.Server.GeneticMemory
 Bazaar.Server.GitHub
 Bazaar.Server.Health
 Bazaar.Server.Hive
@@ -33,16 +29,12 @@ Bazaar.Server.Mentions
 Bazaar.Server.Mirror
 Bazaar.Server.Modules
 Bazaar.Server.OpsPorts
-Bazaar.Server.Org
-Bazaar.Server.Playtest
 Bazaar.Server.PsychWard
 Bazaar.Server.Remote
 Bazaar.Server.SchemaIdentity
 Bazaar.Server.Security
 Bazaar.Server.Settings
 Bazaar.Server.Setup.Probes
-Bazaar.Server.SignIn.Passkeys
-Bazaar.Server.SignIn.WebAuthn
 Bazaar.Server.Skimmer
 Bazaar.Server.Souls
 Bazaar.Server.StatusProviders
@@ -52,5 +44,3 @@ Bazaar.Server.TimeMachine
 Bazaar.Server.Vault
 Bazaar.Server.VmMounts
 Bazaar.Server.Vms
-Bazaar.Server.Walkthrough
-Bazaar.Server.WhatIf

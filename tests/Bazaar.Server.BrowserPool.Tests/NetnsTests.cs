@@ -8,7 +8,7 @@ public class NetnsTests
     private static readonly PoolEgressEndpoint _loopbackEgress = new("127.0.0.1", 3128);
     private static readonly PoolEgressEndpoint _remoteEgress = new("10.0.0.1", 3128);
 
-    private static BrowserPoolOptions PerSlot() => new() { NetworkIsolation = NetworkIsolation.PerSlotNamespace, DiskMaxMb = 0 };
+    private static BrowserPoolOptions PerSlot() => new() { NetworkIsolation = NetworkIsolation.PerSlotNamespace, DiskMaxMb = 0, UseSystemdRun = false };
 
     private static PoolLaunchSpec Build(BrowserPoolOptions? o = null, int slot = 3, PoolEgressEndpoint? e = null) =>
         PoolCommandLine.Build(o ?? PerSlot(), "sess1", slot, new PoolSessionRequest("agent-1"), e ?? _remoteEgress);
@@ -304,16 +304,18 @@ public class NetnsTests
     // ---- launch spec ----
 
     [Fact]
-    public void Launch_enters_the_namespace_after_systemd_run_and_before_the_privilege_drop()
+    public void Launch_enters_the_namespace_after_the_launch_wrapper_and_before_the_privilege_drop()
     {
-        var launch = Build().Launch;
+        var o = PerSlot();
+        o.UseSystemdRun = true;
+        var launch = PoolCommandLine.Build(o, "sess1", 3, new PoolSessionRequest("agent-1"), _remoteEgress, new FakeLaunchWrapper()).Launch;
 
-        var systemd = launch.ToList().IndexOf("systemd-run");
+        var wrapper = launch.ToList().IndexOf("wrap-scope");
         var nsenter = launch.ToList().IndexOf("/usr/bin/nsenter");
         var setpriv = launch.ToList().IndexOf("/usr/bin/setpriv");
         var bwrap = launch.ToList().IndexOf("/usr/bin/bwrap");
-        Assert.Equal(0, systemd);
-        Assert.True(systemd < nsenter && nsenter < setpriv && setpriv < bwrap);
+        Assert.Equal(0, wrapper);
+        Assert.True(wrapper < nsenter && nsenter < setpriv && setpriv < bwrap);
         Assert.Equal("--net=/run/netns/bzpool-3", launch[nsenter + 1]);
         Assert.Equal("--", launch[nsenter + 2]);
         Assert.Equal("/usr/bin/setpriv", launch[nsenter + 3]);
@@ -371,7 +373,7 @@ public class NetnsTests
     [Fact]
     public void Shared_mode_launch_has_no_namespace_prefix_and_points_at_the_real_endpoint()
     {
-        var o = new BrowserPoolOptions { NetworkIsolation = NetworkIsolation.SharedWithUidRule, DiskMaxMb = 0 };
+        var o = new BrowserPoolOptions { NetworkIsolation = NetworkIsolation.SharedWithUidRule, DiskMaxMb = 0, UseSystemdRun = false };
         var spec = Build(o);
 
         Assert.DoesNotContain("/usr/bin/nsenter", spec.Launch);
