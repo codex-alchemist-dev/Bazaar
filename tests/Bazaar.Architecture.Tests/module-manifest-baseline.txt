@@ -208,7 +208,6 @@ Bazaar.Server.Vault
 Bazaar.Server.Vault.Git
 Bazaar.Server.VmDensity
 Bazaar.Server.VmDensity.Abstractions
-Bazaar.Server.VmDensity.HostProbes
 Bazaar.Server.VmDensity.Vms
 Bazaar.Server.VmDisplay
 Bazaar.Server.VmDisplay.Abstractions
