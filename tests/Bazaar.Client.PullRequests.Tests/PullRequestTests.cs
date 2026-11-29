@@ -411,7 +411,7 @@ public class PullRequestTests
     }
 
     [Fact]
-    public async Task Bad_signature_reply_clears_the_pending_merge_and_is_not_resent()
+    public async Task Not_approved_reply_clears_the_pending_merge_and_is_not_resent()
     {
         var (vm, client, _, _, _) = Make();
         client.Summaries.Enqueue(Rig.Summary());
@@ -423,7 +423,7 @@ public class PullRequestTests
 
         Assert.Single(client.MergeRequests);
         Assert.False(vm.HasPendingMerge);
-        Assert.Equal("The owner signature was refused. Approve again.", vm.Notice);
+        Assert.Equal("The server did not approve the merge. Check that the checks pass, then approve again.", vm.Notice);
     }
 
     private static PrIdentity Pr() => new(9001, "acme", "widgets", 42);
