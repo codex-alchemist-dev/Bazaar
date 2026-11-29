@@ -447,6 +447,8 @@
     <Project Path="src/Bazaar.Verify/Bazaar.Verify.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Sandbox.Abstractions/Bazaar.Server.Portability.Sandbox.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Sandbox/Bazaar.Server.Portability.Sandbox.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Sandbox.Linux/Bazaar.Server.Portability.Sandbox.Linux.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Sandbox.Windows/Bazaar.Server.Portability.Sandbox.Windows.csproj" />
     <Project Path="src/Bazaar.Server.Portability.ParserHost/Bazaar.Server.Portability.ParserHost.csproj" />
     <Project Path="src/Bazaar.Server.Portability.KanbanTarget/Bazaar.Server.Portability.KanbanTarget.csproj" />
     <Project Path="src/Bazaar.Client.Portability/Bazaar.Client.Portability.csproj" />

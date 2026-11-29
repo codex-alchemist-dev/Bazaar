@@ -2,9 +2,8 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
-using Bazaar.Server.Portability.Sandbox;
 
-namespace Bazaar.Server.Providers.Windows;
+namespace Bazaar.Server.Portability.Sandbox;
 
 /// <summary>
 /// Windows confinement of the portability parser child (doc 44 section 8.3, doc 03 provider rule): the child is put in

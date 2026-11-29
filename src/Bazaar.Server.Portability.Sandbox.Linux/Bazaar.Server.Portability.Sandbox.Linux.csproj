@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Bazaar.Server.Portability.Sandbox</RootNamespace>
+    <!-- The LibraryImport source generator emits unsafe code for the libc kill call in this provider. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The provider implements the neutral contract only. It does not reference the neutral runner (Bazaar.Server.Portability.Sandbox). -->
+    <ProjectReference Include="..\Bazaar.Server.Portability.Sandbox.Abstractions\Bazaar.Server.Portability.Sandbox.Abstractions.csproj" />
+  </ItemGroup>
+</Project>
