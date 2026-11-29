@@ -1,5 +1,6 @@
 using Bazaar.Approvals;
 using Bazaar.Approvals.Db;
+using Bazaar.Approvals.Postgres;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -21,6 +22,7 @@ public sealed class ApprovalsRegistrationTests
     {
         var services = WithDataSource();
         services.AddBazaarApprovals();
+        services.AddApprovalsPostgres();
         using var provider = services.BuildServiceProvider();
 
         Assert.IsType<OwnerSignatureVerifier>(provider.GetRequiredService<IOwnerSignatureVerifier>());
@@ -33,6 +35,7 @@ public sealed class ApprovalsRegistrationTests
     {
         var services = WithDataSource();
         services.AddBazaarApprovals();
+        services.AddApprovalsPostgres();
         using var provider = services.BuildServiceProvider();
 
         Assert.Same(provider.GetRequiredService<IOwnerSignatureVerifier>(), provider.GetRequiredService<IOwnerSignatureVerifier>());
@@ -46,6 +49,7 @@ public sealed class ApprovalsRegistrationTests
         services.AddSingleton<IOwnerNonceStore>(nonces);
         services.AddBazaarApprovals();
         services.AddBazaarApprovals();
+        services.AddApprovalsPostgres();
         using var provider = services.BuildServiceProvider();
 
         Assert.Same(nonces, provider.GetRequiredService<IOwnerNonceStore>());

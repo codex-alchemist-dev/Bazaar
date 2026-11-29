@@ -1,6 +1,6 @@
 namespace Bazaar.Approvals;
 
-/// <summary>Process-local nonce store. Use only in tests and single-process dev runs; the durable store is <see cref="Db.PostgresOwnerNonceStore"/>.</summary>
+/// <summary>Process-local nonce store. Use only in tests and single-process dev runs; the durable store is <c>PostgresOwnerNonceStore</c> in <c>Bazaar.Approvals.Postgres</c>.</summary>
 public sealed class InMemoryOwnerNonceStore : IOwnerNonceStore
 {
     private readonly object _gate = new();
