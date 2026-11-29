@@ -1,8 +1,8 @@
-using Cdax.Core;
 using Bazaar.Server.AccountApproval.Abstractions;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Policy;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

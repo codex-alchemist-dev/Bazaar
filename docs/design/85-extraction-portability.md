@@ -99,6 +99,8 @@ Added portability rows:
 
 ## 5. Settings registry, Aludel, Tabula, Annales
 
+Status (2026-11-29): the settings registry is extracted to `codex-alchemist-dev/Module.Settings` (namespace `Cdax.Settings`). It holds the keys, registry, store and audit contracts and the in-memory audit sink. Bazaar keeps the Postgres store, the audit writer, the security floors and the built-in key sets, and consumes the module as the submodule `modules/Module.Settings`. R-08 and WP4 stay open for the module.
+
 | Ref | Extension point or contract | Owner | Change now |
 |---|---|---|---|
 | R-08 | Settings resolved by scope with floors that no narrower scope may loosen | `Cdax.Settings` (convergence section 4; doc 03) | Resolve most-specific-wins across install, tenant, tenant sub-path, user, with the floor rule enforced in the resolver. Emit reload events. |

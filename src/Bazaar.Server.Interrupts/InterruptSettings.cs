@@ -1,6 +1,6 @@
 using Bazaar.Server.Presence.Abstractions;
-using Bazaar.Server.Settings;
 using Bazaar.Server.Setup.FirstRun;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Interrupts;
 

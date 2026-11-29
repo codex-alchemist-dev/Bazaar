@@ -1,6 +1,6 @@
 using Bazaar.Server.Embeddings.Indexing;
-using Bazaar.Server.Settings;
 using Bazaar.Server.Vault.Search;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Embeddings.Tests;
 

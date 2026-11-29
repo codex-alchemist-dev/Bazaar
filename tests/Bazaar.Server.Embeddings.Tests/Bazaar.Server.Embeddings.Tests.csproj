@@ -14,5 +14,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Embeddings\Bazaar.Server.Embeddings.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Embeddings.Abstractions\Bazaar.Server.Embeddings.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Embeddings.Fake\Bazaar.Server.Embeddings.Fake.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Embeddings.Gateway\Bazaar.Server.Embeddings.Gateway.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Embeddings.Remote\Bazaar.Server.Embeddings.Remote.csproj" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Embeddings;
 
