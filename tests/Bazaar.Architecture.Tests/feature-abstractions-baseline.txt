@@ -43,7 +43,6 @@ Bazaar.Server.Components.Backup.PgBasebackup
 Bazaar.Server.Components.Backup.Restic
 Bazaar.Server.Constellation
 Bazaar.Server.Constellation.Postgres
-Bazaar.Server.Constitution.Abstractions
 Bazaar.Server.Council
 Bazaar.Server.Council.Http
 Bazaar.Server.Data.Migrations.Abstractions
@@ -66,7 +65,6 @@ Bazaar.Server.Gateway.Retention
 Bazaar.Server.Gc
 Bazaar.Server.Gc.Archive
 Bazaar.Server.Gc.Skimmer
-Bazaar.Server.Git.Abstractions
 Bazaar.Server.Git.GitHub
 Bazaar.Server.Git.GitLab
 Bazaar.Server.Git.LibGit2
@@ -80,7 +78,6 @@ Bazaar.Server.Identity.Kek.Keyring
 Bazaar.Server.Identity.Kek.OpenBao
 Bazaar.Server.Identity.Kek.Tpm
 Bazaar.Server.Identity.Postgres
-Bazaar.Server.Interrupts.Abstractions
 Bazaar.Server.Kodo.Postgres
 Bazaar.Server.LoopGuard
 Bazaar.Server.Mail.Cloudflare
