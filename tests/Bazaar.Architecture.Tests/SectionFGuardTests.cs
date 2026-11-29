@@ -72,7 +72,10 @@ public class SectionFGuardTests
     internal static IEnumerable<string> HostComposedProjects(IEnumerable<string> hostReferenceNames, IEnumerable<string> srcProjectNames)
     {
         var src = srcProjectNames.ToHashSet(StringComparer.Ordinal);
-        return hostReferenceNames.Where(src.Contains).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+        return hostReferenceNames
+            .Where(n => src.Contains(n) && !n.EndsWith(".Abstractions", StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal);
     }
 
     /// <summary>Composed feature projects that have no <c>&lt;Name&gt;.Abstractions</c> project among the src project names.</summary>
