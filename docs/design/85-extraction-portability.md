@@ -206,6 +206,8 @@ None is built now. Each is its own PR with its test and states `Docs section thi
 
 **Kodo extraction (WP15, 2026-11-29, owner request).** Kodo is extracted to `codex-alchemist-dev/Module.Kodo` (library `Kodo` with wire DTOs in `Kodo.Contracts`, `Kodo.Testing`, `Kodo.Tests`). It builds and tests alone on .NET 11. Its namespaces drop the `Bazaar` prefix; the remaining P-02 setting-key work is open. Doc 46 section 19 item 13 records the decision.
 
+**Backup extraction (WP16, 2026-11-29, owner request).** The backup library is extracted to `codex-alchemist-dev/Module.Backup`: backup contracts (`IBackupTarget`, `IBackupEngine`, run and set records), `RetentionPlanner`, the bundle manifest and layout checks, and `BackupSetDigest`. Namespace `Cdax.Backup`, not `Module.Backup`, because the `Module` namespace trips analyzer CA1716. The manifest format name is a parameter: Bazaar passes its legacy `bazaar-backup-manifest` so existing bundles still read. Providers (`pg_basebackup`, restic, process runner, jobs, settings, recovery and Fido2, the restore wizard, the cookie-profile filter, the erasure-window policy) stay in Bazaar. The Bazaar consumer change follows in its own PR, through the `modules/Module.Backup` submodule.
+
 Wire transports and codecs belong to doc 90's work packages; no package here.
 
 ## 14. Overlaps with existing docs
