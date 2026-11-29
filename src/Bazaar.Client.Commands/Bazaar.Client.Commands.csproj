@@ -5,6 +5,7 @@
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Commands.Abstractions\Bazaar.Client.Commands.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Module.Rubedo\src\Cdax.Rubedo\Cdax.Rubedo.csproj" />
   </ItemGroup>
 </Project>

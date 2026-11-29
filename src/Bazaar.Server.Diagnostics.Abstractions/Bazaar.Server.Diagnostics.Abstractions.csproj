@@ -7,7 +7,7 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Bazaar.Diagnostics\Bazaar.Diagnostics.csproj" />
+    <ProjectReference Include="..\..\external\Module.Telemetry\src\Cdax.Telemetry.Abstractions\Cdax.Telemetry.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
   </ItemGroup>
 </Project>

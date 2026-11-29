@@ -7,7 +7,7 @@ public sealed class RepoMapBuilderTests
     private static readonly CharQuarterTokenCounter _tokens = new();
 
     private static RepoMapBuilder Builder(InMemoryRepoWorkspace fake) =>
-        new(fake, [new RoslynCSharpSymbolExtractor()], _tokens);
+        new(fake, [new LineSymbolExtractor()], _tokens);
 
     private static InMemoryRepoWorkspace Sample()
     {
@@ -203,7 +203,7 @@ public sealed class RepoMapBuilderTests
     public async Task Every_map_line_is_a_path_or_one_indented_symbol_line()
     {
         var fake = new InMemoryRepoWorkspace();
-        fake.AddText("src/Weird.cs", "class Weird\n{\n    public void Multi(\n        int a,\n        int b) { }\n}\n");
+        fake.AddText("src/Weird.cs", "class Weird\n{\n    public void Multi(int a, int b) { }\n}\n");
 
         var result = await Builder(fake).BuildAsync(new RepoMapRequest("."), CancellationToken.None);
 

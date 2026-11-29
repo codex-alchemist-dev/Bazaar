@@ -17,27 +17,27 @@ public sealed class AgentSchedulerOptions
     private static readonly TimeSpan _minimumPollInterval = TimeSpan.FromMilliseconds(100);
 
     /// <summary>Whether the wake loop runs. On by default. Switching it off is the only way to disable wakes besides the kill switch.</summary>
-    public bool Enabled { get; init; } = true;
+    public bool Enabled { get; set; } = true;
 
     /// <summary>How long the loop waits between passes.</summary>
-    public TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(2);
+    public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(2);
 
     /// <summary>Most agents one pass considers. Agents beyond this wait for a later pass.</summary>
-    public int MaxAgentsPerPass { get; init; } = 20;
+    public int MaxAgentsPerPass { get; set; } = 20;
 
     /// <summary>Most turns running at once across all agents in one pass.</summary>
-    public int MaxConcurrentTurns { get; init; } = 4;
+    public int MaxConcurrentTurns { get; set; } = 4;
 
     /// <summary>Most due inbox items one turn takes.</summary>
-    public int MaxItemsPerTurn { get; init; } = 10;
+    public int MaxItemsPerTurn { get; set; } = 10;
 
     /// <summary>
     /// How long an agent the loop guard tripped is left alone before the guard is asked about it again. Zero asks on every pass.
     /// </summary>
-    public TimeSpan GuardTripBackoff { get; init; } = TimeSpan.FromMinutes(5);
+    public TimeSpan GuardTripBackoff { get; set; } = TimeSpan.FromMinutes(5);
 
     /// <summary>The prefix of the turn holder name; the holder is <c>{HolderPrefix}:{agentId}</c>.</summary>
-    public string HolderPrefix { get; init; } = "wake";
+    public string HolderPrefix { get; set; } = "wake";
 
     /// <summary>Checks the limits. Throws on the first problem.</summary>
     /// <exception cref="ArgumentOutOfRangeException">A limit, the poll interval or the guard backoff is out of range.</exception>

@@ -6,7 +6,7 @@ namespace Bazaar.Architecture.Tests;
 /// </summary>
 public class MigrationNamespaceTests
 {
-    /// <summary>The 20 files applied before the freeze. Adding to this list is a design change, not a routine edit.</summary>
+    /// <summary>The 19 files applied before the freeze. Adding to this list is a design change, not a routine edit.</summary>
     private static readonly string[] _frozenCommon =
     [
         "0001_core_schema.sql",
