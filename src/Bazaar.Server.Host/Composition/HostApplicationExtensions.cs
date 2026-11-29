@@ -7,21 +7,26 @@ using Bazaar.Search.Http;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
+using Bazaar.Server.AuditReader.Postgres;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Calendar.Postgres;
+using Bazaar.Server.Community.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Constellation.Memory.ReadLog;
+using Bazaar.Server.Council.Postgres;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
 using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
 using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.Diagnostics;
 using Bazaar.Server.Diagnostics.Adapters;
+using Bazaar.Server.Diagnostics.Postgres;
+using Bazaar.Server.Engines.Postgres;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
 using Bazaar.Server.Gateway.Adapters.Gemini;
@@ -33,7 +38,9 @@ using Bazaar.Server.Gc.Body;
 using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Git;
+using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
+using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Components.OfflineSync;
 using Bazaar.Server.Host.Components.SealedStorage;
@@ -41,9 +48,11 @@ using Bazaar.Server.Host.Display;
 using Bazaar.Server.Host.GeneticMemory;
 using Bazaar.Server.Host.Http;
 using Bazaar.Server.Host.Startup;
+using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
+using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail.Cloudflare;
@@ -52,15 +61,17 @@ using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org.Postgres;
+using Bazaar.Server.Portability;
 using Bazaar.Server.Portability.Postgres;
+using Bazaar.Server.Portability.Sandbox;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects.Postgres;
 using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
-using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.Security.Policy;
+using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Souls.Retirement;
@@ -95,6 +106,7 @@ public static class HostApplicationExtensions
         services.AddBazaarDevAuth(configuration);
         services.AddSingleton<Cdax.Identity.Passkeys.IEnrolmentCaller, Bazaar.Server.Host.Auth.HostEnrolmentCaller>();
         services.AddBazaarHostOptions(configuration);
+        services.AddKekHostOptions(configuration);
         services.AddBazaarHostRuntime(configuration);
         services.AddBazaarRecoveryHook(configuration);
         services.AddBazaarSecrets();
@@ -110,12 +122,8 @@ public static class HostApplicationExtensions
         services.AddSecretStoreLeasedCredentialValues();
         services.AddLeasedCredentialMatcher();
         services.AddBazaarVms(configuration);
-        // Developer sandbox (doc 48 section 2.1). The core is always added; each OS provider and engine adds itself only when the launch
-        // plan or module source it needs is registered before this call, so with none every sandbox run is refused.
-        services.AddBazaarDevSandbox();
-        services.AddBazaarDevSandboxLinux();
-        services.AddBazaarDevSandboxWindows();
-        services.AddBazaarDevSandboxWasmtime();
+        // Developer sandbox (doc 48 section 2.1) composes through its components in HostComponents (see DevSandboxComponent): the core, then
+        // each OS provider and engine, which adds itself only when its launch plan is registered (none in production, so every run is refused).
         services.AddBazaarVmSecurity(configuration);
         // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
         services.AddApprovalsPostgres();
@@ -123,6 +131,7 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.AddBazaarDiagnosticsModule(configuration);
+        services.AddBazaarDiagnosticsPostgres();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
@@ -136,6 +145,9 @@ public static class HostApplicationExtensions
         services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.AddModuleJobs();
         services.AddBazaarPortabilityPostgres();
+        // The importer modules contribute their assemblies to the parser child, and the sandbox component builds the runner from them (doc 44 section 8.3).
+        new PortabilityImportersComponent().AddServices(services, configuration);
+        new PortabilitySandboxComponent().AddServices(services, configuration);
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
@@ -143,12 +155,15 @@ public static class HostApplicationExtensions
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddBazaarEnginesPostgres();
         services.AddBazaarGcReactionsPostgres();
         services.AddBazaarCalendarPostgres();
+        services.AddBazaarAuditReaderPostgres();
         services.AddBazaarCompanyMemoryPostgres();
         services.AddBazaarOrgPostgres();
         services.AddBazaarWalkthroughPostgres();
         services.AddBazaarWhatIfPostgres();
+        services.AddBazaarHivePostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();
@@ -218,6 +233,10 @@ public static class HostApplicationExtensions
         // The DM access flow reads gc.dm_access_approvers live from the settings store. Registered first, so the gc-metadata component keeps it.
         services.TryAddSingleton<Bazaar.Server.GcMetadata.IDmAccessOptionsSource, Components.GcMetadata.SettingsDmAccessOptionsSource>();
         services.AddCdaxModules(configuration, HostComponents.All);
+        // The VM backend router, built after the backend components have registered their backends (doc 16, "VM backend router").
+        services.AddBazaarVmBackendRouter(configuration);
+        // Health's Postgres stores replace the in-memory defaults that the Health component registered above.
+        services.AddBazaarHealthPostgres();
         services.AddBazaarEmbeddingsHost(configuration);
         services.AddBazaarGcForkTarget();
         services.AddBazaarReplayWire();
@@ -253,11 +272,15 @@ public static class HostApplicationExtensions
         services.AddBazaarMailGeneric();
         services.AddBazaarMailCloudflare();
         services.AddBazaarMailScamBait();
-        // The community draft seams: policy source, GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).
+        // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
+        services.AddBazaarCommunityPostgres();
+        // The community draft seams: GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).
         services.AddBazaarCommunityHost();
         // The Council's Vault decision writer (C24). It resolves the Vault writer on first use.
         services.AddBazaarCouncilDecisionVault();
         services.AddBazaarCouncilHostAdapters();
+        // The Council's Npgsql store and health sources (the Council component itself carries no Npgsql).
+        services.AddBazaarCouncilPostgres();
         services.AddBazaarCouncilSettings();
         FreeLlmApiComponent.RequireComponentWhenGatewayIsOn(configuration);
         AnthropicDirectComponent.RequireComponentWhenGatewayIsOn(configuration);

@@ -10,12 +10,12 @@ using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.DeviceEnrolment.Postgres;
-using Bazaar.Server.Diagnostics.Persistence;
+using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;
-using Bazaar.Server.Health;
-using Bazaar.Server.Hive;
+using Bazaar.Server.Health.Postgres;
+using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail;
 using Bazaar.Server.Mirror;
@@ -46,7 +46,7 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(UsageRepository).Assembly),
         new ComponentMigrationSource(typeof(EnvironmentRepository).Assembly),
         new ComponentMigrationSource(typeof(CouncilStore).Assembly),
-        new ComponentMigrationSource(typeof(HiveComponent).Assembly),
+        new ComponentMigrationSource(typeof(PgHiveGrantStore).Assembly),
         new ComponentMigrationSource(typeof(TalentPoolComponent).Assembly),
         new ComponentMigrationSource(typeof(PostgresApplyResultStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresImportJobStore).Assembly),
@@ -58,7 +58,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PsychWardService).Assembly),
         new ComponentMigrationSource(typeof(PgGmtLedger).Assembly),
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
-        new ComponentMigrationSource(typeof(HealthServerComponent).Assembly),
+        new ComponentMigrationSource(typeof(PgMetricStore).Assembly),
         new ComponentMigrationSource(typeof(PgDecisionLinkIndex).Assembly),
         new ComponentMigrationSource(typeof(MirrorComponent).Assembly),
         new ComponentMigrationSource(typeof(MailComponent).Assembly),
@@ -69,7 +69,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PostgresToolCallStore).Assembly),
         new ComponentMigrationSource(typeof(PgAgentFirstRunSeeds).Assembly),
         new EmbeddedMigrationSource(typeof(PgPresenceStore).Assembly),
-        new EmbeddedMigrationSource(typeof(Bazaar.Server.Engines.EnginesComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Engines.Postgres.Grants.EngineGrantStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresHandoffCodeStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresModuleSelection).Assembly),
         new EmbeddedMigrationSource(typeof(PgKodoJournalStore).Assembly),

@@ -73,7 +73,7 @@ public sealed record CommunityDraft(
     Guid? SupersededBy = null);
 
 /// <summary>
-/// Persistence seam for drafts. <see cref="NpgsqlCommunityDraftStore"/> is the production implementation over the
+/// Persistence seam for drafts. <c>NpgsqlCommunityDraftStore</c> is the production implementation over the
 /// <c>community_draft</c> table (migration community/0005). Every state change is a compare-and-set on the status, so two
 /// concurrent decisions cannot both win.
 /// </summary>
@@ -111,7 +111,7 @@ public interface ICommunityDraftStore
     Task<IReadOnlyList<Guid>> ExpireDueAsync(DateTimeOffset now, CancellationToken ct = default);
 }
 
-/// <summary>Finds a platform's policy record for the quality gates. The host binds it over <see cref="Policy.PlatformPolicyLoader"/>.</summary>
+/// <summary>Finds a platform's policy record for the quality gates. The host binds it over <c>Policy.PlatformPolicyLoader</c>.</summary>
 public interface ICommunityPolicySource
 {
     /// <summary>The policy for a platform key, or null when none is known.</summary>

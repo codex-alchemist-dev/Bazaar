@@ -13,5 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Calcinato.Pty\Bazaar.Client.Calcinato.Pty.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Calcinato.Pty.Windows\Bazaar.Client.Calcinato.Pty.Windows.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Calcinato.Pty.Unix\Bazaar.Client.Calcinato.Pty.Unix.csproj" />
   </ItemGroup>
 </Project>

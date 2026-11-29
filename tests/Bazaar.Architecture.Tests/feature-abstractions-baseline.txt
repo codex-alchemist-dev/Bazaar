@@ -4,7 +4,6 @@ Bazaar.Conduit
 Bazaar.RateLimits.Cache
 Bazaar.Server.AgentSafety
 Bazaar.Server.Approvals.Http
-Bazaar.Server.AuditReader
 Bazaar.Server.Community.GitHub.Bridge
 Bazaar.Server.Components.Backup
 Bazaar.Server.Council
@@ -13,11 +12,6 @@ Bazaar.Server.Diagnostics.Adapters
 Bazaar.Server.EngineGcRecorder
 Bazaar.Server.EngineRelay
 Bazaar.Server.EngineTool
-Bazaar.Server.Fun
-Bazaar.Server.Gateway.Retention
-Bazaar.Server.Gc
-Bazaar.Server.Gc.Archive
-Bazaar.Server.Gc.Skimmer
 Bazaar.Server.MemberRoster
 Bazaar.Server.Mentions
 Bazaar.Server.Setup.Probes

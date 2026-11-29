@@ -1,3 +1,4 @@
+using Bazaar.Client.Calcinato.Abstractions;
 using Bazaar.Client.Calcinato.Avalonia;
 using Bazaar.Client.Calcinato.Pty;
 using Bazaar.Client.Calcinato.Session;
@@ -9,9 +10,13 @@ namespace Bazaar.Client.Windows;
 /// <summary>Composes the Calcinato terminal pane into this head's pane registry (doc 55, section 5.4).</summary>
 public static class CalcinatoTerminalPanes
 {
-    /// <summary>The session manager for this head: the OS PTY backend, with remote attach not available yet.</summary>
+    /// <summary>The session manager for this head: the ConPTY backend, with remote attach not available yet.</summary>
     public static TerminalSessionManager CreateSessions() =>
-        new(new TerminalHost(PtyBackendSelector.CreateDefault(), new UnavailableRemoteTerminalHub()), TimeProvider.System);
+        new(new TerminalHost(CreateBackend(), new UnavailableRemoteTerminalHub()), TimeProvider.System);
+
+    /// <summary>ConPTY on Windows 10 build 17763 or later; this head's own OS check, moved here from the neutral PTY project.</summary>
+    private static IPtyBackend CreateBackend() =>
+        OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763) ? new ConPtyBackend() : new UnsupportedPtyBackend();
 
     /// <summary>Adds the session manager and the clock the terminal pane module reads to <paramref name="context"/>.</summary>
     /// <param name="context">The head's context. It is returned with the terminal services added.</param>

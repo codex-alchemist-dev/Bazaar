@@ -126,6 +126,59 @@ public sealed class GitMergeRoutesTests : IAsyncLifetime
         Assert.DoesNotContain("bad_signature", text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task A_tampered_commit_title_is_refused_before_any_forge_call()
+    {
+        // The owner signed for one title; the body carries another, so the args hash no longer matches the merge.
+        var body = Body();
+        var tampered = body with { CommitTitle = body.CommitTitle + " (and delete everything)" };
+        var (status, text, _) = await Post(_url, tampered);
+        AssertRefused(status, text);
+    }
+
+    [Fact]
+    public async Task A_tampered_sign_off_is_refused_before_any_forge_call()
+    {
+        var body = Body();
+        var (status, text, _) = await Post(_url, body with { SignOff = body.SignOff + "x" });
+        AssertRefused(status, text);
+    }
+
+    [Fact]
+    public async Task An_unsigned_approval_is_a_bad_request_and_never_reaches_the_gate_or_forge()
+    {
+        var body = Body();
+        var (status, text, _) = await Post(_url, body with { Approval = body.Approval with { SignatureBase64 = null! } });
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal("bad_request", Error(text));
+        Assert.Equal(0, _forge.HeadCalls);
+        Assert.Equal(0, _exec.Calls);
+        Assert.Empty(_audit.Entries);
+    }
+
+    [Fact]
+    public async Task A_missing_approval_is_a_bad_request()
+    {
+        var body = Body();
+        var (status, _, _) = await Post(_url, body with { Approval = null! });
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal(0, _exec.Calls);
+    }
+
+    [Theory]
+    [InlineData(OwnerSignatureVerdict.NonceReplayed)]
+    [InlineData(OwnerSignatureVerdict.Expired)]
+    [InlineData(OwnerSignatureVerdict.UnknownDevice)]
+    public async Task A_replayed_expired_or_unknown_device_approval_is_refused_before_any_forge_call(OwnerSignatureVerdict verdict)
+    {
+        _verifier.Verdict = verdict;
+        var (status, text, _) = await Post(_url, Body());
+
+        AssertRefused(status, text);
+    }
+
     private void AssertRefused(HttpStatusCode status, string text)
     {
         Assert.Equal(HttpStatusCode.Forbidden, status);

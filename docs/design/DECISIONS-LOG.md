@@ -577,3 +577,11 @@ See doc 06 "Wake loop default" and doc 38.
 | Blobs: the neutral `Bazaar.Server.Blobs` keeps `BlobReadAccess`, `NoBlobGcLinks`, the read-access registration and the `Bazaar:Http` options. The filesystem store is `Bazaar.Server.Blobs.FileSystem` (`IBlobStore`, with its `BlobStoreOptions`). The Postgres GC links are `Bazaar.Server.Blobs.Postgres` (`IBlobGcLinks`), moved once the Database thread sets its contract. Names avoid a `File` namespace, which would shadow `System.IO.File` | DECIDED | 02, 85 |
 | Blob provider registration is `Replace` or `TryAdd` from the provider projects, and the host composes them. Core (`Bazaar.Server`) keeps no provider reference after the code PR | DECIDED | 85, CLAUDE.md |
 | `Module.Blob` (the extracted repo) still holds `FileBlobStore` and is left unchanged here. Moving it to a provider repository waits for the neutral module's extraction step | DECIDED | 85 |
+
+## Round 41 (2026-11-29): one key-id-aware KEK contract
+
+| Item | Decision | Docs |
+|---|---|---|
+| There is one KEK contract: `IKekProvider` in `Bazaar.Server.Identity.Kek.Abstractions`, key-id aware. `KekId` names the KEK new wraps use; `UnwrapAsync(keyId, wrapped, associatedData)` refuses a wrap made under a KEK id the provider does not hold. The duplicate `Bazaar.Secrets.Abstractions.IKekProvider` is removed, and `Bazaar.Secrets` uses the Identity contract directly | DECIDED (coordinator, 2026-11-29, per doc 40 canonical KEK) | 40, 14 |
+| Every KEK provider module (file, DPAPI, TPM, OpenBao, Linux keyring, Windows secret store, software reference) implements this one contract. `SecretsKekAdapter` is removed; no bridge remains | DECIDED | 40, 14, 61 |
+| Sealing and the secret store keep one custody path under the single host KEK, so a provider switch stays one re-wrap | DECIDED | 40, 61 |

@@ -1,10 +1,21 @@
 using Bazaar.Contracts.Telemetry;
 using Bazaar.Server.Data.Migrations;
-using Bazaar.Server.Diagnostics.Persistence;
+using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;
 
 namespace Bazaar.Server.Diagnostics.Tests.Persistence;
+
+/// <summary>Reads the core SQL and the crash store's own SQL, the way the host's composite migration source does.</summary>
+internal sealed class CrashSchemaSources(params IMigrationSource[] sources) : IMigrationSource
+{
+    /// <inheritdoc />
+    public IReadOnlyList<string> Namespaces() =>
+        [.. sources.SelectMany(s => s.Namespaces()).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+
+    /// <inheritdoc />
+    public IReadOnlyList<MigrationFile> Load(string ns) => [.. sources.SelectMany(s => s.Load(ns))];
+}
 
 public sealed class PostgresCrashStoreTests : CrashStoreContract
 {
@@ -17,7 +28,10 @@ public sealed class PostgresCrashStoreTests : CrashStoreContract
             {
                 await PgRoles.EnsureNoLoginRoleAsync(ds, "bazaar_app", token).ConfigureAwait(false);
                 await new MigrationRunner(ds).MigrateAsync(
-                    new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), MigrateCommand.CurrentProvider(), token).ConfigureAwait(false);
+                    new CrashSchemaSources(
+                        new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly),
+                        new EmbeddedMigrationSource(typeof(PostgresCrashStore).Assembly)),
+                    MigrateCommand.CurrentProvider(), token).ConfigureAwait(false);
             },
             ct);
         var store = new PostgresCrashStore(db.DataSource);

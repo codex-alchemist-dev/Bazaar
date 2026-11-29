@@ -2,29 +2,6 @@ using Bazaar.OfflineSync;
 
 namespace Bazaar.Server.OfflineSync.Rules;
 
-/// <summary>One stored last-writer-wins value.</summary>
-/// <param name="WriteId">The write that stored the value.</param>
-/// <param name="Hlc">The write's hybrid logical clock stamp.</param>
-/// <param name="Version">The version text a client names as its base version.</param>
-/// <param name="Payload">The stored payload.</param>
-public sealed record LwwEntry(Guid WriteId, Hlc Hlc, string Version, ReadOnlyMemory<byte> Payload);
-
-/// <summary>State the last-writer-wins rules need: write-id claims, the current value per key and its history.</summary>
-public interface ILastWriterWinsState
-{
-    /// <summary>Atomically claims a write id. Returns false when the id was already claimed.</summary>
-    ValueTask<bool> TryClaimWriteAsync(Guid writeId, CancellationToken cancellationToken);
-
-    /// <summary>The current value of a key, or null when none was ever stored.</summary>
-    ValueTask<LwwEntry?> GetCurrentAsync(string key, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Stores an entry for a key. When <paramref name="becomesCurrent"/> is true the entry replaces the
-    /// current value and the previous current value moves to history. Otherwise the entry goes to history.
-    /// </summary>
-    ValueTask SaveAsync(string key, LwwEntry entry, bool becomesCurrent, CancellationToken cancellationToken);
-}
-
 /// <summary>
 /// Shared last-writer-wins merge (doc 56 section 5, items 4 and 5). Per key, the highest HLC wins. The
 /// value it replaces is kept in history. A write that loses is also kept in history, so the history

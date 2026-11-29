@@ -61,6 +61,7 @@
     <ProjectReference Include="..\Bazaar.Client.Calcinato\Bazaar.Client.Calcinato.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Avalonia\Bazaar.Client.Calcinato.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Pty\Bazaar.Client.Calcinato.Pty.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Calcinato.Pty.Unix\Bazaar.Client.Calcinato.Pty.Unix.csproj" />
     <!-- The pane host (doc 30 section 1): the cross-platform pane modules, view actions and preferences, as the Windows head composes them. -->
     <ProjectReference Include="..\Bazaar.Client.Constellation\Bazaar.Client.Constellation.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Constellation.Avalonia\Bazaar.Client.Constellation.Avalonia.csproj" />

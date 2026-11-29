@@ -1,6 +1,7 @@
 using Bazaar.Contracts.Engines;
 using Bazaar.Server.EngineDispatch;
 using Bazaar.Server.Engines.Grants;
+using Bazaar.Server.Engines.Postgres.Grants;
 using Npgsql;
 
 namespace Bazaar.Server.Engines.Tests.Grants;

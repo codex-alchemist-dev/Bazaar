@@ -14,9 +14,12 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Sandbox\Bazaar.Server.Portability.Sandbox.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Sandbox.Linux\Bazaar.Server.Portability.Sandbox.Linux.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Sandbox.Windows\Bazaar.Server.Portability.Sandbox.Windows.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Cdax.Portability" />
     <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability\Bazaar.Server.Portability.csproj" />
   </ItemGroup>
 </Project>
