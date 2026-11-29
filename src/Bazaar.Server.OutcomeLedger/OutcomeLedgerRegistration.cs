@@ -17,7 +17,8 @@ public static class OutcomeLedgerRegistration
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new OutcomeWeights());
-        services.TryAddSingleton<IOutcomeLedgerStore, InMemoryOutcomeLedgerStore>();
+        services.TryAddKeyedSingleton<IOutcomeLedgerStore, InMemoryOutcomeLedgerStore>(OutcomeLedgerStoreKeys.InMemory);
+        services.TryAddSingleton<IOutcomeLedgerStore>(sp => sp.GetRequiredKeyedService<IOutcomeLedgerStore>(OutcomeLedgerStoreKeys.InMemory));
         services.TryAddSingleton<IOutcomeRecorder>(sp => new OutcomeRecorder(
             sp.GetRequiredService<IOutcomeLedgerStore>(),
             sp.GetRequiredService<OutcomeWeights>(),

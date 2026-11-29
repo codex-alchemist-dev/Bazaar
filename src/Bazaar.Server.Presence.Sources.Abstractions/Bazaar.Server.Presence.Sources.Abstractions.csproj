@@ -8,6 +8,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.PsychWard.Abstractions\Bazaar.Server.PsychWard.Abstractions.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.WorkLife\Bazaar.Server.WorkLife.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.WorkLife.Abstractions\Bazaar.Server.WorkLife.Abstractions.csproj" />
   </ItemGroup>
 </Project>

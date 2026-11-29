@@ -14,5 +14,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.GraphRetrieval\Bazaar.Server.GraphRetrieval.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.GraphRetrieval.Cpu\Bazaar.Server.GraphRetrieval.Cpu.csproj" />
   </ItemGroup>
 </Project>

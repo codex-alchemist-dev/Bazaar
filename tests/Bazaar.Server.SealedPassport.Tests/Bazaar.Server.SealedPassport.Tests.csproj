@@ -23,5 +23,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.SealedStorage\Bazaar.Server.SealedStorage.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.SealedPassport.Abstractions\Bazaar.Server.SealedPassport.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.SealedPassport\Bazaar.Server.SealedPassport.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.SealedPassport.Linux\Bazaar.Server.SealedPassport.Linux.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.SealedPassport.Windows\Bazaar.Server.SealedPassport.Windows.csproj" />
   </ItemGroup>
 </Project>

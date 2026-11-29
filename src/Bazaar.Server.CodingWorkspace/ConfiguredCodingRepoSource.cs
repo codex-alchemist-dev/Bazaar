@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Bazaar.Server.CodingGit;
 
 namespace Bazaar.Server.CodingWorkspace;
@@ -8,17 +7,28 @@ namespace Bazaar.Server.CodingWorkspace;
 /// checked when the source is built, so a bad entry stops the host at start rather than at first use. A lookup returns null for an
 /// unknown id or a clone that is gone or has moved under the work-share root (fail closed).
 /// </summary>
-public sealed partial class ConfiguredCodingRepoSource : ICodingRepoSource
+public sealed class ConfiguredCodingRepoSource : ICodingRepoSource
 {
     private readonly Dictionary<string, CodingRepoRecord> _repos = new(StringComparer.OrdinalIgnoreCase);
     private readonly string? _root;
+    private readonly ICodingRepoNameRules _nameRules;
 
-    /// <summary>Creates the source.</summary>
+    /// <summary>Creates the source with the neutral owner and name rule.</summary>
     /// <param name="options">The operator settings.</param>
     /// <exception cref="InvalidOperationException">An entry is invalid or two entries share an id.</exception>
     public ConfiguredCodingRepoSource(CodingWorkspaceOptions options)
+        : this(options, new DefaultCodingRepoNameRules())
+    {
+    }
+
+    /// <summary>Creates the source.</summary>
+    /// <param name="options">The operator settings.</param>
+    /// <param name="nameRules">The owner and name rule that the host's forge provider supplies.</param>
+    /// <exception cref="InvalidOperationException">An entry is invalid or two entries share an id.</exception>
+    public ConfiguredCodingRepoSource(CodingWorkspaceOptions options, ICodingRepoNameRules nameRules)
     {
         ArgumentNullException.ThrowIfNull(options);
+        _nameRules = nameRules ?? throw new ArgumentNullException(nameof(nameRules));
         _root = string.IsNullOrWhiteSpace(options.Root) || !Path.IsPathFullyQualified(options.Root)
             ? null
             : WorkSharePaths.Canonicalize(options.Root);
@@ -86,9 +96,9 @@ public sealed partial class ConfiguredCodingRepoSource : ICodingRepoSource
             throw new InvalidOperationException($"Repository '{id}' needs an absolute clone path.");
         }
 
-        if (!NamePattern().IsMatch(entry.Owner ?? string.Empty) || !NamePattern().IsMatch(entry.Name ?? string.Empty))
+        if (!_nameRules.IsValidSegment(entry.Owner) || !_nameRules.IsValidSegment(entry.Name))
         {
-            throw new InvalidOperationException($"Repository '{id}' needs a GitHub owner and name of [A-Za-z0-9._-].");
+            throw new InvalidOperationException($"Repository '{id}' needs an owner and name that the repository name rule accepts.");
         }
 
         if (entry.InstallationId <= 0 || entry.RepositoryId <= 0)
@@ -104,7 +114,4 @@ public sealed partial class ConfiguredCodingRepoSource : ICodingRepoSource
 
         return new CodingRepoRecord(new RepoRef(id, entry.DefaultBranch), clone, entry.InstallationId, entry.Owner!, entry.Name!, entry.RepositoryId);
     }
-
-    [GeneratedRegex(@"^[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant)]
-    private static partial Regex NamePattern();
 }

@@ -1,3 +1,4 @@
+using Bazaar.Contracts.Telemetry;
 using Bazaar.Diagnostics.Ingestion;
 
 namespace Bazaar.Server.Diagnostics;

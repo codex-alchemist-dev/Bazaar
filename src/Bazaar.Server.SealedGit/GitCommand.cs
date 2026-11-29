@@ -17,6 +17,9 @@ public static class GitCommand
     /// <summary>Put this before user-supplied revisions or paths, for example <c>["log", "--end-of-options", rev]</c>.</summary>
     public const string EndOfOptions = "--end-of-options";
 
+    /// <summary>The null device of the host, for callers that do not hold a platform provider (the module itself passes <see cref="ISealedGitPlatform.NullDevice"/>).</summary>
+    private static string DefaultNullDevice => OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
+
     /// <summary>Returns <c>--</c> followed by the paths, for commands that take pathspecs.</summary>
     public static IReadOnlyList<string> PathSeparated(IEnumerable<string> paths) => ["--", .. paths];
 
@@ -31,10 +34,11 @@ public static class GitCommand
         return RunWithHooksDirAsync(gitDir, args, workTree, gitPath, Path.Combine(parent, ".nohooks"), cancellationToken);
     }
 
-    /// <summary>As <see cref="RunAsync"/>, with the empty hooks folder at <paramref name="noHooks"/> (used where the git dir's parent is a working tree).</summary>
-    internal static async Task<GitResult> RunWithHooksDirAsync(string gitDir, IReadOnlyList<string> args, string? workTree, string? gitPath, string noHooks, CancellationToken cancellationToken)
+    /// <summary>As <see cref="RunAsync"/>, with the empty hooks folder at <paramref name="noHooks"/> (used where the git dir's parent is a working tree). <paramref name="nullDevice"/> is the path git reads as the empty global config; null picks the host default.</summary>
+    internal static async Task<GitResult> RunWithHooksDirAsync(string gitDir, IReadOnlyList<string> args, string? workTree, string? gitPath, string noHooks, CancellationToken cancellationToken, string? nullDevice = null)
     {
         Directory.CreateDirectory(noHooks);
+
 
         var psi = new ProcessStartInfo(gitPath ?? "git")
         {
@@ -63,7 +67,7 @@ public static class GitCommand
 
         psi.Environment["GIT_DIR"] = gitDir;
         psi.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
-        psi.Environment["GIT_CONFIG_GLOBAL"] = OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
+        psi.Environment["GIT_CONFIG_GLOBAL"] = nullDevice ?? DefaultNullDevice;
         psi.Environment["GIT_TERMINAL_PROMPT"] = "0";
         if (workTree is not null)
         {
