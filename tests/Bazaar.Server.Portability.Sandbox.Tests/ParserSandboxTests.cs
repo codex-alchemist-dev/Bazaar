@@ -1,9 +1,9 @@
-using Bazaar.Server.Portability;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using Bazaar.Server.Portability;
 
 namespace Bazaar.Server.Portability.Sandbox.Tests;
 
