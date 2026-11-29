@@ -62,6 +62,8 @@ using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
+using Bazaar.Server.VmDensity.HostProbes;
+using Bazaar.Server.Walkthrough.Postgres;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Vault.Http;
 using Cdax.Core;
@@ -137,6 +139,7 @@ public static class HostApplicationExtensions
         services.AddBazaarCalendarPostgres();
         services.AddBazaarCompanyMemoryPostgres();
         services.AddBazaarOrgPostgres();
+        services.AddBazaarWalkthroughPostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();
