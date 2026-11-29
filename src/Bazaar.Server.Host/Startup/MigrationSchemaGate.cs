@@ -1,4 +1,5 @@
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Host.Composition;
 using Cdax.Core;
 using Cdax.Core.Hosting;

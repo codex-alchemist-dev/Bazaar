@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Modules;
 using Bazaar.Server.Modules.LineMove;
 using Bazaar.Server.Modules.Updates;
@@ -56,7 +57,7 @@ public sealed partial class ModuleManagerMigrationTests
     public void The_module_manager_namespace_is_a_valid_namespace_name()
     {
         Assert.Contains("modules", _source.Namespaces());
-        Assert.True(MigrationNamespaces.IsValid("modules"));
+        Assert.True(BazaarMigrationNamespaces.IsValid("modules"));
     }
 
     [Fact]

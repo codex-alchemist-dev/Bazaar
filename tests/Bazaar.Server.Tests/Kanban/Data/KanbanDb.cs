@@ -1,4 +1,5 @@
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
@@ -18,7 +19,7 @@ public sealed class KanbanDb : PgFixture, IAsyncLifetime
             return;
         await base.InitializeAsync();
         _pool = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ConnectionString) { MaxPoolSize = 12 }.ConnectionString);
-        await new MigrationRunner(DataSource, new MigrationOptions(16))
+        await new MigrationRunner(DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), "linux", CancellationToken.None);
     }
 

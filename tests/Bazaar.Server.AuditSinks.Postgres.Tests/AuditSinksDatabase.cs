@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Bazaar.Server.AuditSinks.Postgres;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
@@ -26,11 +27,11 @@ internal static partial class AuditSinksDatabase
     /// <summary>Only common 0004 (audit_log) and the audit namespace (audit_checkpoint) of the server's files.</summary>
     private sealed class ChainOnly(IMigrationSource inner) : IMigrationSource
     {
-        public IReadOnlyList<string> Namespaces() => [MigrationNamespaces.Common, "audit"];
+        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common, "audit"];
 
         public IReadOnlyList<MigrationFile> Load(string ns) => ns switch
         {
-            MigrationNamespaces.Common => [.. inner.Load(ns).Where(f => f.Version == 4)],
+            BazaarMigrationNamespaces.Common => [.. inner.Load(ns).Where(f => f.Version == 4)],
             "audit" => inner.Load(ns),
             _ => [],
         };

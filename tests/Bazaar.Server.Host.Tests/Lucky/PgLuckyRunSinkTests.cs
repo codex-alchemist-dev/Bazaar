@@ -3,6 +3,7 @@ using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Sanitization;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Write;
@@ -26,7 +27,7 @@ public sealed class LuckyDb : PgFixture, IAsyncLifetime
             return;
         await base.InitializeAsync();
         _pool = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ConnectionString) { MaxPoolSize = 8 }.ConnectionString);
-        await new MigrationRunner(DataSource, new MigrationOptions(16))
+        await new MigrationRunner(DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), "linux", CancellationToken.None);
     }
 

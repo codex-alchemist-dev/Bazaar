@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.PrivacyAudit;

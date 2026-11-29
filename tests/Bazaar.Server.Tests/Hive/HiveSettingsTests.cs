@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Hive;
 using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Hive.Settings;

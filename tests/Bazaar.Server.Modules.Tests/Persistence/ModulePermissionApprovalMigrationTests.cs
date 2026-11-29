@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Modules;
 
 namespace Bazaar.Server.Modules.Tests.Persistence;

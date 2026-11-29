@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
@@ -23,11 +24,11 @@ internal static partial class CompanyDatabase
     /// <summary>The server files the steps need: common 4 (the audit chain) and remote 1 (the human table).</summary>
     private sealed class ServerSubset(IMigrationSource inner) : IMigrationSource
     {
-        public IReadOnlyList<string> Namespaces() => [MigrationNamespaces.Common, "remote"];
+        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common, "remote"];
 
         public IReadOnlyList<MigrationFile> Load(string ns) => ns switch
         {
-            MigrationNamespaces.Common => [.. inner.Load(ns).Where(f => f.Version == 4)],
+            BazaarMigrationNamespaces.Common => [.. inner.Load(ns).Where(f => f.Version == 4)],
             "remote" => [.. inner.Load(ns).Where(f => f.Version == 1)],
             _ => [],
         };

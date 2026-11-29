@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Server.Settings;
 using Bazaar.Testing.Postgres;

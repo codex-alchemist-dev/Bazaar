@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Testing.Postgres;
 using Npgsql;

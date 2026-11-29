@@ -1,5 +1,6 @@
 using Cdax.Core;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

@@ -1,5 +1,6 @@
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Gc.Wire;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
@@ -51,7 +52,7 @@ public static class ExitCheckServers
             throw new PendingPrerequisitesException(pending);
         }
 
-        await new MigrationRunner(db.DataSource, new MigrationOptions(16))
+        await new MigrationRunner(db.DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), "linux", CancellationToken.None);
 
         var human = new PrincipalRef(Guid.CreateVersion7(), "human");

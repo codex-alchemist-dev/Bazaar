@@ -1,4 +1,5 @@
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Setup.Probes;

@@ -8,6 +8,7 @@ using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Diagnostics.Persistence;
 using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.Gateway.Data;

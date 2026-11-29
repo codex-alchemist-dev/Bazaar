@@ -1,4 +1,5 @@
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Tests.Data.Migrations;
 using Bazaar.Testing.Postgres;
 using Npgsql;
@@ -21,7 +22,7 @@ public sealed class SupportTablesTests(MigrationDb db) : IClassFixture<Migration
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
         await using (var reset = db.DataSource.CreateCommand("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
             await reset.ExecuteNonQueryAsync(Ct);
-        await new MigrationRunner(db.DataSource, new MigrationOptions(partitions)).MigrateAsync(_source, "linux", Ct);
+        await new MigrationRunner(db.DataSource, new BazaarMigrationOptions(partitions)).MigrateAsync(_source, "linux", Ct);
         await using var gc = db.DataSource.CreateCommand(
             $"INSERT INTO gc (gc_id, type_key, title, created_by) VALUES ('{_gcId}', 'general', 'General', '{_who}')");
         await gc.ExecuteNonQueryAsync(Ct);

@@ -1,5 +1,6 @@
 using Cdax.Core;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.GcReactions;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;

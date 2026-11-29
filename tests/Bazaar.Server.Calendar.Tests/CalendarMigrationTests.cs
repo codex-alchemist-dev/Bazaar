@@ -1,4 +1,5 @@
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
@@ -60,7 +61,7 @@ public sealed class CalendarMigrationTests(CalendarDb db) : IClassFixture<Calend
     public async Task Reapplying_the_migrations_is_a_no_op()
     {
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
-        var result = await new MigrationRunner(db.DataSource, new MigrationOptions(16))
+        var result = await new MigrationRunner(db.DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(CalendarDb.MigrationSource(), "linux", TestContext.Current.CancellationToken);
 
         Assert.Empty(result.Applied);

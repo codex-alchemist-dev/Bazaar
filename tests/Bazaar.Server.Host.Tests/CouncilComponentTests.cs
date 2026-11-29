@@ -6,6 +6,7 @@ using Bazaar.Server.Council;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Host.Composition;

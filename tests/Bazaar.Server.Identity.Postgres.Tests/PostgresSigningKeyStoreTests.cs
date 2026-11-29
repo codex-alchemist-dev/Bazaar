@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.Security.Budgets.Postgres;

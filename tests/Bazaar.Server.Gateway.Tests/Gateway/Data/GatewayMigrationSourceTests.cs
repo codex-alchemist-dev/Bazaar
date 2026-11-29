@@ -1,4 +1,5 @@
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Gateway.Data;
 
 namespace Bazaar.Server.Tests.Gateway.Data;
@@ -21,7 +22,7 @@ public class GatewayMigrationSourceTests
     {
         var source = new EmbeddedMigrationSource(typeof(UsageRepository).Assembly);
 
-        var plan = MigrationRunner.Plan(source, MigrationNamespaces.Common, []);
+        var plan = MigrationRunner.Plan(source, BazaarMigrationNamespaces.Common, []);
 
         var file = Assert.Single(plan, f => f.Name == "gateway_grants");
         Assert.Equal("gateway", file.Namespace);

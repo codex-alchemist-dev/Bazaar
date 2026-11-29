@@ -1,6 +1,7 @@
 using Bazaar.Kodo.Anchoring;
 using Bazaar.Kodo.Journal;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Database;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Testing.Postgres;
 using Npgsql;
@@ -21,7 +22,7 @@ internal sealed class ExportReaderDb : IAsyncDisposable
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
         var db = await PgTestDatabase.CreateAsync(
             "export",
-            async (ds, token) => await new MigrationRunner(ds, new MigrationOptions(16)).MigrateAsync(
+            async (ds, token) => await new MigrationRunner(ds, new BazaarMigrationOptions(16)).MigrateAsync(
                 new CoreSubsetSource(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), new EmbeddedMigrationSource(typeof(PostgresImportJobStore).Assembly)), MigrateCommand.CurrentProvider(), token),
             ct);
         return new ExportReaderDb(db);
