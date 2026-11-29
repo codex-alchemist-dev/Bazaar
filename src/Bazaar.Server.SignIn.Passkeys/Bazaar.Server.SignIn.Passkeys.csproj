@@ -6,8 +6,6 @@
     <RootNamespace>Bazaar.Server.SignIn.Passkeys</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Fido2" />
-    <PackageReference Include="Npgsql" />
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
