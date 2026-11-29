@@ -4,7 +4,7 @@ using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Providers.ClaudeCode;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Gateway.ClaudeLane;
 
 /// <summary>Names the Claude Code provider uses in the gateway directory (docs/design/91-claude-code-cli-provider.md section 6).</summary>
 public static class ClaudeCodeProvider
