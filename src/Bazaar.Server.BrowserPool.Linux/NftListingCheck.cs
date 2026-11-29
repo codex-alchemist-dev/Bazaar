@@ -1,7 +1,7 @@
 using System.Globalization;
 using Bazaar.Server.BrowserPool.Abstractions;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost;
+namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>
 /// Reads the text of <c>nft list table</c> and decides whether the table and its egress rules are in force. It checks the facts that

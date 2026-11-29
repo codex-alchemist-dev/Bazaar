@@ -1,7 +1,7 @@
 using Bazaar.Server.BrowserPool.Abstractions;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
+namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
 public sealed class NftListingCheckTests
 {

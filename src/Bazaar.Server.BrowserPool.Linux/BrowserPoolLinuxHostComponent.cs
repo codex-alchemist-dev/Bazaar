@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost;
+namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>
 /// The Linux pool VM host as a Bazaar Component (docs/design/59, section 7). On Linux it replaces the pool's fail-closed

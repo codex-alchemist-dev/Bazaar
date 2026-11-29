@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost;
+namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>
 /// Ignores <see cref="BrowserPoolOptions.UseSystemdRun"/> on a host that is not Linux. systemd-run exists only on Linux and its wrapper is

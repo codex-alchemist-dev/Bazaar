@@ -3,9 +3,9 @@ using System.Net;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
 using Bazaar.Server.BrowserPool.Abstractions;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
+namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
 /// <summary>
 /// The active firewall probe against the real kernel (docs/design/59-desktop-density-and-guest-display.md, section 7): the pool

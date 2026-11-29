@@ -1,6 +1,6 @@
 using Bazaar.Server.BrowserPool.Abstractions;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
+namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
 /// <summary>Tests of the NUL-terminated DevTools framing helpers in the Abstractions project.</summary>
 public sealed class DevToolsFramingTests

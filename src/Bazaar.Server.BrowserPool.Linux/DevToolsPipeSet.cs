@@ -4,7 +4,7 @@ using System.Runtime.Versioning;
 using Bazaar.Server.BrowserPool.Abstractions;
 using Microsoft.Win32.SafeHandles;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost;
+namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>Makes and removes the FIFOs. A fake stands in for it in tests that must run off Linux.</summary>
 internal interface IFifoFactory
