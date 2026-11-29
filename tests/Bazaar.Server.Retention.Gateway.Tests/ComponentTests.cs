@@ -55,7 +55,7 @@ public sealed class ComponentTests
         services.AddBazaarGatewayRetentionPostgres();
         services.AddBazaarGatewayRetentionPostgres();
 
-        Assert.Single(services.Where(d => d.ServiceType == typeof(IRetentionStore)));
+        Assert.Single(services, d => d.ServiceType == typeof(IRetentionStore));
     }
 
     [Fact]
