@@ -219,6 +219,14 @@
     <Project Path="src/Bazaar.Server.Kodo.Abstractions/Bazaar.Server.Kodo.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Kodo/Bazaar.Server.Kodo.csproj" />
     <Project Path="src/Bazaar.Server.Kodo.Postgres/Bazaar.Server.Kodo.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.WhatIf.Postgres/Bazaar.Server.WhatIf.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Walkthrough.Postgres/Bazaar.Server.Walkthrough.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Playtest.Postgres/Bazaar.Server.Playtest.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Org.Postgres/Bazaar.Server.Org.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.GeneticMemory.Postgres/Bazaar.Server.GeneticMemory.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.GcReactions.Postgres/Bazaar.Server.GcReactions.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.CompanyMemory.Postgres/Bazaar.Server.CompanyMemory.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Calendar.Postgres/Bazaar.Server.Calendar.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.BackupPolicy.Abstractions/Bazaar.Server.BackupPolicy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.BackupPolicy/Bazaar.Server.BackupPolicy.csproj" />
     <Project Path="src/Bazaar.Server.MailPolicy.Abstractions/Bazaar.Server.MailPolicy.Abstractions.csproj" />
@@ -383,6 +391,7 @@
     <Project Path="src/Bazaar.RyuseiFuda/Bazaar.RyuseiFuda.csproj" />
     <Project Path="src/Bazaar.Server.Security.Abstractions/Bazaar.Server.Security.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Security/Bazaar.Server.Security.csproj" />
+    <Project Path="src/Bazaar.Server.Security.Postgres/Bazaar.Server.Security.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.AgentSafety/Bazaar.Server.AgentSafety.csproj" />
     <Project Path="src/Bazaar.OfflineSync.Abstractions/Bazaar.OfflineSync.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.OfflineSync/Bazaar.Server.OfflineSync.csproj" />
@@ -410,6 +419,7 @@
     <Project Path="src/Bazaar.Server.Providers.FreeLlmApi/Bazaar.Server.Providers.FreeLlmApi.csproj" />
     <Project Path="src/Bazaar.Server.Providers.ClaudeLane/Bazaar.Server.Providers.ClaudeLane.csproj" />
     <Project Path="src/Bazaar.Client.OfflineSync.PlatformKeys/Bazaar.Client.OfflineSync.PlatformKeys.csproj" />
+    <Project Path="src/Bazaar.Client.OfflineSync.PlatformKeys.Dpapi/Bazaar.Client.OfflineSync.PlatformKeys.Dpapi.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife/Bazaar.Server.WorkLife.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Abstractions/Bazaar.Server.WorkLife.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Scheduler/Bazaar.Server.WorkLife.Scheduler.csproj" />

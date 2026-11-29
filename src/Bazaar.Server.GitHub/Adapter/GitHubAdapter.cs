@@ -45,9 +45,6 @@ public sealed class GitHubAdapter : IGitHubAdapter, IGitHubMergeExecutor
     private static readonly IReadOnlyDictionary<string, string> _checksReadPermissions =
         new Dictionary<string, string> { ["checks"] = "read", ["statuses"] = "read" };
 
-    private static readonly IReadOnlyDictionary<string, string> _metadataReadPermissions =
-        new Dictionary<string, string> { ["metadata"] = "read" };
-
     private static readonly IReadOnlyDictionary<string, string> _pullWritePermissions =
         new Dictionary<string, string> { ["pull_requests"] = "write" };
 
@@ -255,29 +252,6 @@ public sealed class GitHubAdapter : IGitHubAdapter, IGitHubMergeExecutor
         if (pending)
             return PrChecksState.Pending;
         return seen == 0 ? PrChecksState.NoChecks : PrChecksState.Passing;
-    }
-
-    /// <inheritdoc />
-    public async Task<RepositoryEventsPage> ListRepositoryEventsAsync(RepositoryEventsRequest request, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        var token = await AcquireTokenAsync(request.InstallationId, _metadataReadPermissions, cancellationToken);
-        var uri = Endpoint($"{RepoPath(request.Owner, request.Repo)}/events?per_page=100");
-        var call = new GitHubCall(request.InstallationId, HttpMethod.Get, uri, token, null, IsRead: true) { ExplicitETag = request.ETag ?? string.Empty };
-        var response = await ExecuteAsync(call, cancellationToken);
-        return new RepositoryEventsPage(response.NotModified, response.ETag ?? request.ETag, response.PollInterval, response.Body);
-    }
-
-    /// <inheritdoc />
-    public async Task<string> GetRepositoryNodeIdAsync(long installationId, string owner, string repo, CancellationToken cancellationToken)
-    {
-        var token = await AcquireTokenAsync(installationId, _metadataReadPermissions, cancellationToken);
-        var response = await GetAsync(installationId, token, Endpoint(RepoPath(owner, repo)), cancellationToken);
-        using var doc = ParseJson(response, "repository");
-        var nodeId = Shape(() => doc.RootElement.GetProperty("node_id").GetString());
-        return string.IsNullOrEmpty(nodeId)
-            ? throw new GitHubApiException(null, null, "GitHub repository response had no node id.")
-            : nodeId;
     }
 
     /// <summary>

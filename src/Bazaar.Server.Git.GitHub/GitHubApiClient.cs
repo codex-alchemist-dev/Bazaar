@@ -58,7 +58,8 @@ internal sealed class GitHubApiClient
         string relativePath,
         IReadOnlyList<(string Name, string Value)>? query,
         JsonNode? body,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? ifNoneMatch = null)
     {
         var url = _apiRoot + relativePath + BuildQuery(query);
         var json = body is null ? null : JsonSerializer.Serialize(body, GitHubJsonContext.Default.JsonNode);
@@ -66,13 +67,25 @@ internal sealed class GitHubApiClient
 
         for (var attempt = 0; ; attempt++)
         {
-            var outcome = await SendOnceAsync(operation, repo, method, url, json, cancellationToken);
+            var outcome = await SendOnceAsync(operation, repo, method, url, json, ifNoneMatch, cancellationToken);
             if (outcome.Succeeded)
             {
-                return new GitHubResponse(outcome.Body, outcome.HasNextPage);
+                return new GitHubResponse(outcome.Body, outcome.HasNextPage)
+                {
+                    NotModified = outcome.Status == HttpStatusCode.NotModified,
+                    ETag = outcome.ETag,
+                    PollInterval = outcome.PollInterval,
+                    RateLimitRemaining = outcome.RateRemaining,
+                    RateLimitReset = outcome.RateReset,
+                };
             }
 
             var message = $"GitHub {method} {relativePath} failed with HTTP {(int)outcome.Status}.";
+            if (outcome.MissingPermission is { } missing)
+            {
+                throw new GitHubPermissionMissingException(missing);
+            }
+
             if (outcome.RateLimited)
             {
                 // A wait beyond the cap (a primary quota reset far away) is not worth holding the caller for.
@@ -131,6 +144,7 @@ internal sealed class GitHubApiClient
         HttpMethod method,
         string url,
         string? json,
+        string? ifNoneMatch,
         CancellationToken cancellationToken)
     {
         using var credential = await _credentials.LeaseAsync(repo, operation, cancellationToken);
@@ -139,21 +153,85 @@ internal sealed class GitHubApiClient
         request.Headers.TryAddWithoutValidation("Accept", "application/vnd.github+json");
         request.Headers.TryAddWithoutValidation("X-GitHub-Api-Version", _apiVersion);
         request.Headers.TryAddWithoutValidation("User-Agent", "Bazaar-Git");
+        if (!string.IsNullOrEmpty(ifNoneMatch))
+        {
+            request.Headers.TryAddWithoutValidation("If-None-Match", ifNoneMatch);
+        }
+
         if (json is not null)
         {
             request.Content = new StringContent(json, Encoding.UTF8, "application/json");
         }
 
         using var response = await _http.SendAsync(request, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.NotModified && !string.IsNullOrEmpty(ifNoneMatch))
+        {
+            // A conditional read the caller asked for: nothing changed, so there is no body.
+            return new Attempt(true, response.StatusCode, string.Empty, false, false, null, false, response.Headers.ETag?.ToString(), ReadPollInterval(response.Headers), ReadRemaining(response), ReadReset(response));
+        }
+
         if (response.IsSuccessStatusCode)
         {
             var text = await response.Content.ReadAsStringAsync(cancellationToken);
-            return new Attempt(true, response.StatusCode, text, HasNextPage(response.Headers), false, null, false);
+            return new Attempt(true, response.StatusCode, text, HasNextPage(response.Headers), false, null, false, response.Headers.ETag?.ToString(), ReadPollInterval(response.Headers), ReadRemaining(response), ReadReset(response));
         }
 
         var (limited, wait, beyondCap) = ReadRateLimit(response);
-        return new Attempt(false, response.StatusCode, string.Empty, false, limited, wait, beyondCap);
+        var missing = !limited && response.StatusCode == HttpStatusCode.Forbidden
+            ? await ReadMissingPermissionAsync(response, url, cancellationToken)
+            : null;
+        return new Attempt(false, response.StatusCode, string.Empty, false, limited, wait, beyondCap, null, null, null, null, missing);
     }
+
+    private static readonly string[] _namedPermissions = ["pull_requests", "checks", "statuses"];
+
+    /// <summary>
+    /// The pull request, checks or statuses permission a 403 says the App lacks, or null for any other 403. GitHub names what the
+    /// endpoint accepts in <c>X-Accepted-GitHub-Permissions</c> (for example <c>pull_requests=read</c>); without it, the message
+    /// "Resource not accessible by integration" plus the endpoint path identifies the permission. The body is read only to match that
+    /// phrase and is never copied into an error.
+    /// </summary>
+    private static async Task<string?> ReadMissingPermissionAsync(HttpResponseMessage response, string url, CancellationToken cancellationToken)
+    {
+        if (response.Headers.TryGetValues("X-Accepted-GitHub-Permissions", out var accepted))
+        {
+            foreach (var entry in accepted.SelectMany(v => v.Split([',', ';'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)))
+            {
+                var name = entry.Split('=', 2)[0].Trim();
+                if (_namedPermissions.Contains(name, StringComparer.Ordinal))
+                {
+                    return name;
+                }
+            }
+        }
+
+        var text = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!text.Contains("not accessible by integration", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var path = new Uri(url).AbsolutePath;
+        if (path.Contains("/check-runs", StringComparison.Ordinal) || path.Contains("/check-suites", StringComparison.Ordinal))
+        {
+            return "checks";
+        }
+
+        if (path.Contains("/statuses", StringComparison.Ordinal) || path.Contains("/status", StringComparison.Ordinal))
+        {
+            return "statuses";
+        }
+
+        return path.Contains("/pulls", StringComparison.Ordinal) ? "pull_requests" : null;
+    }
+
+    /// <summary>GitHub's <c>X-Poll-Interval</c> (seconds), which the Events API caller must not poll faster than.</summary>
+    private static TimeSpan? ReadPollInterval(HttpResponseHeaders headers) =>
+        headers.TryGetValues("X-Poll-Interval", out var values)
+        && int.TryParse(values.FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
+        && seconds > 0
+            ? TimeSpan.FromSeconds(seconds)
+            : null;
 
     private static bool HasNextPage(HttpResponseHeaders headers) =>
         headers.TryGetValues("Link", out var values) && values.Any(v => v.Contains("rel=\"next\"", StringComparison.Ordinal));
@@ -192,6 +270,12 @@ internal sealed class GitHubApiClient
         return (true, null, false);
     }
 
+    private static int? ReadRemaining(HttpResponseMessage response) =>
+        int.TryParse(TryGetHeader(response, "x-ratelimit-remaining"), NumberStyles.None, CultureInfo.InvariantCulture, out var remaining) ? remaining : null;
+
+    private static DateTimeOffset? ReadReset(HttpResponseMessage response) =>
+        long.TryParse(TryGetHeader(response, "x-ratelimit-reset"), NumberStyles.None, CultureInfo.InvariantCulture, out var reset) ? DateTimeOffset.FromUnixTimeSeconds(reset) : null;
+
     private static string? TryGetHeader(HttpResponseMessage response, string name) =>
         response.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault() : null;
 
@@ -217,8 +301,23 @@ internal sealed class GitHubApiClient
         return "?" + string.Join('&', query.Select(q => $"{Uri.EscapeDataString(q.Name)}={Uri.EscapeDataString(q.Value)}"));
     }
 
-    private readonly record struct Attempt(bool Succeeded, HttpStatusCode Status, string Body, bool HasNextPage, bool RateLimited, TimeSpan? RetryAfter, bool WaitIsBeyondCap);
+    private readonly record struct Attempt(bool Succeeded, HttpStatusCode Status, string Body, bool HasNextPage, bool RateLimited, TimeSpan? RetryAfter, bool WaitIsBeyondCap, string? ETag, TimeSpan? PollInterval, int? RateRemaining, DateTimeOffset? RateReset, string? MissingPermission = null);
 }
 
-/// <summary>A successful response body and whether GitHub reports another page (<c>Link</c> has <c>rel="next"</c>).</summary>
-internal readonly record struct GitHubResponse(string Body, bool HasNextPage);
+/// <summary>
+/// A successful response body and whether GitHub reports another page (<c>Link</c> has <c>rel="next"</c>). The conditional-read
+/// fields are set only for a call that sent an <c>If-None-Match</c> (the Events API).
+/// </summary>
+internal readonly record struct GitHubResponse(string Body, bool HasNextPage)
+{
+    public bool NotModified { get; init; }
+
+    public string? ETag { get; init; }
+
+    public TimeSpan? PollInterval { get; init; }
+
+    /// <summary>GitHub's <c>x-ratelimit-remaining</c> and <c>x-ratelimit-reset</c> on a successful response, when it sent them.</summary>
+    public int? RateLimitRemaining { get; init; }
+
+    public DateTimeOffset? RateLimitReset { get; init; }
+}

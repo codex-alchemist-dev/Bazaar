@@ -1,5 +1,6 @@
 using System.Net;
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Auth;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -56,14 +57,17 @@ public sealed class BridgeTests
     [Fact]
     public async Task Opener_maps_request_and_result()
     {
-        var adapter = new FakeAdapter();
-        var opener = new BridgeCommunityPullRequestOpener(adapter, new FakeResolver(new CommunityInstallation(77, 5)));
+        var forge = new FakeForge();
+        var opener = new BridgeCommunityPullRequestOpener(forge, new FakeResolver(new CommunityInstallation(77, 5)));
 
         var receipt = await opener.OpenDraftAsync(_request, CancellationToken.None);
 
-        var sent = Assert.Single(adapter.Requests);
-        Assert.Equal(new OpenPrRequest(77, "acme", "widgets", "agent/fix", "main", "Fix crash", _request.Body), sent);
-        Assert.Equal("PR_node", receipt.ExternalId);
+        var sent = Assert.Single(forge.Requests);
+        Assert.Equal(new OpenPrRequest(new RepoRef("github", "acme/widgets"), new BranchName("agent/fix"), new BranchName("main"), "Fix crash", _request.Body), sent);
+        // The call ran inside the resolved installation's scope, so the credential source leases for it.
+        Assert.Equal(77L, Assert.Single(forge.InstallationsSeen));
+        Assert.Null(GitHubInstallationScope.Current);
+        Assert.Equal("acme/widgets#43", receipt.ExternalId);
         Assert.Equal(new Uri("https://github.com/acme/widgets/pull/43"), receipt.Url);
         Assert.False(receipt.Reused);
     }
@@ -71,18 +75,20 @@ public sealed class BridgeTests
     [Fact]
     public async Task Opener_refuses_when_not_installed()
     {
-        var opener = new BridgeCommunityPullRequestOpener(new FakeAdapter(), new FakeResolver(null));
+        var opener = new BridgeCommunityPullRequestOpener(new FakeForge(), new FakeResolver(null));
         var ex = await Assert.ThrowsAsync<CommunityPostException>(() => opener.OpenDraftAsync(_request, CancellationToken.None));
         Assert.False(ex.Retryable);
     }
 
     public static TheoryData<Exception, bool> OpenFailures() => new()
     {
-        { new GitHubApiException(HttpStatusCode.UnprocessableEntity, "bad", $"x {_secret}"), false },
-        { new GitHubApiException(HttpStatusCode.Forbidden, "no", "x"), false },
-        { new GitHubApiException(HttpStatusCode.BadGateway, null, "x"), true },
-        { new GitHubApiException(null, null, "x"), true },
-        { new GitHubRateLimitedException(1, DateTimeOffset.UtcNow, HttpStatusCode.Forbidden, "limited"), true },
+        { new GitHubApiException(HttpStatusCode.UnprocessableEntity, $"x {_secret}"), false },
+        { new GitHubApiException(HttpStatusCode.Forbidden, "x"), false },
+        { new GitHubApiException(HttpStatusCode.BadGateway, "x"), true },
+        { new GitHubApiException(null, "x"), true },
+        { new GitHubApiException(HttpStatusCode.Forbidden, "limited", null, TimeSpan.FromMinutes(1)), true },
+        { new ForgeRateLimitedException(null), true },
+        { new ForgeNotFoundException("missing"), false },
         { new GitHubTokenException("t", 503), true },
         { new GitHubTokenException("t", 403), false },
         { new HttpRequestException("down"), true },
@@ -93,7 +99,7 @@ public sealed class BridgeTests
     [MemberData(nameof(OpenFailures))]
     public async Task Open_failures_map_retryable_and_never_leak_token(Exception failure, bool retryable)
     {
-        var opener = new BridgeCommunityPullRequestOpener(new FakeAdapter { Failure = failure }, new FakeResolver(new CommunityInstallation(1, 2)));
+        var opener = new BridgeCommunityPullRequestOpener(new FakeForge { Failure = failure }, new FakeResolver(new CommunityInstallation(1, 2)));
 
         var ex = await Assert.ThrowsAsync<CommunityPostException>(() => opener.OpenDraftAsync(_request, CancellationToken.None));
 
@@ -104,7 +110,7 @@ public sealed class BridgeTests
     [Fact]
     public async Task Cancellation_passes_through()
     {
-        var opener = new BridgeCommunityPullRequestOpener(new FakeAdapter { Failure = new OperationCanceledException() }, new FakeResolver(new CommunityInstallation(1, 2)));
+        var opener = new BridgeCommunityPullRequestOpener(new FakeForge { Failure = new OperationCanceledException() }, new FakeResolver(new CommunityInstallation(1, 2)));
         await Assert.ThrowsAsync<OperationCanceledException>(() => opener.OpenDraftAsync(_request, CancellationToken.None));
     }
 
@@ -113,7 +119,7 @@ public sealed class BridgeTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<IGitHubTokenProvider>(new FakeTokenProvider());
-        services.AddSingleton<IGitHubAdapter>(new FakeAdapter());
+        services.AddSingleton<IForgeRegistry>(new FakeForge());
         services.AddSingleton<ICommunityInstallationResolver>(new FakeResolver(null));
         var custom = new CustomOpener();
         services.AddSingleton<ICommunityPullRequestOpener>(custom);
@@ -153,30 +159,43 @@ public sealed class BridgeTests
         }
     }
 
-    private sealed class FakeAdapter : IGitHubAdapter
+    /// <summary>The neutral forge for <c>github</c>: records open requests and the installation scope open at each call.</summary>
+    private sealed class FakeForge : IForgeRegistry, IForgeProvider
     {
         public List<OpenPrRequest> Requests { get; } = [];
 
+        public List<long?> InstallationsSeen { get; } = [];
+
         public Exception? Failure { get; init; }
 
-        public Task<PullRequestRef> OpenDraftPrAsync(OpenPrRequest request, CancellationToken cancellationToken)
+        public string ProviderId => "github";
+
+        public IReadOnlyCollection<string> ProviderIds => [ProviderId];
+
+        public IForgeProvider Resolve(string providerId) =>
+            providerId == ProviderId ? this : throw new UnknownForgeProviderException(providerId);
+
+        public IForgeMergeExecutor ResolveMergeExecutor(string providerId) => throw new NotSupportedException();
+
+        public Task<PrSummary> OpenDraftPrAsync(OpenPrRequest request, CancellationToken cancellationToken)
         {
             Requests.Add(request);
+            InstallationsSeen.Add(GitHubInstallationScope.Current);
             return Failure is null
-                ? Task.FromResult(new PullRequestRef(new PrRef(request.InstallationId, request.Owner, request.Repo, 43), "PR_node", "abc123", true))
-                : Task.FromException<PullRequestRef>(Failure);
+                ? Task.FromResult(new PrSummary(new PrRef("github", request.Repo.FullName, 43), request.Title, "bot", PrState.Open, true, "abc123", request.Head, request.Base, DateTimeOffset.UtcNow))
+                : Task.FromException<PrSummary>(Failure);
         }
+
+        public Task<PagedResult<PrSummary>> ListPrsAsync(RepoRef repo, ListPrsQuery query, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<PrDetail> GetPrAsync(PrRef pr, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<IReadOnlyList<PrFile>> GetPrFilesAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task PostReviewAsync(PrRef pr, ReviewRequest review, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<CheckRun>> GetChecksAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<string> GetHeadShaAsync(PrRef pr, CancellationToken cancellationToken) => throw new NotSupportedException();
 
-        public Task<RepositoryEventsPage> ListRepositoryEventsAsync(RepositoryEventsRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<string> GetRepositoryNodeIdAsync(long installationId, string owner, string repo, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<PrChecksState> GetChecksStateAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task PostReviewAsync(PrRef pr, ReviewRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }

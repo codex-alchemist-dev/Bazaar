@@ -1,8 +1,8 @@
-using Cdax.Setup;
 using Bazaar.Server.Gateway.ClaudeLane;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Selection;
 using Bazaar.Server.Setup.FirstRun;
+using Cdax.Setup;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Host.Composition;

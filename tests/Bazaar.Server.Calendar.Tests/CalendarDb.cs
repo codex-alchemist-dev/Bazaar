@@ -1,4 +1,5 @@
 using System.Text;
+using Bazaar.Server.Calendar.Postgres;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Write;
@@ -42,7 +43,7 @@ public sealed class CalendarDb : PgFixture, IAsyncLifetime
     /// </summary>
     private static IEnumerable<MigrationFile> CalendarComponentFiles()
     {
-        var assembly = typeof(CalendarComponent).Assembly;
+        var assembly = typeof(CalendarRepository).Assembly;
         foreach (var resource in assembly.GetManifestResourceNames())
         {
             var match = System.Text.RegularExpressions.Regex.Match(resource, @"\.Sql\.components\.calendar\.(?<file>[^.]+\.sql)$");

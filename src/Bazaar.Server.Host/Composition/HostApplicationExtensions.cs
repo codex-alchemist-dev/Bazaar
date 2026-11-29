@@ -1,4 +1,3 @@
-using Bazaar.Server.Host.Startup;
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure;
 using Bazaar.Http.RateLimiting;
@@ -10,7 +9,9 @@ using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
+using Bazaar.Server.Calendar.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
+using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Constellation.Memory.Context;
@@ -29,6 +30,8 @@ using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.GcReactions.Postgres;
+using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Git;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Host.Coding;
@@ -37,6 +40,7 @@ using Bazaar.Server.Host.Components.SealedStorage;
 using Bazaar.Server.Host.Display;
 using Bazaar.Server.Host.GeneticMemory;
 using Bazaar.Server.Host.Http;
+using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
@@ -48,6 +52,7 @@ using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.OfflineSync;
+using Bazaar.Server.Org.Postgres;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects.Postgres;
@@ -62,6 +67,8 @@ using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
+using Bazaar.Server.Walkthrough.Postgres;
+using Bazaar.Server.WhatIf.Postgres;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Vault.Http;
 using Cdax.Core;
@@ -100,6 +107,7 @@ public static class HostApplicationExtensions
         services.AddBazaarSync(configuration);
         services.AddBazaarAgentSafety(configuration);
         services.AddBazaarGeneticMemoryHost();
+        services.AddBazaarGeneticMemoryPostgres();
         services.AddBazaarPostgresCredentialLeases();
         services.AddSecretStoreLeasedCredentialValues();
         services.AddLeasedCredentialMatcher();
@@ -119,6 +127,7 @@ public static class HostApplicationExtensions
         services.AddBazaarDiagnosticsModule(configuration);
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovals();
+        services.AddBazaarOwnerApprovalsPostgres();
         // The owner queue as the web admin approvals section (doc 51 section 5).
         services.AddBazaarAdminApprovalSource();
         services.AddBazaarRetirementLedger();
@@ -136,6 +145,12 @@ public static class HostApplicationExtensions
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddBazaarGcReactionsPostgres();
+        services.AddBazaarCalendarPostgres();
+        services.AddBazaarCompanyMemoryPostgres();
+        services.AddBazaarOrgPostgres();
+        services.AddBazaarWalkthroughPostgres();
+        services.AddBazaarWhatIfPostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();
@@ -146,9 +161,11 @@ public static class HostApplicationExtensions
         // (repo directory, work-share layout, worktree allocator, git identity, parent-turn directory, agent state, push session
         // records) must be bound, or the host fails at start naming the port.
         services.AddBazaarCodingHarness(configuration);
-        // The forge providers (doc 52) need a credential source to construct. With no source bound (the harness is off by default),
-        // this default refuses every lease with a typed error, so no request reaches a forge. TryAdd: the harness's source above wins.
-        services.TryAddSingleton<IGitCredentialSource>(UnboundGitCredentialSource.Instance);
+        // The forge providers (doc 52) and everything that calls them (events poller, PR wire handlers, agent tools, community bridge)
+        // lease through one credential source, so it is bound whether or not the harness is on. It maps a repository to its GitHub
+        // installation through IGitRepositoryDirectory, and refuses any other forge with a typed error, so no request reaches a forge
+        // without a credential. TryAdd: the harness's registration above is the same source.
+        services.AddBazaarGitHubCredentialSource();
         services.AddBazaarScreenToolPolicy();
 
         // The fun systems depend on the sanitizer abstractions only (Bazaar.Server.Sanitization.Abstractions). The host supplies the
