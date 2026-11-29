@@ -13,8 +13,7 @@ namespace Bazaar.Server.Council.Data;
 /// opened through <see cref="ICouncilReasoningCipher"/>; this class never sees key material.
 /// </summary>
 /// <remarks>
-/// TODO(component): DI registration (for example <c>AddBazaarCouncilStore</c>) and the cipher's wiring belong to the host;
-/// nothing here is registered in a host yet.
+/// Registered by <c>AddBazaarCouncilPostgres</c>. The cipher's wiring belongs to the host.
 /// </remarks>
 public sealed class CouncilStore(NpgsqlDataSource dataSource, ICouncilReasoningCipher cipher) : ICouncilStore, Bazaar.Server.Council.Escalation.ICouncilEscalationSource
 {
