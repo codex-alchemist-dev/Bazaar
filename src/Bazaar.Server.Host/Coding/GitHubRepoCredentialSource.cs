@@ -1,14 +1,23 @@
 using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Auth;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Host.Coding;
 
 /// <summary>
-/// Leases the short-lived GitHub installation token for a fetch or push (doc 52, the credential seam). It finds the repository in
-/// <see cref="IGitRepositoryDirectory"/>, then asks the Identity Service token provider for a token narrowed to that one
-/// repository: read contents for a fetch, write contents for a push. The token leaves this class only inside the returned
-/// <see cref="GitCredential"/>, which the transport disposes after the call. Lives in the host because only the host holds
-/// both the directory and the token provider.
+/// Leases the short-lived GitHub installation token for a fetch, a push or a forge call (doc 52, the credential seam). It finds the
+/// repository in <see cref="IGitRepositoryDirectory"/>, then asks the Identity Service token provider for a token narrowed to that one
+/// repository. The permissions cover what the GitHub forge provider and the git transport do: a read token reads contents, pull
+/// requests, checks and statuses; a push token writes contents and pull requests. The token leaves this class only inside the
+/// returned <see cref="GitCredential"/>, which the caller disposes after the call. Lives in the host because only the host holds both
+/// the directory and the token provider.
+/// <para>
+/// The neutral forge contract carries no installation id, so the directory maps the repository to its installation. A caller that
+/// already holds an installation (an agent under its own App, the events poller) opens a <see cref="GitHubInstallationScope"/>; the
+/// lease then uses that installation and needs no directory entry, narrowing to the repository only when the directory knows it.
+/// </para>
 /// </summary>
 public sealed class GitHubRepoCredentialSource(IGitRepositoryDirectory? directory, IGitHubTokenProvider? tokens) : IGitCredentialSource
 {
@@ -23,20 +32,58 @@ public sealed class GitHubRepoCredentialSource(IGitRepositoryDirectory? director
             throw new GitCredentialUnavailableException(repo, operation);
         }
 
-        var repositories = directory ?? throw new InvalidOperationException("No git repository directory is registered, so no credential can be leased.");
         var tokenProvider = tokens ?? throw new InvalidOperationException("No GitHub token provider is registered, so no credential can be leased.");
 
-        var entry = (await repositories.ListAsync(cancellationToken).ConfigureAwait(false))
-            .FirstOrDefault(r => r.Repo.Provider == repo.Provider && string.Equals(r.Repo.FullName, repo.FullName, StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidOperationException($"The repository {repo.FullName} is not registered with the host.");
-        if (!long.TryParse(entry.InstallationId, out var installationId) || !long.TryParse(entry.ProviderRepositoryId, out var providerRepositoryId))
+        long installationId;
+        IReadOnlyList<long> repositoryIds;
+        if (GitHubInstallationScope.Current is { } scoped)
         {
-            throw new InvalidOperationException($"The repository {repo.FullName} has no GitHub installation binding.");
+            installationId = scoped;
+            var known = directory is null ? null : await FindAsync(directory, repo, cancellationToken).ConfigureAwait(false);
+            repositoryIds = known is not null && long.TryParse(known.ProviderRepositoryId, out var scopedRepositoryId) ? [scopedRepositoryId] : [];
+        }
+        else
+        {
+            var repositories = directory ?? throw new InvalidOperationException("No git repository directory is registered, so no credential can be leased.");
+            var entry = await FindAsync(repositories, repo, cancellationToken).ConfigureAwait(false)
+                ?? throw new InvalidOperationException($"The repository {repo.FullName} is not registered with the host.");
+            if (!long.TryParse(entry.InstallationId, out installationId) || !long.TryParse(entry.ProviderRepositoryId, out var providerRepositoryId))
+            {
+                throw new InvalidOperationException($"The repository {repo.FullName} has no GitHub installation binding.");
+            }
+
+            repositoryIds = [providerRepositoryId];
         }
 
-        var permission = operation == GitOperation.Push ? "write" : "read";
-        var scope = new GitHubTokenScope(installationId, [providerRepositoryId], new Dictionary<string, string> { ["contents"] = permission });
+        var scope = new GitHubTokenScope(installationId, repositoryIds, PermissionsFor(operation));
         var token = await tokenProvider.GetTokenAsync(scope, cancellationToken).ConfigureAwait(false);
         return new GitCredential("x-access-token", token.Value, token.ExpiresAt);
+    }
+
+    private static async Task<GitRepositoryInfo?> FindAsync(IGitRepositoryDirectory repositories, RepoRef repo, CancellationToken cancellationToken) =>
+        (await repositories.ListAsync(cancellationToken).ConfigureAwait(false))
+            .FirstOrDefault(r => r.Repo.Provider == repo.Provider && string.Equals(r.Repo.FullName, repo.FullName, StringComparison.OrdinalIgnoreCase));
+
+    private static Dictionary<string, string> PermissionsFor(GitOperation operation) => operation == GitOperation.Push
+        ? new() { ["contents"] = "write", ["pull_requests"] = "write" }
+        : new() { ["contents"] = "read", ["pull_requests"] = "read", ["checks"] = "read", ["statuses"] = "read" };
+}
+
+/// <summary>Host composition of the GitHub credential source (doc 52, the credential seam).</summary>
+public static class GitHubRepoCredentialSourceRegistration
+{
+    /// <summary>
+    /// Binds <see cref="IGitCredentialSource"/> to <see cref="GitHubRepoCredentialSource"/> unless a host registration made one first
+    /// (TryAdd). The forge providers, the events poller, the PR wire handlers and the agent tools all lease through it, so it is bound
+    /// whether or not the coding harness is on. Without a GitHub token provider a GitHub lease fails with a clear error and any other
+    /// forge is refused with <see cref="GitCredentialUnavailableException"/>, so no request reaches a forge without a credential.
+    /// </summary>
+    public static IServiceCollection AddBazaarGitHubCredentialSource(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton<IGitCredentialSource>(sp => new GitHubRepoCredentialSource(
+            sp.GetService<IGitRepositoryDirectory>(),
+            sp.GetService<IGitHubTokenProvider>()));
+        return services;
     }
 }

@@ -9,7 +9,7 @@ namespace Bazaar.Server.Community.GitHub;
 /// <summary>
 /// The GitHub community adapter as a Bazaar Component (docs/design/36, work package 7). The host must also register an
 /// <see cref="ICommunityGitHubTokenSource"/> (bridge to IGitHubTokenProvider) and an <see cref="ICommunityPullRequestOpener"/> (bridge to
-/// IGitHubAdapter.OpenDraftPrAsync); without them the adapter cannot be built.
+/// the neutral GitHub forge provider's OpenDraftPrAsync); without them the adapter cannot be built.
 /// </summary>
 public sealed class CommunityGitHubComponent : ICdaxModule
 {

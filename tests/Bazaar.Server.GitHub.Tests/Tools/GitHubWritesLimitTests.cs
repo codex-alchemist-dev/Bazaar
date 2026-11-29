@@ -1,7 +1,9 @@
 using System.Text.Json;
 using Bazaar.Server.Agents.Turns.Tools;
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Auth;
+using Bazaar.Server.GitHub.Tests.Support;
 using Bazaar.Server.GitHub.Tools;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,42 +26,6 @@ public sealed class GitHubWritesLimitTests
         public void Advance(TimeSpan by) => _now += by;
     }
 
-    private sealed class Adapter : IGitHubAdapter
-    {
-        public int Reviews { get; private set; }
-        public int Calls { get; private set; }
-
-        public Task<PullRequestRef> OpenDraftPrAsync(OpenPrRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<IReadOnlyList<PrFile>> GetPrFilesAsync(PrRef pr, string headSha, CancellationToken cancellationToken)
-        {
-            Calls++;
-            return Task.FromResult<IReadOnlyList<PrFile>>([]);
-        }
-
-        public Task PostReviewAsync(PrRef pr, ReviewRequest review, CancellationToken cancellationToken)
-        {
-            Reviews++;
-            return Task.CompletedTask;
-        }
-
-        public Task<string> GetHeadShaAsync(PrRef pr, CancellationToken cancellationToken)
-        {
-            Calls++;
-            return Task.FromResult(_head);
-        }
-
-        public Task<PrChecksState> GetChecksStateAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => Task.FromResult(PrChecksState.Passing);
-
-        public Task<RepositoryEventsPage> ListRepositoryEventsAsync(RepositoryEventsRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<string> GetRepositoryNodeIdAsync(long installationId, string owner, string repo, CancellationToken cancellationToken)
-        {
-            Calls++;
-            return Task.FromResult("R_1");
-        }
-    }
-
     private sealed class Tokens : IGitHubTokenProvider
     {
         public Task<GitHubToken> GetTokenAsync(GitHubTokenScope scope, CancellationToken cancellationToken) => Task.FromResult(new GitHubToken("t", DateTimeOffset.MaxValue));
@@ -71,9 +37,9 @@ public sealed class GitHubWritesLimitTests
             Task.FromResult<long?>(agentId == _agentA ? 1 : agentId == _agentB ? 2 : null);
     }
 
-    private static (ServiceProvider Provider, Adapter Adapter, FakeTime Time) Build(int? limit)
+    private static (ServiceProvider Provider, FakeForge Adapter, FakeTime Time) Build(int? limit)
     {
-        var adapter = new Adapter();
+        var adapter = new FakeForge { Head = _head };
         var time = new FakeTime();
         var values = new Dictionary<string, string?>();
         if (limit is { } l)
@@ -85,7 +51,8 @@ public sealed class GitHubWritesLimitTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<TimeProvider>(time);
-        services.AddSingleton<IGitHubAdapter>(adapter);
+        services.AddSingleton<IForgeRegistry>(adapter);
+        services.AddSingleton<IGitHubEventsSource>(adapter);
         services.AddSingleton<IGitHubTokenProvider>(new Tokens());
         services.AddSingleton<IGitHubAgentInstallations>(new Installs());
         services.AddBazaarGitHubAgentTools(config);
@@ -116,7 +83,7 @@ public sealed class GitHubWritesLimitTests
 
         Assert.Equal("rate_limited", JsonElement.Parse(json).GetProperty("status").GetString());
         Assert.Equal(callsBefore, adapter.Calls);
-        Assert.Equal(2, adapter.Reviews);
+        Assert.Equal(2, adapter.Reviews.Count);
         Assert.DoesNotContain("token", json, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -131,7 +98,7 @@ public sealed class GitHubWritesLimitTests
         Assert.Equal("rate_limited", await Status(p, _agentA));
         time.Advance(TimeSpan.FromMinutes(2));
         Assert.Equal("applied", await Status(p, _agentA));
-        Assert.Equal(2, adapter.Reviews);
+        Assert.Equal(2, adapter.Reviews.Count);
     }
 
     [Fact]
