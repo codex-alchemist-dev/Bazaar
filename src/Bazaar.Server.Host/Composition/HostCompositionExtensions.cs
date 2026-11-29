@@ -51,6 +51,7 @@ public static class HostCompositionExtensions
             var passwordPath = (configuration.GetSection(ManagedPostgresOptions.SectionName).Get<ManagedPostgresOptions>() ?? new ManagedPostgresOptions())
                 .ResolvedPasswordStorePath;
             services.TryAddSingleton<IManagedPasswordStore>(new DpapiManagedPasswordStore(passwordPath));
+            services.TryAddSingleton<IDataDirectoryAccessRestrictor>(new WindowsDataDirectoryAccessRestrictor());
         }
 
         services.AddBazaarManagedPostgres(configuration);
