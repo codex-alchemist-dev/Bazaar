@@ -1,5 +1,5 @@
+using Bazaar.Contracts.Telemetry;
 using Cdax.Telemetry.Grouping;
-using Bazaar.Diagnostics.Ingestion;
 
 namespace Bazaar.Server.Diagnostics;
 

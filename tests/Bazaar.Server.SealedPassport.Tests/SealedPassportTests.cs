@@ -4,6 +4,8 @@ using System.Text;
 using Bazaar.Server.Browser.Abstractions;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.SealedGit;
+using Bazaar.Server.SealedPassport.Linux;
+using Bazaar.Server.SealedPassport.Windows;
 using Bazaar.Server.SealedStorage;
 
 namespace Bazaar.Server.SealedPassport.Tests;
@@ -18,6 +20,9 @@ public sealed class SealedPassportTests : IDisposable
     public SealedPassportTests() => Directory.CreateDirectory(_dir);
 
     public void Dispose() => Directory.Delete(_dir, recursive: true);
+
+    /// <summary>The folder provider for the OS the tests run on, as the host would register it.</summary>
+    internal static ISealedProfileFolderAccess Access { get; } = OperatingSystem.IsWindows() ? new WindowsSealedProfileFolderAccess() : new LinuxSealedProfileFolderAccess();
 
     private string SealedRoot => Path.Combine(_dir, "sealed");
 
@@ -35,7 +40,7 @@ public sealed class SealedPassportTests : IDisposable
         var store = Store(maxBulkBytes);
         var passport = new SealedPassportStore(store, _audit);
         var options = new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = mountRoot == "" ? MountRoot : mountRoot, LeaseTimeout = TimeSpan.FromSeconds(1) };
-        return (passport, new SealedProfileDirectories(store, passport, options, verifier ?? new FixedVerifier(true)), new SealedPassportImporter(store, passport, options));
+        return (passport, new SealedProfileDirectories(store, passport, options, verifier ?? new FixedVerifier(true), Access), new SealedPassportImporter(store, passport, options));
     }
 
     private string ScopeDir(string scope) =>
@@ -275,13 +280,13 @@ public sealed class SealedPassportTests : IDisposable
         var passport = new SealedPassportStore(store, _audit);
         var profile = await passport.CreateProfileAsync("agent-1", BrowserProfileClass.Account, ["github.com"], default);
 
-        var noRoot = new SealedProfileDirectories(store, passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true }, new FixedVerifier(true));
+        var noRoot = new SealedProfileDirectories(store, passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true }, new FixedVerifier(true), Access);
         await Assert.ThrowsAsync<InvalidOperationException>(() => noRoot.OpenAsync("agent-1", profile.ProfileId, default));
 
-        var noVerifier = new SealedProfileDirectories(store, passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = MountRoot }, null);
+        var noVerifier = new SealedProfileDirectories(store, passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = MountRoot }, null, Access);
         await Assert.ThrowsAsync<InvalidOperationException>(() => noVerifier.OpenAsync("agent-1", profile.ProfileId, default));
 
-        var plainDisk = new SealedProfileDirectories(store, passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = MountRoot }, new FixedVerifier(false));
+        var plainDisk = new SealedProfileDirectories(store, passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = MountRoot }, new FixedVerifier(false), Access);
         await Assert.ThrowsAsync<InvalidOperationException>(() => plainDisk.OpenAsync("agent-1", profile.ProfileId, default));
         Assert.Contains(_audit.Events, e => e.Kind == "passport.profiledir.mount_unverified");
         Assert.False(Directory.Exists(MountRoot) && Directory.EnumerateFileSystemEntries(MountRoot).Any());
@@ -292,15 +297,30 @@ public sealed class SealedPassportTests : IDisposable
             Directory.CreateDirectory(real, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             var link = Path.Combine(_dir, "link-root");
             Directory.CreateSymbolicLink(link, real);
-            var linked = new SealedProfileDirectories(store, passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = link }, new FixedVerifier(true));
+            var linked = new SealedProfileDirectories(store, passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = link }, new FixedVerifier(true), Access);
             await Assert.ThrowsAsync<InvalidOperationException>(() => linked.OpenAsync("agent-1", profile.ProfileId, default));
 
             var open = Path.Combine(_dir, "open-root");
             Directory.CreateDirectory(open);
             File.SetUnixFileMode(open, (UnixFileMode)0b111_101_101);
-            var groupReadable = new SealedProfileDirectories(store, passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = open }, new FixedVerifier(true));
+            var groupReadable = new SealedProfileDirectories(store, passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = open }, new FixedVerifier(true), Access);
             await Assert.ThrowsAsync<InvalidOperationException>(() => groupReadable.OpenAsync("agent-1", profile.ProfileId, default));
         }
+    }
+
+    [Fact]
+    public async Task Without_a_folder_provider_the_root_check_fails_closed_and_nothing_is_created()
+    {
+        Assert.NotNull(new FailClosedFolderAccess().CheckRoot(MountRoot));
+        Assert.Throws<InvalidOperationException>(() => new FailClosedFolderAccess().CreateOwnerOnly(MountRoot));
+
+        var store = Store();
+        var passport = new SealedPassportStore(store, _audit);
+        var profile = await passport.CreateProfileAsync("agent-1", BrowserProfileClass.Account, ["github.com"], default);
+        var noProvider = new SealedProfileDirectories(store, passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = MountRoot }, new FixedVerifier(true));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => noProvider.OpenAsync("agent-1", profile.ProfileId, default));
+        Assert.False(Directory.Exists(MountRoot));
     }
 
     [Fact]
@@ -433,7 +453,7 @@ public sealed class SealedPassportTests : IDisposable
         var profile = await passport.CreateProfileAsync("agent-1", BrowserProfileClass.Account, ["github.com"], default);
 
         // A mount root and a protective verifier are not enough on their own: the default setting is false.
-        var denied = new SealedProfileDirectories(store, passport, new SealedPassportOptions { MountRoot = MountRoot }, new FixedVerifier(true));
+        var denied = new SealedProfileDirectories(store, passport, new SealedPassportOptions { MountRoot = MountRoot }, new FixedVerifier(true), Access);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => denied.OpenAsync("agent-1", profile.ProfileId, default));
 
         Assert.Contains("AllowPlaintextProfileFolders", ex.Message, StringComparison.Ordinal);
@@ -598,16 +618,6 @@ public sealed class SealedPassportTests : IDisposable
     }
 
     [Fact]
-    public void The_windows_root_acl_rule_allows_only_the_service_account_system_and_administrators()
-    {
-        HashSet<string> permitted = ["S-1-5-21-1", "S-1-5-18", "S-1-5-32-544"];
-
-        Assert.True(RootAcl.IsOwnerOnly([("S-1-5-21-1", true), ("S-1-5-18", true), ("S-1-1-0", false)], permitted, out _));
-        Assert.False(RootAcl.IsOwnerOnly([("S-1-5-21-1", true), ("S-1-1-0", true)], permitted, out var offender));
-        Assert.Equal("S-1-1-0", offender);
-    }
-
-    [Fact]
     public async Task A_profile_deleted_between_the_lookup_and_the_lease_is_not_opened()
     {
         var (passport, folders, _) = Build();
@@ -696,7 +706,7 @@ public sealed class SealedPassportTests : IDisposable
         var (passport, folders, _) = Build();
         var profile = await passport.CreateProfileAsync("agent-1", BrowserProfileClass.Account, ["github.com"], default);
         await using var open = await folders.OpenAsync("agent-1", profile.ProfileId, default);
-        var other = new SealedProfileDirectories(Store(), passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = MountRoot }, new FixedVerifier(true));
+        var other = new SealedProfileDirectories(Store(), passport, new SealedPassportOptions { AllowPlaintextProfileFolders = true, MountRoot = MountRoot }, new FixedVerifier(true), Access);
 
         Assert.Equal(0, await other.SweepStaleAsync(default));
 

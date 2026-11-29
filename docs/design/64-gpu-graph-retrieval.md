@@ -296,10 +296,13 @@ Source: `docs/research/reports/graph-context-long-horizon-memory.md` (status RES
 | Project | Holds | References |
 |---|---|---|
 | `Bazaar.Server.GraphRetrieval.Abstractions` | `IGraphKernel`, request and result records, capability and decline-reason enums, the index-feed contract. No implementation. | Bazaar.Core only |
-| `Bazaar.Server.GraphRetrieval` | The pipeline and the default engine: CSR snapshot and index builder, delta feed, the multi-core CPU `IGraphKernel` (the default engine and the reference for GPU providers), engine selection and breaker, shadow parity checker, Kodo `IModuleHealth`, settings, component. | its Abstractions, `Bazaar.Kodo.Abstractions`, `Bazaar.Server.Settings.Abstractions`, `Bazaar.Vault.Abstractions`, Npgsql |
+| `Bazaar.Server.GraphRetrieval` | The neutral pipeline: CSR snapshot and index builder (`GraphSnapshotBuilder`), delta feed, engine selection and breaker, shadow parity checker, Kodo `IModuleHealth`, settings, component. It holds no engine. | its Abstractions, `Bazaar.Kodo.Abstractions`, `Bazaar.Server.Settings.Abstractions`, `Bazaar.Vault.Abstractions`, Npgsql |
+| `Bazaar.Server.GraphRetrieval.Cpu` | The CPU provider: the multi-core CPU `IGraphKernel` (`CpuGraphKernel`, the default engine and the reference for GPU providers) and its internal engines. | its Abstractions only |
 | `Bazaar.Server.GraphRetrieval.Vulkan` | Optional GPU provider module: an `IGraphKernel` on Vulkan compute (sections 5 to 7), its own residency and device-loss handling. Installed and enabled by the operator. | the Abstractions only, the shared Vulkan library (4.4) |
 | `Bazaar.Server.GraphRetrieval.Tests` | Unit, property and parity tests, and the single-threaded oracle (section 14). | the modules |
 | `Bazaar.Server.GraphRetrieval.Bench` | Spike S28 harness (section 13). | the modules |
+
+The CPU kernel is its own provider project, so the neutral project never references an engine. A future GPU provider is likewise its own project (`Bazaar.Server.GraphRetrieval.Vulkan` or similar) that depends only on the Abstractions, and the neutral project does not name it; the composition root registers whichever `IGraphKernel` the operator enables.
 
 Module ids: `graph-retrieval` (hard dependency on the `pgvector` Deps module, doc 42, because the index is built from pgvector tables) and `graph-retrieval-vulkan` (hard dependency on `graph-retrieval`, soft dependency on a Vulkan device). The pipeline itself (the order of stages, scoring rules, assembly, gists, reasons and packing in section 3A) stays in the Constellation retriever, as the DECIDED placement requires; these modules supply compute only. Other GPU provider modules can be added behind the same interface later; section 7.1 explains why only an OSI, cross-vendor provider is first-party.
 

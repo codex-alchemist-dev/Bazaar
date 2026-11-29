@@ -47,3 +47,19 @@ public sealed record CrashAttachmentChunk(Guid AttachmentId, int Index, byte[] D
 /// The server keeps the attachment only if the hash matches.
 /// </summary>
 public sealed record CrashAttachmentEnd(Guid AttachmentId, int ChunkCount, string Sha256);
+
+/// <summary>A screenshot as the server has assembled it: its begin and end messages and the bytes of all chunks in order.</summary>
+/// <param name="Begin">The <c>crash.attachment.begin</c> message.</param>
+/// <param name="End">The <c>crash.attachment.end</c> message with the declared SHA-256.</param>
+/// <param name="Data">The assembled bytes.</param>
+public sealed record IngestionAttachment(CrashAttachmentBegin Begin, CrashAttachmentEnd End, ReadOnlyMemory<byte> Data);
+
+/// <summary>The state of a report's symbols, stored as <c>symbols_state</c> (doc 43, section 12.1 step 6).</summary>
+public enum SymbolsState
+{
+    /// <summary>The release symbol bundle for the build id resolved the flagged frame.</summary>
+    Resolved,
+
+    /// <summary>No symbols were found. The report is still kept.</summary>
+    Missing,
+}

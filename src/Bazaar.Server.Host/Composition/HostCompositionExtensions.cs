@@ -126,6 +126,16 @@ public static class HostCompositionExtensions
             services.AddSingleton<IServiceHostProvider>(serviceHost);
         }
 
+        // Sealed passport folder access (doc 61): owner-only folders and the root check, chosen here by OS.
+        if (OperatingSystem.IsWindows())
+        {
+            Bazaar.Server.SealedPassport.Windows.SealedPassportWindowsServiceCollectionExtensions.AddSealedPassportWindows(services);
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            Bazaar.Server.SealedPassport.Linux.SealedPassportLinuxServiceCollectionExtensions.AddSealedPassportLinux(services);
+        }
+
         // Sealed storage zeroer (doc 61): the OS provider registers itself with the static wipe helpers, so it is chosen here by OS.
         if (OperatingSystem.IsWindows())
         {
