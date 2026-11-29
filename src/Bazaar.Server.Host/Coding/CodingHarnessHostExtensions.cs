@@ -152,7 +152,6 @@ public static class CodingHarnessHostExtensions
             sp.GetRequiredService<GitWorkspace>(),
             WorkspaceRootOf(sp),
             sp.GetRequiredService<IGitHubAdapter>(),
-            sp.GetRequiredService<IGitHubTokenProvider>(),
             sp.GetRequiredService<ICodingRepoDirectory>(),
             sp.GetRequiredService<CodingHarnessHostOptions>().GitHubWebBase));
 

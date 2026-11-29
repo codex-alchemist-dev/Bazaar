@@ -9,6 +9,15 @@ namespace Bazaar.Server.GitHub.Tests.Workspace;
 /// </summary>
 internal sealed class FakeGitProvider : IGitProvider
 {
+    /// <summary>The branches the workspace handed to the engine's push, in order.</summary>
+    public List<string> Pushes { get; } = [];
+
+    public Task PushAsync(string checkoutPath, string branch, CancellationToken ct)
+    {
+        Pushes.Add(branch);
+        return Task.CompletedTask;
+    }
+
     /// <summary>Reads the remote from the real checkout, the way the engine does.</summary>
     public Task<string?> GetRemoteUrlAsync(string checkoutPath, string remoteName, CancellationToken ct)
     {
