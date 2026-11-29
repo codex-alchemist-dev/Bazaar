@@ -1,6 +1,5 @@
 using Bazaar.Approvals;
 using Bazaar.Roles.Abstractions;
-using PrincipalKind = Bazaar.Roles.Abstractions.PrincipalKind;
 using Bazaar.Server.Biometric;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
