@@ -1,3 +1,5 @@
+using Cdax.Jobs.DependencyInjection;
+using Cdax.Jobs.Postgres;
 using Cdax.Core;
 using Bazaar.Erasure;
 using Bazaar.Sanitization;
@@ -34,7 +36,7 @@ using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Postgres;
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Portability.Postgres;
@@ -101,7 +103,9 @@ public static class HostApplicationExtensions
         services.AddBazaarGateway();
         services.AddBazaarSecretStore(configuration);
         services.AddLeaseMatcherSecretGrant();
-        services.AddBazaarJobs();
+        // The job queue is a Cdax module (Module.Jobs repository). The Postgres store is its provider (doc 82).
+        services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.AddModuleJobs();
         services.AddBazaarPortabilityPostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();

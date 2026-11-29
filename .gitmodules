@@ -1,0 +1,3 @@
+[submodule "modules/Module.Jobs"]
+	path = modules/Module.Jobs
+	url = https://github.com/codex-alchemist-dev/Module.Jobs

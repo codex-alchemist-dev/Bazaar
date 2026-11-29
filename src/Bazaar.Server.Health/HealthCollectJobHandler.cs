@@ -1,4 +1,4 @@
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 using Bazaar.Server.Knowledge.Metrics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
