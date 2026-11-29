@@ -223,7 +223,16 @@ public sealed class VmSecurityCompositionTests : IDisposable
     {
         var sp = Build();
 
-        Assert.IsType<UnavailableEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
+        // The host composes the egress provider for its OS (Hyper-V on Windows, nftables on Linux). Both fail closed without a VM.
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.IsType<Bazaar.Server.VmEgress.HyperV.HyperVEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            Assert.IsType<Bazaar.Server.VmEgress.Nftables.NftablesEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
+        }
+
         Assert.IsType<UnavailableVmPauser>(sp.GetRequiredService<IVmPauser>());
         Assert.IsType<UnavailableGuestScrubber>(sp.GetRequiredService<IGuestScrubber>());
         Assert.Null(sp.GetService<IMountManager>());
