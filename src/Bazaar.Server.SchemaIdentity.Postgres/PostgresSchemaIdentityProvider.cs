@@ -1,7 +1,8 @@
 using Bazaar.Contracts.Wire;
+using Bazaar.Server.SchemaIdentity;
 using Npgsql;
 
-namespace Bazaar.Server.SchemaIdentity;
+namespace Bazaar.Server.SchemaIdentity.Postgres;
 
 /// <summary>
 /// Computes the schema identity from the applied rows of <c>schema_migrations</c>. It reads the history table only, so it does not

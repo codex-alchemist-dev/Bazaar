@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Wire;
+using Bazaar.Server.SchemaIdentity.Postgres;
 using Bazaar.Testing.Postgres;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -112,7 +113,7 @@ public sealed class PostgresSchemaIdentityProviderTests(SchemaDb db) : IClassFix
     {
         var services = new ServiceCollection();
         services.AddSingleton<NpgsqlDataSource>(_ => NpgsqlDataSource.Create("Host=localhost"));
-        services.AddBazaarSchemaIdentity();
+        services.AddBazaarSchemaIdentityPostgres();
 
         using var sp = services.BuildServiceProvider();
         Assert.IsType<PostgresSchemaIdentityProvider>(sp.GetRequiredService<ISchemaIdentityProvider>());
