@@ -5,9 +5,10 @@ namespace Bazaar.Server.EngineDispatch;
 
 /// <summary>
 /// Exact-host matching for <c>engine.exec.http_allowlist</c> (doc 20, Exfiltration). Hosts compare whole, case-insensitively;
-/// no suffix or subdomain matching. URLs with user info or a non-default port are refused.
+/// no suffix or subdomain matching. URLs with user info or a non-default port are refused. Egress rules (<see cref="IEngineEgressRule"/>)
+/// use these helpers, so every module checks hosts the same way.
 /// </summary>
-internal static partial class HostAllowlist
+public static partial class HostAllowlist
 {
     public static bool IsAllowed(string url, IReadOnlySet<string> hosts)
     {

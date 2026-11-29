@@ -14,5 +14,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Luau\Bazaar.Server.Luau.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Luau.Abstractions\Bazaar.Server.Luau.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Engines.Abstractions\Bazaar.Server.Engines.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.EngineDispatch\Bazaar.Server.EngineDispatch.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.EngineDispatch.Abstractions\Bazaar.Server.EngineDispatch.Abstractions.csproj" />
   </ItemGroup>
 </Project>

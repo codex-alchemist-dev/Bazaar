@@ -393,13 +393,15 @@ public class AdapterTests
     }
 
     [Fact]
-    public void Registration_falls_back_to_the_system_runner()
+    public void Registration_falls_back_to_the_system_runner_without_registering_one()
     {
         var services = new ServiceCollection();
         services.AddBazaarGodot();
         using ServiceProvider provider = services.BuildServiceProvider();
 
-        Assert.IsType<SystemGodotProcessRunner>(provider.GetRequiredService<IProcessRunner>());
+        // The fallback runner stays inside the adapter, so no IProcessRunner is shared with other engine modules composed beside this one.
+        Assert.IsType<GodotAdapter>(provider.GetRequiredService<IGodotAdapter>());
+        Assert.Null(provider.GetService<IProcessRunner>());
     }
 
     private static void InterlockedMax(ref int target, int value)

@@ -76,7 +76,22 @@ public class SystemLuauToolRunnerTests
 
         Assert.IsType<LuauChecker>(provider.GetRequiredService<ILuauChecker>());
         Assert.Same(options, provider.GetRequiredService<LuauToolOptions>());
-        Assert.IsType<SystemLuauToolRunner>(provider.GetRequiredService<IProcessRunner>());
+        // The Luau checks do not register a shared IProcessRunner, so a Godot adapter composed beside them keeps its own runner.
+        Assert.Null(provider.GetService<IProcessRunner>());
+    }
+
+    [Fact]
+    public void Add_bazaar_luau_uses_a_host_runner_when_one_is_registered()
+    {
+        var hostRunner = new FakeLuauToolRunner((_, _) => throw new InvalidOperationException("not run"));
+        var services = new ServiceCollection();
+        services.AddSingleton<IProcessRunner>(hostRunner);
+        services.AddBazaarLuau();
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+
+        Assert.IsType<LuauChecker>(provider.GetRequiredService<ILuauChecker>());
+        Assert.Same(hostRunner, provider.GetRequiredService<IProcessRunner>());
     }
 
     [Fact]

@@ -39,7 +39,8 @@ public sealed class EngineRelayComponent : ICdaxModule
             sp.GetService<ISessionTaintReader>() ?? new TaintedEngineSessionReader(),
             sp.GetService<IEngineGcRecorder>() ?? new FailingEngineGcRecorder(),
             sp.GetService<IAuditLog>() ?? new FailingAuditLog(),
-            time: sp.GetService<TimeProvider>()));
+            time: sp.GetService<TimeProvider>(),
+            egressRules: sp.GetServices<IEngineEgressRule>()));
         services.TryAddSingleton(new EngineRelayOptions
         {
             Timeout = TimeSpan.FromSeconds(int.TryParse(configuration["Engine:Relay:TimeoutSeconds"], out var seconds) ? seconds : EngineRelayWire.DefaultTimeoutSeconds),

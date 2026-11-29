@@ -229,6 +229,10 @@ public static class HostComponents
         new KodoServerComponent(),
         new PresenceComponent(),
         new Bazaar.Server.Engines.EnginesComponent(),
+        // Egress rules for the engine tools (doc 20, Exfiltration). The dispatcher reads them when first resolved, so list order does not matter.
+        new Bazaar.Server.EngineDispatch.EngineDispatchComponent(),
+        new Bazaar.Server.Luau.LuauComponent(),
+        new Bazaar.Server.Godot.GodotComponent(),
         new Bazaar.Server.EngineGcRecorder.EngineGcRecorderComponent(),
         new Bazaar.Server.EngineRelay.EngineRelayComponent(),
         new Bazaar.Server.EngineTool.EngineToolComponent(),

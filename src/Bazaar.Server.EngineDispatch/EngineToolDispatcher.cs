@@ -23,14 +23,17 @@ public sealed class EngineToolDispatcher
     private readonly EngineDispatchOptions _options;
     private readonly TimeProvider _time;
     private readonly HashSet<string> _hosts;
+    private readonly Dictionary<string, IEngineEgressRule> _egressRules;
 
+    /// <param name="egressRules">The egress rules modules registered, one per tool name. A tool with no rule has no egress check.</param>
     public EngineToolDispatcher(
         IEngineGrantReader grants,
         ISessionTaintReader taint,
         IEngineGcRecorder recorder,
         IAuditLog audit,
         EngineDispatchOptions? options = null,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        IEnumerable<IEngineEgressRule>? egressRules = null)
     {
         _grants = grants;
         _taint = taint;
@@ -39,6 +42,8 @@ public sealed class EngineToolDispatcher
         _options = options ?? new EngineDispatchOptions();
         _time = time ?? TimeProvider.System;
         _hosts = _options.HttpAllowlist.Select(HostAllowlist.Normalize).Where(h => h.Length > 0).ToHashSet(StringComparer.Ordinal);
+        // ToDictionary throws on a duplicate tool name, so two modules claiming one tool fail at startup rather than one silently winning.
+        _egressRules = (egressRules ?? []).ToDictionary(rule => rule.ToolName, StringComparer.Ordinal);
     }
 
     // Swap for Bazaar.Contracts.Engines.StudioToolCatalog.TryGetRiskClass at merge.
@@ -129,20 +134,22 @@ public sealed class EngineToolDispatcher
         return EngineDispatchDecision.Allow(risk);
     }
 
+    /// <summary>Asks the tool's registered egress rule, if it has one. A tool with no rule is not checked here. A rule that throws denies.</summary>
     private bool HostsAllowed(EngineDispatchRequest r)
     {
-        if (r.Tool == "http_get")
+        if (!_egressRules.TryGetValue(r.Tool, out var rule))
         {
-            var url = HostAllowlist.HttpGetUrl(r.Args);
-            return url is not null && HostAllowlist.IsAllowed(url, _hosts);
+            return true;
         }
 
-        if (r.Tool == "execute_luau")
+        try
         {
-            return HostAllowlist.FindUrls(r.Args).All(u => HostAllowlist.IsAllowed(u, _hosts));
+            return rule.Allows(r.Args, _hosts);
         }
-
-        return true;
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     /// <summary>Runs a seam read under the reader timeout. Null means the read failed or timed out; caller cancellation propagates.</summary>
