@@ -10,7 +10,7 @@ using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.DeviceEnrolment.Postgres;
-using Bazaar.Server.Diagnostics.Persistence;
+using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;

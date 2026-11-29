@@ -4,7 +4,7 @@ using System.Text.Json;
 using Cdax.Telemetry.Fingerprinting;
 using Cdax.Telemetry.Grouping;
 
-namespace Bazaar.Server.Diagnostics.Persistence;
+namespace Bazaar.Server.Diagnostics.Postgres;
 
 /// <summary>
 /// Hand-written JSON for the two jsonb columns (issue facts and outbox payloads). No reflection, so the module stays trimmable,

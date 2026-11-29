@@ -22,6 +22,7 @@ using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
 using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.Diagnostics;
 using Bazaar.Server.Diagnostics.Adapters;
+using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
 using Bazaar.Server.Gateway.Adapters.Gemini;
@@ -59,8 +60,8 @@ using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
-using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.Security.Policy;
+using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Souls.Retirement;
@@ -123,6 +124,7 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.AddBazaarDiagnosticsModule(configuration);
+        services.AddBazaarDiagnosticsPostgres();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovals();
         // The owner queue as the web admin approvals section (doc 51 section 5).
