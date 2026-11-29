@@ -157,7 +157,7 @@ public sealed partial class SealedGitRepo
     {
         var files = CheckImportSource(source, gitDir);
         var temp = Path.Combine(root, _importPrefix + Guid.NewGuid().ToString("N"));
-        SecureTemp.CreateOwnerOnly(temp);
+        _platform.CreateOwnerOnly(temp);
         try
         {
             var noHooks = Path.Combine(temp, "nohooks");
@@ -235,7 +235,7 @@ public sealed partial class SealedGitRepo
         }
         finally
         {
-            if (SecureTemp.WipeAndDelete(temp) is { } tempFailure)
+            if (SecureTemp.WipeAndDelete(_platform, temp) is { } tempFailure)
             {
                 AuditSafe(_audit, "sealgit.wipe_failed", Scope, $"Wipe of {temp} failed: {tempFailure.Message}");
             }
@@ -264,7 +264,7 @@ public sealed partial class SealedGitRepo
 
     private void WipeImportedSource(string source)
     {
-        var failure = SecureTemp.WipeAndDelete(source);
+        var failure = SecureTemp.WipeAndDelete(_platform, source);
         if (failure is not null)
         {
             AuditSafe(_audit, "sealgit.wipe_failed", Scope, $"Wipe of the imported plaintext {source} failed: {failure.Message}");
@@ -380,7 +380,7 @@ public sealed partial class SealedGitRepo
             throw new InvalidOperationException("HEAD of the restored sealed repo differs from the source; plaintext kept.");
         }
 
-        var fsck = await GitCommand.RunWithHooksDirAsync(gitDir, ["fsck", "--no-progress", "--no-dangling"], null, _options.GitPath, noHooks, CancellationToken.None).ConfigureAwait(false);
+        var fsck = await GitCommand.RunWithHooksDirAsync(gitDir, ["fsck", "--no-progress", "--no-dangling"], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
         if (fsck.ExitCode != 0)
         {
             throw new InvalidOperationException("git fsck failed on the restored sealed repo; plaintext kept.");
@@ -388,7 +388,7 @@ public sealed partial class SealedGitRepo
 
         if (head is not null)
         {
-            var tree = await GitCommand.RunWithHooksDirAsync(gitDir, ["ls-tree", "-r", "-z", "HEAD"], null, _options.GitPath, noHooks, CancellationToken.None).ConfigureAwait(false);
+            var tree = await GitCommand.RunWithHooksDirAsync(gitDir, ["ls-tree", "-r", "-z", "HEAD"], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
             if (tree.ExitCode != 0)
             {
                 throw new InvalidOperationException("Listing the restored HEAD tree failed; plaintext kept.");
@@ -409,14 +409,14 @@ public sealed partial class SealedGitRepo
         await File.WriteAllTextAsync(Path.Combine(gitDir, "config"), MountConfig() + coreExtras, CancellationToken.None).ConfigureAwait(false);
         if (head is not null)
         {
-            var readTree = await GitCommand.RunWithHooksDirAsync(gitDir, ["read-tree", "HEAD"], source, _options.GitPath, noHooks, CancellationToken.None).ConfigureAwait(false);
+            var readTree = await GitCommand.RunWithHooksDirAsync(gitDir, ["read-tree", "HEAD"], source, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
             if (readTree.ExitCode != 0)
             {
                 throw new InvalidOperationException("Reading HEAD into a scratch index failed; plaintext kept.");
             }
         }
 
-        var status = await GitCommand.RunWithHooksDirAsync(gitDir, ["status", "--porcelain=v1", "-z", "--ignored", "--untracked-files=all"], source, _options.GitPath, noHooks, CancellationToken.None).ConfigureAwait(false);
+        var status = await GitCommand.RunWithHooksDirAsync(gitDir, ["status", "--porcelain=v1", "-z", "--ignored", "--untracked-files=all"], source, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
         if (status.ExitCode != 0)
         {
             throw new InvalidOperationException("git status failed on the import source; plaintext kept.");
@@ -441,7 +441,7 @@ public sealed partial class SealedGitRepo
         }
 
         // git config --file needs a repo to start in; an empty bare one runs nothing.
-        var init = await GitCommand.RunWithHooksDirAsync(probeDir, ["init", "--bare", "-q"], null, _options.GitPath, noHooks, CancellationToken.None).ConfigureAwait(false);
+        var init = await GitCommand.RunWithHooksDirAsync(probeDir, ["init", "--bare", "-q"], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
         if (init.ExitCode != 0)
         {
             throw new InvalidOperationException("Preparing the config probe failed; nothing was imported.");
@@ -450,7 +450,7 @@ public sealed partial class SealedGitRepo
         var extras = new StringBuilder();
         foreach (var (key, allowed) in new[] { ("core.autocrlf", new[] { "true", "false", "input" }), ("core.eol", new[] { "lf", "crlf", "native" }) })
         {
-            var r = await GitCommand.RunWithHooksDirAsync(probeDir, ["config", "--file", sourceConfig, "--get", key], null, _options.GitPath, noHooks, CancellationToken.None).ConfigureAwait(false);
+            var r = await GitCommand.RunWithHooksDirAsync(probeDir, ["config", "--file", sourceConfig, "--get", key], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
             var value = r.StandardOutput.Trim().ToLowerInvariant();
             if (r.ExitCode != 0 || value.Length == 0)
             {
@@ -486,7 +486,7 @@ public sealed partial class SealedGitRepo
             }
         }
 
-        var r = await GitCommand.RunWithHooksDirAsync(gitDir, ["rev-parse", "--verify", "HEAD^{commit}"], null, _options.GitPath, noHooks, ct).ConfigureAwait(false);
+        var r = await GitCommand.RunWithHooksDirAsync(gitDir, ["rev-parse", "--verify", "HEAD^{commit}"], null, _options.GitPath, noHooks, ct, _platform.NullDevice).ConfigureAwait(false);
         if (r.ExitCode != 0)
         {
             throw new InvalidOperationException($"HEAD of {Scope} does not resolve to a commit: {r.StandardError.Trim()}");
@@ -509,7 +509,7 @@ public sealed partial class SealedGitRepo
             return;
         }
 
-        var r = await GitCommand.RunWithHooksDirAsync(gitDir, ["read-tree", "--reset", "-u", "HEAD"], checkout, _options.GitPath, noHooks, ct).ConfigureAwait(false);
+        var r = await GitCommand.RunWithHooksDirAsync(gitDir, ["read-tree", "--reset", "-u", "HEAD"], checkout, _options.GitPath, noHooks, ct, _platform.NullDevice).ConfigureAwait(false);
         if (r.ExitCode != 0)
         {
             throw new InvalidOperationException($"Checking out HEAD into the mount failed: {r.StandardError.Trim()}");
@@ -578,8 +578,8 @@ public sealed partial class SealedGitRepo
     }
 
     /// <summary>The config a mount writes. Fixed and never sealed from a mount: a non-bare repo, no symlinks in the checkout, no reflogs.</summary>
-    private static string MountConfig() =>
-        "[core]\n\trepositoryformatversion = 0\n\tfilemode = " + (OperatingSystem.IsWindows() ? "false" : "true")
+    private string MountConfig() =>
+        "[core]\n\trepositoryformatversion = 0\n\tfilemode = " + (_platform.SupportsUnixFileModes ? "true" : "false")
         + "\n\tbare = false\n\tlogallrefupdates = false\n\tsymlinks = false\n";
 
     /// <summary>M4: the mount root must have no link in any component; the result is its canonical path.</summary>
@@ -615,7 +615,7 @@ public sealed partial class SealedGitRepo
         return (root, checkout, scratch);
     }
 
-    private static void PrepareMountRoot(string root)
+    private void PrepareMountRoot(string root)
     {
         var info = new DirectoryInfo(root);
         if (SealedPaths.HasLinkComponent(root))
@@ -626,18 +626,13 @@ public sealed partial class SealedGitRepo
         if (!info.Exists)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(root)!);
-            SecureTemp.CreateOwnerOnly(root);
+            _platform.CreateOwnerOnly(root);
             return;
         }
 
-        if (!OperatingSystem.IsWindows())
+        if (!_platform.IsOwnerOnly(root))
         {
-            const UnixFileMode open = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
-                | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute;
-            if ((File.GetUnixFileMode(root) & open) != 0)
-            {
-                throw new InvalidOperationException("The mount root must be owner-only (mode 0700).");
-            }
+            throw new InvalidOperationException("The mount root must be owner-only (mode 0700).");
         }
     }
 
@@ -657,7 +652,7 @@ public sealed partial class SealedGitRepo
     {
         foreach (var stale in Directory.EnumerateDirectories(root, _importPrefix + "*"))
         {
-            if (SecureTemp.WipeAndDelete(stale) is { } failure)
+            if (SecureTemp.WipeAndDelete(_platform, stale) is { } failure)
             {
                 AuditSafe(_audit, "sealgit.wipe_failed", Scope, $"Wipe of import leftover {stale} failed: {failure.Message}");
             }
@@ -693,7 +688,7 @@ public sealed partial class SealedGitRepo
 
         if (File.Exists(marker))
         {
-            if (SecureTemp.WipeAndDelete(dir) is { } failure)
+            if (SecureTemp.WipeAndDelete(_platform, dir) is { } failure)
             {
                 throw new IOException($"The stale mount at {dir} could not be wiped.", failure);
             }
@@ -719,17 +714,17 @@ public sealed partial class SealedGitRepo
 
         while (missing.Count > 0)
         {
-            SecureTemp.CreateOwnerOnly(missing.Pop());
+            _platform.CreateOwnerOnly(missing.Pop());
         }
 
         await File.WriteAllBytesAsync(marker, []).ConfigureAwait(false);
-        SecureTemp.CreateOwnerOnly(dir);
+        _platform.CreateOwnerOnly(dir);
     }
 
     /// <summary>Wipes a mount folder, then removes its marker. Returns the failure, or null; on failure the marker stays so the next mount sweeps it.</summary>
     private Exception? WipeMountFolder(string dir)
     {
-        var failure = SecureTemp.WipeAndDelete(dir);
+        var failure = SecureTemp.WipeAndDelete(_platform, dir);
         if (failure is null)
         {
             try

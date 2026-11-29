@@ -21,5 +21,6 @@
     <ProjectReference Include="..\Bazaar.Roles.Abstractions\Bazaar.Roles.Abstractions.csproj" />
     <!-- KodoSnapshotFile and KodoAdminViews: the snapshot the Kodo module writes and its mapping. Abstractions only, never the Kodo module. -->
     <ProjectReference Include="..\Bazaar.Server.Kodo.Abstractions\Bazaar.Server.Kodo.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Kodo\Bazaar.Server.Kodo.csproj" />
   </ItemGroup>
 </Project>

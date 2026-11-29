@@ -1,17 +1,19 @@
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
-using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingReview;
 using Bazaar.Server.CodingStore;
 using Bazaar.Server.CodingStore.Postgres;
+using Bazaar.Server.CodingWorkspace;
+using Bazaar.Server.CodingWorkspace.GitHub;
 using Bazaar.Server.Git;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.GitHub.Workspace;
 using Bazaar.Server.Identity;
 using Bazaar.Server.RepoMap;
+using Bazaar.Server.RepoMap.Roslyn;
 using Bazaar.Server.Security.KillSwitch;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Subagents;
@@ -75,11 +77,14 @@ public static class CodingHarnessHostExtensions
         // credential source and the coding repo source all read the same installation and repository (TryAdd: a host
         // registration made first still wins).
         services.TryAddSingleton<IGitRepositoryDirectory>(sp => new CodingWorkspaceRepoDirectory(sp.GetRequiredService<CodingWorkspaceOptions>()));
+        // The forge provider for owner and name rules, composed by the host (plain Add, so it wins over the neutral default).
+        services.AddBazaarCodingWorkspaceGitHub();
         services.AddBazaarCodingWorkspaceSources(configuration);
         services.AddBazaarCodingTaskWorkspace(configuration);
         services.AddBazaarCodingPermissions();
         services.AddBazaarCodingEdit();
         services.AddBazaarRepoMap();
+        services.AddBazaarRepoMapRoslyn();
         services.AddBazaarCodingGit();
         services.AddBazaarCodingReview();
         services.AddBazaarSubagents();

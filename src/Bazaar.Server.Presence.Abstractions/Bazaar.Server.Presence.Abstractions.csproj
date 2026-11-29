@@ -7,6 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The availability, activity and overlay enums are the inputs of PresenceRules; the row and the events reuse them. -->
-    <ProjectReference Include="..\Bazaar.Server.WorkLife\Bazaar.Server.WorkLife.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.WorkLife.Abstractions\Bazaar.Server.WorkLife.Abstractions.csproj" />
   </ItemGroup>
 </Project>

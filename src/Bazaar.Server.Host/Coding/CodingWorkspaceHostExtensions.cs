@@ -49,7 +49,7 @@ public static class CodingWorkspaceHostExtensions
         var defaultBranch = configuration!["Coding:Workspace:DefaultBranch"] ?? "main";
         services.TryAddSingleton<ICodingRepoSource>(sp => sp.GetService<IGitRepositoryDirectory>() is { } directory
             ? new GitDirectoryCodingRepoSource(directory, sp.GetRequiredService<CodingWorkspaceOptions>(), defaultBranch)
-            : new ConfiguredCodingRepoSource(sp.GetRequiredService<CodingWorkspaceOptions>()));
+            : new ConfiguredCodingRepoSource(sp.GetRequiredService<CodingWorkspaceOptions>(), sp.GetRequiredService<ICodingRepoNameRules>()));
         services.AddBazaarCodingWorkspace(options =>
         {
             options.Root = configuration!["Coding:Workspace:Root"];

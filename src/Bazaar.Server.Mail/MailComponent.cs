@@ -2,6 +2,7 @@ using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Mail;
 
@@ -10,7 +11,8 @@ namespace Bazaar.Server.Mail;
 /// Only external mail uses it: internal agent coordination stays in GCs.
 /// </summary>
 /// <remarks>
-/// No mail services are registered yet: the back ends, the inbound and outbound pipelines and the quarantine store are later
+/// Registers the neutral send ledger. The parser and the outbound MIME encoder come from the MimeKit provider, and the back ends
+/// from their own provider projects; the host composes those. The inbound and outbound pipelines and the quarantine store are later
 /// work packages (doc 22 WP3 to WP12). Add registrations here as they land, so the component stays the single owner of its services.
 /// </remarks>
 public sealed class MailComponent : ICdaxModule
@@ -28,5 +30,6 @@ public sealed class MailComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.TryAddSingleton<ISendLedger, SendLedger>();
     }
 }

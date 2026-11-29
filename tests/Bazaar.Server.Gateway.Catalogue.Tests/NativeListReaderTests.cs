@@ -1,4 +1,6 @@
 using System.Net;
+using Bazaar.Server.Gateway.Adapters.Anthropic;
+using Bazaar.Server.Gateway.Adapters.Gemini;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Pipeline;
 
@@ -12,18 +14,18 @@ public sealed class NativeListReaderTests
     [Fact]
     public void Anthropic_page_reads_ids_and_the_cursor_only_when_more_follow()
     {
-        Assert.True(ModelListParsers.TryParseAnthropic("{\"data\":[{\"id\":\"a\"},{\"id\":\"b\"}],\"has_more\":true,\"last_id\":\"b\"}", out var more));
+        Assert.True(new AnthropicModelListProtocol().TryReadPage("{\"data\":[{\"id\":\"a\"},{\"id\":\"b\"}],\"has_more\":true,\"last_id\":\"b\"}", out var more));
         Assert.Equal(["a", "b"], more.Ids);
         Assert.Equal("b", more.NextCursor);
 
-        Assert.True(ModelListParsers.TryParseAnthropic("{\"data\":[{\"id\":\"a\"}],\"has_more\":false,\"last_id\":\"a\"}", out var last));
+        Assert.True(new AnthropicModelListProtocol().TryReadPage("{\"data\":[{\"id\":\"a\"}],\"has_more\":false,\"last_id\":\"a\"}", out var last));
         Assert.Null(last.NextCursor);
     }
 
     [Fact]
     public void Gemini_page_strips_the_models_prefix_and_reads_the_token()
     {
-        Assert.True(ModelListParsers.TryParseGemini("{\"models\":[{\"name\":\"models/gemini-x\"},{\"name\":\"other\"},{\"nope\":1}],\"nextPageToken\":\"t\"}", out var page));
+        Assert.True(new GeminiModelListProtocol().TryReadPage("{\"models\":[{\"name\":\"models/gemini-x\"},{\"name\":\"other\"},{\"nope\":1}],\"nextPageToken\":\"t\"}", out var page));
         Assert.Equal(["gemini-x", "other"], page.Ids);
         Assert.Equal("t", page.NextCursor);
     }
@@ -35,8 +37,8 @@ public sealed class NativeListReaderTests
     [InlineData("{\"data\":1}")]
     public void Native_parsers_refuse_bodies_of_the_wrong_shape(string body)
     {
-        Assert.False(ModelListParsers.TryParseAnthropic(body, out _));
-        Assert.False(ModelListParsers.TryParseGemini(body, out _));
+        Assert.False(new AnthropicModelListProtocol().TryReadPage(body, out _));
+        Assert.False(new GeminiModelListProtocol().TryReadPage(body, out _));
     }
 
     [Fact]
@@ -45,7 +47,7 @@ public sealed class NativeListReaderTests
         var handler = new SequenceHandler(
             "{\"data\":[{\"id\":\"c1\"}],\"has_more\":true,\"last_id\":\"c1\"}",
             "{\"data\":[{\"id\":\"c2\"}],\"has_more\":false}");
-        var lister = new HttpProviderModelLister(new Store(Provider("anthropic", "anthropic_messages", "https://api.example.test")), new Secrets("sekret"), new HttpClient(handler));
+        var lister = new HttpProviderModelLister(new Store(Provider("anthropic", "anthropic_messages", "https://api.example.test")), new Secrets("sekret"), new HttpClient(handler), ModelListProtocols.All);
 
         var ids = await lister.ListModelIdsAsync("anthropic", TestContext.Current.CancellationToken);
 
@@ -63,7 +65,7 @@ public sealed class NativeListReaderTests
         var handler = new SequenceHandler(
             "{\"models\":[{\"name\":\"models/g1\"}],\"nextPageToken\":\"tok 1\"}",
             "{\"models\":[{\"name\":\"models/g2\"}]}");
-        var lister = new HttpProviderModelLister(new Store(Provider("gem", "gemini_generate_content", "https://gem.example.test/v1beta")), new Secrets("sekret"), new HttpClient(handler));
+        var lister = new HttpProviderModelLister(new Store(Provider("gem", "gemini_generate_content", "https://gem.example.test/v1beta")), new Secrets("sekret"), new HttpClient(handler), ModelListProtocols.All);
 
         var ids = await lister.ListModelIdsAsync("gem", TestContext.Current.CancellationToken);
 
@@ -77,7 +79,7 @@ public sealed class NativeListReaderTests
     public async Task A_cursor_that_never_ends_is_a_failed_read_not_a_partial_list()
     {
         var handler = new SequenceHandler("{\"data\":[{\"id\":\"x\"}],\"has_more\":true,\"last_id\":\"x\"}");
-        var lister = new HttpProviderModelLister(new Store(Provider("a", "anthropic_messages", "https://api.example.test")), new Secrets("k"), new HttpClient(handler));
+        var lister = new HttpProviderModelLister(new Store(Provider("a", "anthropic_messages", "https://api.example.test")), new Secrets("k"), new HttpClient(handler), ModelListProtocols.All);
 
         Assert.Null(await lister.ListModelIdsAsync("a", TestContext.Current.CancellationToken));
         Assert.Equal(HttpProviderModelLister.MaxPages, handler.Requests.Count);
@@ -87,7 +89,7 @@ public sealed class NativeListReaderTests
     public async Task A_failure_on_a_later_page_fails_the_whole_read()
     {
         var handler = new SequenceHandler(HttpStatusCode.OK, "{\"models\":[{\"name\":\"models/a\"}],\"nextPageToken\":\"t\"}", HttpStatusCode.InternalServerError, "");
-        var lister = new HttpProviderModelLister(new Store(Provider("g", "gemini_generate_content", "https://gem.example.test/v1beta")), new Secrets("k"), new HttpClient(handler));
+        var lister = new HttpProviderModelLister(new Store(Provider("g", "gemini_generate_content", "https://gem.example.test/v1beta")), new Secrets("k"), new HttpClient(handler), ModelListProtocols.All);
 
         Assert.Null(await lister.ListModelIdsAsync("g", TestContext.Current.CancellationToken));
     }
