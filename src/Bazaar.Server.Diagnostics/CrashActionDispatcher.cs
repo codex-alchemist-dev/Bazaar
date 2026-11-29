@@ -1,5 +1,5 @@
-using Cdax.Telemetry.Grouping;
 using Bazaar.Server.Security.Audit;
+using Cdax.Telemetry.Grouping;
 
 namespace Bazaar.Server.Diagnostics;
 

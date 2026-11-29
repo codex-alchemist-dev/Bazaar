@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
+    <ProjectReference Include="..\Bazaar.Diagnostics.Abstractions\Bazaar.Diagnostics.Abstractions.csproj" />
     <!-- Capture, consent, fingerprinting, grouping and redaction live in Module.Telemetry (git submodule). -->
     <ProjectReference Include="..\..\external\Module.Telemetry\src\Module.Telemetry\Module.Telemetry.csproj" />
   </ItemGroup>

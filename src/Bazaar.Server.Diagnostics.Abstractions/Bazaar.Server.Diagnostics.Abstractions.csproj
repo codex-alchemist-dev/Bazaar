@@ -7,7 +7,9 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Bazaar.Diagnostics\Bazaar.Diagnostics.csproj" />
+    <ProjectReference Include="..\Bazaar.Diagnostics.Abstractions\Bazaar.Diagnostics.Abstractions.csproj" />
+    <!-- Cdax.Telemetry types (GroupState, FingerprintFrame, ConsentMode) that the seams expose. Pure logic, no third-party packages. -->
+    <ProjectReference Include="..\..\external\Module.Telemetry\src\Module.Telemetry\Module.Telemetry.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
   </ItemGroup>
 </Project>
