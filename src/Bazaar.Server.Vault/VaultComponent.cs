@@ -9,7 +9,6 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.Vault;
 
@@ -39,14 +38,12 @@ public sealed class VaultComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
-        // Read side: hybrid search, link expansion and body fetch (GET /vault/search). Needs the host's NpgsqlDataSource.
+        // Read side: hybrid search, link expansion and body fetch (GET /vault/search). Needs the IVaultSearchStore the host composes (AddBazaarVaultPostgres).
         services.AddBazaarVaultSearch();
         AddWriter(services, configuration);
         // Page writes (doc 18) are the writer itself: forward the one VaultWriter instance, so the vault lane stays single.
         // Resolving fails until the host registers a VaultWriter, like the other write-side services.
         services.TryAddSingleton<IVaultPageWriter>(sp => sp.GetRequiredService<VaultWriter>());
-        // The Constellation's Vault graph reads the index through this contract (doc 19).
-        services.TryAddSingleton<IVaultGraphIndex>(sp => new VaultIndexRepository(sp.GetRequiredService<NpgsqlDataSource>()));
     }
 
     // The Vault's writer, over the main checkout. It resolves IGitProvider, which the Vault Git provider component

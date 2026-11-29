@@ -13,7 +13,6 @@ public static class VaultSearchServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton(options ?? new VaultSearchOptions());
-        services.AddSingleton<Data.VaultSearchRepository>();
         services.AddSingleton<VaultSearchService>();
         services.AddSingleton<IVaultSearchService>(sp => sp.GetRequiredService<VaultSearchService>());
         services.TryAddSingleton<IVaultCallerFactory, VaultCallerFactory>();

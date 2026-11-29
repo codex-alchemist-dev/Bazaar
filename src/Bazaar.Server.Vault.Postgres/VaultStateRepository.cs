@@ -1,13 +1,15 @@
+using Bazaar.Server.Vault.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Vault.Data;
+namespace Bazaar.Server.Vault.Postgres;
 
 /// <summary>
 /// The commit the Vault index has caught up to (<c>vault_state</c>). Advances are compare-and-set, so two indexers
 /// cannot both move the same Vault from one commit.
 /// </summary>
-public sealed class VaultStateRepository(NpgsqlDataSource dataSource)
+public sealed class VaultStateRepository(NpgsqlDataSource dataSource) : IVaultStateStore
 {
+    /// <inheritdoc />
     public async Task<string?> GetIndexedCommitAsync(Guid vaultId, CancellationToken cancellationToken = default)
     {
         await using var cmd = dataSource.CreateCommand("SELECT indexed_commit FROM vault_state WHERE vault_id = $1");
@@ -16,12 +18,13 @@ public sealed class VaultStateRepository(NpgsqlDataSource dataSource)
     }
 
     /// <summary>
-    /// Moves the index from <paramref name="expected"/> to <paramref name="next"/>. A null <paramref name="expected"/>
+    /// Moves the index from <paramref name="expected"/> to <paramref name="nextCommit"/>. A null <paramref name="expected"/>
     /// means no state row exists yet. Returns false when the stored commit is not <paramref name="expected"/>.
     /// </summary>
-    public async Task<bool> TryAdvanceAsync(Guid vaultId, string? expected, string next, CancellationToken cancellationToken = default)
+    /// <inheritdoc />
+    public async Task<bool> TryAdvanceAsync(Guid vaultId, string? expected, string nextCommit, CancellationToken cancellationToken = default)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(next);
+        ArgumentException.ThrowIfNullOrWhiteSpace(nextCommit);
         if (expected is null)
         {
             await using var insert = dataSource.CreateCommand("""
@@ -29,7 +32,7 @@ public sealed class VaultStateRepository(NpgsqlDataSource dataSource)
                 ON CONFLICT (vault_id) DO NOTHING
                 """);
             insert.Parameters.AddWithValue(vaultId);
-            insert.Parameters.AddWithValue(next);
+            insert.Parameters.AddWithValue(nextCommit);
             return await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
         }
 
@@ -38,7 +41,7 @@ public sealed class VaultStateRepository(NpgsqlDataSource dataSource)
             WHERE vault_id = $1 AND indexed_commit = $3::char(40)
             """);
         update.Parameters.AddWithValue(vaultId);
-        update.Parameters.AddWithValue(next);
+        update.Parameters.AddWithValue(nextCommit);
         update.Parameters.AddWithValue(expected);
         return await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
     }

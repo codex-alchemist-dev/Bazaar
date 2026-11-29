@@ -4,6 +4,7 @@ using Bazaar.Contracts.Graph;
 using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Tests.Vault.Data;
 using Bazaar.Server.Vault.Data;
+using Bazaar.Server.Vault.Postgres;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.Tests.Constellation;

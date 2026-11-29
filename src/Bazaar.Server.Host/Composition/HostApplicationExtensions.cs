@@ -92,6 +92,7 @@ using Bazaar.Server.ThinkingGc.Postgres;
 using Bazaar.Server.TimeMachine.Postgres;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
+using Bazaar.Server.Vault.Postgres;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Vms.Postgres;
 using Bazaar.Server.Walkthrough.Postgres;
@@ -180,6 +181,7 @@ public static class HostApplicationExtensions
             services.AddBazaarGcPostgres();
         }
         services.AddBazaarGcMetadataPostgres();
+        services.AddBazaarVaultPostgres();
         // The gc-skimmer component is off by default; its consumers (and the archive bridge they read texts through) are registered only when it is on.
         if (CdaxModuleRegistration.IsEnabled(configuration, GcSkimmerComponent.ManifestDefinition.Id))
         {

@@ -8,7 +8,7 @@ namespace Bazaar.Server.Vault.Search;
 /// expanded before search by context assembly (retrieval note 3.7); the body is fetched by id.
 /// </summary>
 public sealed class VaultSearchService(
-    VaultSearchRepository repository,
+    IVaultSearchStore repository,
     IVaultQueryEmbedder? embedder = null,
     VaultSearchOptions? options = null) : IVaultSearchService
 {

@@ -4,6 +4,7 @@ using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Vault.Links;
+using Bazaar.Server.Vault.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
