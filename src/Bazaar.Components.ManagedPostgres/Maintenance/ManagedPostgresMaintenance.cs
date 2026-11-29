@@ -14,7 +14,8 @@ public sealed class ManagedPostgresMaintenance(
     IOptions<ManagedPostgresOptions> options,
     IPostgresCommandRunner runner,
     IManagedPasswordStore passwords,
-    TimeProvider time)
+    TimeProvider time,
+    IDataDirectoryAccessRestrictor? dataDirectoryAccess = null)
 {
     private const string _database = "postgres";
 
@@ -33,7 +34,7 @@ public sealed class ManagedPostgresMaintenance(
             return await job.RunAsync(connection, directory, keep, cancellationToken);
         }
 
-        await using var cluster = new PostgresProcessController(ProcessOptions(settings, settings.Major), runner);
+        await using var cluster = new PostgresProcessController(ProcessOptions(settings, settings.Major), runner, dataDirectoryAccess);
         await cluster.StartAsync(cancellationToken);
         try
         {
@@ -69,11 +70,11 @@ public sealed class ManagedPostgresMaintenance(
 
         if (!File.Exists(Path.Combine(layout.Resolve(toMajor).DataDirectory, "PG_VERSION")))
         {
-            await using var fresh = new PostgresProcessController(ProcessOptions(settings, toMajor), runner);
+            await using var fresh = new PostgresProcessController(ProcessOptions(settings, toMajor), runner, dataDirectoryAccess);
             await fresh.InitDbWithPasswordAsync(password, cancellationToken);
         }
 
-        await using var old = new PostgresProcessController(ProcessOptions(settings, from), runner);
+        await using var old = new PostgresProcessController(ProcessOptions(settings, from), runner, dataDirectoryAccess);
         await old.StartAsync(cancellationToken);
 
         var upgrader = new PgUpgradeRunner(runner, layout, new PgDumpBackupJob(runner, layout, time));

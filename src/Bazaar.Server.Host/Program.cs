@@ -1,7 +1,6 @@
-using Cdax.Setup;
 using Bazaar.Archive.Http;
-using Bazaar.Search.Http;
 using Bazaar.Constellation.Http;
+using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Blobs.Http;
@@ -32,6 +31,7 @@ using Bazaar.Server.Wire.Discovery;
 using Bazaar.Vault.Http;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Setup;
 
 if (args.Length > 0 && args[0].Equals("migrate", StringComparison.OrdinalIgnoreCase))
 {

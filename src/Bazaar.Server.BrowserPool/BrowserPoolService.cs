@@ -24,6 +24,7 @@ public sealed class BrowserPoolService : IBrowserPool, IDisposable
     private readonly IPoolAuditSink _audit;
     private readonly TimeProvider _time;
     private readonly IPoolReadinessCheck[] _readiness;
+    private readonly IPoolLaunchWrapper? _launchWrapper;
 
     private readonly Lock _lock = new();
     private readonly SemaphoreSlim _firewallLock = new(1, 1);
@@ -40,7 +41,8 @@ public sealed class BrowserPoolService : IBrowserPool, IDisposable
         IPoolAuditSink audit,
         TimeProvider time,
         IEnumerable<IPoolReadinessCheck>? readiness = null,
-        IAsyncPoolGate? asyncGate = null)
+        IAsyncPoolGate? asyncGate = null,
+        IPoolLaunchWrapper? launchWrapper = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         _options = options.Value;
@@ -57,6 +59,7 @@ public sealed class BrowserPoolService : IBrowserPool, IDisposable
         _audit = audit ?? throw new ArgumentNullException(nameof(audit));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _readiness = readiness?.ToArray() ?? [];
+        _launchWrapper = launchWrapper;
         _slots = new SessionState?[_options.MaxSessions];
     }
 
@@ -366,7 +369,7 @@ public sealed class BrowserPoolService : IBrowserPool, IDisposable
         PoolProcess? process = null;
         try
         {
-            var spec = PoolCommandLine.Build(_options, state.SessionId, state.Slot, request, endpoint);
+            var spec = PoolCommandLine.Build(_options, state.SessionId, state.Slot, request, endpoint, _launchWrapper);
             state.Rule = spec.Firewall;
 
             foreach (var command in spec.Prepare)

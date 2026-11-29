@@ -30,6 +30,9 @@ internal sealed class FakeDraftStore : ICommunityDraftStore
     public Task<CommunityDraft?> GetAsync(Guid draftId, CancellationToken ct = default) =>
         Task.FromResult(_drafts.GetValueOrDefault(draftId));
 
+    public Task<CommunityDraft?> FindByReceiptAsync(string externalId, CancellationToken ct = default) =>
+        Task.FromResult(_drafts.Values.FirstOrDefault(d => d.Status == CommunityDraftStatus.Posted && d.ExternalId == externalId));
+
     public Task<bool> TryReplaceAsync(Guid draftId, CommunityDraftStatus expected, CommunityDraft updated, CancellationToken ct = default)
     {
         if (!_drafts.TryGetValue(draftId, out var current) || current.Status != expected) return Task.FromResult(false);

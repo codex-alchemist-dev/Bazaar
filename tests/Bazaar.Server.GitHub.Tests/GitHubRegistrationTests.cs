@@ -1,4 +1,7 @@
 using Bazaar.Approvals;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
+using Bazaar.Server.GitHub.Tests.Support;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
 using Microsoft.Extensions.Configuration;
@@ -15,6 +18,14 @@ public sealed class GitHubRegistrationTests
         public Task<OwnerDeviceKey?> FindAsync(string deviceId, CancellationToken cancellationToken) => Task.FromResult<OwnerDeviceKey?>(null);
     }
 
+    /// <summary>The forge side is the host's to compose (the neutral git module and the GitHub provider); tests supply a double.</summary>
+    internal static void AddForge(IServiceCollection services)
+    {
+        var forge = new FakeForge();
+        services.AddSingleton<IForgeRegistry>(forge);
+        services.AddSingleton<IGitHubEventsSource>(forge);
+    }
+
     private static ServiceProvider Build(params (string Key, string Value)[] settings)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings.Select(s => new KeyValuePair<string, string?>(s.Key, s.Value))).Build();
@@ -23,6 +34,7 @@ public sealed class GitHubRegistrationTests
         services.AddSingleton<IOwnerKeyRegistry, NoKeys>();
         services.AddSingleton<IOwnerNonceStore, InMemoryOwnerNonceStore>();
         services.AddSingleton<IOwnerSignatureVerifier, OwnerSignatureVerifier>();
+        AddForge(services);
         services.AddBazaarGitHub(configuration);
         return services.BuildServiceProvider(validateScopes: true);
     }
@@ -95,6 +107,7 @@ public sealed class GitHubRegistrationTests
         services.AddSingleton<IOwnerNonceStore, InMemoryOwnerNonceStore>();
         services.AddSingleton<IOwnerSignatureVerifier, OwnerSignatureVerifier>();
         services.AddSingleton<Bazaar.Server.GitHub.Ingress.IGitHubEventSink, NoopSink>();
+        AddForge(services);
         using var dataSource = Npgsql.NpgsqlDataSource.Create("Host=localhost;Database=unused");
         services.AddSingleton(dataSource);
         services.AddBazaarGitHub(configuration);
@@ -116,5 +129,7 @@ public sealed class GitHubRegistrationTests
 
         Assert.Equal("github", manifest.Id);
         Assert.Contains("forge:github", manifest.Provides);
+        // It reaches GitHub through the neutral git module and the GitHub provider, so both start first.
+        Assert.Equal(["git", "git-github"], manifest.DependsOn);
     }
 }

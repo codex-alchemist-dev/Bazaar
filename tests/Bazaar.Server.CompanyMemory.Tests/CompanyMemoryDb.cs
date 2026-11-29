@@ -1,4 +1,5 @@
 using Bazaar.Server.CompanyMemory;
+using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

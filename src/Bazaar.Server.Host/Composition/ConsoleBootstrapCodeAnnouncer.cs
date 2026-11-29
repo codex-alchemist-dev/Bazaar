@@ -1,5 +1,5 @@
-using Cdax.Setup;
 using Bazaar.Server.Setup.Http;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Host.Composition;
 

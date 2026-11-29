@@ -1,4 +1,4 @@
-using Bazaar.Server.Org.Data;
+using Bazaar.Server.Org.Postgres;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +25,21 @@ public sealed class OrgComponentTests
 
         new OrgComponent().AddServices(services, new ConfigurationBuilder().Build());
 
-        Assert.Contains(services, d => d.ServiceType == typeof(OrgRelationRepository));
         Assert.Contains(services, d => d.ServiceType == typeof(OrgLoanService));
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(IOrgRelationStore));
+    }
+}
+
+public sealed class OrgPostgresRegistrationTests
+{
+    [Fact]
+    public void Postgres_provider_supplies_the_relation_store_and_reader()
+    {
+        var services = new ServiceCollection();
+
+        services.AddBazaarOrgPostgres();
+
+        Assert.Contains(services, d => d.ServiceType == typeof(IOrgRelationStore));
+        Assert.Contains(services, d => d.ServiceType == typeof(IOrgRelationReader));
     }
 }
