@@ -183,6 +183,20 @@ Each module has unit tests against fakes; a shared contract suite runs against e
 10. `bluetooth` and `wifi-direct` pairing bootstrap providers behind the client platform layer (later; needs 29 and 28 for platform APIs).
 11. Setup wizard and advanced settings pane (needs 27).
 
+## Extraction to its own repository (owner, 2026-11-29)
+
+Owner decision (round 38 in `DECISIONS-LOG.md`): Conduit moves out of this repo as its own module repository, `codex-alchemist-dev/Module.Conduit`, and the Bazaar `src/Bazaar.Conduit` project becomes a thin host adapter that consumes it. Naming follows the owner's list: repo and assembly `Module.Conduit`, tests `Module.Conduit.Tests`. This section sets the split. It follows doc 85 P-01 to P-08 and the library shape rule in `/mnt/project-files/convergence/CONVERGENCE.md` section 4a (contracts and pure logic move; providers stay).
+
+**Moves to `Module.Conduit` (contracts and platform-neutral logic):** `ConduitScope`, `ConduitOffer`, `ConduitOfferRules`, `ConduitRegistry`, `ConduitModuleState`, `ConduitLog`, `IConduitModule`, `IConduitProvider`, `ReachabilityTypes`, `TunnelReadiness`; the `lan` contracts and mDNS codec, responder logic and module (all except the UDP socket responder); the `port-forward` module and its probe interface; the `cloudflared` contracts, URL parser and module (launcher and process interfaces move, the `System*` implementations stay); the `ssh` contracts and reverse module; the `relay` frame, interface and module; the `p2p` signaling and STUN message and gatherer logic; `ServerKeyPin`; the `Security` access guard, decision and options types; the `overlay` offer logic and overlay modules, through their interfaces.
+
+**Stays in Bazaar `src/Bazaar.Conduit` (host adapter and providers):** `ConduitComponent` (the `Bazaar.Server` host wiring), `Settings/ConduitSettings` (uses `Bazaar.Server.Settings`), `Setup/RemoteReachabilityCheck` (uses `Bazaar.Server.Setup`), `UdpMulticastResponder`, `HttpOutsideProbe`, `ClientWebSocketRelaySocket`, `SystemCloudflaredLauncher`, `SystemCloudflaredProcess`, `SystemSshProcess`, `SystemSshProcessLauncher`, `TailscaleAddressSource`, and `UdpStunTransport` (the `IStunTransport` interface moves; the UDP class stays).
+
+**Tests:** tests for moved types move to `Module.Conduit.Tests` with their fakes, and must run with in-memory fakes only (P-07). Tests for host and provider code stay in Bazaar. `tests/Bazaar.Conduit.LiveTests` stays in Bazaar.
+
+**Dependencies of the extracted repo:** `Cdax.Core` (extracted separately; code against its contract) and the .NET base library. No `Bazaar.*` reference and no third-party package (P-03). `Microsoft.Extensions.*` abstractions are used only where they ship in the shared framework; the `IServiceCollection` adapter lives in a separate `Module.Conduit.DependencyInjection` project (P-04). Settings keys stay `conduit.*` (P-02).
+
+**Blocked until the repo exists:** Bazaar removes the moved projects and references the published `Module.Conduit` package only after the new repo builds and tests alone with `dotnet format` clean and CI green, and Bazaar's main stays green with the reference in place. Until then this doc is the source for the split.
+
 ## Conflicts
 - 32 section 1 lists five options; this doc adds the catalogue. 32 remains the source for trust, pairing and sign-in. Wording in 32 that calls Cloudflare Tunnel "operator option only" is kept and repeated here.
 - 02 says "the socket is the only channel"; offer delivery (`conduit.offers`) is a frame on that socket, so the statement holds.
