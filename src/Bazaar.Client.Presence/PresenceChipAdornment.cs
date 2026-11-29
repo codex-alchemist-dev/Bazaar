@@ -1,6 +1,7 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Chat.Avalonia;
 using Bazaar.Client.Presence.Abstractions;
 using Bazaar.Contracts.Wire;
 

@@ -86,7 +86,7 @@ public sealed class PhoneShellProfileCacheTests : IDisposable
     [AvaloniaFact]
     public void A_fresh_profile_keeps_the_first_visible_pane_when_it_still_exists()
     {
-        var shell = new PhoneShell(new PaneRegistry(TestPaneViews.Instance));
+        var shell = new PhoneShell(new PaneRegistry());
         shell.ApplyProfile(new PhoneProfile(1, ["a", "b", "c", "d"]));
         shell.GoToPage(1);
 
@@ -118,7 +118,7 @@ public sealed class PhoneShellProfileCacheTests : IDisposable
 
     private static PaneRegistry Registry(params string[] kinds)
     {
-        var registry = new PaneRegistry(TestPaneViews.Instance);
+        var registry = new PaneRegistry();
         foreach (var kind in kinds)
         {
             registry.Register(kind, descriptor => new GenericPaneViewModel(descriptor));

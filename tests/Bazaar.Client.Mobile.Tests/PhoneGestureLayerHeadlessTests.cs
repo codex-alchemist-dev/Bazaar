@@ -23,7 +23,7 @@ public class PhoneGestureLayerHeadlessTests
 
     private static (Window Window, PhoneShell Shell) Show(GestureOptions? options = null, IHaptics? haptics = null)
     {
-        var registry = new PaneRegistry(TestPaneViews.Instance);
+        var registry = new PaneRegistry();
         foreach (var kind in new[] { "a", "b", "c" })
         {
             registry.Register(kind, descriptor => new GenericPaneViewModel(descriptor));

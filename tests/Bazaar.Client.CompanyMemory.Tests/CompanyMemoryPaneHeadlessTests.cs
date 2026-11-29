@@ -7,6 +7,7 @@ using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.CompanyMemory.Panes;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.CompanyMemory.Tests;
@@ -68,5 +69,5 @@ public class CompanyMemoryPaneHeadlessTests
     }
 
     private static Control Views(CompanyMemoryPaneViewModel pane) =>
-        PaneRegistry.Compose(PaneViews.Instance, CompanyMemoryPanes.Modules).CreateView(pane);
+        PaneRegistry.Compose(CompanyMemoryPanes.Modules).CreateView(pane);
 }

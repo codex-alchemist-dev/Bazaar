@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Contracts.Panes;
 
@@ -11,19 +10,14 @@ namespace Bazaar.Client.Panes.Abstractions;
 public sealed class PaneRegistry
 {
     private readonly Dictionary<string, Func<PaneDescriptor, IPaneViewModel>> _factories = new(StringComparer.Ordinal);
-    private readonly Dictionary<Type, Func<IPaneViewModel, Control>> _views = [];
+    private readonly Dictionary<Type, Func<IPaneViewModel, object>> _viewBuilders = [];
     private readonly List<string> _kinds = [];
     private readonly HashSet<string> _reported = new(StringComparer.Ordinal);
     private readonly Action<string>? _report;
-    private readonly IPaneViewFactory _viewFactory;
 
-    /// <param name="viewFactory">Builds the generic fallback view and the title chrome. The composition root supplies it.</param>
     /// <param name="report">Called once per kind that falls back. Receives the kind and the reason.</param>
-    public PaneRegistry(IPaneViewFactory viewFactory, Action<string>? report = null)
+    public PaneRegistry(Action<string>? report = null)
     {
-        ArgumentNullException.ThrowIfNull(viewFactory);
-
-        _viewFactory = viewFactory;
         _report = report;
     }
 
@@ -31,15 +25,14 @@ public sealed class PaneRegistry
     /// Builds a registry from <paramref name="modules"/>, in the order given. Each module registers its own kind, so
     /// a head composes its pane set from a list instead of naming each pane. Throws when two modules share a kind.
     /// </summary>
-    /// <param name="viewFactory">Builds the generic fallback view and the title chrome.</param>
     /// <param name="modules">The pane modules to register.</param>
     /// <param name="context">The optional dependencies the modules read. Null uses an empty context.</param>
-    public static PaneRegistry Compose(IPaneViewFactory viewFactory, IEnumerable<IPaneModule> modules, PaneModuleContext? context = null)
+    public static PaneRegistry Compose(IEnumerable<IPaneModule> modules, PaneModuleContext? context = null)
     {
         ArgumentNullException.ThrowIfNull(modules);
 
         context ??= new PaneModuleContext();
-        var registry = new PaneRegistry(viewFactory, context.Report);
+        var registry = new PaneRegistry(context.Report);
         foreach (var module in modules)
         {
             ArgumentNullException.ThrowIfNull(module);
@@ -90,33 +83,36 @@ public sealed class PaneRegistry
     }
 
     /// <summary>
-    /// Registers the view for one pane view model type. A module calls this next to <see cref="Register"/>, so the view
-    /// ships with the module and Client.Core does not need to know the type.
+    /// Registers an opaque view builder for one pane view model type. The toolkit side (Bazaar.Client.Panes.Avalonia)
+    /// wraps this with a typed call; the registry never inspects the built view.
     /// </summary>
-    /// <param name="view">Builds the pane body. The registry adds the title above it.</param>
     /// <exception cref="InvalidOperationException">A view for <typeparamref name="TPane"/> is already registered.</exception>
-    public void RegisterView<TPane>(Func<TPane, Control> view)
+    public void RegisterViewBuilder<TPane>(Func<TPane, object> view)
         where TPane : class, IPaneViewModel
     {
         ArgumentNullException.ThrowIfNull(view);
 
-        if (!_views.TryAdd(typeof(TPane), pane => view((TPane)pane)))
+        if (!_viewBuilders.TryAdd(typeof(TPane), pane => view((TPane)pane)))
         {
             throw new InvalidOperationException($"A view for '{typeof(TPane).Name}' is already registered.");
         }
     }
 
     /// <summary>
-    /// Builds the view for <paramref name="pane"/>: the registered view for its type under the pane title, or the
-    /// generic view when no module registered one.
+    /// Builds the view registered for the exact type of <paramref name="pane"/>. Returns false when no module registered one.
     /// </summary>
-    public Control CreateView(IPaneViewModel pane)
+    public bool TryBuildView(IPaneViewModel pane, out object? view)
     {
         ArgumentNullException.ThrowIfNull(pane);
 
-        return _views.TryGetValue(pane.GetType(), out var view)
-            ? _viewFactory.WithTitle(pane.Title, view(pane))
-            : _viewFactory.Create(pane);
+        if (_viewBuilders.TryGetValue(pane.GetType(), out var build))
+        {
+            view = build(pane);
+            return true;
+        }
+
+        view = null;
+        return false;
     }
 
     private GenericPaneViewModel Fallback(PaneDescriptor descriptor, string reason)

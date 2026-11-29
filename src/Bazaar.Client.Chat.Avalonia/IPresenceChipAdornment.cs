@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 
-namespace Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Chat.Abstractions;
+
+namespace Bazaar.Client.Chat.Avalonia;
 
 /// <summary>
 /// A small control another module adds to the presence chip in a GC row (doc 27, section 4; doc 24 presence). It adds

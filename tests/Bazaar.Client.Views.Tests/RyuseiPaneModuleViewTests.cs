@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.RyuseiFuda.Orrery;
 using Bazaar.Client.RyuseiFuda.Panes;
 using Bazaar.Client.Views.Tests.Fixtures;
@@ -15,12 +16,6 @@ namespace Bazaar.Client.Views.Tests;
 /// <summary>The RyuseiFuda pane modules render from view documents when a head supplies a view context (doc 41c).</summary>
 public class RyuseiPaneModuleViewTests
 {
-    private sealed class PlainFactory : IPaneViewFactory
-    {
-        public Control Create(IPaneViewModel pane) => new TextBlock { Text = "generic" };
-
-        public Control WithTitle(string title, Control body) => body;
-    }
 
     private sealed class Triggers : IRyuseiTriggerActions
     {
@@ -50,7 +45,7 @@ public class RyuseiPaneModuleViewTests
         var triggers = new Triggers();
         var viewContext = new ViewContext(ViewFixtures.Theme(), head.Actions, new FakeLocalizer(), head.Errors.Add);
         var context = new PaneModuleContext().With(viewContext).With<IRyuseiTriggerActions>(triggers);
-        var registry = PaneRegistry.Compose(new PlainFactory(), [new RyuseiSchedulePaneModule()], context);
+        var registry = PaneRegistry.Compose([new RyuseiSchedulePaneModule()], context);
         return (registry, triggers, head);
     }
 
@@ -79,7 +74,7 @@ public class RyuseiPaneModuleViewTests
     [AvaloniaFact]
     public void Without_a_head_view_context_the_code_built_view_is_used()
     {
-        var registry = PaneRegistry.Compose(new PlainFactory(), [new RyuseiSchedulePaneModule()], new PaneModuleContext());
+        var registry = PaneRegistry.Compose([new RyuseiSchedulePaneModule()], new PaneModuleContext());
         using JsonDocument json = JsonDocument.Parse(_model);
         IPaneViewModel pane = registry.Create(new PaneDescriptor(PaneKinds.RyuseiSchedule, "Schedule", "ryusei.schedule", json.RootElement.Clone()));
 

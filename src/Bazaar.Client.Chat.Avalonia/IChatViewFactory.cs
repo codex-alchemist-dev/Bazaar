@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 
-namespace Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Chat.Abstractions;
+
+namespace Bazaar.Client.Chat.Avalonia;
 
 /// <summary>
 /// Builds the chat view for a chat. A feature module that shows a chat (the GC pane) takes this from the head, so it
