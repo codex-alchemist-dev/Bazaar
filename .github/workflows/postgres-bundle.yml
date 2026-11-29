@@ -51,6 +51,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+          submodules: true
 
       - name: Cache the built bundle
         id: bundle-cache
@@ -153,6 +154,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+          submodules: true
 
       - name: Set up .NET SDK from global.json
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -203,6 +205,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+          submodules: true
 
       - name: Build the PostgreSQL 19 RC image
         run: docker build -t bazaar-pg19:ci --build-arg PG_MAJOR=19 --build-arg PG_BASE=postgres:19rc1-bookworm packaging/postgres

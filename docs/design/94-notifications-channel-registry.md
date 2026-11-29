@@ -50,3 +50,10 @@ Notices built from external content are marked by the caller (`sourceTrust`), an
 - WP-N1 (docs, this PR): this doc and the R-42 update in doc 85.
 - WP-N2: create `Module.Notifications` with the contracts above, P-01 to P-08 tests and an xUnit v3 suite. Starts after this PR is merged.
 - WP-N3: Bazaar consumes the package; the push and approval code switch to the contracts. Starts after WP-N2 publishes.
+
+## Status of the extraction (2026-11-29)
+
+- The channel-neutral contracts live in `codex-alchemist-dev/Module.Notifications`, pinned as a git submodule at `external/Module.Notifications` (commit 38cd67f). CI checkouts use `submodules: recursive`.
+- Bazaar's mail channel is the first consumer: `src/Bazaar.Server.Notifications` adapts `IMailBackend` to `INotificationChannel`. It refuses externally sourced text until the doc 22 outbound gate is wired to it.
+- Bazaar's push code (`Bazaar.Client.Push`) is unchanged. Its wake-kind and fetch contracts are the device side; `IWakeChannel` is the server-side sender, and no server push sender exists yet.
+- The status stays PROPOSED until the owner accepts this doc.
