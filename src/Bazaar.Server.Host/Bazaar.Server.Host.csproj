@@ -23,6 +23,7 @@
     <ProjectReference Include="..\Bazaar.Server.Sanitization\Bazaar.Server.Sanitization.csproj" />
     <ProjectReference Include="..\..\external\Module.Status\src\Cdax.Status\Cdax.Status.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Wire\Bazaar.Server.Wire.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Wire.Auth.Http\Bazaar.Server.Wire.Auth.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.Restic\Bazaar.Server.Components.Backup.Restic.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.PgBasebackup\Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.DirectoryTarget\Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />

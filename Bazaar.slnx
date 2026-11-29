@@ -172,6 +172,7 @@
     <Project Path="src/Bazaar.Server.Blobs.Postgres/Bazaar.Server.Blobs.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Wire.Discovery.Abstractions/Bazaar.Server.Wire.Discovery.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Wire.Discovery/Bazaar.Server.Wire.Discovery.csproj" />
+    <Project Path="src/Bazaar.Server.Wire.Auth.Http/Bazaar.Server.Wire.Auth.Http.csproj" />
     <Project Path="src/Bazaar.Client.Transport.AndroidHttp3/Bazaar.Client.Transport.AndroidHttp3.csproj" />
     <Project Path="src/Bazaar.Client.Transport.AndroidHttp3.Android/Bazaar.Client.Transport.AndroidHttp3.Android.csproj" />
     <Project Path="src/Bazaar.Client.Transport.AndroidHttp3.Android.Head/Bazaar.Client.Transport.AndroidHttp3.Android.Head.csproj" />
@@ -885,6 +886,7 @@
     <Project Path="tests/Bazaar.Wire.Bench.Tests/Bazaar.Wire.Bench.Tests.csproj" />
     <Project Path="tests/Bazaar.Wire.Codec.MemoryPack.Tests/Bazaar.Wire.Codec.MemoryPack.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Wire.Discovery.Tests/Bazaar.Server.Wire.Discovery.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Wire.Auth.Http.Tests/Bazaar.Server.Wire.Auth.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Transport.AndroidHttp3.Tests/Bazaar.Client.Transport.AndroidHttp3.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Transport.AndroidHttp3.Android.Tests/Bazaar.Client.Transport.AndroidHttp3.Android.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Transport.AndroidHttp3.Android.Head.Tests/Bazaar.Client.Transport.AndroidHttp3.Android.Head.Tests.csproj" />

@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.Http;
+using Bazaar.Server.Wire.Auth.Http;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -11,7 +11,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Tests.Http;
+namespace Bazaar.Server.Wire.Auth.Http.Tests;
 
 /// <summary>The <c>POST /auth/refresh</c> route (doc 32 section 5) over a real listener, with a fake token service.</summary>
 public sealed class AuthRefreshEndpointsTests : IAsyncLifetime

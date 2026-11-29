@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Http;
+namespace Bazaar.Server.Wire.Auth.Http;
 
 /// <summary>
 /// The refresh route of doc 32 section 5: <c>POST /auth/refresh</c> exchanges a live refresh secret for a new access token and a
@@ -35,10 +35,10 @@ public static class AuthRefreshEndpoints
         if (body is null
             || string.IsNullOrWhiteSpace(body.RefreshToken)
             || string.IsNullOrWhiteSpace(body.DeviceClass))
-            return HttpSurfaceEndpoints.Error(StatusCodes.Status400BadRequest, "malformed_request");
+            return Error(StatusCodes.Status400BadRequest, "malformed_request");
 
         var tokens = http.RequestServices.GetService<ITokenService>();
-        if (tokens is null) return HttpSurfaceEndpoints.Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        if (tokens is null) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
 
         // The device id is not part of this request; the token service matches the device by its class and the secret.
         var device = new DeviceInfo(string.Empty, body.DeviceClass, body.ClientBuild ?? string.Empty);
@@ -53,12 +53,12 @@ public static class AuthRefreshEndpoints
         {
             var logger = http.RequestServices.GetService<ILoggerFactory>()?.CreateLogger(_logCategory);
             if (logger is not null) AuthRefreshLog.RefreshRefused(logger, refused.Failure);
-            return HttpSurfaceEndpoints.Error(StatusCodes.Status401Unauthorized, "invalid_grant");
+            return Error(StatusCodes.Status401Unauthorized, "invalid_grant");
         }
         catch (AccessTokenIssuerUnavailableException)
         {
             // No issuer is configured on this host. The secret was not rotated, so the client may retry once one is available.
-            return HttpSurfaceEndpoints.Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
         }
     }
 
@@ -68,7 +68,7 @@ public static class AuthRefreshEndpoints
         var wire = http.RequestServices.GetRequiredService<IOptions<WireOptions>>().Value;
         var remote = http.Connection.RemoteIpAddress;
         var plaintextRemote = !http.Request.IsHttps && !wire.AllowPlaintextOverlay && remote is not null && !System.Net.IPAddress.IsLoopback(remote);
-        return plaintextRemote ? HttpSurfaceEndpoints.Error(StatusCodes.Status403Forbidden, "forbidden") : null;
+        return plaintextRemote ? Error(StatusCodes.Status403Forbidden, "forbidden") : null;
     }
 
     private static async Task<T?> ReadAsync<T>(HttpContext http, JsonTypeInfo<T> typeInfo) where T : class
@@ -85,6 +85,9 @@ public static class AuthRefreshEndpoints
 
     private static IResult Json<T>(T value, int status) =>
         Results.Json(value, AuthRefreshWireContext.Default.Options, contentType: "application/json", statusCode: status);
+
+    /// <summary>The error envelope of the wire HTTP surface: <c>{"error":"code"}</c>, with no internal detail.</summary>
+    private static IResult Error(int status, string code) => Results.Json(new { error = code }, statusCode: status);
 }
 
 /// <summary>Request body for <c>POST /auth/refresh</c>.</summary>
