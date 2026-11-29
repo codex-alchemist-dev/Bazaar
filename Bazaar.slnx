@@ -603,8 +603,6 @@
     <Project Path="src/Bazaar.Client.DesktopChrome/Bazaar.Client.DesktopChrome.csproj" />
     <Project Path="src/Bazaar.Client.Shell/Bazaar.Client.Shell.csproj" />
     <Project Path="src/Bazaar.Client.Shell.Abstractions/Bazaar.Client.Shell.Abstractions.csproj" />
-    <Project Path="src/Bazaar.Tabula/Bazaar.Tabula.csproj" />
-    <Project Path="src/Bazaar.Tabula.Abstractions/Bazaar.Tabula.Abstractions.csproj" />
     <Project Path="src/Bazaar.Testing/Bazaar.Testing.csproj" />
     <Project Path="src/Bazaar.Guest.Pointer/Bazaar.Guest.Pointer.csproj" />
     <Project Path="src/Bazaar.Server.VmDisplay.Abstractions/Bazaar.Server.VmDisplay.Abstractions.csproj" />
@@ -693,7 +691,6 @@
     <Project Path="tests/Bazaar.Server.SealedPassport.Tests/Bazaar.Server.SealedPassport.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Identity.Kek.OpenBao.Tests/Bazaar.Server.Identity.Kek.OpenBao.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ColumnSeal.Tests/Bazaar.Server.ColumnSeal.Tests.csproj" />
-    <Project Path="tests/Bazaar.Tabula.Tests/Bazaar.Tabula.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Settings.Tests/Bazaar.Server.Settings.Tests.csproj" />
     <Project Path="tests/Bazaar.Secrets.Tests/Bazaar.Secrets.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Core.Tests/Bazaar.Client.Core.Tests.csproj" />

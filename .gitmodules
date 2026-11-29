@@ -1,0 +1,3 @@
+[submodule "external/Module.Tabula"]
+	path = external/Module.Tabula
+	url = https://github.com/codex-alchemist-dev/Module.Tabula
