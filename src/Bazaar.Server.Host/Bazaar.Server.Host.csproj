@@ -201,6 +201,8 @@
     <ProjectReference Include="..\Bazaar.Server.SealedGit.Windows\Bazaar.Server.SealedGit.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedPassport.Linux\Bazaar.Server.SealedPassport.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedPassport.Windows\Bazaar.Server.SealedPassport.Windows.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SealedBootstrap.Linux\Bazaar.Server.SealedBootstrap.Linux.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SealedBootstrap.Windows\Bazaar.Server.SealedBootstrap.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedVault\Bazaar.Server.SealedVault.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation\Bazaar.Server.Constellation.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.Postgres\Bazaar.Server.Constellation.Postgres.csproj" />
