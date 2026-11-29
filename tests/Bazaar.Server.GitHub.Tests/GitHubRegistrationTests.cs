@@ -1,4 +1,7 @@
 using Bazaar.Approvals;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
+using Bazaar.Server.GitHub.Tests.Support;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
 using Microsoft.Extensions.Configuration;
@@ -15,6 +18,14 @@ public sealed class GitHubRegistrationTests
         public Task<OwnerDeviceKey?> FindAsync(string deviceId, CancellationToken cancellationToken) => Task.FromResult<OwnerDeviceKey?>(null);
     }
 
+    /// <summary>The forge side is the host's to compose (the neutral git module and the GitHub provider); tests supply a double.</summary>
+    internal static void AddForge(IServiceCollection services)
+    {
+        var forge = new FakeForge();
+        services.AddSingleton<IForgeRegistry>(forge);
+        services.AddSingleton<IGitHubEventsSource>(forge);
+    }
+
     private static ServiceProvider Build(params (string Key, string Value)[] settings)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings.Select(s => new KeyValuePair<string, string?>(s.Key, s.Value))).Build();
@@ -23,28 +34,28 @@ public sealed class GitHubRegistrationTests
         services.AddSingleton<IOwnerKeyRegistry, NoKeys>();
         services.AddSingleton<IOwnerNonceStore, InMemoryOwnerNonceStore>();
         services.AddSingleton<IOwnerSignatureVerifier, OwnerSignatureVerifier>();
+        AddForge(services);
         services.AddBazaarGitHub(configuration);
         return services.BuildServiceProvider(validateScopes: true);
     }
 
     [Fact]
-    public void The_merge_gate_and_the_adapter_resolve_from_the_module()
+    public void The_adapter_resolves_from_the_module()
     {
         using var provider = Build();
 
-        Assert.IsType<OwnerSignedMerge>(provider.GetRequiredService<IOwnerSignedMergeService>());
         Assert.Same(provider.GetRequiredService<IGitHubAdapter>(), provider.GetRequiredService<GitHubAdapter>());
     }
 
     [Fact]
-    public void The_five_PR_wire_handlers_and_a_read_model_resolve_from_the_module()
+    public void The_four_PR_wire_handlers_and_a_read_model_resolve_from_the_module()
     {
         using var provider = Build();
 
         var types = provider.GetServices<Bazaar.Server.Wire.Connection.IWireRequestHandler>().Select(h => h.Type).ToHashSet();
 
         Assert.Superset(
-            new HashSet<string> { Bazaar.Contracts.Wire.WireTypes.PrList, Bazaar.Contracts.Wire.WireTypes.PrSummary, Bazaar.Contracts.Wire.WireTypes.PrHunks, Bazaar.Contracts.Wire.WireTypes.PrReview, Bazaar.Contracts.Wire.WireTypes.PrMerge },
+            new HashSet<string> { Bazaar.Contracts.Wire.WireTypes.PrList, Bazaar.Contracts.Wire.WireTypes.PrSummary, Bazaar.Contracts.Wire.WireTypes.PrHunks, Bazaar.Contracts.Wire.WireTypes.PrReview },
             types);
         Assert.IsType<Bazaar.Server.GitHub.Wire.EmptyGitHubPrReadModel>(provider.GetRequiredService<Bazaar.Server.GitHub.Wire.IGitHubPrReadModel>());
     }
@@ -95,6 +106,7 @@ public sealed class GitHubRegistrationTests
         services.AddSingleton<IOwnerNonceStore, InMemoryOwnerNonceStore>();
         services.AddSingleton<IOwnerSignatureVerifier, OwnerSignatureVerifier>();
         services.AddSingleton<Bazaar.Server.GitHub.Ingress.IGitHubEventSink, NoopSink>();
+        AddForge(services);
         using var dataSource = Npgsql.NpgsqlDataSource.Create("Host=localhost;Database=unused");
         services.AddSingleton(dataSource);
         services.AddBazaarGitHub(configuration);
@@ -116,5 +128,7 @@ public sealed class GitHubRegistrationTests
 
         Assert.Equal("github", manifest.Id);
         Assert.Contains("forge:github", manifest.Provides);
+        // It reaches GitHub through the neutral git module and the GitHub provider, so both start first.
+        Assert.Equal(["git", "git-github"], manifest.DependsOn);
     }
 }

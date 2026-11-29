@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Bazaar.Approvals;
 using Bazaar.Client.Approvals;
 using Bazaar.Client.Mobile;
+using Bazaar.Contracts.Git;
 using Bazaar.Contracts.GitHub;
 
 namespace Bazaar.Client.PullRequests;
@@ -9,7 +10,7 @@ namespace Bazaar.Client.PullRequests;
 /// <summary>
 /// The phone's merge approval (doc 21, Merge request path; doc 29 Approvals). Each approval composes one fresh biometric result
 /// from <see cref="IBiometricPrompt"/> with one device signature over the shared owner payload (<c>bazaar.owner.v1</c>, action
-/// <c>pr.merge</c>, args hash from <see cref="PrMergeArgs"/>). Rules:
+/// <c>pr.merge</c>, args hash from <see cref="GitMergeArgsHash"/>). Rules:
 /// <list type="bullet">
 /// <item>Only a <see cref="OwnerActionSource.Button"/> tap can ask. Dictation and anything else are refused before the prompt.</item>
 /// <item>Nothing is cached. Every approval prompts again; a biometric success signs within the grace period, and the signature expires with it.</item>
@@ -21,7 +22,10 @@ namespace Bazaar.Client.PullRequests;
 public sealed class OwnerMergeGate : IOwnerActionGate
 {
     /// <summary>The action name for a squash merge.</summary>
-    public const string MergeAction = "pr.merge";
+    public const string MergeAction = GitMergeArgsHash.Action;
+
+    /// <summary>The forge provider id the phone's PRs belong to; the neutral route and the args hash bind it.</summary>
+    public const string Provider = "github";
 
     private readonly IBiometricPrompt _biometric;
     private readonly IDeviceApprovalSigner _signer;
@@ -74,7 +78,7 @@ public sealed class OwnerMergeGate : IOwnerActionGate
             return Refused(OwnerActionRefusal.InvalidRequest);
         }
 
-        var argsHash = PrMergeArgs.Hash(intent.Pr, intent.HeadSha, intent.CommitTitle, intent.CommitMessage);
+        var argsHash = GitMergeArgsHash.Compute(Provider, $"{intent.Pr.Owner}/{intent.Pr.Repo}", intent.Pr.Number, intent.HeadSha, intent.CommitTitle, intent.CommitMessage);
         var approvalId = Guid.NewGuid();
         var subtitle = $"{intent.Pr.Owner}/{intent.Pr.Repo}#{intent.Pr.Number} at {intent.HeadSha[..7]}";
 
@@ -163,7 +167,9 @@ public sealed class OwnerMergeGate : IOwnerActionGate
         && !string.IsNullOrWhiteSpace(pr.Repo)
         && pr.Number > 0
         && _headShaRegex.IsMatch(intent.HeadSha ?? string.Empty)
-        && !string.IsNullOrWhiteSpace(intent.CommitTitle);
+        && !string.IsNullOrWhiteSpace(intent.CommitTitle)
+        // The neutral route refuses a blank sign-off, so a merge without one is never signed (no wasted biometric prompt).
+        && !string.IsNullOrWhiteSpace(intent.CommitMessage);
 
     private static readonly System.Text.RegularExpressions.Regex _headShaRegex =
         new("^[0-9a-f]{40}\\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant);

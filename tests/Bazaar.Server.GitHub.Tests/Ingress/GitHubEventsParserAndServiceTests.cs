@@ -100,7 +100,7 @@ public sealed class GitHubEventsParserAndServiceTests
         var clock = new RecordingTimeProvider();
         var sink = new NullSink();
         var options = new GitHubIngressOptions();
-        var adapter = new GitHubAdapter(new HttpClient(http), new StubTokenProvider("t"), new InMemoryGitHubRateState(), new GitHubAdapterOptions { BaseAddress = new Uri("https://api.test/") }, NullLogger<GitHubAdapter>.Instance, clock);
+        var adapter = new Bazaar.Server.Git.GitHub.GitHubEventsSource(new HttpClient(http), new StubCredentialSource("t"), new Bazaar.Server.Git.GitHub.GitHubOptions { BaseUrl = new Uri("https://api.test/") }, clock);
         var poller = new GitHubEventsPoller(adapter, sink, new InMemoryGitHubDeliveryStore(), options, NullLogger<GitHubEventsPoller>.Instance, clock);
         var service = new GitHubEventsPollingService(poller, options, sink, logs, clock);
 
@@ -121,7 +121,7 @@ public sealed class GitHubEventsParserAndServiceTests
         var clock = new RecordingTimeProvider();
         var sink = new UnwiredGitHubEventSink();
         var options = new GitHubIngressOptions { InstallationId = 5, Repositories = ["acme/bazaar"] };
-        var adapter = new GitHubAdapter(new HttpClient(http), new StubTokenProvider("t"), new InMemoryGitHubRateState(), new GitHubAdapterOptions { BaseAddress = new Uri("https://api.test/") }, NullLogger<GitHubAdapter>.Instance, clock);
+        var adapter = new Bazaar.Server.Git.GitHub.GitHubEventsSource(new HttpClient(http), new StubCredentialSource("t"), new Bazaar.Server.Git.GitHub.GitHubOptions { BaseUrl = new Uri("https://api.test/") }, clock);
         var poller = new GitHubEventsPoller(adapter, sink, new InMemoryGitHubDeliveryStore(), options, NullLogger<GitHubEventsPoller>.Instance, clock);
         var service = new GitHubEventsPollingService(poller, options, sink, logs, clock);
 
@@ -140,7 +140,7 @@ public sealed class GitHubEventsParserAndServiceTests
         http.Route(HttpMethod.Get, "/repos/acme/bazaar/events?per_page=100", Reply.Json(HttpStatusCode.OK, "[]", ("ETag", "\"x\"")));
         var sink = new NullSink();
         var options = new GitHubIngressOptions { InstallationId = 5, Repositories = ["acme/bazaar"] };
-        var adapter = new GitHubAdapter(new HttpClient(http), new StubTokenProvider("t"), new InMemoryGitHubRateState(), new GitHubAdapterOptions { BaseAddress = new Uri("https://api.test/") }, NullLogger<GitHubAdapter>.Instance);
+        var adapter = new Bazaar.Server.Git.GitHub.GitHubEventsSource(new HttpClient(http), new StubCredentialSource("t"), new Bazaar.Server.Git.GitHub.GitHubOptions { BaseUrl = new Uri("https://api.test/") });
         var poller = new GitHubEventsPoller(adapter, sink, new InMemoryGitHubDeliveryStore(), options, NullLogger<GitHubEventsPoller>.Instance);
         var service = new GitHubEventsPollingService(poller, options, sink, NullLogger<GitHubEventsPollingService>.Instance);
 
@@ -177,6 +177,7 @@ public sealed class GitHubEventsParserAndServiceTests
         services.AddSingleton<IOwnerKeyRegistry, NoKeys>();
         services.AddSingleton<IOwnerNonceStore, InMemoryOwnerNonceStore>();
         services.AddSingleton<IOwnerSignatureVerifier, OwnerSignatureVerifier>();
+        GitHubRegistrationTests.AddForge(services);
         services.AddBazaarGitHub(configuration);
         await using var provider = services.BuildServiceProvider(validateScopes: true);
 
@@ -198,6 +199,7 @@ public sealed class GitHubEventsParserAndServiceTests
         }).Build();
         var services = new ServiceCollection();
         services.AddLogging();
+        GitHubRegistrationTests.AddForge(services);
         services.AddBazaarGitHub(configuration);
         await using var provider = services.BuildServiceProvider();
 

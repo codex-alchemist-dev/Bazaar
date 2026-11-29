@@ -4,7 +4,9 @@ using Bazaar.Approvals;
 using Bazaar.Contracts.GitHub;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.GitHub.Tests.Support;
 using Bazaar.Server.GitHub.Wire;
 using Bazaar.Server.Wire.Connection;
 
@@ -43,18 +45,10 @@ public sealed class PrWireHandlerTests
         public ValueTask CloseAsync(int closeCode, string reason) => ValueTask.CompletedTask;
     }
 
-    private sealed class FakeAdapter : IGitHubAdapter, IGitHubMergeExecutor
+    private sealed class FakeAdapter : IGitHubAdapter
     {
-        public Task<RepositoryEventsPage> ListRepositoryEventsAsync(RepositoryEventsRequest request, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<string> GetRepositoryNodeIdAsync(long installationId, string owner, string repo, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
         public string Head { get; set; } = _head;
         public List<ReviewRequest> Reviews { get; } = [];
-        public List<MergeRequest> Merges { get; } = [];
-        public Exception? MergeFailure { get; set; }
         public int FileCalls { get; private set; }
 
         public Task<PullRequestRef> OpenDraftPrAsync(OpenPrRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -83,17 +77,6 @@ public sealed class PrWireHandlerTests
                 PrChecksRollup.Pending => PrChecksState.Pending,
                 _ => PrChecksState.NoChecks,
             });
-
-        public Task SquashMergeAsync(PrRef pr, MergeRequest merge, CancellationToken cancellationToken)
-        {
-            if (MergeFailure is not null)
-            {
-                throw MergeFailure;
-            }
-
-            Merges.Add(merge);
-            return Task.CompletedTask;
-        }
     }
 
     private sealed class FakeReads : IGitHubPrReadModel
@@ -113,31 +96,6 @@ public sealed class PrWireHandlerTests
         public Task<PrChecksRollup> GetChecksAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => Task.FromResult(Checks);
     }
 
-    private sealed class SingleKeyRegistry(OwnerDeviceKey key) : IOwnerKeyRegistry
-    {
-        public Task<OwnerDeviceKey?> FindAsync(string deviceId, CancellationToken ct = default) =>
-            Task.FromResult(deviceId == key.DeviceId ? key : null);
-    }
-
-    private sealed class Fixture : IDisposable
-    {
-        public Fixture()
-        {
-            Key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-            var deviceKey = new OwnerDeviceKey(_ownerHuman.ToString("D"), _ownerDeviceId, Key.ExportSubjectPublicKeyInfo());
-            var verifier = new OwnerSignatureVerifier(new SingleKeyRegistry(deviceKey), new InMemoryOwnerNonceStore());
-            Adapter.ChecksSource = () => Reads.Checks;
-            Merge = new PrMergeWireHandler(Adapter, Reads, new OwnerSignedMerge(Adapter, Adapter, verifier));
-        }
-
-        public ECDsa Key { get; }
-        public FakeAdapter Adapter { get; } = new();
-        public FakeReads Reads { get; } = new();
-        public PrMergeWireHandler Merge { get; }
-
-        public void Dispose() => Key.Dispose();
-    }
-
     private static WireRequestContext Request<T>(IWireConnection connection, string type, T payload) =>
         new(connection, new Envelope(1, type, EnvelopeKind.Request, "req-1", null, null, null, null, _codec.EncodePayload(payload)));
 
@@ -147,29 +105,6 @@ public sealed class PrWireHandlerTests
         var envelope = new Envelope(1, "reply", EnvelopeKind.Response, "req-1", null, null, null, null, reply.Payload);
         return _codec.DecodePayload<T>(envelope);
     }
-
-    private static PrMergeRequest SignedMerge(ECDsa signer, string approvedHead = _head, string requestHead = _head, byte nonceSeed = 7)
-    {
-        const string title = "Add x (#42)";
-        const string message = "Body";
-        var now = DateTimeOffset.UtcNow;
-        var payload = new OwnerPayload(
-            OwnerMergeArgs.Action,
-            Guid.CreateVersion7(),
-            OwnerMergeArgs.Hash(_pr, new MergeRequest(approvedHead, title, message)),
-            approvedHead,
-            _ownerHuman,
-            _ownerDeviceId,
-            now.AddSeconds(-30),
-            now.AddMinutes(4),
-            Enumerable.Repeat(nonceSeed, OwnerSignedPayload.NonceLength).ToArray());
-        var signature = signer.SignData(OwnerSignedPayload.Build(payload), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
-        var wire = new PrOwnerPayload(payload.Action, payload.ApprovalId, payload.ArgsHash, payload.HeadSha, payload.HumanId, payload.DeviceId, payload.IssuedAt, payload.ExpiresAt, payload.Nonce);
-        return new PrMergeRequest(_prId, requestHead, title, message, wire, signature);
-    }
-
-    private static async Task<PrMergeReply> MergeAsync(Fixture f, PrMergeRequest request) =>
-        Decode<PrMergeReply>(await f.Merge.HandleAsync(Request(new FakeConnection("owner"), WireTypes.PrMerge, request), Ct));
 
     // ---- read side ----
 
@@ -205,13 +140,15 @@ public sealed class PrWireHandlerTests
     [Fact]
     public async Task Hunks_at_the_current_head_are_parsed_and_keyed_by_it()
     {
-        var adapter = new FakeAdapter();
-        var handler = new PrHunksWireHandler(adapter, new FakeReads());
+        var forge = new FakeForge();
+        var handler = new PrHunksWireHandler(forge, new FakeReads());
 
         var reply = Decode<PrHunksReply>(await handler.HandleAsync(
             Request(new FakeConnection("owner"), WireTypes.PrHunks, new PrHunksRequest(_prId, _head, "src/a.cs", null)), Ct));
 
         Assert.Equal(PrHunksStatus.Ok, reply.Status);
+        Assert.Equal(new Bazaar.Server.Git.PrRef("github", "codex-alchemist-dev/bazaar", 42), forge.PrsSeen[0]);
+        Assert.All(forge.InstallationsSeen, installation => Assert.Equal(77L, installation));
         Assert.Equal(_head, reply.HeadSha);
         Assert.Equal(2, reply.Hunks.Count);
         Assert.Equal((1, 2, 1, 3), (reply.Hunks[0].OldStart, reply.Hunks[0].OldCount, reply.Hunks[0].NewStart, reply.Hunks[0].NewCount));
@@ -222,8 +159,8 @@ public sealed class PrWireHandlerTests
     [Fact]
     public async Task Hunks_for_a_stale_head_reply_stale_with_the_current_sha_and_no_hunks()
     {
-        var adapter = new FakeAdapter { Head = _moved };
-        var handler = new PrHunksWireHandler(adapter, new FakeReads());
+        var forge = new FakeForge { Head = _moved };
+        var handler = new PrHunksWireHandler(forge, new FakeReads());
 
         var reply = Decode<PrHunksReply>(await handler.HandleAsync(
             Request(new FakeConnection("owner"), WireTypes.PrHunks, new PrHunksRequest(_prId, _head, "src/a.cs", null)), Ct));
@@ -231,14 +168,14 @@ public sealed class PrWireHandlerTests
         Assert.Equal(PrHunksStatus.Stale, reply.Status);
         Assert.Equal(_moved, reply.HeadSha);
         Assert.Empty(reply.Hunks);
-        Assert.Equal(0, adapter.FileCalls);
+        Assert.Equal(0, forge.FileCalls);
     }
 
     [Fact]
-    public async Task Hunks_stale_from_the_adapter_race_also_reply_stale()
+    public async Task Hunks_stale_from_the_provider_race_also_reply_stale()
     {
-        var adapter = new RacingAdapter();
-        var handler = new PrHunksWireHandler(adapter, new FakeReads());
+        var forge = new FakeForge { MovedDuringFiles = _moved };
+        var handler = new PrHunksWireHandler(forge, new FakeReads());
 
         var reply = Decode<PrHunksReply>(await handler.HandleAsync(
             Request(new FakeConnection("owner"), WireTypes.PrHunks, new PrHunksRequest(_prId, _head, "src/a.cs", null)), Ct));
@@ -246,22 +183,6 @@ public sealed class PrWireHandlerTests
         Assert.Equal(PrHunksStatus.Stale, reply.Status);
         Assert.Equal(_moved, reply.HeadSha);
         Assert.Empty(reply.Hunks);
-    }
-
-    private sealed class RacingAdapter : IGitHubAdapter
-    {
-        public Task<RepositoryEventsPage> ListRepositoryEventsAsync(RepositoryEventsRequest request, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<string> GetRepositoryNodeIdAsync(long installationId, string owner, string repo, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
-
-        public Task<PullRequestRef> OpenDraftPrAsync(OpenPrRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<IReadOnlyList<PrFile>> GetPrFilesAsync(PrRef pr, string headSha, CancellationToken cancellationToken) =>
-            throw new GitHubStaleHeadException(pr.Number, headSha, _moved);
-        public Task PostReviewAsync(PrRef pr, ReviewRequest review, CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<string> GetHeadShaAsync(PrRef pr, CancellationToken cancellationToken) => Task.FromResult(_head);
-        public Task<PrChecksState> GetChecksStateAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => Task.FromResult(PrChecksState.Passing);
     }
 
     // ---- review ----
@@ -272,189 +193,56 @@ public sealed class PrWireHandlerTests
     [InlineData("")]
     public async Task Review_refuses_approve_and_posts_nothing(string reviewEvent)
     {
-        var adapter = new FakeAdapter();
-        var handler = new PrReviewWireHandler(adapter, new FakeReads());
+        var forge = new FakeForge();
+        var handler = new PrReviewWireHandler(forge, new FakeReads());
 
         var reply = Decode<PrReviewReply>(await handler.HandleAsync(
             Request(new FakeConnection("owner"), WireTypes.PrReview, new PrReviewRequest(_prId, _head, reviewEvent, "lgtm")), Ct));
 
         Assert.Equal(PrReviewStatus.Refused, reply.Status);
-        Assert.Empty(adapter.Reviews);
+        Assert.Empty(forge.Reviews);
     }
 
     [Theory]
-    [InlineData(PrReviewEvents.Comment, "COMMENT")]
-    [InlineData(PrReviewEvents.RequestChanges, "REQUEST_CHANGES")]
-    public async Task Review_applies_comment_and_request_changes_at_the_current_head(string reviewEvent, string githubEvent)
+    [InlineData(PrReviewEvents.Comment, Bazaar.Server.Git.ReviewEvent.Comment)]
+    [InlineData(PrReviewEvents.RequestChanges, Bazaar.Server.Git.ReviewEvent.RequestChanges)]
+    public async Task Review_applies_comment_and_request_changes_at_the_current_head(string reviewEvent, Bazaar.Server.Git.ReviewEvent githubEvent)
     {
-        var adapter = new FakeAdapter();
-        var handler = new PrReviewWireHandler(adapter, new FakeReads());
+        var forge = new FakeForge();
+        var handler = new PrReviewWireHandler(forge, new FakeReads());
 
         var reply = Decode<PrReviewReply>(await handler.HandleAsync(
             Request(new FakeConnection("owner"), WireTypes.PrReview, new PrReviewRequest(_prId, _head, reviewEvent, "note")), Ct));
 
         Assert.Equal(PrReviewStatus.Applied, reply.Status);
-        var posted = Assert.Single(adapter.Reviews);
-        Assert.Equal(githubEvent, posted.Event);
-        Assert.Equal(_head, posted.HeadSha);
+        var posted = Assert.Single(forge.Reviews);
+        Assert.Equal(githubEvent, posted.Review.Event);
+        Assert.Equal(_head, posted.Review.HeadSha);
+        Assert.Equal(new Bazaar.Server.Git.PrRef("github", "codex-alchemist-dev/bazaar", 42), posted.Pr);
+        Assert.All(forge.InstallationsSeen, installation => Assert.Equal(77L, installation));
     }
 
     [Fact]
     public async Task Review_at_a_stale_head_replies_stale_and_posts_nothing()
     {
-        var adapter = new FakeAdapter { Head = _moved };
-        var handler = new PrReviewWireHandler(adapter, new FakeReads());
+        var forge = new FakeForge { Head = _moved };
+        var handler = new PrReviewWireHandler(forge, new FakeReads());
 
         var reply = Decode<PrReviewReply>(await handler.HandleAsync(
             Request(new FakeConnection("owner"), WireTypes.PrReview, new PrReviewRequest(_prId, _head, PrReviewEvents.Comment, "note")), Ct));
 
         Assert.Equal(PrReviewStatus.Stale, reply.Status);
         Assert.Equal(_moved, reply.HeadSha);
-        Assert.Empty(adapter.Reviews);
+        Assert.Empty(forge.Reviews);
     }
 
     // ---- merge ----
 
     [Fact]
-    public async Task Merge_happy_path_squash_merges_once_through_the_owner_gate()
-    {
-        using var f = new Fixture();
-
-        var reply = await MergeAsync(f, SignedMerge(f.Key));
-
-        Assert.Equal(PrMergeStatus.Merged, reply.Status);
-        var merged = Assert.Single(f.Adapter.Merges);
-        Assert.Equal(_head, merged.HeadSha);
-        Assert.Equal("Add x (#42)", merged.CommitTitle);
-    }
-
-    [Fact]
-    public async Task Merge_with_a_stale_head_replies_stale_with_the_current_sha_and_merges_nothing()
-    {
-        using var f = new Fixture();
-        f.Adapter.Head = _moved;
-
-        var reply = await MergeAsync(f, SignedMerge(f.Key));
-
-        Assert.Equal(PrMergeStatus.Stale, reply.Status);
-        Assert.Equal(_moved, reply.HeadSha);
-        Assert.Empty(f.Adapter.Merges);
-    }
-
-    [Theory]
-    [InlineData(PrChecksRollup.Failing)]
-    [InlineData(PrChecksRollup.Pending)]
-    [InlineData(PrChecksRollup.None)]
-    public async Task Merge_with_checks_not_passing_replies_checks_failed_and_merges_nothing(PrChecksRollup checks)
-    {
-        using var f = new Fixture();
-        f.Reads.Checks = checks;
-
-        var reply = await MergeAsync(f, SignedMerge(f.Key));
-
-        Assert.Equal(PrMergeStatus.ChecksFailed, reply.Status);
-        Assert.Empty(f.Adapter.Merges);
-    }
-
-    [Theory]
-    [InlineData(HttpStatusCode.MethodNotAllowed, PrMergeStatus.NotMergeable)]
-    [InlineData(HttpStatusCode.UnprocessableEntity, PrMergeStatus.NotMergeable)]
-    [InlineData(HttpStatusCode.Conflict, PrMergeStatus.Conflict)]
-    public async Task Merge_refused_by_github_replies_with_its_own_code_not_a_generic_failure(HttpStatusCode status, PrMergeStatus expected)
-    {
-        using var f = new Fixture();
-        f.Adapter.MergeFailure = new GitHubApiException(status, "Required status check is expected.", "merge failed");
-
-        var reply = await MergeAsync(f, SignedMerge(f.Key));
-
-        Assert.Equal(expected, reply.Status);
-        Assert.Contains("Required status check", reply.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task Merge_hitting_a_github_rate_limit_stays_a_wire_rate_limited_error()
-    {
-        using var f = new Fixture();
-        f.Adapter.MergeFailure = new GitHubRateLimitedException(1, DateTimeOffset.UtcNow.AddMinutes(1), HttpStatusCode.Forbidden, "limited");
-
-        var reply = await f.Merge.HandleAsync(Request(new FakeConnection("owner"), WireTypes.PrMerge, SignedMerge(f.Key)), Ct);
-
-        Assert.False(reply.IsOk);
-        Assert.Equal(WireErrorCodes.RateLimited, reply.Error?.Code);
-    }
-
-    [Fact]
-    public async Task Merge_with_a_forged_signature_replies_bad_signature()
-    {
-        using var f = new Fixture();
-        using var forger = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-
-        var reply = await MergeAsync(f, SignedMerge(forger));
-
-        Assert.Equal(PrMergeStatus.BadSignature, reply.Status);
-        Assert.Empty(f.Adapter.Merges);
-    }
-
-    [Fact]
-    public async Task A_replayed_approval_replies_bad_signature_and_merges_only_once()
-    {
-        using var f = new Fixture();
-        var request = SignedMerge(f.Key);
-
-        var first = await MergeAsync(f, request);
-        var replay = await MergeAsync(f, request);
-
-        Assert.Equal(PrMergeStatus.Merged, first.Status);
-        Assert.Equal(PrMergeStatus.BadSignature, replay.Status);
-        Assert.Single(f.Adapter.Merges);
-    }
-
-    [Fact]
-    public async Task A_red_merge_is_refused_and_the_owner_must_approve_again()
-    {
-        // The gate verifies the signature before it reads the head and the checks (doc 21, doc 32 section 5a), so a refused
-        // merge has spent the single-use nonce and the same signed request cannot be replayed.
-        using var f = new Fixture();
-        var request = SignedMerge(f.Key);
-        f.Reads.Checks = PrChecksRollup.Failing;
-        var red = await MergeAsync(f, request);
-        f.Reads.Checks = PrChecksRollup.Passing;
-
-        var replay = await MergeAsync(f, request);
-
-        Assert.Equal(PrMergeStatus.ChecksFailed, red.Status);
-        Assert.Equal(PrMergeStatus.BadSignature, replay.Status);
-        Assert.Empty(f.Adapter.Merges);
-    }
-
-    [Fact]
-    public async Task Approval_for_a_different_merge_is_refused()
-    {
-        using var f = new Fixture();
-        var request = SignedMerge(f.Key) with { CommitTitle = "A different title" };
-
-        var reply = await MergeAsync(f, request);
-
-        Assert.Equal(PrMergeStatus.Refused, reply.Status);
-        Assert.Empty(f.Adapter.Merges);
-    }
-
-    [Fact]
-    public async Task An_agent_principal_never_reaches_merge()
-    {
-        using var f = new Fixture();
-
-        var reply = await f.Merge.HandleAsync(Request(new FakeConnection("agent"), WireTypes.PrMerge, SignedMerge(f.Key)), Ct);
-
-        Assert.Equal(WireErrorCodes.NotFound, reply.Error!.Code);
-        Assert.Empty(f.Adapter.Merges);
-    }
-
-    [Fact]
     public void Handlers_serve_the_documented_message_types()
     {
         var reads = new FakeReads();
-        var adapter = new FakeAdapter();
+        var adapter = new FakeForge();
         Assert.Equal("pr.list", new PrListWireHandler(reads).Type);
         Assert.Equal("pr.summary", new PrSummaryWireHandler(reads).Type);
         Assert.Equal("pr.hunks", new PrHunksWireHandler(adapter, reads).Type);

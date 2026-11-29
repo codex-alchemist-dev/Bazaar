@@ -40,7 +40,7 @@ public sealed class PrSummaryWireHandler(IGitHubPrReadModel reads, TimeProvider?
                 ? WireReply.Fail(WireErrorCodes.NotFound)
                 : WireReply.Ok(context.Connection.Codec, summary);
         }
-        catch (GitHubApiException error)
+        catch (Exception error) when (PrWireSupport.IsGitHubFailure(error))
         {
             return PrWireSupport.MapGitHubFailure(error, _time);
         }

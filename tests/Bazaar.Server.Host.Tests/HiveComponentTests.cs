@@ -1,6 +1,7 @@
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Hive;
 using Bazaar.Server.Hive.Abstractions;
+using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Hive.Settings;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
@@ -86,7 +87,11 @@ public sealed class HiveComponentTests
     {
         // Creating a data source opens no connection, so a placeholder connection string is enough to check the wiring.
         using var dataSource = NpgsqlDataSource.Create("Host=localhost;Database=unused;Username=unused");
-        using var provider = Build(Config(), s => s.AddSingleton(dataSource));
+        using var provider = Build(Config(), s =>
+        {
+            s.AddSingleton(dataSource);
+            s.AddBazaarHivePostgres();
+        });
 
         Assert.IsType<PgHiveGrantStore>(provider.GetRequiredService<IHiveGrantStore>());
         Assert.IsType<PgHiveLedger>(provider.GetRequiredService<IHiveCopyLedger>());

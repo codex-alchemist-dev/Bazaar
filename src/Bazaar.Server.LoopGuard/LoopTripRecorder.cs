@@ -5,7 +5,6 @@ using Bazaar.Contracts.Gc;
 using Bazaar.LoopGuard.Abstractions;
 using Bazaar.Server.Gc.Write;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace Bazaar.Server.LoopGuard;
 
@@ -19,7 +18,7 @@ namespace Bazaar.Server.LoopGuard;
 /// returns the original notice instead of writing a second one, and a trip that repeats later writes a new one.
 /// </remarks>
 public sealed partial class LoopTripRecorder(
-    NpgsqlDataSource dataSource,
+    IGuardEventStore guardEvents,
     IGcLogWriter writer,
     IPsychWardGate psychWard,
     ILogger<LoopTripRecorder> logger,
@@ -30,8 +29,6 @@ public sealed partial class LoopTripRecorder(
 
     /// <summary>The <c>action</c> in the notice payload.</summary>
     public const string NoticeAction = "loop_guard_tripped";
-
-    private const string _insertSql = "INSERT INTO guard_event (gc_id, kind, counters) VALUES ($1, $2, $3::jsonb)";
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
@@ -72,11 +69,7 @@ public sealed partial class LoopTripRecorder(
             ["reason"] = trip.Reason,
             ["agents"] = new JsonArray([.. trip.AgentIds.Select(a => (JsonNode?)JsonValue.Create(a.ToString("D")))]),
         };
-        await using var cmd = dataSource.CreateCommand(_insertSql);
-        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = trip.GcId });
-        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = trip.Kind });
-        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = counters.ToJsonString() });
-        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        await guardEvents.RecordAsync(trip.GcId, trip.Kind, counters.ToJsonString(), ct).ConfigureAwait(false);
     }
 
     private async Task WriteNoticeAsync(LoopTrip trip, CancellationToken ct)

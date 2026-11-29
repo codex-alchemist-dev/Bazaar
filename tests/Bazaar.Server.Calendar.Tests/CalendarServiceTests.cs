@@ -1,6 +1,7 @@
 using System.Text;
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Calendar;
+using Bazaar.Server.Calendar.Postgres;
 using Bazaar.Server.Gc;
 using Bazaar.Testing.Postgres;
 using Microsoft.Extensions.Time.Testing;
@@ -19,7 +20,7 @@ public sealed class CalendarServiceTests(CalendarDb db) : IClassFixture<Calendar
     private readonly CalendarActor _owner = new(AuthorKind.Owner, Guid.CreateVersion7());
 
     private CalendarService Service(CalendarPolicy? policy = null) =>
-        new(db.DataSource, new ReversingBodyCodec(), db.GcWriter(new FakeTimeProvider(_now)), policy);
+        new(new CalendarRepository(db.DataSource), new ReversingBodyCodec(), db.GcWriter(new FakeTimeProvider(_now)), policy);
 
     private static CalendarDraft Vacation(Guid agent, string title = "Leave", int days = 3, DateTimeOffset? start = null) => new()
     {

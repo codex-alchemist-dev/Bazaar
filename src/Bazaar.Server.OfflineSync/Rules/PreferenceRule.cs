@@ -2,14 +2,6 @@ using Bazaar.OfflineSync;
 
 namespace Bazaar.Server.OfflineSync.Rules;
 
-/// <summary>Decides which preference keys are safety-relevant (for example notification rules).</summary>
-public interface ISafetyKeyPolicy
-{
-    /// <summary>Whether a conflicting change to this key must be held for review instead of applied.</summary>
-    /// <param name="key">The preference key.</param>
-    bool IsSafetyRelevant(string key);
-}
-
 /// <summary>
 /// Merge rule for user preferences (doc 56 section 5, item 5). Last writer wins per key by HLC. A
 /// safety-relevant key with a conflicting change (a different value and a base version that is not the

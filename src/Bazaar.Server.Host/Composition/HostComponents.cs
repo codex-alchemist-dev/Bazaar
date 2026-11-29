@@ -1,5 +1,10 @@
 using Bazaar.Http.RateLimiting;
+using Bazaar.Approvals;
+using Bazaar.Approvals.Postgres;
+using Bazaar.Server.Approvals.Http;
 using Bazaar.Archive;
+using Bazaar.Archive.Gc;
+using Bazaar.Archive.Http;
 using Bazaar.Conduit;
 using Bazaar.Lucky;
 using Bazaar.Roles;
@@ -8,6 +13,7 @@ using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.RyuseiFuda.Roadmap;
 using Bazaar.Search;
+using Bazaar.Search.Http;
 using Bazaar.Search.PgFts;
 using Bazaar.Server.AccountApproval;
 using Bazaar.Server.AccountApproval.OwnerQueue;
@@ -16,19 +22,25 @@ using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Analytics.Git;
 using Bazaar.Server.Analytics.Postgres;
+using Bazaar.Server.Athanor.Vault;
 using Bazaar.Server.AuditReader;
 using Bazaar.Server.BackupPolicy;
+using Bazaar.Server.Blobs;
+using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.BrowserPool;
 using Bazaar.Server.BrowserPool.Audit;
 using Bazaar.Server.BrowserPool.Display;
 using Bazaar.Server.BrowserPool.Egress;
 using Bazaar.Server.BrowserPool.Gate;
 using Bazaar.Server.BrowserPool.Image;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 using Bazaar.Server.Calendar;
+using Bazaar.Server.CodingWorkspace.GitHub;
 using Bazaar.Server.Community;
 using Bazaar.Server.Community.GitHub;
+using Bazaar.Server.Community.GitHub.Bridge;
 using Bazaar.Server.Company;
+using Bazaar.Server.Company.Constitution;
 using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
@@ -40,18 +52,26 @@ using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Council;
 using Bazaar.Server.DeviceEnrolment.Postgres;
+using Bazaar.Server.Council.Http;
+using Bazaar.Server.DevSandbox;
+using Bazaar.Server.DevSandbox.Linux;
+using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
+using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.Embeddings;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Garnet;
+using Bazaar.Server.Gateway;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
 using Bazaar.Server.Gateway.Adapters.Gemini;
 using Bazaar.Server.Gateway.Adapters.OpenAi;
 using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Catalogue;
+using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
-using Bazaar.Server.Gateway.Retention;
+using Bazaar.Server.Gateway.Selection;
 using Bazaar.Server.Gateway.SystemPolicy;
 using Bazaar.Server.Gc;
+using Bazaar.Server.Gc.Archive;
 using Bazaar.Server.Gc.Skimmer;
 using Bazaar.Server.GcMetadata;
 using Bazaar.Server.GcReactions;
@@ -60,6 +80,7 @@ using Bazaar.Server.Git.LibGit2;
 using Bazaar.Server.GitHub;
 using Bazaar.Server.Health;
 using Bazaar.Server.Hive;
+using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Host.Components.Audit;
 using Bazaar.Server.Host.Components.ReadAudit;
 using Bazaar.Server.Host.Components.Settings;
@@ -68,7 +89,13 @@ using Bazaar.Server.Identity.Kek.OpenBao;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Kodo;
+using Bazaar.Server.LoopGuard;
+using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail;
+using Bazaar.Server.Mail.Cloudflare;
+using Bazaar.Server.Mail.Generic;
+using Bazaar.Server.Mail.MimeKit;
+using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
 using Bazaar.Server.Memory.GitVault;
@@ -79,9 +106,18 @@ using Bazaar.Server.Observatory;
 using Bazaar.Server.Observatory.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org;
+using Bazaar.Server.OutcomeLedger;
+using Bazaar.Server.OutcomeLedger.Postgres;
+using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
+using Bazaar.Server.Reputation;
+using Bazaar.Server.Reputation.Postgres;
+using Bazaar.Server.Providers.ClaudeLane;
+using Bazaar.Server.Providers.Linux;
+using Bazaar.Server.Providers.Windows;
 using Bazaar.Server.Retention;
+using Bazaar.Server.Retention.Gateway;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedGit.Linux;
 using Bazaar.Server.SealedGit.Windows;
@@ -103,7 +139,18 @@ using Bazaar.Server.Valkey;
 using Bazaar.Server.Vault;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.VmDensity;
+using Bazaar.Server.VmDensity.Linux;
 using Bazaar.Server.VmDensity.Vms;
+using Bazaar.Server.VmDensity.Windows;
+using Bazaar.Server.VmEgress;
+using Bazaar.Server.VmEgress.Approvals;
+using Bazaar.Server.VmEgress.Approvals.Security;
+using Bazaar.Server.VmMounts.Providers;
+using Bazaar.Server.VmTransport;
+using Bazaar.Server.Vms;
+using Bazaar.Server.Vms.HyperV;
+using Bazaar.Server.Vms.Kvm;
+using Bazaar.Server.Vms.WindowsSandbox;
 using Bazaar.Server.VmDisplay;
 using Bazaar.Server.VmDisplay.AgentTools;
 using Bazaar.Server.VmDisplay.AgentTools.Vms;
@@ -115,6 +162,7 @@ using Bazaar.Server.VmDisplay.Kvm;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Discovery;
+using Bazaar.Vault.Http;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Setup;
@@ -134,12 +182,14 @@ public static class HostComponents
         new AuditComponent(),
         new Bazaar.Server.Security.SecurityComponent(),
         new ReadAuditComponent(),
+        new Bazaar.Server.ReadAudit.Npgsql.ReadAuditNpgsqlComponent(),
         new SettingsComponent(),
         new SetupComponent(),
         new WalkthroughComponent(),
         new SoulProfileComponent(),
         new FirstRunAdaptersComponent(),
         new RetentionComponent(),
+        new Bazaar.Erasure.ErasureComponent(),
         new ObservatoryComponent(),
         new ObservatoryPostgresComponent(),
         new ObservatoryBridgeComponent(),
@@ -163,7 +213,10 @@ public static class HostComponents
         new CalendarComponent(),
         new InterruptsComponent(),
         new OrgComponent(),
+        new Bazaar.Server.Company.CompanyComponent(),
         new CompanyBuildComponent(),
+        new CodingWorkspaceGitHubComponent(),
+        new Bazaar.Server.Company.Postgres.CompanyPostgresComponent(),
         new FunComponent(),
         new LuckyComponent(),
         new KanbanComponent(),
@@ -176,7 +229,9 @@ public static class HostComponents
         new WebAdminComponent(),
         new AuditReaderComponent(),
         new PasskeysComponent(),
+        new PasskeysFido2Component(),
         new CommunityGitHubComponent(),
+        new CommunityGitHubBridgeComponent(),
         new MemberRosterComponent(),
         new StatusProvidersComponent(),
         new ConstellationComponent(),
@@ -210,6 +265,7 @@ public static class HostComponents
         new WindowsSealedGitComponent(),
         new SealedVaultComponent(),
         new HiveComponent(),
+        new HiveApprovalsComponent(),
         new CompanyKnowledgeComponent(),
         new GeneticMemoryComponent(),
         new ProjectsComponent(),
@@ -226,18 +282,33 @@ public static class HostComponents
         new IdentityPostgresComponent(),
         new SecretsPostgresComponent(),
         new SignInPostgresComponent(),
+        new ApprovalsComponent(),
+        new ApprovalsPostgresComponent(),
+        new ApprovalsHttpComponent(),
         new CouncilComponent(),
+        new ConstitutionComponent(),
+        new CouncilHttpComponent(),
         new CompanyMemoryComponent(),
         new TalentPoolComponent(),
+        new LoopGuardComponent(),
+        new OutcomeLedgerComponent(),
+        new OutcomeLedgerPostgresComponent(),
+        new PortabilityPostgresComponent(),
+        new ReputationComponent(),
+        new ReputationPostgresComponent(),
         new AgentTurnsComponent(),
         new MailComponent(),
         new ModuleManagerComponent(),
+        new Bazaar.Install.InstallComponent(),
+        new Bazaar.ModulePermissions.ModulePermissionsComponent(),
+        new Bazaar.ModulePermissions.Audit.ModulePermissionsAuditComponent(),
         new BackupPolicyComponent(),
         new MailPolicyComponent(),
         new ConduitComponent(),
         new WireDiscoveryComponent(),
         new RemoteComponent(),
         new OfflineSyncComponent(),
+        new Bazaar.Server.OfflineSync.Postgres.OfflineSyncPostgresComponent(),
         new GitHubComponent(),
         new OpenAiChatAdapterComponent(),
         new AnthropicMessagesAdapterComponent(),
@@ -279,6 +350,23 @@ public static class HostComponents
         // Gives the governor its VM directory and control over the VM module. Every VM counts as busy until something can read exec, terminal
         // and browser activity, so it saves nothing; nothing in the host calls the governor yet either.
         new VmDensityVmsComponent(),
+        // Baseline-zero B1. The DevSandbox components register their AddBazaar calls here (the host no longer calls them). The VM components carry
+        // the manifest only; the VM backend switch is a follow-up.
+        new DevSandboxComponent(),
+        new DevSandboxLinuxComponent(),
+        new DevSandboxWasmtimeComponent(),
+        new DevSandboxWindowsComponent(),
+        new VmDensityLinuxComponent(),
+        new VmDensityWindowsComponent(),
+        new VmEgressComponent(),
+        new VmEgressApprovalsComponent(),
+        new VmEgressApprovalsSecurityComponent(),
+        new VmMountsProvidersComponent(),
+        new VmTransportComponent(),
+        new VmsComponent(),
+        new VmsHyperVComponent(),
+        new VmsKvmComponent(),
+        new VmsWindowsSandboxComponent(),
         new BrowserPoolComponent(),
         new BrowserPoolDisplayComponent(),
         new BrowserPoolLinuxHostComponent(),
@@ -286,6 +374,34 @@ public static class HostComponents
         new BrowserPoolGateComponent(),
         new BrowserPoolAuditComponent(),
         new BrowserPoolEgressComponent(),
+        // Feature manifests for baseline zero (declared only; the host still registers these features' services itself).
+        new Bazaar.Server.PsychWard.PsychWardComponent(),
+        new Bazaar.Server.Sanitization.SanitizationComponent(),
+        new Bazaar.Server.Souls.SoulsComponent(),
+        new Bazaar.Server.Subagents.SubagentsComponent(),
+        new Bazaar.Server.Wire.WireComponent(),
+        // Baseline-zero B5: manifest-only components (docs/design/40); their services are added when the feature lands.
+        new ArchiveGcComponent(),
+        new ArchiveHttpComponent(),
+        new SearchHttpComponent(),
+        new AthanorVaultComponent(),
+        new BlobsComponent(),
+        new BlobsFileSystemComponent(),
+        new BlobsHttpComponent(),
+        new BlobsPostgresComponent(),
+        new GatewayComponent(),
+        new GatewayCataloguePostgresComponent(),
+        new GatewaySelectionComponent(),
+        new GcArchiveComponent(),
+        new KodoPostgresComponent(),
+        new MailCloudflareComponent(),
+        new MailGenericComponent(),
+        new MailMimeKitComponent(),
+        new MailScamBaitComponent(),
+        new ProvidersClaudeLaneComponent(),
+        new ProvidersLinuxComponent(),
+        new ProvidersWindowsComponent(),
+        new VaultHttpComponent(),
     ];
 
     /// <summary>

@@ -7,6 +7,7 @@ using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Souls;
+using Bazaar.Server.Souls.Postgres;
 using Bazaar.Server.Tests.Gc;
 using Bazaar.Souls.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
@@ -349,7 +350,7 @@ public sealed class SoulBindingTests(GcDb db) : IClassFixture<GcDb>
         GcTestSkip.WithoutDatabase();
         var services = new ServiceCollection();
         services.AddSingleton(db.DataSource);
-        services.AddBazaarSoulBindings();
+        services.AddBazaarSoulBindingsPostgres();
         using var provider = services.BuildServiceProvider();
 
         var contract = Assert.IsType<SoulBindingsHealth>(Assert.Single(provider.GetServices<IModuleHealthContract>()));

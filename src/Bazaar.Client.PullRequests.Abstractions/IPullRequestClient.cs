@@ -21,6 +21,9 @@ public interface IPullRequestClient
     /// <summary>A comment or request-changes review against one head sha. Any other event is refused before sending.</summary>
     Task<PrReviewReply> ReviewAsync(PrReviewRequest request, CancellationToken cancellationToken);
 
-    /// <summary>The owner-signed squash merge. Only the owner's device builds the request.</summary>
-    Task<PrMergeReply> MergeAsync(PrMergeRequest request, CancellationToken cancellationToken);
+    /// <summary>
+    /// The owner-signed squash merge, through the neutral merge route (doc 52). Only the owner's device builds the approval; the
+    /// server verifies it and answers one <see cref="PrMergeResult"/>.
+    /// </summary>
+    Task<PrMergeResult> MergeAsync(PrIdentity pr, OwnerSignedAction approval, string commitTitle, string commitMessage, CancellationToken cancellationToken);
 }

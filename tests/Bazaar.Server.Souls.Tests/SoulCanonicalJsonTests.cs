@@ -41,9 +41,9 @@ public sealed class SoulCanonicalJsonTests
     public void Content_hash_is_64_lowercase_hex_and_depends_on_both_parts()
     {
         var charter = new string('a', 64);
-        var hash = SoulVersioningService.ContentHash(charter, "{}");
+        var hash = SoulContentHash.Compute(charter, "{}");
         Assert.Matches("^[0-9a-f]{64}$", hash);
-        Assert.NotEqual(hash, SoulVersioningService.ContentHash(charter, "{\"x\":1}"));
-        Assert.NotEqual(hash, SoulVersioningService.ContentHash(new string('b', 64), "{}"));
+        Assert.NotEqual(hash, SoulContentHash.Compute(charter, "{\"x\":1}"));
+        Assert.NotEqual(hash, SoulContentHash.Compute(new string('b', 64), "{}"));
     }
 }

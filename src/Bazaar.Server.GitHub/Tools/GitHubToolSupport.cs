@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Auth;
 
 namespace Bazaar.Server.GitHub.Tools;
@@ -96,7 +97,7 @@ internal static class GitHubToolSupport
     /// App is not installed on). An optional <paramref name="gate"/> runs once the installation is known and before any GitHub call; a non-null result refuses. Returns the installation, or a refusal. Never reveals tokens or GitHub's message text.
     /// </summary>
     public static async Task<(long Installation, JsonObject? Refusal)> ResolveAsync(
-        IGitHubAgentInstallations installations, IGitHubAdapter adapter, IGitHubTokenProvider tokens,
+        IGitHubAgentInstallations installations, IGitHubEventsSource events, IGitHubTokenProvider tokens,
         Guid agentId, string owner, string repo, CancellationToken cancellationToken, Func<long, JsonObject?>? gate = null)
     {
         if (tokens is UnconfiguredGitHubTokenProvider)
@@ -117,9 +118,11 @@ internal static class GitHubToolSupport
 
         try
         {
-            await adapter.GetRepositoryNodeIdAsync(id, owner, repo, cancellationToken).ConfigureAwait(false);
+            // The probe reads under the agent's own installation, so a repository the App cannot see is refused here.
+            using var scope = GitHubInstallationScope.Use(id);
+            await events.GetRepositoryNodeIdAsync(owner, repo, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception e) when (e is GitHubApiException or GitHubTokenException)
+        catch (Exception e) when (IsHandled(e))
         {
             return (0, Refuse("repo_not_accessible", "The agent's GitHub App is not installed on that repository, or it cannot be read."));
         }
@@ -127,12 +130,13 @@ internal static class GitHubToolSupport
         return (id, null);
     }
 
-    /// <summary>Maps adapter failures to a fixed, secret-free result. Other exceptions are not caught.</summary>
-    public static bool IsHandled(Exception e) => e is GitHubApiException or GitHubTokenException;
+    /// <summary>Maps provider failures to a fixed, secret-free result. Other exceptions are not caught.</summary>
+    public static bool IsHandled(Exception e) =>
+        e is GitHubApiException or GitHubTokenException or ForgeNotFoundException or ForgeRateLimitedException or GitHubHeadMovedException;
 
     public static JsonObject Failure(Exception e) => e switch
     {
-        GitHubRateLimitedException => Refuse("rate_limited", "GitHub rate limit reached. Try again later."),
+        GitHubApiException { RetryAfter: not null } or ForgeRateLimitedException => Refuse("rate_limited", "GitHub rate limit reached. Try again later."),
         GitHubTokenException => Refuse("not_configured", "A GitHub token could not be obtained. Nothing was sent."),
         GitHubApiException api => Refuse("github_error", $"GitHub refused the request (HTTP {(int?)api.StatusCode ?? 0})."),
         _ => Refuse("error", "The GitHub call failed."),

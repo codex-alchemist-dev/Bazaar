@@ -26,7 +26,7 @@ internal static class BundleFixture
             2,
             charterSha,
             canonical,
-            SoulVersioningService.ContentHash(charterSha, canonical),
+            SoulContentHash.Compute(charterSha, canonical),
             "owner",
             "fixture",
             null,

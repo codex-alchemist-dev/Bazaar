@@ -15,7 +15,7 @@ namespace Bazaar.Server.GitHub.Adapter;
 /// Rate-limited responses wait when the wait is short and surface as <see cref="GitHubRateLimitedException"/> otherwise.
 /// 5xx and transport failures back off exponentially. Nothing in this class logs or throws the token.
 /// </summary>
-public sealed class GitHubAdapter : IGitHubAdapter, IGitHubMergeExecutor
+public sealed class GitHubAdapter : IGitHubAdapter
 {
     private const string _apiVersion = "2022-11-28";
     private const string _userAgent = "Bazaar-Server";
@@ -45,14 +45,8 @@ public sealed class GitHubAdapter : IGitHubAdapter, IGitHubMergeExecutor
     private static readonly IReadOnlyDictionary<string, string> _checksReadPermissions =
         new Dictionary<string, string> { ["checks"] = "read", ["statuses"] = "read" };
 
-    private static readonly IReadOnlyDictionary<string, string> _metadataReadPermissions =
-        new Dictionary<string, string> { ["metadata"] = "read" };
-
     private static readonly IReadOnlyDictionary<string, string> _pullWritePermissions =
         new Dictionary<string, string> { ["pull_requests"] = "write" };
-
-    private static readonly IReadOnlyDictionary<string, string> _mergePermissions =
-        new Dictionary<string, string> { ["pull_requests"] = "write", ["contents"] = "write" };
 
     private readonly HttpClient _http;
     private readonly IGitHubTokenProvider _tokens;
@@ -255,53 +249,6 @@ public sealed class GitHubAdapter : IGitHubAdapter, IGitHubMergeExecutor
         if (pending)
             return PrChecksState.Pending;
         return seen == 0 ? PrChecksState.NoChecks : PrChecksState.Passing;
-    }
-
-    /// <inheritdoc />
-    public async Task<RepositoryEventsPage> ListRepositoryEventsAsync(RepositoryEventsRequest request, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        var token = await AcquireTokenAsync(request.InstallationId, _metadataReadPermissions, cancellationToken);
-        var uri = Endpoint($"{RepoPath(request.Owner, request.Repo)}/events?per_page=100");
-        var call = new GitHubCall(request.InstallationId, HttpMethod.Get, uri, token, null, IsRead: true) { ExplicitETag = request.ETag ?? string.Empty };
-        var response = await ExecuteAsync(call, cancellationToken);
-        return new RepositoryEventsPage(response.NotModified, response.ETag ?? request.ETag, response.PollInterval, response.Body);
-    }
-
-    /// <inheritdoc />
-    public async Task<string> GetRepositoryNodeIdAsync(long installationId, string owner, string repo, CancellationToken cancellationToken)
-    {
-        var token = await AcquireTokenAsync(installationId, _metadataReadPermissions, cancellationToken);
-        var response = await GetAsync(installationId, token, Endpoint(RepoPath(owner, repo)), cancellationToken);
-        using var doc = ParseJson(response, "repository");
-        var nodeId = Shape(() => doc.RootElement.GetProperty("node_id").GetString());
-        return string.IsNullOrEmpty(nodeId)
-            ? throw new GitHubApiException(null, null, "GitHub repository response had no node id.")
-            : nodeId;
-    }
-
-    /// <summary>
-    /// The squash merge call. It is not on <see cref="IGitHubAdapter"/>, so it is reachable only through <see cref="OwnerSignedMerge"/>.
-    /// </summary>
-    async Task IGitHubMergeExecutor.SquashMergeAsync(PrRef pr, MergeRequest merge, CancellationToken cancellationToken)
-    {
-        var token = await AcquireTokenAsync(pr.InstallationId, _mergePermissions, cancellationToken);
-
-        // The message is passed through as given. This client adds no sign-off line of its own.
-        var body = new JsonObject
-        {
-            ["merge_method"] = "squash",
-            ["sha"] = merge.HeadSha,
-            ["commit_title"] = merge.CommitTitle,
-            ["commit_message"] = merge.CommitMessage,
-        };
-        var response = await WriteAsync(pr.InstallationId, HttpMethod.Put, token, Endpoint($"{PullPath(pr)}/merge"), body, cancellationToken);
-        using var doc = ParseJson(response, "pull request merge");
-        var merged = doc.RootElement.TryGetProperty("merged", out var flag) && flag.ValueKind == JsonValueKind.True;
-        if (!merged)
-        {
-            throw new GitHubApiException(null, null, "GitHub did not confirm the squash merge.");
-        }
     }
 
     /// <summary>

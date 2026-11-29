@@ -1,3 +1,4 @@
+using Bazaar.Server.ColumnSeal.Postgres;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Testing.Postgres;
 using Npgsql;

@@ -6,7 +6,10 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="Npgsql" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The Postgres stores share the pure token-budget arithmetic (TokenBudgetEvaluator) with the in-memory store. -->
+    <InternalsVisibleTo Include="Bazaar.Server.Security.Postgres" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />

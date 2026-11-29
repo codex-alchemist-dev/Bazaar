@@ -2,7 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Turns.Tools;
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.RateLimits;
 
@@ -13,7 +14,7 @@ namespace Bazaar.Server.GitHub.Tools;
 /// REQUEST_CHANGES are accepted; APPROVE and anything else is refused before GitHub is touched, as for the client <c>pr.review</c>
 /// (reviewer approval is data, not merge authority). There is no merge path here. A moved head is reported stale and nothing is posted.
 /// </summary>
-public sealed class GitHubPrReviewTool(IGitHubAdapter adapter, IGitHubTokenProvider tokens, IGitHubAgentInstallations installations, IRateLimiter limiter, GitHubAgentToolsOptions options) : IContextualTool
+public sealed class GitHubPrReviewTool(IForgeRegistry forges, IGitHubEventsSource events, IGitHubTokenProvider tokens, IGitHubAgentInstallations installations, IRateLimiter limiter, GitHubAgentToolsOptions options) : IContextualTool
 {
     /// <summary>The exact registered name.</summary>
     public const string ToolName = "github.pr_review";
@@ -64,8 +65,13 @@ public sealed class GitHubPrReviewTool(IGitHubAdapter adapter, IGitHubTokenProvi
             return GitHubToolSupport.Refuse("invalid_arguments", "event must be COMMENT or REQUEST_CHANGES.").ToJsonString();
         }
 
-        var githubEvent = ev.GetString();
-        if (githubEvent is not ("COMMENT" or "REQUEST_CHANGES"))
+        var reviewEvent = ev.GetString() switch
+        {
+            "COMMENT" => ReviewEvent.Comment,
+            "REQUEST_CHANGES" => ReviewEvent.RequestChanges,
+            _ => (ReviewEvent?)null,
+        };
+        if (reviewEvent is null)
         {
             return GitHubToolSupport.Refuse("refused", "Only COMMENT and REQUEST_CHANGES are accepted. Approval is not available to an agent and nothing here merges.").ToJsonString();
         }
@@ -78,20 +84,23 @@ public sealed class GitHubPrReviewTool(IGitHubAdapter adapter, IGitHubTokenProvi
 
         try
         {
-            var (installation, failure) = await GitHubToolSupport.ResolveAsync(installations, adapter, tokens, context.AgentId, owner, repo, cancellationToken, WriteGate).ConfigureAwait(false);
+            var (installation, failure) = await GitHubToolSupport.ResolveAsync(installations, events, tokens, context.AgentId, owner, repo, cancellationToken, WriteGate).ConfigureAwait(false);
             if (failure is not null)
             {
                 return failure.ToJsonString();
             }
 
-            var pr = new PrRef(installation, owner, repo, number);
-            var current = await adapter.GetHeadShaAsync(pr, cancellationToken).ConfigureAwait(false);
+            // The review is posted under the agent's own installation (the neutral PrRef carries none).
+            using var scope = GitHubInstallationScope.Use(installation);
+            var provider = GitHubForge.Resolve(forges);
+            var pr = new PrRef(GitHubForge.ProviderId, owner + "/" + repo, number);
+            var current = await provider.GetHeadShaAsync(pr, cancellationToken).ConfigureAwait(false);
             if (!string.Equals(current, headSha, StringComparison.OrdinalIgnoreCase))
             {
                 return new JsonObject { ["ok"] = false, ["status"] = "stale", ["headSha"] = current }.ToJsonString();
             }
 
-            await adapter.PostReviewAsync(pr, new ReviewRequest(headSha, githubEvent, bodyElement.GetString()!), cancellationToken).ConfigureAwait(false);
+            await provider.PostReviewAsync(pr, new ReviewRequest(headSha, reviewEvent.Value, bodyElement.GetString()!), cancellationToken).ConfigureAwait(false);
             return new JsonObject { ["ok"] = true, ["status"] = "applied", ["headSha"] = current }.ToJsonString();
         }
         catch (Exception e) when (GitHubToolSupport.IsHandled(e))

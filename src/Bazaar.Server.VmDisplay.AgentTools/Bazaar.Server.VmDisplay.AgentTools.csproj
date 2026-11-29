@@ -9,4 +9,7 @@
     <ProjectReference Include="..\Bazaar.Server.Agents.Abstractions\Bazaar.Server.Agents.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmDisplay.Abstractions\Bazaar.Server.VmDisplay.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.VmDisplay.AgentTools.Abstractions\Bazaar.Server.VmDisplay.AgentTools.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

@@ -6,7 +6,6 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.CompanyMemory;
 
@@ -55,11 +54,9 @@ public sealed class CompanyMemoryComponent : ICdaxModule
                 ? new VaultKnowledgePageStore(git, pageWriter, repoPath)
                 : new InMemoryKnowledgePageStore());
 
-        // In-memory fallback is a singleton too, so a host without a database keeps its edges between calls.
-        services.TryAddSingleton<IDecisionLinkIndex>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource
-                ? new PgDecisionLinkIndex(dataSource)
-                : new InMemoryDecisionLinkIndex());
+        // In-memory index is a singleton, so a host without a database keeps its edges between calls. The Postgres index
+        // replaces it from Bazaar.Server.CompanyMemory.Postgres (AddBazaarCompanyMemoryPostgres) when a data source exists.
+        services.TryAddSingleton<IDecisionLinkIndex>(_ => new InMemoryDecisionLinkIndex());
         services.TryAddSingleton<ICompanyMemory>(sp => new CompanyMemoryService(
             sp.GetRequiredService<ICompanyDecisionStore>(),
             sp.GetRequiredService<IDecisionLinkIndex>(),

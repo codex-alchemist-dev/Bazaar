@@ -11,18 +11,21 @@ using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Host.Status;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.LoopGuard;
+using Bazaar.Server.LoopGuard.Postgres;
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Postgres;
+using Bazaar.Server.Portability.Sandbox;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
 using Bazaar.Server.Providers.Windows.Postgres;
 using Bazaar.Server.PsychWard;
+using Bazaar.Server.PsychWard.Postgres;
 using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
-using Bazaar.Server.Souls;
+using Bazaar.Server.Souls.Postgres;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;
@@ -51,6 +54,7 @@ public static class HostCompositionExtensions
             var passwordPath = (configuration.GetSection(ManagedPostgresOptions.SectionName).Get<ManagedPostgresOptions>() ?? new ManagedPostgresOptions())
                 .ResolvedPasswordStorePath;
             services.TryAddSingleton<IManagedPasswordStore>(new DpapiManagedPasswordStore(passwordPath));
+            services.TryAddSingleton<IDataDirectoryAccessRestrictor>(new WindowsDataDirectoryAccessRestrictor());
         }
 
         services.AddBazaarManagedPostgres(configuration);
@@ -163,6 +167,9 @@ public static class HostCompositionExtensions
                 WindowsProviders.VmCandidates(sp.GetRequiredService<IOptions<BazaarHostOptions>>().Value.DataRoot).Single());
         }
 
+        // The parser confinement for this OS (one slot, not a list). A consumer of the parser runner resolves it; without a consumer it is only composed.
+        services.TryAddSingleton<IParserConfinement>(ParserConfinementComposition.ForCurrentOs());
+
         services.TryAddSingleton(sp => new ProviderCapabilityReport(
             sp.GetServices<IProvider>()
                 .Concat(sp.GetServices<IServiceHostProvider>())
@@ -209,11 +216,14 @@ public static class HostCompositionExtensions
             sp.GetRequiredService<IOptions<LoopGuardOptions>>().Value));
         services.TryAddSingleton<IUsageStore, InMemoryUsageStore>();
         services.TryAddSingleton<UsageRecorder>();
-        services.AddBazaarSoulBindings();
+        services.AddBazaarSoulBindingsPostgres();
+        services.AddBazaarSoulVersioningPostgres();
         services.AddBazaarPsychWard();
+        services.AddBazaarPsychWardPostgres();
         services.AddReputationPostgres();
         services.AddBazaarOutcomeLedger();
         services.AddOutcomeLedgerPostgres();
+        services.AddBazaarLoopGuardPostgres();
         services.AddBazaarLoopTripHandling();
         return services;
     }

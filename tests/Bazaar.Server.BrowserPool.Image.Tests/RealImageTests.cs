@@ -1,4 +1,4 @@
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 
 namespace Bazaar.Server.BrowserPool.Image.Tests;
 

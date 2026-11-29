@@ -1,7 +1,7 @@
 namespace Bazaar.Approvals;
 
 /// <summary>Checks owner signatures against the owner key registry (doc 32 section 5a, doc 15 approvals).</summary>
-public sealed class OwnerSignatureVerifier(IOwnerKeyRegistry keys, IOwnerNonceStore nonces, OwnerSignatureOptions? options = null) : IOwnerSignatureVerifier
+public sealed class OwnerSignatureVerifier(IOwnerKeyRegistry keys, IOwnerNonceStore nonces, OwnerSignatureOptions? options = null) : IOwnerSignatureChecker
 {
     private readonly IOwnerKeyRegistry _keys = keys ?? throw new ArgumentNullException(nameof(keys));
     private readonly IOwnerNonceStore _nonces = nonces ?? throw new ArgumentNullException(nameof(nonces));
@@ -9,6 +9,27 @@ public sealed class OwnerSignatureVerifier(IOwnerKeyRegistry keys, IOwnerNonceSt
 
     /// <inheritdoc />
     public async Task<OwnerSignatureVerdict> VerifyAsync(
+        OwnerPayload payload, byte[] signature, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var verdict = await CheckAsync(payload, signature, now, cancellationToken).ConfigureAwait(false);
+        if (verdict != OwnerSignatureVerdict.Valid)
+        {
+            return verdict;
+        }
+
+        // Spent last: a refused or forged request must not burn the owner's nonce.
+        return await TrySpendAsync(payload, cancellationToken).ConfigureAwait(false) ? OwnerSignatureVerdict.Valid : OwnerSignatureVerdict.NonceReplayed;
+    }
+
+    /// <inheritdoc />
+    public Task<bool> TrySpendAsync(OwnerPayload payload, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(payload);
+        return _nonces.TryUseAsync(payload.Nonce, payload.ExpiresAt, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<OwnerSignatureVerdict> CheckAsync(
         OwnerPayload payload, byte[] signature, DateTimeOffset now, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(payload);
@@ -51,12 +72,6 @@ public sealed class OwnerSignatureVerifier(IOwnerKeyRegistry keys, IOwnerNonceSt
         if (!OwnerSignatureCrypto.Verify(key.PublicKeySpki, message, signature))
         {
             return OwnerSignatureVerdict.BadSignature;
-        }
-
-        // Spent last: a refused or forged request must not burn the owner's nonce.
-        if (!await _nonces.TryUseAsync(payload.Nonce, payload.ExpiresAt, cancellationToken).ConfigureAwait(false))
-        {
-            return OwnerSignatureVerdict.NonceReplayed;
         }
 
         return OwnerSignatureVerdict.Valid;

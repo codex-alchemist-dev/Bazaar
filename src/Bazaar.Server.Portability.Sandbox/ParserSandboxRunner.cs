@@ -36,7 +36,8 @@ public sealed class ParserSandboxRunner
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
         _options = options;
-        _confinement = confinement ?? ParserConfinements.CreateDefault();
+        // No provider means the neutral fallback, which refuses to run under RequireFullConfinement (fail closed).
+        _confinement = confinement ?? new TreeKillOnlyConfinement();
         CrashTracker = new ParserCrashTracker(options.CrashLoopThreshold, options.CrashLoopWindow, signals, time, options.SourceFailureCap);
     }
 
@@ -45,6 +46,9 @@ public sealed class ParserSandboxRunner
 
     /// <summary>What the confinement provider applied to the most recent child, or null before the first job.</summary>
     public ParserRunInfo? LastRun => _lastRun;
+
+    /// <summary>The options the runner was built with. Internal, so the tests can check which importer assemblies it loads.</summary>
+    internal ParserSandboxOptions Options => _options;
 
     public async Task<DetectResult> DetectAsync(string importerId, ImportSource source, CancellationToken ct = default)
     {

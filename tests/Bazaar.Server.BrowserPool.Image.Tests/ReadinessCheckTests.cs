@@ -1,5 +1,5 @@
 using Bazaar.Server.BrowserPool.Abstractions;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.BrowserPool.Image.Tests;

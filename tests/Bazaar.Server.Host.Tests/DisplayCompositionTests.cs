@@ -5,7 +5,7 @@ using Bazaar.Server.BrowserPool.Abstractions;
 using Bazaar.Server.BrowserPool.Audit;
 using Bazaar.Server.BrowserPool.Egress;
 using Bazaar.Server.BrowserPool.Gate;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.Security.KillSwitch;

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Bazaar.Server.Mirror.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
@@ -9,7 +10,7 @@ public class PostgresMirrorStoreTests
     /// <summary>Runs the embedded mirror/0001 file. Mirror has no foreign keys, so it needs no other migration.</summary>
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        await using var stream = typeof(MirrorComponent).Assembly.GetManifestResourceStream("Bazaar.Server.Mirror.Sql.components.mirror.0001_mirror.sql")
+        await using var stream = typeof(PostgresMirrorStore).Assembly.GetManifestResourceStream("Bazaar.Server.Mirror.Postgres.Sql.components.mirror.0001_mirror.sql")
             ?? throw new InvalidOperationException("mirror/0001 is not embedded.");
         using var reader = new StreamReader(stream);
         await using var cmd = dataSource.CreateCommand(await reader.ReadToEndAsync(ct));

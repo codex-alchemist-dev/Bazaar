@@ -1,4 +1,3 @@
-using System.Data.Common;
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Hive.Settings;
@@ -6,7 +5,6 @@ using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Memory.Tools;
 using Bazaar.Server.Memory.Trust;
 using Bazaar.Server.Memory.Write;
-using Bazaar.Server.ReadAudit.Npgsql;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
@@ -15,21 +13,19 @@ using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.Hive;
 
 /// <summary>
 /// Hive Mind (docs/design/25-company-systems-knowledge.md WP7, docs/design/08-memory-system.md section 6) as a Bazaar Component.
-/// Host composition is the only caller of <see cref="AddServices"/>. Its SQL is the <c>hive</c> migration namespace, embedded in this
-/// assembly under <c>Sql/components/hive</c> and read by the host's component migration source.
+/// Host composition is the only caller of <see cref="AddServices"/>. Its SQL is the <c>hive</c> migration namespace, embedded in the
+/// Postgres provider assembly (Bazaar.Server.Hive.Postgres) under <c>Sql/components/hive</c>, which the host's migration source reads.
 /// </summary>
 /// <remarks>
 /// Memory and Vault are soft dependencies: <see cref="HiveCopyService"/> writes through <see cref="IMemoryBatchSink"/> and reads
 /// through <see cref="IHiveNoteReader"/>, which those components provide. Without them the grant store, ledger and policy still
-/// resolve, and resolving the copy service fails with a message naming the missing service. The Postgres stores are chosen when
-/// the services are resolved: with an <see cref="NpgsqlDataSource"/> registered they are used, otherwise the in-memory ones. They read through the
-/// <see cref="AuditedDbDataSource"/> when the read-audit component registered one (doc 48 section 5.1), and the raw source otherwise.
+/// resolve, and resolving the copy service fails with a message naming the missing service. The stores here are in-memory; the
+/// Postgres provider (Bazaar.Server.Hive.Postgres, <c>AddBazaarHivePostgres</c>) replaces them when the host composes it.
 /// </remarks>
 public sealed class HiveComponent : ICdaxModule
 {
@@ -56,24 +52,19 @@ public sealed class HiveComponent : ICdaxModule
 
         services.TryAddSingleton(ReadOptions(configuration.GetSection(SectionName)));
 
-        // The grant matrix and allowed kinds are install settings (doc 08 settings table). Settings win; the Postgres table and the
-        // in-memory store serve only a host with no settings store. In-memory fallbacks are singletons too, so a host without a
-        // database keeps its grants between calls.
+        // The grant matrix and allowed kinds are install settings (doc 08 settings table). Settings win; the in-memory store serves
+        // only a host with no settings store, and the Postgres provider replaces it when composed. In-memory fallbacks are singletons
+        // too, so a host without a database keeps its grants between calls.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, HiveSettingContribution>());
         services.TryAddSingleton<IHiveGrantStore>(sp =>
             sp.GetService<ISettingStore>() is { } settings
                 ? new SettingsHiveGrantStore(settings)
-                : ReadSource(sp) is { } dataSource
-                    ? new PgHiveGrantStore(dataSource)
-                    : new InMemoryHiveGrantStore());
+                : new InMemoryHiveGrantStore());
         services.TryAddSingleton<IHiveKindSource>(sp =>
             sp.GetService<ISettingStore>() is { } settings
                 ? new SettingsHiveKindSource(settings)
                 : new OptionsHiveKindSource(sp.GetRequiredService<HiveCopyOptions>()));
-        services.TryAddSingleton<IHiveCopyLedger>(sp =>
-            ReadSource(sp) is { } dataSource
-                ? new PgHiveLedger(dataSource)
-                : new InMemoryHiveCopyLedger());
+        services.TryAddSingleton<IHiveCopyLedger>(_ => new InMemoryHiveCopyLedger());
 
         // Reads Hive copies for reuse and deprecation. Needs the memory component's IMemoryVault; without it the copy service
         // fails to resolve with a message naming IHiveNoteReader. Maintenance reads hive/** without any membership, so an empty
@@ -105,10 +96,6 @@ public sealed class HiveComponent : ICdaxModule
             sp.GetService<TimeProvider>(),
             sp.GetRequiredService<IHiveKindSource>()));
     }
-
-    /// <summary>The audited source when registered, else the raw one, else null (no database).</summary>
-    private static DbDataSource? ReadSource(IServiceProvider sp) =>
-        sp.GetService<AuditedDbDataSource>() ?? (DbDataSource?)sp.GetService<NpgsqlDataSource>();
 
     /// <summary>
     /// Reads the operator options. Absent keys keep the defaults of <see cref="HiveCopyOptions"/> (30 review days, procedure and
