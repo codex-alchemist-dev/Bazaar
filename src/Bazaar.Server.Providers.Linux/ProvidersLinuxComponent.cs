@@ -1,3 +1,4 @@
+using Bazaar.Server.Secrets;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -5,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Providers.Linux;
 
-/// <summary>The providers-linux component (Provider). It registers no services yet; the feature's services are added here as they land.</summary>
+/// <summary>The providers-linux component (Provider). It registers the systemd-creds platform secret resolver on Linux.</summary>
 public sealed class ProvidersLinuxComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
@@ -24,5 +25,11 @@ public sealed class ProvidersLinuxComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        // The systemd-creds resolver is the Linux platform secret resolver (doc 03). The guard keeps a non-Linux host from registering it.
+        if (OperatingSystem.IsLinux())
+        {
+            services.AddSingleton<IPlatformSecretResolver, SystemdCredsSecretResolver>();
+        }
     }
 }

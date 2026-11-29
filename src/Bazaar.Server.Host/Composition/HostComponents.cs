@@ -124,6 +124,7 @@ using Bazaar.Server.SealedGit.Windows;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.SealedVault;
 using Bazaar.Server.Secrets.Postgres;
+using Bazaar.Server.Secrets;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
 using Bazaar.Server.SignIn.Passkeys;
@@ -399,6 +400,7 @@ public static class HostComponents
         new MailMimeKitComponent(),
         new MailScamBaitComponent(),
         new ProvidersClaudeLaneComponent(),
+        new SecretsComponent(),
         new ProvidersLinuxComponent(),
         new ProvidersWindowsComponent(),
         new VaultHttpComponent(),
