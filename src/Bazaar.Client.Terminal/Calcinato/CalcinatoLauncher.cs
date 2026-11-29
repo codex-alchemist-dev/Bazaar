@@ -16,7 +16,7 @@ public static class CalcinatoLauncher
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var host = new TerminalHost(PtyBackendSelector.CreateDefault(), new NoRemoteTerminalHub());
+        var host = new TerminalHost(TerminalPtyBackend.Create(), new NoRemoteTerminalHub());
         if (!host.SupportsLocal)
         {
             Console.Error.WriteLine("Calcinato has no local terminal backend on this system.");

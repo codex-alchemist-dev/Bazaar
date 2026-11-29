@@ -1,7 +1,3 @@
 # Shrink-only section F ratchet: Windows-only API outside Windows-named provider projects. Remove a line when it stops offending.
-src/Bazaar.Client.Calcinato.Pty/ConPtyBackend.cs
-src/Bazaar.Client.Calcinato.Pty/ConPtySession.cs
-src/Bazaar.Client.Calcinato.Pty/Win32Native.cs
-src/Bazaar.Client.Calcinato.Pty/WindowsConsoleMode.cs
 src/Bazaar.Server.Garnet/GarnetProcessLauncher.cs
 src/Bazaar.Server.Garnet/WindowsJobObject.cs

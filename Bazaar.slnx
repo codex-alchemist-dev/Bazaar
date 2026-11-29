@@ -98,6 +98,8 @@
     <Project Path="src/Bazaar.Client.Community/Bazaar.Client.Community.csproj" />
     <Project Path="src/Bazaar.Server.Terminal/Bazaar.Server.Terminal.csproj" />
     <Project Path="src/Bazaar.Client.Calcinato.Pty/Bazaar.Client.Calcinato.Pty.csproj" />
+    <Project Path="src/Bazaar.Client.Calcinato.Pty.Windows/Bazaar.Client.Calcinato.Pty.Windows.csproj" />
+    <Project Path="src/Bazaar.Client.Calcinato.Pty.Unix/Bazaar.Client.Calcinato.Pty.Unix.csproj" />
     <Project Path="src/Bazaar.Client.Calcinato/Bazaar.Client.Calcinato.csproj" />
     <Project Path="src/Bazaar.Client.Calcinato.Avalonia/Bazaar.Client.Calcinato.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Calcinato.Abstractions/Bazaar.Client.Calcinato.Abstractions.csproj" />

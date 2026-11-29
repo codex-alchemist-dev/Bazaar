@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsAotCompatible>true</IsAotCompatible>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The neutral Pty project holds the shell and environment helpers this backend uses (no OS code). -->
+    <ProjectReference Include="..\Bazaar.Client.Calcinato.Abstractions\Bazaar.Client.Calcinato.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Calcinato.Pty\Bazaar.Client.Calcinato.Pty.csproj" />
+  </ItemGroup>
+</Project>
