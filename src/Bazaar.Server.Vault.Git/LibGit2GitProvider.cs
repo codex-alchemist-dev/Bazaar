@@ -200,6 +200,15 @@ public sealed class LibGit2GitProvider : IGitProvider, IGitBranchWriter
         }, ct).ConfigureAwait(false);
     }
 
+    public Task EnsureRepositoryAsync(string repoPath, CancellationToken ct) =>
+        Task.Run(() =>
+        {
+            if (!Repository.IsValid(repoPath))
+            {
+                Repository.Init(repoPath);
+            }
+        }, ct);
+
     public async Task<string> HeadAsync(string checkoutPath, CancellationToken ct)
     {
         using var _ = await CheckoutLocks.AcquireAsync(checkoutPath, ct).ConfigureAwait(false);
