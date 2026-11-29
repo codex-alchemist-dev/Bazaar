@@ -146,7 +146,7 @@ public sealed class PgConstellationNodeReader(NpgsqlDataSource dataSource, Guid?
         // convergence) are mapped to doc ids. An id that maps to more than one doc is dropped, not guessed.
         var noteTargets = revisionEdges.Values
             .SelectMany(list => list)
-            .Where(e => IsExpanding(e.Kind) && !Guid.TryParse(e.TargetId, out _))
+            .Where(e => MemoryEdgeRules.IsExpanding(e.Kind) && !Guid.TryParse(e.TargetId, out _))
             .Select(e => e.TargetId)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
@@ -195,7 +195,7 @@ public sealed class PgConstellationNodeReader(NpgsqlDataSource dataSource, Guid?
                     [.. rowEdges.OrderBy(e => (int)e.Kind).ThenBy(e => e.TargetId, StringComparer.Ordinal)],
                     doc.DocId);
 
-                foreach (var edge in rowEdges.Where(e => IsExpanding(e.Kind)))
+                foreach (var edge in rowEdges.Where(e => MemoryEdgeRules.IsExpanding(e.Kind)))
                 {
                     if (Guid.TryParse(edge.TargetId, out var targetDoc) || docByNote.TryGetValue(edge.TargetId, out targetDoc))
                         AddEdge(edges, doc.DocId, targetDoc, edge.Kind, edge.Weight);
@@ -271,9 +271,6 @@ public sealed class PgConstellationNodeReader(NpgsqlDataSource dataSource, Guid?
 
         return result;
     }
-
-    internal static bool IsExpanding(MemoryEdgeKind kind) =>
-        kind is MemoryEdgeKind.Link or MemoryEdgeKind.DerivedFrom or MemoryEdgeKind.Supersedes;
 
     /// <summary>Adds an edge; a self edge is dropped, and a repeated (target, kind) keeps the higher weight.</summary>
     private static void AddEdge(Dictionary<(Guid, MemoryEdgeKind), double> edges, Guid source, Guid target, MemoryEdgeKind kind, double weight)
