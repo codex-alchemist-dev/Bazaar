@@ -1,4 +1,5 @@
 using Bazaar.Server.WebAdmin;
+using Cdax.Status;
 
 namespace Bazaar.Server.StatusProviders;
 
@@ -8,7 +9,7 @@ namespace Bazaar.Server.StatusProviders;
 /// </summary>
 public sealed class AgentQueueDepthSource(IStatusFactsSource facts) : IAdminQueueDepthSource
 {
-    public async Task<IReadOnlyList<AdminQueueDepth>> GetAsync(CancellationToken ct = default)
+    public async Task<IReadOnlyList<QueueDepth>> GetAsync(CancellationToken ct = default)
     {
         try
         {
@@ -27,14 +28,14 @@ public sealed class CoreHealthSource(IStatusFactsSource facts) : IAdminHealthSou
 {
     public const int StuckInboxSeconds = 600;
 
-    public async Task<IReadOnlyList<AdminHealthCheck>> GetAsync(CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<HealthCheck>> GetAsync(CancellationToken ct = default) =>
     [
         await SafeAsync("gc-log", async () => EvaluateGc(await facts.GetGcAsync(ct).ConfigureAwait(false))),
         await SafeAsync("gateway", async () => EvaluateGateway(await facts.GetGatewayAsync(ct).ConfigureAwait(false))),
         await SafeAsync("agents", async () => EvaluateAgents(await facts.GetAgentsAsync(ct).ConfigureAwait(false))),
     ];
 
-    private static async Task<AdminHealthCheck> SafeAsync(string name, Func<Task<AdminHealthCheck>> run)
+    private static async Task<HealthCheck> SafeAsync(string name, Func<Task<HealthCheck>> run)
     {
         try
         {
@@ -42,14 +43,14 @@ public sealed class CoreHealthSource(IStatusFactsSource facts) : IAdminHealthSou
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            return new AdminHealthCheck(name, "failing", "database did not answer");
+            return new HealthCheck(name, "failing", "database did not answer");
         }
     }
 
-    internal static AdminHealthCheck EvaluateGc(GcFacts g) =>
+    internal static HealthCheck EvaluateGc(GcFacts g) =>
         new("gc-log", "healthy", $"{g.Groups} group chats, {g.EventsLastMinute} events in the last minute");
 
-    internal static AdminHealthCheck EvaluateGateway(GatewayFacts g)
+    internal static HealthCheck EvaluateGateway(GatewayFacts g)
     {
         if (g.EnabledProviders == 0)
         {
@@ -66,7 +67,7 @@ public sealed class CoreHealthSource(IStatusFactsSource facts) : IAdminHealthSou
             : new("gateway", "healthy", $"{g.EnabledProviders} providers available");
     }
 
-    internal static AdminHealthCheck EvaluateAgents(AgentFacts a)
+    internal static HealthCheck EvaluateAgents(AgentFacts a)
     {
         if (a.Agents == 0)
         {

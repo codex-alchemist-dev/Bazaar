@@ -1,0 +1,3 @@
+[submodule "external/Module.Status"]
+	path = external/Module.Status
+	url = https://github.com/codex-alchemist-dev/Module.Status
