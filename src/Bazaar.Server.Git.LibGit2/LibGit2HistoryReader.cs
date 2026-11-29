@@ -1,33 +1,46 @@
+using Bazaar.Server.Vault.Git;
 using LibGit2Sharp;
 
-namespace Bazaar.Server.Git;
+namespace Bazaar.Server.Git.LibGit2;
 
 /// <summary>
-/// The default <see cref="IGitHistoryReader"/> (doc 52). Reads the repo's main clone through LibGit2Sharp under the same
-/// per-repo lock the writers use, and keeps the hold short by capping the walk at <see cref="GitEngineOptions.MaxHistoryCommits"/>.
+/// The LibGit2 <see cref="IGitHistoryReader"/> (doc 52). Reads the repo's main clone through LibGit2Sharp under the same
+/// per-checkout lock the writers use, and keeps the hold short by capping the walk. The provider takes its checkout root,
+/// remote name, walk cap and lock as delegates, so it does not depend on the Git module's options or lock types. The host
+/// supplies them.
 /// </summary>
 public sealed class LibGit2HistoryReader : IGitHistoryReader
 {
     private const int _maxSubjectLength = 200;
 
-    private readonly GitEngineOptions _options;
-    private readonly RepoLocks _locks;
+    private readonly Func<RepoRef, string> _repoRoot;
+    private readonly string _remoteName;
+    private readonly int _maxHistoryCommits;
+    private readonly Func<string, CancellationToken, Task<IDisposable>> _acquireLock;
 
-    public LibGit2HistoryReader(GitEngineOptions options, RepoLocks locks)
+    /// <param name="repoRoot">The main checkout of a repository.</param>
+    /// <param name="remoteName">The remote whose tracking branches are listed.</param>
+    /// <param name="maxHistoryCommits">The cap on one walk.</param>
+    /// <param name="acquireLock">Takes the per-checkout lock for a checkout path; the host maps the path to the writers' lock key.</param>
+    public LibGit2HistoryReader(
+        Func<RepoRef, string> repoRoot,
+        string remoteName,
+        int maxHistoryCommits,
+        Func<string, CancellationToken, Task<IDisposable>> acquireLock)
     {
-        ArgumentNullException.ThrowIfNull(options);
-        ArgumentNullException.ThrowIfNull(locks);
-        _options = options;
-        _locks = locks;
+        _repoRoot = repoRoot ?? throw new ArgumentNullException(nameof(repoRoot));
+        _remoteName = remoteName ?? throw new ArgumentNullException(nameof(remoteName));
+        _maxHistoryCommits = maxHistoryCommits;
+        _acquireLock = acquireLock ?? throw new ArgumentNullException(nameof(acquireLock));
     }
 
     public async Task<IReadOnlyList<GitRefInfo>> ListRefsAsync(RepoRef repo, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(repo);
-        var root = _options.RepoRoot(repo);
-        var remotePrefix = $"refs/remotes/{_options.RemoteName}/";
+        var root = _repoRoot(repo);
+        var remotePrefix = $"refs/remotes/{_remoteName}/";
 
-        using var _ = await _locks.AcquireAsync(RepoLocks.KeyForPath(root), cancellationToken).ConfigureAwait(false);
+        using var _ = await _acquireLock(root, cancellationToken).ConfigureAwait(false);
         return await Task.Run(
             () =>
             {
@@ -87,10 +100,10 @@ public sealed class LibGit2HistoryReader : IGitHistoryReader
             throw new ArgumentException("The tip must be a 7 to 40 character hex sha.", nameof(tipSha));
         }
 
-        var take = Math.Clamp(limit, 1, Math.Max(1, _options.MaxHistoryCommits));
-        var root = _options.RepoRoot(repo);
+        var take = Math.Clamp(limit, 1, Math.Max(1, _maxHistoryCommits));
+        var root = _repoRoot(repo);
 
-        using var _ = await _locks.AcquireAsync(RepoLocks.KeyForPath(root), cancellationToken).ConfigureAwait(false);
+        using var _ = await _acquireLock(root, cancellationToken).ConfigureAwait(false);
         return await Task.Run(
             () =>
             {
@@ -98,11 +111,11 @@ public sealed class LibGit2HistoryReader : IGitHistoryReader
                 Commit tip;
                 try
                 {
-                    tip = git.Lookup<Commit>(tipSha) ?? throw new GitEngineException($"Commit '{tipSha}' not found.");
+                    tip = git.Lookup<Commit>(tipSha) ?? throw new GitOperationException($"Commit '{tipSha}' not found.", null);
                 }
                 catch (AmbiguousSpecificationException)
                 {
-                    throw new GitEngineException($"Commit '{tipSha}' is ambiguous.");
+                    throw new GitOperationException($"Commit '{tipSha}' is ambiguous.", null);
                 }
 
                 var filter = new CommitFilter
