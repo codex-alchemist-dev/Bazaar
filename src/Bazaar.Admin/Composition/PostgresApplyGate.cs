@@ -11,6 +11,7 @@ using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
+using Bazaar.Server.Vault.Index;
 using Cdax.Settings;
 using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
@@ -155,6 +156,7 @@ public sealed class PostgresApplyGate : ICliApplyGate, IAsyncDisposable
 
         // The company profile and the owner, before the seeds that need the owner row.
         services.AddCompanySetup();
+        services.AddVaultIndexCatchUp();
         services.AddCompanyPostgres();
         services.AddConstitutionSeed(ConstitutionVaultOptions.FromSettings(ReadVaultSetting));
         services.AddFirstRunPostgres();

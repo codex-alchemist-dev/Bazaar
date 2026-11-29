@@ -4,14 +4,14 @@ using Cdax.Ouroboros;
 namespace Bazaar.Client.Updates;
 
 /// <summary>
-/// The <see cref="IClientUpdater"/>: Velopack (behind <see cref="IVelopackAdapter"/>) moves the bytes, and Bazaar.Updates
+/// The <see cref="IClientUpdater"/>: Velopack (behind <see cref="IClientUpdateEngine"/>) moves the bytes, and Bazaar.Updates
 /// decides and verifies. A release is offered only when the signed manifest agrees with the feed and
 /// <see cref="UpdateDecision"/> accepts it. It is applied only after <see cref="UpdateVerifier"/> passes on the downloaded package.
 /// </summary>
 public sealed class ClientUpdater : IClientUpdater, IDisposable
 {
     private readonly ClientUpdateOptions _options;
-    private readonly IVelopackAdapter _adapter;
+    private readonly IClientUpdateEngine _adapter;
     private readonly IClientUpdateManifestSource _manifests;
     private readonly IUpdateSignatureVerifier _signatures;
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -19,7 +19,7 @@ public sealed class ClientUpdater : IClientUpdater, IDisposable
 
     public ClientUpdater(
         ClientUpdateOptions options,
-        IVelopackAdapter adapter,
+        IClientUpdateEngine adapter,
         IClientUpdateManifestSource manifests,
         IUpdateSignatureVerifier signatures)
     {
