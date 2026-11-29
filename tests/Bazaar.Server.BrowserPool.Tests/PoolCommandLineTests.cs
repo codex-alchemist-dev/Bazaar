@@ -7,7 +7,7 @@ public class PoolCommandLineTests
     private static readonly PoolEgressEndpoint _egress = new("10.0.0.1", 3128);
 
     /// <summary>Options for the tests written for the shared namespace (the pre-netns shape of every list).</summary>
-    private static BrowserPoolOptions Shared() => new() { NetworkIsolation = NetworkIsolation.SharedWithUidRule, DiskMaxMb = 0 };
+    private static BrowserPoolOptions Shared() => new() { NetworkIsolation = NetworkIsolation.SharedWithUidRule, DiskMaxMb = 0, UseSystemdRun = false };
 
     private static PoolLaunchSpec Build(BrowserPoolOptions? o = null, int slot = 3, PoolSessionRequest? r = null, PoolEgressEndpoint? e = null) =>
         PoolCommandLine.Build(o ?? Shared(), "sess1", slot, r ?? new PoolSessionRequest("agent-1"), e ?? _egress);
@@ -40,17 +40,38 @@ public class PoolCommandLineTests
         "--force-device-scale-factor=1",
     ];
 
-    private static readonly string[] _systemd =
-    [
-        "systemd-run", "--scope", "--quiet", "--collect", "-p", "MemoryMax=1024M", "-p", "MemorySwapMax=0", "-p", "CPUQuota=200%", "-p", "TasksMax=512", "--",
-    ];
+    [Fact]
+    public void A_registered_wrapper_prefix_comes_first_and_gets_the_configured_limits()
+    {
+        var wrapper = new FakeLaunchWrapper();
+        var o = new BrowserPoolOptions { UseSystemdRun = true, NetworkIsolation = NetworkIsolation.SharedWithUidRule, DiskMaxMb = 0, MemoryMaxMb = 2048, CpuQuotaPercent = 50, TasksMax = 256 };
+        var launch = PoolCommandLine.Build(o, "sess1", 3, new PoolSessionRequest("agent-1"), _egress, wrapper).Launch;
+
+        Assert.Equal(FakeLaunchWrapper.Prefix, launch.Take(FakeLaunchWrapper.Prefix.Length));
+        Assert.Equal("/usr/bin/setpriv", launch[FakeLaunchWrapper.Prefix.Length]);
+        Assert.Equal(1, wrapper.Calls);
+        Assert.Equal(new PoolLaunchLimits(2048, 50, 256), wrapper.LastLimits);
+    }
 
     [Fact]
-    public void Headless_launch_with_systemd_is_exact()
+    public void Wrapper_flag_without_a_registered_wrapper_refuses_the_launch()
     {
-        string[] expected = [.. _systemd, .. _sandbox, .. _mounts, .. _chromiumCommon, "--headless=new", "--disable-gpu", "--", "about:blank"];
+        var o = Shared();
+        o.UseSystemdRun = true;
 
-        Assert.Equal(expected, Build().Launch);
+        var ex = Assert.Throws<InvalidOperationException>(() => Build(o));
+        Assert.Contains("no launch wrapper is registered", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Without_the_wrapper_flag_no_wrapper_prefix_is_added_even_with_a_wrapper_registered()
+    {
+        var wrapper = new FakeLaunchWrapper();
+        var launch = PoolCommandLine.Build(Shared(), "sess1", 3, new PoolSessionRequest("agent-1"), _egress, wrapper).Launch;
+
+        Assert.Equal(0, wrapper.Calls);
+        Assert.Equal("/usr/bin/setpriv", launch[0]);
+        Assert.DoesNotContain("wrap-scope", launch);
     }
 
     [Fact]
@@ -60,45 +81,6 @@ public class PoolCommandLineTests
         string[] expected = [.. _sandbox, .. _mounts, .. _chromiumCommon, "--headless=new", "--disable-gpu", "--", "about:blank"];
 
         Assert.Equal(expected, Build(o).Launch);
-    }
-
-    [Fact]
-    public void Zero_memory_omits_the_memory_properties_but_keeps_the_task_limit()
-    {
-        var o = new BrowserPoolOptions { MemoryMaxMb = 0 };
-
-        Assert.Equal(
-            ["systemd-run", "--scope", "--quiet", "--collect", "-p", "CPUQuota=200%", "-p", "TasksMax=512", "--"],
-            Build(o).Launch.Take(9));
-    }
-
-    [Fact]
-    public void Zero_cpu_quota_omits_the_cpu_property_but_keeps_the_others()
-    {
-        var o = new BrowserPoolOptions { CpuQuotaPercent = 0 };
-
-        Assert.Equal(
-            ["systemd-run", "--scope", "--quiet", "--collect", "-p", "MemoryMax=1024M", "-p", "MemorySwapMax=0", "-p", "TasksMax=512", "--"],
-            Build(o).Launch.Take(11));
-    }
-
-    [Fact]
-    public void Cpu_quota_and_task_limit_are_rendered_from_the_options()
-    {
-        var o = new BrowserPoolOptions { CpuQuotaPercent = 50, TasksMax = 256 };
-        var launch = Build(o).Launch;
-
-        Assert.Contains("CPUQuota=50%", launch);
-        Assert.Contains("TasksMax=256", launch);
-        Assert.DoesNotContain("TasksMax=512", launch);
-    }
-
-    [Fact]
-    public void Memory_value_is_rendered_in_megabytes()
-    {
-        var o = new BrowserPoolOptions { MemoryMaxMb = 2048 };
-
-        Assert.Contains("MemoryMax=2048M", Build(o).Launch);
     }
 
     [Fact]
@@ -303,7 +285,8 @@ public class PoolCommandLineTests
     public void No_option_combination_produces_a_forbidden_flag(bool headed, bool systemd, int mem, string? url, bool extra)
     {
         var o = new BrowserPoolOptions { UseSystemdRun = systemd, MemoryMaxMb = mem, ExtraReadOnlyBinds = extra ? ["/opt/x"] : [] };
-        var launch = Build(o, r: new PoolSessionRequest("agent-1", headed ? PoolDisplayMode.Headed : PoolDisplayMode.Headless, url)).Launch;
+        var request = new PoolSessionRequest("agent-1", headed ? PoolDisplayMode.Headed : PoolDisplayMode.Headless, url);
+        var launch = PoolCommandLine.Build(o, "sess1", 3, request, _egress, new FakeLaunchWrapper()).Launch;
 
         foreach (var arg in launch)
         {
@@ -369,7 +352,7 @@ public class PoolCommandLineTests
 
     // ---- per-slot disk cap ----
 
-    private static BrowserPoolOptions Capped() => new() { NetworkIsolation = NetworkIsolation.SharedWithUidRule };
+    private static BrowserPoolOptions Capped() => new() { NetworkIsolation = NetworkIsolation.SharedWithUidRule, UseSystemdRun = false };
 
     [Fact]
     public void Prepare_with_the_disk_cap_unmounts_wipes_makes_the_mount_point_mounts_then_makes_the_subdirectories()
