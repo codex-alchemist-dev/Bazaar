@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Archive;
 using Bazaar.Conduit;
 using Bazaar.Lucky;

@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.FirstRun.Postgres.Tests;
 
 /// <summary>The read-only lookup of the seeded general GC. Needs PostgreSQL.</summary>

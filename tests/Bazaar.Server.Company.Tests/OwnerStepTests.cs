@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Company.Tests;
 

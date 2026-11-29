@@ -1,6 +1,7 @@
 using System.Text;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Index;
+using Cdax.Setup;
 using LibGit2Sharp;
 
 namespace Bazaar.Server.Setup.Constitution;

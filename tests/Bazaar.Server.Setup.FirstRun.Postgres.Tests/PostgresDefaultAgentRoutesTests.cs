@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.FirstRun.Postgres.Tests;
 
 /// <summary>The default agent's whitelist comes only from the Claude models the gateway lists. Needs PostgreSQL.</summary>

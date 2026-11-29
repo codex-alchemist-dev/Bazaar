@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using System.Text;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Write;
