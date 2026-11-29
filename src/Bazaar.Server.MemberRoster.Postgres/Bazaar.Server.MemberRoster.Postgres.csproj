@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.MemberRoster\Bazaar.Server.MemberRoster.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.MemberRoster.Abstractions\Bazaar.Server.MemberRoster.Abstractions.csproj" />
   </ItemGroup>
 </Project>

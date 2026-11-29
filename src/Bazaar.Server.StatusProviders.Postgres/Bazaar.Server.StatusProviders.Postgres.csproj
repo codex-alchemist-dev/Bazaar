@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.StatusProviders\Bazaar.Server.StatusProviders.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.StatusProviders.Abstractions\Bazaar.Server.StatusProviders.Abstractions.csproj" />
   </ItemGroup>
 </Project>
