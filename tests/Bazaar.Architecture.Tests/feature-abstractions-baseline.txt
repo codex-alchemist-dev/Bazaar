@@ -136,11 +136,9 @@ Bazaar.Server.TalentPool.Component
 Bazaar.Server.TalentPool.Http
 Bazaar.Server.Vault
 Bazaar.Server.Vault.Git
-Bazaar.Server.VmDensity.Abstractions
 Bazaar.Server.VmDensity.Linux
 Bazaar.Server.VmDensity.Vms
 Bazaar.Server.VmDensity.Windows
-Bazaar.Server.VmDisplay.Abstractions
 Bazaar.Server.VmDisplay.AgentTools
 Bazaar.Server.VmDisplay.AgentTools.Vms
 Bazaar.Server.VmDisplay.Audit
