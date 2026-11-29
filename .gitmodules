@@ -1,6 +1,10 @@
 [submodule "external/Module.Rubedo"]
 	path = external/Module.Rubedo
 	url = https://github.com/codex-alchemist-dev/Module.Rubedo
+[submodule "external/Cdax.Core"]
+	path = external/Cdax.Core
+	url = https://github.com/codex-alchemist-dev/Cdax.Core.git
+	branch = main
 [submodule "external/Module.Constellation"]
 	path = external/Module.Constellation
 	url = https://github.com/codex-alchemist-dev/Module.Constellation
@@ -16,6 +20,9 @@
 [submodule "external/Module.Notifications"]
 	path = external/Module.Notifications
 	url = https://github.com/codex-alchemist-dev/Module.Notifications
+[submodule "external/Module.Testing"]
+	path = external/Module.Testing
+	url = https://github.com/codex-alchemist-dev/Module.Testing
 [submodule "external/Module.Status"]
 	path = external/Module.Status
 	url = https://github.com/codex-alchemist-dev/Module.Status

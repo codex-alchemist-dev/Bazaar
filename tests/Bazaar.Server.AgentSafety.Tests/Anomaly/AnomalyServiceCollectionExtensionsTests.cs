@@ -1,5 +1,5 @@
 using Bazaar.Server.AgentSafety.Anomaly;
-using Bazaar.Testing;
+using Cdax.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 

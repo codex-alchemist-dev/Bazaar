@@ -375,7 +375,7 @@ public sealed class ConnectionTests
     [Fact]
     public async Task Expired_credential_closes_with_4401()
     {
-        var clock = new Bazaar.Testing.FakeClock();
+        var clock = new Cdax.Testing.FakeClock();
         var auth = new FakeAuthenticator().Allow("short", expiresAt: clock.GetUtcNow().AddSeconds(30));
         await using var server = await WireTestServer.StartAsync(auth: auth, clock: clock);
         await using var client = await WireTestClient.ConnectedAsync(server, credential: "short");

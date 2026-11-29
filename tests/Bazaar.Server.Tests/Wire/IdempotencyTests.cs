@@ -3,7 +3,7 @@
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Tests.Wire.Harness;
 using Bazaar.Server.Wire.Connection;
-using Bazaar.Testing;
+using Cdax.Testing;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Tests.Wire;

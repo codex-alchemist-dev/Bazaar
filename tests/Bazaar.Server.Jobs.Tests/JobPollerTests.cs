@@ -1,7 +1,7 @@
 using System.Threading.Channels;
 using Bazaar.Server.Jobs;
-using Bazaar.Testing;
 using Bazaar.Testing.Postgres;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Jobs.Tests;
 

@@ -1,8 +1,9 @@
-using Cdax.Core;
 using Bazaar.Server.Modules.Releases;
 using Bazaar.Server.Modules.Settings;
 using Bazaar.Server.Modules.Updates;
 using Bazaar.Server.Settings;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

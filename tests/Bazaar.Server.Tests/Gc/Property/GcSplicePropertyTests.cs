@@ -1,7 +1,7 @@
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Tests.Wire.Sync;
 using Bazaar.Server.Wire.Sync;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gc.Properties;
 
