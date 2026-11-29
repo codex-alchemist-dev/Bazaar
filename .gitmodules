@@ -1,3 +1,6 @@
+[submodule "external/Module.Ouroboros"]
+	path = external/Module.Ouroboros
+	url = https://github.com/codex-alchemist-dev/Module.Ouroboros.git
 [submodule "external/Cdax.Core"]
 	path = external/Cdax.Core
 	url = https://github.com/codex-alchemist-dev/Cdax.Core.git
@@ -26,3 +29,6 @@
 [submodule "external/Module.Identity"]
 	path = external/Module.Identity
 	url = https://github.com/codex-alchemist-dev/Module.Identity
+[submodule "external/Module.Portability"]
+	path = external/Module.Portability
+	url = https://github.com/codex-alchemist-dev/Module.Portability.git

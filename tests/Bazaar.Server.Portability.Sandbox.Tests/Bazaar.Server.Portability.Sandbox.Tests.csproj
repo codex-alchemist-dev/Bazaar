@@ -15,4 +15,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Sandbox\Bazaar.Server.Portability.Sandbox.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="Cdax.Portability" />
+    <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
+  </ItemGroup>
 </Project>
