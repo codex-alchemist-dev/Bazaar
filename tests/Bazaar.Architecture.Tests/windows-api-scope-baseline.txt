@@ -1,6 +1,3 @@
 # Shrink-only section F ratchet: Windows-only API outside Windows-named provider projects. Remove a line when it stops offending.
-src/Bazaar.Client.OfflineSync.PlatformKeys/DpapiOfflineKeyProtector.cs
-src/Bazaar.Components.ManagedPostgres/Process/PostgresProcessController.cs
-src/Bazaar.Server.BrowserPool.LinuxHost/DevToolsPipeSet.cs
 src/Bazaar.Server.Garnet/GarnetProcessLauncher.cs
 src/Bazaar.Server.Garnet/WindowsJobObject.cs
