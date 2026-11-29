@@ -53,7 +53,6 @@ Bazaar.Server.ReviewLedger
 Bazaar.Server.SchemaIdentity
 Bazaar.Server.Security
 Bazaar.Server.Settings
-Bazaar.Server.Setup.Constitution
 Bazaar.Server.Setup.Host
 Bazaar.Server.Setup.Probes
 Bazaar.Server.SignIn.Passkeys
