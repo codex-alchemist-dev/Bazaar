@@ -4,7 +4,7 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Wire.Connection;

@@ -1,3 +1,6 @@
+[submodule "external/Module.Jobs"]
+	path = external/Module.Jobs
+	url = https://github.com/codex-alchemist-dev/Module.Jobs
 [submodule "external/Module.Rubedo"]
 	path = external/Module.Rubedo
 	url = https://github.com/codex-alchemist-dev/Module.Rubedo

@@ -3,7 +3,7 @@ using Bazaar.RyuseiFuda.Kanban.Health;
 using Bazaar.RyuseiFuda.Kanban.Wire;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Health;
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;

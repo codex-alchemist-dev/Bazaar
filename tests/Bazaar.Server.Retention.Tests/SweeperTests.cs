@@ -1,5 +1,5 @@
 using Bazaar.Erasure.Abstractions;
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 using Bazaar.Server.Retention;
 using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.Configuration;
