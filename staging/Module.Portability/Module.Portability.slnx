@@ -1,8 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Module.Portability/Module.Portability.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Module.Portability.Tests/Module.Portability.Tests.csproj" />
-  </Folder>
-</Solution>

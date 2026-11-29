@@ -13,4 +13,8 @@
     <!-- The child executable is built and copied next to this assembly, so the default HostAssemblyPath resolves. -->
     <ProjectReference Include="..\Bazaar.Server.Portability.ParserHost\Bazaar.Server.Portability.ParserHost.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="Cdax.Portability" />
+    <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
+  </ItemGroup>
 </Project>

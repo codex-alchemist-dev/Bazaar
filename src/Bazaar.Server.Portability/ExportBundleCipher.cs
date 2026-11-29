@@ -3,20 +3,9 @@ using System.Security.Cryptography;
 using System.Text;
 using Konscious.Security.Cryptography;
 
-namespace Bazaar.Server.Portability;
+using Cdax.Portability;
 
-/// <summary>
-/// Argon2id cost parameters for the passphrase key (doc 44 section 5). They are written into every archive header,
-/// so an archive stays readable when the defaults change.
-/// </summary>
-/// <param name="MemoryKiB">Memory cost in KiB.</param>
-/// <param name="TimeCost">Number of passes over memory.</param>
-/// <param name="Parallelism">Lanes (degree of parallelism).</param>
-public readonly record struct Argon2Parameters(int MemoryKiB, int TimeCost, int Parallelism)
-{
-    /// <summary>RFC 9106 second recommended profile: 64 MiB, three passes, four lanes.</summary>
-    public static Argon2Parameters Default { get; } = new(65_536, 3, 4);
-}
+namespace Bazaar.Server.Portability;
 
 /// <summary>
 /// Wraps a whole export bundle into one encrypted archive (doc 44 section 5). The key is derived from a passphrase

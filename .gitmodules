@@ -1,0 +1,3 @@
+[submodule "external/Module.Portability"]
+	path = external/Module.Portability
+	url = https://github.com/codex-alchemist-dev/Module.Portability.git
