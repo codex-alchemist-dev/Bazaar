@@ -29,7 +29,7 @@ public sealed class CouncilDb : PgFixture, IAsyncLifetime
     }
 
     /// <summary>
-    /// The council/0001 and council/0002 files, read from the Council module assembly where they are embedded as component
+    /// The council/0001 and council/0002 files, read from the Council Postgres assembly where they are embedded as component
     /// files (Sql/components/council). The host's ComponentMigrationSource does the same read at run time.
     /// </summary>
     private static MigrationFile[] CouncilMigrations()
@@ -45,8 +45,8 @@ public sealed class CouncilDb : PgFixture, IAsyncLifetime
 
     private static MigrationFile Read(System.Reflection.Assembly assembly, int version, string file, string name)
     {
-        using var stream = assembly.GetManifestResourceStream($"Bazaar.Server.Council.Sql.components.council.{file}.sql")
-            ?? throw new InvalidOperationException($"council/{version:0000} is not embedded in Bazaar.Server.Council.");
+        using var stream = assembly.GetManifestResourceStream($"Bazaar.Server.Council.Postgres.Sql.components.council.{file}.sql")
+            ?? throw new InvalidOperationException($"council/{version:0000} is not embedded in Bazaar.Server.Council.Postgres.");
         using var reader = new StreamReader(stream);
         return new MigrationFile("council", version, name, reader.ReadToEnd());
     }
