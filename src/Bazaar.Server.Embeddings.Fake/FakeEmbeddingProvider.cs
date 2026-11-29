@@ -10,7 +10,7 @@ namespace Bazaar.Server.Embeddings;
 /// </summary>
 public sealed class FakeEmbeddingProvider : IEmbeddingProvider
 {
-    public const string DefaultModelId = "fake-hash";
+    public const string DefaultModelId = EmbeddingModelDefaults.FakeModelId;
 
     public FakeEmbeddingProvider(int dimensions = 8, string modelId = DefaultModelId)
     {
