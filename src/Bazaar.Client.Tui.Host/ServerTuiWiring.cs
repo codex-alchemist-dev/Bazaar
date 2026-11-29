@@ -2,6 +2,7 @@ using Bazaar.Admin.Composition;
 using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Roles;
 using Bazaar.Roles.Abstractions;
+using Bazaar.Roles.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.OpsPorts;
@@ -78,6 +79,7 @@ public sealed class ServerTuiWiring : ITuiHostWiring
         services.AddSingleton(audit);
         services.AddSingleton(clock);
         services.AddBazaarRoles();
+        services.AddBazaarRolesPostgres();
         services.AddSingleton<IAdminAudit>(sp => new AdminAuditRecorder(sp.GetRequiredService<IAuditLog>(), sp.GetRequiredService<TimeProvider>()));
 
         // The panel's session store, in this process, with the floors of doc 51 (sliding 15 minutes, absolute 8 hours): a TUI session is its
