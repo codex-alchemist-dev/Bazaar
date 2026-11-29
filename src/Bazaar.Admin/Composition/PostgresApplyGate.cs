@@ -141,12 +141,12 @@ public sealed class PostgresApplyGate : ICliApplyGate, IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(services);
         var dataSource = _dataSource ?? throw new InvalidOperationException("The apply gate is closed.");
-        var audit = new PostgresAuditLog(dataSource);
         services.AddSingleton<ISetupInstanceLock>(new PostgresSetupInstanceLock(dataSource));
-        services.AddSingleton<IAuditLog>(audit);
-        var settingAudit = new PostgresSettingAuditSink(audit);
-        services.AddSingleton<ISettingAuditSink>(settingAudit);
-        services.AddSingleton<ISetupSettingAudit>(new SettingAuditSinkSetupAudit(settingAudit));
+
+        // The audit log is resolved from DI, registered by the Security.Postgres provider (doc 15). The setting sinks take it from there.
+        services.AddBazaarAuditLogPostgres(dataSource);
+        services.AddSingleton<ISettingAuditSink>(sp => new PostgresSettingAuditSink(sp.GetRequiredService<IAuditLog>()));
+        services.AddSingleton<ISetupSettingAudit>(sp => new SettingAuditSinkSetupAudit(sp.GetRequiredService<ISettingAuditSink>()));
         services.AddSingleton<ISetupStep>(sp => new InstallSettingsStep(dataSource, sp.GetRequiredService<ISetupSettingCatalog>()));
 
         // The same first-run steps as the host (SetupComponent), so a CLI apply and a host apply do the same thing: the default

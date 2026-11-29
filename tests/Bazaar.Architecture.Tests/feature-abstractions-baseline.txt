@@ -19,7 +19,6 @@ Bazaar.Server.BrowserPool.Image
 Bazaar.Server.BrowserPool.LinuxHost
 Bazaar.Server.Community.GitHub.Bridge
 Bazaar.Server.Components.Backup
-Bazaar.Server.Constellation
 Bazaar.Server.Council
 Bazaar.Server.Council.Http
 Bazaar.Server.Diagnostics.Adapters
@@ -31,10 +30,8 @@ Bazaar.Server.Gc
 Bazaar.Server.Gc.Archive
 Bazaar.Server.Gc.Skimmer
 Bazaar.Server.Hive.Approvals
-Bazaar.Server.LoopGuard
 Bazaar.Server.MemberRoster
 Bazaar.Server.Mentions
-Bazaar.Server.OfflineSync
 Bazaar.Server.Setup.Probes
 Bazaar.Server.SignIn.WebAuthn
 Bazaar.Server.Skimmer
