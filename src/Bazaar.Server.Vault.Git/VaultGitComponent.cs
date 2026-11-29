@@ -27,7 +27,10 @@ public sealed class VaultGitComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
-        services.TryAddSingleton<IGitProvider, LibGit2GitProvider>();
+        // The engine is wrapped so engine failures surface as the neutral GitOperationException.
+        services.TryAddSingleton<LibGit2GitProvider>();
+        services.TryAddSingleton<IGitProvider>(sp => new GitOperationErrorMapping(sp.GetRequiredService<LibGit2GitProvider>()));
+        services.TryAddSingleton<IGitBranchWriter>(sp => new GitOperationErrorMapping(sp.GetRequiredService<LibGit2GitProvider>()));
         services.TryAddSingleton<IVaultTimeTravel, LibGit2VaultTimeTravel>();
     }
 }
