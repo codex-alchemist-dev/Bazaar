@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 using Npgsql;
 
-namespace Bazaar.Server.Mirror;
+namespace Bazaar.Server.Mirror.Postgres;
 
 /// <summary>SQL-first Mirror storage (doc 26 section 5). Signal payloads and profile bodies are sealed with <see cref="IMirrorCipher"/>.</summary>
 public sealed class PostgresMirrorStore(NpgsqlDataSource dataSource, IMirrorCipher cipher) : IMirrorStore

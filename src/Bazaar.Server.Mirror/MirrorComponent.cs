@@ -1,10 +1,8 @@
-using Bazaar.Server.Identity.Kek;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.Mirror;
 
@@ -26,16 +24,10 @@ public sealed class MirrorComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        // With a database the cipher is the owner's person key under the KEK (doc 04, doc 26 C01). Without the KEK there is no
-        // cipher and the store refuses to run (fail closed). With no database at all, a process-local store is used.
-        services.TryAddSingleton<IMirrorCipher>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } ds && sp.GetService<IKekProvider>() is { } kek
-                ? new PersonKeyMirrorCipher(ds, kek)
-                : new UnavailableMirrorCipher());
-        services.TryAddSingleton<IMirrorStore>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } ds
-                ? new PostgresMirrorStore(ds, sp.GetRequiredService<IMirrorCipher>())
-                : new InMemoryMirrorStore());
+        // Defaults are process-local: no cipher (every call fails, so nothing is stored unsealed) and an in-memory store. The Postgres
+        // provider (Bazaar.Server.Mirror.Postgres, AddBazaarMirrorPostgres) replaces both when the host has a database and a KEK.
+        services.TryAddSingleton<IMirrorCipher, UnavailableMirrorCipher>();
+        services.TryAddSingleton<IMirrorStore, InMemoryMirrorStore>();
         services.AddSingleton(_ => ReadOptions(configuration));
         services.AddSingleton<IMirrorService, MirrorService>();
         services.AddSingleton<IMirrorFeed, MirrorFeed>();
