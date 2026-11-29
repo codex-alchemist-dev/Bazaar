@@ -17,6 +17,7 @@ public static class CouncilEscalationRegistration
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new CouncilEscalationOptions());
         services.TryAddSingleton<CouncilEscalationService>();
+        services.TryAddSingleton<ICouncilEscalation>(sp => sp.GetRequiredService<CouncilEscalationService>());
         services.TryAddSingleton<CouncilEscalationRenotifier>();
         services.AddHostedService<CouncilEscalationRenotifyWorker>();
         return services;

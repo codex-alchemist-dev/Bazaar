@@ -7,7 +7,7 @@ namespace Bazaar.Server.Council.Escalation;
 /// owner, and resolve one. Authorisation is the caller's (the HTTP route admits only the owner principal), as for
 /// <see cref="ICouncilService.ResolveEscalationAsync"/>.
 /// </summary>
-public sealed class CouncilEscalationService(ICouncilEscalationSource queue, ICouncilStore store, ICouncilService council)
+public sealed class CouncilEscalationService(ICouncilEscalationSource queue, ICouncilStore store, ICouncilService council) : ICouncilEscalation
 {
     private const int _maxListed = 200;
 

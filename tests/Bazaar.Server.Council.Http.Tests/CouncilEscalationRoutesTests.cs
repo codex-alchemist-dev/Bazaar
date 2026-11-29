@@ -94,7 +94,7 @@ public sealed class CouncilEscalationRoutesTests : IAsyncLifetime
         builder.Services.AddSingleton<ICouncilService>(_council);
         builder.Services.AddSingleton<ICouncilStore>(_council);
         builder.Services.AddSingleton<ICouncilEscalationSource>(_council);
-        builder.Services.AddSingleton<CouncilEscalationService>();
+        builder.Services.AddSingleton<ICouncilEscalation, CouncilEscalationService>();
         _app = builder.Build();
         _app.MapCouncilEscalations((http, run) =>
         {

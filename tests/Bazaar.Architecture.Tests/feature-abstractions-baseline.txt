@@ -1,8 +1,6 @@
 # Shrink-only section F ratchet: Host-composed feature projects without a <Name>.Abstractions project. Remove a line when it stops offending.
 Bazaar.RateLimits.Cache
 Bazaar.Server.Approvals.Http
-Bazaar.Server.Council
-Bazaar.Server.Council.Http
 Bazaar.Server.Diagnostics.Adapters
 Bazaar.Server.EngineGcRecorder
 Bazaar.Server.EngineRelay
