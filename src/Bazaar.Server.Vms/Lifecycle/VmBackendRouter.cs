@@ -51,6 +51,12 @@ public sealed class VmBackendRouter : IVmBackend
     /// </summary>
     public bool SupportsSaveState => _backends.Values.All(b => b.SupportsSaveState);
 
+    /// <summary>
+    /// True when the backend that holds this VM can save its state (doc 16, "VM backend router"). It routes by the handle's key, so
+    /// a mixed set answers per VM. A handle with an unknown or unset key throws, as every other call does.
+    /// </summary>
+    public bool SupportsSaveStateFor(VmHandle vm) => ForHandle(vm).SupportsSaveState;
+
     /// <summary>Creates the child on the backend named by the spec, or by the default. The handle is stamped with the key used.</summary>
     public async Task<VmHandle> CreateChildAsync(ImageVersionId parent, VmSpec spec, CancellationToken ct)
     {

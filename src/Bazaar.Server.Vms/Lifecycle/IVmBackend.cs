@@ -30,4 +30,11 @@ public interface IVmBackend
     /// keeps the default, so a pause there is a power cut and a resume boots the VM fresh.
     /// </summary>
     bool SupportsSaveState => false;
+
+    /// <summary>
+    /// True when the backend that holds this VM can save its state. A single backend answers with <see cref="SupportsSaveState"/>.
+    /// The router overrides it to route by the handle's backend key, so a mixed set answers per VM, and a handle with an unknown or
+    /// unset key throws.
+    /// </summary>
+    bool SupportsSaveStateFor(VmHandle vm) => SupportsSaveState;
 }

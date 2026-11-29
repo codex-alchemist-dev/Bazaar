@@ -228,6 +228,35 @@ public sealed class VmBackendRouterTests
     }
 
     [Fact]
+    public void SupportsSaveStateFor_answers_for_the_backend_that_holds_each_vm_in_a_mixed_set()
+    {
+        var mixed = new VmBackendRouter(
+            new Dictionary<string, IVmBackend>
+            {
+                [VmBackendKeys.HyperV] = new RecordingVmBackend("hyperv", canSaveState: true),
+                [VmBackendKeys.WindowsSandbox] = new RecordingVmBackend("windows-sandbox", canSaveState: false),
+            },
+            new VmBackendRouterOptions());
+
+        Assert.True(mixed.SupportsSaveStateFor(new VmHandle(Guid.NewGuid(), "ref", VmBackendKeys.HyperV)));
+        Assert.False(mixed.SupportsSaveStateFor(new VmHandle(Guid.NewGuid(), "ref", VmBackendKeys.WindowsSandbox)));
+    }
+
+    [Fact]
+    public void SupportsSaveStateFor_fails_closed_on_an_unknown_or_unset_key()
+    {
+        var router = new VmBackendRouter(
+            new Dictionary<string, IVmBackend>
+            {
+                [VmBackendKeys.HyperV] = new RecordingVmBackend("hyperv", canSaveState: true),
+            },
+            new VmBackendRouterOptions(DefaultBackend: VmBackendKeys.HyperV));
+
+        Assert.Throws<InvalidOperationException>(() => router.SupportsSaveStateFor(new VmHandle(Guid.NewGuid(), "ref", VmBackendKeys.Kvm)));
+        Assert.Throws<InvalidOperationException>(() => router.SupportsSaveStateFor(new VmHandle(Guid.NewGuid(), "ref")));
+    }
+
+    [Fact]
     public void A_router_needs_at_least_one_backend()
     {
         Assert.Throws<ArgumentException>(() => new VmBackendRouter(new Dictionary<string, IVmBackend>(), new VmBackendRouterOptions()));
