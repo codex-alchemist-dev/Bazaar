@@ -1,7 +1,7 @@
-using Bazaar.Core;
 using Bazaar.Server.Browser.Abstractions;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedStorage;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -19,7 +19,7 @@ namespace Bazaar.Server.SealedPassport;
 /// <see cref="SealedPassportOptions"/>). The mount root is confirmed by the registered <see cref="IMountRootVerifier"/>; none registered means
 /// every open is refused.
 /// </remarks>
-public sealed class SealedPassportComponent : IBazaarComponent
+public sealed class SealedPassportComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "sealed-passport",
