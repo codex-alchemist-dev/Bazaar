@@ -2,6 +2,7 @@ using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Gc;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Cdax.Core;
@@ -44,6 +45,7 @@ public class GcComponentTests
         services.AddSingleton(dataSource);
 
         services.AddCdaxModules(new ConfigurationBuilder().Build(), [new GcComponent()]);
+        services.AddBazaarGcPostgres();
 
         await using var provider = services.BuildServiceProvider();
         Assert.NotNull(provider.GetRequiredService<IGcLogWriter>());
@@ -61,6 +63,7 @@ public class GcComponentTests
         services.AddSingleton(dataSource);
 
         services.AddCdaxModules(new ConfigurationBuilder().Build(), [new GcComponent()]);
+        services.AddBazaarGcPostgres();
 
         Assert.Contains(services, d => d.ServiceType == typeof(IAgentPostSink)
             && d.ImplementationType == typeof(GcAgentPostSink));

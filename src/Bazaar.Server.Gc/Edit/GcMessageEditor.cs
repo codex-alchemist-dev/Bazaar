@@ -15,7 +15,7 @@ namespace Bazaar.Server.Gc.Edit;
 public sealed class GcMessageEditor(
     IGcLogWriter writer,
     IGcBodyCodec bodies,
-    PgGcEditSource source,
+    IGcEditSource source,
     ISettingStore settings,
     TimeProvider? timeProvider = null) : IGcMessageEditor
 {

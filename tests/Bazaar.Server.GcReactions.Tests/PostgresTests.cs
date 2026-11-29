@@ -3,6 +3,7 @@ using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.GcReactions.Postgres;

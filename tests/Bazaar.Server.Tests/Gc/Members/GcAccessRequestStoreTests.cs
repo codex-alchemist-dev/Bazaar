@@ -1,5 +1,6 @@
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Members;
+using Bazaar.Server.Gc.Postgres;
 
 namespace Bazaar.Server.Tests.Gc.Members;
 

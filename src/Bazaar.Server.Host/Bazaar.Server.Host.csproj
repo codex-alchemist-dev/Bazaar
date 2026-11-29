@@ -107,6 +107,7 @@
     <ProjectReference Include="..\Bazaar.Server.WhatIf\Bazaar.Server.WhatIf.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WhatIf.Postgres\Bazaar.Server.WhatIf.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcMetadata\Bazaar.Server.GcMetadata.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.GcMetadata.Postgres\Bazaar.Server.GcMetadata.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CompanyMemory\Bazaar.Server.CompanyMemory.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CompanyMemory.Postgres\Bazaar.Server.CompanyMemory.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcReactions\Bazaar.Server.GcReactions.csproj" />
@@ -279,8 +280,10 @@
     <ProjectReference Include="..\Bazaar.Archive.Http\Bazaar.Archive.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.Http\Bazaar.Server.Council.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc.Archive\Bazaar.Server.Gc.Archive.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Gc.Archive.Postgres\Bazaar.Server.Gc.Archive.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Skimmer\Bazaar.Server.Skimmer.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc.Skimmer\Bazaar.Server.Gc.Skimmer.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Gc.Skimmer.Postgres\Bazaar.Server.Gc.Skimmer.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Catalogue\Bazaar.Server.Gateway.Catalogue.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Catalogue.Postgres\Bazaar.Server.Gateway.Catalogue.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmDisplay\Bazaar.Server.VmDisplay.csproj" />
@@ -307,5 +310,6 @@
     <InternalsVisibleTo Include="Bazaar.Server.Host.Tests" />
     <InternalsVisibleTo Include="Bazaar.Athanor.EndToEnd.Tests" />
     <ProjectReference Include="..\Bazaar.Http.RateLimiting\Bazaar.Http.RateLimiting.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
   </ItemGroup>
 </Project>

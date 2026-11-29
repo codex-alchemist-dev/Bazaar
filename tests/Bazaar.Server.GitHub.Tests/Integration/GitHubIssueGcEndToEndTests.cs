@@ -1,4 +1,5 @@
 using Bazaar.Server.Data.Migrations;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.GitHub.Ingress;
 using Bazaar.Server.GitHub.Issues;
@@ -65,7 +66,7 @@ public sealed class GitHubIssueGcEndToEndTests
         services.AddLogging();
         services.AddSingleton(dataSource);
         services.AddSingleton<IGcLogWriter>(new GcLogWriter(dataSource, new NoOpNotifier()));
-        services.AddSingleton<IGcProvisioner>(new Bazaar.Server.Gc.Create.GcCreateService(dataSource));
+        services.AddSingleton<IGcProvisioner>(new Bazaar.Server.Gc.Postgres.GcCreateService(dataSource));
         GitHubRegistrationTests.AddForge(services);
         services.AddBazaarGitHub(configuration);
         var provider = services.BuildServiceProvider();

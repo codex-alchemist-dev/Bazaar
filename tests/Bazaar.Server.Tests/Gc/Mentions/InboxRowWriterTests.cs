@@ -1,5 +1,6 @@
 using Bazaar.Server.Gc.Mentions;
 using Bazaar.Server.Gc.Model;
+using Bazaar.Server.Gc.Postgres;
 
 namespace Bazaar.Server.Tests.Gc.Mentions;
 

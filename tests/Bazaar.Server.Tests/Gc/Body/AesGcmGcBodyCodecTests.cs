@@ -1,6 +1,7 @@
 using System.Text;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Tests.Identity;
 using Npgsql;
 

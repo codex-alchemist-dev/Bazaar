@@ -1,4 +1,5 @@
 using Bazaar.Server.Gc.Consumers;
+using Bazaar.Server.Gc.Postgres;
 
 namespace Bazaar.Server.Tests.Gc.Consumers;
 

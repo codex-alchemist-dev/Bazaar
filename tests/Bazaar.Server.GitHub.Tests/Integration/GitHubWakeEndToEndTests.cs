@@ -1,4 +1,5 @@
 using Bazaar.Server.Data.Migrations;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.GitHub.Ingress;
 using Bazaar.Server.GitHub.Pr;
@@ -69,7 +70,7 @@ public sealed class GitHubWakeEndToEndTests
         services.AddLogging();
         services.AddSingleton(dataSource);
         services.AddSingleton<IGcLogWriter>(new GcLogWriter(dataSource, new NoOpNotifier()));
-        services.AddSingleton<IGcProvisioner>(new Bazaar.Server.Gc.Create.GcCreateService(dataSource));
+        services.AddSingleton<IGcProvisioner>(new Bazaar.Server.Gc.Postgres.GcCreateService(dataSource));
         GitHubRegistrationTests.AddForge(services);
         services.AddBazaarGitHub(configuration);
         var provider = services.BuildServiceProvider();
@@ -135,7 +136,7 @@ public sealed class GitHubWakeEndToEndTests
         Assert.Equal(1L, await CountAsync(db.DataSource, $"SELECT count(*) FROM gc WHERE gc_id = '{gc}' AND type_key = 'pr' AND created_by = '{bridge}'", ct));
         Assert.Equal(1L, await CountAsync(db.DataSource, $"SELECT count(*) FROM gc_member WHERE gc_id = '{gc}' AND principal_id = '{_bob}'", ct));
         Assert.Equal(0L, await CountAsync(db.DataSource, $"SELECT count(*) FROM gc_member WHERE gc_id = '{gc}' AND principal_id = '{_owner}'", ct));
-        var access = new Bazaar.Server.Gc.Read.GcReadAccess(db.DataSource);
+        var access = new Bazaar.Server.Gc.Postgres.GcReadAccess(db.DataSource);
         Assert.Equal(Bazaar.Server.Gc.Read.GcReadGrant.Full, await access.GetGrantAsync(gc, new Bazaar.Contracts.Gc.GcPrincipal(_owner, Bazaar.Contracts.Gc.PrincipalKind.Owner, "owner"), ct));
         Assert.False((await access.GetGrantAsync(gc, new Bazaar.Contracts.Gc.GcPrincipal(Guid.NewGuid(), Bazaar.Contracts.Gc.PrincipalKind.Human, "stranger"), ct)).Allowed);
 
@@ -398,7 +399,7 @@ public sealed class GitHubWakeEndToEndTests
 
         var gc = GitHubPrService.GcIdFor(_node);
         Assert.Equal(0L, await CountAsync(db.DataSource, $"SELECT count(*) FROM gc_member WHERE gc_id = '{gc}' AND principal_id = '{_owner}'", ct));
-        var access = new Bazaar.Server.Gc.Read.GcReadAccess(db.DataSource);
+        var access = new Bazaar.Server.Gc.Postgres.GcReadAccess(db.DataSource);
         Assert.Equal(Bazaar.Server.Gc.Read.GcReadGrant.Full, await access.GetGrantAsync(gc, new Bazaar.Contracts.Gc.GcPrincipal(_owner, Bazaar.Contracts.Gc.PrincipalKind.Owner, "owner"), ct));
     }
 
