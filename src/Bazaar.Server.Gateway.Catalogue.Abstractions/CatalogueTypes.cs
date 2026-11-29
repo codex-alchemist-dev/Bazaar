@@ -58,3 +58,25 @@ public interface ICatalogueSchedule
     /// <summary>The configured interval in hours, 0 when off.</summary>
     Task<int> GetRefreshHoursAsync(CancellationToken cancellationToken = default);
 }
+
+/// <summary>One page of a provider's model list: the ids, and the cursor to ask for the next page (null on the last page).</summary>
+public sealed record ModelListPage(IReadOnlyList<string> Ids, string? NextCursor);
+
+/// <summary>
+/// One wire family's model-list reader. A provider module contributes one, beside its adapter. The neutral catalogue
+/// resolves it by <see cref="WireName"/> and never names a vendor.
+/// </summary>
+public interface IModelListProtocol
+{
+    /// <summary>The adapter wire name this reader serves, for example "anthropic_messages".</summary>
+    string WireName { get; }
+
+    /// <summary>The URI of the page to read. Null when it cannot be built.</summary>
+    Uri? BuildPageUri(string baseUrl, string? cursor);
+
+    /// <summary>Sets the auth and version headers. A null key means send no auth header.</summary>
+    void ApplyHeaders(HttpRequestMessage request, string? key);
+
+    /// <summary>Reads one page. Never throws. False for a body of the wrong shape.</summary>
+    bool TryReadPage(string body, out ModelListPage page);
+}

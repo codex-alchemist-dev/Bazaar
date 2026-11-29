@@ -6,9 +6,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Bazaar.Client.LocalInference;
 
 /// <summary>
-/// Registration for the Local Co-Worker inference core (doc 31). It registers the stable pieces: the model store, the
-/// result cache and the CPU execution provider. Backends are built per model at run time (see <see cref="IExecutionProviderSelector"/>),
-/// so the scheduler is created by the caller once a backend is selected.
+/// Registration for the Local Co-Worker inference core (doc 31). It registers the stable pieces: the model store and the
+/// result cache. Execution providers (for example <c>AddBazaarOnnxCpuProvider</c>) are added by the host, and backends are
+/// built per model at run time (see <see cref="IExecutionProviderSelector"/>), so the scheduler is created by the caller once a backend is selected.
 /// </summary>
 public static class LocalInferenceServiceCollectionExtensions
 {
@@ -20,7 +20,6 @@ public static class LocalInferenceServiceCollectionExtensions
 
         services.TryAddSingleton(new LocalModelStore(modelRoot));
         services.TryAddSingleton<ILocalResultCache, InMemoryLocalResultCache>();
-        services.TryAddSingleton<IExecutionProviderSelector>(sp => new OnnxCpuProvider(sp.GetRequiredService<LocalModelStore>()));
 
         return services;
     }

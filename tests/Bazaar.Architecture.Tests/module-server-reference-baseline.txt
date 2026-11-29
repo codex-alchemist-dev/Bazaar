@@ -2,5 +2,4 @@ Bazaar.Server.Community
 Bazaar.RyuseiFuda
 Bazaar.Server.AgentSafety
 Bazaar.Server.Hive
-Bazaar.Server.CompanyKnowledge
 Bazaar.Server.ReadAudit

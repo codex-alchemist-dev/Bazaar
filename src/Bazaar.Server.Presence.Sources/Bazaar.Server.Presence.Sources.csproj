@@ -13,5 +13,6 @@
     <ProjectReference Include="..\Bazaar.Server.GcMetadata.Abstractions\Bazaar.Server.GcMetadata.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Presence.Abstractions\Bazaar.Server.Presence.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Presence.Sources.Abstractions\Bazaar.Server.Presence.Sources.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.WorkLife\Bazaar.Server.WorkLife.csproj" />
   </ItemGroup>
 </Project>
