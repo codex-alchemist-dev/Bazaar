@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using Bazaar.Core;
+using Cdax.Core;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Identity.Kek.Tests;
@@ -217,7 +217,7 @@ public sealed class KeyringKekFileTests : IDisposable
         services.AddSingleton<IKekKeyring>(new FakeKeyring());
         services.AddSingleton<IKekCustodyAuditSink>(_audit);
 
-        services.AddBazaarComponents(configuration, [new KekComponent()]);
+        services.AddCdaxModules(configuration, [new KekComponent()]);
         using var provider = services.BuildServiceProvider();
 
         Assert.IsType<FileKekProvider>(provider.GetRequiredService<IKekProvider>());
@@ -417,7 +417,7 @@ public sealed class KeyringKekFileTests : IDisposable
             [KekComponent.KekProviderKey] = "openbao",
         });
         var services = new ServiceCollection();
-        services.AddBazaarComponents(configuration, [new KekComponent()]);
+        services.AddCdaxModules(configuration, [new KekComponent()]);
         using var provider = services.BuildServiceProvider();
 
         // openbao is not built, and that is what is reported: not a missing IKekCustodyAuditSink.
@@ -425,7 +425,7 @@ public sealed class KeyringKekFileTests : IDisposable
 
         var file = new FakeConfiguration(new Dictionary<string, string?> { ["Bazaar:Host:DataRoot"] = _root, [KekComponent.KekProviderKey] = "file" });
         var withoutSink = new ServiceCollection();
-        withoutSink.AddBazaarComponents(file, [new KekComponent()]);
+        withoutSink.AddCdaxModules(file, [new KekComponent()]);
         using var fileProvider = withoutSink.BuildServiceProvider();
         Assert.Throws<InvalidOperationException>(() => fileProvider.GetRequiredService<IKekProvider>());
     }
@@ -443,7 +443,7 @@ public sealed class KeyringKekFileTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<IKekKeyring>(hanging);
         services.AddSingleton<IKekCustodyAuditSink>(_audit);
-        services.AddBazaarComponents(configuration, [new KekComponent()]);
+        services.AddCdaxModules(configuration, [new KekComponent()]);
         using var provider = services.BuildServiceProvider();
         var started = DateTime.UtcNow;
 

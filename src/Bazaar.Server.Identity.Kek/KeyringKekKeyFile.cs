@@ -49,6 +49,7 @@ internal static class KeyringKekKeyFile
         TimeProvider time,
         IKekWrapVerifier? wrapVerifier,
         TimeSpan? lockTimeout,
+        KekOpenMode openMode,
         CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(keyPath);
@@ -58,7 +59,19 @@ internal static class KeyringKekKeyFile
 
         var directory = Path.GetDirectoryName(keyPath)
             ?? throw new ArgumentException("The KEK file path has no directory.", nameof(keyPath));
-        KekKeyFile.CreateKeyDirectory(directory);
+        if (openMode == KekOpenMode.OpenExisting)
+        {
+            // Nothing is created here, not even the folder: an unmounted root must stay visibly empty.
+            var existing = new FileInfo(keyPath);
+            if (!existing.Exists || existing.Length == 0)
+                throw new KekMissingException(
+                    $"No KEK at '{keyPath}'. The host does not create one at start. Mount the boot root, restore the key, or run setup (doc 63).");
+        }
+        else
+        {
+            KekKeyFile.CreateKeyDirectory(directory);
+        }
+
         var keyringKind = keyring?.Kind ?? "none";
         using var fileLock = await AcquireLockAsync(keyPath + ".lock", lockTimeout ?? _defaultLockTimeout, audit, time, keyringKind, cancellationToken).ConfigureAwait(false);
 

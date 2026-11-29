@@ -1,6 +1,10 @@
-using Bazaar.Core;
+using Bazaar.Server.Identity.Kek.Tpm;
+using Bazaar.Server.Security.Audit;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 
 namespace Bazaar.Server.Identity.Kek;
@@ -9,9 +13,10 @@ namespace Bazaar.Server.Identity.Kek;
 /// The KEK module (doc 14, <c>identity.kek_provider</c>). It registers <see cref="IKekProvider"/> through the kernel, so the host
 /// and every consumer depend only on the abstractions. The provider kind is read from <c>Bazaar:Identity:KekProvider</c>
 /// (environment <c>BAZAAR__IDENTITY__KEKPROVIDER</c>); it is host configuration because the KEK must open before the database.
-/// The data root comes from <c>Bazaar:Host:DataRoot</c>.
+/// The key file is under <c>Bazaar:Host:BootRoot</c> when that is set (doc 63: open only, never created at start), otherwise
+/// under <c>Bazaar:Host:DataRoot</c>.
 /// </summary>
-public sealed class KekComponent : IBazaarComponent
+public sealed class KekComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "identity-kek",
@@ -24,7 +29,13 @@ public sealed class KekComponent : IBazaarComponent
     public const string KekProviderKey = "Bazaar:Identity:KekProvider";
 
     /// <summary>The configuration key holding the data root.</summary>
+    /// <summary>The configuration key holding the PCR list that binds a <c>tpm</c> KEK (default <c>7</c>).</summary>
+    public const string TpmPcrsKey = "Bazaar:Identity:TpmPcrs";
+
     public const string DataRootKey = "Bazaar:Host:DataRoot";
+
+    /// <summary>The configuration key holding the boot root (doc 63 section 2): the plain folder that holds the KEK file.</summary>
+    public const string BootRootKey = "Bazaar:Host:BootRoot";
 
     /// <summary>The configuration key holding the keyring mode for the <c>file</c> provider (doc 61 Q2): <c>auto</c> (default) or <c>required</c>.</summary>
     public const string KekKeyringKey = "Bazaar:Identity:KekKeyring";
@@ -41,16 +52,66 @@ public sealed class KekComponent : IBazaarComponent
 
     public ComponentManifest Manifest => ManifestDefinition;
 
+    /// <summary>
+    /// Opens the existing KEK under <c>Bazaar:Host:BootRoot</c> and never creates one (doc 63 section 5). For the volume unit,
+    /// which has no legacy data-root fallback.
+    /// </summary>
+    /// <exception cref="KekMissingException">The key file is missing or empty.</exception>
+    public static IKekProvider OpenExisting(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var bootRoot = configuration[BootRootKey];
+        if (string.IsNullOrWhiteSpace(bootRoot))
+            throw new InvalidOperationException($"{BootRootKey} is required to open the KEK.");
+
+        return KekProviderFactory.Create(configuration[KekProviderKey], bootRoot, KekOpenMode.OpenExisting);
+    }
+
+    /// <summary>
+    /// Opens the KEK under <c>Bazaar:Host:BootRoot</c> and creates it when absent. Only setup (<c>storage init</c>) and the
+    /// restore wizard call this; the host and the volume unit use <see cref="OpenExisting"/>.
+    /// </summary>
+    public static IKekProvider OpenOrCreate(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var bootRoot = configuration[BootRootKey];
+        if (string.IsNullOrWhiteSpace(bootRoot))
+            throw new InvalidOperationException($"{BootRootKey} is required to create the KEK.");
+
+        return KekProviderFactory.Create(configuration[KekProviderKey], bootRoot, KekOpenMode.CreateIfMissing);
+    }
+
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IKekProvider>(sp =>
         {
-            var dataRoot = configuration[DataRootKey]
-                ?? throw new InvalidOperationException($"{DataRootKey} is required to open the KEK.");
-            var kind = KekProviderFactory.Normalise(configuration[KekProviderKey]);
+            var kind = KekProviderFactory.NormaliseKind(configuration[KekProviderKey]);
+            var plugged = sp.GetServices<IKekProviderKind>().FirstOrDefault(k => string.Equals(k.Kind, kind, StringComparison.Ordinal));
+            var bootRoot = configuration[BootRootKey];
+            var root = !string.IsNullOrWhiteSpace(bootRoot)
+                ? bootRoot
+                : configuration[DataRootKey]
+                    ?? throw new InvalidOperationException($"{BootRootKey} or {DataRootKey} is required to open the KEK.");
+            if (plugged is not null)
+                return plugged.Create(key => configuration[key], root);
+
+            // With a boot root the install follows doc 63: the key lives outside the encrypted data root and the host only
+            // opens it. Without one the install predates doc 63 and keeps the old location until it is migrated.
+            var openMode = string.IsNullOrWhiteSpace(bootRoot) ? KekOpenMode.CreateIfMissing : KekOpenMode.OpenExisting;
             // Only the file kind has custody events and a keyring; the other kinds need neither registered.
             if (kind != _fileKind)
-                return KekProviderFactory.Create(kind, dataRoot);
+                return string.IsNullOrWhiteSpace(bootRoot)
+                    ? KekProviderFactory.Create(kind, root, new TpmKekOptions(Pcrs: configuration[TpmPcrsKey] ?? "7"))
+                    : KekProviderFactory.Create(kind, root, openMode);
+
+            // The host only opens an existing key: a missing one is refused before anything else is needed (no sink, no folder).
+            if (openMode == KekOpenMode.OpenExisting)
+            {
+                var existing = new FileInfo(KekProviderFactory.KeyPathFor(kind, root));
+                if (!existing.Exists || existing.Length == 0)
+                    throw new KekMissingException(
+                        $"No KEK at '{existing.FullName}'. The host does not create one at start. Mount the boot root, restore the key, or run setup (doc 63).");
+            }
 
             var mode = KekProviderFactory.ParseKeyringMode(configuration[KekKeyringKey]);
             var secretToolPath = configuration[SecretToolPathKey];
@@ -65,7 +126,7 @@ public sealed class KekComponent : IBazaarComponent
             using var cts = new CancellationTokenSource(openTimeout);
             try
             {
-                return KekProviderFactory.CreateAsync(kind, dataRoot, keyring, mode, audit, time, verifier, cancellationToken: cts.Token).AsTask().GetAwaiter().GetResult();
+                return KekProviderFactory.CreateAsync(kind, root, keyring, mode, audit, time, verifier, openMode, cts.Token).AsTask().GetAwaiter().GetResult();
             }
             catch (OperationCanceledException ex) when (cts.IsCancellationRequested)
             {
@@ -80,6 +141,12 @@ public sealed class KekComponent : IBazaarComponent
             sp.GetRequiredService<IKekProvider>(),
             sp.GetRequiredService<ISoulDekStore>(),
             sp.GetService<IKekAuditSink>()));
+
+        // With a host audit log present, one custody entry is written at start (doc 14). Without one the recorder does nothing.
+        services.AddHostedService(sp => new KekCustodyRecorder(
+            sp.GetService<IAuditLog>() is { } log ? new AuditLogKekSink(log) : null,
+            configuration[KekProviderKey],
+            sp.GetService<ILogger<KekCustodyRecorder>>() ?? NullLogger<KekCustodyRecorder>.Instance));
     }
 
     private static TimeSpan ParseOpenTimeout(string? value)

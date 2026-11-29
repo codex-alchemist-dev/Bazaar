@@ -1,5 +1,4 @@
-using Bazaar.Core;
-using Bazaar.Server.Constellation.Memory;
+using Cdax.Core;
 using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Vault.Data;
@@ -19,7 +18,7 @@ namespace Bazaar.Server.Constellation;
 /// Migration 0020 (<c>constellation_views</c>) stays in <c>Data/Sql/common/</c> by decision (coordinator, 2026-11-01). Moving an
 /// applied migration changes its identity, so the component's migration namespace is not used yet. A later wave moves it.
 /// </remarks>
-public sealed class ConstellationComponent : IBazaarComponent
+public sealed class ConstellationComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "constellation",
@@ -51,9 +50,8 @@ public sealed class ConstellationComponent : IBazaarComponent
         services.TryAddSingleton<IConstellationGraphSource, ConstellationEmptyGraphSource>();
         services.TryAddSingleton<IConstellationTileSource, LayoutTileSource>();
 
-        // The memory graph store. The write-path sink is not registered here: MemoryGraphSink.Wrap decorates the Memory module's
-        // real IMemoryBatchSink, and the memory component wiring calls it when it lands (docs/design/constellation-memory-graph.md).
-        services.TryAddSingleton<IMemoryGraphStore>(sp => new PgMemoryGraphStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The memory graph store and its write-path sink live in Bazaar.Server.Constellation (the memory graph, docs/design/
+        // constellation-memory-graph.md). That project references this one, so the host registers them after the components.
 
         // TODO(settings): read the stored constellation.node_cap per request. Until the settings reader is wired here, the handler
         // uses the shipped default, which is the same bound the settings store enforces.

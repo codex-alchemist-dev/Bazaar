@@ -1,6 +1,6 @@
 using System.Net;
-using Bazaar.GitHub.Adapter;
-using Bazaar.GitHub.Auth;
+using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.GitHub.Auth;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Community.GitHub.Bridge.Tests;
@@ -172,6 +172,10 @@ public sealed class BridgeTests
         public Task PostReviewAsync(PrRef pr, ReviewRequest review, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<string> GetHeadShaAsync(PrRef pr, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<RepositoryEventsPage> ListRepositoryEventsAsync(RepositoryEventsRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<string> GetRepositoryNodeIdAsync(long installationId, string owner, string repo, CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<PrChecksState> GetChecksStateAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => throw new NotSupportedException();
     }

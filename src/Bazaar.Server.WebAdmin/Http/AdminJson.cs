@@ -25,12 +25,14 @@ public sealed record AdminSelectionRequest(IReadOnlyList<string>? Selected, long
 [JsonSerializable(typeof(AdminSelectionPreview))]
 [JsonSerializable(typeof(AdminSelectionCommit))]
 [JsonSerializable(typeof(AdminRebuildStart))]
+[JsonSerializable(typeof(AdminCatalogueReport))]
 [JsonSerializable(typeof(AdminStatusView))]
 [JsonSerializable(typeof(AdminKodoView))]
 [JsonSerializable(typeof(IReadOnlyList<AdminUser>))]
 [JsonSerializable(typeof(IReadOnlyList<AdminDevice>))]
 [JsonSerializable(typeof(AdminAuditPage))]
 [JsonSerializable(typeof(IReadOnlyList<AdminApproval>))]
+[JsonSerializable(typeof(AdminMemberPage))]
 public sealed partial class AdminJson : JsonSerializerContext
 {
 }

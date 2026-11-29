@@ -4,7 +4,7 @@ namespace Bazaar.Client.Modules;
 
 /// <summary>Why a module was not loaded.</summary>
 /// <param name="ModuleId">The manifest id, or an empty string when the module has no manifest.</param>
-/// <param name="Code">Stable code: <c>no-manifest</c>, <c>invalid-manifest</c>, <c>host-incompatible</c>, <c>duplicate-id</c>, <c>pane-kind-taken</c>, <c>command-taken</c> or <c>register-failed</c>.</param>
+/// <param name="Code">Stable code: <c>no-manifest</c>, <c>invalid-manifest</c>, <c>host-incompatible</c>, <c>optional-off</c>, <c>duplicate-id</c>, <c>missing-dependency</c>, <c>dependency-cycle</c>, <c>pane-kind-taken</c>, <c>command-taken</c> or <c>register-failed</c>.</param>
 /// <param name="Message">One line for the log.</param>
 public sealed record ClientModuleSkip(string ModuleId, string Code, string Message);
 
@@ -65,7 +65,13 @@ public static class ClientModuleHost
     /// <param name="modules">The modules the head composes, in the order they should register.</param>
     /// <param name="host">What this head runs on, for each manifest's host requirements.</param>
     /// <param name="report">Receives one line per skipped module. Null reports nothing.</param>
-    public static ClientModuleLoadResult Load(IEnumerable<IClientModule> modules, HostFacts host, Action<string>? report = null)
+    /// <param name="enabled">
+    /// Explicit settings by module id: true switches an optional module on, false switches any module off. A module with no entry
+    /// uses its manifest's <see cref="ModuleManifest.EnabledByDefault"/>. Null means no explicit settings. A module that is off is
+    /// recorded as skipped with code <c>optional-off</c> and is not reported, because that is a choice, not a fault.
+    /// </param>
+    public static ClientModuleLoadResult Load(
+        IEnumerable<IClientModule> modules, HostFacts host, Action<string>? report = null, IReadOnlyDictionary<string, bool>? enabled = null)
     {
         ArgumentNullException.ThrowIfNull(modules);
         ArgumentNullException.ThrowIfNull(host);
@@ -83,6 +89,8 @@ public static class ClientModuleHost
             report?.Invoke($"Bazaar: module '{id}' not loaded ({code}): {message}");
         }
 
+        // Pass 1: checks that need no other module. A failure skips only that module.
+        var candidates = new Dictionary<string, IClientModule>(StringComparer.Ordinal);
         foreach (var module in modules)
         {
             var manifest = module?.Manifest;
@@ -99,6 +107,13 @@ public static class ClientModuleHost
                 continue;
             }
 
+            var on = enabled is not null && enabled.TryGetValue(manifest.Id, out var explicitSetting) ? explicitSetting : manifest.EnabledByDefault;
+            if (!on)
+            {
+                skipped.Add(new ClientModuleSkip(manifest.Id, "optional-off", "the module is switched off."));
+                continue;
+            }
+
             var incompatible = HostCompatibility.Check(manifest.Host, host);
             if (incompatible.Count > 0)
             {
@@ -106,9 +121,65 @@ public static class ClientModuleHost
                 continue;
             }
 
-            if (ids.Contains(manifest.Id))
+            if (!candidates.TryAdd(manifest.Id, module!))
             {
                 Skip(manifest.Id, "duplicate-id", "another module with this id is already loaded.");
+            }
+        }
+
+        // Pass 2: hard dependencies, as on the server (ComponentGraph): a hard edge to a module that is absent, switched off or
+        // skipped skips this one too, and that cascades. Soft edges never skip a module and never set order.
+        bool changed;
+        do
+        {
+            changed = false;
+            foreach (var (id, module) in candidates.ToList())
+            {
+                var missing = module.Manifest.Hard.FirstOrDefault(dependency => !candidates.ContainsKey(dependency));
+                if (missing is not null)
+                {
+                    candidates.Remove(id);
+                    Skip(id, "missing-dependency", $"it needs module '{missing}', which is not loaded.");
+                    changed = true;
+                }
+            }
+        }
+        while (changed);
+
+        // Pass 3: order by hard edges only (Kahn, like ComponentGraph), keeping the head's order among modules that are ready.
+        // Whatever cannot be placed sits on a hard cycle or behind one, and is skipped; the rest still load.
+        var placed = new HashSet<string>(StringComparer.Ordinal);
+        var ordered = new List<IClientModule>(candidates.Count);
+        bool progressed;
+        do
+        {
+            progressed = false;
+            foreach (var (id, module) in candidates)
+            {
+                if (!placed.Contains(id) && module.Manifest.Hard.All(placed.Contains))
+                {
+                    placed.Add(id);
+                    ordered.Add(module);
+                    progressed = true;
+                }
+            }
+        }
+        while (progressed);
+
+        foreach (var id in candidates.Keys.Where(id => !placed.Contains(id)).Order(StringComparer.Ordinal))
+        {
+            Skip(id, "dependency-cycle", "it is part of, or depends on, a hard dependency cycle.");
+        }
+
+        // Pass 4: register in dependency order, with the checks that compare one module against those already loaded.
+        foreach (var module in ordered)
+        {
+            var manifest = module.Manifest;
+
+            var notLoaded = manifest.Hard.FirstOrDefault(dependency => !ids.Contains(dependency));
+            if (notLoaded is not null)
+            {
+                Skip(manifest.Id, "missing-dependency", $"it needs module '{notLoaded}', which did not load.");
                 continue;
             }
 
@@ -130,7 +201,7 @@ public static class ClientModuleHost
             try
             {
                 var builder = new ClientModuleBuilder(manifest);
-                module!.Register(builder);
+                module.Register(builder);
                 registered = builder.Contributions;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)

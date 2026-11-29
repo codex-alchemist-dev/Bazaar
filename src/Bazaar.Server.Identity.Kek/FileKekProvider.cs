@@ -20,13 +20,14 @@ public sealed class FileKekProvider : AesGcmKekProvider
     internal static FileKekProvider FromKey(byte[] key) => new(key);
 
     /// <summary>
-    /// Opens the plain key file at <paramref name="keyPath"/>, creating it with a fresh random key when it does not exist. This is the
-    /// protected-file path only; the host goes through <see cref="OpenAsync"/>, which seals the file with an OS keyring (doc 61 Q2).
+    /// Opens the plain key file at <paramref name="keyPath"/>, creating it with a fresh random key when it does not exist and <paramref name="mode"/> allows it.
+    /// This is the protected-file path only; the host goes through <see cref="OpenAsync"/>, which seals the file with an OS keyring (doc 61 Q2).
     /// </summary>
+    /// <exception cref="KekMissingException">The file is missing or empty and <paramref name="mode"/> is <see cref="KekOpenMode.OpenExisting"/>.</exception>
     /// <exception cref="InvalidDataException">The file exists but is not a 32-byte key.</exception>
-    public static FileKekProvider Open(string keyPath)
+    public static FileKekProvider Open(string keyPath, KekOpenMode mode = KekOpenMode.CreateIfMissing)
     {
-        var key = KekKeyFile.OpenOrCreate(keyPath, seal: plain => (byte[])plain.Clone(), open: stored => (byte[])stored.Clone());
+        var key = KekKeyFile.OpenOrCreate(keyPath, seal: plain => (byte[])plain.Clone(), open: stored => (byte[])stored.Clone(), mode);
         return new FileKekProvider(key);
     }
 
@@ -35,6 +36,7 @@ public sealed class FileKekProvider : AesGcmKekProvider
     /// (doc 61 Q2; see <see cref="KeyringKekKeyFile"/> for the rules). The KEK id stays <see cref="Id"/>, so existing wraps keep opening.
     /// </summary>
     /// <exception cref="KekKeyringException">The file is sealed and the keyring is unusable or refuses it, a downgrade was found, or <paramref name="mode"/> is required and no keyring is usable.</exception>
+    /// <exception cref="KekMissingException">The file is missing or empty and <paramref name="openMode"/> is <see cref="KekOpenMode.OpenExisting"/>; nothing is created.</exception>
     /// <exception cref="InvalidDataException">The file is plain but not a 32-byte key.</exception>
     /// <param name="wrapVerifier">Optional check of a key against the existing wrapped data keys, used around the plain-to-sealed migration.</param>
     /// <param name="lockTimeout">How long to wait for the key file lock (default 30 s); a timeout is audited and refused.</param>
@@ -46,9 +48,10 @@ public sealed class FileKekProvider : AesGcmKekProvider
         TimeProvider? time = null,
         IKekWrapVerifier? wrapVerifier = null,
         TimeSpan? lockTimeout = null,
+        KekOpenMode openMode = KekOpenMode.CreateIfMissing,
         CancellationToken cancellationToken = default)
     {
-        var key = await KeyringKekKeyFile.OpenOrCreateAsync(keyPath, keyring, mode, audit, time ?? TimeProvider.System, wrapVerifier, lockTimeout, cancellationToken).ConfigureAwait(false);
+        var key = await KeyringKekKeyFile.OpenOrCreateAsync(keyPath, keyring, mode, audit, time ?? TimeProvider.System, wrapVerifier, lockTimeout, openMode, cancellationToken).ConfigureAwait(false);
         return new FileKekProvider(key);
     }
 }

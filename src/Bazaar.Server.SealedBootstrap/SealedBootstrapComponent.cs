@@ -1,5 +1,5 @@
-using Bazaar.Core;
 using Bazaar.Server.SealedStorage;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,7 +11,7 @@ namespace Bazaar.Server.SealedBootstrap;
 /// under <c>Bazaar:SealedBootstrap:ImportFrom</c> are imported once (verify, then wipe). The KEK itself is not here: its key file is
 /// sealed by the OS keyring in the KEK module (doc 61 Q2).
 /// </summary>
-public sealed class SealedBootstrapComponent : IBazaarComponent
+public sealed class SealedBootstrapComponent : ICdaxModule
 {
     /// <summary>The configuration section of import sources, one key per value name.</summary>
     public const string ImportFromSection = "Bazaar:SealedBootstrap:ImportFrom";

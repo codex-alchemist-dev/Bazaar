@@ -16,4 +16,8 @@ namespace Bazaar.Contracts.Kodo;
 [JsonSerializable(typeof(KodoComponentDto))]
 [JsonSerializable(typeof(KodoStreamEventDto))]
 [JsonSerializable(typeof(KodoStateChangeDto))]
+[JsonSerializable(typeof(KodoFleetSnapshotDto))]
+[JsonSerializable(typeof(KodoServerStatusDto))]
+[JsonSerializable(typeof(KodoStateHistoryDto))]
+[JsonSerializable(typeof(KodoStateHistoryEntryDto))]
 public sealed partial class KodoContractsJsonContext : JsonSerializerContext;

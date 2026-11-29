@@ -19,7 +19,7 @@
   var SECTIONS = [
     { id: "status", label: "Status", capability: null },
     { id: "kodo", label: "Kodo health", capability: "kodo.view.status" },
-    { id: "users", label: "Users", capability: "admin.members" },
+    { id: "users", label: "Agents and members", capability: "admin.members" },
     { id: "devices", label: "Devices", capability: "admin.devices" },
     { id: "audit", label: "Audit log", capability: "kodo.view.audit" },
     { id: "approvals", label: "Approvals", capability: "approvals.decide" },
@@ -295,6 +295,10 @@
     t.loaded = true;
     if (id === "modules") {
       loadModules(t);
+    } else if (id === "users") {
+      t.memberKind = "";
+      t.memberOffset = 0;
+      loadMembers(t);
     } else {
       loadSection(t);
     }
@@ -311,6 +315,7 @@
       note(container, label || httpFailure(res), true);
       return;
     }
+    renderData(container, res.data);
     renderData(container, unwrapEnvelope(res.data));
   }
 
@@ -474,6 +479,97 @@
     return b;
   }
 
+  var MEMBER_PAGE = 25;
+
+  // The Agents and members tab: one paged list from /admin/api/members with a kind filter. All text goes in with textContent.
+  function loadMembers(t) {
+    setBusy(t.body, true);
+    clear(t.body);
+    t.body.appendChild(make("p", "meta", TEXT.loading));
+    var query = "?limit=" + MEMBER_PAGE + "&offset=" + t.memberOffset + (t.memberKind ? "&kind=" + t.memberKind : "");
+    request("GET", API + "members" + query).then(function (res) {
+      if (res.status === 401) {
+        expire();
+        return;
+      }
+      setBusy(t.body, false);
+      clear(t.body);
+      if (res.status === 403) {
+        note(t.body, TEXT.forbidden, true);
+        return;
+      }
+      if (!res.ok) {
+        note(t.body, httpFailure(res), true);
+        return;
+      }
+      if (isPlainObject(res.data) && res.data.available === false) {
+        note(t.body, TEXT.unavailable);
+        return;
+      }
+      var page = isPlainObject(res.data) ? res.data.data : null;
+      if (!isPlainObject(page) || !Array.isArray(page.rows)) {
+        note(t.body, "The members list has an unexpected shape.", true);
+        return;
+      }
+      renderMembers(t, page);
+    }).catch(function () {
+      setBusy(t.body, false);
+      clear(t.body);
+      note(t.body, TEXT.network, true);
+    });
+  }
+
+  function renderMembers(t, page) {
+    var bar = make("div", "toolbar");
+    [["", "Everyone"], ["agent", "Agents"], ["human", "People"]].forEach(function (f) {
+      var b = makeButton(f[1], function () {
+        t.memberKind = f[0];
+        t.memberOffset = 0;
+        loadMembers(t);
+      });
+      if (t.memberKind === f[0]) {
+        b.setAttribute("aria-pressed", "true");
+      }
+      bar.appendChild(b);
+    });
+    t.body.appendChild(bar);
+
+    var rows = page.rows.map(function (m) {
+      return {
+        name: m.name,
+        kind: m.kind,
+        role: m.role,
+        status: m.status,
+        lastSeen: m.lastSeen || "never",
+        model: m.model || "",
+        tokens24h: m.tokens24h
+      };
+    });
+    var total = typeof page.total === "number" ? page.total : rows.length;
+    var from = rows.length ? t.memberOffset + 1 : 0;
+    t.body.appendChild(make("p", "meta", "Showing " + from + " to " + (t.memberOffset + rows.length) + " of " + total));
+    if (rows.length) {
+      renderTable(t.body, rows, 0);
+    } else {
+      note(t.body, "No members to show.");
+    }
+
+    var nav = make("div", "toolbar");
+    var prev = makeButton("Previous", function () {
+      t.memberOffset = Math.max(0, t.memberOffset - MEMBER_PAGE);
+      loadMembers(t);
+    });
+    prev.disabled = t.memberOffset === 0;
+    var next = makeButton("Next", function () {
+      t.memberOffset = page.nextOffset;
+      loadMembers(t);
+    });
+    next.disabled = typeof page.nextOffset !== "number";
+    nav.appendChild(prev);
+    nav.appendChild(next);
+    t.body.appendChild(nav);
+  }
+
   function loadModules(t) {
     setBusy(t.body, true);
     clear(t.body);
@@ -493,6 +589,15 @@
         note(t.body, httpFailure(res), true);
         return;
       }
+      if (isPlainObject(res.data) && res.data.available === false) {
+        note(t.body, TEXT.unavailable);
+        return;
+      }
+      if (!isPlainObject(res.data) || !Array.isArray(res.data.modules)) {
+        note(t.body, "The module list has an unexpected shape.", true);
+        return;
+      }
+      renderModules(t, res.data);
       var catalogue = unwrapEnvelope(res.data);
       if (isPlainObject(catalogue) && catalogue.available === false) {
         note(t.body, TEXT.unavailable);
@@ -578,6 +683,57 @@
     t.buildsBox = make("div", "builds");
     t.body.appendChild(t.buildsBox);
     refreshBuilds(t);
+    renderCatalogue(t);
+  }
+
+  /* Gateway model catalogue: "check for newer catalogue" (doc 05). Shows ids and counts only. */
+  function renderCatalogue(t) {
+    t.body.appendChild(make("h3", "builds-head", "Gateway model catalogue"));
+    var box = make("div", "catalogue");
+    box.setAttribute("aria-live", "polite");
+    var checkBtn = makeButton("Check for newer catalogue", function () {
+      checkCatalogue(box, checkBtn);
+    });
+    t.body.appendChild(checkBtn);
+    t.body.appendChild(box);
+    request("GET", API + "gateway/catalogue").then(function (res) {
+      if (res.status === 401) {
+        expire();
+        return;
+      }
+      fillFromResponse(box, res);
+    }).catch(function () {
+      clear(box);
+      note(box, TEXT.network, true);
+    });
+  }
+
+  function checkCatalogue(box, button) {
+    button.disabled = true;
+    clear(box);
+    box.appendChild(make("p", "meta", TEXT.loading));
+    request("POST", API + "gateway/catalogue/refresh", {}).then(function (res) {
+      button.disabled = false;
+      if (res.status === 401) {
+        expire();
+        return;
+      }
+      clear(box);
+      if (res.status === 403) {
+        note(box, TEXT.forbidden, true);
+        return;
+      }
+      if (!res.ok) {
+        note(box, failureMessage(res), true);
+        return;
+      }
+      renderData(box, res.data);
+      announce("Catalogue check finished.");
+    }).catch(function () {
+      button.disabled = false;
+      clear(box);
+      note(box, TEXT.network, true);
+    });
   }
 
   function showResult(t, heading, data) {

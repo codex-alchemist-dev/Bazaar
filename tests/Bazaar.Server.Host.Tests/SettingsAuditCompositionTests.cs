@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Bazaar.Core;
+using Cdax.Core;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Host.Components.Audit;
 using Bazaar.Server.Host.Components.Settings;
@@ -41,7 +41,7 @@ public sealed class SettingsAuditCompositionTests : IDisposable
         services.AddBazaarHostOptions(configuration);
         services.AddBazaarHostRuntime(configuration);
         services.AddBazaarSecrets();
-        services.AddBazaarComponents(configuration, [new AuditComponent(), new SettingsComponent()]);
+        services.AddCdaxModules(configuration, [new AuditComponent(), new SettingsComponent()]);
         return services.BuildServiceProvider(validateScopes: true);
     }
 
@@ -50,6 +50,14 @@ public sealed class SettingsAuditCompositionTests : IDisposable
     {
         await using var sp = Build();
         Assert.IsType<PostgresAuditLog>(sp.GetRequiredService<IAuditLog>());
+    }
+
+    [Fact]
+    public void Backup_offsite_keys_reach_the_registry_through_a_contribution()
+    {
+        var registry = BuiltInSettingRegistries.WithContributions([new BackupSettingContribution()]);
+        Assert.True(registry.TryGet("backup.offsite_target", out _));
+        Assert.True(registry.TryGet("backup.offsite_credentials_ref", out _));
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Bazaar.Core;
+using Cdax.Core;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.WebAdmin.Http;
@@ -81,7 +81,7 @@ public sealed partial class WebAdminComponentTests
 
     private sealed class NoChecker : IPermissionChecker
     {
-        public Task<bool> IsAllowedAsync(Guid principalId, PrincipalKind kind, Capability capability, Scope scope, CancellationToken ct = default) => Task.FromResult(false);
+        public Task<bool> IsAllowedAsync(Guid principalId, Bazaar.Roles.Abstractions.PrincipalKind kind, Capability capability, Bazaar.Roles.Abstractions.Scope scope, CancellationToken ct = default) => Task.FromResult(false);
     }
 
     private sealed class NullLog : IAuditLog
