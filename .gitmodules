@@ -1,0 +1,3 @@
+[submodule "modules/Module.Conduit"]
+	path = modules/Module.Conduit
+	url = https://github.com/codex-alchemist-dev/Module.Conduit.git
