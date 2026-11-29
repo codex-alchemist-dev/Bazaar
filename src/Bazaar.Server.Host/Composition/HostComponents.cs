@@ -54,7 +54,7 @@ using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Catalogue;
 using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
-using Bazaar.Server.Gateway.Retention;
+using Bazaar.Server.Retention.Gateway;
 using Bazaar.Server.Gateway.Selection;
 using Bazaar.Server.Gateway.SystemPolicy;
 using Bazaar.Server.Gc;

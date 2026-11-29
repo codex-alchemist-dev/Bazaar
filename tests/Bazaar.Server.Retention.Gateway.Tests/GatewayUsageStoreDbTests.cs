@@ -1,7 +1,7 @@
 using Bazaar.Testing.Postgres;
 using Npgsql;
 
-namespace Bazaar.Server.Gateway.Retention.Tests;
+namespace Bazaar.Server.Retention.Gateway.Tests;
 
 /// <summary>A database with the gateway tables (common/0002) and the retention tombstone (gateway/0001), run as <c>bazaar_app</c>.</summary>
 public sealed class UsageDb : PgFixture, IAsyncLifetime

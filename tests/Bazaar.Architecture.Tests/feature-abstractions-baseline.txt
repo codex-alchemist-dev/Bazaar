@@ -14,10 +14,6 @@ Bazaar.Server.EngineGcRecorder
 Bazaar.Server.EngineRelay
 Bazaar.Server.EngineTool
 Bazaar.Server.Fun
-Bazaar.Server.Gateway.Retention
-Bazaar.Server.Gc
-Bazaar.Server.Gc.Archive
-Bazaar.Server.Gc.Skimmer
 Bazaar.Server.MemberRoster
 Bazaar.Server.Mentions
 Bazaar.Server.Setup.Probes
