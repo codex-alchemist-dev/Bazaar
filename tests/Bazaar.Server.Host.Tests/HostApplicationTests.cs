@@ -51,8 +51,8 @@ public sealed class HostApplicationTests
             Assert.NotNull(sp.GetRequiredService<IGcNotificationSource>());
             Assert.NotNull(sp.GetRequiredService<AgentResponder>());
             Assert.IsType<PostgresImportJobStore>(sp.GetRequiredService<IImportJobStore>());
-            // The owner-signed merge gate and the one verifier it shares with the kill switch are live in the host graph (doc 21, C25).
-            Assert.NotNull(sp.GetRequiredService<IOwnerSignedMergeService>());
+            // The neutral owner-signed merge gate and the one verifier it shares with the kill switch are live in the host graph (doc 52).
+            Assert.NotNull(sp.GetRequiredService<Bazaar.Server.Git.Merge.IOwnerSignedMergeGate>());
             Assert.NotNull(sp.GetRequiredService<IOwnerSignatureVerifier>());
             // The Talent tool-grant routes need the owner verifier, the Postgres stores and the approver to resolve from the host graph (doc 25, doc 32 5a).
             Assert.NotNull(sp.GetRequiredService<Bazaar.Server.TalentPool.Component.TalentToolGrantApprover>());

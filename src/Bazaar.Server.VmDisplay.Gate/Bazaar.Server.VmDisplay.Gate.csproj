@@ -14,4 +14,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Server.VmDisplay.Gate.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.VmDisplay.Gate.Abstractions\Bazaar.Server.VmDisplay.Gate.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

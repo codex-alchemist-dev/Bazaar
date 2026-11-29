@@ -217,7 +217,7 @@ public sealed record PrOwnerPayload(
     DateTimeOffset ExpiresAt,
     byte[] Nonce);
 
-/// <summary>Payload of <c>pr.merge</c>. Only the owner's own device may build it; dictation never triggers it.</summary>
+/// <summary>[RETIRED, doc 52] Payload of <c>pr.merge</c>; no server handles it. Only the owner's own device may build it; dictation never triggers it.</summary>
 /// <param name="PrId">The PR.</param>
 /// <param name="HeadSha">The head sha the owner approved.</param>
 /// <param name="CommitTitle">Squash commit title.</param>

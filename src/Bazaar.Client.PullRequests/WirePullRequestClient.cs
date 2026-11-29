@@ -1,15 +1,16 @@
 using Bazaar.Client.Abstractions.Wire;
+using Bazaar.Contracts.Git;
 using Bazaar.Contracts.GitHub;
 using Bazaar.Contracts.Wire;
 
 namespace Bazaar.Client.PullRequests;
 
 /// <summary>
-/// The PR wire over the authenticated socket (doc 21, Client PR wire). It sends the five <c>pr.*</c> requests through
-/// <see cref="IWireRequester"/>, the same way the other feature modules do. It refuses any review event other than comment or
+/// The PR wire over the authenticated socket (doc 21, Client PR wire). It sends the four <c>pr.*</c> requests through
+/// <see cref="IWireRequester"/>, the same way the other feature modules do, and the merge through the neutral route (doc 52). It refuses any review event other than comment or
 /// request-changes before anything is sent, so an approve never reaches the wire from this client.
 /// </summary>
-public sealed class WirePullRequestClient(IWireRequester requests) : IPullRequestClient
+public sealed class WirePullRequestClient(IWireRequester requests, IPrMergeTransport merges) : IPullRequestClient
 {
     /// <inheritdoc />
     public Task<PrListReply> ListAsync(PrListRequest request, CancellationToken cancellationToken)
@@ -45,9 +46,20 @@ public sealed class WirePullRequestClient(IWireRequester requests) : IPullReques
     }
 
     /// <inheritdoc />
-    public Task<PrMergeReply> MergeAsync(PrMergeRequest request, CancellationToken cancellationToken)
+    public Task<PrMergeResult> MergeAsync(PrIdentity pr, OwnerSignedAction approval, string commitTitle, string commitMessage, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(request);
-        return requests.RequestAsync<PrMergeRequest, PrMergeReply>(WireTypes.PrMerge, request, cancellationToken);
+        ArgumentNullException.ThrowIfNull(pr);
+        ArgumentNullException.ThrowIfNull(approval);
+        ArgumentNullException.ThrowIfNull(commitTitle);
+        ArgumentNullException.ThrowIfNull(commitMessage);
+        var p = approval.Payload;
+        var dto = new GitMergeRequestDto(
+            approval.HeadSha,
+            commitTitle,
+            commitMessage,
+            new GitOwnerApprovalDto(
+                p.Action, p.ApprovalId, Convert.ToBase64String(p.ArgsHash), p.HeadSha, p.HumanId, p.DeviceId, p.IssuedAt, p.ExpiresAt,
+                Convert.ToBase64String(p.Nonce), Convert.ToBase64String(approval.Signature)));
+        return merges.SendAsync(OwnerMergeGate.Provider, $"{pr.Owner}/{pr.Repo}", pr.Number, dto, cancellationToken);
     }
 }

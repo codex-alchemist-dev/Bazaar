@@ -108,7 +108,11 @@ public static class WireTypes
     /// <summary>Owner posts a comment or request-changes review; never approve. Answered with a <c>PrReviewReply</c>.</summary>
     public const string PrReview = "pr.review";
 
-    /// <summary>Owner-signed squash merge (doc 21, Merge request path). Answered with a <c>PrMergeReply</c>.</summary>
+    /// <summary>
+    /// [RETIRED] Owner-signed squash merge. No server handles it any more (doc 52): a merge is the neutral route
+    /// <c>POST /git/{provider}/repos/{owner}/{repo}/prs/{n}/merge</c>. The constant and its records stay only because removing a
+    /// published message type is a breaking wire change that needs a protocol major bump and a regenerated schema lock.
+    /// </summary>
     public const string PrMerge = "pr.merge";
 
     /// <summary>

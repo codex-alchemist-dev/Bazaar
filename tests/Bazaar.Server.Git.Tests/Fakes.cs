@@ -85,11 +85,35 @@ internal sealed class FakeExecutor(string id = "fake") : IForgeMergeExecutor
     }
 }
 
-internal sealed class FakeVerifier : IOwnerSignatureVerifier
+internal sealed class FakeVerifier : IOwnerSignatureChecker
 {
+    private readonly HashSet<string> _spent = [];
+
     public OwnerSignatureVerdict Verdict { get; set; } = OwnerSignatureVerdict.Valid;
 
-    public Task<OwnerSignatureVerdict> VerifyAsync(OwnerPayload payload, byte[] signature, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Verdict);
+    /// <summary>Nonces spent so far, in order.</summary>
+    public List<string> SpendOrder { get; } = [];
+
+    public async Task<OwnerSignatureVerdict> VerifyAsync(OwnerPayload payload, byte[] signature, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var verdict = await CheckAsync(payload, signature, now, cancellationToken);
+        if (verdict != OwnerSignatureVerdict.Valid)
+            return verdict;
+        return await TrySpendAsync(payload, cancellationToken) ? OwnerSignatureVerdict.Valid : OwnerSignatureVerdict.NonceReplayed;
+    }
+
+    public Task<OwnerSignatureVerdict> CheckAsync(OwnerPayload payload, byte[] signature, DateTimeOffset now, CancellationToken cancellationToken) => Task.FromResult(Verdict);
+
+    public Task<bool> TrySpendAsync(OwnerPayload payload, CancellationToken cancellationToken)
+    {
+        lock (_spent)
+        {
+            var added = _spent.Add(Convert.ToHexStringLower(payload.Nonce));
+            if (added)
+                SpendOrder.Add("spent");
+            return Task.FromResult(added);
+        }
+    }
 }
 
 internal sealed class FakeAudit : IAuditLog
@@ -135,7 +159,7 @@ internal static class TestData
             "device-1",
             DateTimeOffset.UnixEpoch,
             DateTimeOffset.UnixEpoch.AddMinutes(5),
-            new byte[OwnerSignedPayload.NonceLength]);
+            System.Security.Cryptography.RandomNumberGenerator.GetBytes(OwnerSignedPayload.NonceLength));
         return new OwnerMergeApproval(Pr, payload, [1, 2, 3]);
     }
 }

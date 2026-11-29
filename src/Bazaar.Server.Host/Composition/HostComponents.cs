@@ -1,8 +1,8 @@
-using Bazaar.Http.RateLimiting;
 using Bazaar.Archive;
 using Bazaar.Archive.Gc;
 using Bazaar.Archive.Http;
 using Bazaar.Conduit;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Lucky;
 using Bazaar.Roles;
 using Bazaar.RyuseiFuda.Kanban;
@@ -28,7 +28,7 @@ using Bazaar.Server.BrowserPool.Display;
 using Bazaar.Server.BrowserPool.Egress;
 using Bazaar.Server.BrowserPool.Gate;
 using Bazaar.Server.BrowserPool.Image;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 using Bazaar.Server.Calendar;
 using Bazaar.Server.Community;
 using Bazaar.Server.Community.GitHub;
@@ -54,7 +54,7 @@ using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Catalogue;
 using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
-using Bazaar.Server.Gateway.Retention;
+using Bazaar.Server.Retention.Gateway;
 using Bazaar.Server.Gateway.Selection;
 using Bazaar.Server.Gateway.SystemPolicy;
 using Bazaar.Server.Gc;
@@ -116,6 +116,18 @@ using Bazaar.Server.Vault;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Vms;
+using Bazaar.Server.DevSandbox;
+using Bazaar.Server.DevSandbox.Linux;
+using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
+using Bazaar.Server.DevSandbox.Windows;
+using Bazaar.Server.VmDensity.Linux;
+using Bazaar.Server.VmDensity.Windows;
+using Bazaar.Server.VmEgress;
+using Bazaar.Server.VmTransport;
+using Bazaar.Server.Vms;
+using Bazaar.Server.Vms.HyperV;
+using Bazaar.Server.Vms.Kvm;
+using Bazaar.Server.Vms.WindowsSandbox;
 using Bazaar.Server.VmDisplay;
 using Bazaar.Server.VmDisplay.AgentTools;
 using Bazaar.Server.VmDisplay.AgentTools.Vms;
@@ -284,6 +296,20 @@ public static class HostComponents
         // Gives the governor its VM directory and control over the VM module. Every VM counts as busy until something can read exec, terminal
         // and browser activity, so it saves nothing; nothing in the host calls the governor yet either.
         new VmDensityVmsComponent(),
+        // Baseline-zero B1. The DevSandbox components register their AddBazaar calls here (the host no longer calls them). The VM components carry
+        // the manifest only; the VM backend switch is a follow-up.
+        new DevSandboxComponent(),
+        new DevSandboxLinuxComponent(),
+        new DevSandboxWasmtimeComponent(),
+        new DevSandboxWindowsComponent(),
+        new VmDensityLinuxComponent(),
+        new VmDensityWindowsComponent(),
+        new VmEgressComponent(),
+        new VmTransportComponent(),
+        new VmsComponent(),
+        new VmsHyperVComponent(),
+        new VmsKvmComponent(),
+        new VmsWindowsSandboxComponent(),
         new BrowserPoolComponent(),
         new BrowserPoolDisplayComponent(),
         new BrowserPoolLinuxHostComponent(),

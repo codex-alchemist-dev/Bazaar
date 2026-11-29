@@ -1,3 +1,4 @@
+using Bazaar.Server.Portability;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
@@ -16,10 +17,15 @@ public class ParserSandboxTests
         IParserSignalSink? sink = null,
         IParserConfinement? confinement = null)
     {
-        var options = new ParserSandboxOptions { ImporterAssemblies = [_fixtures] };
+        // The Bazaar-side importers (DocxImporter) live in Bazaar.Server.Portability, so the child must load that assembly too.
+        var options = new ParserSandboxOptions { ImporterAssemblies = [_fixtures, typeof(DocxImporter).Assembly.Location] };
         if (tune is not null) options = tune(options);
-        return new ParserSandboxRunner(options, confinement, sink);
+        return new ParserSandboxRunner(options, confinement ?? HostProvider(), sink);
     }
+
+    /// <summary>The provider the Host composes on this OS (its own composition is in Bazaar.Server.Host). The runner's default is the neutral fallback.</summary>
+    private static IParserConfinement HostProvider() =>
+        OperatingSystem.IsLinux() ? LinuxParserConfinementProvider.Create() : new TreeKillOnlyConfinement();
 
     private static ImportSource Source(string name = "in.txt", string text = "hello") => new(name, Encoding.UTF8.GetBytes(text));
 
@@ -387,11 +393,33 @@ public class ParserSandboxTests
     }
 
     [Fact]
-    public void The_default_confinement_on_linux_is_the_linux_provider()
+    public void The_linux_provider_factory_returns_the_linux_confinement()
     {
-        Assert.SkipUnless(OperatingSystem.IsLinux(), "Linux default");
+        Assert.IsType<LinuxParserConfinement>(LinuxParserConfinementProvider.Create());
+    }
 
-        Assert.IsType<LinuxParserConfinement>(ParserConfinements.CreateDefault());
+    [Fact]
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    public void The_windows_provider_factory_returns_the_job_object_confinement()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows provider");
+
+        Assert.IsType<WindowsJobObjectConfinement>(WindowsParserConfinementProvider.Create());
+    }
+
+    [Fact]
+    public void With_no_provider_the_runner_falls_back_to_tree_kill_only_and_refuses_required_confinement()
+    {
+        // No confinement argument at all: the runner's own default must fail closed, never run unconfined.
+        var options = new ParserSandboxOptions { ImporterAssemblies = [_fixtures], RequireFullConfinement = true };
+        var runner = new ParserSandboxRunner(options);
+
+        var error = Fails(() => runner.Parse("bazaar.import.txt", Source()));
+
+        Assert.Equal(ParserFailureKind.ConfinementUnavailable, error.Kind);
+        Assert.Equal("tree-kill-only", runner.LastRun!.Provider);
+        Assert.DoesNotContain(ConfinementItems.CpuLimit, runner.LastRun.Applied);
+        Assert.Contains(ConfinementItems.CpuLimit, runner.LastRun.NotApplied);
     }
 
     [Fact]

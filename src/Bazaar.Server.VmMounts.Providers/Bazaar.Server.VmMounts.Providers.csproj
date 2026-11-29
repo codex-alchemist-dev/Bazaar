@@ -19,4 +19,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Server.VmMounts.Providers.Tests" />
   </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
 </Project>

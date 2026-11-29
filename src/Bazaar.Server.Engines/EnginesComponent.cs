@@ -1,19 +1,15 @@
-using Bazaar.Server.EngineDispatch;
-using Bazaar.Server.Engines.Grants;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.Engines;
 
 /// <summary>
-/// The Engines module as a Bazaar Component (docs/design/20). Registers the Postgres grant store and the
-/// <see cref="IEngineGrantReader"/> the dispatcher reads. Its SQL is the <c>engines</c> migration namespace, embedded in this
-/// assembly under <c>Data/Sql/engines</c>. Needs the host's <see cref="NpgsqlDataSource"/>; the grant store and reader resolve only
-/// when it is present, so a host without a database keeps the relay's deny-all default.
+/// The Engines module as a Bazaar Component (docs/design/20). It registers no services itself: the Postgres grant store and the
+/// <c>IEngineGrantReader</c> the dispatcher reads come from <c>AddBazaarEnginesPostgres</c> in <c>Bazaar.Server.Engines.Postgres</c>,
+/// which the host calls. Without it the relay keeps its deny-all default. Its SQL is the <c>engines</c> migration namespace, embedded
+/// in the Postgres assembly under <c>Data/Sql/engines</c>.
 /// </summary>
 public sealed class EnginesComponent : ICdaxModule
 {
@@ -32,7 +28,5 @@ public sealed class EnginesComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton(sp => new EngineGrantStore(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IEngineGrantReader>(sp => new PostgresEngineGrantReader(sp.GetRequiredService<EngineGrantStore>()));
     }
 }
