@@ -1,9 +1,8 @@
 using Bazaar.Contracts.Telemetry;
 using Bazaar.Diagnostics.Ingestion;
-using Cdax.Telemetry.Redaction;
 using Bazaar.Erasure.Abstractions;
-using Bazaar.Server.Diagnostics.Persistence;
 using Bazaar.Server.Security.Audit;
+using Cdax.Telemetry.Redaction;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -60,9 +59,10 @@ public static class DiagnosticsModule
     public const string DiagnosisSettingKey = "telemetry.crash.diagnosis";
 
     /// <summary>
-    /// Registers the store, sealer, intake factory, dispatcher, erasure participant and maintenance service. Expects the shared
-    /// <c>NpgsqlDataSource</c>, <see cref="ICrashKeyStore"/> and <see cref="IAuditLog"/> to be registered. The GitHub filer and the
-    /// install directory are seams: until the host registers them, filing stays off and erasure fails closed.
+    /// Registers the sealer, intake factory, dispatcher, diagnosis service, erasure participant and maintenance service. Expects
+    /// <see cref="ICrashKeyStore"/> and <see cref="IAuditLog"/> to be registered, and the stores from <c>AddBazaarDiagnosticsPostgres</c>
+    /// (Bazaar.Server.Diagnostics.Postgres) to be added by the host. The GitHub filer is a seam: until the host registers it, filing stays
+    /// off.
     /// </summary>
     public static IServiceCollection AddBazaarDiagnosticsModule(this IServiceCollection services, IConfiguration configuration)
     {
@@ -81,14 +81,6 @@ public static class DiagnosticsModule
         services.TryAddSingleton<ISymbolicator, NoSymbolsSymbolicator>();
         services.TryAddSingleton(TimeProvider.System);
 
-        services.TryAddSingleton<PostgresCrashInstallDirectory>();
-        services.TryAddSingleton<ICrashInstallDirectory>(sp => sp.GetRequiredService<PostgresCrashInstallDirectory>());
-        services.TryAddSingleton<ICrashInstallRegistry>(sp => sp.GetRequiredService<PostgresCrashInstallDirectory>());
-        services.TryAddSingleton<PostgresCrashStore>();
-        services.TryAddSingleton<ICrashIntakeStore>(sp => sp.GetRequiredService<PostgresCrashStore>());
-        services.TryAddSingleton<ICrashActionOutbox>(sp => sp.GetRequiredService<PostgresCrashStore>());
-        services.TryAddSingleton<ICrashRetention>(sp => sp.GetRequiredService<PostgresCrashStore>());
-        services.TryAddSingleton<ICrashErasure>(sp => sp.GetRequiredService<PostgresCrashStore>());
         services.TryAddSingleton<ICrashPayloadSealer, PersonKeyCrashSealer>();
         services.TryAddSingleton<CrashIntakeFactory>();
         services.TryAddSingleton<ICrashIssueFiler>(sp =>
@@ -101,8 +93,6 @@ public static class DiagnosticsModule
             Enum.TryParse<CrashDiagnosisMode>(section["Diagnosis"], ignoreCase: true, out var mode) ? mode : CrashDiagnosisMode.Ask,
             section.GetValue("PostDiagnosisToIssue", false)));
         services.TryAddSingleton<ICrashDiagnosisBudget, UnavailableDiagnosisBudget>();
-        services.TryAddSingleton<ICrashDiagnosisStore>(sp => sp.GetRequiredService<PostgresCrashStore>());
-        services.TryAddSingleton<ICrashReportReader>(sp => sp.GetRequiredService<PostgresCrashStore>());
         services.TryAddSingleton(sp => new CrashDiagnosisService(
             sp.GetRequiredService<ICrashIntakeStore>(),
             sp.GetRequiredService<ICrashReportReader>(),

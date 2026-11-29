@@ -25,6 +25,7 @@ using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.Diagnostics;
 using Bazaar.Server.Diagnostics.Adapters;
 using Bazaar.Server.Engines.Postgres;
+using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
 using Bazaar.Server.Gateway.Adapters.Gemini;
@@ -128,6 +129,7 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.AddBazaarDiagnosticsModule(configuration);
+        services.AddBazaarDiagnosticsPostgres();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovals();
         // The owner queue as the web admin approvals section (doc 51 section 5).
