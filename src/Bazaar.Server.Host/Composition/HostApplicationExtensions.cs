@@ -74,7 +74,7 @@ using Bazaar.Server.Security.Policy;
 using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
-using Bazaar.Server.Souls.Retirement;
+using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
 using Bazaar.Server.Walkthrough.Postgres;
@@ -137,7 +137,7 @@ public static class HostApplicationExtensions
         services.AddBazaarOwnerApprovalsPostgres();
         // The owner queue as the web admin approvals section (doc 51 section 5).
         services.AddBazaarAdminApprovalSource();
-        services.AddBazaarRetirementLedger();
+        services.AddBazaarRetirementLedgerPostgres();
         services.AddBazaarGateway();
         services.AddBazaarSecretStore(configuration);
         services.AddLeaseMatcherSecretGrant();

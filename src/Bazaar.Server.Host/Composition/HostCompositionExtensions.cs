@@ -25,7 +25,7 @@ using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
-using Bazaar.Server.Souls;
+using Bazaar.Server.Souls.Postgres;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;
@@ -216,7 +216,8 @@ public static class HostCompositionExtensions
             sp.GetRequiredService<IOptions<LoopGuardOptions>>().Value));
         services.TryAddSingleton<IUsageStore, InMemoryUsageStore>();
         services.TryAddSingleton<UsageRecorder>();
-        services.AddBazaarSoulBindings();
+        services.AddBazaarSoulBindingsPostgres();
+        services.AddBazaarSoulVersioningPostgres();
         services.AddBazaarPsychWard();
         services.AddBazaarPsychWardPostgres();
         services.AddReputationPostgres();

@@ -1,17 +1,16 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.RegularExpressions;
 using Bazaar.Contracts.Soul;
+using Bazaar.Server.Souls;
 using Npgsql;
 
-namespace Bazaar.Server.Souls;
+namespace Bazaar.Server.Souls.Postgres;
 
 /// <summary>
 /// Append-only version chain for a Soul over <c>soul_versions</c> (migration 0014, docs/design/07-soul-system.md).
 /// An append takes a per-Soul advisory lock, reads the head, and refuses unless the caller's expected version is still
 /// the head. The primary key is the backstop: a concurrent insert that gets past the lock still cannot fork the chain.
 /// </summary>
-public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource)
+public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource) : ISoulVersioning
 {
     private const string _lockSql = "SELECT pg_advisory_xact_lock(hashtextextended(@lock_key, 0))";
 
@@ -28,13 +27,13 @@ public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource)
         FROM soul_versions
         """;
 
-    /// <summary>Appends one version. Throws <see cref="SoulVersionConflictException"/> when the expected version is not the head.</summary>
+    /// <inheritdoc />
     public async Task<SoulVersion> AppendAsync(SoulVersionAppend append, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(append);
         ValidateAppend(append);
         var preferences = SoulCanonicalJson.Canonicalize(append.PreferencesJson);
-        var contentSha256 = ContentHash(append.CharterSha256, preferences);
+        var contentSha256 = SoulContentHash.Compute(append.CharterSha256, preferences);
 
         await using var conn = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         await using var tx = await conn.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
@@ -92,14 +91,14 @@ public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource)
             createdAt);
     }
 
-    /// <summary>The head version number, or 0 when the Soul has no versions yet.</summary>
+    /// <inheritdoc />
     public async Task<int> GetHeadAsync(Guid soulId, CancellationToken cancellationToken = default)
     {
         await using var conn = await dataSource.OpenConnectionAsync(cancellationToken).ConfigureAwait(false);
         return await ReadHeadAsync(conn, null, soulId, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>One version, or null when it does not exist.</summary>
+    /// <inheritdoc />
     public async Task<SoulVersion?> GetAsync(Guid soulId, int version, CancellationToken cancellationToken = default)
     {
         await using var cmd = dataSource.CreateCommand(_selectSql + " WHERE soul_id = @soul_id AND version = @version");
@@ -109,7 +108,7 @@ public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource)
         return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? Map(reader) : null;
     }
 
-    /// <summary>All versions of one Soul, oldest first.</summary>
+    /// <inheritdoc />
     public async Task<IReadOnlyList<SoulVersion>> ListAsync(Guid soulId, CancellationToken cancellationToken = default)
     {
         await using var cmd = dataSource.CreateCommand(_selectSql + " WHERE soul_id = @soul_id ORDER BY version");
@@ -120,10 +119,6 @@ public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource)
             versions.Add(Map(reader));
         return versions;
     }
-
-    /// <summary>SHA-256 (lowercase hex) over the charter hash, a newline, and the canonical preferences.</summary>
-    public static string ContentHash(string charterSha256, string canonicalPreferences) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{charterSha256}\n{canonicalPreferences}")));
 
     private static async Task<int> ReadHeadAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, Guid soulId, CancellationToken cancellationToken)
     {

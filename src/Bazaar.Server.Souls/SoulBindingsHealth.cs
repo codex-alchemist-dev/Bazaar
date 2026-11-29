@@ -6,7 +6,7 @@ namespace Bazaar.Server.Souls;
 /// The Souls binding module's health contract (doc 46 section 10, D10). The self-test is the reconciliation: any Soul stamp in
 /// the GC log that names a missing version fails it, and Kodo reports that.
 /// </summary>
-public sealed class SoulBindingsHealth(SoulStampReconciler reconciler, TimeProvider? time = null) : IModuleHealthContract
+public sealed class SoulBindingsHealth(ISoulStampReconciler reconciler, TimeProvider? time = null) : IModuleHealthContract
 {
     /// <summary>The module id Kodo reports under.</summary>
     public const string Id = "souls.bindings";
@@ -33,7 +33,7 @@ public sealed class SoulBindingsHealth(SoulStampReconciler reconciler, TimeProvi
     {
         try
         {
-            var dangling = await reconciler.FindDanglingAsync(SoulStampReconciler.DefaultLimit, cancellationToken).ConfigureAwait(false);
+            var dangling = await reconciler.FindDanglingAsync(ISoulStampReconciler.DefaultLimit, cancellationToken).ConfigureAwait(false);
             return dangling.Count == 0
                 ? Check(ModuleHealthStatus.Healthy, "every Soul stamp in the GC log names a real version")
                 : Check(ModuleHealthStatus.Failing, $"{dangling.Count} Soul stamp(s) in the GC log name a missing version");
