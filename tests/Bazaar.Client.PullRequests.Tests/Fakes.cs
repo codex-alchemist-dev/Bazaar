@@ -56,9 +56,9 @@ internal sealed class FakePullRequestClient : IPullRequestClient
 
     public Queue<PrReviewReply> Reviews { get; } = new();
 
-    public Queue<PrMergeReply> Merges { get; } = new();
+    public Queue<PrMergeResult> Merges { get; } = new();
 
-    public List<PrMergeRequest> MergeRequests { get; } = [];
+    public List<PrMergeCall> MergeRequests { get; } = [];
 
     public List<PrReviewRequest> ReviewRequests { get; } = [];
 
@@ -82,9 +82,9 @@ internal sealed class FakePullRequestClient : IPullRequestClient
         return Task.FromResult(Reviews.Dequeue());
     }
 
-    public Task<PrMergeReply> MergeAsync(PrMergeRequest request, CancellationToken cancellationToken)
+    public Task<PrMergeResult> MergeAsync(PrIdentity pr, OwnerSignedAction approval, string commitTitle, string commitMessage, CancellationToken cancellationToken)
     {
-        MergeRequests.Add(request);
+        MergeRequests.Add(new PrMergeCall(pr, approval, commitTitle, commitMessage));
         return Task.FromResult(Merges.Dequeue());
     }
 }
@@ -121,4 +121,24 @@ internal static class Rig
 
     public static AndroidSettings Settings(bool mergeFromFolded = true, bool foldedFullDiff = false) =>
         new() { MergeFromFolded = mergeFromFolded, FoldedFullDiff = foldedFullDiff };
+}
+
+/// <summary>One merge the fake client was asked to send.</summary>
+internal sealed record PrMergeCall(PrIdentity Pr, OwnerSignedAction Approval, string CommitTitle, string CommitMessage)
+{
+    public PrOwnerPayload Owner => Approval.Payload;
+}
+
+/// <summary>Records what the real client posts to the neutral route and answers with a queued result.</summary>
+internal sealed class FakeMergeTransport : IPrMergeTransport
+{
+    public List<(string Provider, string Repo, long Number, Bazaar.Contracts.Git.GitMergeRequestDto Request)> Sent { get; } = [];
+
+    public PrMergeResult Result { get; set; } = new(PrMergeOutcome.Merged, null, null);
+
+    public Task<PrMergeResult> SendAsync(string provider, string repoFullName, long number, Bazaar.Contracts.Git.GitMergeRequestDto request, CancellationToken cancellationToken)
+    {
+        Sent.Add((provider, repoFullName, number, request));
+        return Task.FromResult(Result);
+    }
 }

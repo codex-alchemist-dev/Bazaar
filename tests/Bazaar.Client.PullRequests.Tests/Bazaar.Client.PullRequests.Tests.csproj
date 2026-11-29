@@ -18,6 +18,6 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.PullRequests\Bazaar.Client.PullRequests.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.PullRequests.Avalonia\Bazaar.Client.PullRequests.Avalonia.csproj" />
     <!-- Only the cross-check that the phone's merge args hash equals the server's OwnerMergeArgs.Hash. -->
-    <ProjectReference Include="..\..\src\Bazaar.Server.GitHub\Bazaar.Server.GitHub.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Git\Bazaar.Server.Git.csproj" />
   </ItemGroup>
 </Project>

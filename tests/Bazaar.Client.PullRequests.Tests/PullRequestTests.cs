@@ -1,3 +1,4 @@
+using Bazaar.Contracts.Git;
 using System.Reflection;
 using System.Security.Cryptography;
 using Bazaar.Approvals;
@@ -7,7 +8,6 @@ using Bazaar.Client.Mobile;
 using Bazaar.Client.PullRequests;
 using Bazaar.Contracts.GitHub;
 using Bazaar.Contracts.Wire;
-using Bazaar.Server.GitHub.Adapter;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Client.PullRequests.Tests;
@@ -41,7 +41,7 @@ public class PullRequestTests
         vm.BeginMerge("squash");
         Assert.True(vm.HasPendingMerge);
 
-        client.Merges.Enqueue(new PrMergeReply(PrMergeStatus.Stale, Rig.HeadB, "moved"));
+        client.Merges.Enqueue(new PrMergeResult(PrMergeOutcome.HeadMoved, Rig.HeadB, "moved"));
         client.Summaries.Enqueue(Rig.Summary(Rig.HeadB));
         await vm.ConfirmMergeAsync(OwnerActionSource.Button, TestContext.Current.CancellationToken);
 
@@ -113,7 +113,7 @@ public class PullRequestTests
 
         // The wire client refuses an approve before anything is sent.
         var requests = new FakeWireRequester();
-        var wire = new WirePullRequestClient(requests);
+        var wire = new WirePullRequestClient(requests, new FakeMergeTransport());
         var ex = await Assert.ThrowsAsync<ArgumentException>(() => wire.ReviewAsync(
             new PrReviewRequest("PR_1", Rig.HeadA, "approve", ""), TestContext.Current.CancellationToken));
         Assert.Contains("Approval is not a review event", ex.Message, StringComparison.Ordinal);
@@ -171,7 +171,7 @@ public class PullRequestTests
             signed.Payload.Action, signed.Payload.ApprovalId, signed.Payload.ArgsHash, signed.Payload.HeadSha,
             signed.Payload.HumanId, signed.Payload.DeviceId, signed.Payload.IssuedAt, signed.Payload.ExpiresAt, signed.Payload.Nonce));
 
-        Assert.Equal(PrMergeArgs.Hash(Pr(), Rig.HeadA, "Add widget (#42)", ""), signed.Payload.ArgsHash);
+        Assert.Equal(GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42)", ""), signed.Payload.ArgsHash);
         Assert.Equal(Rig.HeadA, signed.Payload.HeadSha);
         Assert.True(signer.PublicKey.VerifyData(bytes, signed.Signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
 
@@ -202,11 +202,11 @@ public class PullRequestTests
         await vm.LoadAsync(TestContext.Current.CancellationToken);
 
         vm.BeginMerge("squash");
-        client.Merges.Enqueue(new PrMergeReply(PrMergeStatus.ChecksFailed, Rig.HeadA, "Checks are failing."));
+        client.Merges.Enqueue(new PrMergeResult(PrMergeOutcome.NotApproved, null, null));
         await vm.ConfirmMergeAsync(OwnerActionSource.Button, TestContext.Current.CancellationToken);
 
         vm.BeginMerge("squash");
-        client.Merges.Enqueue(new PrMergeReply(PrMergeStatus.Merged, Rig.HeadA, null));
+        client.Merges.Enqueue(new PrMergeResult(PrMergeOutcome.Merged, null, null));
         await vm.ConfirmMergeAsync(OwnerActionSource.Button, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, biometric.Prompts);
@@ -337,13 +337,64 @@ public class PullRequestTests
     }
 
     [Fact]
-    public void Merge_args_hash_matches_the_server()
+    public void Merge_args_hash_matches_the_server_gate()
     {
-        var pr = Pr();
-        var phone = PrMergeArgs.Hash(pr, Rig.HeadA, "Add widget (#42)", "body");
-        var server = OwnerMergeArgs.Hash(new PrRef(9001, "acme", "widgets", 42), new MergeRequest(Rig.HeadA, "Add widget (#42)", "body"));
+        var phone = GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42)", "body");
+        var server = Bazaar.Server.Git.Merge.GitMergeArgs.Hash(
+            new Bazaar.Server.Git.PrRef("github", "acme/widgets", 42), new Bazaar.Server.Git.MergeRequest(Rig.HeadA, "Add widget (#42)", "body"));
 
         Assert.Equal(server, phone);
+    }
+
+    [Fact]
+    public async Task The_client_posts_the_signed_approval_to_the_neutral_route_and_maps_the_answer()
+    {
+        var transport = new FakeMergeTransport();
+        var client = new WirePullRequestClient(new FakeWireRequester(), transport);
+        using var signer = new FakeSigner();
+        var gate = GateFor(new FakeBiometric(), signer, new FakeTimeProvider(_start));
+        var signed = (await gate.AuthorizeMergeAsync(Intent(), TestContext.Current.CancellationToken)).Approval!;
+
+        var result = await client.MergeAsync(Pr(), signed, "Add widget (#42)", "", TestContext.Current.CancellationToken);
+
+        Assert.Equal(PrMergeOutcome.Merged, result.Outcome);
+        var (provider, repo, number, request) = Assert.Single(transport.Sent);
+        Assert.Equal(("github", "acme/widgets", 42L), (provider, repo, number));
+        Assert.Equal(Rig.HeadA, request.HeadSha);
+        Assert.Equal(GitMergeArgsHash.Action, request.Approval.Action);
+        Assert.Equal(Convert.ToBase64String(signed.Signature), request.Approval.SignatureBase64);
+        Assert.Equal(Convert.ToBase64String(signed.Payload.Nonce), request.Approval.NonceBase64);
+        Assert.Equal(Convert.ToBase64String(GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42)", "")), request.Approval.ArgsHashBase64);
+    }
+
+    [Fact]
+    public async Task An_unsigned_approval_cannot_be_sent_because_the_gate_refuses_before_signing()
+    {
+        // Dictation never reaches the signer, so there is nothing to post: no unsigned request can leave the phone.
+        var transport = new FakeMergeTransport();
+        using var signer = new FakeSigner();
+        var gate = GateFor(new FakeBiometric(), signer, new FakeTimeProvider(_start));
+
+        var result = await gate.AuthorizeMergeAsync(Intent() with { Source = OwnerActionSource.Dictation }, TestContext.Current.CancellationToken);
+
+        Assert.Null(result.Approval);
+        Assert.Equal(OwnerActionRefusal.NotFromButton, result.Refusal);
+        Assert.Empty(transport.Sent);
+    }
+
+    [Fact]
+    public async Task A_tampered_merge_no_longer_matches_the_signed_args_hash()
+    {
+        using var signer = new FakeSigner();
+        var gate = GateFor(new FakeBiometric(), signer, new FakeTimeProvider(_start));
+        var signed = (await gate.AuthorizeMergeAsync(Intent(), TestContext.Current.CancellationToken)).Approval!;
+
+        var signedFor = signed.Payload.ArgsHash;
+        Assert.Equal(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42)", ""));
+        // Another title, another head or another PR is a different merge: the server compares this hash and refuses.
+        Assert.NotEqual(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadA, "Add widget (#42) plus more", ""));
+        Assert.NotEqual(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 42, Rig.HeadB, "Add widget (#42)", ""));
+        Assert.NotEqual(signedFor, GitMergeArgsHash.Compute("github", "acme/widgets", 43, Rig.HeadA, "Add widget (#42)", ""));
     }
 
     [Fact]
@@ -366,7 +417,7 @@ public class PullRequestTests
         client.Summaries.Enqueue(Rig.Summary());
         await vm.LoadAsync(TestContext.Current.CancellationToken);
         vm.BeginMerge("squash");
-        client.Merges.Enqueue(new PrMergeReply(PrMergeStatus.BadSignature, null, null));
+        client.Merges.Enqueue(new PrMergeResult(PrMergeOutcome.NotApproved, null, null));
 
         await vm.ConfirmMergeAsync(OwnerActionSource.Button, TestContext.Current.CancellationToken);
 

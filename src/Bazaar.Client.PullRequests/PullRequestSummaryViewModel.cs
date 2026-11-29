@@ -207,10 +207,8 @@ public sealed class PullRequestSummaryViewModel : PullRequestViewModelBase
                 return;
             }
 
-            var reply = await _client.MergeAsync(
-                new PrMergeRequest(PrId, signed.HeadSha, intent.CommitTitle, intent.CommitMessage, signed.Payload, signed.Signature),
-                cancellationToken).ConfigureAwait(false);
-            await ApplyMergeReplyAsync(reply, cancellationToken).ConfigureAwait(false);
+            var merged = await _client.MergeAsync(intent.Pr, signed, intent.CommitTitle, intent.CommitMessage, cancellationToken).ConfigureAwait(false);
+            await ApplyMergeResultAsync(merged, cancellationToken).ConfigureAwait(false);
         }
         catch (WireRequestException error)
         {
@@ -308,27 +306,25 @@ public sealed class PullRequestSummaryViewModel : PullRequestViewModelBase
         }
     }
 
-    private async Task ApplyMergeReplyAsync(PrMergeReply reply, CancellationToken cancellationToken)
+    private async Task ApplyMergeResultAsync(PrMergeResult result, CancellationToken cancellationToken)
     {
-        switch (reply.Status)
+        switch (result.Outcome)
         {
-            case PrMergeStatus.Merged:
+            case PrMergeOutcome.Merged:
                 _pending = null;
                 _isMerged = true;
                 _notice = "Merged.";
                 break;
-            case PrMergeStatus.Stale:
-                await HandleStaleAsync(reply.HeadSha ?? HeadSha, cancellationToken).ConfigureAwait(false);
+            case PrMergeOutcome.HeadMoved:
+                await HandleStaleAsync(result.HeadSha ?? HeadSha, cancellationToken).ConfigureAwait(false);
                 _notice = "The head moved. Approve again.";
                 break;
-            case PrMergeStatus.ChecksFailed:
-                VoidPending(reply.Message ?? "Checks are not passing.");
-                break;
-            case PrMergeStatus.BadSignature:
-                VoidPending("The owner signature was refused. Approve again.");
+            case PrMergeOutcome.NotApproved:
+                // The route says nothing more: a refused signature, a replayed nonce, an expired approval or failing checks.
+                VoidPending("The server did not approve the merge. Check that the checks pass, then approve again.");
                 break;
             default:
-                VoidPending(reply.Message ?? "The merge was refused.");
+                VoidPending(result.Message ?? "The merge was refused.");
                 break;
         }
     }

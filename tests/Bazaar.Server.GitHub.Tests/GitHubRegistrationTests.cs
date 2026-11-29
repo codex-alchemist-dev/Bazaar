@@ -40,23 +40,22 @@ public sealed class GitHubRegistrationTests
     }
 
     [Fact]
-    public void The_merge_gate_and_the_adapter_resolve_from_the_module()
+    public void The_adapter_resolves_from_the_module()
     {
         using var provider = Build();
 
-        Assert.IsType<OwnerSignedMerge>(provider.GetRequiredService<IOwnerSignedMergeService>());
         Assert.Same(provider.GetRequiredService<IGitHubAdapter>(), provider.GetRequiredService<GitHubAdapter>());
     }
 
     [Fact]
-    public void The_five_PR_wire_handlers_and_a_read_model_resolve_from_the_module()
+    public void The_four_PR_wire_handlers_and_a_read_model_resolve_from_the_module()
     {
         using var provider = Build();
 
         var types = provider.GetServices<Bazaar.Server.Wire.Connection.IWireRequestHandler>().Select(h => h.Type).ToHashSet();
 
         Assert.Superset(
-            new HashSet<string> { Bazaar.Contracts.Wire.WireTypes.PrList, Bazaar.Contracts.Wire.WireTypes.PrSummary, Bazaar.Contracts.Wire.WireTypes.PrHunks, Bazaar.Contracts.Wire.WireTypes.PrReview, Bazaar.Contracts.Wire.WireTypes.PrMerge },
+            new HashSet<string> { Bazaar.Contracts.Wire.WireTypes.PrList, Bazaar.Contracts.Wire.WireTypes.PrSummary, Bazaar.Contracts.Wire.WireTypes.PrHunks, Bazaar.Contracts.Wire.WireTypes.PrReview },
             types);
         Assert.IsType<Bazaar.Server.GitHub.Wire.EmptyGitHubPrReadModel>(provider.GetRequiredService<Bazaar.Server.GitHub.Wire.IGitHubPrReadModel>());
     }
