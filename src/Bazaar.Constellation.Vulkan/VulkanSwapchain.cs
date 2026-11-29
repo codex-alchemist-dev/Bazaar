@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Bazaar.Constellation.Rendering;
-using Bazaar.Constellation.Rendering.Core;
+using Cdax.Constellation.Renderer;
+using Cdax.Constellation.Renderer.Core;
 using Vortice.Vulkan;
 using static Vortice.Vulkan.Vulkan;
 
