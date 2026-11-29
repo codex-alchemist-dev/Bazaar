@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Graph;
-using Bazaar.Search;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Memory.Access;
@@ -25,7 +24,6 @@ namespace Bazaar.Server.Http;
 /// <item><c>POST /blobs</c> opens a resumable upload (<c>Upload-Length</c>, optional <c>Upload-Sha256</c>).</item>
 /// <item><c>HEAD|PATCH /blobs/uploads/{id}</c> reports the offset or appends a chunk at <c>Upload-Offset</c>.</item>
 /// <item><c>GET /blobs/{hash}</c> serves a blob with range support; a non-viewer gets 404.</item>
-/// <item><c>GET /search?gc=&amp;q=</c> searches one GC, answering only what the caller can read.</item>
 /// <item><c>POST /constellation/tiles</c> returns the binary Constellation tile for one viewport (doc 19).</item>
 /// </list>
 /// </summary>
@@ -40,7 +38,6 @@ public static class HttpSurfaceEndpoints
         routes.MapMethods("/blobs/uploads/{id}", ["HEAD"], (HttpContext http, string id) => Guarded(http, (h, p) => UploadStatusAsync(h, p, id)));
         routes.MapMethods("/blobs/uploads/{id}", ["PATCH"], (HttpContext http, string id) => Guarded(http, (h, p) => AppendAsync(h, p, id)));
         routes.MapGet("/blobs/{hash}", (HttpContext http, string hash) => Guarded(http, (h, p) => DownloadAsync(h, p, hash)));
-        routes.MapGet("/search", (Func<HttpContext, Task<IResult>>)(http => Guarded(http, SearchAsync)));
         routes.MapPost("/constellation/tiles", (Func<HttpContext, Task<IResult>>)(http => Guarded(http, ConstellationTileAsync)));
         routes.MapGet("/vault/search", (Func<HttpContext, Task<IResult>>)(http => Guarded(http, SearchVaultAsync)));
         routes.MapGet("/vault/doc", (Func<HttpContext, Task<IResult>>)(http => Guarded(http, ReadVaultDocAsync)));
@@ -231,39 +228,6 @@ public static class HttpSurfaceEndpoints
         return Results.Stream(blob.Content, "application/octet-stream", fileDownloadName: id, entityTag: new Microsoft.Net.Http.Headers.EntityTagHeaderValue($"\"{id}\""), enableRangeProcessing: true);
     }
 
-    private static async Task<IResult> SearchAsync(HttpContext http, PrincipalRef principal)
-    {
-        var services = http.RequestServices;
-        var options = services.GetRequiredService<HttpSurfaceOptions>();
-        var query = http.Request.Query["q"].ToString();
-        if (!Guid.TryParse(http.Request.Query["gc"].ToString(), out var gcId) || query.Length is 0 or > _maxQueryLength)
-            return Error(StatusCodes.Status400BadRequest, "bad_request");
-        var limit = int.TryParse(http.Request.Query["limit"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var asked)
-            ? Math.Clamp(asked, 1, options.SearchMaxResults)
-            : Math.Min(20, options.SearchMaxResults);
-
-        var access = services.GetService<Gc.Read.IGcReadAccess>();
-        var search = services.GetService<ISearchService>();
-        if (access is null || search is null || !search.Available) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
-
-        // A GC the caller cannot read looks exactly like one that does not exist.
-        var grant = await access.GetGrantAsync(gcId, ToViewer(principal), http.RequestAborted);
-        if (!grant.Allowed) return Error(StatusCodes.Status404NotFound, "not_found");
-
-        // Documents are indexed with scope "gc:<gc id>" and the entry seq as id. Over-fetch, then drop what is past the viewer's left_seq.
-        var hits = await search.QueryAsync(new SearchQuery(GcSearchScope(gcId), query, options.SearchMaxResults * 4), http.RequestAborted);
-        var results = new List<object>();
-        foreach (var hit in hits)
-        {
-            if (!long.TryParse(hit.Id, NumberStyles.None, CultureInfo.InvariantCulture, out var seq)) continue;
-            if (!grant.Covers(seq)) continue;
-            results.Add(new { gc = gcId, seq, score = hit.Score });
-            if (results.Count == limit) break;
-        }
-
-        return Results.Json(new { results });
-    }
-
     /// <summary>
     /// <c>GET /vault/search?vault=&amp;q=&amp;project=&amp;type=&amp;limit=</c> returns one card per matching document. Access is
     /// decided in SQL before ranking (doc 18, "Access"): the owner reads everything, an agent reads <c>company/</c>, <c>shared/</c>,
@@ -348,9 +312,6 @@ public static class HttpSurfaceEndpoints
             ?? new Vault.Search.VaultCaller(IsOwner: false, AgentOwner: null),
         _ => new Vault.Search.VaultCaller(IsOwner: false, AgentOwner: null),
     };
-
-    /// <summary>The search scope under which a GC's documents are indexed.</summary>
-    public static string GcSearchScope(Guid gcId) => "gc:" + gcId.ToString("D");
 
     private static GcPrincipal ToViewer(PrincipalRef principal) => new(
         principal.Id,

@@ -2,6 +2,7 @@ using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure;
 using Bazaar.Sanitization;
 using Bazaar.Roles.Postgres;
+using Bazaar.Search.Http;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
@@ -228,6 +229,7 @@ public static class HostApplicationExtensions
         services.AddBazaarBlobsPostgres();
         services.AddBazaarBlobFileSystem(configuration);
         services.AddBazaarHttpSurface(configuration);
+        services.AddBazaarSearchHttp(configuration);
         services.TryAddSingleton<IOfflineSyncRequestAuthenticator, HostOfflineSyncAuthenticator>();
         services.AddBazaarCompanyReadOptions();
         services.AddBazaarArchive();

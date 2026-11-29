@@ -4,7 +4,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Contracts.Gc;
-using Bazaar.Search;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Gc.Read;
@@ -28,7 +27,6 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
     private static readonly Guid _alice = Guid.Parse("00000000-0000-7000-8000-0000000000a1");
     private static readonly Guid _bob = Guid.Parse("00000000-0000-7000-8000-0000000000b2");
     private static readonly Guid _readableGc = Guid.Parse("00000000-0000-7000-8000-00000000c001");
-    private static readonly Guid _secretGc = Guid.Parse("00000000-0000-7000-8000-00000000c002");
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bazaar-http-" + Guid.NewGuid().ToString("N"));
 
@@ -38,16 +36,6 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
     {
         if (Directory.Exists(_root)) Directory.Delete(_root, true);
         return ValueTask.CompletedTask;
-    }
-
-    private sealed class FixedSearch : ISearchService
-    {
-        public bool Available => true;
-
-        public Task IndexAsync(SearchDocument doc, CancellationToken ct) => Task.CompletedTask;
-
-        public Task<IReadOnlyList<SearchHit>> QueryAsync(SearchQuery query, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<SearchHit>>([new("1", 0.9), new("5", 0.5), new("9", 0.1)]);
     }
 
     private sealed class GrantTable : IGcReadAccess
@@ -68,7 +56,6 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
         builder.Services.AddSingleton<IConnectionAuthenticator>(new FakeAuthenticator()
             .Allow("alice", new PrincipalRef(_alice, "human")).Allow("bob", new PrincipalRef(_bob, "human")));
         builder.Services.AddSingleton<IGcReadAccess, GrantTable>();
-        builder.Services.AddSingleton<ISearchService, FixedSearch>();
         builder.Services.AddBazaarBlobs();
         builder.Services.AddBazaarBlobFileSystem(builder.Configuration);
         builder.Services.AddBazaarHttpSurface(builder.Configuration);
@@ -148,7 +135,6 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
     [InlineData("PATCH", "/blobs/uploads/00000000000000000000000000000000")]
     [InlineData("HEAD", "/blobs/uploads/00000000000000000000000000000000")]
     [InlineData("GET", "/blobs/0000000000000000000000000000000000000000000000000000000000000000")]
-    [InlineData("GET", "/search?gc=00000000-0000-7000-8000-00000000c001&q=x")]
     [InlineData("GET", "/vault/search?vault=00000000-0000-7000-8000-00000000d001&q=x")]
     [InlineData("GET", "/vault/doc?vault=00000000-0000-7000-8000-00000000d001&doc=00000000-0000-7000-8000-00000000e001&ordinal=0")]
     public async Task Unauthenticated_requests_are_rejected(string method, string url)
@@ -309,24 +295,6 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
             Assert.Equal(HttpStatusCode.OK, (await ChunkAsync(client, id, 0, data)).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await client.SendAsync(Req(HttpMethod.Get, "/blobs/" + Sha(data), "bob"), TestContext.Current.CancellationToken)).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(Req(HttpMethod.Get, "/blobs/" + Sha(data)), TestContext.Current.CancellationToken)).StatusCode);
-        }
-    }
-
-    [Fact]
-    public async Task Search_returns_only_readable_gcs_and_seqs()
-    {
-        var (app, client) = await StartAsync();
-        await using (app)
-        {
-            var ok = await client.SendAsync(Req(HttpMethod.Get, $"/search?gc={_readableGc}&q=hello"), TestContext.Current.CancellationToken);
-            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
-            using var doc = JsonDocument.Parse(await ok.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-            // Seq 9 is past the viewer's left_seq (5).
-            Assert.Equal([1L, 5L], doc.RootElement.GetProperty("results").EnumerateArray().Select(r => r.GetProperty("seq").GetInt64()).ToArray());
-
-            Assert.Equal(HttpStatusCode.NotFound, (await client.SendAsync(Req(HttpMethod.Get, $"/search?gc={_secretGc}&q=hello"), TestContext.Current.CancellationToken)).StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await client.SendAsync(Req(HttpMethod.Get, $"/search?gc={_readableGc}&q=hello", "bob"), TestContext.Current.CancellationToken)).StatusCode);
-            Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(Req(HttpMethod.Get, $"/search?gc={_readableGc}"), TestContext.Current.CancellationToken)).StatusCode);
         }
     }
 
