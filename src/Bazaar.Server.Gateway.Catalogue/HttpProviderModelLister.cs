@@ -5,32 +5,27 @@ using Bazaar.Server.Gateway.Pipeline;
 namespace Bazaar.Server.Gateway.Catalogue;
 
 /// <summary>
-/// Reads a provider's own model list: <c>openai_chat</c> (<c>GET {base}/models</c>, bearer key), <c>anthropic_messages</c>
-/// (<c>GET {base}/v1/models</c>, <c>x-api-key</c> and <c>anthropic-version</c>, paged with <c>after_id</c>) and
-/// <c>gemini_generate_content</c> (<c>GET {base}/models</c>, <c>x-goog-api-key</c>, paged with <c>pageToken</c>). An unknown adapter
-/// answers null. The key is resolved only to set the header and is never logged or put in a URL. A listing stops after
-/// <see cref="MaxPages"/> pages. The injected <see cref="HttpClient"/> must have a timeout.
+/// Reads a provider's own model list over HTTP. The vendor-specific parts (URL, auth headers, paging and body parsing) come from the
+/// <see cref="IModelListProtocol"/> whose <see cref="IModelListProtocol.WireName"/> matches the provider's adapter. A provider module
+/// contributes that protocol beside its adapter. An adapter with no protocol answers null. The key is resolved only to set the header and is
+/// never logged or put in a URL. A listing stops after <see cref="MaxPages"/> pages. The injected <see cref="HttpClient"/> must have a timeout.
 /// </summary>
 public sealed class HttpProviderModelLister(
     ICatalogueStore store,
     IProviderSecretSource secrets,
-    HttpClient http) : IProviderModelLister
+    HttpClient http,
+    IEnumerable<IModelListProtocol> protocols) : IProviderModelLister
 {
     /// <summary>Upper bound on pages read for one provider, so a server that never ends its cursor cannot hold a refresh forever.</summary>
     public const int MaxPages = 20;
 
-    private const string _openAiChatAdapter = "openai_chat";
-    private const string _anthropicAdapter = "anthropic_messages";
-    private const string _geminiAdapter = "gemini_generate_content";
-    private const string _anthropicVersion = "2023-06-01";
-    private const int _pageSize = 1000;
+    private readonly Dictionary<string, IModelListProtocol> _protocols = protocols.ToDictionary(p => p.WireName, StringComparer.Ordinal);
 
     public async Task<IReadOnlyList<string>?> ListModelIdsAsync(string providerId, CancellationToken cancellationToken = default)
     {
         var providers = await store.ListProvidersAsync(cancellationToken).ConfigureAwait(false);
         var provider = providers.FirstOrDefault(p => string.Equals(p.Id, providerId, StringComparison.Ordinal));
-        if (provider is null
-            || (provider.Adapter != _openAiChatAdapter && provider.Adapter != _anthropicAdapter && provider.Adapter != _geminiAdapter))
+        if (provider is null || !_protocols.TryGetValue(provider.Adapter, out var protocol))
         {
             return null;
         }
@@ -50,7 +45,7 @@ public sealed class HttpProviderModelLister(
         string? cursor = null;
         for (var pageNumber = 0; pageNumber < MaxPages; pageNumber++)
         {
-            var page = await ReadPageAsync(provider.Adapter, baseUrl, key, cursor, cancellationToken).ConfigureAwait(false);
+            var page = await ReadPageAsync(protocol, baseUrl, key, cursor, cancellationToken).ConfigureAwait(false);
             if (page is null)
             {
                 return null;
@@ -69,41 +64,17 @@ public sealed class HttpProviderModelLister(
         return null;
     }
 
-    private async Task<ModelListPage?> ReadPageAsync(string adapter, string baseUrl, string? key, string? cursor, CancellationToken cancellationToken)
+    private async Task<ModelListPage?> ReadPageAsync(IModelListProtocol protocol, string baseUrl, string? key, string? cursor, CancellationToken cancellationToken)
     {
-        var uriText = adapter switch
-        {
-            _anthropicAdapter => $"{baseUrl}/v1/models?limit={_pageSize}" + (cursor is null ? "" : $"&after_id={Uri.EscapeDataString(cursor)}"),
-            _geminiAdapter => $"{baseUrl}/models?pageSize={_pageSize}" + (cursor is null ? "" : $"&pageToken={Uri.EscapeDataString(cursor)}"),
-            _ => $"{baseUrl}/models",
-        };
-        if (!Uri.TryCreate(uriText, UriKind.Absolute, out var uri))
+        var uri = protocol.BuildPageUri(baseUrl, cursor);
+        if (uri is null)
         {
             return null;
         }
 
         using var request = new HttpRequestMessage(HttpMethod.Get, uri);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
-        if (!string.IsNullOrEmpty(key))
-        {
-            switch (adapter)
-            {
-                case _anthropicAdapter:
-                    request.Headers.TryAddWithoutValidation("x-api-key", key);
-                    break;
-                case _geminiAdapter:
-                    request.Headers.TryAddWithoutValidation("x-goog-api-key", key);
-                    break;
-                default:
-                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
-                    break;
-            }
-        }
-
-        if (adapter == _anthropicAdapter)
-        {
-            request.Headers.TryAddWithoutValidation("anthropic-version", _anthropicVersion);
-        }
+        protocol.ApplyHeaders(request, key);
 
         try
         {
@@ -114,12 +85,7 @@ public sealed class HttpProviderModelLister(
             }
 
             var body = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-            return adapter switch
-            {
-                _anthropicAdapter => ModelListParsers.TryParseAnthropic(body, out var a) ? a : null,
-                _geminiAdapter => ModelListParsers.TryParseGemini(body, out var g) ? g : null,
-                _ => OpenAiModelListParser.TryParse(body, out var ids) ? new ModelListPage(ids, null) : null,
-            };
+            return protocol.TryReadPage(body, out var page) ? page : null;
         }
         catch (HttpRequestException)
         {

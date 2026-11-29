@@ -1,3 +1,4 @@
+using Bazaar.Server.Gateway.Catalogue;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -25,5 +26,6 @@ public sealed class AnthropicMessagesAdapterComponent : ICdaxModule
         services.AddSingleton(new ModelAdapterRegistration(
             WireName,
             sp => new AnthropicMessagesAdapter(sp.GetRequiredService<HttpClient>())));
+        services.AddSingleton<IModelListProtocol>(new AnthropicModelListProtocol());
     }
 }
