@@ -36,7 +36,8 @@ public sealed class ParserSandboxRunner
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
         _options = options;
-        _confinement = confinement ?? ParserConfinements.CreateDefault();
+        // No provider means the neutral fallback, which refuses to run under RequireFullConfinement (fail closed).
+        _confinement = confinement ?? new TreeKillOnlyConfinement();
         CrashTracker = new ParserCrashTracker(options.CrashLoopThreshold, options.CrashLoopWindow, signals, time, options.SourceFailureCap);
     }
 

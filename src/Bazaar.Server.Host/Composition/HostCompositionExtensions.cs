@@ -13,6 +13,7 @@ using Bazaar.Server.Hosting;
 using Bazaar.Server.LoopGuard;
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Postgres;
+using Bazaar.Server.Portability.Sandbox;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
@@ -163,6 +164,9 @@ public static class HostCompositionExtensions
             services.AddSingleton<IVmProvider>(sp =>
                 WindowsProviders.VmCandidates(sp.GetRequiredService<IOptions<BazaarHostOptions>>().Value.DataRoot).Single());
         }
+
+        // The parser confinement for this OS (one slot, not a list). A consumer of the parser runner resolves it; without a consumer it is only composed.
+        services.TryAddSingleton<IParserConfinement>(ParserConfinementComposition.ForCurrentOs());
 
         services.TryAddSingleton(sp => new ProviderCapabilityReport(
             sp.GetServices<IProvider>()
