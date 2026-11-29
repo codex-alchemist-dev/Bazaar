@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.Panes.Avalonia\Bazaar.Client.Panes.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Views\Bazaar.Client.Views.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Views.Avalonia\Bazaar.Client.Views.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.RyuseiFuda\Bazaar.Client.RyuseiFuda.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.RyuseiFuda.Avalonia\Bazaar.Client.RyuseiFuda.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Kodo\Bazaar.Client.Kodo.csproj" />
