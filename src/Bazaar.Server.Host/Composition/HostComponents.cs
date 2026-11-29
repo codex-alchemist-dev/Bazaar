@@ -136,6 +136,15 @@ using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Linux;
 using Bazaar.Server.VmDensity.Vms;
 using Bazaar.Server.VmDensity.Windows;
+using Bazaar.Server.VmEgress;
+using Bazaar.Server.VmEgress.Approvals;
+using Bazaar.Server.VmEgress.Approvals.Security;
+using Bazaar.Server.VmMounts.Providers;
+using Bazaar.Server.VmTransport;
+using Bazaar.Server.Vms;
+using Bazaar.Server.Vms.HyperV;
+using Bazaar.Server.Vms.Kvm;
+using Bazaar.Server.Vms.WindowsSandbox;
 using Bazaar.Server.VmDisplay;
 using Bazaar.Server.VmDisplay.AgentTools;
 using Bazaar.Server.VmDisplay.AgentTools.Vms;
@@ -144,12 +153,6 @@ using Bazaar.Server.VmDisplay.Gate;
 using Bazaar.Server.VmDisplay.GuestChannel;
 using Bazaar.Server.VmDisplay.HyperV;
 using Bazaar.Server.VmDisplay.Kvm;
-using Bazaar.Server.VmEgress;
-using Bazaar.Server.Vms;
-using Bazaar.Server.Vms.HyperV;
-using Bazaar.Server.Vms.Kvm;
-using Bazaar.Server.Vms.WindowsSandbox;
-using Bazaar.Server.VmTransport;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Discovery;
@@ -341,6 +344,9 @@ public static class HostComponents
         new VmDensityLinuxComponent(),
         new VmDensityWindowsComponent(),
         new VmEgressComponent(),
+        new VmEgressApprovalsComponent(),
+        new VmEgressApprovalsSecurityComponent(),
+        new VmMountsProvidersComponent(),
         new VmTransportComponent(),
         new VmsComponent(),
         new VmsHyperVComponent(),
