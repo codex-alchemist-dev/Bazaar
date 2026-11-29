@@ -59,5 +59,6 @@ public sealed class ConstellationComponent : ICdaxModule
         services.TryAddSingleton(sp => new ConstellationTileHandler(
             sp.GetRequiredService<IConstellationTileSource>(),
             ConstellationSettings.NodeCap.Default));
+        services.TryAddSingleton<IConstellationTileHandler>(sp => sp.GetRequiredService<ConstellationTileHandler>());
     }
 }

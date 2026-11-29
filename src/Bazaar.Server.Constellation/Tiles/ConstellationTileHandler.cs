@@ -3,15 +3,12 @@ using Bazaar.Contracts.Graph;
 
 namespace Bazaar.Server.Constellation.Tiles;
 
-/// <summary>An HTTP-shaped result for one tile request: status, content type and body.</summary>
-public sealed record TileResponse(int StatusCode, string ContentType, byte[] Body);
-
 /// <summary>
 /// Handles one viewport request for the Constellation tile endpoint (doc 19). It clamps the node cap to the operator's
 /// <c>constellation.node_cap</c>, asks the tile source for the frame, and refuses a frame from another graph version. The
 /// body is the binary frame from <see cref="TileFrameBinaryCodec"/>. Host routing is wired elsewhere; this stays pure.
 /// </summary>
-public sealed class ConstellationTileHandler(IConstellationTileSource source, int nodeCap)
+public sealed class ConstellationTileHandler(IConstellationTileSource source, int nodeCap) : IConstellationTileHandler
 {
     /// <summary>The content type of a binary tile body.</summary>
     public const string BinaryContentType = "application/x-bazaar-tile";
