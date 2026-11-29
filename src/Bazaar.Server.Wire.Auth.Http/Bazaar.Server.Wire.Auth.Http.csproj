@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <Description>Wire auth HTTP routes (POST /auth/refresh, doc 32 section 5), moved out of Bazaar.Server.</Description>
+    <!-- TODO: restore IsAotCompatible. The moved handlers (MapPost, Results.Json) raise IL2026/IL3050, so the flag was dropped in the move. Rewrite the handlers, then turn it back on. -->
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
