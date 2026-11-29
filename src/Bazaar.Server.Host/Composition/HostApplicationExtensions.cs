@@ -1,7 +1,7 @@
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure;
-using Bazaar.Sanitization;
 using Bazaar.Roles.Postgres;
+using Bazaar.Sanitization;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
@@ -37,6 +37,7 @@ using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.OfflineSync;
+using Bazaar.Server.Org.Postgres;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects.Postgres;
@@ -118,6 +119,7 @@ public static class HostApplicationExtensions
         services.AddBazaarSignInPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddBazaarOrgPostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();
