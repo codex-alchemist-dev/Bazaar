@@ -49,5 +49,3 @@ public sealed record OpenPrRequest(long InstallationId, string Owner, string Rep
 public sealed record PrFile(string Path, string Status, int Additions, int Deletions, string? Patch);
 
 public sealed record ReviewRequest(string HeadSha, string Event, string Body);
-
-public sealed record MergeRequest(string HeadSha, string CommitTitle, string CommitMessage);

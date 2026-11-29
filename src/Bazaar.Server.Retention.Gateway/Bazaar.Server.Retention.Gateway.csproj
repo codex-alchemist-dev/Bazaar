@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
-    <RootNamespace>Bazaar.Server.Gateway.Retention</RootNamespace>
+    <RootNamespace>Bazaar.Server.Retention.Gateway</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>

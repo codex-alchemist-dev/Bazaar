@@ -84,6 +84,23 @@ public sealed class OwnerSignatureVerifierTests
     }
 
     [Fact]
+    public async Task Check_does_not_spend_the_nonce_and_the_spend_is_conditional()
+    {
+        using var key = Signing.NewKey();
+        var (verifier, _) = Setup(key);
+        var payload = Payload();
+        var signature = Sign(key, payload);
+
+        Assert.Equal(OwnerSignatureVerdict.Valid, await verifier.CheckAsync(payload, signature, _now, TestContext.Current.CancellationToken));
+        Assert.Equal(OwnerSignatureVerdict.Valid, await verifier.CheckAsync(payload, signature, _now, TestContext.Current.CancellationToken));
+
+        var spends = await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => Task.Run(() => verifier.TrySpendAsync(payload, TestContext.Current.CancellationToken))));
+
+        Assert.Equal(1, spends.Count(spent => spent));
+        Assert.Equal(OwnerSignatureVerdict.NonceReplayed, await verifier.VerifyAsync(payload, signature, _now, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task A_signature_over_a_different_head_is_refused()
     {
         using var key = Signing.NewKey();

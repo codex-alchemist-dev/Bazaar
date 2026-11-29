@@ -13,7 +13,7 @@ Bazaar.Server.Diagnostics
 Bazaar.Server.Embeddings
 Bazaar.Server.Engines
 Bazaar.Server.Gateway
-Bazaar.Server.Gateway.Retention
+Bazaar.Server.Retention.Gateway
 Bazaar.Server.Gc
 Bazaar.Server.Gc.Archive
 Bazaar.Server.Gc.Skimmer

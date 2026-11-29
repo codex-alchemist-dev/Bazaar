@@ -2,7 +2,7 @@ using Bazaar.Server.Retention;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Gateway.Retention.Tests;
+namespace Bazaar.Server.Retention.Gateway.Tests;
 
 public sealed class ComponentTests
 {

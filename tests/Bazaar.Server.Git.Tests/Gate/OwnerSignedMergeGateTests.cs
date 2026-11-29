@@ -37,6 +37,61 @@ public class OwnerSignedMergeGateTests
     }
 
     [Fact]
+    public async Task Two_concurrent_merges_with_the_same_nonce_produce_exactly_one_merge()
+    {
+        var merge = TestData.Merge();
+        var approval = TestData.Approval(merge);
+        var gate = Gate();
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(async _ =>
+        {
+            try
+            {
+                await Task.Yield();
+                await gate.MergeAsync(approval, merge, TestContext.Current.CancellationToken);
+                return true;
+            }
+            catch (MergeNotApprovedException)
+            {
+                return false;
+            }
+        }));
+
+        Assert.Equal(1, results.Count(merged => merged));
+        Assert.Equal(1, _exec.Calls);
+        Assert.Single(_verifier.SpendOrder);
+    }
+
+    [Fact]
+    public async Task A_refused_head_or_checks_does_not_spend_the_nonce()
+    {
+        _forge.Head = TestData.OtherSha;
+        var merge = TestData.Merge();
+        var approval = TestData.Approval(merge);
+        await Assert.ThrowsAsync<MergeNotApprovedException>(() => Gate().MergeAsync(approval, merge, TestContext.Current.CancellationToken));
+        Assert.Empty(_verifier.SpendOrder);
+
+        // The same approval then merges once the head is current: the earlier refusal left it unspent.
+        _forge.Head = TestData.Sha;
+        await Gate().MergeAsync(approval, merge, TestContext.Current.CancellationToken);
+        Assert.Equal(1, _exec.Calls);
+        Assert.Single(_verifier.SpendOrder);
+    }
+
+    [Fact]
+    public async Task A_replayed_approval_is_refused_after_the_first_merge()
+    {
+        var merge = TestData.Merge();
+        var approval = TestData.Approval(merge);
+        await Gate().MergeAsync(approval, merge, TestContext.Current.CancellationToken);
+
+        var ex = await Assert.ThrowsAsync<MergeNotApprovedException>(() => Gate().MergeAsync(approval, merge, TestContext.Current.CancellationToken));
+
+        Assert.Equal("bad_signature", ex.Code);
+        Assert.Equal(1, _exec.Calls);
+    }
+
+    [Fact]
     public async Task Head_sha_comparison_ignores_case()
     {
         var merge = TestData.Merge(TestData.Sha.ToUpperInvariant());

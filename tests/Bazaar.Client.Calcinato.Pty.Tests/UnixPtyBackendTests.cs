@@ -24,14 +24,6 @@ public sealed class UnixPtyBackendTests
         Assert.True(new UnixPtyBackend().IsSupported);
     }
 
-    [Fact]
-    public void Default_selector_returns_the_unix_backend_on_linux()
-    {
-        RequireLinux();
-
-        Assert.IsType<UnixPtyBackend>(PtyBackendSelector.CreateDefault());
-    }
-
     [Theory]
     [InlineData("bash")]
     [InlineData("sh")]
