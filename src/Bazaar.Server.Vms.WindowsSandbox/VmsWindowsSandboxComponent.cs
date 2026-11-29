@@ -1,3 +1,4 @@
+using Bazaar.Server.Vms.Lifecycle;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -6,9 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bazaar.Server.Vms.WindowsSandbox;
 
 /// <summary>
-/// The manifest for Bazaar.Server.Vms.WindowsSandbox (baseline-zero B1). Carries the component identity so the host can compose it and the section F manifest
-/// ratchet passes. AddServices registers nothing: the existing <c>AddBazaar*</c> call in the host still does the work until the switch
-/// to component composition lands (follow-up PR), so service registrations are unchanged by this type.
+/// The VmsWindowsSandboxComponent component: its manifest, and the registration of its backend under <see cref="VmBackendKeys.WindowsSandbox"/> when its configuration section is set.
+/// The router is built after every component has registered (<see cref="VmBackendComposition.AddBazaarVmBackendRouter"/>).
 /// </summary>
 public sealed class VmsWindowsSandboxComponent : ICdaxModule
 {
@@ -28,5 +28,10 @@ public sealed class VmsWindowsSandboxComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        if (WindowsSandboxBackendFactory.TryCreate(configuration) is { } backend)
+        {
+            services.AddVmBackend(VmBackendKeys.WindowsSandbox, _ => backend);
+        }
     }
 }

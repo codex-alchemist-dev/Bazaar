@@ -1,4 +1,6 @@
 using Bazaar.Server.Host.Composition;
+using Bazaar.Server.Vms.Kvm;
+using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Vms.Ports;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +19,9 @@ public sealed class VmsCrossModulePortsTests
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=unused"));
         services.AddBazaarVms(configuration);
+        // The host order: the backend components register first, then the router is built from them.
+        new VmsKvmComponent().AddServices(services, configuration);
+        services.AddBazaarVmBackendRouter(configuration);
         return services.BuildServiceProvider();
     }
 
