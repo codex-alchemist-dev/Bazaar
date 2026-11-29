@@ -1,6 +1,7 @@
 using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Roles.Tests;
+using Bazaar.Server.OpsPorts.Postgres;
 using Bazaar.Server.WebAdmin;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -88,6 +89,7 @@ public class ComponentAndAuditTests
         services.AddSingleton<IPermissionChecker>(new NeverChecker());
 
         new OpsPortsComponent().AddServices(services, new ConfigurationBuilder().Build());
+        services.AddOpsPortsPostgres();
         using var provider = services.BuildServiceProvider();
 
         Assert.Same(mine, provider.GetRequiredService<IOpsLogSource>());
@@ -98,6 +100,17 @@ public class ComponentAndAuditTests
         Assert.IsType<PostgresAdminAuditReader>(provider.GetRequiredService<IAdminAuditReader>());
         Assert.NotNull(provider.GetRequiredService<OpsLogFileWriter>());
         Assert.NotNull(provider.GetRequiredService<OpsEventFileWriter>());
+    }
+
+    [Fact]
+    public void The_component_alone_registers_no_audit_reader_until_the_postgres_provider_is_added()
+    {
+        var services = new ServiceCollection();
+        new OpsPortsComponent().AddServices(services, new ConfigurationBuilder().Build());
+        Assert.DoesNotContain(services, descriptor => descriptor.ServiceType == typeof(IAdminAuditReader));
+
+        services.AddOpsPortsPostgres();
+        Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(IAdminAuditReader));
     }
 
     [Fact]
