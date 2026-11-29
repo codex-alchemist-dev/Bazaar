@@ -2,6 +2,7 @@ using Bazaar.Contracts.Ryusei;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Server.Tests.Kanban.Data;
 using Bazaar.Server.Wire.Connection;
@@ -45,10 +46,10 @@ public sealed class RyuseiTriggerWireHandlerTests(KanbanDb db) : IClassFixture<K
             _codec.EncodePayload(new RyuseiTriggerChangeRequest(triggerId))));
 
     private RyuseiTriggerWireHandler Pause() =>
-        new(new RyuseiTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource)), TimeProvider.System, RyuseiTriggerWireAction.Pause);
+        new(RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource)), TimeProvider.System, RyuseiTriggerWireAction.Pause);
 
     private RyuseiTriggerWireHandler Resume() =>
-        new(new RyuseiTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource)), TimeProvider.System, RyuseiTriggerWireAction.Resume);
+        new(RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource)), TimeProvider.System, RyuseiTriggerWireAction.Resume);
 
     private async Task InsertAgentAsync(Guid agentId)
     {
@@ -157,7 +158,7 @@ public sealed class RyuseiTriggerWireRequestTests
 
     private static readonly JsonWireCodec _codec = new();
 
-    private static readonly RyuseiTriggerService _unused = new(
+    private static readonly RyuseiTriggerService _unused = RyuseiFudaPostgresFactory.CreateTriggerService(
         new NpgsqlDataSourceBuilder("Host=127.0.0.1;Database=unused").Build(),
         new Bazaar.Server.Security.Audit.Db.PostgresAuditLog(new NpgsqlDataSourceBuilder("Host=127.0.0.1;Database=unused").Build()));
 

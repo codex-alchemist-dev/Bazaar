@@ -1,12 +1,14 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Security.Audit;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Orrery;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>
 /// Writes one fire decision (doc 38, Firing) in the caller's transaction: the <c>ryusei_fire</c> row, the trigger's runtime
@@ -28,29 +30,6 @@ public sealed class RyuseiFireWriter
         ArgumentNullException.ThrowIfNull(dataSource);
         _triggers = new RyuseiTriggerRepository(dataSource);
         _audit = audit;
-    }
-
-    /// <summary>Maps an agent's <c>agent.state</c> to what a fire sees. An id with no row is missing.</summary>
-    public static RyuseiFireTargetStatus TargetStatus(string? agentState) => agentState switch
-    {
-        null => RyuseiFireTargetStatus.Missing,
-        "resting" => RyuseiFireTargetStatus.Resting,
-        "retired" => RyuseiFireTargetStatus.Retired,
-        _ => RyuseiFireTargetStatus.Wakeable,
-    };
-
-    /// <summary>Decodes a stored spec, or returns null when it does not decode. The caller decides what a bad spec means.</summary>
-    public static RyuseiTriggerSpec? TryDecodeSpec(RyuseiTriggerRecord trigger)
-    {
-        ArgumentNullException.ThrowIfNull(trigger);
-        try
-        {
-            return RyuseiSpecJson.Decode(trigger.Kind, trigger.SpecJson);
-        }
-        catch (Exception ex) when (ex is JsonException or InvalidDataException or FormatException or ArgumentException or InvalidOperationException)
-        {
-            return null;
-        }
     }
 
     /// <summary>

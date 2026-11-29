@@ -1,7 +1,8 @@
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Orrery;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Orrery;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>
 /// SQL-first access to <c>ryusei_trigger</c> (doc 38, Data model). Writes take the caller's transaction so the trigger

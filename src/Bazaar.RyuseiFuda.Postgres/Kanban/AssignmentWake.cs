@@ -1,7 +1,9 @@
+using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Agents.Turns;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Kanban.Data;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>Reads which cards a turn was woken for (doc 12, "Assignment wake"). Shared by the context source and the reply target.</summary>
 internal static class AssignmentWake

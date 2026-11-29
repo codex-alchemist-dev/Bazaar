@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.Tests.Kanban.Data;
@@ -52,7 +53,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
     {
         SkipWithoutDatabase();
         var task = await AddTaskAsync(await NewBoardAsync());
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.AddLinkAsync(task, TaskLinkKind.Pr, "owner-x/repo#42", _owner, Ct);
 
@@ -67,7 +68,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
     {
         SkipWithoutDatabase();
         var task = await AddTaskAsync(await NewBoardAsync());
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         await service.AddLinkAsync(task, TaskLinkKind.Commit, "abcdef1234", _owner, Ct);
         var again = await service.AddLinkAsync(task, TaskLinkKind.Commit, "abcdef1234", _owner, Ct);
@@ -81,7 +82,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
     {
         SkipWithoutDatabase();
         var task = await AddTaskAsync(await NewBoardAsync());
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.AddLinkAsync(task, TaskLinkKind.Pr, "owner/repo#0", _owner, Ct);
 
@@ -97,7 +98,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
     {
         SkipWithoutDatabase();
         var task = await AddTaskAsync(await NewBoardAsync());
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.AddLinkAsync(task, TaskLinkKind.Commit, "ABCDEF1", _owner, Ct);
 
@@ -111,7 +112,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
     {
         SkipWithoutDatabase();
         var task = await AddTaskAsync(await NewBoardAsync());
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.AddLinkAsync(task, TaskLinkKind.VaultDoc, "../outside.md", _owner, Ct);
 
@@ -125,7 +126,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
     {
         SkipWithoutDatabase();
         var task = await AddTaskAsync(await NewBoardAsync());
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.AddLinkAsync(task, TaskLinkKind.VaultDoc, "notes/plan.md", _owner, Ct);
 
@@ -139,7 +140,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var board = await NewBoardAsync();
         var task = await AddTaskAsync(board);
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.AddLinkAsync(task, TaskLinkKind.Gc, board.GcId.ToString("D"), _owner, Ct);
 
@@ -152,7 +153,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
     {
         SkipWithoutDatabase();
         var task = await AddTaskAsync(await NewBoardAsync());
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var unknown = Guid.CreateVersion7().ToString("D");
 
         var result = await service.AddLinkAsync(task, TaskLinkKind.Gc, unknown, _owner, Ct);
@@ -169,7 +170,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var task = await AddTaskAsync(await NewBoardAsync());
         var fake = new FakeGcExistence(known: Guid.CreateVersion7());
-        var service = new TaskService(db.DataSource, gcExistence: fake);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcExistence: fake);
         var gcId = fake.Known.ToString("D");
 
         var refused = await service.AddLinkAsync(task, TaskLinkKind.Gc, Guid.CreateVersion7().ToString("D"), _owner, Ct);
@@ -188,7 +189,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var task = await AddTaskAsync(await NewBoardAsync());
         var fake = new FakeGcExistence(known: Guid.CreateVersion7());
-        var service = new TaskService(db.DataSource, gcExistence: fake);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcExistence: fake);
 
         var result = await service.AddLinkAsync(task, TaskLinkKind.Gc, "not-a-guid", _owner, Ct);
 
@@ -200,7 +201,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
     public async Task A_link_to_an_unknown_task_reports_unknown_task()
     {
         SkipWithoutDatabase();
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
 
         var result = await service.AddLinkAsync(Guid.CreateVersion7(), TaskLinkKind.Commit, "abcdef1", _owner, Ct);
 
@@ -213,7 +214,7 @@ public sealed class TaskLinkAddTests(KanbanDb db) : IClassFixture<KanbanDb>
     {
         SkipWithoutDatabase();
         var task = await AddTaskAsync(await NewBoardAsync());
-        var service = new TaskService(db.DataSource);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource);
         var before = await EventTotalAsync();
 
         await service.AddLinkAsync(task, TaskLinkKind.Pr, "bad", _owner, Ct);

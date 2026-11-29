@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gateway;
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Tools;
@@ -70,7 +71,7 @@ public sealed class RyuseiToolDispatchTests
             .Where(d => d.ServiceType == typeof(ToolCapability))
             .Select(d => (ToolCapability)d.ImplementationInstance!);
 
-        var service = new RyuseiTriggerService(
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(
             NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=1"),
             new CapturingAuditLog());
         var registry = new FakeToolRegistry(

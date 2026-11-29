@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

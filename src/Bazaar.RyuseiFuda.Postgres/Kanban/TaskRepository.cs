@@ -1,6 +1,8 @@
+using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Kanban.Data;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Kanban.Data;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>
 /// SQL-first access to <c>tasks</c> (doc 12). Writes take the caller's transaction so the task service can lock, check

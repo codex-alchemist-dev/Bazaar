@@ -1,11 +1,9 @@
-using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Presence.Sources.Abstractions;
-using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Kanban;
 
@@ -13,20 +11,17 @@ namespace Bazaar.RyuseiFuda.Kanban;
 /// The only writer of task state, edges and gates (doc 12). Each change runs in one transaction with its
 /// <c>task_events</c> rows, so an event exists only when its change committed.
 /// <para>
-/// Locking: a transition takes the project's graph lock shared, or exclusive when it moves a task to Done (that can auto-ready
-/// dependents). Edge changes take it exclusive. Rows are locked after the graph lock, the task first and then its blockers
-/// in ascending id order, so the only lock waits are ones that cannot form a cycle.
+/// This class holds what needs no database: argument and authority shape checks, the PR-merge rule, link shape checks, the board
+/// snapshot, and the work after a commit (wait reports and GC reason lines). Each transactional write is one method of
+/// <see cref="IKanbanTaskStore"/>, which owns the locking: a transition takes the project's graph lock shared, or exclusive when it
+/// moves a task to Done (that can auto-ready dependents); edge changes take it exclusive; rows are locked after the graph lock, the
+/// task first and then its blockers in ascending id order, so the only lock waits are ones that cannot form a cycle.
 /// </para>
 /// </summary>
 public sealed class TaskService : IKanbanTaskWithdrawal
 {
-    private readonly NpgsqlDataSource _dataSource;
+    private readonly IKanbanTaskStore _store;
     private readonly TaskServiceOptions _options;
-    private readonly TaskRepository _tasks;
-    private readonly TaskEdgeRepository _edges;
-    private readonly TaskLinkRepository _links;
-    private readonly TaskEventRepository _events;
-    private readonly TaskGateRepository _gates;
     private readonly IGcLogWriter? _gcLog;
     private readonly IGcExistence _gcExistence;
     private readonly IKanbanWaitSink? _waitSink;
@@ -35,13 +30,13 @@ public sealed class TaskService : IKanbanTaskWithdrawal
 
     /// <summary>
     /// Creates the service. <paramref name="gcLog"/> carries the reason lines (doc 12, WP6): without it, transitions and
-    /// pins still work and post nothing to a GC. <paramref name="gcExistence"/> is how GC links are checked; null uses the
-    /// <c>gc</c> table. <paramref name="waitSink"/> is optional: with it, a card an agent holds that becomes blocked on an unmet
+    /// pins still work and post nothing to a GC. <paramref name="gcExistence"/> is how GC links are checked; null asks the store
+    /// (the <c>gc</c> table). <paramref name="waitSink"/> is optional: with it, a card an agent holds that becomes blocked on an unmet
     /// prerequisite, or is freed, is reported after the change commits (doc 12, doc 23). A sink failure never fails the change and goes to
     /// <paramref name="onWaitSinkFailure"/>.
     /// </summary>
     public TaskService(
-        NpgsqlDataSource dataSource,
+        IKanbanTaskStore store,
         TaskServiceOptions? options = null,
         IGcLogWriter? gcLog = null,
         IGcExistence? gcExistence = null,
@@ -49,16 +44,11 @@ public sealed class TaskService : IKanbanTaskWithdrawal
         Action<Exception>? onWaitSinkFailure = null,
         TimeProvider? time = null)
     {
-        ArgumentNullException.ThrowIfNull(dataSource);
-        _dataSource = dataSource;
+        ArgumentNullException.ThrowIfNull(store);
+        _store = store;
         _gcLog = gcLog;
         _options = options ?? new TaskServiceOptions();
-        _tasks = new TaskRepository(dataSource);
-        _edges = new TaskEdgeRepository(dataSource);
-        _links = new TaskLinkRepository(dataSource);
-        _events = new TaskEventRepository(dataSource);
-        _gates = new TaskGateRepository(dataSource);
-        _gcExistence = gcExistence ?? new SqlGcExistence(dataSource);
+        _gcExistence = gcExistence ?? new StoreGcExistence(store);
         _waitSink = waitSink;
         _onWaitSinkFailure = onWaitSinkFailure;
         _time = time ?? TimeProvider.System;
@@ -83,121 +73,16 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             throw new ArgumentException("A merged-PR move must come from the system actor.", nameof(actor));
         }
 
-        var seen = await _tasks.GetAsync(taskId, ct).ConfigureAwait(false);
-        if (seen is null)
-        {
-            return TransitionResult.Invalid(TransitionOutcome.UnknownTask);
-        }
+        var write = await _store.TransitionAsync(taskId, to, actor, reason, expectedVersion, prMerged, _options, ct).ConfigureAwait(false);
+        return await FinishAsync(write, actor, ct).ConfigureAwait(false);
+    }
 
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await LockGraphAsync(tx, seen.ProjectId, exclusive: to == TaskState.Done, ct).ConfigureAwait(false);
-
-        var task = await _tasks.GetForUpdateAsync(tx, taskId, ct).ConfigureAwait(false);
-        if (task is null)
-        {
-            return TransitionResult.Invalid(TransitionOutcome.UnknownTask);
-        }
-
-        if (task.Version != expectedVersion)
-        {
-            return TransitionResult.Conflict(task.Version);
-        }
-
-        var incoming = await _edges.ListBlockersAsync(taskId, tx, ct).ConfigureAwait(false);
-        var blockers = await LockRowsAsync(tx, incoming.Select(e => e.BlockerId), ct).ConfigureAwait(false);
-        var blockerStates = blockers.ToDictionary(pair => pair.Key, pair => pair.Value.State);
-
-        if (task.State == TaskState.Ready && to == TaskState.InProgress)
-        {
-            var start = BlockedStatus.CheckStart(taskId, incoming, blockerStates);
-            if (!start.Allowed)
-            {
-                await _events.AppendAsync(tx, new NewTaskEvent(taskId, TaskEventKinds.GuardRefused, actor.ToText(),
-                    Payload(("to", KanbanText.ToSql(to)), ("blockers", string.Join(",", start.UnfinishedBlockers)))), ct).ConfigureAwait(false);
-                await tx.CommitAsync(ct).ConfigureAwait(false);
-                return TransitionResult.Refused(TransitionOutcome.BlockersUnfinished, start.UnfinishedBlockers);
-            }
-        }
-
-        var links = await _links.ListAsync(taskId, tx, ct).ConfigureAwait(false);
-        var gateOutcome = task.Gate == TaskGate.None ? null : await _gates.LatestAsync(taskId, task.Gate, tx, ct).ConfigureAwait(false);
-        var context = new TransitionContext
-        {
-            IsSystem = actor.Kind == TaskActorKind.System,
-            IsOwner = actor.Kind == TaskActorKind.Owner,
-            IsAgent = actor.Kind == TaskActorKind.Agent,
-            IsAssignee = actor.Kind == TaskActorKind.Agent && actor.Id == task.OwnerAgentId,
-            IsReviewer = actor.Kind == TaskActorKind.Owner || (actor.Kind == TaskActorKind.Agent && actor.Id != task.OwnerAgentId),
-            HasReason = !string.IsNullOrWhiteSpace(reason),
-            ReviewLinks = links.Count(l => l.Kind is TaskLinkKind.Pr or TaskLinkKind.Commit),
-            MinReviewLinks = _options.ReviewMinLinks,
-            ReviewerUngatedDone = _options.ReviewerUngatedDone,
-            Gate = task.Gate,
-            // The latest recorded decision for the task's gate decides it (doc 12, WP9). No actor can pass a gate by asserting it.
-            GateSatisfied = gateOutcome == TaskGateOutcome.Approved,
-            HasPrLink = links.Any(l => l.Kind == TaskLinkKind.Pr),
-            // Only the PR-merge hook sets this (see PrMergedAsync); a manual move cannot reach Done for a PR card.
-            PrMerged = prMerged,
-        };
-
-        var outcome = TaskTransitionRules.Evaluate(task.State, to, context);
-        if (outcome != TransitionOutcome.Allowed)
-        {
-            return outcome == TransitionOutcome.NotATransition
-                ? TransitionResult.Invalid(outcome)
-                : TransitionResult.Refused(outcome, []);
-        }
-
-        var owner = task.OwnerAgentId;
-        if (to == TaskState.InProgress && owner is null && actor.Kind == TaskActorKind.Agent)
-        {
-            owner = actor.Id;
-        }
-
-        var graphBefore = await _edges.ListForProjectAsync(seen.ProjectId, tx, ct).ConfigureAwait(false);
-        var statesBefore = await StatesAsync(tx, seen.ProjectId, ct).ConfigureAwait(false);
-        var statesAfter = new Dictionary<Guid, TaskState>(statesBefore) { [taskId] = to };
-
-        var next = task with { State = to, OwnerAgentId = owner };
-        if (!await _tasks.UpdateAsync(tx, next, task.Version, ct).ConfigureAwait(false))
-        {
-            return TransitionResult.Conflict(task.Version);
-        }
-
-        // A claim sets the owner to the actor, so the loop guard makes this a no-op; it is here so every owner change goes one way.
-        await AssignmentInbox.EnqueueAsync(tx, taskId, task.OwnerAgentId, owner, actor, task.Version + 1, ct).ConfigureAwait(false);
-        var transitionSeq = await _events.AppendAsync(tx, new NewTaskEvent(taskId, TaskEventKinds.Transitioned, actor.ToText(),
-            Payload(("from", KanbanText.ToSql(task.State)), ("to", KanbanText.ToSql(to)), ("reason", reason))), ct).ConfigureAwait(false);
-        var reasonLines = new List<ReasonLine>
-        {
-            new(taskId, task.OriginGcId, transitionSeq, task.Title, KanbanText.ToSql(task.State), KanbanText.ToSql(to), reason),
-        };
-
-        var dependents = graphBefore.Where(e => e.BlockerId == taskId).Select(e => e.BlockedId);
-        var waits = await EmitBlockedChangesAsync(tx, dependents, graphBefore, graphBefore, statesBefore, statesAfter, actor, ct).ConfigureAwait(false);
-
-        if (to == TaskState.Done && _options.AutoReady)
-        {
-            foreach (var dependentId in BlockedStatus.DependentsBecomingReady(taskId, graphBefore, statesAfter, autoReadyEnabled: true))
-            {
-                var dependent = await _tasks.GetForUpdateAsync(tx, dependentId, ct).ConfigureAwait(false);
-                if (dependent is null || dependent.State != TaskState.Backlog)
-                {
-                    continue;
-                }
-
-                await _tasks.UpdateAsync(tx, dependent with { State = TaskState.Ready }, dependent.Version, ct).ConfigureAwait(false);
-                var readySeq = await _events.AppendAsync(tx, new NewTaskEvent(dependentId, TaskEventKinds.Transitioned, TaskActor.SystemActor.ToText(),
-                    Payload(("from", "backlog"), ("to", "ready"), ("reason", "auto-ready: blockers done"))), ct).ConfigureAwait(false);
-                reasonLines.Add(new ReasonLine(dependentId, dependent.OriginGcId, readySeq, dependent.Title, "backlog", "ready", "auto-ready: blockers done"));
-            }
-        }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        await ReportWaitsAsync(waits, ct).ConfigureAwait(false);
-        await PostReasonLinesAsync(reasonLines, actor, ct).ConfigureAwait(false);
-        return TransitionResult.Applied(task.Version + 1);
+    /// <summary>Runs the after-commit work of a write (wait reports, then GC reason lines) and returns its result.</summary>
+    private async Task<T> FinishAsync<T>(KanbanWrite<T> write, TaskActor actor, CancellationToken ct)
+    {
+        await ReportWaitsAsync(write.Effects.Waits, ct).ConfigureAwait(false);
+        await PostReasonLinesAsync(write.Effects.ReasonLines, actor, ct).ConfigureAwait(false);
+        return write.Result;
     }
 
     /// <summary>
@@ -209,202 +94,29 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     /// may assign only while it is a member of the card's origin GC, and not to itself (it claims instead). Anyone else is
     /// <see cref="TransitionOutcome.NotAuthorised"/>, checked before the version.
     /// </summary>
-    public async Task<TransitionResult> AssignAsync(
-        Guid taskId, Guid? assigneeAgentId, TaskActor actor, long expectedVersion, CancellationToken ct = default)
-    {
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        var task = await _tasks.GetForUpdateAsync(tx, taskId, ct).ConfigureAwait(false);
-        if (task is null)
-        {
-            return TransitionResult.Invalid(TransitionOutcome.UnknownTask);
-        }
-
-        if (!await MayAssignAsync(tx, task, assigneeAgentId, actor, ct).ConfigureAwait(false))
-        {
-            return TransitionResult.Refused(TransitionOutcome.NotAuthorised, []);
-        }
-
-        if (task.Version != expectedVersion)
-        {
-            return TransitionResult.Conflict(task.Version);
-        }
-
-        if (task.OwnerAgentId == assigneeAgentId)
-        {
-            return TransitionResult.Refused(TransitionOutcome.NotATransition, []);
-        }
-
-        if (!await _tasks.UpdateAsync(tx, task with { OwnerAgentId = assigneeAgentId }, task.Version, ct).ConfigureAwait(false))
-        {
-            return TransitionResult.Conflict(task.Version);
-        }
-
-        await AssignmentInbox.EnqueueAsync(tx, taskId, task.OwnerAgentId, assigneeAgentId, actor, task.Version + 1, ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        return TransitionResult.Applied(task.Version + 1);
-    }
-
-    private static async Task<bool> MayAssignAsync(NpgsqlTransaction tx, TaskRecord task, Guid? assignee, TaskActor actor, CancellationToken ct)
-    {
-        switch (actor.Kind)
-        {
-            case TaskActorKind.Owner:
-            case TaskActorKind.System:
-                return true;
-            case TaskActorKind.Agent when assignee != actor.Id:
-                await using (var cmd = new NpgsqlCommand(
-                    "SELECT 1 FROM gc_member WHERE gc_id = @gc AND principal_id = @p AND left_seq IS NULL", tx.Connection, tx))
-                {
-                    cmd.Parameters.AddWithValue("gc", task.OriginGcId);
-                    cmd.Parameters.AddWithValue("p", actor.Id);
-                    return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is not null;
-                }
-
-            default:
-                return false;
-        }
-    }
+    public Task<TransitionResult> AssignAsync(
+        Guid taskId, Guid? assigneeAgentId, TaskActor actor, long expectedVersion, CancellationToken ct = default) =>
+        _store.AssignAsync(taskId, assigneeAgentId, actor, expectedVersion, ct);
 
     /// <summary>
     /// Withdraws a task: the only way into <see cref="TaskState.Withdrawn"/> (doc 12, "Withdrawn state"). The gates are
     /// <see cref="TaskTransitionRules.EvaluateWithdrawal"/>. The row keeps its history; one <c>task.transitioned</c> event and a GC
     /// reason line are added. Dependents stop being blocked by it (exclusive graph lock, like Done) but are not moved.
     /// </summary>
-    public async Task<TaskWithdrawalStatus> WithdrawAsync(Guid taskId, TaskActor actor, string reason, CancellationToken ct = default)
-    {
-        var seen = await _tasks.GetAsync(taskId, ct).ConfigureAwait(false);
-        if (seen is null)
-        {
-            return TaskWithdrawalStatus.UnknownTask;
-        }
-
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await LockGraphAsync(tx, seen.ProjectId, exclusive: true, ct).ConfigureAwait(false);
-
-        var task = await _tasks.GetForUpdateAsync(tx, taskId, ct).ConfigureAwait(false);
-        if (task is null)
-        {
-            return TaskWithdrawalStatus.UnknownTask;
-        }
-
-        var outcome = TaskTransitionRules.EvaluateWithdrawal(task.State, new TransitionContext
-        {
-            IsSystem = actor.Kind == TaskActorKind.System,
-            IsOwner = actor.Kind == TaskActorKind.Owner,
-            IsAgent = actor.Kind == TaskActorKind.Agent,
-            HasReason = !string.IsNullOrWhiteSpace(reason),
-        });
-        if (outcome != TransitionOutcome.Allowed)
-        {
-            return task.State == TaskState.Withdrawn ? TaskWithdrawalStatus.AlreadyWithdrawn
-                : outcome == TransitionOutcome.MissingReason ? TaskWithdrawalStatus.MissingReason
-                : TaskWithdrawalStatus.NotAuthorised;
-        }
-
-        var graph = await _edges.ListForProjectAsync(seen.ProjectId, tx, ct).ConfigureAwait(false);
-        var statesBefore = await StatesAsync(tx, seen.ProjectId, ct).ConfigureAwait(false);
-        var statesAfter = new Dictionary<Guid, TaskState>(statesBefore) { [taskId] = TaskState.Withdrawn };
-
-        if (!await _tasks.UpdateAsync(tx, task with { State = TaskState.Withdrawn }, task.Version, ct).ConfigureAwait(false))
-        {
-            // Cannot happen under the row lock; refuse rather than report a withdrawal that did not happen.
-            return TaskWithdrawalStatus.NotAuthorised;
-        }
-
-        var seq = await _events.AppendAsync(tx, new NewTaskEvent(taskId, TaskEventKinds.Transitioned, actor.ToText(),
-            Payload(("from", KanbanText.ToSql(task.State)), ("to", KanbanText.ToSql(TaskState.Withdrawn)), ("reason", reason))), ct).ConfigureAwait(false);
-        var dependents = graph.Where(e => e.BlockerId == taskId).Select(e => e.BlockedId);
-        var waits = await EmitBlockedChangesAsync(tx, dependents, graph, graph, statesBefore, statesAfter, actor, ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        await ReportWaitsAsync(waits, ct).ConfigureAwait(false);
-
-        await PostReasonLinesAsync(
-            [new ReasonLine(taskId, task.OriginGcId, seq, task.Title, KanbanText.ToSql(task.State), KanbanText.ToSql(TaskState.Withdrawn), reason)],
-            actor, ct).ConfigureAwait(false);
-        return TaskWithdrawalStatus.Withdrawn;
-    }
+    public async Task<TaskWithdrawalStatus> WithdrawAsync(Guid taskId, TaskActor actor, string reason, CancellationToken ct = default) =>
+        await FinishAsync(await _store.WithdrawAsync(taskId, actor, reason, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Adds "<paramref name="blockerId"/> blocks <paramref name="blockedId"/>". Runs under the exclusive graph lock, so two
     /// concurrent inserts that would close a cycle cannot both pass.
     /// </summary>
-    public async Task<EdgeResult> AddBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, CancellationToken ct = default)
-    {
-        var blocked = await _tasks.GetAsync(blockedId, ct).ConfigureAwait(false);
-        var blocker = await _tasks.GetAsync(blockerId, ct).ConfigureAwait(false);
-        if (blocked is null || blocker is null)
-        {
-            return EdgeResult.Of(EdgeStatus.NotFound);
-        }
-
-        if (blocked.ProjectId != blocker.ProjectId)
-        {
-            return EdgeResult.Of(EdgeStatus.CrossProject);
-        }
-
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await LockGraphAsync(tx, blocked.ProjectId, exclusive: true, ct).ConfigureAwait(false);
-        await LockRowsAsync(tx, [blockedId, blockerId], ct).ConfigureAwait(false);
-
-        var graphBefore = await _edges.ListForProjectAsync(blocked.ProjectId, tx, ct).ConfigureAwait(false);
-        var candidate = new TaskEdge(blockerId, blockedId);
-        var check = BlockerGraph.CheckNewEdge(graphBefore, candidate, _options.MaxBlockersPerTask);
-        if (check.Outcome != EdgeCheckOutcome.Allowed)
-        {
-            return EdgeResult.Of(check.Outcome switch
-            {
-                EdgeCheckOutcome.SelfEdge => EdgeStatus.SelfEdge,
-                EdgeCheckOutcome.Duplicate => EdgeStatus.Duplicate,
-                EdgeCheckOutcome.Cycle => EdgeStatus.Cycle,
-                _ => EdgeStatus.TooManyBlockers,
-            }, check.CyclePath);
-        }
-
-        var statesBefore = await StatesAsync(tx, blocked.ProjectId, ct).ConfigureAwait(false);
-        await _edges.InsertAsync(tx, candidate, actor.Id, ct).ConfigureAwait(false);
-        var graphAfter = graphBefore.Append(candidate).ToList();
-        await _events.AppendAsync(tx, new NewTaskEvent(blockedId, TaskEventKinds.EdgeChanged, actor.ToText(),
-            Payload(("action", "added"), ("blocker", blockerId.ToString("D")))), ct).ConfigureAwait(false);
-        var waits = await EmitBlockedChangesAsync(tx, [blockedId], graphBefore, graphAfter, statesBefore, statesBefore, actor, ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        await ReportWaitsAsync(waits, ct).ConfigureAwait(false);
-        return EdgeResult.Of(EdgeStatus.Added);
-    }
+    public async Task<EdgeResult> AddBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, CancellationToken ct = default) =>
+        await FinishAsync(
+            await _store.AddBlockerAsync(blockedId, blockerId, actor, _options.MaxBlockersPerTask, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
 
     /// <summary>Removes an edge. Takes the same exclusive graph lock as adding one.</summary>
-    public async Task<EdgeResult> RemoveBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, CancellationToken ct = default)
-    {
-        var blocked = await _tasks.GetAsync(blockedId, ct).ConfigureAwait(false);
-        if (blocked is null)
-        {
-            return EdgeResult.Of(EdgeStatus.NotFound);
-        }
-
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await LockGraphAsync(tx, blocked.ProjectId, exclusive: true, ct).ConfigureAwait(false);
-        await LockRowsAsync(tx, [blockedId, blockerId], ct).ConfigureAwait(false);
-
-        var candidate = new TaskEdge(blockerId, blockedId);
-        var graphBefore = await _edges.ListForProjectAsync(blocked.ProjectId, tx, ct).ConfigureAwait(false);
-        if (!graphBefore.Contains(candidate))
-        {
-            return EdgeResult.Of(EdgeStatus.NotPresent);
-        }
-
-        var statesBefore = await StatesAsync(tx, blocked.ProjectId, ct).ConfigureAwait(false);
-        await _edges.DeleteAsync(tx, candidate, ct).ConfigureAwait(false);
-        var graphAfter = graphBefore.Where(e => e != candidate).ToList();
-        await _events.AppendAsync(tx, new NewTaskEvent(blockedId, TaskEventKinds.EdgeChanged, actor.ToText(),
-            Payload(("action", "removed"), ("blocker", blockerId.ToString("D")))), ct).ConfigureAwait(false);
-        var waits = await EmitBlockedChangesAsync(tx, [blockedId], graphBefore, graphAfter, statesBefore, statesBefore, actor, ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        await ReportWaitsAsync(waits, ct).ConfigureAwait(false);
-        return EdgeResult.Of(EdgeStatus.Removed);
-    }
+    public async Task<EdgeResult> RemoveBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, CancellationToken ct = default) =>
+        await FinishAsync(await _store.RemoveBlockerAsync(blockedId, blockerId, actor, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
 
     /// <summary>
     /// Records a gate decision (doc 12, WP9). Owner gates are decided by the owner; council gates by the council hook, which
@@ -414,7 +126,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal
         Guid taskId, TaskGateOutcome outcome, TaskActor actor, string reference, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reference);
-        var seen = await _tasks.GetAsync(taskId, ct).ConfigureAwait(false);
+        var seen = await _store.GetTaskAsync(taskId, ct).ConfigureAwait(false);
         if (seen is null)
         {
             return TransitionResult.Invalid(TransitionOutcome.UnknownTask);
@@ -433,66 +145,15 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             return TransitionResult.Refused(TransitionOutcome.NotAuthorised, []);
         }
 
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await LockGraphAsync(tx, seen.ProjectId, exclusive: false, ct).ConfigureAwait(false);
-        var task = await _tasks.GetForUpdateAsync(tx, taskId, ct).ConfigureAwait(false);
-        if (task is null)
-        {
-            return TransitionResult.Invalid(TransitionOutcome.UnknownTask);
-        }
-
-        await _gates.InsertAsync(tx, taskId, task.Gate, outcome, actor.Id, reference, ct).ConfigureAwait(false);
-        await _events.AppendAsync(tx, new NewTaskEvent(taskId, TaskEventKinds.GateRecorded, actor.ToText(),
-            Payload(("gate", KanbanText.ToSql(task.Gate)), ("outcome", KanbanText.ToSql(outcome)), ("reference", reference))), ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        return TransitionResult.Applied(task.Version);
+        return await _store.RecordGateDecisionAsync(taskId, outcome, actor, reference, ct).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Sets the reviewer-approval flag on a card in Review (doc 12, PR cards). The flag moves nothing: Done still needs the
     /// merge (for PR cards) or the normal rules. The reviewer is the owner or an agent that is not the assignee.
     /// </summary>
-    public async Task<TransitionResult> RecordReviewApprovalAsync(Guid taskId, TaskActor reviewer, CancellationToken ct = default)
-    {
-        var seen = await _tasks.GetAsync(taskId, ct).ConfigureAwait(false);
-        if (seen is null)
-        {
-            return TransitionResult.Invalid(TransitionOutcome.UnknownTask);
-        }
-
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await LockGraphAsync(tx, seen.ProjectId, exclusive: false, ct).ConfigureAwait(false);
-        var task = await _tasks.GetForUpdateAsync(tx, taskId, ct).ConfigureAwait(false);
-        if (task is null)
-        {
-            return TransitionResult.Invalid(TransitionOutcome.UnknownTask);
-        }
-
-        if (task.State != TaskState.Review)
-        {
-            return TransitionResult.Invalid(TransitionOutcome.NotATransition);
-        }
-
-        var isReviewer = reviewer.Kind == TaskActorKind.Owner
-            || (reviewer.Kind == TaskActorKind.Agent && reviewer.Id != task.OwnerAgentId);
-        if (!isReviewer)
-        {
-            return TransitionResult.Refused(TransitionOutcome.NotAuthorised, []);
-        }
-
-        var approvedAt = DateTimeOffset.UtcNow;
-        if (!await _tasks.UpdateAsync(tx, task with { ReviewApprovedBy = reviewer.Id, ReviewApprovedAt = approvedAt }, task.Version, ct).ConfigureAwait(false))
-        {
-            return TransitionResult.Conflict(task.Version);
-        }
-
-        await _events.AppendAsync(tx, new NewTaskEvent(taskId, TaskEventKinds.ReviewApproved, reviewer.ToText(),
-            Payload(("approved_at", approvedAt.ToString("O")))), ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        return TransitionResult.Applied(task.Version + 1);
-    }
+    public Task<TransitionResult> RecordReviewApprovalAsync(Guid taskId, TaskActor reviewer, CancellationToken ct = default) =>
+        _store.RecordReviewApprovalAsync(taskId, reviewer, ct);
 
     /// <summary>
     /// Consumes a merged-PR event (doc 21's <c>pr_event</c>, WP12). Every card linked to <paramref name="prRef"/> that is in
@@ -503,9 +164,9 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(prRef);
         var outcomes = new List<PrMergeOutcome>();
-        foreach (var taskId in await _links.FindTaskIdsAsync(TaskLinkKind.Pr, prRef, ct).ConfigureAwait(false))
+        foreach (var taskId in await _store.FindTaskIdsByLinkAsync(TaskLinkKind.Pr, prRef, ct).ConfigureAwait(false))
         {
-            var current = await _tasks.GetAsync(taskId, ct).ConfigureAwait(false);
+            var current = await _store.GetTaskAsync(taskId, ct).ConfigureAwait(false);
             if (current is null)
             {
                 continue;
@@ -541,30 +202,8 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             ArgumentException.ThrowIfNullOrWhiteSpace(importJobId);
         }
 
-        var messageGcs = await _tasks.FindMessageGcIdsAsync(messageId, ct).ConfigureAwait(false);
-        if (messageGcs.Count == 0)
-        {
-            return CreateFromMessageResult.Refused(CreateFromMessageStatus.UnknownMessage);
-        }
-
-        if (!messageGcs.Contains(gcId))
-        {
-            return CreateFromMessageResult.Refused(CreateFromMessageStatus.OtherGc);
-        }
-
-        var taskId = Guid.CreateVersion7();
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await _tasks.InsertAsync(tx, new NewTask(taskId, projectId, title, TaskState.Backlog, null, TaskGate.None, gcId, messageId, null, importJobId), ct)
-            .ConfigureAwait(false);
-        await _links.InsertAsync(tx, new TaskLink(taskId, TaskLinkKind.Gc, messageId.ToString("D")), ct).ConfigureAwait(false);
-        var seq = await _events.AppendAsync(tx, new NewTaskEvent(taskId, TaskEventKinds.Created, actor.ToText(),
-            Payload(("to", KanbanText.ToSql(TaskState.Backlog)), ("title", title), ("message_id", messageId.ToString("D")))), ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-
-        await PostReasonLinesAsync([new ReasonLine(taskId, gcId, seq, title, null, KanbanText.ToSql(TaskState.Backlog), "pinned from message")], actor, ct)
-            .ConfigureAwait(false);
-        return CreateFromMessageResult.Created(taskId);
+        return await FinishAsync(
+            await _store.CreateFromMessageAsync(projectId, gcId, messageId, title, actor, importJobId, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -590,18 +229,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             return AddLinkResult.Refuse(new LinkRefusal(kind, LinkRefusalReason.UnknownGc, "No GC has this id."));
         }
 
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        // Locking the task row serialises the link with transitions that read the links (the In progress to Review rule).
-        var task = await _tasks.GetForUpdateAsync(tx, taskId, ct).ConfigureAwait(false);
-        if (task is null)
-        {
-            return new AddLinkResult(LinkStatus.UnknownTask, null);
-        }
-
-        var inserted = await _links.InsertAsync(tx, new TaskLink(taskId, kind, reference), ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        return new AddLinkResult(inserted ? LinkStatus.Added : LinkStatus.AlreadyPresent, null);
+        return await _store.AddLinkAsync(taskId, kind, reference, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -610,11 +238,11 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     /// </summary>
     public async Task<StartCheck> CheckStartAsync(Guid taskId, CancellationToken ct = default)
     {
-        var incoming = await _edges.ListBlockersAsync(taskId, null, ct).ConfigureAwait(false);
+        var incoming = await _store.ListBlockersAsync(taskId, ct).ConfigureAwait(false);
         var states = new Dictionary<Guid, TaskState>();
         foreach (var blockerId in incoming.Select(e => e.BlockerId).Distinct())
         {
-            if (await _tasks.GetAsync(blockerId, ct).ConfigureAwait(false) is { } row)
+            if (await _store.GetTaskAsync(blockerId, ct).ConfigureAwait(false) is { } row)
             {
                 states[blockerId] = row.State;
             }
@@ -624,7 +252,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     }
 
     /// <summary>A task row by id, or null. Read-only, no locks; the wire move handler uses it to check a card's project before moving it.</summary>
-    public Task<TaskRecord?> GetTaskAsync(Guid taskId, CancellationToken ct = default) => _tasks.GetAsync(taskId, ct);
+    public Task<TaskRecord?> GetTaskAsync(Guid taskId, CancellationToken ct = default) => _store.GetTaskAsync(taskId, ct);
 
     /// <summary>The titles of the given tasks, keyed by id. Ids with no task are left out. Read-only.</summary>
     public async Task<IReadOnlyDictionary<Guid, string>> GetTitlesAsync(IEnumerable<Guid> taskIds, CancellationToken ct = default)
@@ -633,7 +261,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal
         var titles = new Dictionary<Guid, string>();
         foreach (var id in taskIds.Distinct())
         {
-            if (await _tasks.GetAsync(id, ct).ConfigureAwait(false) is { } row)
+            if (await _store.GetTaskAsync(id, ct).ConfigureAwait(false) is { } row)
             {
                 titles[id] = row.Title;
             }
@@ -654,8 +282,8 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     /// <inheritdoc cref="GetBoardSnapshotAsync(Guid, CancellationToken)"/>
     public async Task<KanbanBoardSnapshot> GetBoardSnapshotAsync(Guid projectId, bool includeWithdrawn, CancellationToken ct = default)
     {
-        var tasks = await _tasks.ListByProjectAsync(projectId, null, null, ct).ConfigureAwait(false);
-        var edges = await _edges.ListForProjectAsync(projectId, null, ct).ConfigureAwait(false);
+        var tasks = await _store.ListByProjectAsync(projectId, ct).ConfigureAwait(false);
+        var edges = await _store.ListEdgesForProjectAsync(projectId, ct).ConfigureAwait(false);
         var byId = tasks.ToDictionary(t => t.Id, t => t);
         var states = byId.ToDictionary(kv => kv.Key, kv => kv.Value.State);
 
@@ -671,40 +299,11 @@ public sealed class TaskService : IKanbanTaskWithdrawal
         return new KanbanBoardSnapshot(projectId, cards);
     }
 
-    private static async Task LockGraphAsync(NpgsqlTransaction tx, Guid projectId, bool exclusive, CancellationToken ct)
-    {
-        var function = exclusive ? "pg_advisory_xact_lock" : "pg_advisory_xact_lock_shared";
-        await using var cmd = new NpgsqlCommand($"SELECT {function}(hashtextextended(@key, 0))", tx.Connection, tx);
-        cmd.Parameters.AddWithValue("key", "kanban.graph:" + projectId.ToString("D"));
-        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-    }
-
-    /// <summary>Locks the given rows in ascending id order and returns them. Missing ids are left out.</summary>
-    private async Task<Dictionary<Guid, TaskRecord>> LockRowsAsync(NpgsqlTransaction tx, IEnumerable<Guid> ids, CancellationToken ct)
-    {
-        var locked = new Dictionary<Guid, TaskRecord>();
-        foreach (var id in ids.Distinct().Order())
-        {
-            if (await _tasks.GetForUpdateAsync(tx, id, ct).ConfigureAwait(false) is { } row)
-            {
-                locked[id] = row;
-            }
-        }
-
-        return locked;
-    }
-
-    private async Task<Dictionary<Guid, TaskState>> StatesAsync(NpgsqlTransaction tx, Guid projectId, CancellationToken ct) =>
-        (await _tasks.ListByProjectAsync(projectId, null, tx, ct).ConfigureAwait(false)).ToDictionary(t => t.Id, t => t.State);
-
-    /// <summary>One dependent whose blocked status changed, for the wait sink after commit.</summary>
-    private readonly record struct BlockedChange(Guid TaskId, bool Blocked);
-
     /// <summary>
     /// Reports each blocked or unblocked card that an agent holds to the wait sink (doc 12, doc 23). Runs after the commit, so presence
     /// never shows a wait the board does not have. Best effort: a lookup or sink failure goes to the failure hook, never to the caller.
     /// </summary>
-    private async Task ReportWaitsAsync(IReadOnlyList<BlockedChange> changes, CancellationToken ct)
+    private async Task ReportWaitsAsync(IReadOnlyList<KanbanBlockedChange> changes, CancellationToken ct)
     {
         if (_waitSink is null || changes.Count == 0)
         {
@@ -715,7 +314,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal
         {
             try
             {
-                var card = await _tasks.GetAsync(change.TaskId, ct).ConfigureAwait(false);
+                var card = await _store.GetTaskAsync(change.TaskId, ct).ConfigureAwait(false);
                 if (card?.OwnerAgentId is { } agentId)
                 {
                     await _waitSink.OnWaitChangedAsync(agentId, _time.GetUtcNow(), change.Blocked, ct).ConfigureAwait(false);
@@ -726,38 +325,6 @@ public sealed class TaskService : IKanbanTaskWithdrawal
                 _onWaitSinkFailure?.Invoke(ex);
             }
         }
-    }
-
-    /// <summary>Writes task.blocked or task.unblocked for each dependent whose blocked status changed, and returns those changes.</summary>
-    private async Task<List<BlockedChange>> EmitBlockedChangesAsync(
-        NpgsqlTransaction tx,
-        IEnumerable<Guid> dependents,
-        IReadOnlyList<TaskEdge> graphBefore,
-        IReadOnlyList<TaskEdge> graphAfter,
-        IReadOnlyDictionary<Guid, TaskState> statesBefore,
-        IReadOnlyDictionary<Guid, TaskState> statesAfter,
-        TaskActor actor,
-        CancellationToken ct)
-    {
-        var changes = new List<BlockedChange>();
-        foreach (var dependent in dependents.Distinct().Order())
-        {
-            var wasBlocked = BlockedStatus.IsBlocked(dependent, graphBefore, statesBefore);
-            var isBlocked = BlockedStatus.IsBlocked(dependent, graphAfter, statesAfter);
-            if (wasBlocked == isBlocked)
-            {
-                continue;
-            }
-
-            await _events.AppendAsync(tx, new NewTaskEvent(
-                dependent,
-                isBlocked ? TaskEventKinds.Blocked : TaskEventKinds.Unblocked,
-                actor.ToText(),
-                "{}"), ct).ConfigureAwait(false);
-            changes.Add(new BlockedChange(dependent, isBlocked));
-        }
-
-        return changes;
     }
 
     /// <summary>
@@ -771,7 +338,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     /// lines are skipped and the change stands.
     /// </para>
     /// </summary>
-    private async Task PostReasonLinesAsync(IReadOnlyList<ReasonLine> lines, TaskActor actor, CancellationToken ct)
+    private async Task PostReasonLinesAsync(IReadOnlyList<KanbanReasonLine> lines, TaskActor actor, CancellationToken ct)
     {
         if (_gcLog is null)
         {
@@ -783,7 +350,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             var request = new AppendRequest(line.GcId, GcEventKinds.System, AuthorKind.System, TaskActor.SystemActor.Id,
                 SourceTrust.System, $"kanban:{line.TaskId:D}:{line.EventSeq}")
             {
-                PayloadJson = Payload(
+                PayloadJson = KanbanPayload.Build(
                     ("kind", "kanban.reason"),
                     ("task_id", line.TaskId.ToString("D")),
                     ("task_event_seq", line.EventSeq.ToString(System.Globalization.CultureInfo.InvariantCulture)),
@@ -804,18 +371,9 @@ public sealed class TaskService : IKanbanTaskWithdrawal
         }
     }
 
-    /// <summary>A committed task event that gets a GC line. <see cref="From"/> is null on creation.</summary>
-    private sealed record ReasonLine(
-        Guid TaskId, Guid GcId, long EventSeq, string Title, string? From, string To, string? Reason);
-
-    private static string Payload(params (string Key, string? Value)[] fields)
+    /// <summary>The default <see cref="IGcExistence"/>: asks the store, which reads the <c>gc</c> table.</summary>
+    private sealed class StoreGcExistence(IKanbanTaskStore store) : IGcExistence
     {
-        var obj = new JsonObject();
-        foreach (var (key, value) in fields)
-        {
-            obj[key] = value is null ? null : JsonValue.Create(value);
-        }
-
-        return obj.ToJsonString();
+        public Task<bool> ExistsAsync(Guid gcId, CancellationToken ct = default) => store.GcExistsAsync(gcId, ct);
     }
 }

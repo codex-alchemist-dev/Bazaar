@@ -2,6 +2,7 @@ using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
 using Bazaar.Roles.Postgres;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Sanitization;
 using Bazaar.Search.Http;
 using Bazaar.Server.AccountApproval.Postgres;
@@ -173,6 +174,14 @@ public static class HostApplicationExtensions
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
         services.AddBazaarGcReactionsPostgres();
+        // The RyuseiFuda stores (Kanban, schedule, roadmap) are one provider; compose it when any of the three components is enabled.
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.RyuseiFuda.Kanban.KanbanComponent.ManifestDefinition.Id)
+            || CdaxModuleRegistration.IsEnabled(configuration, Bazaar.RyuseiFuda.Orrery.RyuseiScheduleComponent.ManifestDefinition.Id)
+            || CdaxModuleRegistration.IsEnabled(configuration, Bazaar.RyuseiFuda.Roadmap.RoadmapComponent.ManifestDefinition.Id))
+        {
+            services.AddBazaarRyuseiFudaPostgres(configuration);
+        }
+
         services.AddBazaarThinkingGcPostgres();
         // The gc component's Postgres side (log writer and reader, viewer rules, wire glue, agent post sink, provisioner). Skipped with the component.
         if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Gc.GcComponent.ManifestDefinition.Id))

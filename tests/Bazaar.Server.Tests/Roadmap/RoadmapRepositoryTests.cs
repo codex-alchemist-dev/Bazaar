@@ -1,3 +1,4 @@
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.RyuseiFuda.Roadmap;
 using Bazaar.Server.Tests.Constellation;
 using Bazaar.Testing.Postgres;

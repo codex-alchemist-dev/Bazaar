@@ -1,6 +1,8 @@
+using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Kanban.Data;
 using Npgsql;
 
-namespace Bazaar.RyuseiFuda.Kanban.Data;
+namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>Builds commands on the transaction's connection when there is one, else on a pooled connection.</summary>
 internal static class KanbanCommands

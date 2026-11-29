@@ -1,5 +1,6 @@
 using Bazaar.Lucky;
 using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Sanitization;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Data.Migrations;
@@ -67,7 +68,7 @@ public sealed class PgLuckyRunSinkTests(LuckyDb db) : IClassFixture<LuckyDb>
             log,
             new PlaintextGcBodyCodec(),
             new InboxRepository(db.DataSource),
-            new TaskService(db.DataSource, gcLog: log));
+            RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, gcLog: log));
     }
 
     private async Task SeedAgentsAsync()

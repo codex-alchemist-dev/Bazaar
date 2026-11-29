@@ -1,4 +1,5 @@
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Tests.Kanban.Data;
 using Bazaar.Testing.Postgres;
 using Microsoft.Extensions.Time.Testing;
@@ -28,7 +29,7 @@ public sealed class RyuseiGuardTripSqlTests(KanbanDb db) : IClassFixture<KanbanD
     private static FakeTimeProvider Clock(DateTimeOffset now) => new(now);
 
     private RyuseiTickService Tick(TimeProvider time, RyuseiLimits limits, IPsychWardAdmission ward) =>
-        new(db.DataSource, limits, time, ward: ward);
+        RyuseiFudaPostgresFactory.CreateTickService(db.DataSource, limits, time, ward: ward);
 
     private async Task InsertAgentAsync(Guid agentId, string state)
     {

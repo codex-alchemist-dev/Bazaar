@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Security.Audit;
 
 namespace Bazaar.Server.Tests.Ryusei;

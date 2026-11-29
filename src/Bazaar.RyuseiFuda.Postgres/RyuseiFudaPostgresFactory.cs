@@ -1,0 +1,73 @@
+using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.RyuseiFuda.Roadmap;
+using Bazaar.Server.Gc.Create;
+using Bazaar.Server.Gc.Read;
+using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Presence.Sources.Abstractions;
+using Bazaar.Server.Security.Audit;
+using Npgsql;
+
+namespace Bazaar.RyuseiFuda.Postgres;
+
+/// <summary>
+/// Builds the RyuseiFuda services over Postgres without a container (tests and tools). The signatures follow the services'
+/// former constructors, so a caller that held an <see cref="NpgsqlDataSource"/> reads the same.
+/// </summary>
+public static class RyuseiFudaPostgresFactory
+{
+    public static TaskService CreateTaskService(
+        NpgsqlDataSource dataSource,
+        TaskServiceOptions? options = null,
+        IGcLogWriter? gcLog = null,
+        IGcExistence? gcExistence = null,
+        IKanbanWaitSink? waitSink = null,
+        Action<Exception>? onWaitSinkFailure = null,
+        TimeProvider? time = null) =>
+        new(new PgKanbanTaskStore(dataSource), options, gcLog, gcExistence, waitSink, onWaitSinkFailure, time);
+
+    public static DeadlineScanHandler CreateDeadlineScanHandler(NpgsqlDataSource dataSource, DeadlineScanOptions options) =>
+        new(new PgKanbanDeadlineStore(dataSource), options);
+
+    public static RyuseiTriggerService CreateTriggerService(
+        NpgsqlDataSource dataSource,
+        ITransactionalAuditLog audit,
+        RyuseiLimits? limits = null,
+        IRyuseiObservatory? observatory = null) =>
+        new(new PgRyuseiTriggerStore(dataSource, audit), audit, limits, observatory);
+
+    public static RyuseiTriggerListWireHandler CreateTriggerListWireHandler(NpgsqlDataSource dataSource) =>
+        new(new PgRyuseiTriggerStore(dataSource));
+
+    public static RyuseiTickService CreateTickService(
+        NpgsqlDataSource dataSource,
+        RyuseiLimits limits,
+        TimeProvider time,
+        Func<RyuseiTriggerRecord, TimeZoneInfo>? zoneOf = null,
+        IGcLogWriter? gcLog = null,
+        IGcEnsurer? gcCreate = null,
+        ITransactionalAuditLog? audit = null,
+        IPsychWardAdmission? ward = null,
+        IRyuseiObservatory? observatory = null) =>
+        new(new PgRyuseiTickStore(dataSource, audit), limits, time, zoneOf, gcLog, gcCreate, ward, observatory);
+
+    public static RyuseiEventBridge CreateEventBridge(
+        NpgsqlDataSource dataSource,
+        RyuseiLimits? limits = null,
+        ITransactionalAuditLog? audit = null,
+        IRyuseiObservatory? observatory = null,
+        IPsychWardAdmission? ward = null) =>
+        new(new PgRyuseiEventStore(dataSource, audit), limits, observatory, ward);
+
+    public static RyuseiEventListener CreateEventListener(
+        NpgsqlDataSource dataSource,
+        RyuseiEventBridge bridge,
+        IGcWakeSource gc,
+        GcListenerOptions? options = null,
+        TimeProvider? timeProvider = null,
+        Microsoft.Extensions.Logging.ILogger<RyuseiEventListener>? logger = null) =>
+        new(new PgRyuseiEventSource(dataSource), bridge, gc, options, timeProvider, logger);
+
+    public static RoadmapSnapshotService CreateRoadmapSnapshotService(NpgsqlDataSource dataSource) =>
+        new(new PgRoadmapStore(dataSource));
+}

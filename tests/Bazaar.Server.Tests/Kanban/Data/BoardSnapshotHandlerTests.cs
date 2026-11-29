@@ -4,6 +4,7 @@ using Bazaar.Contracts.Wire.Codec;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Kanban.Wire;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Testing.Postgres;
 
@@ -52,7 +53,7 @@ public sealed class BoardSnapshotHandlerTests(KanbanDb db) : IClassFixture<Kanba
     }
 
     private BoardSnapshotHandler Handler() =>
-        new(new TaskService(db.DataSource), new OwnerOnlyBoardAccess());
+        new(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource), new OwnerOnlyBoardAccess());
 
     [Fact]
     public async Task The_owner_gets_the_whole_board_for_the_project()

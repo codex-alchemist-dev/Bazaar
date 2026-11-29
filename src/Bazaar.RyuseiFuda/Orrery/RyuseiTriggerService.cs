@@ -1,7 +1,5 @@
 using System.Text.Json.Nodes;
-using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Security.Audit;
-using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Orrery;
 
@@ -44,34 +42,33 @@ public sealed record RyuseiTriggerResult(
 
 /// <summary>
 /// The only writer of <c>ryusei_trigger</c> state (doc 38, Data model and Authority). Each change runs in one transaction
-/// and writes one audit row through <see cref="IAuditLog"/> after it commits. Refusals are audited too.
+/// (<see cref="IRyuseiTriggerStore"/>) with one audit row written in it. Refusals are audited too, on their own.
 /// </summary>
 /// <remarks>
-/// Creation takes a transaction-scoped advisory lock keyed on the project, so two creations in one project cannot both pass
-/// the active-trigger cap. Checks that need no database (shape, ping, chain depth, spec, authority) run before the lock, so a
-/// refused request never opens a transaction.
+/// Creation takes a transaction-scoped advisory lock keyed on the project (in the store), so two creations in one project cannot
+/// both pass the active-trigger cap. Checks that need no database (shape, ping, chain depth, spec, authority) run before the store
+/// is called, so a refused request never opens a transaction.
 /// </remarks>
 public sealed class RyuseiTriggerService
 {
-    private readonly NpgsqlDataSource _dataSource;
-    private readonly RyuseiTriggerRepository _triggers;
-    private readonly ITransactionalAuditLog _audit;
+    private readonly IRyuseiTriggerStore _store;
+    private readonly IAuditLog _audit;
     private readonly RyuseiLimits _limits;
     private readonly IRyuseiObservatory _observatory;
 
+    /// <param name="audit">The audit log for refusals. State-change audit rows are written by the store in the change's transaction.</param>
     /// <param name="observatory">The Observatory sink (doc 23). Null emits nothing. Events go out only after a commit.</param>
     public RyuseiTriggerService(
-        NpgsqlDataSource dataSource,
-        ITransactionalAuditLog audit,
+        IRyuseiTriggerStore store,
+        IAuditLog audit,
         RyuseiLimits? limits = null,
         IRyuseiObservatory? observatory = null)
     {
-        ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(audit);
-        _dataSource = dataSource;
+        _store = store;
         _audit = audit;
         _limits = limits ?? new RyuseiLimits();
-        _triggers = new RyuseiTriggerRepository(dataSource);
         _observatory = observatory ?? NullRyuseiObservatory.Instance;
     }
 
@@ -107,26 +104,9 @@ public sealed class RyuseiTriggerService
         }
 
         var agentIds = targets.Select(t => t.AgentId).ToArray();
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-
-        await using (var lockCmd = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))", conn, tx))
-        {
-            lockCmd.Parameters.AddWithValue("key", $"ryusei-trigger:{projectId:D}");
-            await lockCmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-        }
-
-        var live = await _triggers.CountLiveByTargetAsync(tx, agentIds, ct).ConfigureAwait(false);
-        var caps = RyuseiTriggerRules.CheckActiveCaps(agentIds, live, _limits.MaxTriggersPerAgent);
-        if (!caps.IsAllowed)
-        {
-            await tx.RollbackAsync(ct).ConfigureAwait(false);
-            return await RefuseCreateAsync(creator, projectId, kind, caps, now, ct).ConfigureAwait(false);
-        }
-
         var (nextFireAt, maxFires, expiresAt) = Schedule(spec, now, zone);
         var triggerId = Guid.CreateVersion7();
-        var stored = await _triggers.InsertAsync(tx, new NewRyuseiTrigger(
+        var newTrigger = new NewRyuseiTrigger(
             triggerId,
             projectId,
             creator.Id,
@@ -140,15 +120,19 @@ public sealed class RyuseiTriggerService
             nextFireAt,
             maxFires,
             expiresAt,
-            chainDepth), ct).ConfigureAwait(false);
+            chainDepth);
 
         // The audit payload and the Observatory event share one set of fields: ids, kind and a purpose hash, never the text.
         var created = RyuseiObservatoryEvents.CreatedFields(triggerId, projectId, kind, agentIds, pingMode, chainDepth, purpose);
-        await AuditInTransactionAsync(conn, tx, creator, "ryusei.trigger.created", now, created, ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
+        var audit = new AuditEntry(now, creator.ToAuditText(), "ryusei.trigger.created", created.ToJsonString());
+        var outcome = await _store.CreateAsync(newTrigger, _limits.MaxTriggersPerAgent, audit, ct).ConfigureAwait(false);
+        if (outcome.CapsRefusal is { } caps)
+        {
+            return await RefuseCreateAsync(creator, projectId, kind, caps, now, ct).ConfigureAwait(false);
+        }
 
         await RyuseiObservatoryEvents.EmitAsync(_observatory, [RyuseiObservatoryEvents.Created(created, now)], ct).ConfigureAwait(false);
-        return RyuseiTriggerResult.Ok(triggerId, stored.Version);
+        return RyuseiTriggerResult.Ok(triggerId, outcome.Stored!.Version);
     }
 
     /// <summary>Pauses a trigger. The owner or a target agent may pause it, and a target is never refused.</summary>
@@ -177,7 +161,7 @@ public sealed class RyuseiTriggerService
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
 
-        var all = await _triggers.ListByTargetAgentAsync(agentId, ct).ConfigureAwait(false);
+        var all = await _store.ListByTargetAgentAsync(agentId, ct).ConfigureAwait(false);
         return all.Where(t => state is null || t.State == state.Value).Take(limit).ToList();
     }
 
@@ -195,52 +179,59 @@ public sealed class RyuseiTriggerService
         DateTimeOffset now,
         CancellationToken ct)
     {
-        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-
-        var record = await _triggers.GetForUpdateAsync(tx, triggerId, ct).ConfigureAwait(false);
-        if (record is null)
+        var outcome = await _store.ChangeStateAsync(triggerId, row => Plan(actor, row, change, now), ct).ConfigureAwait(false);
+        var record = outcome.Record;
+        switch (outcome.Status)
         {
-            return RyuseiTriggerResult.Other(RyuseiTriggerStatus.NotFound, $"No trigger {triggerId:D}.");
+            case RyuseiStateChangeStatus.NotFound:
+                return RyuseiTriggerResult.Other(RyuseiTriggerStatus.NotFound, $"No trigger {triggerId:D}.");
+            case RyuseiStateChangeStatus.Refused:
+                var check = outcome.Plan!.Check!;
+                await AuditAsync(actor, "ryusei.trigger.refused", now, RefusedPayload(record!.ProjectId, change.ToString(), check), ct).ConfigureAwait(false);
+                return RyuseiTriggerResult.Refused(check.Refusal, check.Message);
+            case RyuseiStateChangeStatus.InvalidState:
+                return RyuseiTriggerResult.Other(RyuseiTriggerStatus.InvalidState, outcome.Plan!.Message!);
+            case RyuseiStateChangeStatus.Unchanged:
+                // Already in the requested state. Nothing changes and nothing is audited.
+                return RyuseiTriggerResult.Ok(triggerId, record!.Version);
+            case RyuseiStateChangeStatus.Conflict:
+                return RyuseiTriggerResult.Other(RyuseiTriggerStatus.Conflict, "The trigger changed while this request was running. Nothing was written.");
+            default:
+                var target = outcome.Plan!.Target!.Value;
+                var fields = RyuseiObservatoryEvents.StateChangedFields(triggerId, record!.ProjectId, record.State, target);
+                var evt = new RyuseiObservatoryEvent(RyuseiObservatoryEvents.NameForStateChange(target), now, fields);
+                await RyuseiObservatoryEvents.EmitAsync(_observatory, [evt], ct).ConfigureAwait(false);
+                return RyuseiTriggerResult.Ok(triggerId, record.Version + 1);
         }
+    }
 
+    /// <summary>What to do with the locked row: refuse, report an invalid state, do nothing, or move it and audit the move.</summary>
+    private static RyuseiStateChangePlan Plan(RyuseiActor actor, RyuseiTriggerRecord record, RyuseiChange change, DateTimeOffset now)
+    {
         var check = change == RyuseiChange.Cancel
             ? RyuseiAuthority.CheckCancel(actor, record.CreatedBy)
             : RyuseiAuthority.CheckPauseOrResume(actor, record.TargetAgentIds);
         if (!check.IsAllowed)
         {
-            await tx.RollbackAsync(ct).ConfigureAwait(false);
-            await AuditAsync(actor, "ryusei.trigger.refused", now, RefusedPayload(record.ProjectId, change.ToString(), check), ct).ConfigureAwait(false);
-            return RyuseiTriggerResult.Refused(check.Refusal, check.Message);
+            return RyuseiStateChangePlan.Refuse(check);
         }
 
         var target = NextState(record.State, change);
         if (target is null)
         {
-            return RyuseiTriggerResult.Other(
-                RyuseiTriggerStatus.InvalidState,
+            return RyuseiStateChangePlan.Invalid(
                 $"The trigger is {RyuseiText.ToSql(record.State)}, so it cannot be {change.ToString().ToLowerInvariant()}d.");
         }
 
         if (target == record.State)
         {
-            // Already in the requested state. Nothing changes and nothing is audited.
-            return RyuseiTriggerResult.Ok(triggerId, record.Version);
+            return RyuseiStateChangePlan.NoChange();
         }
 
-        var updated = await _triggers.UpdateAsync(tx, record with { State = target.Value }, record.Version, ct).ConfigureAwait(false);
-        if (!updated)
-        {
-            return RyuseiTriggerResult.Other(RyuseiTriggerStatus.Conflict, "The trigger changed while this request was running. Nothing was written.");
-        }
-
-        var fields = RyuseiObservatoryEvents.StateChangedFields(triggerId, record.ProjectId, record.State, target.Value);
-        await AuditInTransactionAsync(conn, tx, actor, $"ryusei.trigger.{ChangeVerb(change)}", now, fields, ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-
-        var evt = new RyuseiObservatoryEvent(RyuseiObservatoryEvents.NameForStateChange(target.Value), now, fields);
-        await RyuseiObservatoryEvents.EmitAsync(_observatory, [evt], ct).ConfigureAwait(false);
-        return RyuseiTriggerResult.Ok(triggerId, record.Version + 1);
+        var fields = RyuseiObservatoryEvents.StateChangedFields(record.TriggerId, record.ProjectId, record.State, target.Value);
+        return RyuseiStateChangePlan.Apply(
+            target.Value,
+            new AuditEntry(now, actor.ToAuditText(), $"ryusei.trigger.{ChangeVerb(change)}", fields.ToJsonString()));
     }
 
     /// <summary>The state after a change, or null when the change does not apply. A change to the current state is a no-op.</summary>
@@ -307,8 +298,4 @@ public sealed class RyuseiTriggerService
     /// <summary>Audits a refusal. A refusal changes no state, so it is appended on its own, outside any transaction.</summary>
     private Task AuditAsync(RyuseiActor actor, string kind, DateTimeOffset now, JsonObject payload, CancellationToken ct) =>
         _audit.AppendAsync(new AuditEntry(now, actor.ToAuditText(), kind, payload.ToJsonString()), ct);
-
-    /// <summary>Audits a state change inside its transaction, so the change and its audit row commit or roll back together.</summary>
-    private Task AuditInTransactionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, RyuseiActor actor, string kind, DateTimeOffset now, JsonObject payload, CancellationToken ct) =>
-        _audit.AppendInTransactionAsync(conn, tx, new AuditEntry(now, actor.ToAuditText(), kind, payload.ToJsonString()), ct);
 }

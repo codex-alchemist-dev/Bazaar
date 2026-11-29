@@ -1,3 +1,4 @@
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.RyuseiFuda.Roadmap;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +26,7 @@ public sealed class RoadmapComponentTests
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=unused"));
 
+        services.AddBazaarRyuseiFudaPostgres(new ConfigurationBuilder().Build());
         new RoadmapComponent().AddServices(services, new ConfigurationBuilder().Build());
 
         using var provider = services.BuildServiceProvider();

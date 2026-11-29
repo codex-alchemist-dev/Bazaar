@@ -4,6 +4,7 @@ using Bazaar.Contracts.Wire.Codec;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Kanban.Wire;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Testing.Postgres;
 
@@ -47,7 +48,7 @@ public sealed class BoardAssignHandlerTests(KanbanDb db) : IClassFixture<KanbanD
             "req-1", "req-1", null, null, null, reply.Payload));
     }
 
-    private BoardAssignHandler Handler() => new(new TaskService(db.DataSource));
+    private BoardAssignHandler Handler() => new(RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource));
 
     private async Task<(Guid Project, Guid Card)> AddCardAsync()
     {
