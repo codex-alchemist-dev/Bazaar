@@ -28,6 +28,7 @@ public sealed class KekComponentStartTests : IDisposable
             .Build();
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost"));
+        services.AddSingleton<IKekCustodyAuditSink, NullCustodyAudit>();
         new KekComponent().AddServices(services, configuration);
         using var provider = services.BuildServiceProvider();
 
@@ -39,5 +40,10 @@ public sealed class KekComponentStartTests : IDisposable
         Assert.True(File.Exists(keyPath));
         if (!OperatingSystem.IsWindows())
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(keyPath));
+    }
+
+    private sealed class NullCustodyAudit : IKekCustodyAuditSink
+    {
+        public ValueTask RecordAsync(KekCustodyAuditEvent auditEvent, CancellationToken cancellationToken) => ValueTask.CompletedTask;
     }
 }
