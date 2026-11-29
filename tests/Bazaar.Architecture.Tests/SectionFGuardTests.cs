@@ -140,6 +140,7 @@ public class SectionFGuardTests
     {
         Assert.Equal(["src/Bazaar.Server.Seeded/Leak.cs"], WindowsScopeOffenders([
             ("src/Bazaar.Server.Seeded/Leak.cs", "using Microsoft.Win32;"),
+            ("src/Bazaar.Server.Seeded/Handles.cs", "using Microsoft.Win32.SafeHandles;"),
             ("src/Bazaar.Server.Seeded.Windows/Ok.cs", "using Microsoft.Win32;"),
             ("src/Bazaar.Server.Seeded/Clean.cs", "class C {}"),
         ]).ToArray());
