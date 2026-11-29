@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
+namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
 public class ComponentTests
 {

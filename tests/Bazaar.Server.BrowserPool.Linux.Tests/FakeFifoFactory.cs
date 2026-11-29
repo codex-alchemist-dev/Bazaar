@@ -1,7 +1,7 @@
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 using Microsoft.Win32.SafeHandles;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
+namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
 /// <summary>
 /// Stands in for the FIFO factory off Linux: each virtual FIFO path maps to a plain file in a temp directory, so no

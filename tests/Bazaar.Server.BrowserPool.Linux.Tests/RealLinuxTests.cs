@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using Bazaar.Server.BrowserPool.Abstractions;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
+namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
 /// <summary>
 /// Runs real Linux tools (<c>nft</c>, <c>sh</c>, <c>sleep</c>, <c>cat</c>) as root. Skipped unless BAZAAR_TEST_REAL_NETNS=1, the OS

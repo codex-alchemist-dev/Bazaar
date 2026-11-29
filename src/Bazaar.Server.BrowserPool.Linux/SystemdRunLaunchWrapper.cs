@@ -1,7 +1,7 @@
 using System.Globalization;
 using Bazaar.Server.BrowserPool.Abstractions;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost;
+namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>
 /// The Linux launch wrapper: <c>systemd-run --scope</c> with the per-session memory, processor and task limits. It is the argv the
