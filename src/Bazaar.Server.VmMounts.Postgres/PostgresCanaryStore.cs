@@ -1,7 +1,7 @@
 using Bazaar.Server.VmMounts.Abstractions;
 using Npgsql;
 
-namespace Bazaar.Server.VmMounts.Stores;
+namespace Bazaar.Server.VmMounts.Postgres;
 
 /// <summary>SQL-first access to <c>vm_mount_canary</c> (this module's migration vm_mounts/0001). Rows are retired, never deleted.</summary>
 public sealed class PostgresCanaryStore(NpgsqlDataSource dataSource) : ICanaryStore

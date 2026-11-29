@@ -8,6 +8,7 @@ using Bazaar.Server.VmEgress.HyperV;
 using Bazaar.Server.VmEgress.Nftables;
 using Bazaar.Server.VmMounts;
 using Bazaar.Server.VmMounts.Abstractions;
+using Bazaar.Server.VmMounts.Postgres;
 using Bazaar.Server.VmMounts.Providers;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.VmTransport;
@@ -87,6 +88,7 @@ public static class VmSecurityCompositionExtensions
         if (MountsCanBeComposed(services, configuration))
         {
             services.AddBazaarVmMounts(configuration);
+            services.AddBazaarVmMountsPostgres();
         }
 
         // The guest transport providers: one per OS this host runs on. Each is TryAdd, so a host override registered earlier wins.

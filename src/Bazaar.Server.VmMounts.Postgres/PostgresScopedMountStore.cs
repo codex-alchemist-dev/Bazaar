@@ -1,7 +1,7 @@
 using Bazaar.Server.VmMounts.Abstractions;
 using Npgsql;
 
-namespace Bazaar.Server.VmMounts.Stores;
+namespace Bazaar.Server.VmMounts.Postgres;
 
 /// <summary>
 /// SQL-first access to <c>scoped_mount</c>, a table of the <c>vms</c> component (migration vms/0001). This module adds no migration.
