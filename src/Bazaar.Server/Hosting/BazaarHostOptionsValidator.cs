@@ -23,11 +23,6 @@ public sealed class BazaarHostOptionsValidator : IValidateOptions<BazaarHostOpti
             failures.Add($"{BazaarHostOptions.SectionName}:DatabaseConnectionReference is required; use a secret reference such as env:NAME.");
         }
 
-        if (options.KekReference is not null && string.IsNullOrWhiteSpace(options.KekReference))
-        {
-            failures.Add($"{BazaarHostOptions.SectionName}:KekReference must be omitted or non-empty.");
-        }
-
         return failures.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(failures);
     }
 }
