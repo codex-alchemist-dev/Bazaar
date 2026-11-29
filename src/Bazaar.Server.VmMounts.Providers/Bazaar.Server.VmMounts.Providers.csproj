@@ -20,6 +20,5 @@
     <InternalsVisibleTo Include="Bazaar.Server.VmMounts.Providers.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Bazaar.Server.VmMounts.Providers.Abstractions\Bazaar.Server.VmMounts.Providers.Abstractions.csproj" />
   </ItemGroup>
 </Project>

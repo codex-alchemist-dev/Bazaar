@@ -50,3 +50,5 @@ Bazaar.Server.TalentPool.Http
 Bazaar.Settings.Composition
 Bazaar.Vault.Http
 Bazaar.Wire.Schema
+Bazaar.Server.VmMounts.Providers
+Bazaar.Server.VmEgress.Approvals.Security
