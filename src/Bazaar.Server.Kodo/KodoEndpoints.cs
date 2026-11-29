@@ -55,7 +55,46 @@ public static class KodoEndpoints
             return Json(new KodoEventsResponse(1, entries.Count == 0 ? null : entries[0].Hash, entries), KodoJsonContext.Default.KodoEventsResponse);
         }));
 
-        guard(app.MapGet(Prefix + "/journal/proof/{sequence}", (IKodoStatusSource source, HttpContext http, string sequence) =>
+        guard(app.MapGet(Prefix + "/history", async (IKodoStatusSource source, HttpContext http, string? limit, string? cursor, string? at, CancellationToken cancellationToken) =>
+        {
+            if (Gate(source, http) is { } refused)
+            {
+                return refused;
+            }
+
+            if (at is not null)
+            {
+                return Error(http, StatusCodes.Status400BadRequest, "at_not_supported", "Reading the state at a time is not available yet; page the changes with limit and cursor.", retryable: false);
+            }
+
+            int count = DefaultEventLimit;
+            if (limit is not null && (!int.TryParse(limit, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out count) || count is < 1 or > 200))
+            {
+                return Error(http, StatusCodes.Status400BadRequest, "bad_limit", "limit must be a whole number from 1 to 200.", retryable: false);
+            }
+
+            long? before = null;
+            if (cursor is not null)
+            {
+                if (!long.TryParse(cursor, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out long parsed))
+                {
+                    return Error(http, StatusCodes.Status400BadRequest, "bad_cursor", "cursor must be a value from a previous response.", retryable: false);
+                }
+
+                before = parsed;
+            }
+
+            IReadOnlyList<KodoStateChange> changes = await source.StateHistoryAsync(before, count, cancellationToken).ConfigureAwait(false);
+            KodoStateHistoryEntryDto[] entries = [.. changes.Select(change => new KodoStateHistoryEntryDto(change.Sequence, change.At, change.From, change.To))];
+
+            // A full page may have more behind it; a short one is the end. The cursor is the last sequence returned.
+            string? next = entries.Length == count ? entries[^1].Sequence.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
+            return Results.Text(
+                JsonSerializer.Serialize(new KodoStateHistoryDto(1, entries, next), KodoContractsJsonContext.Default.KodoStateHistoryDto),
+                "application/json");
+        }));
+
+        guard(app.MapGet(Prefix + "/journal/proof/{sequence}", async (IKodoStatusSource source, HttpContext http, string sequence, CancellationToken cancellationToken) =>
         {
             if (Gate(source, http) is { } refused)
             {
@@ -67,9 +106,31 @@ public static class KodoEndpoints
                 return Error(http, StatusCodes.Status400BadRequest, "bad_sequence", "sequence must be a whole number.", retryable: false);
             }
 
-            return source.JournalProof(number) is { } proof
-                ? Json(new KodoProofResponse(1, proof), KodoJsonContext.Default.KodoProofResponse)
-                : Error(http, StatusCodes.Status404NotFound, "proof_unavailable", "No proof is available for that record.", retryable: false);
+            KodoProofLookup lookup = await source.LookupJournalProofAsync(number, cancellationToken).ConfigureAwait(false);
+            return lookup switch
+            {
+                { Outcome: KodoProofOutcome.Found, View: { } proof } => Json(new KodoProofResponse(1, proof), KodoJsonContext.Default.KodoProofResponse),
+                { Outcome: KodoProofOutcome.Pruned } => Error(http, StatusCodes.Status410Gone, "record_pruned", "Retention removed that record. Its checkpoint root is kept (see journal/anchors), but inclusion can no longer be proven.", retryable: false),
+                { Outcome: KodoProofOutcome.Inconsistent } => Error(http, StatusCodes.Status409Conflict, "checkpoint_inconsistent", "The stored records do not match their checkpoint. Treat the journal as suspect.", retryable: false),
+                _ => Error(http, StatusCodes.Status404NotFound, "proof_unavailable", "No proof is available for that record.", retryable: false),
+            };
+        }));
+
+        guard(app.MapGet(Prefix + "/journal/anchors", async (IKodoStatusSource source, HttpContext http, string? limit, CancellationToken cancellationToken) =>
+        {
+            if (Gate(source, http) is { } refused)
+            {
+                return refused;
+            }
+
+            int count = DefaultEventLimit;
+            if (limit is not null && (!int.TryParse(limit, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out count) || count is < 1 or > 200))
+            {
+                return Error(http, StatusCodes.Status400BadRequest, "bad_limit", "limit must be a whole number from 1 to 200.", retryable: false);
+            }
+
+            IReadOnlyList<KodoCheckpointView> checkpoints = await source.JournalAnchorsAsync(count, cancellationToken).ConfigureAwait(false);
+            return Json(new KodoAnchorsResponse(1, checkpoints), KodoJsonContext.Default.KodoAnchorsResponse);
         }));
 
         return app;

@@ -1,4 +1,4 @@
-using Bazaar.Core;
+using Cdax.Core;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Kanban.Health;
 using Bazaar.RyuseiFuda.Kanban.Wire;
@@ -17,7 +17,7 @@ namespace Bazaar.RyuseiFuda.Kanban;
 /// Kanban as a Bazaar Component (docs/design/12-kanban-and-dependencies.md, docs/design/BAZAAR-COMPONENTS.md). Registers the task
 /// repositories and <see cref="TaskService"/>. It needs the shared <c>NpgsqlDataSource</c> from the kernel and depends on no other component.
 /// </summary>
-public sealed class KanbanComponent : IBazaarComponent
+public sealed class KanbanComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "kanban",
@@ -45,6 +45,8 @@ public sealed class KanbanComponent : IBazaarComponent
         services.TryAddSingleton<TaskEventRepository>();
         services.TryAddSingleton<TaskLinkRepository>();
         services.TryAddSingleton<TaskService>();
+        services.TryAddSingleton<BoardDirectoryRepository>();
+        services.TryAddSingleton<IBoardDirectoryReader>(sp => sp.GetRequiredService<BoardDirectoryRepository>());
 
         // Agent tool (doc 12, WP5). The turn path builds its tool registry from every ToolRegistration, so this is what makes
         // kanban.transition runnable. Policy (doc 15) fails closed without a capability: a board move is autonomous with a

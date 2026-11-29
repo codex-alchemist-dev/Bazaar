@@ -1,3 +1,4 @@
+using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.PsychWard.Abstractions;
 
 namespace Bazaar.Server.PsychWard;
@@ -5,15 +6,21 @@ namespace Bazaar.Server.PsychWard;
 /// <summary>
 /// The Psych Ward (docs/design/26-fun-systems.md, section 1). Writes no GC entries itself: the host reacts to the stays it
 /// returns. No score is attached to a stay, and the check-in text grants nothing. Transitions run one at a time so two
-/// triggers for the same agent open one stay.
+/// triggers for the same agent open one stay. When an <see cref="IWardStateSink"/> is present, each saved admission or discharge is
+/// reported to it after the save (doc 23); a sink failure never fails the transition and goes to <c>onPresenceFailure</c>.
 /// </summary>
 public sealed class PsychWardService(
     IWardStayStore stays,
     IVentStore vents,
     PsychWardSettings settings,
-    TimeProvider? time = null) : IPsychWardService, IDisposable
+    TimeProvider? time = null,
+    IWardStateSink? presence = null,
+    Action<Exception>? onPresenceFailure = null,
+    IWardJournal? journal = null,
+    IWardAvailabilityProbe? availability = null) : IPsychWardService, IDisposable
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly IWardJournal _journal = journal ?? new NoOpWardJournal();
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly PsychWardSettings _settings = Validated(settings);
 
@@ -22,6 +29,24 @@ public sealed class PsychWardService(
         ArgumentNullException.ThrowIfNull(value);
         value.Validate();
         return value;
+    }
+
+    /// <summary>Tells the presence sink about a saved admission or discharge. Best effort: the stay is already saved.</summary>
+    private async Task ReportStayAsync(WardStay stay, CancellationToken ct)
+    {
+        if (presence is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await presence.OnStayChangedAsync(stay, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        {
+            onPresenceFailure?.Invoke(ex);
+        }
     }
 
     /// <inheritdoc />
@@ -41,14 +66,42 @@ public sealed class PsychWardService(
                 return WardOutcome.Refuse("Admission is owner-only; the owner must admit this agent.", current);
             }
 
-            var stay = new WardStay(Guid.CreateVersion7(), agentId, trigger, detail, _time.GetUtcNow());
-            await stays.SaveAsync(stay, cancellationToken).ConfigureAwait(false);
+            var admittedAt = await AdmissionTimeAsync(agentId, trigger, cancellationToken).ConfigureAwait(false);
+            var stay = new WardStay(Guid.CreateVersion7(), agentId, trigger, detail, admittedAt);
+            try
+            {
+                await stays.SaveAsync(stay, cancellationToken).ConfigureAwait(false);
+            }
+            catch (WardStayConflictException)
+            {
+                var winner = await stays.GetLatestAsync(agentId, cancellationToken).ConfigureAwait(false);
+                return WardOutcome.Refuse("The agent is already admitted.", winner);
+            }
+
+            await ReportStayAsync(stay, cancellationToken).ConfigureAwait(false);
+            await _journal.AdmittedAsync(stay, cancellationToken).ConfigureAwait(false);
             return WardOutcome.Accept(stay);
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    /// <summary>
+    /// When the stay counts from. An owner referral and <c>admit_now</c> count from now. Under <c>queue_next_shift</c>, an
+    /// admission during the agent's curfew counts from its next shift start; restrictions still apply at once.
+    /// </summary>
+    private async Task<DateTimeOffset> AdmissionTimeAsync(Guid agentId, WardTrigger trigger, CancellationToken ct)
+    {
+        var now = _time.GetUtcNow();
+        if (availability is null || trigger is WardTrigger.OwnerReferral || _settings.CurfewBehaviour != WardCurfewBehaviour.QueueNextShift)
+        {
+            return now;
+        }
+
+        var curfew = await availability.GetCurfewAsync(agentId, ct).ConfigureAwait(false);
+        return curfew is { InCurfew: true, NextShiftStartsAt: { } next } && next > now ? next : now;
     }
 
     /// <inheritdoc />
@@ -67,6 +120,7 @@ public sealed class PsychWardService(
 
             var updated = current with { CheckIn = checkIn };
             await stays.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
+            await _journal.CheckedInAsync(updated, cancellationToken).ConfigureAwait(false);
             return WardOutcome.Accept(updated);
         }
         finally
@@ -111,6 +165,8 @@ public sealed class PsychWardService(
 
             var updated = current with { DischargedAt = now, ReviewerId = request.IsOwner ? null : request.ReviewerId };
             await stays.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
+            await ReportStayAsync(updated, cancellationToken).ConfigureAwait(false);
+            await _journal.DischargedAsync(updated, cancellationToken).ConfigureAwait(false);
             return WardOutcome.Accept(updated);
         }
         finally

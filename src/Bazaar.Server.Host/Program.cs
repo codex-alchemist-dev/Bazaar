@@ -1,11 +1,12 @@
 using Bazaar.Archive.Http;
-using Bazaar.Server.Council.Http;
-using Bazaar.Community.Drafts;
-using Bazaar.Community.Observatory;
-using Bazaar.Core;
-using Bazaar.GitHub;
+using Cdax.Core;
 using Bazaar.Server.Analytics;
+using Bazaar.Server.Approvals.Http;
+using Bazaar.Server.Community.Drafts;
+using Bazaar.Server.Community.Observatory;
 using Bazaar.Server.CompanyMemory;
+using Bazaar.Server.Council.Http;
+using Bazaar.Server.GitHub;
 using Bazaar.Server.Host.Analytics;
 using Bazaar.Server.Host.Auth;
 using Bazaar.Server.Host.Composition;
@@ -15,9 +16,12 @@ using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Host.Status;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
+using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
+using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Bazaar.Server.SoulProfile;
+using Bazaar.Server.TalentPool.Http;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
@@ -46,6 +50,11 @@ if (args.Length > 0 && args[0].Equals("volume", StringComparison.OrdinalIgnoreCa
 if (args.Length > 0 && args[0].Equals("storage", StringComparison.OrdinalIgnoreCase))
 {
     return await StorageSubcommand.RunAsync(args[1..], Console.Out);
+}
+
+if (args.Length > 0 && args[0].Equals("memory-graph", StringComparison.OrdinalIgnoreCase))
+{
+    return await MemoryGraphSubcommand.RunAsync(args[1..], Console.Out);
 }
 
 var builder = WebApplication.CreateBuilder(args);
@@ -83,7 +92,9 @@ app.UseBazaarAuthenticatedCaller();
 app.MapBazaarStatus();
 app.MapBazaarWebAdmin();
 app.MapBazaarSignIn();
+app.MapBazaarSignInWebAuthn();
 app.MapBazaarHttpSurface();
+app.MapBazaarOfflineSync();
 app.MapBazaarGeneticMemoryHost();
 app.MapCompanyMemory((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id.ToString("N"))));
 app.MapArchive((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
@@ -91,7 +102,10 @@ app.MapCouncilEscalations((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, 
 app.MapBazaarAuthWhoAmI();
 app.MapBazaarGitHubRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarCompanyReadRoutes();
+app.MapBazaarApprovalRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapCommunityLog();
+app.MapBazaarTalentToolGrants(route => route.RequireBazaarAuth());
+app.MapBazaarTalentLibrary(route => route.RequireBazaarAuth());
 app.MapCommunityDraftDecision();
 app.MapCommunityDraftReads();
 app.MapBazaarAnalytics(AnalyticsHostAuth.ResolveAsync);
@@ -100,7 +114,7 @@ app.MapBazaarWalkthrough();
 app.MapBazaarSoulProfile();
 app.MapBazaarAuthSignOut();
 app.UseBazaarWire();
-if (BazaarComponentRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.Id))
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.Id))
 {
     app.MapBazaarWireDiscovery();
 }

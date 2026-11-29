@@ -1,9 +1,7 @@
 using Bazaar.Archive;
-using Bazaar.Community;
 using Bazaar.Conduit;
-using Bazaar.Core;
-using Bazaar.Fun;
-using Bazaar.GitHub;
+using Cdax.Core;
+using Bazaar.Lucky;
 using Bazaar.Roles;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Orrery;
@@ -14,6 +12,7 @@ using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Analytics.Git;
 using Bazaar.Server.Analytics.Postgres;
+using Bazaar.Server.AuditReader;
 using Bazaar.Server.BackupPolicy;
 using Bazaar.Server.BrowserPool;
 using Bazaar.Server.BrowserPool.Audit;
@@ -23,14 +22,18 @@ using Bazaar.Server.BrowserPool.Gate;
 using Bazaar.Server.BrowserPool.Image;
 using Bazaar.Server.BrowserPool.LinuxHost;
 using Bazaar.Server.Calendar;
+using Bazaar.Server.Community;
 using Bazaar.Server.Community.GitHub;
 using Bazaar.Server.Company;
 using Bazaar.Server.CompanyBuild;
+using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Council;
+using Bazaar.Server.Embeddings;
+using Bazaar.Server.Fun;
 using Bazaar.Server.Garnet;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
 using Bazaar.Server.Gateway.Adapters.Gemini;
@@ -39,11 +42,13 @@ using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Catalogue;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Retention;
+using Bazaar.Server.Gateway.SystemPolicy;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Skimmer;
 using Bazaar.Server.GcMetadata;
 using Bazaar.Server.GcReactions;
 using Bazaar.Server.GeneticMemory;
+using Bazaar.Server.GitHub;
 using Bazaar.Server.Health;
 using Bazaar.Server.Hive;
 using Bazaar.Server.Host.Components.Audit;
@@ -55,17 +60,25 @@ using Bazaar.Server.Interrupts;
 using Bazaar.Server.Kodo;
 using Bazaar.Server.Mail;
 using Bazaar.Server.MailPolicy;
+using Bazaar.Server.MemberRoster;
+using Bazaar.Server.StatusProviders;
 using Bazaar.Server.Memory.GitVault;
 using Bazaar.Server.Mirror;
 using Bazaar.Server.Modules;
+using Bazaar.Server.Observatory;
+using Bazaar.Server.Observatory.Postgres;
+using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org;
 using Bazaar.Server.Presence;
+using Bazaar.Server.Projects;
 using Bazaar.Server.Retention;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.SealedVault;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
+using Bazaar.Server.SignIn.Passkeys;
+using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Skimmer;
 using Bazaar.Server.SoulProfile;
 using Bazaar.Server.TalentPool.Component;
@@ -97,7 +110,7 @@ namespace Bazaar.Server.Host.Composition;
 /// </summary>
 public static class HostComponents
 {
-    public static IReadOnlyList<IBazaarComponent> All { get; } =
+    public static IReadOnlyList<ICdaxModule> All { get; } =
     [
         new AuditComponent(),
         new ReadAuditComponent(),
@@ -107,6 +120,9 @@ public static class HostComponents
         new SoulProfileComponent(),
         new FirstRunAdaptersComponent(),
         new RetentionComponent(),
+        new ObservatoryComponent(),
+        new ObservatoryPostgresComponent(),
+        new ObservatoryBridgeComponent(),
         new ArchiveComponent(),
         new SkimmerComponent(),
         new GcSkimmerComponent(),
@@ -124,26 +140,35 @@ public static class HostComponents
         new OrgComponent(),
         new CompanyBuildComponent(),
         new FunComponent(),
+        new LuckyComponent(),
         new KanbanComponent(),
         new RyuseiScheduleComponent(),
         new RoadmapComponent(),
         new CommunityComponent(),
         new RolesComponent(),
         new SignInComponent(),
+        new SignInWebAuthnComponent(),
         new WebAdminComponent(),
+        new AuditReaderComponent(),
+        new PasskeysComponent(),
         new CommunityGitHubComponent(),
+        new MemberRosterComponent(),
+        new StatusProvidersComponent(),
         new ConstellationComponent(),
         new BackupComponent(),
         new VaultComponent(),
         new TimeMachineComponent(),
         new MemoryComponent(),
+        new EmbeddingsComponent(),
         // Sealed storage (doc 61). The kernel orders them: sealed-storage, then sealed-git, then sealed-vault (after memory). sealed-vault
         // changes nothing unless Bazaar:SealedVault:Enabled is true.
         new SealedStorageComponent(),
         new SealedGitComponent(),
         new SealedVaultComponent(),
         new HiveComponent(),
+        new CompanyKnowledgeComponent(),
         new GeneticMemoryComponent(),
+        new ProjectsComponent(),
         new HealthServerComponent(),
         new AnalyticsComponent(),
         new AnalyticsPostgresComponent(),
@@ -161,6 +186,7 @@ public static class HostComponents
         new ConduitComponent(),
         new WireDiscoveryComponent(),
         new RemoteComponent(),
+        new OfflineSyncComponent(),
         new GitHubComponent(),
         new OpenAiChatAdapterComponent(),
         new AnthropicMessagesAdapterComponent(),
@@ -171,6 +197,7 @@ public static class HostComponents
         new Bazaar.Server.Providers.ClaudeCode.Windows.ClaudeCodeWindowsComponent(),
         new ValkeyComponent(),
         new GarnetComponent(),
+        new SystemPolicyComponent(),
         // The one host IRateLimiter, counted in the cache provider above and falling back to an in-process limiter (doc 15, PROPOSED). It
         // replaces the limiters other components register with TryAdd, so it wins whatever the order.
         new Bazaar.RateLimits.Cache.RateLimitsCacheComponent(),
@@ -181,6 +208,7 @@ public static class HostComponents
         new Bazaar.Server.EngineRelay.EngineRelayComponent(),
         new Bazaar.Server.EngineTool.EngineToolComponent(),
         new Bazaar.Server.Presence.Sources.PresenceSourcesComponent(),
+        new Bazaar.Server.WorkLife.Scheduler.WorkLifeSchedulerComponent(),
         // Screenshot and input for agent VMs, the density governor and the shared browser pool (docs/design/59). Every port the host
         // does not supply yet keeps the module's own fail-closed default, so none of this does anything until the operator and the
         // missing host ports are in place. The pool's Linux host and image check register nothing off Linux, and Hyper-V answers
@@ -213,7 +241,7 @@ public static class HostComponents
     /// Registers a component only where its platform exists, for adapters that do not check the operating system themselves. The
     /// manifest is unchanged, so the graph, the migration order and the module manager still see the component everywhere.
     /// </summary>
-    private sealed class OsLimitedComponent(IBazaarComponent inner, Func<bool> supported) : IBazaarComponent
+    private sealed class OsLimitedComponent(ICdaxModule inner, Func<bool> supported) : ICdaxModule
     {
         public ComponentManifest Manifest => inner.Manifest;
 

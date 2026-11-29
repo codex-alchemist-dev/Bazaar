@@ -1,5 +1,5 @@
 using Bazaar.Contracts.Wire.Codec;
-using Bazaar.Core;
+using Cdax.Core;
 using Bazaar.Server.Host.Components.Audit;
 using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Host.Composition;
@@ -26,7 +26,7 @@ public sealed class CompositionTests
         services.AddBazaarProviders();
         services.AddBazaarHostWire(configuration);
         services.AddBazaarAgentSafety(new ConfigurationBuilder().Build());
-        services.AddBazaarComponents(configuration, [new AuditComponent(), new SettingsComponent()]);
+        services.AddCdaxModules(configuration, [new AuditComponent(), new SettingsComponent()]);
         services.AddBazaarGateway();
         return services.BuildServiceProvider(validateScopes: true);
     }
@@ -120,6 +120,8 @@ public sealed class CompositionTests
     public void Report_lists_every_provider_registered_in_di_with_no_selection()
     {
         var services = new ServiceCollection();
+        // The Windows VM provider reads the data root when first resolved, so the options must exist on every OS.
+        services.AddOptions<Bazaar.Server.Hosting.BazaarHostOptions>().Configure(o => o.DataRoot = Path.GetTempPath());
         services.AddBazaarProviders();
         services.AddSingleton<ICacheProvider>(new Bazaar.Server.Providers.Fakes.FakeCacheProvider("valkey"));
         services.AddSingleton<ICacheProvider>(new Bazaar.Server.Providers.Fakes.FakeCacheProvider("garnet", usable: false));

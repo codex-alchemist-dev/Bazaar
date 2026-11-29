@@ -1,7 +1,7 @@
-using Bazaar.Core;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Vault.Git;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,7 +22,7 @@ namespace Bazaar.Server.SealedVault;
 /// path. Only unkeyed <see cref="IGitProvider"/> registrations made before this component runs are decorated; a keyed one, or one added later,
 /// is not, and must not point at the Vault path.
 /// </remarks>
-public sealed class SealedVaultComponent : IBazaarComponent
+public sealed class SealedVaultComponent : ICdaxModule
 {
     public const string EnabledKey = "Bazaar:SealedVault:Enabled";
     public const string NameKey = "Bazaar:SealedVault:Name";

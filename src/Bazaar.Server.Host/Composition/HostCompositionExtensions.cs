@@ -10,15 +10,18 @@ using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Host.Status;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.LoopGuard;
+using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
 using Bazaar.Server.Providers.Windows.Postgres;
 using Bazaar.Server.PsychWard;
+using Bazaar.Server.Reputation;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Souls;
+using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -36,6 +39,7 @@ public static class HostCompositionExtensions
         services.AddSingleton<IValidateOptions<BazaarStatusOptions>, BazaarStatusOptionsValidator>();
         services.AddOptions<BazaarReadinessOptions>().Bind(configuration.GetSection(BazaarReadinessOptions.SectionName));
         services.TryAddSingleton<HostState>();
+        services.TryAddSingleton<IAdminStatusSource, HostAdminStatusSource>();
         services.TryAddSingleton<HostExitCode>();
         // Managed PostgreSQL (packaging.md P5). External mode is the default and leaves the configured secret reference in charge.
         // Windows keeps the managed superuser password under DPAPI. The component's file store refuses to run there.
@@ -57,6 +61,17 @@ public static class HostCompositionExtensions
         services.AddSingleton<IReadinessCheck, InstanceLockReadinessCheck>();
         services.AddSingleton<IReadinessCheck, ProviderReadinessCheck>();
         services.AddHostedService<StartupSequence>();
+
+        // The doc 51 status port, and its file for the resident TUI (doc 58). An explicitly empty Bazaar:Ops:StatusFile turns the file off.
+        services.TryAddSingleton<IAdminStatusSource, HostAdminStatusSource>();
+        var statusFile = configuration["Bazaar:Ops:StatusFile"];
+        if (statusFile is not { Length: 0 })
+        {
+            var statusPath = AdminStatusFile.ResolvePath(statusFile, configuration["Bazaar:Ops:DataDirectory"]);
+            services.AddHostedService(sp => new AdminStatusFileService(
+                sp.GetRequiredService<IAdminStatusSource>(), statusPath, sp.GetRequiredService<TimeProvider>(), sp.GetRequiredService<ILogger<AdminStatusFileService>>()));
+        }
+
         return services;
     }
 
@@ -163,6 +178,8 @@ public static class HostCompositionExtensions
         services.TryAddSingleton<UsageRecorder>();
         services.AddBazaarSoulBindings();
         services.AddBazaarPsychWard();
+        services.AddWardOutcomeListener();
+        services.AddBazaarOutcomeLedger();
         services.AddBazaarLoopTripHandling();
         return services;
     }

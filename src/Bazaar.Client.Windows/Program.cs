@@ -15,6 +15,8 @@ using Bazaar.Client.Athanor.Sources;
 using Bazaar.Client.Calcinato.Panes;
 using Bazaar.Client.Calendar;
 using Bazaar.Client.Chat;
+using Bazaar.Client.ColdArchive;
+using Bazaar.Client.Commands;
 using Bazaar.Client.Components.Chat;
 using Bazaar.Client.Components.Launcher;
 using Bazaar.Client.Constellation;
@@ -28,19 +30,23 @@ using Bazaar.Client.GitGui;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
 using Bazaar.Client.GitSolarSystem.Panes;
-using Bazaar.Client.ColdArchive;
 using Bazaar.Client.Interrupts;
 using Bazaar.Client.Launcher;
 using Bazaar.Client.Modules;
+using Bazaar.Client.Motion;
+using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.Navigation;
 using Bazaar.Client.Org;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Posture;
 using Bazaar.Client.Preferences;
 using Bazaar.Client.Preferences.Abstractions;
 using Bazaar.Client.Preload;
 using Bazaar.Client.RyuseiFuda;
+using Bazaar.Client.Settings;
 using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
+using Bazaar.Client.Theme;
 using Bazaar.Client.Vault;
 using Bazaar.Client.Views;
 using Bazaar.Contracts.Modules;
@@ -110,8 +116,12 @@ internal static class Program
         var viewActions = ViewActionRouter.ForServices(new PaneNavigator(paneSurface), new CommandRunner(), preferences);
         var terminals = CalcinatoTerminalPanes.CreateSessions();
         // The Git Solar System feed has no Client.Core type, so the head hands it over through PaneModuleContext.With.
+        var router = new CommandRouter();
+        var navigator = new LatePaneNavigator();
         var features = CalcinatoTerminalPanes.AddServices(
             new PaneModuleContext()
+                .With<ICommandRouter>(router)
+                .With<IPaneNavigator>(navigator)
                 .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
                 .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
                 .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
@@ -164,6 +174,9 @@ internal static class Program
 
             // The warm process (doc 40) builds the window hidden; a forwarded launch shows it.
             var window = LauncherHost.HideWhenPreloading(chat is null ? new MainWindow() : new MainWindow(chat.View), preloadStart);
+            // The chat is the first slot of the posture layout and the panes the second, so a window of 600 dp or more shows both (doc 93).
+            var chatView = window.Content as Control;
+            Control? paneView = null;
             if (FirstRunScreens.TryBuild(args) is { } firstRun)
             {
                 window.Content = firstRun;
@@ -172,21 +185,44 @@ internal static class Program
             if (showAthanor)
             {
                 window.ShowPanes([AthanorPaneModule.WindowPane], registry);
+                paneView = window.Content as Control;
             }
             else if (showPanes)
             {
                 window.ShowPanes([RyuseiFudaPanes.WindowPane, ConstellationPaneModule.WindowPane], registry);
+                paneView = window.Content as Control;
             }
+
+            // Mica or acrylic on the window chrome and a flat desktop posture; the chat and panes are content and stay opaque (doc 93).
+            // The person's theme, materials, density and motion level come from the client settings file; the OS reduced-motion flag
+            // and the frame-budget monitor feed the same state (doc 93, Settings and Behaviour).
+            var settings = new ClientSettingsStore(VisualSettings.Definitions, SettingsPath(), Console.Error.WriteLine);
+            var motion = new MotionSettings(MotionPlatform.Desktop);
+            var materials = new WindowsMaterialEnvironmentSource();
+            var visuals = ShellVisuals.Install(window, chatView, paneView, materials, new FlatPostureSource(), VisualSettings.LoadTheme(settings), motion);
+            var reducedMotion = WindowsReducedMotion.Create();
+            var binder = VisualSettingsBinder.Start(settings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));
+            window.Activated += (_, _) => reducedMotion.Refresh();
+            window.Closed += (_, _) => binder.Dispose();
 
             paneSurface.Bind(
                 registry.Contains,
                 (kind, _) => Dispatcher.UIThread.InvokeAsync(() => window.ShowPanes([new PaneDescriptor(kind, kind, string.Empty, JsonElement.Parse("{}"))], registry)).GetTask());
+
             // Direction from the locale and the screen-reader live region wrap whatever the window now shows (doc 41c).
             ShellHost.Install(window, new SystemLocaleSource(), new AnnouncementGate(TimeProvider.System));
+            // A mnemonic command that opens a pane shows that pane in this window (the same view --panes builds).
+            navigator.Bind(kind =>
+            {
+                window.ShowPanes([new PaneDescriptor(kind, kind, string.Empty, JsonElement.Parse("{}"))], registry);
+                return true;
+            });
 
             // Keyboard mnemonics and the palette (doc 41). The person's remaps live beside the cursor file.
             window.Opened += async (_, _) =>
             {
+                var host = await MnemonicHeadHost.AttachAsync(window, Path.Combine(Path.GetDirectoryName(CursorPath())!, "mnemonic-overrides.json"), loaded.Commands);
+                RouteCommands(host, router);
                 // The editor commands (edopen, ednew, edsave, eddiff) are typed text plus Enter, no Ctrl chord; with --athanor they run through the editor's dispatcher.
                 var dispatcher = showAthanor ? AthanorHeadComposition.CreateDispatcher(window, athanorModule) : null;
                 var head = await MnemonicHeadHost.AttachAsync(
@@ -283,6 +319,18 @@ internal static class Program
                 ? gc.ToString("D")
                 : Environment.GetEnvironmentVariable(name));
     }
+
+    // What a chosen command does belongs to the pane module that registered a handler for it.
+    private static void RouteCommands(MnemonicHeadHost host, CommandRouter router) =>
+        host.Shell.CommandInvoked += (_, id) =>
+        {
+            if (!router.TryInvoke(id))
+            {
+                Console.Error.WriteLine($"Bazaar: no pane handles mnemonic command {id}");
+            }
+        };
+    private static string SettingsPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "client-settings.json");
 
     private static string PreferencesPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "preferences.json");
