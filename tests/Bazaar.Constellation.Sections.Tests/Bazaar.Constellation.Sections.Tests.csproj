@@ -13,5 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Constellation.Sections\Bazaar.Constellation.Sections.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Constellation.Communities\Bazaar.Constellation.Communities.csproj" />
+    <!-- Test only: the converted specs must fit the generic renderer's section model. -->
+    <ProjectReference Include="..\..\external\Constellation.Renderer\src\Cdax.Constellation.Renderer\Cdax.Constellation.Renderer.csproj" />
   </ItemGroup>
 </Project>
