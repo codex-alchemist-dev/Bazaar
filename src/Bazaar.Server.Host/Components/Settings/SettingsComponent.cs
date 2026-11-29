@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Settings.Postgres;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
@@ -35,7 +36,7 @@ public sealed class SettingsComponent : ICdaxModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, GatewaySettingContribution>());
         services.TryAddSingleton<SettingRegistry>(sp => BuiltInSettingRegistries.WithContributions(sp.GetServices<ISettingContribution>()));
         services.TryAddSingleton<ISettingAuditSink, AuditLogSettingSink>();
-        services.TryAddSingleton<ISettingStore, NpgsqlSettingStore>();
+        services.AddBazaarSettingsPostgres();
     }
 }
 

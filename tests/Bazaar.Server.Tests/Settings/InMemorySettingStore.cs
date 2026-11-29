@@ -6,7 +6,7 @@ using Cdax.Settings;
 namespace Bazaar.Server.Tests.Settings;
 
 /// <summary>
-/// Test-only <see cref="ISettingStore"/> with the same write rules as <see cref="NpgsqlSettingStore"/>: a write is
+/// Test-only <see cref="ISettingStore"/> with the same write rules as <see cref="Bazaar.Server.Settings.Postgres.NpgsqlSettingStore"/>: a write is
 /// evaluated, audited unless it repeats the stored value, and stored only when accepted. Nothing is durable.
 /// </summary>
 internal sealed class InMemorySettingStore(SettingRegistry registry, ISettingAuditSink audit) : ISettingStore

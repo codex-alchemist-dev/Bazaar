@@ -8,6 +8,7 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Settings.Postgres;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
