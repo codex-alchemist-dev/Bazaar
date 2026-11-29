@@ -1,4 +1,4 @@
-namespace Bazaar.Server.BrowserPool.LinuxHost;
+namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>A pool host operation failed. The message never contains command arguments beyond the program name.</summary>
 public class PoolHostException : InvalidOperationException

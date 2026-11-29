@@ -15,7 +15,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.BrowserPool.Abstractions\Bazaar.Server.BrowserPool.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.VmDisplay.Abstractions\Bazaar.Server.VmDisplay.Abstractions.csproj" />
     <!-- The real test launches Chromium through the real host chain: the pool command line, the Linux host and the spawn helper. -->
-    <ProjectReference Include="..\..\src\Bazaar.Server.BrowserPool.LinuxHost\Bazaar.Server.BrowserPool.LinuxHost.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.BrowserPool.Linux\Bazaar.Server.BrowserPool.Linux.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.BrowserPool\Bazaar.Server.BrowserPool.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Guest.PoolSpawn\Bazaar.Guest.PoolSpawn.csproj" />
   </ItemGroup>

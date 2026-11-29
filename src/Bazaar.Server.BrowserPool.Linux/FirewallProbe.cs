@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using Bazaar.Server.BrowserPool.Abstractions;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost;
+namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>A TCP listener the host opens only to be connected to by a probe, and that it asks afterwards whether anyone got through.</summary>
 internal interface IProbeListener : IDisposable

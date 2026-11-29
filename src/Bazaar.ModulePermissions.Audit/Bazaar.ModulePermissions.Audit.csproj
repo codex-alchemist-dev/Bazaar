@@ -12,7 +12,6 @@
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
-    <ProjectReference Include="..\Bazaar.ModulePermissions.Audit.Abstractions\Bazaar.ModulePermissions.Audit.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.ModulePermissions.Abstractions\Bazaar.ModulePermissions.Abstractions.csproj" />
   </ItemGroup>
 </Project>

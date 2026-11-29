@@ -6,7 +6,7 @@ using System.Runtime.Versioning;
 using System.Text;
 using System.Text.RegularExpressions;
 using Bazaar.Server.BrowserPool.Abstractions;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 using Bazaar.Server.VmDisplay.Abstractions;
 
 namespace Bazaar.Server.BrowserPool.Display.Tests;
