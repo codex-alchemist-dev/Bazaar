@@ -1,6 +1,5 @@
 using Bazaar.Server.CodingGit;
 using WorkingTreeChange = Bazaar.Server.Git.WorkingTreeChange;
-using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.GitHub.Workspace;
 using Bazaar.Server.Host.Coding;
@@ -107,27 +106,38 @@ public sealed class GitWorkspaceAdaptersTests : IDisposable
             ValueTask.FromResult(repoId == "repo1" ? binding : null);
     }
 
-    private sealed class CountingGitHub : IGitHubAdapter
+    /// <summary>The neutral forge for <c>github</c>, counting the draft PRs it was asked to open.</summary>
+    private sealed class CountingGitHub : Bazaar.Server.Git.IForgeRegistry, Bazaar.Server.Git.IForgeProvider
     {
         public int Opened { get; private set; }
 
-        public Task<GitHub.Adapter.PullRequestRef> OpenDraftPrAsync(OpenPrRequest request, CancellationToken cancellationToken)
+        public string ProviderId => "github";
+
+        public IReadOnlyCollection<string> ProviderIds => [ProviderId];
+
+        public Bazaar.Server.Git.IForgeProvider Resolve(string providerId) =>
+            providerId == ProviderId ? this : throw new Bazaar.Server.Git.UnknownForgeProviderException(providerId);
+
+        public Bazaar.Server.Git.IForgeMergeExecutor ResolveMergeExecutor(string providerId) => throw new NotImplementedException();
+
+        public Task<Bazaar.Server.Git.PrSummary> OpenDraftPrAsync(Bazaar.Server.Git.OpenPrRequest request, CancellationToken cancellationToken)
         {
             Opened++;
-            return Task.FromResult(new GitHub.Adapter.PullRequestRef(new PrRef(request.InstallationId, request.Owner, request.Repo, 7), "node", "sha", Draft: true));
+            return Task.FromResult(new Bazaar.Server.Git.PrSummary(
+                new Bazaar.Server.Git.PrRef("github", request.Repo.FullName, 7), request.Title, "bot", Bazaar.Server.Git.PrState.Open, true, "sha", request.Head, request.Base, DateTimeOffset.UtcNow));
         }
 
-        public Task<IReadOnlyList<PrFile>> GetPrFilesAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => throw new NotImplementedException();
+        public Task<Bazaar.Server.Git.PagedResult<Bazaar.Server.Git.PrSummary>> ListPrsAsync(Bazaar.Server.Git.RepoRef repo, Bazaar.Server.Git.ListPrsQuery query, CancellationToken cancellationToken) => throw new NotImplementedException();
 
-        public Task PostReviewAsync(PrRef pr, ReviewRequest review, CancellationToken cancellationToken) => throw new NotImplementedException();
+        public Task<Bazaar.Server.Git.PrDetail> GetPrAsync(Bazaar.Server.Git.PrRef pr, CancellationToken cancellationToken) => throw new NotImplementedException();
 
-        public Task<string> GetHeadShaAsync(PrRef pr, CancellationToken cancellationToken) => throw new NotImplementedException();
+        public Task<IReadOnlyList<Bazaar.Server.Git.PrFile>> GetPrFilesAsync(Bazaar.Server.Git.PrRef pr, string headSha, CancellationToken cancellationToken) => throw new NotImplementedException();
 
-        public Task<PrChecksState> GetChecksStateAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => throw new NotImplementedException();
+        public Task<IReadOnlyList<Bazaar.Server.Git.CheckRun>> GetChecksAsync(Bazaar.Server.Git.PrRef pr, string headSha, CancellationToken cancellationToken) => throw new NotImplementedException();
 
-        public Task<RepositoryEventsPage> ListRepositoryEventsAsync(RepositoryEventsRequest request, CancellationToken cancellationToken) => throw new NotImplementedException();
+        public Task<string> GetHeadShaAsync(Bazaar.Server.Git.PrRef pr, CancellationToken cancellationToken) => throw new NotImplementedException();
 
-        public Task<string> GetRepositoryNodeIdAsync(long installationId, string owner, string repo, CancellationToken cancellationToken) => throw new NotImplementedException();
+        public Task PostReviewAsync(Bazaar.Server.Git.PrRef pr, Bazaar.Server.Git.ReviewRequest request, CancellationToken cancellationToken) => throw new NotImplementedException();
     }
 
     private static readonly CodingRepoBinding _binding = new("/srv/repos/repo1", 11, "acme", "repo1", 99);

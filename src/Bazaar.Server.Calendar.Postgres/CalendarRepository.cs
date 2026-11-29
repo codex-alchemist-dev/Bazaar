@@ -1,10 +1,13 @@
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.Calendar;
+namespace Bazaar.Server.Calendar.Postgres;
 
-/// <summary>SQL for <c>calendar_event</c> (migration 0017, plus `visibility` from the calendar component's migration 0001). Transactions belong to the caller, so the service controls locking.</summary>
-public sealed class CalendarRepository(NpgsqlDataSource dataSource)
+/// <summary>
+/// The Postgres store for <c>calendar_event</c> (migration 0017, plus <c>visibility</c> from the calendar component's migration 0001).
+/// <see cref="WriteAsync{T}"/> runs one transaction per call, so the service controls locking through the write seam.
+/// </summary>
+public sealed class CalendarRepository(NpgsqlDataSource dataSource) : ICalendarEventStore
 {
     private const string _columns = """
         id, kind, title_key_id, title_ct, title_nonce, starts_at, ends_at, all_day, tz, agent_id, project_id,
@@ -33,18 +36,14 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
         ORDER BY starts_at, id
         """;
 
-    /// <summary>Reads one event without locking it.</summary>
+    /// <inheritdoc />
     public async Task<CalendarEventRecord?> GetAsync(Guid id, CancellationToken ct)
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         return await ReadOneAsync(conn, null, id, forUpdate: false, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Reads one event and locks its row until the transaction ends.</summary>
-    public static Task<CalendarEventRecord?> GetForUpdateAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid id, CancellationToken ct) =>
-        ReadOneAsync(conn, tx, id, forUpdate: true, ct);
-
-    /// <summary>Lists events that overlap the half-open range [<paramref name="from"/>, <paramref name="until"/>), optionally for one agent.</summary>
+    /// <inheritdoc />
     public async Task<IReadOnlyList<CalendarEventRecord>> ListOverlappingAsync(
         DateTimeOffset from, DateTimeOffset until, Guid? agentId, CancellationToken ct)
     {
@@ -62,21 +61,15 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
         return rows;
     }
 
-    /// <summary>Inserts a new row. Throws on a duplicate id.</summary>
-    public static async Task InsertAsync(NpgsqlConnection conn, NpgsqlTransaction tx, CalendarEventRecord r, CancellationToken ct)
+    /// <inheritdoc />
+    public async Task<T> WriteAsync<T>(Func<ICalendarEventWrite, Task<T>> work, CancellationToken ct)
     {
-        await using var cmd = new NpgsqlCommand(_insertSql, conn, tx);
-        AddValues(cmd, r);
-        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-    }
-
-    /// <summary>Writes a new version of a row if its stored version is still <paramref name="expectedVersion"/>.</summary>
-    public static async Task<bool> UpdateAsync(NpgsqlConnection conn, NpgsqlTransaction tx, CalendarEventRecord r, long expectedVersion, CancellationToken ct)
-    {
-        await using var cmd = new NpgsqlCommand(_updateSql, conn, tx);
-        AddValues(cmd, r);
-        cmd.Parameters.Add(new NpgsqlParameter<long>("expected_version", expectedVersion));
-        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+        ArgumentNullException.ThrowIfNull(work);
+        await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var result = await work(new PgWrite(conn, tx)).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return result;
     }
 
     private static async Task<CalendarEventRecord?> ReadOneAsync(
@@ -128,4 +121,29 @@ public sealed class CalendarRepository(NpgsqlDataSource dataSource)
         Version = reader.GetInt64(14),
         Visibility = CalendarRules.VisibilityFromSql(reader.GetString(15)),
     };
+
+    /// <summary>The row operations on one open transaction.</summary>
+    private sealed class PgWrite(NpgsqlConnection conn, NpgsqlTransaction tx) : ICalendarEventWrite
+    {
+        /// <inheritdoc />
+        public Task<CalendarEventRecord?> GetForUpdateAsync(Guid id, CancellationToken ct) =>
+            ReadOneAsync(conn, tx, id, forUpdate: true, ct);
+
+        /// <inheritdoc />
+        public async Task InsertAsync(CalendarEventRecord record, CancellationToken ct)
+        {
+            await using var cmd = new NpgsqlCommand(_insertSql, conn, tx);
+            AddValues(cmd, record);
+            await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> UpdateAsync(CalendarEventRecord record, long expectedVersion, CancellationToken ct)
+        {
+            await using var cmd = new NpgsqlCommand(_updateSql, conn, tx);
+            AddValues(cmd, record);
+            cmd.Parameters.Add(new NpgsqlParameter<long>("expected_version", expectedVersion));
+            return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+        }
+    }
 }

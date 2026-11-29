@@ -5,15 +5,14 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.Walkthrough;
 
 /// <summary>
 /// The first-run walkthrough's server side as a Bazaar Component (doc 45 section 2.9, PROPOSED). It registers the in-memory
-/// preference store (a durable store replaces it) and marks the component enabled, so <see cref="WalkthroughRouting.MapBazaarWalkthrough"/>
-/// maps the routes. The caller resolver and the facts provider come from the modules that own that knowledge (sign-in tokens, agents
-/// and Kanban); until they are registered the routes answer 503, never a guess.
+/// preference store (the Postgres provider <c>AddBazaarWalkthroughPostgres</c> replaces it) and marks the component enabled, so
+/// <see cref="WalkthroughRouting.MapBazaarWalkthrough"/> maps the routes. The caller resolver and the facts provider come from the modules
+/// that own that knowledge (sign-in tokens, agents and Kanban); until they are registered the routes answer 503, never a guess.
 /// </summary>
 public sealed class WalkthroughComponent : ICdaxModule
 {
@@ -29,9 +28,8 @@ public sealed class WalkthroughComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton<WalkthroughComponentMarker>();
-        // Durable when the host has its database; in memory (a restart forgets) when it does not, such as a test host.
-        services.TryAddSingleton<IWalkthroughPrefsStore>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PostgresWalkthroughPrefsStore(dataSource) : new InMemoryWalkthroughPrefsStore());
+        // In memory (a restart forgets) until a host calls the Postgres provider to make it durable.
+        services.TryAddSingleton<IWalkthroughPrefsStore, InMemoryWalkthroughPrefsStore>();
     }
 }
 

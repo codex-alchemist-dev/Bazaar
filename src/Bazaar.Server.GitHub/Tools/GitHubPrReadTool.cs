@@ -2,7 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Turns.Tools;
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Auth;
 
 namespace Bazaar.Server.GitHub.Tools;
@@ -11,7 +12,7 @@ namespace Bazaar.Server.GitHub.Tools;
 /// <c>github.pr_read</c> (doc 21, Agent tools [PROPOSED]): the changed files with patches, the head sha and the checks state of one PR,
 /// read with the calling agent's own App installation. The agent comes from <see cref="ToolCallContext"/>, never from arguments.
 /// </summary>
-public sealed class GitHubPrReadTool(IGitHubAdapter adapter, IGitHubTokenProvider tokens, IGitHubAgentInstallations installations) : IContextualTool
+public sealed class GitHubPrReadTool(IForgeRegistry forges, IGitHubEventsSource events, IGitHubTokenProvider tokens, IGitHubAgentInstallations installations) : IContextualTool
 {
     /// <summary>The exact registered name.</summary>
     public const string ToolName = "github.pr_read";
@@ -45,16 +46,19 @@ public sealed class GitHubPrReadTool(IGitHubAdapter adapter, IGitHubTokenProvide
 
         try
         {
-            var (installation, failure) = await GitHubToolSupport.ResolveAsync(installations, adapter, tokens, context.AgentId, owner, repo, cancellationToken).ConfigureAwait(false);
+            var (installation, failure) = await GitHubToolSupport.ResolveAsync(installations, events, tokens, context.AgentId, owner, repo, cancellationToken).ConfigureAwait(false);
             if (failure is not null)
             {
                 return failure.ToJsonString();
             }
 
-            var pr = new PrRef(installation, owner, repo, number);
-            var head = await adapter.GetHeadShaAsync(pr, cancellationToken).ConfigureAwait(false);
-            var files = await adapter.GetPrFilesAsync(pr, head, cancellationToken).ConfigureAwait(false);
-            var checks = await adapter.GetChecksStateAsync(pr, head, cancellationToken).ConfigureAwait(false);
+            // Reads run under the agent's own installation (the neutral PrRef carries none).
+            using var scope = GitHubInstallationScope.Use(installation);
+            var provider = GitHubForge.Resolve(forges);
+            var pr = new PrRef(GitHubForge.ProviderId, owner + "/" + repo, number);
+            var head = await provider.GetHeadShaAsync(pr, cancellationToken).ConfigureAwait(false);
+            var files = await provider.GetPrFilesAsync(pr, head, cancellationToken).ConfigureAwait(false);
+            var checks = GitHubForge.Rollup(await provider.GetChecksAsync(pr, head, cancellationToken).ConfigureAwait(false));
 
             var list = new JsonArray();
             foreach (var file in files.Take(GitHubToolSupport.MaxFiles))

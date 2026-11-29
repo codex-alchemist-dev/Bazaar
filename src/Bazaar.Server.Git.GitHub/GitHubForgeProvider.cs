@@ -29,7 +29,7 @@ public sealed class GitHubForgeProvider : IForgeProvider
 
         // Search first so a retried open call never creates a second pull request for the same head branch.
         var search = await _api.SendAsync(
-            GitOperation.Read,
+            GitOperation.ForgeRead,
             fullName,
             HttpMethod.Get,
             path,
@@ -53,7 +53,7 @@ public sealed class GitHubForgeProvider : IForgeProvider
             ["base"] = request.Base.Value,
             ["draft"] = true,
         };
-        var created = await _api.SendAsync(GitOperation.Push, fullName, HttpMethod.Post, path, null, body, cancellationToken);
+        var created = await _api.SendAsync(GitOperation.ForgeWrite, fullName, HttpMethod.Post, path, null, body, cancellationToken);
         using var doc = GitHubApiClient.Parse(created.Body, "pull request create");
         return GitHubMapping.ToPrSummary(doc.RootElement, fullName);
     }
@@ -76,7 +76,7 @@ public sealed class GitHubForgeProvider : IForgeProvider
         var page = Math.Max(1, query.Page);
 
         var response = await _api.SendAsync(
-            GitOperation.Read,
+            GitOperation.ForgeRead,
             repo.FullName,
             HttpMethod.Get,
             GitHubApiClient.RepoPath(repo.FullName, "pulls"),
@@ -100,7 +100,7 @@ public sealed class GitHubForgeProvider : IForgeProvider
     public async Task<PrDetail> GetPrAsync(PrRef pr, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pr);
-        var response = await _api.SendAsync(GitOperation.Read, pr.FullName, HttpMethod.Get, GitHubApiClient.PullPath(pr), null, null, cancellationToken);
+        var response = await _api.SendAsync(GitOperation.ForgeRead, pr.FullName, HttpMethod.Get, GitHubApiClient.PullPath(pr), null, null, cancellationToken);
         var reviews = await ReadReviewsAsync(pr, cancellationToken);
         using var doc = GitHubApiClient.Parse(response.Body, "pull request");
         return GitHubMapping.ToPrDetail(doc.RootElement, pr.FullName, reviews);
@@ -120,7 +120,7 @@ public sealed class GitHubForgeProvider : IForgeProvider
         for (var page = 1; ; page++)
         {
             var response = await _api.SendAsync(
-                GitOperation.Read,
+                GitOperation.ForgeRead,
                 pr.FullName,
                 HttpMethod.Get,
                 GitHubApiClient.PullPath(pr, "/files"),
@@ -152,7 +152,7 @@ public sealed class GitHubForgeProvider : IForgeProvider
         for (var page = 1; ; page++)
         {
             var runs = await _api.SendAsync(
-                GitOperation.Read,
+                GitOperation.ForgeRead,
                 pr.FullName,
                 HttpMethod.Get,
                 GitHubApiClient.RepoPath(pr.FullName, $"commits/{sha}/check-runs"),
@@ -178,7 +178,7 @@ public sealed class GitHubForgeProvider : IForgeProvider
         for (var page = 1; ; page++)
         {
             var statuses = await _api.SendAsync(
-                GitOperation.Read,
+                GitOperation.ForgeRead,
                 pr.FullName,
                 HttpMethod.Get,
                 GitHubApiClient.RepoPath(pr.FullName, $"commits/{sha}/status"),
@@ -205,7 +205,7 @@ public sealed class GitHubForgeProvider : IForgeProvider
     public async Task<string> GetHeadShaAsync(PrRef pr, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pr);
-        var response = await _api.SendAsync(GitOperation.Read, pr.FullName, HttpMethod.Get, GitHubApiClient.PullPath(pr), null, null, cancellationToken);
+        var response = await _api.SendAsync(GitOperation.ForgeRead, pr.FullName, HttpMethod.Get, GitHubApiClient.PullPath(pr), null, null, cancellationToken);
         using var doc = GitHubApiClient.Parse(response.Body, "pull request");
         return GitHubMapping.NestedString(doc.RootElement, "head", "sha") ?? throw new GitHubApiException(null, "GitHub response is missing 'head.sha'.");
     }
@@ -236,7 +236,7 @@ public sealed class GitHubForgeProvider : IForgeProvider
             body["commit_id"] = request.HeadSha;
         }
 
-        await _api.SendAsync(GitOperation.Push, pr.FullName, HttpMethod.Post, GitHubApiClient.PullPath(pr, "/reviews"), null, body, cancellationToken);
+        await _api.SendAsync(GitOperation.ForgeWrite, pr.FullName, HttpMethod.Post, GitHubApiClient.PullPath(pr, "/reviews"), null, body, cancellationToken);
     }
 
     private async Task<IReadOnlyList<ReviewSummary>> ReadReviewsAsync(PrRef pr, CancellationToken cancellationToken)
@@ -245,7 +245,7 @@ public sealed class GitHubForgeProvider : IForgeProvider
         for (var page = 1; ; page++)
         {
             var response = await _api.SendAsync(
-                GitOperation.Read,
+                GitOperation.ForgeRead,
                 pr.FullName,
                 HttpMethod.Get,
                 GitHubApiClient.PullPath(pr, "/reviews"),

@@ -1,4 +1,3 @@
-using Bazaar.Server.SignIn.Handoff;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Identity;
@@ -6,12 +5,13 @@ using Cdax.Identity.Passkeys;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.SignIn.Passkeys;
 
 /// <summary>
-/// Registers the WebAuthn passkey check for the sign-in page (doc 32 section 4). It needs the database and <c>signin:rpId</c>; without
+/// Registers the neutral half of the WebAuthn passkey check for the sign-in page (doc 32 section 4): the relying-party settings and the
+/// default enrolment caller. The verifier and the enrolment service come from a provider module (<c>Bazaar.Server.SignIn.Passkeys.Fido2</c>)
+/// and the credential store from <c>.Postgres</c>. It needs <c>signin:rpId</c>; without
 /// either it registers nothing and the deny-all default stays. It replaces only that default, so a verifier a host chose first
 /// (the development one while dev auth is on) is kept.
 /// </summary>
@@ -37,23 +37,9 @@ public sealed class PasskeysComponent : ICdaxModule
         }
 
         services.TryAddSingleton(options);
-        services.TryAddSingleton<IPasskeyCredentialStore>(sp => new PostgresPasskeyCredentialStore(sp.GetRequiredService<NpgsqlDataSource>()));
 
         // With no host binding the caller refuses every token, so enrolment answers the generic refusal rather than 501 or a guess.
         services.TryAddSingleton<IEnrolmentCaller, RefusingEnrolmentCaller>();
-        services.TryAddSingleton<IPasskeyEnrolment>(sp => new PasskeyEnrolmentService(
-            sp.GetRequiredService<IPasskeyCredentialStore>(),
-            sp.GetRequiredService<IEnrolmentCaller>(),
-            sp.GetRequiredService<PasskeyOptions>(),
-            sp.GetService<TimeProvider>() ?? TimeProvider.System,
-            sp.GetService<Bazaar.Server.Security.Audit.IAuditLog>()));
-
-        var existing = services.LastOrDefault(d => d.ServiceType == typeof(IPasskeyAssertionVerifier));
-        if (existing is null || existing.ImplementationType == typeof(DenyAllPasskeyVerifier))
-        {
-            services.Replace(ServiceDescriptor.Singleton<IPasskeyAssertionVerifier>(sp =>
-                new PasskeyAssertionVerifier(sp.GetRequiredService<IPasskeyCredentialStore>(), sp.GetRequiredService<PasskeyOptions>())));
-        }
     }
 }
 
