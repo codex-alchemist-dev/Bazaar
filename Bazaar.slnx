@@ -391,6 +391,7 @@
     <Project Path="src/Bazaar.Server.Providers.ClaudeLane/Bazaar.Server.Providers.ClaudeLane.csproj" />
     <Project Path="src/Bazaar.Client.OfflineSync.PlatformKeys/Bazaar.Client.OfflineSync.PlatformKeys.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife/Bazaar.Server.WorkLife.csproj" />
+    <Project Path="src/Bazaar.Server.WorkLife.Abstractions/Bazaar.Server.WorkLife.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Scheduler/Bazaar.Server.WorkLife.Scheduler.csproj" />
     <Project Path="src/Bazaar.Server.WorkLife.Scheduler.Abstractions/Bazaar.Server.WorkLife.Scheduler.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Council/Bazaar.Server.Council.csproj" />

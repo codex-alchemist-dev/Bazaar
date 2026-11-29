@@ -5,6 +5,3 @@ Bazaar.Server.CodingRunner.Abstractions -> project:Bazaar.Server.Coding
 Bazaar.Server.Diagnostics.Abstractions -> project:Bazaar.Diagnostics
 Bazaar.Server.Kodo.Abstractions -> project:Kodo
 Bazaar.Server.Portability.Sandbox.Abstractions -> project:Bazaar.Server.Portability
-Bazaar.Server.Presence.Abstractions -> project:Bazaar.Server.WorkLife
-Bazaar.Server.Presence.Sources.Abstractions -> project:Bazaar.Server.WorkLife
-Bazaar.Server.WorkLife.Scheduler.Abstractions -> project:Bazaar.Server.WorkLife
