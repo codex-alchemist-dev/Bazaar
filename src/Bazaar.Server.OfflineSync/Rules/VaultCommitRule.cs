@@ -3,45 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.OfflineSync.Rules;
 
-/// <summary>A Vault push intent as the Vault module receives it. The offline module carries it and never runs git.</summary>
-/// <param name="WriteId">The write that carried the intent (idempotency key).</param>
-/// <param name="DeviceId">The device that made the commit.</param>
-/// <param name="Repository">The Vault repository the write targets.</param>
-/// <param name="Branch">The branch the device pushed.</param>
-/// <param name="HeadCommit">The commit the device wants to land.</param>
-/// <param name="BaseCommit">The main-branch commit the device started from.</param>
-public sealed record VaultPushIntent(Guid WriteId, Guid DeviceId, string Repository, string Branch, string HeadCommit, string BaseCommit);
-
-/// <summary>What the Vault module did with a push intent (doc 56 section 5, item 8).</summary>
-public abstract record VaultMergeResult
-{
-    /// <summary>The commit landed on the main branch.</summary>
-    /// <param name="NewHead">The Vault head after the merge.</param>
-    public sealed record Merged(string NewHead) : VaultMergeResult;
-
-    /// <summary>The merge conflicted; the pushed branch is kept and a review item was opened.</summary>
-    /// <param name="BranchName">The conflict branch, for example "conflict/&lt;device&gt;/&lt;timestamp&gt;".</param>
-    /// <param name="ReviewItemId">The review item that asks a person to decide.</param>
-    public sealed record ConflictBranch(string BranchName, string ReviewItemId) : VaultMergeResult;
-
-    /// <summary>The Vault refused the intent.</summary>
-    /// <param name="Reason">Why it was refused.</param>
-    public sealed record Rejected(string Reason) : VaultMergeResult;
-}
-
-/// <summary>
-/// The Vault module's side of the offline Vault commit merge. Implemented by the Vault module through this seam; the
-/// offline module never implements git itself (doc 56 section 5, item 8).
-/// </summary>
-public interface IVaultOfflineMerger
-{
-    /// <summary>Lands or refuses one push intent.</summary>
-    /// <param name="intent">The push intent.</param>
-    /// <param name="cancellationToken">Cancels the merge.</param>
-    /// <returns>The merge result.</returns>
-    ValueTask<VaultMergeResult> MergeAsync(VaultPushIntent intent, CancellationToken cancellationToken);
-}
-
 /// <summary>
 /// Merge rule for Vault commits (doc 56 section 5, item 8). It validates the payload, then delegates to
 /// <see cref="IVaultOfflineMerger"/> and maps the result to an outcome: Merged to Applied, ConflictBranch to Conflict,
