@@ -1,7 +1,10 @@
 using System.Text.Json;
 using Bazaar.Server.Security.Policy;
 
+using Cdax.Settings;
+
 namespace Bazaar.Server.Settings;
+
 
 /// <summary>The verdict of one floor check: allowed, or refused with the reason.</summary>
 /// <param name="Allowed">True when the proposed value does not loosen a floor.</param>

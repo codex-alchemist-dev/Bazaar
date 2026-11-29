@@ -1,4 +1,4 @@
-using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Client.Settings.Tests;
 
