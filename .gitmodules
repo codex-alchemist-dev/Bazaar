@@ -29,6 +29,9 @@
 [submodule "external/Module.Notifications"]
 	path = external/Module.Notifications
 	url = https://github.com/codex-alchemist-dev/Module.Notifications
+[submodule "external/Module.Blob"]
+	path = external/Module.Blob
+	url = https://github.com/codex-alchemist-dev/Module.Blob.git
 [submodule "external/Module.Testing"]
 	path = external/Module.Testing
 	url = https://github.com/codex-alchemist-dev/Module.Testing

@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Gc;
+using Cdax.Blob;
 using Bazaar.Server.Gc.Read;
 
 namespace Bazaar.Server.Blobs;

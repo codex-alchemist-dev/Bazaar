@@ -1,10 +1,11 @@
+using Cdax.Blob;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Bazaar.Server.Blobs;
 
 /// <summary>
-/// Fails host startup when no <see cref="Bazaar.Server.Blobs.Abstractions.IBlobStore"/> provider is composed. The read-access check is
+/// Fails host startup when no <see cref="Cdax.Blob.IBlobStore"/> provider is composed. The read-access check is
 /// resolved lazily, so without this a missing provider would only show on the first blob request (DECISIONS-LOG round 40).
 /// </summary>
 public sealed class BlobStoreProviderCheck(IServiceProvider services) : IHostedService
