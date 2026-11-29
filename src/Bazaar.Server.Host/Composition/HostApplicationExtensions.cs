@@ -73,6 +73,7 @@ using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects.Postgres;
 using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
+using Bazaar.Server.StatusProviders;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.Security.Policy;
@@ -180,6 +181,7 @@ public static class HostApplicationExtensions
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReaderPostgres();
+        services.AddBazaarStatusProvidersPostgres();
 
         // The sealed-storage components (doc 61) need an audit sink from the host; there is no silent default.
         services.TryAddSingleton<ISealAuditSink, HostSealAuditSink>();
