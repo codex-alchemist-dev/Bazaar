@@ -7,6 +7,5 @@ Bazaar.Server.Hive
 Bazaar.Server.CompanyKnowledge
 Bazaar.Server.Constellation
 Bazaar.Server.Hive
-Bazaar.Server.Memory
 Bazaar.Server.ReadAudit
 Bazaar.Server.Setup.Host
