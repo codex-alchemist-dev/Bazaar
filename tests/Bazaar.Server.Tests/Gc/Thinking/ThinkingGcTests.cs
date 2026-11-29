@@ -10,6 +10,7 @@ using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Tests.Agents.Turns;
 using Bazaar.Server.ThinkingGc;
+using Bazaar.Server.ThinkingGc.Postgres;
 using Npgsql;
 using static Bazaar.Server.Tests.Agents.Turns.ScriptedModelGateway;
 
