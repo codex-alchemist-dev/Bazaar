@@ -1,6 +1,6 @@
 using System.Reflection;
-using Cdax.Core;
 using Bazaar.Testing.Postgres;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;

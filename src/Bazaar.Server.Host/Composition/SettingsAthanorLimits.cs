@@ -1,5 +1,6 @@
 using Bazaar.Server.Athanor;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Host.Composition;
 

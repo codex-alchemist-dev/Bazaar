@@ -1,6 +1,7 @@
 using System.Globalization;
 using Bazaar.Server.Providers.ClaudeCode;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Host.Composition;
 

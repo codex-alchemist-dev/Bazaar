@@ -5,6 +5,7 @@ using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Discovery;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -78,7 +79,7 @@ public sealed class WireDiscoveryHostTests
     [Fact]
     public async Task Disabled_component_maps_no_route()
     {
-        await using var app = await StartAsync(new FakeReader(true), new() { ["Bazaar:Components:wire-discovery:Enabled"] = "false" });
+        await using var app = await StartAsync(new FakeReader(true), new() { ["Cdax:Modules:wire-discovery:Enabled"] = "false" });
         Assert.Equal(HttpStatusCode.NotFound, await GetAsync(app, _route));
     }
 

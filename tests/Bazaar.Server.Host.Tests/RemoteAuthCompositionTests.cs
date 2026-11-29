@@ -52,7 +52,7 @@ public sealed class RemoteAuthCompositionTests
     }
 
     [Fact]
-    public void The_identity_ports_of_the_web_admin_and_the_tui_resolve_over_the_remote_store()
+    public void The_identity_ports_of_the_web_admin_and_the_tui_resolve_over_the_postgres_store()
     {
         var services = new ServiceCollection();
         services.AddSingleton<IHostEnvironment>(new FakeEnvironment("Development"));
@@ -62,8 +62,10 @@ public sealed class RemoteAuthCompositionTests
         services.AddBazaarRemoteAuth(Config());
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<RemoteAdminUserDirectory>(provider.GetRequiredService<Bazaar.Server.WebAdmin.IAdminUserDirectory>());
-        Assert.IsType<RemoteAdminDeviceDirectory>(provider.GetRequiredService<Bazaar.Server.WebAdmin.IAdminDeviceDirectory>());
+        // With a Postgres data source the explicitly configured Postgres directory wins: AddBazaarRemoteTokens registers it
+        // before AddBazaarRemoteAdminPorts, whose RemoteAdmin* directories are TryAdd fallbacks (no store in the container).
+        Assert.IsType<PostgresAdminDirectory>(provider.GetRequiredService<Bazaar.Server.WebAdmin.IAdminUserDirectory>());
+        Assert.IsType<PostgresAdminDirectory>(provider.GetRequiredService<Bazaar.Server.WebAdmin.IAdminDeviceDirectory>());
         Assert.IsType<RemoteOpsDeviceRevoker>(provider.GetRequiredService<Bazaar.Client.Tui.Dashboard.IOpsDeviceRevoker>());
     }
 

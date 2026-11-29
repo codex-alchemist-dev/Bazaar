@@ -1,5 +1,6 @@
 using Bazaar.Server.Embeddings;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Host.Components.Embeddings;
 
