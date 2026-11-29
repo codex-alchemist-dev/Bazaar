@@ -217,6 +217,12 @@
     <Project Path="src/Bazaar.Server.Health.Abstractions/Bazaar.Server.Health.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Health/Bazaar.Server.Health.csproj" />
     <Project Path="external/Module.Kodo/src/Kodo/Kodo.csproj" />
+    <Project Path="src/Bazaar.Server.Vms.Postgres/Bazaar.Server.Vms.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Modules.Postgres/Bazaar.Server.Modules.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.OpsPorts.Postgres/Bazaar.Server.OpsPorts.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.VmMounts.Postgres/Bazaar.Server.VmMounts.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.StatusProviders.Postgres/Bazaar.Server.StatusProviders.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.SchemaIdentity.Postgres/Bazaar.Server.SchemaIdentity.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.TimeMachine.Postgres/Bazaar.Server.TimeMachine.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Souls.Postgres/Bazaar.Server.Souls.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.LoopGuard.Postgres/Bazaar.Server.LoopGuard.Postgres.csproj" />

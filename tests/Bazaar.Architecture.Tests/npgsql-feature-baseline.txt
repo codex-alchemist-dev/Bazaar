@@ -11,16 +11,10 @@ Bazaar.Server.Gc.Skimmer
 Bazaar.Server.GcMetadata
 Bazaar.Server.GitHub
 Bazaar.Server.Identity.Kek
-Bazaar.Server.Modules
-Bazaar.Server.OpsPorts
 Bazaar.Server.Remote
-Bazaar.Server.SchemaIdentity
 Bazaar.Server.Settings
 Bazaar.Server.Setup.Probes
 Bazaar.Server.Skimmer
-Bazaar.Server.StatusProviders
 Bazaar.Server.TalentPool.Component
 Bazaar.Server.ThinkingGc
 Bazaar.Server.Vault
-Bazaar.Server.VmMounts
-Bazaar.Server.Vms
