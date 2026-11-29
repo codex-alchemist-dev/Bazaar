@@ -6,7 +6,6 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.GcReactions;
 
@@ -14,7 +13,8 @@ namespace Bazaar.Server.GcReactions;
 /// GC reactions and the typing signal as a Bazaar Component (docs/design/01 "Reactions", docs/design/02 "Reactions on the wire" and
 /// "Typing signal"). It adds three wire handlers (<c>gc.react</c>, <c>gc.reactions</c>, <c>gc.typing</c>) over the GC log, which it
 /// only reads and appends to through the log's own interfaces. Its SQL is the <c>gc_reactions</c> migration namespace, embedded in
-/// this assembly under <c>Sql/components/gc_reactions</c>. Limits bind from <c>Bazaar:GcReactions</c>.
+/// <c>Bazaar.Server.GcReactions.Postgres</c> under <c>Sql/components/gc_reactions</c>. The Postgres store (<c>IGcReactionStore</c>) comes
+/// from <c>AddBazaarGcReactionsPostgres</c>, so this assembly holds no Npgsql code. Limits bind from <c>Bazaar:GcReactions</c>.
 /// </summary>
 public sealed class GcReactionsComponent : ICdaxModule
 {
@@ -37,7 +37,6 @@ public sealed class GcReactionsComponent : ICdaxModule
 
         services.TryAddSingleton(GcReactionsOptionsReader.Read(configuration.GetSection(GcReactionsOptions.SectionName)));
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IGcReactionStore>(sp => new PgGcReactionStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton(sp => new SlidingRateLimiter(sp.GetRequiredService<TimeProvider>(), TimeSpan.FromMinutes(1)));
         services.TryAddSingleton(sp => new TypingTracker(sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(sp => new GcLiveBroadcaster(

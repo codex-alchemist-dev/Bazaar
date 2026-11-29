@@ -1,3 +1,5 @@
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.GitHub.Ingress;
@@ -33,7 +35,6 @@ public static class GitHubRegistration
 
         var section = configuration.GetSection(ConfigurationSection);
         services.TryAddSingleton(section.GetSection("Adapter").Get<GitHubAdapterOptions>() ?? new GitHubAdapterOptions());
-        services.TryAddSingleton(section.GetSection("Merge").Get<GitHubMergeOptions>() ?? new GitHubMergeOptions());
         services.TryAddSingleton<IGitHubRateState>(sp =>
             sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PgGitHubRateState(dataSource) : new InMemoryGitHubRateState());
 
@@ -57,7 +58,7 @@ public static class GitHubRegistration
         services.TryAddSingleton<IGitHubDeliveryStore>(sp =>
             sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PgGitHubDeliveryStore(dataSource) : new InMemoryGitHubDeliveryStore());
         services.TryAddSingleton(sp => new GitHubEventsPoller(
-            sp.GetRequiredService<IGitHubAdapter>(),
+            sp.GetRequiredService<IGitHubEventsSource>(),
             sp.GetRequiredService<IGitHubEventSink>(),
             sp.GetRequiredService<IGitHubDeliveryStore>(),
             sp.GetRequiredService<GitHubIngressOptions>(),
@@ -119,13 +120,13 @@ public static class GitHubRegistration
         // empty, so the wire answers an empty list and not_found instead of failing at start.
         services.TryAddSingleton<IGitHubPrReadModel>(sp =>
             sp.GetService<NpgsqlDataSource>() is { } dataSource
-                ? new PgGitHubPrReadModel(dataSource, sp.GetRequiredService<IGitHubAdapter>(), sp.GetRequiredService<IGitHubGcDirectory>(),
+                ? new PgGitHubPrReadModel(dataSource, sp.GetRequiredService<IForgeRegistry>(), sp.GetRequiredService<IGitHubGcDirectory>(),
                     sp.GetRequiredService<GitHubIngressOptions>().InstallationId)
                 : new EmptyGitHubPrReadModel());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrListWireHandler>(sp => new PrListWireHandler(sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrSummaryWireHandler>(sp => new PrSummaryWireHandler(sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrHunksWireHandler>(sp => new PrHunksWireHandler(sp.GetRequiredService<IGitHubAdapter>(), sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrReviewWireHandler>(sp => new PrReviewWireHandler(sp.GetRequiredService<IGitHubAdapter>(), sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrHunksWireHandler>(sp => new PrHunksWireHandler(sp.GetRequiredService<IForgeRegistry>(), sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrReviewWireHandler>(sp => new PrReviewWireHandler(sp.GetRequiredService<IForgeRegistry>(), sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetService<TimeProvider>())));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, PrMergeWireHandler>(sp => new PrMergeWireHandler(
             sp.GetRequiredService<GitHubAdapter>(), sp.GetRequiredService<IGitHubPrReadModel>(), sp.GetRequiredService<Bazaar.Approvals.IOwnerSignatureVerifier>(), sp.GetService<TimeProvider>())));
         return services;

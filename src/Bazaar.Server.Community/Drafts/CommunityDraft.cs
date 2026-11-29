@@ -98,6 +98,13 @@ public interface ICommunityDraftStore
     Task<IReadOnlyList<CommunityDraft>> ListPendingAsync(DateTimeOffset openAt, int limit, CancellationToken ct = default);
 
     /// <summary>
+    /// The posted draft whose receipt has this external id, in either form: the id stored when it was posted (an old GitHub GraphQL
+    /// node id, or the current "owner/repo#number") or the "owner/repo#number" form backfilled for old receipts (migration 0006).
+    /// Null when none matches.
+    /// </summary>
+    Task<CommunityDraft?> FindByReceiptAsync(string externalId, CancellationToken ct = default);
+
+    /// <summary>
     /// [PROPOSED] Moves every Pending draft whose approval expired at or before <paramref name="now"/> to Expired, in one compare-and-set
     /// statement, and returns the ids it changed. A draft another change got to first is not in the result. Rows are never deleted.
     /// </summary>

@@ -1,7 +1,9 @@
 using System.Text.Json;
 using Bazaar.Server.Agents.Turns.Tools;
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Auth;
+using Bazaar.Server.GitHub.Tests.Support;
 using Bazaar.Server.GitHub.Tools;
 using Bazaar.Server.Security.Policy;
 using Microsoft.Extensions.Configuration;
@@ -14,37 +16,6 @@ public sealed class GitHubAgentToolsTests
 {
     private const string _head = "0123456789abcdef0123456789abcdef01234567";
     private static readonly Guid _agent = Guid.Parse("11111111-1111-1111-1111-111111111111");
-
-    private sealed class FakeAdapter : IGitHubAdapter
-    {
-        public string CurrentHead { get; set; } = _head;
-        public bool RepoVisible { get; set; } = true;
-        public List<(PrRef Pr, ReviewRequest Review)> Reviews { get; } = [];
-        public List<long> InstallationsSeen { get; } = [];
-
-        public Task<PullRequestRef> OpenDraftPrAsync(OpenPrRequest request, CancellationToken cancellationToken) => throw new InvalidOperationException("The tools must never open PRs.");
-
-        public Task<IReadOnlyList<PrFile>> GetPrFilesAsync(PrRef pr, string headSha, CancellationToken cancellationToken)
-        {
-            InstallationsSeen.Add(pr.InstallationId);
-            return Task.FromResult<IReadOnlyList<PrFile>>([new PrFile("a.cs", "modified", 1, 0, new string('x', 9000))]);
-        }
-
-        public Task PostReviewAsync(PrRef pr, ReviewRequest review, CancellationToken cancellationToken)
-        {
-            Reviews.Add((pr, review));
-            return Task.CompletedTask;
-        }
-
-        public Task<string> GetHeadShaAsync(PrRef pr, CancellationToken cancellationToken) => Task.FromResult(CurrentHead);
-
-        public Task<PrChecksState> GetChecksStateAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => Task.FromResult(PrChecksState.Failing);
-
-        public Task<RepositoryEventsPage> ListRepositoryEventsAsync(RepositoryEventsRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
-
-        public Task<string> GetRepositoryNodeIdAsync(long installationId, string owner, string repo, CancellationToken cancellationToken) =>
-            RepoVisible ? Task.FromResult("R_1") : throw new GitHubApiException(System.Net.HttpStatusCode.NotFound, "Not Found", "not found");
-    }
 
     private sealed class Tokens : IGitHubTokenProvider
     {
@@ -74,11 +45,11 @@ public sealed class GitHubAgentToolsTests
     private static string ReviewArgs(string ev = "COMMENT", string head = _head, string body = "ok") =>
         $$"""{"owner":"acme","repo":"widgets","number":7,"headSha":"{{head}}","event":"{{ev}}","body":"{{body}}"}""";
 
-    private static (GitHubPrReviewTool Tool, FakeAdapter Adapter, Installs Installs) Review(long? installation = 42, IGitHubTokenProvider? tokens = null)
+    private static (GitHubPrReviewTool Tool, FakeForge Adapter, Installs Installs) Review(long? installation = 42, IGitHubTokenProvider? tokens = null)
     {
-        var adapter = new FakeAdapter();
+        var adapter = new FakeForge { Checks = [new CheckRun("ci", CheckState.Failure, _head, null)], Head = _head };
         var installs = new Installs(installation);
-        return (new GitHubPrReviewTool(adapter, tokens ?? new Tokens(), installs, new AllowAll(), new GitHubAgentToolsOptions()), adapter, installs);
+        return (new GitHubPrReviewTool(adapter, adapter, tokens ?? new Tokens(), installs, new AllowAll(), new GitHubAgentToolsOptions()), adapter, installs);
     }
 
     [Fact]
@@ -90,8 +61,9 @@ public sealed class GitHubAgentToolsTests
 
         Assert.True(result.GetProperty("ok").GetBoolean());
         var posted = Assert.Single(adapter.Reviews);
-        Assert.Equal(42, posted.Pr.InstallationId);
-        Assert.Equal("COMMENT", posted.Review.Event);
+        Assert.Equal(42L, Assert.Single(adapter.InstallationsSeen.Where(i => i is not null).Distinct()));
+        Assert.Equal(new PrRef("github", "acme/widgets", 7), posted.Pr);
+        Assert.Equal(ReviewEvent.Comment, posted.Review.Event);
         Assert.Equal([_agent], installs.Asked);
     }
 
@@ -128,7 +100,7 @@ public sealed class GitHubAgentToolsTests
     public async Task A_moved_head_is_stale_and_nothing_is_posted()
     {
         var (tool, adapter, _) = Review();
-        adapter.CurrentHead = new string('a', 40);
+        adapter.Head = new string('a', 40);
 
         var result = Json(await tool.ExecuteAsync(Json(ReviewArgs()), Ctx(), TestContext.Current.CancellationToken));
 
@@ -193,7 +165,7 @@ public sealed class GitHubAgentToolsTests
     public async Task Without_a_token_source_both_tools_fail_closed_with_no_secrets()
     {
         var (review, adapter, _) = Review(tokens: new UnconfiguredGitHubTokenProvider());
-        var read = new GitHubPrReadTool(adapter, new UnconfiguredGitHubTokenProvider(), new Installs(42));
+        var read = new GitHubPrReadTool(adapter, adapter, new UnconfiguredGitHubTokenProvider(), new Installs(42));
 
         var a = await review.ExecuteAsync(Json(ReviewArgs()), Ctx(), TestContext.Current.CancellationToken);
         var b = await read.ExecuteAsync(Json("""{"owner":"acme","repo":"widgets","number":7}"""), Ctx(), TestContext.Current.CancellationToken);
@@ -206,8 +178,13 @@ public sealed class GitHubAgentToolsTests
     [Fact]
     public async Task Read_returns_head_checks_and_truncated_patches_for_the_agents_installation()
     {
-        var adapter = new FakeAdapter();
-        var tool = new GitHubPrReadTool(adapter, new Tokens(), new Installs(42));
+        var adapter = new FakeForge
+        {
+            Head = _head,
+            Files = [new PrFile("a.cs", "modified", 1, 0, new string('x', 9000), false)],
+            Checks = [new CheckRun("ci", CheckState.Failure, _head, null)],
+        };
+        var tool = new GitHubPrReadTool(adapter, adapter, new Tokens(), new Installs(42));
 
         var result = Json(await tool.ExecuteAsync(Json("""{"owner":"acme","repo":"widgets","number":7}"""), Ctx(), TestContext.Current.CancellationToken));
 
@@ -216,7 +193,8 @@ public sealed class GitHubAgentToolsTests
         var file = result.GetProperty("files")[0];
         Assert.True(file.GetProperty("patchTruncated").GetBoolean());
         Assert.Equal(8000, file.GetProperty("patch").GetString()!.Length);
-        Assert.Equal([42L], adapter.InstallationsSeen);
+        Assert.All(adapter.InstallationsSeen, installation => Assert.Equal(42L, installation));
+        Assert.NotEmpty(adapter.InstallationsSeen);
     }
 
     [Fact]
@@ -233,7 +211,9 @@ public sealed class GitHubAgentToolsTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton(new ConfigurationBuilder().Build());
-        services.AddSingleton<IGitHubAdapter>(new FakeAdapter());
+        var forge = new FakeForge();
+        services.AddSingleton<IForgeRegistry>(forge);
+        services.AddSingleton<IGitHubEventsSource>(forge);
         services.AddSingleton<IGitHubTokenProvider>(new Tokens());
         services.AddBazaarGitHubAgentTools();
         using var provider = services.BuildServiceProvider();

@@ -97,7 +97,7 @@ public static class HttpSurfaceEndpoints
     /// <summary>
     /// Guards one route of the authenticated HTTP surface: plaintext refusal, bearer authentication (401), the HTTP rate bucket
     /// (429), then <paramref name="run"/> with the caller. Public so a module can map its own route with the same guard
-    /// (for example <c>POST /github/merge</c>, doc 21).
+    /// (for example <c>POST /git/{provider}/repos/{owner}/{repo}/prs/{n}/merge</c>, doc 52).
     /// </summary>
     public static async Task<IResult> Guarded(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run)
     {
