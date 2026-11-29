@@ -7,7 +7,7 @@ using Bazaar.Server.Gc.Write;
 using Bazaar.Server.GcReactions.Abstractions;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.GcReactions.Tests;
 

@@ -1,4 +1,3 @@
-using Cdax.Core;
 using Bazaar.Server.Embeddings;
 using Bazaar.Server.Host.Components.Audit;
 using Bazaar.Server.Host.Components.Embeddings;
@@ -7,6 +6,9 @@ using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Vault.Search;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -34,6 +36,16 @@ public sealed class EmbeddingsCompositionTests
         var component = Assert.Single(HostComponents.All, c => c is EmbeddingsComponent);
 
         Assert.Equal("embeddings", component.Manifest.Id);
+    }
+
+    [Fact]
+    public void The_host_composes_the_remote_and_gateway_providers_and_never_the_fake_one()
+    {
+        var ids = HostComponents.All.Select(c => c.Manifest.Id).ToList();
+
+        Assert.Contains("embeddings.remote", ids);
+        Assert.Contains("embeddings.gateway", ids);
+        Assert.DoesNotContain("embeddings.fake", ids);
     }
 
     [Fact]
@@ -103,7 +115,7 @@ public sealed class EmbeddingsCompositionTests
     [Fact]
     public void Nothing_is_wired_when_the_embeddings_component_is_disabled()
     {
-        var services = Compose(Config(("Bazaar:Components:embeddings:Enabled", "false")));
+        var services = Compose(Config(("Cdax:Modules:embeddings:Enabled", "false")));
 
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IVaultQueryEmbedder));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IEmbeddingSettingSource));

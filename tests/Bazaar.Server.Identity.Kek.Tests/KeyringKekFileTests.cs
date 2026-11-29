@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Identity.Kek.Tests;
@@ -420,8 +421,9 @@ public sealed class KeyringKekFileTests : IDisposable
         services.AddCdaxModules(configuration, [new KekComponent()]);
         using var provider = services.BuildServiceProvider();
 
-        // openbao is not built, and that is what is reported: not a missing IKekCustodyAuditSink.
-        Assert.Throws<NotSupportedException>(() => provider.GetRequiredService<IKekProvider>());
+        // openbao is not installed as a module, and that is what is reported: not a missing IKekCustodyAuditSink (doc 14).
+        var missing = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IKekProvider>());
+        Assert.Contains("identity-kek-openbao", missing.ToString());
 
         var file = new FakeConfiguration(new Dictionary<string, string?> { ["Bazaar:Host:DataRoot"] = _root, [KekComponent.KekProviderKey] = "file" });
         var withoutSink = new ServiceCollection();

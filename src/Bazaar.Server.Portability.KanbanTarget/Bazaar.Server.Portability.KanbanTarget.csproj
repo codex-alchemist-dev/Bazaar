@@ -10,4 +10,8 @@
     <ProjectReference Include="..\Bazaar.RyuseiFuda\Bazaar.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.GC.Abstractions\Bazaar.GC.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Using Include="Cdax.Portability" />
+    <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
+  </ItemGroup>
 </Project>

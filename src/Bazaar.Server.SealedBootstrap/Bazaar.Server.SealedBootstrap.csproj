@@ -12,8 +12,8 @@
   </ItemGroup>
   <!-- Placement rule (docs/design/40): a module never references Bazaar.Server. The sealed store comes from DI. -->
   <ItemGroup>
-    <ProjectReference Include="..\Cdax.Core\Cdax.Core.csproj" />
-    <ProjectReference Include="..\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\Bazaar.Secrets.Abstractions\Bazaar.Secrets.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedStorage.Abstractions\Bazaar.Server.SealedStorage.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedBootstrap.Abstractions\Bazaar.Server.SealedBootstrap.Abstractions.csproj" />

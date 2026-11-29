@@ -1,21 +1,30 @@
-using Bazaar.Server.Secrets;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Embeddings;
 
-/// <summary>Builds the configured providers once and serves them by id. A bad entry fails at construction, so startup shows it.</summary>
+/// <summary>
+/// Builds the configured providers once and serves them by id. Each kind is built by the provider module that registered an
+/// <see cref="IEmbeddingProviderFactory"/> for it. A configured kind with no installed factory, or a bad entry, fails at construction,
+/// so startup shows it.
+/// </summary>
 public sealed class EmbeddingProviderRegistry : IEmbeddingProviderRegistry, IDisposable
 {
     private readonly Dictionary<string, IEmbeddingProvider> _providers = new(StringComparer.Ordinal);
-    private readonly List<HttpClient> _clients = [];
 
-    public EmbeddingProviderRegistry(
-        IOptions<EmbeddingOptions> options,
-        IGatewayEmbeddingClient? gateway = null,
-        ISecretResolver? secrets = null,
-        Func<EmbeddingProviderOptions, HttpClient>? httpClientFactory = null)
+    public EmbeddingProviderRegistry(IOptions<EmbeddingOptions> options, IEnumerable<IEmbeddingProviderFactory> factories)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(factories);
+
+        var byKind = new Dictionary<EmbeddingProviderKind, IEmbeddingProviderFactory>();
+        foreach (var factory in factories)
+        {
+            if (!byKind.TryAdd(factory.Kind, factory))
+            {
+                throw new InvalidOperationException($"Two embedding provider modules claim the kind {factory.Kind}.");
+            }
+        }
+
         foreach (var entry in options.Value.Providers)
         {
             if (string.IsNullOrWhiteSpace(entry.Id))
@@ -28,16 +37,13 @@ public sealed class EmbeddingProviderRegistry : IEmbeddingProviderRegistry, IDis
                 throw new InvalidOperationException($"Embedding provider id '{entry.Id}' is configured twice.");
             }
 
-            _providers[entry.Id] = entry.Kind switch
+            if (!byKind.TryGetValue(entry.Kind, out var factory))
             {
-                EmbeddingProviderKind.Fake => new FakeEmbeddingProvider(entry.Dimensions, string.IsNullOrWhiteSpace(entry.ModelId) ? FakeEmbeddingProvider.DefaultModelId : entry.ModelId),
-                EmbeddingProviderKind.OpenAiCompatible => new OpenAiCompatibleEmbeddingProvider(CreateClient(entry, httpClientFactory), entry, secrets),
-                EmbeddingProviderKind.Gateway => new GatewayEmbeddingProvider(
-                    gateway ?? throw new InvalidOperationException(
-                        $"Embedding provider '{entry.Id}' uses the gateway, which has no embeddings call yet (blocked on the Gateway work)."),
-                    entry),
-                _ => throw new InvalidOperationException($"Embedding provider '{entry.Id}' has an unknown kind."),
-            };
+                throw new InvalidOperationException(
+                    $"Embedding provider '{entry.Id}' uses the kind {entry.Kind}, but no provider module for it is installed.");
+            }
+
+            _providers[entry.Id] = factory.Create(entry);
         }
     }
 
@@ -51,16 +57,12 @@ public sealed class EmbeddingProviderRegistry : IEmbeddingProviderRegistry, IDis
 
     public void Dispose()
     {
-        foreach (var client in _clients)
+        foreach (var provider in _providers.Values)
         {
-            client.Dispose();
+            if (provider is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
         }
-    }
-
-    private HttpClient CreateClient(EmbeddingProviderOptions entry, Func<EmbeddingProviderOptions, HttpClient>? factory)
-    {
-        var client = factory?.Invoke(entry) ?? new HttpClient { Timeout = TimeSpan.FromSeconds(Math.Max(1, entry.TimeoutSeconds)) };
-        _clients.Add(client);
-        return client;
     }
 }

@@ -60,7 +60,7 @@ public class ModuleStructureTests
     [Fact]
     public void Bazaar_core_project_exists_and_is_referenced_by_hosts()
     {
-        var corePath = RepoPaths.ProjectFile("Cdax.Core");
+        var corePath = RepoPaths.ExternalCdaxProjectFile("Cdax.Core");
         Assert.True(File.Exists(corePath), "Cdax.Core project is missing.");
 
         foreach (var host in new[] { "Bazaar.Server.Host", "Bazaar.Client.Core" })
@@ -77,7 +77,7 @@ public class ModuleStructureTests
     [Fact]
     public void Bazaar_core_has_no_package_or_project_references()
     {
-        var project = System.Xml.Linq.XDocument.Load(RepoPaths.ProjectFile("Cdax.Core"));
+        var project = System.Xml.Linq.XDocument.Load(RepoPaths.ExternalCdaxProjectFile("Cdax.Core"));
 
         Assert.Empty(project.Descendants("PackageReference"));
         Assert.Empty(project.Descendants("ProjectReference"));

@@ -1,7 +1,7 @@
-using Cdax.Core;
 using Bazaar.ModulePermissions;
 using Bazaar.Server.ModuleHost;
 using Bazaar.Server.Modules.Health;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 

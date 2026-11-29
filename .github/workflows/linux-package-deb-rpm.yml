@@ -30,7 +30,9 @@ jobs:
   package:
     name: Build deb and rpm
     if: github.actor == 'Cookiesmuch' && github.triggering_actor == 'Cookiesmuch' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
-    runs-on: [self-hosted, bazaar-linux]
+    # Same runner rule as ci.yml: the owner's PC only for the owner's own same-repo runs, and only when
+    # CI_RUNNER_MODE is not hosted; everyone else (forks, other actors, hosted mode) gets GitHub-hosted Ubuntu.
+    runs-on: ${{ (vars.CI_RUNNER_MODE != 'hosted' && github.actor == 'Cookiesmuch' && github.triggering_actor == 'Cookiesmuch' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)) && fromJSON('["self-hosted","bazaar-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -42,8 +44,8 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: false
           submodules: true
+          persist-credentials: false
 
       # The packaging scripts never install tools themselves; this step does, once, with the distro package manager.
       # It installs only what is missing and uses sudo when the runner user is not root.

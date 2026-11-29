@@ -1,5 +1,6 @@
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Host.Composition;

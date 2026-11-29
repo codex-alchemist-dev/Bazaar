@@ -1,5 +1,5 @@
-using Cdax.Core;
 using Bazaar.Server.Modules.Health;
+using Cdax.Core;
 
 namespace Bazaar.Server.Modules.Tests.Health;
 
