@@ -1,6 +1,7 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Probes;
+using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Tests.Setup.Probes;

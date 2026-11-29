@@ -1,4 +1,5 @@
 using System.Globalization;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Probes;
 

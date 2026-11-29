@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Server.Presence.Abstractions;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup.FirstRun;

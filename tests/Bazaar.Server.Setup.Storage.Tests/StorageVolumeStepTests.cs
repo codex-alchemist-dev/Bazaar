@@ -1,4 +1,5 @@
 using Bazaar.Server.DataVolume;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.Storage.Tests;
 

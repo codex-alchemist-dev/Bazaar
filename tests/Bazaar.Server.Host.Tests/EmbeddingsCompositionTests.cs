@@ -5,7 +5,7 @@ using Bazaar.Server.Host.Components.Embeddings;
 using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Settings;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Bazaar.Server.Vault.Search;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

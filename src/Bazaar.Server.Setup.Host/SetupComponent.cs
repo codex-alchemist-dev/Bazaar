@@ -1,4 +1,3 @@
-using Cdax.Core;
 using Bazaar.Server.Company;
 using Bazaar.Server.RateLimits;
 using Bazaar.Server.Settings;
@@ -7,6 +6,8 @@ using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Http;
 using Bazaar.Server.Setup.Postgres;
+using Cdax.Core;
+using Cdax.Setup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;

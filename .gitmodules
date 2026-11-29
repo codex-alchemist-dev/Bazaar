@@ -1,0 +1,3 @@
+[submodule "external/Module.Setup"]
+	path = external/Module.Setup
+	url = https://github.com/codex-alchemist-dev/Module.Setup

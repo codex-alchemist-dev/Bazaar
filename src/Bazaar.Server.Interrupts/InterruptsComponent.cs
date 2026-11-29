@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Cdax.Core;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gc.Body;

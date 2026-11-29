@@ -10,6 +10,7 @@ using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
+using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 

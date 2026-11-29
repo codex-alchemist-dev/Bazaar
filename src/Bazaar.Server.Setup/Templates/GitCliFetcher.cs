@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup;
 
