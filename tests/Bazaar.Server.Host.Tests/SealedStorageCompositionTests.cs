@@ -72,6 +72,8 @@ public sealed class SealedStorageCompositionTests : IDisposable
         Assert.True(order.IndexOf("sealed-storage") < order.IndexOf("sealed-git"));
         Assert.True(order.IndexOf("sealed-git") < order.IndexOf("sealed-vault"));
         Assert.True(order.IndexOf("memory") < order.IndexOf("sealed-vault"));
+        // The vault component registers the git engine the sealed Vault decorates, so it must start first.
+        Assert.True(order.IndexOf("vault") < order.IndexOf("sealed-vault"));
     }
 
     [Fact]

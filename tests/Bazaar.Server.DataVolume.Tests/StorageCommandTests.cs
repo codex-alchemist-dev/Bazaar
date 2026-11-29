@@ -54,7 +54,7 @@ public sealed class StorageCommandTests : IDisposable
             config ?? Config(),
             withOperator ? [_operator] : [],
             [_provider, new DevPlainDataVolumeProvider()],
-            () => KekProviderFactory.Create("file", _bootRoot, KekOpenMode.CreateIfMissing),
+            () => KekProviderFactory.Create("file", _bootRoot, KekOpenMode.CreateIfMissing, []),
             _output,
             Ct);
 

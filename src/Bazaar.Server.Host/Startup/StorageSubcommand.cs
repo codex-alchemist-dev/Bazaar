@@ -1,5 +1,6 @@
 using Bazaar.Components.ManagedPostgres;
 using Bazaar.Server.DataVolume;
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
 
 namespace Bazaar.Server.Host.Startup;
@@ -24,6 +25,6 @@ public static class StorageSubcommand
         // migrate (doc 63 section 10): the shipped probe watches the old cluster's postmaster.pid, and pg_checksums comes from the bundle.
         var bundleRoot = configuration.GetSection(ManagedPostgresOptions.SectionName).Get<ManagedPostgresOptions>()?.BundleRoot;
         var migrate = new StorageMigrateServices(new PostmasterPidHostRunningProbe(), new PgChecksumsProcessVerifier(bundleRoot));
-        return StorageCommand.RunAsync(args, configuration, operators, providers, () => KekComponent.OpenOrCreate(configuration), migrate, output, ct);
+        return StorageCommand.RunAsync(args, configuration, operators, providers, () => KekComponent.OpenOrCreate(configuration, HostKekProviders.All), migrate, output, ct);
     }
 }
