@@ -11,3 +11,4 @@ module-manifest-baseline 0
 module-server-reference-baseline 3
 npgsql-feature-baseline 0
 windows-api-scope-baseline 2
+host-os-check-baseline 8
