@@ -78,7 +78,7 @@ public sealed class KvmBackend : IVmBackend, IVmProvider
             throw;
         }
 
-        return new VmHandle(id, name);
+        return new VmHandle(id, name, VmBackendKeys.Kvm);
     }
 
     /// <inheritdoc />

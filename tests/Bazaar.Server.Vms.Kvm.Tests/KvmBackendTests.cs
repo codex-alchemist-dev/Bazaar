@@ -34,6 +34,7 @@ public sealed class KvmBackendTests
         var vm = await _backend.CreateChildAsync(parent, Spec(VmOs.Linux), Ct);
 
         Assert.StartsWith("bazaar-", vm.BackendRef, StringComparison.Ordinal);
+        Assert.Equal(VmBackendKeys.Kvm, vm.Backend);
         Assert.True(KvmNames.IsDomainName(vm.BackendRef));
         Assert.Equal(Path.Combine(_images, parent.Value.ToString("N") + ".qcow2"), _host.ParentDisk);
         Assert.Equal<string>([$"disk:{vm.BackendRef}", $"define:{vm.BackendRef}"], _host.Calls);

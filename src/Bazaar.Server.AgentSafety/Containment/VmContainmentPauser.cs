@@ -61,7 +61,7 @@ public sealed class VmContainmentPauser(IAgentVmDirectory vms, VmLifecycleServic
         {
             // The backend decides the power state after a restore, so a Restored VM may be running. Ask it, and cut the power if so
             // (the transition table allows Restored to Stopped, not to Saved).
-            if (await backend.GetStateAsync(new VmHandle(vm.Id, backendRef), ct).ConfigureAwait(false) != VmState.Running)
+            if (await backend.GetStateAsync(new VmHandle(vm.Id, backendRef, vm.Backend), ct).ConfigureAwait(false) != VmState.Running)
             {
                 return;
             }

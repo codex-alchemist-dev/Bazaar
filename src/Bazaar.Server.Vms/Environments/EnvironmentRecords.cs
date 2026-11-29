@@ -50,7 +50,8 @@ public sealed record GoldenImageRecord(
     string Sha256,
     string GuestAgentVersion,
     GoldenImageState State,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    string? Backend = null);
 
 /// <summary>An agent's VM for one OS (<c>environment_vm</c>).</summary>
 public sealed record EnvironmentVmRecord(
@@ -64,7 +65,8 @@ public sealed record EnvironmentVmRecord(
     int MemoryMb,
     int DiskCapGb,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? Backend = null);
 
 /// <summary>A named or unnamed checkpoint of a VM (<c>environment_checkpoint</c>).</summary>
 public sealed record EnvironmentCheckpointRecord(

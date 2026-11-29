@@ -34,6 +34,9 @@ public static class VmsCompositionExtensions
     /// <summary>Configuration section for the Windows Sandbox backend. Keys: HostBaseImage (GUID), ConfigDirectory, Networking.</summary>
     public const string WindowsSandboxSection = "Bazaar:Vms:WindowsSandbox";
 
+    /// <summary>The operator's default backend key for a new VM (<c>hyperv</c>, <c>kvm</c> or <c>windows-sandbox</c>). Unset means creation fails closed.</summary>
+    public const string DefaultBackendKey = "Bazaar:Vms:DefaultBackend";
+
     /// <summary>Registers the Vms module. Expects the shared <c>NpgsqlDataSource</c> to be registered already.</summary>
     public static IServiceCollection AddBazaarVms(this IServiceCollection services, IConfiguration configuration)
     {
@@ -48,14 +51,31 @@ public static class VmsCompositionExtensions
         // The read port for other modules (not the agent pauser's directory above): it reads records and calls no backend.
         services.TryAddSingleton<ModuleAgentVmDirectory>(sp => new EnvironmentAgentVmDirectory(sp.GetRequiredService<EnvironmentRepository>(), sp.GetService<IVmBackend>()));
 
-        // Hyper-V is the VM provider for the agent pair and is chosen first, then KVM on Linux hosts; Windows Sandbox serves one-off work and is the fallback (doc 50).
-        // Each backend's host facts fail closed on the wrong OS, so the host decides in practice.
-        IVmBackend? backend = HyperVFromConfiguration(configuration);
-        backend ??= KvmFromConfiguration(configuration);
-        backend ??= WindowsSandboxFromConfiguration(configuration);
-        if (backend is not null)
+        // Every backend whose section is set registers; none is chosen by order (DECIDED, "Providers are just modules on Core"). The router
+        // is the one IVmBackend the consumers see, and it routes each call by backend key (doc 16, "VM backend router").
+        // Each backend's host facts fail closed on the wrong OS, so a backend that cannot run here is still configured but refuses its calls.
+        var backends = new Dictionary<string, IVmBackend>(StringComparer.Ordinal);
+        if (HyperVFromConfiguration(configuration) is { } hyperV)
         {
-            services.TryAddSingleton(backend);
+            backends[VmBackendKeys.HyperV] = hyperV;
+        }
+
+        if (KvmFromConfiguration(configuration) is { } kvm)
+        {
+            backends[VmBackendKeys.Kvm] = kvm;
+        }
+
+        if (WindowsSandboxFromConfiguration(configuration) is { } sandbox)
+        {
+            backends[VmBackendKeys.WindowsSandbox] = sandbox;
+        }
+
+        if (backends.Count > 0)
+        {
+            var defaultBackend = configuration[DefaultBackendKey];
+            var options = new VmBackendRouterOptions(string.IsNullOrWhiteSpace(defaultBackend) ? null : defaultBackend);
+            IVmBackend router = new VmBackendRouter(backends, options);
+            services.TryAddSingleton(router);
             services.TryAddSingleton(sp => new VmLifecycleService(
                 sp.GetRequiredService<IEnvironmentVmStore>(),
                 sp.GetRequiredService<IVmBackend>(),

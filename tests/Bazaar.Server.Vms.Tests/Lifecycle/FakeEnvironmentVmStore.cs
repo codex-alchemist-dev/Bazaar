@@ -37,13 +37,13 @@ internal sealed class FakeEnvironmentVmStore : IEnvironmentVmStore
         }
     }
 
-    public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, DateTimeOffset now, CancellationToken ct)
+    public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct)
     {
         lock (_gate)
         {
             if (!_rows.TryGetValue(vmId, out var row))
                 return Task.FromResult(false);
-            _rows[vmId] = row with { BackendRef = backendRef, UpdatedAt = now };
+            _rows[vmId] = row with { BackendRef = backendRef, Backend = backend, UpdatedAt = now };
             return Task.FromResult(true);
         }
     }
