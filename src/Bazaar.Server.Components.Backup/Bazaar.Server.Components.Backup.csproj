@@ -9,6 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
+    <ProjectReference Include="..\..\external\Module.Backup\src\Module.Backup\Module.Backup.csproj" />
     <ProjectReference Include="..\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
   <ProjectReference Include="..\..\modules\Module.Jobs\src\Module.Jobs.Abstractions\Module.Jobs.Abstractions.csproj" />

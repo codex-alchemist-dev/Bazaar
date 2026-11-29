@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Components.Backup.Restore;
+using Cdax.Backup.Restore;
 
 namespace Bazaar.Server.Components.Backup.Tests.Restore;
 

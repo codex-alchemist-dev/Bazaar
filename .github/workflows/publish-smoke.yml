@@ -61,6 +61,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+          submodules: true
 
       # The SDK version comes from global.json at the repo root (.NET 11, pinned).
       - name: Set up .NET SDK from global.json

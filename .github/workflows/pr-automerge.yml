@@ -42,6 +42,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+          submodules: true
 
       - name: Enable auto-merge on this pull request
         if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'

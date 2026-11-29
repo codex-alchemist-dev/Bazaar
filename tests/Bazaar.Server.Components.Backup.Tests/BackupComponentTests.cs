@@ -1,7 +1,7 @@
-using Bazaar.Contracts.Backup;
-using Cdax.Core;
 using Bazaar.Server.Components.Backup.Engines;
 using Bazaar.Server.Components.Backup.Jobs;
+using Cdax.Backup;
+using Cdax.Core;
 using Cdax.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
