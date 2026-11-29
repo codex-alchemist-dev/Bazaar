@@ -22,7 +22,7 @@ public sealed class GatewayDb : PgFixture, IAsyncLifetime
 
         await base.InitializeAsync();
         var source = new InMemoryMigrationSource([
-            .. Load(new EmbeddedMigrationSource(typeof(AssemblyMarker).Assembly)),
+            .. Load(new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly)),
             .. Load(new EmbeddedMigrationSource(typeof(GatewayDirectoryRepository).Assembly)),
         ]);
         await new MigrationRunner(DataSource).MigrateAsync(source, "linux");

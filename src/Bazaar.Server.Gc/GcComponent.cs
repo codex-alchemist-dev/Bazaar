@@ -22,7 +22,7 @@ namespace Bazaar.Server.Gc;
 /// </summary>
 /// <remarks>
 /// TODO(component): the GC tables still live in the shared <c>common/</c> migration folder
-/// (<c>src/Bazaar.Server/Data/Sql/common/</c>). Move them to namespace "gc" once agent/wp-migration-namespaces merges.
+/// (<c>src/Bazaar.Server.Sql/Data/Sql/common/</c>). Move them to namespace "gc" once agent/wp-migration-namespaces merges.
 /// Until then this component owns no migration files.
 /// </remarks>
 public sealed class GcComponent : ICdaxModule

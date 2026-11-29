@@ -16,6 +16,7 @@
     <PackageReference Include="Npgsql" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc\Bazaar.Server.Gc.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mentions\Bazaar.Server.Mentions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Remote\Bazaar.Server.Remote.csproj" />

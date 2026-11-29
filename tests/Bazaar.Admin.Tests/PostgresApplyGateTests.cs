@@ -2,12 +2,12 @@ using Bazaar.Admin.Composition;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
-using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;
 using Cdax.Settings;
+using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -20,7 +20,7 @@ public sealed class PostgresApplyGateTests
 
     /// <summary>common 0004 only (audit_log, which also creates bazaar_app), so the test needs no pgvector.</summary>
     private static Task MigrateAuditAsync(NpgsqlDataSource dataSource, CancellationToken ct) =>
-        new MigrationRunner(dataSource).MigrateAsync(new AuditOnly(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly)), MigrateCommand.CurrentProvider(), ct);
+        new MigrationRunner(dataSource).MigrateAsync(new AuditOnly(new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly)), MigrateCommand.CurrentProvider(), ct);
 
     private static Task NoMigrationAsync(NpgsqlDataSource dataSource, CancellationToken ct) => Task.CompletedTask;
 

@@ -17,7 +17,7 @@ internal static partial class CompanyDatabase
 
     private static Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct) =>
         new MigrationRunner(dataSource).MigrateAsync(
-            new Combined(new ServerSubset(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly)), new CompanyFiles()),
+            new Combined(new ServerSubset(new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly)), new CompanyFiles()),
             MigrateCommand.CurrentProvider(),
             ct);
 

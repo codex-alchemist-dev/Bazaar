@@ -18,7 +18,7 @@ public sealed class VaultDb : PgFixture, IAsyncLifetime
         }
 
         await base.InitializeAsync();
-        var source = new EmbeddedMigrationSource(typeof(AssemblyMarker).Assembly);
+        var source = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly);
         await new MigrationRunner(DataSource).MigrateAsync(source, "linux");
     }
 }

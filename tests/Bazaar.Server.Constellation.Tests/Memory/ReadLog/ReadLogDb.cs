@@ -19,7 +19,7 @@ public sealed class ReadLogDb : PgFixture, IAsyncLifetime
             return;
         await base.InitializeAsync();
         _pool = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ConnectionString) { MaxPoolSize = 12 }.ConnectionString);
-        var server = new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly);
+        var server = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly);
         var source = new InMemoryMigrationSource(server.Namespaces().SelectMany(server.Load).Concat(ConstellationMigrations.Files()));
         await new MigrationRunner(DataSource, new BazaarMigrationOptions(16)).MigrateAsync(source, "linux", CancellationToken.None);
     }

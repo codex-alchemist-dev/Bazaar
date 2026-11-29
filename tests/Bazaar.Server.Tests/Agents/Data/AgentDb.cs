@@ -17,7 +17,7 @@ public sealed class AgentDb : PgFixture, IAsyncLifetime
             return;
         await base.InitializeAsync();
         // The SQL is embedded in Bazaar.Server, not in the Agents assemblies that hold the agent types.
-        var files = new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly).Load(MigrationRunner.Common);
+        var files = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly).Load(MigrationRunner.Common);
         var source = new InMemoryMigrationSource(files.Where(f => f.Version == 10));
         await new MigrationRunner(DataSource).MigrateAsync(source, MigrationRunner.Common);
     }

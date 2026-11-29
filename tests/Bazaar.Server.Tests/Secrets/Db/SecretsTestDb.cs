@@ -32,7 +32,7 @@ internal sealed class SecretsTestDb : IAsyncDisposable
         try
         {
             await new MigrationRunner(dataSource).MigrateAsync(
-                new EmbeddedMigrationSource(typeof(PostgresSecretRecordRepository).Assembly), MigrateCommand.CurrentProvider(), ct).ConfigureAwait(false);
+                new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), MigrateCommand.CurrentProvider(), ct).ConfigureAwait(false);
         }
         catch
         {

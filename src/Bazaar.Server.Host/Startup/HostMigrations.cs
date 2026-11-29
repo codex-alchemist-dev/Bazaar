@@ -1,4 +1,3 @@
-using Cdax.Setup;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;
@@ -32,6 +31,7 @@ using Bazaar.Server.TalentPool.Component;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Walkthrough;
 using Cdax.Database;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Host.Startup;
 
@@ -40,7 +40,7 @@ public static class HostMigrations
 {
     /// <summary>Every module's migrations, read from their assemblies.</summary>
     public static IMigrationSource Source() => new CompositeMigrationSource(
-        new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly),
         new EmbeddedMigrationSource(typeof(ModuleManagerComponent).Assembly),
         new EmbeddedMigrationSource(typeof(UsageRepository).Assembly),
         new ComponentMigrationSource(typeof(EnvironmentRepository).Assembly),

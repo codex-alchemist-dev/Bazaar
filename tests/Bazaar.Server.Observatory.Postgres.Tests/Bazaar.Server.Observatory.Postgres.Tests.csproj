@@ -13,7 +13,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="..\..\src\Bazaar.Server\Data\Sql\common\0002_gateway.sql" LogicalName="0002_gateway.sql" />
+    <EmbeddedResource Include="..\..\src\Bazaar.Server.Sql\Data\Sql\common\0002_gateway.sql" LogicalName="0002_gateway.sql" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Observatory.Postgres\Bazaar.Server.Observatory.Postgres.csproj" />

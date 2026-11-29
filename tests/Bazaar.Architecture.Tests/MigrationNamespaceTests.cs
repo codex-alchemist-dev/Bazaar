@@ -33,7 +33,7 @@ public class MigrationNamespaceTests
     [Fact]
     public void Common_migration_folder_holds_only_the_frozen_files()
     {
-        var folder = Path.Combine(RepoPaths.SourceDirectory("Bazaar.Server"), "Data", "Sql", "common");
+        var folder = Path.Combine(RepoPaths.SourceDirectory("Bazaar.Server.Sql"), "Data", "Sql", "common");
         var present = Directory.GetFiles(folder, "*.sql").Select(Path.GetFileName).OfType<string>();
 
         var added = present.Except(_frozenCommon, StringComparer.Ordinal).OrderBy(f => f, StringComparer.Ordinal).ToList();
@@ -44,7 +44,7 @@ public class MigrationNamespaceTests
     [Fact]
     public void Every_frozen_file_is_still_present()
     {
-        var folder = Path.Combine(RepoPaths.SourceDirectory("Bazaar.Server"), "Data", "Sql", "common");
+        var folder = Path.Combine(RepoPaths.SourceDirectory("Bazaar.Server.Sql"), "Data", "Sql", "common");
         var present = Directory.GetFiles(folder, "*.sql").Select(Path.GetFileName).OfType<string>().ToHashSet(StringComparer.Ordinal);
 
         var missing = _frozenCommon.Where(f => !present.Contains(f)).ToList();

@@ -2,7 +2,7 @@ namespace Bazaar.Server.Skimmer.Rules;
 
 /// <summary>
 /// The path values stored in <c>wake_decisions.path</c>. They must match the CHECK constraint in migration 0016
-/// (<c>src/Bazaar.Server/Data/Sql/common/0016_skimmer_gate.sql</c>).
+/// (<c>src/Bazaar.Server.Sql/Data/Sql/common/0016_skimmer_gate.sql</c>).
 /// </summary>
 public static class GatePaths
 {

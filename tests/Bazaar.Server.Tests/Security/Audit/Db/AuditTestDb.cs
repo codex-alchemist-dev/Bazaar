@@ -45,7 +45,7 @@ internal sealed class AuditTestDb : IAsyncDisposable
             // Roles are cluster-wide and other test databases migrate at the same time: tolerate a role that already exists.
             await PgRoles.EnsureNoLoginRoleAsync(dataSource, "bazaar_app", ct).ConfigureAwait(false);
             await new MigrationRunner(dataSource).MigrateAsync(
-                new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), MigrateCommand.CurrentProvider(), ct).ConfigureAwait(false);
+                new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), MigrateCommand.CurrentProvider(), ct).ConfigureAwait(false);
         }
         catch
         {

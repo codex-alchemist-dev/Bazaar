@@ -84,7 +84,7 @@ pg_isready -h 127.0.0.1 -p "$PG_PORT" -q || die "PostgreSQL $PG_MAJOR is not ans
 install -d -m 700 "$SECRETS_DIR" "$DATA_ROOT"
 if [ ! -s "$SECRETS_DIR/pg-password" ]; then ( umask 077; openssl rand -hex 24 > "$SECRETS_DIR/pg-password" ); fi
 PG_PW="$(cat "$SECRETS_DIR/pg-password")"; SECRET_VALUES+=("$PG_PW")
-# CREATEROLE: the core migrations create the NOLOGIN roles bazaar_app and bazaar_erasure (src/Bazaar.Server/Data/Sql/common).
+# CREATEROLE: the core migrations create the NOLOGIN roles bazaar_app and bazaar_erasure (src/Bazaar.Server.Sql/Data/Sql/common).
 pgsu() { runuser -u postgres -- "$@"; }
 pgsu psql -X -q -p "$PG_PORT" -v ON_ERROR_STOP=1 -v pw="$PG_PW" >>"$LOG" 2>&1 <<SQL || die "role/database setup"
 SELECT format('CREATE ROLE $DB_ROLE LOGIN CREATEROLE PASSWORD %L', :'pw') WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='$DB_ROLE') \gexec

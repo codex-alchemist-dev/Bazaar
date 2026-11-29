@@ -30,7 +30,7 @@ public sealed class ConstellationDb : PgFixture, IAsyncLifetime
     /// <summary>The server's embedded files and the Constellation module's component files, in one source.</summary>
     public static IMigrationSource Source()
     {
-        var server = new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly);
+        var server = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly);
         return new InMemoryMigrationSource(server.Namespaces().SelectMany(server.Load).Concat(ConstellationMigrations.Files()));
     }
 }
