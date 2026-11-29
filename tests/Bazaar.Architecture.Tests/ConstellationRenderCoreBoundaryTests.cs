@@ -6,8 +6,11 @@ namespace Bazaar.Architecture.Tests;
 /// </summary>
 public class ConstellationRenderCoreBoundaryTests
 {
-    private static readonly string _coreDirectory =
-        Path.Combine(RepoPaths.SourceDirectory("Bazaar.Constellation.Rendering"), "Core");
+    // The core lives in the Module.Constellation repo, checked out as a submodule (docs/design/constellation-renderer-extraction.md).
+    private static readonly string _renderingDirectory =
+        Path.Combine(RepoPaths.Root, "external", "Module.Constellation", "src", "Bazaar.Constellation.Rendering");
+
+    private static readonly string _coreDirectory = Path.Combine(_renderingDirectory, "Core");
 
     [Fact]
     public void Core_source_stays_inside_the_core_namespace()
@@ -21,7 +24,7 @@ public class ConstellationRenderCoreBoundaryTests
 
     [Fact]
     public void Rendering_project_declares_no_project_references() =>
-        Assert.Empty(ArchitectureRules.ProjectReferenceNames(RepoPaths.ProjectFile("Bazaar.Constellation.Rendering")));
+        Assert.Empty(ArchitectureRules.ProjectReferenceNames(Path.Combine(_renderingDirectory, "Bazaar.Constellation.Rendering.csproj")));
 
     [Fact]
     public void Compiled_rendering_assembly_references_no_other_bazaar_assembly() =>

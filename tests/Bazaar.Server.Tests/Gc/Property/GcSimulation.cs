@@ -3,7 +3,7 @@ using Bazaar.Server.Gc.Edit;
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Gc.Mentions;
 using Bazaar.Server.Gc.Model;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gc.Properties;
 

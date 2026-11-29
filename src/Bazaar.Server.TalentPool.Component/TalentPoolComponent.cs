@@ -1,8 +1,9 @@
-using Cdax.Core;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Council.Hiring;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Souls;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

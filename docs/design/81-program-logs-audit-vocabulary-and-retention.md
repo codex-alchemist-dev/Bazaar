@@ -66,6 +66,13 @@ Rule carried over unchanged: a thing is recorded in exactly one of logs or audit
 
 ## 6. Annales side: `Bazaar.Server.ProgramLogs`
 
+### 6.0 Library source and consumption (added 2026-11-29)
+
+- The shared contract and pure logic (record contract, verbosity tiers, UTC day layout, digit-run redaction floor, retention planner, `ProgramLogPipeline`, `IProgramLogFileSink`) lives in its own repository, `codex-alchemist-dev/Module.Annales`, package `Cdax.Annales`. It has no third-party dependencies and no Bazaar reference (doc 85 P-01 to P-08).
+- Bazaar consumes it as a git submodule at `external/Module.Annales`, pinned to a commit, referenced by `ProjectReference`. No published package exists yet.
+- Bazaar's providers (the day-rotating file sink and, later, the OpenTelemetry and tail sinks) stay in Bazaar as `Bazaar.Server.ProgramLogs` and `Bazaar.Server.ProgramLogs.Abstractions`, per the module map in section 4.
+- Changing a record field name or the file layout in `Module.Annales` is a contract change and needs a matching update here.
+
 ### 6.1 What is reused, exactly
 
 | Existing piece | Reuse |

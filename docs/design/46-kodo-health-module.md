@@ -45,8 +45,8 @@ Scope of the name: "Kodo" (鼓動, heartbeat) is the module and the prose name. 
 | Item | Value |
 |---|---|
 | Module id | `kodo` (settings section `Bazaar:Kodo`) |
-| Projects | `Bazaar.Kodo` (server module), `Bazaar.Kodo.Abstractions` (contracts other modules reference), `Bazaar.Kodo.Testing` (module health contract test base), `Bazaar.Kodo.Sentinel` (watchdog executable, see 5.2), `Bazaar.Client.Kodo` (Monitor pane, once the client module split of doc 40 step 7 lands) |
-| Wire namespace | `Kodo` inside `Bazaar.Contracts` |
+| Projects (after extraction, 2026-11-29: the library, `Kodo.Testing` and `Kodo.Tests` live in `codex-alchemist-dev/Module.Kodo`, and Bazaar consumes them as a package; see section 19 item 13) | `Bazaar.Kodo` (server module), `Bazaar.Kodo.Abstractions` (contracts other modules reference), `Bazaar.Kodo.Testing` (module health contract test base), `Bazaar.Kodo.Sentinel` (watchdog executable, see 5.2), `Bazaar.Client.Kodo` (Monitor pane, once the client module split of doc 40 step 7 lands) |
+| Wire namespace | `Kodo.Contracts`, in the Module.Kodo repository (moved from `Bazaar.Contracts.Kodo` on 2026-11-29; section 19 item 13) |
 | Component kind | First-party module, `Deps` kind not used (Kodo is not a dependency) |
 | Version | Plain SemVer with the commit appended (`0.1.0+a1b2c3d`), as for every module |
 | Licence | AGPL-3.0 as first-party core code, with the module exception in the licence section of DECISIONS-LOG. Counsel review before release (section 19) |
@@ -1062,6 +1062,7 @@ Until then, nothing in this document depends on being outside Bazaar. The contra
 10. **Scale tension.** The brief makes single-node the default and splittable to several nodes later. Warm standby (7.6) is optional and off by default. It is an availability feature with its own witness requirement, so it does not change the scale decision, but it does add a second host to the support matrix. The owner should confirm it stays optional in the first release.
 11. **Doc 41 mnemonics.** Section 14.4 proposes mnemonics. Doc 41 owns the registry, and the examples in the brief (ngc1, nrfdrm, topgc, unread, settings) are in its namespace. Kodo's proposed names need checking for collisions when doc 41 is read in full. Doc 41 was not re-read in this task beyond its existence and its place in the design index.
 12. **Model names are not stated in this document, as the brief requires.** Model explanations and summaries use "the company's configured model through the gateway", and they follow doc 05 policy.
+13. **Extraction (2026-11-29, owner request, DECIDED).** Kodo moves to its own repository, `codex-alchemist-dev/Module.Kodo`, as standalone projects `Kodo` (library, with the wire DTOs in `Kodo.Contracts`), `Kodo.Testing` and `Kodo.Tests`. The library has no reference to Bazaar.Contracts or any host, and its namespaces change from `Bazaar.Kodo` to `Kodo`. The DTOs in `Bazaar.Contracts/Kodo` move with it, so Bazaar.Contracts no longer holds Kodo wire types; Bazaar.Client.Kodo and the server reference the Kodo package instead. Settings keys, log categories and the `Bazaar:Kodo` section stay Bazaar-side until the P-02 work package (doc 85). The bundle of the extracted repository is at `/mnt/project-files/handoff/kodo/Module.Kodo.bundle`. The Bazaar consumer change waits for the repository to exist on GitHub.
 
 ## 20. Settings
 

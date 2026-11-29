@@ -1,6 +1,6 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc.Model;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gc.Properties;
 

@@ -1,4 +1,4 @@
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Testing;
 
@@ -26,7 +26,7 @@ public class SeededRunTests
         Assert.Equal("boom", error.Message);
         var text = log.ToString();
         Assert.Contains("seed=4242", text);
-        Assert.Contains("BAZAAR_TEST_SEED=4242", text);
+        Assert.Contains("CDAX_TEST_SEED=4242", text);
     }
 
     [Fact]

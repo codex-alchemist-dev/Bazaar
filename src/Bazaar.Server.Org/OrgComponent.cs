@@ -1,7 +1,8 @@
-using Cdax.Core;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Org.Data;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

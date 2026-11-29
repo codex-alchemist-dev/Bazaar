@@ -1,5 +1,5 @@
 using Bazaar.Server.Agents.LoopGuard;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Agents.LoopGuard;
 
