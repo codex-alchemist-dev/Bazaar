@@ -55,7 +55,7 @@ public sealed class PostgresKekRewrapStoreTests
             var rows = await store.ListLiveWrapsAsync(null, 100, ct);
             Assert.Equal(5, rows.Count);
             foreach (var row in rows)
-                await target.UnwrapAsync(row.Wrapped, row.AssociatedData, ct);
+                await target.UnwrapAsync(target.KekId, row.Wrapped, row.AssociatedData, ct);
 
             var rerun = await KekRewriter.RunAsync(source, target, store, audit, batchSize: 2, ct: ct);
             Assert.Equal(0, rerun.Rewrapped);

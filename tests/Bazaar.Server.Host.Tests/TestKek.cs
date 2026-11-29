@@ -26,7 +26,7 @@ internal sealed class TestKek : IKekProvider
         return ValueTask.FromResult(nonce.Concat(cipher).Concat(tag).ToArray());
     }
 
-    public ValueTask<byte[]> UnwrapAsync(ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken = default)
+    public ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken = default)
     {
         var wrapped = wrappedDek.ToArray();
         var plain = new byte[wrapped.Length - _nonceBytes - _tagBytes];

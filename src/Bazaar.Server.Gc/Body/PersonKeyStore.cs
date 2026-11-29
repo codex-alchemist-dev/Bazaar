@@ -57,7 +57,7 @@ public sealed class PersonKeyStore(NpgsqlDataSource dataSource, IKekProvider kek
                 keyId = reader.GetGuid(0);
                 wrapped = reader.GetFieldValue<byte[]>(1);
                 await reader.CloseAsync().ConfigureAwait(false);
-                var existing = await kek.UnwrapAsync(wrapped, keyId.ToByteArray(), ct).ConfigureAwait(false);
+                var existing = await kek.UnwrapAsync(kek.KekId, wrapped, keyId.ToByteArray(), ct).ConfigureAwait(false);
                 await tx.CommitAsync(ct).ConfigureAwait(false);
                 return new PersonKey(keyId, existing);
             }
@@ -97,6 +97,6 @@ public sealed class PersonKeyStore(NpgsqlDataSource dataSource, IKekProvider kek
 
         var wrapped = reader.GetFieldValue<byte[]>(0);
         await reader.CloseAsync().ConfigureAwait(false);
-        return await kek.UnwrapAsync(wrapped, keyId.ToByteArray(), ct).ConfigureAwait(false);
+        return await kek.UnwrapAsync(kek.KekId, wrapped, keyId.ToByteArray(), ct).ConfigureAwait(false);
     }
 }

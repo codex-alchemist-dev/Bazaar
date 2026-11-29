@@ -26,7 +26,7 @@ public class PersonKeyMirrorCipherTests
             return ValueTask.FromResult(output);
         }
 
-        public ValueTask<byte[]> UnwrapAsync(ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
+        public ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
         {
             var span = wrappedDek.Span;
             var len = span.Length - 28;

@@ -38,7 +38,7 @@ public sealed class OpenBaoKekTests
         var wrapped = await kek.WrapAsync(dek, aad, ct);
 
         Assert.StartsWith("vault:v1:", System.Text.Encoding.UTF8.GetString(wrapped), StringComparison.Ordinal);
-        Assert.Equal(dek, await kek.UnwrapAsync(wrapped, aad, ct));
+        Assert.Equal(dek, await kek.UnwrapAsync(kek.KekId, wrapped, aad, ct));
         Assert.Equal("openbao-transit-v1:transit/bazaar-kek", kek.KekId);
     }
 
@@ -49,7 +49,7 @@ public sealed class OpenBaoKekTests
         using var kek = NewProvider(new FakeTransitHandler { KeyExists = true });
         var wrapped = await kek.WrapAsync(RandomNumberGenerator.GetBytes(32), Guid.CreateVersion7().ToByteArray(), ct);
 
-        await Assert.ThrowsAsync<KekUnwrapException>(async () => await kek.UnwrapAsync(wrapped, Guid.CreateVersion7().ToByteArray(), ct));
+        await Assert.ThrowsAsync<KekUnwrapException>(async () => await kek.UnwrapAsync(kek.KekId, wrapped, Guid.CreateVersion7().ToByteArray(), ct));
     }
 
     [Fact]
@@ -59,8 +59,8 @@ public sealed class OpenBaoKekTests
         var handler = new FakeTransitHandler { KeyExists = true };
         using var kek = NewProvider(handler);
 
-        await Assert.ThrowsAsync<KekUnwrapException>(async () => await kek.UnwrapAsync(RandomNumberGenerator.GetBytes(60), new byte[] { 1, 2, 3 }, ct));
-        await Assert.ThrowsAsync<KekUnwrapException>(async () => await kek.UnwrapAsync("not-vault".AsMemory().ToArray().Select(c => (byte)c).ToArray(), new byte[] { 1 }, ct));
+        await Assert.ThrowsAsync<KekUnwrapException>(async () => await kek.UnwrapAsync(kek.KekId, RandomNumberGenerator.GetBytes(60), new byte[] { 1, 2, 3 }, ct));
+        await Assert.ThrowsAsync<KekUnwrapException>(async () => await kek.UnwrapAsync(kek.KekId, "not-vault".AsMemory().ToArray().Select(c => (byte)c).ToArray(), new byte[] { 1 }, ct));
         Assert.Empty(handler.Requests);
     }
 
@@ -99,12 +99,12 @@ public sealed class OpenBaoKekTests
         var wrapped = await good.WrapAsync(RandomNumberGenerator.GetBytes(32), new byte[] { 9 }, ct);
 
         using var badToken = NewProvider(handler, token: "s.wrong-secret-token");
-        var denied = await Assert.ThrowsAsync<HttpRequestException>(async () => await badToken.UnwrapAsync(wrapped, new byte[] { 9 }, ct));
+        var denied = await Assert.ThrowsAsync<HttpRequestException>(async () => await badToken.UnwrapAsync(badToken.KekId, wrapped, new byte[] { 9 }, ct));
         Assert.DoesNotContain("s.wrong-secret-token", denied.Message, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
 
         handler.FailWith = HttpStatusCode.InternalServerError;
-        var down = await Assert.ThrowsAsync<HttpRequestException>(async () => await good.UnwrapAsync(wrapped, new byte[] { 9 }, ct));
+        var down = await Assert.ThrowsAsync<HttpRequestException>(async () => await good.UnwrapAsync(good.KekId, wrapped, new byte[] { 9 }, ct));
         Assert.Equal(HttpStatusCode.InternalServerError, down.StatusCode);
     }
 
@@ -233,7 +233,7 @@ public sealed class OpenBaoKekTests
             Assert.True(report.Succeeded);
             Assert.Equal(3, report.Rewrapped);
             foreach (var row in store.Rows)
-                Assert.Equal(32, (await target.UnwrapAsync(row.Wrapped, row.AssociatedData, ct)).Length);
+                Assert.Equal(32, (await target.UnwrapAsync(target.KekId, row.Wrapped, row.AssociatedData, ct)).Length);
         }
         finally
         {

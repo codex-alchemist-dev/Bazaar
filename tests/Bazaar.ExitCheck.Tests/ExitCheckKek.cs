@@ -33,7 +33,7 @@ internal sealed class ExitCheckKek : IKekProvider, IDisposable
         return ValueTask.FromResult(wrapped);
     }
 
-    public ValueTask<byte[]> UnwrapAsync(ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
+    public ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var wrapped = wrappedDek.Span;

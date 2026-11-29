@@ -28,7 +28,7 @@ public sealed class FakeKekProvider : IKekProvider, IDisposable
         return ValueTask.FromResult(Concat(nonce, cipher, tag));
     }
 
-    public ValueTask<byte[]> UnwrapAsync(ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
+    public ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var wrapped = wrappedDek.Span;

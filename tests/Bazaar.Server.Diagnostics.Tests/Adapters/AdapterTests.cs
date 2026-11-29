@@ -20,7 +20,7 @@ public sealed class AdapterTests
         public ValueTask<byte[]> WrapAsync(ReadOnlyMemory<byte> dek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken) =>
             ValueTask.FromResult(dek.ToArray().Select(b => (byte)(b ^ 0x5A)).ToArray());
 
-        public ValueTask<byte[]> UnwrapAsync(ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken) =>
+        public ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken) =>
             ValueTask.FromResult(wrappedDek.ToArray().Select(b => (byte)(b ^ 0x5A)).ToArray());
     }
 

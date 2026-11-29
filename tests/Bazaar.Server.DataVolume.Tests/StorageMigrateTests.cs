@@ -195,7 +195,7 @@ public sealed class StorageMigrateTests : IDisposable
 
         Assert.Equal(File.ReadAllBytes(LegacyKek), File.ReadAllBytes(BootKek));
         using var moved = FileKekProvider.Open(BootKek, KekOpenMode.OpenExisting);
-        Assert.Equal(dek, await moved.UnwrapAsync(wrapped, aad, Ct));
+        Assert.Equal(dek, await moved.UnwrapAsync(moved.KekId, wrapped, aad, Ct));
     }
 
     [Theory]
