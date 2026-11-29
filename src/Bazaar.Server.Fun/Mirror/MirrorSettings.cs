@@ -1,15 +1,5 @@
 namespace Bazaar.Server.Fun.Mirror;
 
-/// <summary><c>mirror.model_source</c> values (doc 26 §5, Settings table).</summary>
-public enum MirrorModelSource
-{
-    /// <summary>Local model or server-side heuristics (default).</summary>
-    Local,
-
-    /// <summary>Hosted model approved by operator.</summary>
-    OperatorApprovedHosted,
-}
-
 /// <summary>
 /// Settings for the Mirror Agent (docs/design/26-fun-systems.md §5, <c>mirror.*</c>).
 /// Defaults match the doc 26 settings table.
