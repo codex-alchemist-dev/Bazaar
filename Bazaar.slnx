@@ -217,6 +217,12 @@
     <Project Path="external/Module.Kodo/src/Kodo/Kodo.csproj" />
     <Project Path="external/Module.Kodo/src/Kodo.Testing/Kodo.Testing.csproj" />
     <Project Path="src/Bazaar.Server.Kodo.Abstractions/Bazaar.Server.Kodo.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Hive.Postgres/Bazaar.Server.Hive.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Health.Postgres/Bazaar.Server.Health.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Engines.Postgres/Bazaar.Server.Engines.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Council.Postgres/Bazaar.Server.Council.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.ColumnSeal.Postgres/Bazaar.Server.ColumnSeal.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.AuditReader.Postgres/Bazaar.Server.AuditReader.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Kodo/Bazaar.Server.Kodo.csproj" />
     <Project Path="src/Bazaar.Server.Kodo.Postgres/Bazaar.Server.Kodo.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf.Postgres/Bazaar.Server.WhatIf.Postgres.csproj" />

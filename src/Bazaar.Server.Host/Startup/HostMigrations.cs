@@ -15,8 +15,6 @@ using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Health.Postgres;
-using Bazaar.Server.Hive;
-using Bazaar.Server.Health;
 using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail;
