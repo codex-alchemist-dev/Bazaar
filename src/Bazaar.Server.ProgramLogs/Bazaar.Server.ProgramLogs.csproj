@@ -3,9 +3,9 @@
     <TargetFramework>net11.0</TargetFramework>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <IsAotCompatible>true</IsAotCompatible>
-    <!-- Extractable pure audit logic (doc 85 WP5): base class library only. No package, Bazaar.Server, Bazaar.Contracts or Npgsql reference. -->
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Bazaar.Tabula.Abstractions\Bazaar.Tabula.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ProgramLogs.Abstractions\Bazaar.Server.ProgramLogs.Abstractions.csproj" />
+    <ProjectReference Include="..\..\external\Module.Annales\src\Cdax.Annales\Cdax.Annales.csproj" />
   </ItemGroup>
 </Project>
