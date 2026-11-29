@@ -26,6 +26,9 @@
 [submodule "external/Module.Status"]
 	path = external/Module.Status
 	url = https://github.com/codex-alchemist-dev/Module.Status
+[submodule "external/Module.Settings"]
+	path = external/Module.Settings
+	url = https://github.com/codex-alchemist-dev/Module.Settings.git
 [submodule "external/Module.Portability"]
 	path = external/Module.Portability
 	url = https://github.com/codex-alchemist-dev/Module.Portability.git

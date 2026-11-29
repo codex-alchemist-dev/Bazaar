@@ -8,6 +8,7 @@ using Bazaar.Server.Modules.Settings;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Cdax.Settings;
 
 namespace Bazaar.Admin.Tests;
 
