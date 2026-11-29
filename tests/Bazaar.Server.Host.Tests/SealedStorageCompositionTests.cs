@@ -116,11 +116,12 @@ public sealed class SealedStorageCompositionTests : IDisposable
     }
 
     [Fact]
-    public void The_sealed_vault_enabled_replaces_the_git_provider_with_the_decorator()
+    public async Task The_sealed_vault_enabled_replaces_the_git_provider_with_the_decorator()
     {
         var services = Compose(Settings(vaultEnabled: true));
 
-        using var sp = services.BuildServiceProvider();
+        // The database and managed Postgres services are async-only, so the container must be disposed asynchronously.
+        await using var sp = services.BuildServiceProvider();
         var provider = sp.GetRequiredService<IGitProvider>();
 
         Assert.IsType<SealedGitProvider>(provider);

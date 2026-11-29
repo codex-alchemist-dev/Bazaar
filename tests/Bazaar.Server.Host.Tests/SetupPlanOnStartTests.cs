@@ -1,6 +1,7 @@
 using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Security.Audit;
 using Cdax.Setup;
+using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
