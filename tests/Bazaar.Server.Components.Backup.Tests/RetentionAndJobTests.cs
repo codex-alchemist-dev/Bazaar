@@ -1,8 +1,8 @@
-using Bazaar.Contracts.Backup;
 using Bazaar.Server.Components.Backup.Engines;
 using Bazaar.Server.Components.Backup.Jobs;
 using Bazaar.Server.Components.Backup.Offsite;
-using Bazaar.Server.Components.Backup.Retention;
+using Cdax.Backup;
+using Cdax.Backup.Retention;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.Components.Backup.Tests;
