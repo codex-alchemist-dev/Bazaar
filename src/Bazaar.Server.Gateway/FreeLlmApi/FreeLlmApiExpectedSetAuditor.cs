@@ -1,3 +1,4 @@
+using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
 
@@ -22,7 +23,7 @@ public static class FreeLlmApiExpectedSetAuditor
         ArgumentNullException.ThrowIfNull(routing);
 
         var served = routing.RoutedModel ?? bodyServedModel;
-        var violations = new List<string>(DelegatedRouteAudit.Violations(route, served, routing.TrailModels));
+        var violations = new List<string>(DelegatedRouteAudit.Violations(route.ExpectedSet, served, routing.TrailModels));
         if (routing.TrailMalformed)
         {
             violations.Add(MalformedTrailViolation);
