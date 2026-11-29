@@ -348,6 +348,7 @@
     <Project Path="tests/Bazaar.Server.Fun.Tests/Bazaar.Server.Fun.Tests.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Host/Bazaar.Server.Setup.Host.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Probes/Bazaar.Server.Setup.Probes.csproj" />
+    <Project Path="src/Bazaar.Server.Setup.Probes.Postgres/Bazaar.Server.Setup.Probes.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.EngineGcRecorder/Bazaar.Server.EngineGcRecorder.csproj" />
     <Project Path="src/Bazaar.Server.EngineTool/Bazaar.Server.EngineTool.csproj" />
     <Project Path="src/Bazaar.Server.EngineRelay/Bazaar.Server.EngineRelay.csproj" />
