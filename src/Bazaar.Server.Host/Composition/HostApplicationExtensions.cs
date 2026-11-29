@@ -209,6 +209,7 @@ public static class HostApplicationExtensions
         // Pairing and refresh services (doc 32). Their routes are mapped by MapBazaarHttpSurface in Program.cs.
         services.AddBazaarRemoteAuth(configuration);
         services.AddBazaarBlobs();
+        services.AddBazaarBlobsPostgres();
         services.AddBazaarBlobFileSystem(configuration);
         services.AddBazaarHttpSurface(configuration);
         services.TryAddSingleton<IOfflineSyncRequestAuthenticator, HostOfflineSyncAuthenticator>();
