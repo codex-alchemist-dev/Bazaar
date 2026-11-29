@@ -1,3 +1,9 @@
 [submodule "external/Module.Rubedo"]
 	path = external/Module.Rubedo
 	url = https://github.com/codex-alchemist-dev/Module.Rubedo
+[submodule "external/Module.Tabula"]
+	path = external/Module.Tabula
+	url = https://github.com/codex-alchemist-dev/Module.Tabula
+[submodule "external/Module.Annales"]
+	path = external/Module.Annales
+	url = https://github.com/codex-alchemist-dev/module.annales
