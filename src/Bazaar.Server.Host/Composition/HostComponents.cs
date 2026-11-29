@@ -78,6 +78,8 @@ using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Retention;
 using Bazaar.Server.SealedGit;
+using Bazaar.Server.SealedGit.Linux;
+using Bazaar.Server.SealedGit.Windows;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.SealedVault;
 using Bazaar.Server.Setup.Host;
@@ -189,6 +191,8 @@ public static class HostComponents
         // changes nothing unless Bazaar:SealedVault:Enabled is true.
         new SealedStorageComponent(),
         new SealedGitComponent(),
+        new LinuxSealedGitComponent(),
+        new WindowsSealedGitComponent(),
         new SealedVaultComponent(),
         new HiveComponent(),
         new CompanyKnowledgeComponent(),
