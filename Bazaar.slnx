@@ -484,6 +484,9 @@
     <Project Path="src/Bazaar.Client.Presence/Bazaar.Client.Presence.csproj" />
     <Project Path="src/Bazaar.Client.Presence.Abstractions/Bazaar.Client.Presence.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Providers/Bazaar.Server.Providers.csproj" />
+    <Project Path="src/Bazaar.Search.Abstractions/Bazaar.Search.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Search/Bazaar.Search.csproj" />
+    <Project Path="src/Bazaar.Search.PgFts/Bazaar.Search.PgFts.csproj" />
     <Project Path="src/Bazaar.Server.Providers.Linux/Bazaar.Server.Providers.Linux.csproj" />
     <Project Path="src/Bazaar.Server.Valkey/Bazaar.Server.Valkey.csproj" />
     <Project Path="src/Bazaar.Server.Sanitization.Abstractions/Bazaar.Server.Sanitization.Abstractions.csproj" />
@@ -899,6 +902,7 @@
     <Project Path="tests/Bazaar.Server.PrivacyAudit.Tests/Bazaar.Server.PrivacyAudit.Tests.csproj" />
     <Project Path="tests/Bazaar.Conduit.LiveTests/Bazaar.Conduit.LiveTests.csproj" />
     <Project Path="tests/Bazaar.Server.Providers.Tests/Bazaar.Server.Providers.Tests.csproj" />
+    <Project Path="tests/Bazaar.Search.Tests/Bazaar.Search.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Providers.Linux.Tests/Bazaar.Server.Providers.Linux.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Gateway.Tests/Bazaar.Server.Gateway.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Garnet.Tests/Bazaar.Server.Garnet.Tests.csproj" />

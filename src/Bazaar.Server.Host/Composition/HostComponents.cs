@@ -1,4 +1,6 @@
 using Bazaar.Archive;
+using Bazaar.Search;
+using Bazaar.Search.PgFts;
 using Bazaar.Conduit;
 using Bazaar.Lucky;
 using Bazaar.Roles;
@@ -157,6 +159,8 @@ public static class HostComponents
         new StatusProvidersComponent(),
         new ConstellationComponent(),
         new BackupComponent(),
+        new SearchComponent(),
+        new PgFtsSearchComponent(),
         new VaultComponent(),
         new TimeMachineComponent(),
         new MemoryComponent(),

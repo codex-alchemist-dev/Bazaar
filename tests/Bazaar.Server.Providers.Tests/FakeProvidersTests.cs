@@ -1,3 +1,4 @@
+using Bazaar.Search;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Providers.Fakes;
 
