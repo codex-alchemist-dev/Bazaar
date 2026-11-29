@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <!-- In-memory fakes for tests only. Production projects must not reference this one. -->
     <ProjectReference Include="..\Bazaar.Server.Providers.Abstractions\Bazaar.Server.Providers.Abstractions.csproj" />
-  </ItemGroup>
-  <ItemGroup>
     <ProjectReference Include="..\Bazaar.Search.Abstractions\Bazaar.Search.Abstractions.csproj" />
   </ItemGroup>
 </Project>

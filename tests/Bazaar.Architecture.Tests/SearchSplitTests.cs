@@ -24,7 +24,7 @@ public class SearchSplitTests
     public void Npgsql_provider_lives_in_its_own_provider_module()
     {
         Assert.Contains("Npgsql", Read("src/Bazaar.Search.PgFts/Bazaar.Search.PgFts.csproj"), StringComparison.Ordinal);
-        Assert.False(File.Exists(Path.Combine(RepoPaths.Root, "src/Bazaar.Server.Providers/Search/PgFts/PgFtsSearchProvider.cs")));
+        Assert.False(Directory.Exists(Path.Combine(RepoPaths.Root, "src/Bazaar.Server.Providers")), "The retired Bazaar.Server.Providers project must not come back.");
     }
 
     [Fact]

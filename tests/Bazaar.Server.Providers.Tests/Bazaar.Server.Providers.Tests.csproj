@@ -11,7 +11,8 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Bazaar.Server.Providers\Bazaar.Server.Providers.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Providers.Report\Bazaar.Server.Providers.Report.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Providers.TestSupport\Bazaar.Server.Providers.TestSupport.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Search.PgFts\Bazaar.Search.PgFts.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
   </ItemGroup>

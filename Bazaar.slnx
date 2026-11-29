@@ -528,7 +528,8 @@
     <Project Path="src/Bazaar.Client.Presence/Bazaar.Client.Presence.csproj" />
     <Project Path="src/Bazaar.Client.Presence.Avalonia/Bazaar.Client.Presence.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Presence.Abstractions/Bazaar.Client.Presence.Abstractions.csproj" />
-    <Project Path="src/Bazaar.Server.Providers/Bazaar.Server.Providers.csproj" />
+    <Project Path="src/Bazaar.Server.Providers.Report/Bazaar.Server.Providers.Report.csproj" />
+    <Project Path="src/Bazaar.Server.Providers.TestSupport/Bazaar.Server.Providers.TestSupport.csproj" />
     <Project Path="src/Bazaar.Search.Abstractions/Bazaar.Search.Abstractions.csproj" />
     <Project Path="src/Bazaar.Search/Bazaar.Search.csproj" />
     <Project Path="src/Bazaar.Search.PgFts/Bazaar.Search.PgFts.csproj" />
