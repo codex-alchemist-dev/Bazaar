@@ -74,7 +74,7 @@ public sealed class SoulDekService(IKekProvider kek, ISoulDekStore store, IKekAu
 
     private async Task<SoulDek> OpenAsync(SoulDekRecord row, CancellationToken ct)
     {
-        var key = await kek.UnwrapAsync(row.Wrapped, row.DekId.ToByteArray(), ct).ConfigureAwait(false);
+        var key = await kek.UnwrapAsync(row.KekId, row.Wrapped, row.DekId.ToByteArray(), ct).ConfigureAwait(false);
         return new SoulDek(row.DekId, key);
     }
 }

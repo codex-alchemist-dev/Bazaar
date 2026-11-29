@@ -61,9 +61,11 @@ public sealed class OpenBaoKekProvider : IKekProvider, IDisposable
     }
 
     /// <inheritdoc />
-    public async ValueTask<byte[]> UnwrapAsync(ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
+    public async ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
     {
         var ct = cancellationToken;
+        if (!string.Equals(keyId, KekId, StringComparison.Ordinal))
+            throw new KekUnwrapException("The wrapped key was sealed under a KEK this provider does not hold.");
         string ciphertext;
         try
         {

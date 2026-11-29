@@ -25,12 +25,12 @@ public static class VolumeKeyCustody
     /// <summary>Unwraps the volume key. Only the privileged volume unit calls this; the host never holds the volume key.</summary>
     /// <exception cref="KekUnwrapException">The descriptor, the KEK or the ids do not match the wrap.</exception>
     public static ValueTask<byte[]> UnwrapVolumeKeyAsync(IKekProvider kek, DataVolumeDescriptor descriptor, CancellationToken cancellationToken) =>
-        kek.UnwrapAsync(descriptor.WrappedVolumeKey, AssociatedData(_volumeKeyLabel, descriptor.InstallId, descriptor.VolumeId, descriptor.KekId), cancellationToken);
+        kek.UnwrapAsync(descriptor.KekId, descriptor.WrappedVolumeKey, AssociatedData(_volumeKeyLabel, descriptor.InstallId, descriptor.VolumeId, descriptor.KekId), cancellationToken);
 
     /// <summary>Unwraps the marker key, the only key the host holds.</summary>
     /// <exception cref="KekUnwrapException">The descriptor, the KEK or the ids do not match the wrap.</exception>
     public static ValueTask<byte[]> UnwrapMarkerKeyAsync(IKekProvider kek, DataVolumeDescriptor descriptor, CancellationToken cancellationToken) =>
-        kek.UnwrapAsync(descriptor.WrappedMarkerKey, AssociatedData(_markerKeyLabel, descriptor.InstallId, descriptor.VolumeId, descriptor.KekId), cancellationToken);
+        kek.UnwrapAsync(descriptor.KekId, descriptor.WrappedMarkerKey, AssociatedData(_markerKeyLabel, descriptor.InstallId, descriptor.VolumeId, descriptor.KekId), cancellationToken);
 
     /// <summary>A fresh random 32-byte key. The caller clears it after use.</summary>
     public static byte[] NewKey() => RandomNumberGenerator.GetBytes(KeySize);

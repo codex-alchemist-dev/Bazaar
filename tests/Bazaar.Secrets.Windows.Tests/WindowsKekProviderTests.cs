@@ -1,3 +1,4 @@
+using Bazaar.Server.Identity.Kek;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using Bazaar.Secrets.Windows;
@@ -51,7 +52,7 @@ public sealed class WindowsKekProviderTests : IDisposable
         var ad = "scope:alpha|name:token|v1"u8.ToArray();
 
         var wrapped = await kek.WrapAsync(key, ad, CancellationToken.None);
-        var opened = await kek.UnwrapAsync(kek.CurrentKeyId, wrapped, ad, CancellationToken.None);
+        var opened = await kek.UnwrapAsync(kek.KekId, wrapped, ad, CancellationToken.None);
 
         Assert.Equal(key, opened.ToArray());
     }
@@ -76,8 +77,8 @@ public sealed class WindowsKekProviderTests : IDisposable
         var key = RandomNumberGenerator.GetBytes(32);
         var wrapped = await kek.WrapAsync(key, "scope:alpha"u8.ToArray(), CancellationToken.None);
 
-        await Assert.ThrowsAsync<CryptographicException>(() =>
-            kek.UnwrapAsync(kek.CurrentKeyId, wrapped, "scope:beta"u8.ToArray(), CancellationToken.None));
+        await Assert.ThrowsAsync<KekUnwrapException>(() =>
+            kek.UnwrapAsync(kek.KekId, wrapped, "scope:beta"u8.ToArray(), CancellationToken.None));
     }
 
     [Fact]
@@ -89,8 +90,8 @@ public sealed class WindowsKekProviderTests : IDisposable
         var wrapped = (await kek.WrapAsync(key, ad, CancellationToken.None)).ToArray();
         wrapped[^1] ^= 0x01;
 
-        await Assert.ThrowsAsync<CryptographicException>(() =>
-            kek.UnwrapAsync(kek.CurrentKeyId, wrapped, ad, CancellationToken.None));
+        await Assert.ThrowsAsync<KekUnwrapException>(() =>
+            kek.UnwrapAsync(kek.KekId, wrapped, ad, CancellationToken.None));
     }
 
     [Fact]
@@ -98,8 +99,8 @@ public sealed class WindowsKekProviderTests : IDisposable
     {
         using var kek = new WindowsKekProvider(NewKeyName(), WindowsKekCustody.Software);
 
-        await Assert.ThrowsAsync<CryptographicException>(() =>
-            kek.UnwrapAsync(kek.CurrentKeyId, "not a wrapped key at all, long enough to pass the length check"u8.ToArray(), Array.Empty<byte>(), CancellationToken.None));
+        await Assert.ThrowsAsync<KekUnwrapException>(() =>
+            kek.UnwrapAsync(kek.KekId, "not a wrapped key at all, long enough to pass the length check"u8.ToArray(), Array.Empty<byte>(), CancellationToken.None));
     }
 
     [Fact]
@@ -118,7 +119,7 @@ public sealed class WindowsKekProviderTests : IDisposable
 
         // The rotated provider has a new current key, and it can still open wraps sealed under the old one.
         using var after = new WindowsKekProvider(newName, WindowsKekCustody.Software);
-        Assert.Equal(newName, after.CurrentKeyId);
+        Assert.Equal(newName, after.KekId);
 
         var opened = await after.UnwrapAsync(oldName, wrapped, ad, CancellationToken.None);
         Assert.Equal(key, opened.ToArray());
@@ -130,7 +131,7 @@ public sealed class WindowsKekProviderTests : IDisposable
         using var kek = new WindowsKekProvider(NewKeyName(), WindowsKekCustody.Software);
         var wrapped = await kek.WrapAsync(RandomNumberGenerator.GetBytes(32), "ad"u8.ToArray(), CancellationToken.None);
 
-        await Assert.ThrowsAsync<CryptographicException>(() =>
+        await Assert.ThrowsAsync<KekUnwrapException>(() =>
             kek.UnwrapAsync("bazaar-test-kek-missing", wrapped, "ad"u8.ToArray(), CancellationToken.None));
     }
 

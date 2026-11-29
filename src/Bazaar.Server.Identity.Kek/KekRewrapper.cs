@@ -126,7 +126,7 @@ public static class KekRewriter
         {
             try
             {
-                plain = await from.UnwrapAsync(row.Wrapped, row.AssociatedData, ct).ConfigureAwait(false);
+                plain = await from.UnwrapAsync(from.KekId, row.Wrapped, row.AssociatedData, ct).ConfigureAwait(false);
             }
             catch (KekUnwrapException)
             {
@@ -134,7 +134,7 @@ public static class KekRewriter
             }
 
             var replacement = await to.WrapAsync(plain, row.AssociatedData, ct).ConfigureAwait(false);
-            var check = await to.UnwrapAsync(replacement, row.AssociatedData, ct).ConfigureAwait(false);
+            var check = await to.UnwrapAsync(to.KekId, replacement, row.AssociatedData, ct).ConfigureAwait(false);
             try
             {
                 if (!CryptographicOperations.FixedTimeEquals(check, plain))
@@ -164,7 +164,7 @@ public static class KekRewriter
     {
         try
         {
-            var plain = await kek.UnwrapAsync(row.Wrapped, row.AssociatedData, ct).ConfigureAwait(false);
+            var plain = await kek.UnwrapAsync(kek.KekId, row.Wrapped, row.AssociatedData, ct).ConfigureAwait(false);
             CryptographicOperations.ZeroMemory(plain);
             return true;
         }

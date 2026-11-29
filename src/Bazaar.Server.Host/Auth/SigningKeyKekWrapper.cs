@@ -17,5 +17,5 @@ public sealed class SigningKeyKekWrapper(IKekProvider kek) : ISigningKeyWrapper
 
     /// <inheritdoc />
     public ValueTask<byte[]> UnwrapAsync(ReadOnlyMemory<byte> wrappedKey, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken = default) =>
-        _kek.UnwrapAsync(wrappedKey, associatedData, cancellationToken);
+        _kek.UnwrapAsync(_kek.KekId, wrappedKey, associatedData, cancellationToken);
 }

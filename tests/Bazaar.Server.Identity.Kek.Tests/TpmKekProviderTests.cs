@@ -29,7 +29,7 @@ public sealed class TpmKekProviderTests : IDisposable
         var wrapped = await first.WrapAsync(new byte[] { 4, 5, 6 }, aad, ct);
         using var second = Create(options);
 
-        Assert.Equal(new byte[] { 4, 5, 6 }, await second.UnwrapAsync(wrapped, aad, ct));
+        Assert.Equal(new byte[] { 4, 5, 6 }, await second.UnwrapAsync(second.KekId, wrapped, aad, ct));
         Assert.Equal(TpmKekProvider.Id, second.KekId);
         Assert.Contains(runner.Calls, c => c.StartsWith("systemd-creds encrypt --with-key=tpm2 --name=bazaar-kek --tpm2-pcrs=7", StringComparison.Ordinal));
         Assert.DoesNotContain(runner.Calls, c => c.StartsWith("tpm2_create", StringComparison.Ordinal));

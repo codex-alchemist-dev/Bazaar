@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
+using Bazaar.Server.Identity.Kek;
 
 namespace Bazaar.Secrets.Windows;
 
@@ -22,7 +23,7 @@ public enum WindowsKekCustody
 /// </summary>
 /// <remarks>
 /// Wrap format (version 1): a fresh 256-bit data key seals each wrapped key with AES-256-GCM, bound to the
-/// caller's associated data. The data key is then RSA-OAEP(SHA-256) wrapped under the CNG key. This keeps
+/// caller's associated data. The data key is then RSA-OAEP(SHA-256) of the data key under the CNG key. This keeps
 /// the associated data out of the RSA block, so its size does not limit it.
 /// Layout: magic "BKW1" | u16 wrapped-data-key length | wrapped data key | 12-byte nonce | 16-byte tag | ciphertext.
 /// </remarks>
@@ -99,28 +100,28 @@ public sealed class WindowsKekProvider : IKekProvider, IDisposable
     public WindowsKekCustody Custody { get; }
 
     /// <inheritdoc />
-    public string CurrentKeyId => KeyName;
+    public string KekId => KeyName;
 
     /// <inheritdoc />
-    public Task<ReadOnlyMemory<byte>> WrapAsync(ReadOnlyMemory<byte> key, ReadOnlyMemory<byte> associatedData, CancellationToken ct)
+    public ValueTask<byte[]> WrapAsync(ReadOnlyMemory<byte> dek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
     {
-        ct.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         ThrowIfDisposed();
 
-        var kek = OpenKey(CurrentKeyId);
+        var kek = OpenKey(KekId);
         var dataKey = RandomNumberGenerator.GetBytes(_dataKeyBytes);
         try
         {
             var nonce = RandomNumberGenerator.GetBytes(_nonceBytes);
-            var ciphertext = new byte[key.Length];
+            var ciphertext = new byte[dek.Length];
             var tag = new byte[_tagBytes];
             using (var aes = new AesGcm(dataKey, _tagBytes))
             {
-                aes.Encrypt(nonce, key.Span, ciphertext, tag, associatedData.Span);
+                aes.Encrypt(nonce, dek.Span, ciphertext, tag, associatedData.Span);
             }
 
             var wrappedDataKey = kek.Encrypt(dataKey, RSAEncryptionPadding.OaepSHA256);
-            return Task.FromResult<ReadOnlyMemory<byte>>(Pack(wrappedDataKey, nonce, tag, ciphertext));
+            return ValueTask.FromResult(Pack(wrappedDataKey, nonce, tag, ciphertext));
         }
         finally
         {
@@ -129,14 +130,26 @@ public sealed class WindowsKekProvider : IKekProvider, IDisposable
     }
 
     /// <inheritdoc />
-    public Task<ReadOnlyMemory<byte>> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrapped, ReadOnlyMemory<byte> associatedData, CancellationToken ct)
+    public ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
     {
-        ct.ThrowIfCancellationRequested();
+        try
+        {
+            return ValueTask.FromResult(UnwrapCore(keyId, wrappedDek, associatedData, cancellationToken));
+        }
+        catch (CryptographicException ex)
+        {
+            throw new KekUnwrapException(ex.Message, ex);
+        }
+    }
+
+    private byte[] UnwrapCore(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
         ThrowIfDisposed();
         ArgumentException.ThrowIfNullOrWhiteSpace(keyId);
 
         var kek = OpenKey(keyId);
-        var (wrappedDataKey, nonce, tag, ciphertext) = Unpack(wrapped.Span);
+        var (wrappedDataKey, nonce, tag, ciphertext) = Unpack(wrappedDek.Span);
 
         byte[] dataKey;
         try
@@ -167,7 +180,7 @@ public sealed class WindowsKekProvider : IKekProvider, IDisposable
                 throw new CryptographicException("The wrapped key failed authentication. The associated data does not match.");
             }
 
-            return Task.FromResult<ReadOnlyMemory<byte>>(plaintext);
+            return plaintext;
         }
         finally
         {
@@ -249,7 +262,7 @@ public sealed class WindowsKekProvider : IKekProvider, IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
     }
 
-    private static ReadOnlyMemory<byte> Pack(byte[] wrappedDataKey, byte[] nonce, byte[] tag, byte[] ciphertext)
+    private static byte[] Pack(byte[] wrappedDataKey, byte[] nonce, byte[] tag, byte[] ciphertext)
     {
         var total = _magic.Length + 2 + wrappedDataKey.Length + nonce.Length + tag.Length + ciphertext.Length;
         var buffer = new byte[total];
@@ -269,28 +282,28 @@ public sealed class WindowsKekProvider : IKekProvider, IDisposable
         return buffer;
     }
 
-    private static (byte[] WrappedDataKey, byte[] Nonce, byte[] Tag, byte[] Ciphertext) Unpack(ReadOnlySpan<byte> wrapped)
+    private static (byte[] WrappedDataKey, byte[] Nonce, byte[] Tag, byte[] Ciphertext) Unpack(ReadOnlySpan<byte> wrappedDek)
     {
         var header = _magic.Length + 2;
-        if (wrapped.Length < header + _nonceBytes + _tagBytes || !wrapped[.._magic.Length].SequenceEqual(_magic))
+        if (wrappedDek.Length < header + _nonceBytes + _tagBytes || !wrappedDek[.._magic.Length].SequenceEqual(_magic))
         {
             throw new CryptographicException("The wrapped key is not in a recognised format.");
         }
 
-        var wrappedLength = BinaryPrimitives.ReadUInt16BigEndian(wrapped.Slice(_magic.Length, 2));
+        var wrappedLength = BinaryPrimitives.ReadUInt16BigEndian(wrappedDek.Slice(_magic.Length, 2));
         var offset = header;
-        if (wrapped.Length < offset + wrappedLength + _nonceBytes + _tagBytes)
+        if (wrappedDek.Length < offset + wrappedLength + _nonceBytes + _tagBytes)
         {
             throw new CryptographicException("The wrapped key is too short to be valid.");
         }
 
-        var wrappedDataKey = wrapped.Slice(offset, wrappedLength).ToArray();
+        var wrappedDataKey = wrappedDek.Slice(offset, wrappedLength).ToArray();
         offset += wrappedLength;
-        var nonce = wrapped.Slice(offset, _nonceBytes).ToArray();
+        var nonce = wrappedDek.Slice(offset, _nonceBytes).ToArray();
         offset += _nonceBytes;
-        var tag = wrapped.Slice(offset, _tagBytes).ToArray();
+        var tag = wrappedDek.Slice(offset, _tagBytes).ToArray();
         offset += _tagBytes;
-        var ciphertext = wrapped[offset..].ToArray();
+        var ciphertext = wrappedDek[offset..].ToArray();
         return (wrappedDataKey, nonce, tag, ciphertext);
     }
 }

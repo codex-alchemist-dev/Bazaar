@@ -44,9 +44,12 @@ public abstract class AesGcmKekProvider : IKekProvider, IDisposable
     }
 
     /// <inheritdoc />
-    public ValueTask<byte[]> UnwrapAsync(ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
+    public ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (!string.Equals(keyId, KekId, StringComparison.Ordinal))
+            throw new KekUnwrapException("The wrapped key was sealed under a KEK this provider does not hold.");
+
         var wrapped = wrappedDek.Span;
         if (wrapped.Length < _nonceSize + _tagSize)
             throw new KekUnwrapException("The wrapped key is too short.");

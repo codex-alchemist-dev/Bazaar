@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Bazaar.Server.Identity.Kek;
 
 namespace Bazaar.Secrets;
 
@@ -162,8 +163,8 @@ public sealed class SecretStore(
             }
 
             var fresh = RandomNumberGenerator.GetBytes(_dataKeyBytes);
-            var wrapped = await kek.WrapAsync(fresh, SecretCrypto.DataKeyAad(scope.Key, kek.CurrentKeyId), ct);
-            var record = new ScopeKeyRecord(scope.Key, kek.CurrentKeyId, wrapped, time.GetUtcNow(), null);
+            var wrapped = await kek.WrapAsync(fresh, SecretCrypto.DataKeyAad(scope.Key, kek.KekId), ct);
+            var record = new ScopeKeyRecord(scope.Key, kek.KekId, wrapped, time.GetUtcNow(), null);
             if (await records.TryInsertScopeKeyAsync(record, ct))
             {
                 return fresh;
@@ -181,6 +182,6 @@ public sealed class SecretStore(
         }
 
         var key = await kek.UnwrapAsync(existing.KeyId, existing.WrappedKey, SecretCrypto.DataKeyAad(scope.Key, existing.KeyId), ct);
-        return key.ToArray();
+        return key;
     }
 }
