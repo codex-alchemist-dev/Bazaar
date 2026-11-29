@@ -3,7 +3,7 @@ using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
+namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
 public class ComponentTests
 {

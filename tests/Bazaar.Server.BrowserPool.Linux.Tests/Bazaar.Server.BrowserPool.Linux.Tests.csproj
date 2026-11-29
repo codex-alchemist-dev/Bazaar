@@ -11,7 +11,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Bazaar.Server.BrowserPool.LinuxHost\Bazaar.Server.BrowserPool.LinuxHost.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.BrowserPool.Linux\Bazaar.Server.BrowserPool.Linux.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.BrowserPool.Abstractions\Bazaar.Server.BrowserPool.Abstractions.csproj" />
     <!-- The real pipe tests build the launch argv with PoolCommandLine and run the real bazaar-pool-spawn tool. -->
     <ProjectReference Include="..\..\src\Bazaar.Server.BrowserPool\Bazaar.Server.BrowserPool.csproj" />

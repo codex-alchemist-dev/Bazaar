@@ -1,6 +1,6 @@
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
+namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
 /// <summary>A scripted <see cref="IProcessRunner"/>: records every request and answers from a handler.</summary>
 internal sealed class FakeProcessRunner : IProcessRunner

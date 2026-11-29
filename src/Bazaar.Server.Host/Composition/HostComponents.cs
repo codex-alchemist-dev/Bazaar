@@ -22,7 +22,7 @@ using Bazaar.Server.BrowserPool.Display;
 using Bazaar.Server.BrowserPool.Egress;
 using Bazaar.Server.BrowserPool.Gate;
 using Bazaar.Server.BrowserPool.Image;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 using Bazaar.Server.Calendar;
 using Bazaar.Server.Community;
 using Bazaar.Server.Community.GitHub;
