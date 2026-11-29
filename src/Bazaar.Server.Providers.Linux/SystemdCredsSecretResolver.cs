@@ -7,7 +7,7 @@ namespace Bazaar.Server.Providers.Linux;
 /// <c>LoadCredential</c> or <c>LoadCredentialEncrypted</c> into the directory named by <c>CREDENTIALS_DIRECTORY</c>.
 /// Failures name the reference, never the value.
 /// </summary>
-public sealed class SystemdCredsSecretResolver : ISecretResolver
+public sealed class SystemdCredsSecretResolver : IPlatformSecretResolver
 {
     private const string _prefix = "systemd-creds:";
     private const string _credentialsDirectoryVariable = "CREDENTIALS_DIRECTORY";

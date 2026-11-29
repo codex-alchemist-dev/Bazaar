@@ -10,7 +10,7 @@ namespace Bazaar.Server.Providers.Windows;
 /// protected at machine scope so the service account can read them after a restart. Errors name the reference, never the value.
 /// </summary>
 [SupportedOSPlatform("windows")]
-public sealed class DpapiSecretResolver : ISecretResolver
+public sealed class DpapiSecretResolver : IPlatformSecretResolver
 {
     private const string _prefix = "dpapi:";
 

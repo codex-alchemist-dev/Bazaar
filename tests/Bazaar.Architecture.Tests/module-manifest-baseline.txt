@@ -1,7 +1,6 @@
 # Shrink-only section F ratchet: Host-composed feature projects without a manifest (a *Manifest type or ComponentManifest/ManifestDefinition). Remove a line when it stops offending.
 Bazaar.Components.ManagedPostgres
 Bazaar.Constellation.Http
-Bazaar.Secrets
 Bazaar.Server.AgentSafety
 Bazaar.Server.Athanor
 Bazaar.Server.Coding
