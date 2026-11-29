@@ -230,6 +230,7 @@
     <ProjectReference Include="..\Bazaar.Server.Embeddings.Gateway\Bazaar.Server.Embeddings.Gateway.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda\Bazaar.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Souls\Bazaar.Server.Souls.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Souls.Postgres\Bazaar.Server.Souls.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.LoopGuard\Bazaar.Server.LoopGuard.csproj" />
     <ProjectReference Include="..\Bazaar.Server.PsychWard\Bazaar.Server.PsychWard.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OutcomeLedger\Bazaar.Server.OutcomeLedger.csproj" />

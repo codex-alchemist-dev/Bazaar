@@ -1,7 +1,8 @@
 using Bazaar.Contracts.Soul;
+using Bazaar.Server.Souls.Retirement;
 using Npgsql;
 
-namespace Bazaar.Server.Souls.Retirement;
+namespace Bazaar.Server.Souls.Postgres.Retirement;
 
 /// <summary>Durable PostgreSQL implementation of the retirement step ledger.</summary>
 public sealed class PostgresRetirementLedger(NpgsqlDataSource dataSource) : IRetirementLedger

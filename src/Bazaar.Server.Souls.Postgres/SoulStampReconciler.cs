@@ -1,22 +1,19 @@
+using Bazaar.Server.Souls;
 using Bazaar.Souls.Abstractions;
 using Npgsql;
 
-namespace Bazaar.Server.Souls;
+namespace Bazaar.Server.Souls.Postgres;
 
 /// <summary>
-/// Finds Soul stamps in the GC log that no longer name a real <c>soul_versions</c> row. There is no foreign key between GC and
-/// Souls (owner, 2026-11-16), so this check is what notices a dangling stamp after a restore or an erase. It is read-only and
-/// bounded; it never repairs, because history is append-only and a repair would be a rewrite.
+/// Finds Soul stamps in the GC log that no longer name a real <c>soul_versions</c> row (<see cref="ISoulStampReconciler"/>).
+/// It is read-only and bounded; it never repairs, because history is append-only and a repair would be a rewrite.
 /// </summary>
 /// <remarks>
 /// It reads the two stamp columns of <c>gc_event</c> and <c>gc_message_version</c> (migration <c>gc/0001</c>). That is the one
 /// place Souls looks at GC tables; it moves to the GC module with the stamp columns when GC is extracted.
 /// </remarks>
-public sealed class SoulStampReconciler(NpgsqlDataSource dataSource)
+public sealed class SoulStampReconciler(NpgsqlDataSource dataSource) : ISoulStampReconciler
 {
-    /// <summary>The most dangling stamps one run reports.</summary>
-    public const int DefaultLimit = 100;
-
     private const string _danglingSql = """
         SELECT soul_id, soul_version FROM (
             SELECT DISTINCT e.soul_id, e.soul_version FROM gc_event e
@@ -30,7 +27,7 @@ public sealed class SoulStampReconciler(NpgsqlDataSource dataSource)
         LIMIT $1
         """;
 
-    /// <summary>The dangling stamps, sorted, up to <paramref name="limit"/>. Empty means every stamp resolves.</summary>
+    /// <inheritdoc />
     public async Task<IReadOnlyList<SoulRef>> FindDanglingAsync(int limit, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);

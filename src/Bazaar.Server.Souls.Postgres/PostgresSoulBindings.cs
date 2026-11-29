@@ -1,7 +1,7 @@
 using Bazaar.Souls.Abstractions;
 using Npgsql;
 
-namespace Bazaar.Server.Souls;
+namespace Bazaar.Server.Souls.Postgres;
 
 /// <summary>
 /// The agent-to-Soul mapping over <c>soul_agent_binding</c> (migration <c>souls/0002</c>) and <c>soul_versions</c>
