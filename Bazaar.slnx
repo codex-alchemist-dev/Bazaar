@@ -553,6 +553,14 @@
     <Project Path="src/Bazaar.Server.BrowserPool.Audit/Bazaar.Server.BrowserPool.Audit.csproj" />
     <Project Path="src/Bazaar.Server/Bazaar.Server.csproj" />
     <Project Path="src/Bazaar.Server.Sql/Bazaar.Server.Sql.csproj" />
+    <Project Path="src/Bazaar.Approvals.Postgres/Bazaar.Approvals.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.CodingStore.Postgres/Bazaar.Server.CodingStore.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Projects.Postgres/Bazaar.Server.Projects.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Reputation.Postgres/Bazaar.Server.Reputation.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.ReviewLedger.Postgres/Bazaar.Server.ReviewLedger.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.OutcomeLedger.Postgres/Bazaar.Server.OutcomeLedger.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Company.Postgres/Bazaar.Server.Company.Postgres.csproj" />
+    <Project Path="src/Bazaar.Roles.Postgres/Bazaar.Roles.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.RateLimits/Bazaar.Server.RateLimits.csproj" />
     <Project Path="src/Bazaar.Server.RateLimits.Abstractions/Bazaar.Server.RateLimits.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Memory/Bazaar.Server.Memory.csproj" />
