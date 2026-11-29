@@ -1,4 +1,6 @@
 using Bazaar.Http.RateLimiting;
+using Bazaar.Approvals;
+using Bazaar.Approvals.Postgres;
 using Bazaar.Archive;
 using Bazaar.Conduit;
 using Bazaar.Lucky;
@@ -24,9 +26,12 @@ using Bazaar.Server.BrowserPool.Gate;
 using Bazaar.Server.BrowserPool.Image;
 using Bazaar.Server.BrowserPool.LinuxHost;
 using Bazaar.Server.Calendar;
+using Bazaar.Server.CodingWorkspace.GitHub;
 using Bazaar.Server.Community;
 using Bazaar.Server.Community.GitHub;
+using Bazaar.Server.Community.GitHub.Bridge;
 using Bazaar.Server.Company;
+using Bazaar.Server.Company.Constitution;
 using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
@@ -37,6 +42,7 @@ using Bazaar.Server.Components.Backup.Restic;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Council;
+using Bazaar.Server.Council.Http;
 using Bazaar.Server.Embeddings;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Garnet;
@@ -57,6 +63,7 @@ using Bazaar.Server.Git.LibGit2;
 using Bazaar.Server.GitHub;
 using Bazaar.Server.Health;
 using Bazaar.Server.Hive;
+using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Host.Components.Audit;
 using Bazaar.Server.Host.Components.ReadAudit;
 using Bazaar.Server.Host.Components.Settings;
@@ -64,6 +71,7 @@ using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Kek.OpenBao;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Kodo;
+using Bazaar.Server.LoopGuard;
 using Bazaar.Server.Mail;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
@@ -75,8 +83,13 @@ using Bazaar.Server.Observatory;
 using Bazaar.Server.Observatory.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org;
+using Bazaar.Server.OutcomeLedger;
+using Bazaar.Server.OutcomeLedger.Postgres;
+using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
+using Bazaar.Server.Reputation;
+using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.Retention;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedGit.Linux;
@@ -156,6 +169,7 @@ public static class HostComponents
         new InterruptsComponent(),
         new OrgComponent(),
         new CompanyBuildComponent(),
+        new CodingWorkspaceGitHubComponent(),
         new FunComponent(),
         new LuckyComponent(),
         new KanbanComponent(),
@@ -169,6 +183,7 @@ public static class HostComponents
         new AuditReaderComponent(),
         new PasskeysComponent(),
         new CommunityGitHubComponent(),
+        new CommunityGitHubBridgeComponent(),
         new MemberRosterComponent(),
         new StatusProvidersComponent(),
         new ConstellationComponent(),
@@ -202,6 +217,7 @@ public static class HostComponents
         new WindowsSealedGitComponent(),
         new SealedVaultComponent(),
         new HiveComponent(),
+        new HiveApprovalsComponent(),
         new CompanyKnowledgeComponent(),
         new GeneticMemoryComponent(),
         new ProjectsComponent(),
@@ -211,9 +227,20 @@ public static class HostComponents
         new AnalyticsGitComponent(),
         new AccountApprovalComponent(),
         new OwnerQueueComponent(),
+        new ApprovalsComponent(),
+        new ApprovalsPostgresComponent(),
+        new ApprovalsHttpComponent(),
         new CouncilComponent(),
+        new ConstitutionComponent(),
+        new CouncilHttpComponent(),
         new CompanyMemoryComponent(),
         new TalentPoolComponent(),
+        new LoopGuardComponent(),
+        new OutcomeLedgerComponent(),
+        new OutcomeLedgerPostgresComponent(),
+        new PortabilityPostgresComponent(),
+        new ReputationComponent(),
+        new ReputationPostgresComponent(),
         new AgentTurnsComponent(),
         new MailComponent(),
         new ModuleManagerComponent(),
