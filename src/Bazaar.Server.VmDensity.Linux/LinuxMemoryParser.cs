@@ -1,7 +1,7 @@
 using System.Globalization;
 using Bazaar.Server.VmDensity.Abstractions;
 
-namespace Bazaar.Server.VmDensity.HostProbes;
+namespace Bazaar.Server.VmDensity.Linux;
 
 /// <summary>Values read from <c>/proc/meminfo</c>, in bytes.</summary>
 /// <param name="MemTotalBytes">MemTotal.</param>

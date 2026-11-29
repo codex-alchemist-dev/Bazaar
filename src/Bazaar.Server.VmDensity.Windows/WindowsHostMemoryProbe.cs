@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Bazaar.Server.VmDensity.Abstractions;
 
-namespace Bazaar.Server.VmDensity.HostProbes;
+namespace Bazaar.Server.VmDensity.Windows;
 
 /// <summary>Physical memory in bytes as Windows reports it.</summary>
 /// <param name="TotalPhysBytes">ullTotalPhys.</param>

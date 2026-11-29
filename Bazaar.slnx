@@ -542,7 +542,8 @@
     <Project Path="src/Bazaar.Server.SchemaIdentity/Bazaar.Server.SchemaIdentity.csproj" />
     <Project Path="src/Bazaar.Server.Remote.Abstractions/Bazaar.Server.Remote.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmDensity.Abstractions/Bazaar.Server.VmDensity.Abstractions.csproj" />
-    <Project Path="src/Bazaar.Server.VmDensity.HostProbes/Bazaar.Server.VmDensity.HostProbes.csproj" />
+    <Project Path="src/Bazaar.Server.VmDensity.Linux/Bazaar.Server.VmDensity.Linux.csproj" />
+    <Project Path="src/Bazaar.Server.VmDensity.Windows/Bazaar.Server.VmDensity.Windows.csproj" />
     <Project Path="src/Bazaar.Server.VmDensity/Bazaar.Server.VmDensity.csproj" />
     <Project Path="src/Bazaar.Server.VmDensity.Vms/Bazaar.Server.VmDensity.Vms.csproj" />
     <Project Path="src/Bazaar.Server.Remote/Bazaar.Server.Remote.csproj" />
@@ -986,7 +987,8 @@
     <Project Path="tests/Bazaar.Server.BrowserPool.Gate.Tests/Bazaar.Server.BrowserPool.Gate.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BrowserPool.Egress.Tests/Bazaar.Server.BrowserPool.Egress.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BrowserPool.Audit.Tests/Bazaar.Server.BrowserPool.Audit.Tests.csproj" />
-    <Project Path="tests/Bazaar.Server.VmDensity.HostProbes.Tests/Bazaar.Server.VmDensity.HostProbes.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmDensity.Linux.Tests/Bazaar.Server.VmDensity.Linux.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmDensity.Windows.Tests/Bazaar.Server.VmDensity.Windows.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmDensity.Tests/Bazaar.Server.VmDensity.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmDensity.Vms.Tests/Bazaar.Server.VmDensity.Vms.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Tests/Bazaar.Server.Tests.csproj" />

@@ -1,7 +1,7 @@
 using System.Text;
 using Bazaar.Server.VmDensity.Abstractions;
 
-namespace Bazaar.Server.VmDensity.HostProbes;
+namespace Bazaar.Server.VmDensity.Linux;
 
 /// <summary>One Linux reading: the governor's view plus swap and pressure for the status panel.</summary>
 /// <param name="Memory">Total and available memory.</param>

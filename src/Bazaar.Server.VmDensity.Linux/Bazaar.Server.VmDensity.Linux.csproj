@@ -3,11 +3,9 @@
     <TargetFramework>net11.0</TargetFramework>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <!-- LibraryImport generates unsafe marshalling stubs for the Windows probe. -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Bazaar.Server.VmDensity.HostProbes.Tests" />
+    <InternalsVisibleTo Include="Bazaar.Server.VmDensity.Linux.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.VmDensity.Abstractions\Bazaar.Server.VmDensity.Abstractions.csproj" />
