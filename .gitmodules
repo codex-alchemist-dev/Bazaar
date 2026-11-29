@@ -1,10 +1,13 @@
+[submodule "external/Module.Ouroboros"]
+	path = external/Module.Ouroboros
+	url = https://github.com/codex-alchemist-dev/Module.Ouroboros.git
 [submodule "external/Cdax.Core"]
 	path = external/Cdax.Core
 	url = https://github.com/codex-alchemist-dev/Cdax.Core.git
 	branch = main
-[submodule "external/Module.Constellation"]
-	path = external/Module.Constellation
-	url = https://github.com/codex-alchemist-dev/Module.Constellation
+[submodule "external/Constellation.Renderer"]
+	path = external/Constellation.Renderer
+	url = https://github.com/codex-alchemist-dev/Constellation.Renderer
 [submodule "external/Module.Tabula"]
 	path = external/Module.Tabula
 	url = https://github.com/codex-alchemist-dev/Module.Tabula
@@ -26,3 +29,6 @@
 [submodule "external/Module.Settings"]
 	path = external/Module.Settings
 	url = https://github.com/codex-alchemist-dev/Module.Settings.git
+[submodule "external/Module.Portability"]
+	path = external/Module.Portability
+	url = https://github.com/codex-alchemist-dev/Module.Portability.git

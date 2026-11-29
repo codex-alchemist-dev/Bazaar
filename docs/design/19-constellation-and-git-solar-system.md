@@ -114,7 +114,7 @@ Full design, budgets and benchmark plan: `constellation-scale-and-lod.md`.
 | Client render, 10k nodes | 60 fps (stretch; Q1) |
 | Client render, 1M aggregated instances, PC | 60 fps, ≤ 12 ms draw (PROPOSED; measured on PC) |
 | Client render, phone (Android Vulkan) | 60 fps at the phone tier, ≤ 14 ms draw (PROPOSED; measured on device) |
-| CPU interpolation, 1M nodes | ≤ 2 ms per frame (benchmark: tests/Bazaar.Constellation.Bench) |
+| CPU interpolation, 1M nodes | ≤ 2 ms per frame (benchmark: `Constellation.Renderer` repo, `bench/Cdax.Constellation.Renderer.TileBench`) |
 | Server layout tick, 10k nodes | ≤ 8 ms per tick on the owner's PC (absolute budget; S14 measures it on the owner's PC) |
 | Focus change to settled layout, 5k nodes | ≤ 1 s |
 | Android | not gated until the spike |

@@ -556,3 +556,24 @@ See doc 06 "Wake loop default" and doc 38.
 | Extracted repos build and test alone (.NET 11, `dotnet format` clean) before Bazaar consumes them | DECIDED | 85 |
 | Rubedo repo `codex-alchemist-dev/Module.Rubedo`, library namespace `Cdax.Rubedo`; the engine is out of Bazaar's `src/` | DECIDED | 41a, 85 (WP16) |
 | Bazaar consumes extracted repos through a git submodule under `external/` and a project reference, because no package feed exists yet. Doc 46 item 13 names a package; that stays the target once a feed is decided. Interim choice made by Claude 2026-11-29 on the owner's instruction to decide routine calls. The owner may change it | INTERIM | 46 (item 13), 85 |
+
+## Round 39 (2026-11-29): neutral module plus provider modules (owner)
+
+| Item | Decision | Docs |
+|---|---|---|
+| Every feature with more than one possible back end is one provider-neutral module (contracts, pure logic, its own manifest) plus separate provider modules that implement it. The neutral module holds no third-party dependency and no OS-specific or vendor-specific code. A provider module references the neutral module's contracts only | DECIDED | 85, 02 |
+| Provider repositories are named `<Neutral>.Module.<Provider>` (for example `Database.Module.Postgres` beside `Module.Database`; `Git.Module.LibGit2` beside `Module.Git`); the namespace is `Cdax.<Neutral>.<Provider>` | DECIDED | 85 |
+| This supersedes every earlier line saying "providers stay in Bazaar" (doc 85 sections 2 and 5, doc 94 P-08, convergence section 4a). Until a provider's neutral module is extracted, the provider is split into its own module project inside Bazaar first, and moves to its own repository only after the neutral module has one | DECIDED | 85, 94 |
+| No module references `Bazaar.Server`, and an `*.Abstractions` project references no implementation project and no third-party database or vendor type. Bazaar.Server (core) holds no feature or provider reference. `Bazaar.Architecture.Tests` enforces this, with a named allowlist that only shrinks | DECIDED | 85, CLAUDE.md |
+| The module architecture audit (`plans/module-architecture-audit.md`, 2026-11-29) is the work list: 50 families, 12 OK, 27 partial, 11 broken. Database is handled by its own thread | DECIDED | 85 |
+
+
+## Round 40 (2026-11-29): Embeddings and Blob provider split (applies round 39)
+
+| Item | Decision | Docs |
+|---|---|---|
+| Embeddings: the neutral `Bazaar.Server.Embeddings` project holds no provider code. Its kinds are separate projects: `Bazaar.Server.Embeddings.Fake` (tests and development), `Bazaar.Server.Embeddings.Remote` (OpenAI-compatible HTTP) and `Bazaar.Server.Embeddings.Gateway` (waits for the gateway's embeddings call). Each has its own component manifest, creates its provider through `IEmbeddingProviderFactory` (in `Bazaar.Server.Embeddings.Abstractions`), and is composed by the host. The kind names and the `Bazaar:Embeddings` configuration keys do not change | DECIDED | 08 WP6, 40 |
+| In-process ONNX embeddings stay OPEN (doc 08 WP6). No server ONNX provider is built. The client `Bazaar.Client.LocalInference` ONNX code is a separate client module and is not part of this split | DECIDED | 08 WP6 |
+| Blobs: the neutral `Bazaar.Server.Blobs` keeps `BlobReadAccess`, `NoBlobGcLinks`, the read-access registration and the `Bazaar:Http` options. The filesystem store is `Bazaar.Server.Blobs.FileSystem` (`IBlobStore`, with its `BlobStoreOptions`). The Postgres GC links are `Bazaar.Server.Blobs.Postgres` (`IBlobGcLinks`), moved once the Database thread sets its contract. Names avoid a `File` namespace, which would shadow `System.IO.File` | DECIDED | 02, 85 |
+| Blob provider registration is `Replace` or `TryAdd` from the provider projects, and the host composes them. Core (`Bazaar.Server`) keeps no provider reference after the code PR | DECIDED | 85, CLAUDE.md |
+| `Module.Blob` (the extracted repo) still holds `FileBlobStore` and is left unchanged here. Moving it to a provider repository waits for the neutral module's extraction step | DECIDED | 85 |

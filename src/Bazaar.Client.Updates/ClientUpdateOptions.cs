@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Bazaar.Updates;
+using Cdax.Ouroboros;
 
 namespace Bazaar.Client.Updates;
 
