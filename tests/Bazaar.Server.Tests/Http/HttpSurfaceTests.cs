@@ -11,6 +11,7 @@ using Bazaar.Server.Http;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Tests.Wire.Harness;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Blob;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;

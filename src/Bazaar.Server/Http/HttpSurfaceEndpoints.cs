@@ -7,6 +7,7 @@ using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Blob;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;

@@ -1,4 +1,5 @@
 using Bazaar.Server.Gc.Read;
+using Cdax.Blob;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -23,7 +24,14 @@ public static class BlobsServiceCollectionExtensions
         if (int.TryParse(section["UploadTtlHours"], out var ttl)) options.UploadTtlHours = ttl;
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(options);
-        services.TryAddSingleton<IBlobStore, FileBlobStore>();
+        services.TryAddSingleton<Cdax.Blob.IBlobStore>(sp => new Cdax.Blob.FileBlobStore(
+            new Cdax.Blob.BlobStoreOptions
+            {
+                RootDirectory = sp.GetRequiredService<BlobStoreOptions>().ResolveBlobRoot(),
+                MaxActiveUploadsPerPrincipal = options.MaxActiveUploadsPerPrincipal,
+                UploadTtlHours = options.UploadTtlHours,
+            },
+            sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<IBlobGcLinks>(sp => sp.GetService<NpgsqlDataSource>() is { } data ? new PgBlobGcLinks(data) : new NoBlobGcLinks());
         services.TryAddSingleton<IBlobReadAccess>(sp => new BlobReadAccess(sp.GetRequiredService<IBlobStore>(), sp.GetRequiredService<IBlobGcLinks>(), sp.GetService<IGcReadAccess>()));
         return services;

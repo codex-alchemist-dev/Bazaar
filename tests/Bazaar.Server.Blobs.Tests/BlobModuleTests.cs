@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc.Read;
+using Cdax.Blob;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
