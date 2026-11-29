@@ -22,7 +22,7 @@ public sealed class GcEditHandler(
     IGcLogWriter writer,
     IGcBodyCodec bodies,
     IGcWriteAccess access,
-    PgGcEditSource source,
+    IGcEditSource source,
     Cdax.Settings.ISettingStore settings,
     TimeProvider? timeProvider = null) : IWireRequestHandler
 {

@@ -1,4 +1,3 @@
-using Bazaar.Server.Gc.Archive;
 using Bazaar.Server.Skimmer.Shadow;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -29,7 +28,5 @@ public sealed class GcSkimmerComponent : ICdaxModule
         var depth = int.TryParse(section["QueueDepthLimit"], out var d) && d >= 1 ? d : 200;
         var batch = int.TryParse(section["BatchSize"], out var b) && b >= 1 ? b : 50;
         services.AddSingleton(sp => new GcShadowConsumerOptions(sp.GetRequiredService<ShadowSettings>(), depth, batch));
-        services.AddGcArchiveBridge();
-        services.AddGcShadowConsumers();
     }
 }

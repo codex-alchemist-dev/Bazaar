@@ -2,6 +2,7 @@ using System.Text;
 using Bazaar.Server.Calendar.Postgres;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;

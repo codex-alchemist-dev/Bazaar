@@ -1,4 +1,5 @@
 using Bazaar.Server.Gc.Create;
+using Bazaar.Server.Gc.Postgres;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Gc.Create;

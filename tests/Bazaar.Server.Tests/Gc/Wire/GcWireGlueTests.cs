@@ -4,6 +4,7 @@ using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Wire;
 using Bazaar.Server.Gc.Write;
@@ -57,7 +58,7 @@ public sealed class GcWireGlueTests(GcDb db) : IClassFixture<GcDb>
     {
         var handler = new GcSendHandler(
             new GcLogWriter(connection.Data, new RecordingNotifier()), new PlaintextGcBodyCodec(), new GcReadAccess(connection.Data),
-            new Bazaar.Server.Gc.Mentions.InboxRowWriter(connection.Data));
+            new Bazaar.Server.Gc.Postgres.InboxRowWriter(connection.Data));
         return await handler.HandleAsync(
             Context(connection, WireTypes.GcSend, requestId, new GcSend(gc, text, mentions, null)), ct);
     }
@@ -271,7 +272,7 @@ public sealed class GcWireGlueTests(GcDb db) : IClassFixture<GcDb>
     {
         var handler = new GcEditHandler(
             new GcLogWriter(connection.Data, new RecordingNotifier()), new PlaintextGcBodyCodec(), new GcReadAccess(connection.Data),
-            new Bazaar.Server.Gc.Edit.PgGcEditSource(connection.Data), SettingsFor());
+            new Bazaar.Server.Gc.Postgres.PgGcEditSource(connection.Data), SettingsFor());
         return await handler.HandleAsync(
             Context(connection, WireTypes.GcEdit, requestId, new GcEdit(gc, messageId, text)), TestContext.Current.CancellationToken);
     }
@@ -332,7 +333,7 @@ public sealed class GcWireGlueTests(GcDb db) : IClassFixture<GcDb>
     {
         var handler = new GcMemberAddHandler(
             new GcLogWriter(connection.Data, new RecordingNotifier()), new GcReadAccess(connection.Data),
-            new Bazaar.Server.Gc.Members.PgGcMembershipSource(connection.Data), SettingsFor());
+            new Bazaar.Server.Gc.Postgres.PgGcMembershipSource(connection.Data), SettingsFor());
         return await handler.HandleAsync(
             Context(connection, WireTypes.GcMemberAdd, requestId, new GcMemberAdd(gc, newMember, PrincipalKind.Human, "member")),
             TestContext.Current.CancellationToken);
@@ -342,7 +343,7 @@ public sealed class GcWireGlueTests(GcDb db) : IClassFixture<GcDb>
     {
         var handler = new GcMemberRemoveHandler(
             new GcLogWriter(connection.Data, new RecordingNotifier()), new GcReadAccess(connection.Data),
-            new Bazaar.Server.Gc.Members.PgGcMembershipSource(connection.Data));
+            new Bazaar.Server.Gc.Postgres.PgGcMembershipSource(connection.Data));
         return await handler.HandleAsync(
             Context(connection, WireTypes.GcMemberRemove, requestId, new GcMemberRemove(gc, member)),
             TestContext.Current.CancellationToken);

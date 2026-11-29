@@ -1,9 +1,11 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc;
-using Bazaar.Server.Gc.Archive;
+using Bazaar.Server.Gc.Archive.Postgres;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Create;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Skimmer;
+using Bazaar.Server.Gc.Skimmer.Postgres;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Skimmer.Digest;
 using Bazaar.Server.Skimmer.Scoring;

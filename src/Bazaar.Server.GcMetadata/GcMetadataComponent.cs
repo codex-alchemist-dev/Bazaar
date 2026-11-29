@@ -5,7 +5,6 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.GcMetadata;
 
@@ -41,9 +40,6 @@ public sealed class GcMetadataComponent : ICdaxModule
 
         var options = ReadOptions(section);
         services.TryAddSingleton<IDmAccessOptionsSource>(new StaticDmAccessOptionsSource(options));
-        services.TryAddSingleton<IDmAccessLedger>(sp => new PgDmAccessLedger(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IGcHeaderSource>(sp => new PgGcHeaderSource(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IDmDirectory>(sp => new PgDmDirectory(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IDmAccessEvents>(sp => new GcDmAccessEvents(sp.GetRequiredService<IGcLogWriter>()));
         services.TryAddSingleton(sp => new DmAccessService(
             sp.GetRequiredService<IDmDirectory>(),

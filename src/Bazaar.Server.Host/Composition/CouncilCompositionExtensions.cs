@@ -2,6 +2,7 @@ using Bazaar.Server.Council.Data;
 using Bazaar.Server.Council.Escalation;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Host.CouncilAdapters;
 using Bazaar.Server.Host.CouncilVault;

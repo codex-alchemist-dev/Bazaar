@@ -1,6 +1,6 @@
 using Bazaar.Archive;
 using Bazaar.Archive.Gc;
-using Bazaar.Server.Gc.Archive;
+using Bazaar.Server.Gc.Archive.Postgres;
 using Bazaar.Server.Gc.Read;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
