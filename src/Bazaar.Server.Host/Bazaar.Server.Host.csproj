@@ -187,6 +187,7 @@
     <ProjectReference Include="..\Bazaar.Server.Constitution\Bazaar.Server.Constitution.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Calendar.Abstractions\Bazaar.Server.Calendar.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Calendar\Bazaar.Server.Calendar.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Calendar.Postgres\Bazaar.Server.Calendar.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Interrupts.Abstractions\Bazaar.Server.Interrupts.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Interrupts\Bazaar.Server.Interrupts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Org.Abstractions\Bazaar.Server.Org.Abstractions.csproj" />

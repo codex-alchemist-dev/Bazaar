@@ -1,6 +1,6 @@
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Data;
-using Bazaar.Server.Calendar;
+using Bazaar.Server.Calendar.Postgres;
 using Bazaar.Server.CodingStore.Postgres;
 using Bazaar.Server.Company;
 using Bazaar.Server.Company.Postgres;
@@ -74,7 +74,7 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(PostgresModuleSelection).Assembly),
         new EmbeddedMigrationSource(typeof(PgKodoJournalStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.GitHub.GitHubComponent).Assembly),
-        new ComponentMigrationSource(typeof(CalendarComponent).Assembly),
+        new ComponentMigrationSource(typeof(CalendarRepository).Assembly),
         new ComponentMigrationSource(typeof(PostgresWalkthroughPrefsStore).Assembly),
         new ComponentMigrationSource(typeof(PgMemoryGraphStore).Assembly),
         new ComponentMigrationSource(OfflineSyncPostgresServiceCollectionExtensions.MigrationAssembly),
