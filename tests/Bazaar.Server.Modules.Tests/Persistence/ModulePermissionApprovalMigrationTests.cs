@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 using Bazaar.Server.Data.Migrations;
-using Bazaar.Server.Modules;
+using Bazaar.Server.Modules.Persistence;
 using Cdax.Database;
 
 namespace Bazaar.Server.Modules.Tests.Persistence;
@@ -8,7 +8,7 @@ namespace Bazaar.Server.Modules.Tests.Persistence;
 /// <summary>The text of <c>modules/0002</c>: the table's guards and grants. The behaviour is checked against Postgres in <c>Bazaar.Server.Modules.Tests.Install.ModuleApprovalPersistenceTests</c>.</summary>
 public sealed class ModulePermissionApprovalMigrationTests
 {
-    private static readonly EmbeddedMigrationSource _source = new(typeof(ModuleManagerComponent).Assembly);
+    private static readonly EmbeddedMigrationSource _source = new(typeof(ModuleManagerRepository).Assembly);
 
     private static string Sql => Assert.Single(_source.Load("modules"), f => f.Version == 2 && f.Name == "permission_approval").Sql;
 

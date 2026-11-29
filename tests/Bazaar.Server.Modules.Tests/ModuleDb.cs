@@ -1,6 +1,6 @@
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Modules;
+using Bazaar.Server.Modules.Persistence;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;
 using Npgsql;
@@ -21,7 +21,7 @@ public sealed class ModuleDb : PgFixture, IAsyncLifetime
     /// </summary>
     public static IMigrationSource MigrationSource { get; } = new CompositeMigrationSource(
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly),
-        new EmbeddedMigrationSource(typeof(ModuleManagerComponent).Assembly));
+        new EmbeddedMigrationSource(typeof(ModuleManagerRepository).Assembly));
 
     /// <summary>Pooled data source for this class's database, capped at 12 connections.</summary>
     public new NpgsqlDataSource DataSource => _pool ?? throw new InvalidOperationException("ModuleDb is not initialised.");

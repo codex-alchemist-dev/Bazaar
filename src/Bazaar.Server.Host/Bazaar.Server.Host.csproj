@@ -174,6 +174,7 @@
     <ProjectReference Include="..\Bazaar.Server.EngineRelay\Bazaar.Server.EngineRelay.csproj" />
     <ProjectReference Include="..\Bazaar.Roles.Postgres\Bazaar.Roles.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Kodo.Postgres\Bazaar.Server.Kodo.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Modules.Postgres\Bazaar.Server.Modules.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.EngineTool\Bazaar.Server.EngineTool.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Presence\Bazaar.Server.Presence.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Presence.Postgres\Bazaar.Server.Presence.Postgres.csproj" />

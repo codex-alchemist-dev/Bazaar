@@ -19,7 +19,7 @@ using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail;
 using Bazaar.Server.Mirror.Postgres;
-using Bazaar.Server.Modules;
+using Bazaar.Server.Modules.Persistence;
 using Bazaar.Server.OfflineSync.Postgres;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
@@ -42,7 +42,7 @@ public static class HostMigrations
     /// <summary>Every module's migrations, read from their assemblies.</summary>
     public static IMigrationSource Source() => new CompositeMigrationSource(
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly),
-        new EmbeddedMigrationSource(typeof(ModuleManagerComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(ModuleManagerRepository).Assembly),
         new EmbeddedMigrationSource(typeof(UsageRepository).Assembly),
         new ComponentMigrationSource(typeof(EnvironmentRepository).Assembly),
         new ComponentMigrationSource(typeof(CouncilStore).Assembly),

@@ -11,6 +11,7 @@ namespace Bazaar.Server.Modules.Persistence;
 /// <summary>
 /// SQL-first access to the module manager's append-only tables (<c>modules/0001</c>): update decisions and line-move audit
 /// events, and permission approvals (<c>modules/0002</c>). All tables refuse UPDATE, DELETE and TRUNCATE, so this repository only inserts and reads.
+/// Lives in <c>Bazaar.Server.Modules.Postgres</c>; the records it reads and writes stay in <c>Bazaar.Server.Modules</c>.
 /// </summary>
 public sealed class ModuleManagerRepository(NpgsqlDataSource dataSource, ITransactionalAuditLog audit) : IModuleInstallStore
 {

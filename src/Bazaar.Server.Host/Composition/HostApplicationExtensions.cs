@@ -64,6 +64,7 @@ using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MemberRoster.Postgres;
 using Bazaar.Server.Mentions.Postgres;
 using Bazaar.Server.Mirror.Postgres;
+using Bazaar.Server.Modules.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org.Postgres;
 using Bazaar.Server.Portability;
@@ -276,6 +277,8 @@ public static class HostApplicationExtensions
             services.AddMemoryReadLog();
         }
 
+        // The module manager's Postgres install store (modules/0001 and 0002). Registered before the module host wiring, which uses it.
+        services.AddBazaarModuleManagerPostgres();
         // Puts each packaged module's approved permission set in force once the components are up (doc 48 section 1).
         services.AddBazaarModuleHostWiring(HostComponents.All.Select(c => c.Manifest));
         // Module selection, the rebuild queue and the catalogue snapshot the TUI reads (doc 37 section 4a, PROPOSED).
