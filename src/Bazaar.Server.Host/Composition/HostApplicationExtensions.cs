@@ -11,6 +11,7 @@ using Bazaar.Server.AuditReader.Postgres;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Calendar.Postgres;
+using Bazaar.Server.Community.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Server.Constellation;
@@ -264,7 +265,9 @@ public static class HostApplicationExtensions
         services.AddBazaarMailGeneric();
         services.AddBazaarMailCloudflare();
         services.AddBazaarMailScamBait();
-        // The community draft seams: policy source, GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).
+        // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
+        services.AddBazaarCommunityPostgres();
+        // The community draft seams: GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).
         services.AddBazaarCommunityHost();
         // The Council's Vault decision writer (C24). It resolves the Vault writer on first use.
         services.AddBazaarCouncilDecisionVault();
