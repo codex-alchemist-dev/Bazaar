@@ -59,6 +59,7 @@ using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
+using Bazaar.Server.MemberRoster.Postgres;
 using Bazaar.Server.Mentions.Postgres;
 using Bazaar.Server.Mirror.Postgres;
 using Bazaar.Server.OfflineSync;
@@ -165,6 +166,7 @@ public static class HostApplicationExtensions
         services.AddBazaarOrgPostgres();
         services.AddBazaarWalkthroughPostgres();
         services.AddBazaarWhatIfPostgres();
+        services.AddBazaarMemberRosterPostgres();
         services.AddBazaarTimeMachinePostgres();
         services.AddBazaarHivePostgres();
         services.AddProjectsPostgres();
