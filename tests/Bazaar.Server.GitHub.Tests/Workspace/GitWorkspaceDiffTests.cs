@@ -46,7 +46,7 @@ public sealed class GitWorkspaceDiffTests : IDisposable
         var baseSha = InitWorktree(path);
         File.WriteAllText(Path.Combine(path, "a.txt"), "one\ntwo\n");
         File.WriteAllText(Path.Combine(path, "new.txt"), "fresh\n");
-        var workspace = new GitWorkspace(new FakeGitProvider(), new GitWorkspaceOptions { RootPath = Path.Combine(_root, "wt") });
+        var workspace = new GitWorkspace(new LibGit2GitProvider(), new GitWorkspaceOptions { RootPath = Path.Combine(_root, "wt") });
 
         var diff = await workspace.DiffAsync(
             new TaskWorktree("repo-a", "task-1", "agent/task-1", path), baseSha, TestContext.Current.CancellationToken);
@@ -63,7 +63,7 @@ public sealed class GitWorkspaceDiffTests : IDisposable
     {
         var path = Path.Combine(_root, "wt", "repo-a", "task-1");
         InitWorktree(path);
-        var workspace = new GitWorkspace(new FakeGitProvider(), new GitWorkspaceOptions { RootPath = Path.Combine(_root, "wt") });
+        var workspace = new GitWorkspace(new LibGit2GitProvider(), new GitWorkspaceOptions { RootPath = Path.Combine(_root, "wt") });
 
         await Assert.ThrowsAsync<GitWorkspaceException>(() => workspace.DiffAsync(
             new TaskWorktree("repo-a", "task-1", "agent/task-1", path), "no-such-ref", TestContext.Current.CancellationToken));
@@ -72,7 +72,7 @@ public sealed class GitWorkspaceDiffTests : IDisposable
     [Fact]
     public async Task Diff_refuses_a_worktree_outside_the_workspace()
     {
-        var workspace = new GitWorkspace(new FakeGitProvider(), new GitWorkspaceOptions { RootPath = Path.Combine(_root, "wt") });
+        var workspace = new GitWorkspace(new LibGit2GitProvider(), new GitWorkspaceOptions { RootPath = Path.Combine(_root, "wt") });
 
         await Assert.ThrowsAsync<GitWorkspaceException>(() => workspace.DiffAsync(
             new TaskWorktree("repo-a", "task-1", "agent/task-1", Path.Combine(_root, "elsewhere")), "main", TestContext.Current.CancellationToken));

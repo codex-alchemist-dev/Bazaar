@@ -86,6 +86,18 @@ public interface IGitProvider
     /// <summary>Lists the files that differ between two commits.</summary>
     Task<IReadOnlyList<DiffEntry>> DiffAsync(string repoPath, string oldSha, string newSha, CancellationToken ct);
 
+    /// <summary>
+    /// Lists the files that differ between <paramref name="baseRef"/> (a branch, tag or commit) and the checkout's index and
+    /// working tree, with a unified patch per file. Untracked files count as added. Ordinal-sorted by path. Throws
+    /// <see cref="GitOperationException"/> when the base ref does not exist. Engines without a working tree throw <see cref="NotSupportedException"/>.
+    /// </summary>
+    Task<IReadOnlyList<WorkingTreeChange>> DiffWorkingTreeAsync(string checkoutPath, string baseRef, CancellationToken ct) =>
+        throw new NotSupportedException($"{GetType().Name} does not diff working trees.");
+
+    /// <summary>Returns the URL of a named remote of the checkout, or null when the remote is not configured.</summary>
+    Task<string?> GetRemoteUrlAsync(string checkoutPath, string remoteName, CancellationToken ct) =>
+        throw new NotSupportedException($"{GetType().Name} does not read remotes.");
+
     /// <summary>Resolves a commit-ish (branch, tag or SHA) in a repository to its full SHA. Throws when it does not exist.</summary>
     Task<string> ResolveCommitAsync(string repoPath, string commitish, CancellationToken ct);
 
@@ -159,6 +171,13 @@ public enum DiffChangeKind
 /// <param name="Path">The path in the new commit (or the old one for deletions).</param>
 /// <param name="OldPath">The previous path for renames and copies; otherwise null.</param>
 public sealed record DiffEntry(string Path, string? OldPath, DiffChangeKind Kind);
+
+/// <summary>One file that differs between a base ref and a checkout's working tree.</summary>
+/// <param name="Path">The repository-relative path, '/' separated.</param>
+/// <param name="OldPath">The previous path for renames and copies; otherwise null.</param>
+/// <param name="Kind">What changed.</param>
+/// <param name="Patch">The unified patch for the file.</param>
+public sealed record WorkingTreeChange(string Path, string? OldPath, DiffChangeKind Kind, string Patch);
 
 /// <param name="AbortedMerges">Checkout paths whose unfinished merges were aborted.</param>
 /// <param name="PrunedWorktrees">Names of stale worktrees removed.</param>
