@@ -36,12 +36,12 @@ public static class GcWireServiceCollectionExtensions
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>(),
             sp.GetService<Bazaar.Server.Identity.Kek.IKekProvider>()));
 
-        // The operator's settings store. The settings component registers the audited store first; this fallback keeps a GC-only
-        // host working (reads need no audit sink; writes only come from the settings component).
+        // The operator's settings store. The settings component registers the registry and the audited store first; this fallback
+        // only fills the store when the host did not register one.
         services.TryAddSingleton<Cdax.Settings.ISettingStore>(sp => new Bazaar.Server.Settings.NpgsqlSettingStore(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>(),
             sp.GetService<Cdax.Settings.ISettingAuditSink>() ?? new Cdax.Settings.InMemorySettingAuditSink(),
-            sp.GetService<Cdax.Settings.SettingRegistry>() ?? Bazaar.Server.Settings.BuiltInSettingRegistries.Known));
+            sp.GetRequiredService<Cdax.Settings.SettingRegistry>()));
 
         services.TryAddSingleton<Bazaar.Server.Gc.Mentions.IInboxRowWriter>(sp => new Bazaar.Server.Gc.Mentions.InboxRowWriter(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
