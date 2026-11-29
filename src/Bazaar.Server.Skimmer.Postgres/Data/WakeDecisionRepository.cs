@@ -1,9 +1,10 @@
+using Bazaar.Server.Skimmer.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Skimmer.Data;
+namespace Bazaar.Server.Skimmer.Postgres;
 
 /// <summary>SQL-first access to <c>wake_decisions</c> (doc 13, "Idempotency"). Decisions are written once; a repeat is a no-op.</summary>
-public sealed class WakeDecisionRepository(NpgsqlDataSource dataSource)
+public sealed class WakeDecisionRepository(NpgsqlDataSource dataSource) : IWakeDecisionReader
 {
     private const string _insertSql = """
         INSERT INTO wake_decisions (id, gc_id, seq, agent_id, path, decision, shadow, score_bp, category, model_id, prompt_version)

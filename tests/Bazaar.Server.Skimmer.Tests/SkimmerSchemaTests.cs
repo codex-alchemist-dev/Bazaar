@@ -1,5 +1,6 @@
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Skimmer.Data;
+using Bazaar.Server.Skimmer.Postgres;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;
 using Npgsql;

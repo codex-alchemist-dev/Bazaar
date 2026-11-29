@@ -1,8 +1,9 @@
 using System.Text.Json;
 using Bazaar.Server.Skimmer.Scoring;
+using Bazaar.Server.Skimmer.Shadow;
 using Npgsql;
 
-namespace Bazaar.Server.Skimmer.Shadow;
+namespace Bazaar.Server.Skimmer.Postgres;
 
 /// <summary>
 /// <see cref="IShadowAgentDirectory"/> over the <c>agent</c> table and <c>gate_config</c>: every active agent, with its name and its

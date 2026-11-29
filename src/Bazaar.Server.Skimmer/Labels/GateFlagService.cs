@@ -16,7 +16,7 @@ public sealed record FlagResult(bool Recorded, string Reason);
 /// TODO(component): wire these two methods as the agent tools flag_missed and flag_false_wake once the agent tool
 /// surface exists. The tool registration is out of scope for this work package.
 /// </summary>
-public sealed class GateFlagService(GateLabelRepository labels, WakeDecisionRepository decisions)
+public sealed class GateFlagService(IGateLabelStore labels, IWakeDecisionReader decisions)
 {
     /// <summary>Flags a decision the agent should have been woken for and was not (label <c>missed</c>).</summary>
     public Task<FlagResult> FlagMissedAsync(Guid agentId, Guid gcId, long seq, Guid labeller, CancellationToken ct) =>
@@ -39,7 +39,7 @@ public sealed class GateFlagService(GateLabelRepository labels, WakeDecisionRepo
 
         await labels.InsertAsync(
             new NewGateLabel(Guid.CreateVersion7(), decision.Id, label, GateLabelValues.SourceAgentFlag, labeller),
-            ct: ct).ConfigureAwait(false);
+            ct).ConfigureAwait(false);
         return new FlagResult(true, "recorded");
     }
 }
