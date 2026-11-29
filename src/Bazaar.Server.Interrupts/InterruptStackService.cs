@@ -1,6 +1,6 @@
-using Cdax.Setup;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Setup.FirstRun;
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Interrupts;

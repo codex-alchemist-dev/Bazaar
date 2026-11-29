@@ -1,5 +1,6 @@
 using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Secrets;
+using Bazaar.Search;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Recovery;
 using Bazaar.Server.Components.Backup;
