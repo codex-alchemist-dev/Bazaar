@@ -23,5 +23,4 @@ Bazaar.Server.Sql
 Bazaar.Server.StatusProviders
 Bazaar.Server.TalentPool.Component
 Bazaar.Server.TalentPool.Http
-Bazaar.Server.VmEgress.Approvals.Security
 Bazaar.Settings.Composition

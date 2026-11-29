@@ -123,6 +123,9 @@ using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.VmDensity.Linux;
 using Bazaar.Server.VmDensity.Windows;
 using Bazaar.Server.VmEgress;
+using Bazaar.Server.VmEgress.Approvals;
+using Bazaar.Server.VmEgress.Approvals.Security;
+using Bazaar.Server.VmMounts.Providers;
 using Bazaar.Server.VmTransport;
 using Bazaar.Server.Vms;
 using Bazaar.Server.Vms.HyperV;
@@ -305,6 +308,9 @@ public static class HostComponents
         new VmDensityLinuxComponent(),
         new VmDensityWindowsComponent(),
         new VmEgressComponent(),
+        new VmEgressApprovalsComponent(),
+        new VmEgressApprovalsSecurityComponent(),
+        new VmMountsProvidersComponent(),
         new VmTransportComponent(),
         new VmsComponent(),
         new VmsHyperVComponent(),

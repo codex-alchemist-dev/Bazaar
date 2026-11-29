@@ -66,9 +66,6 @@ Bazaar.Server.Souls
 Bazaar.Server.Sql
 Bazaar.Server.Subagents
 Bazaar.Server.TalentPool.Http
-Bazaar.Server.VmEgress.Approvals
-Bazaar.Server.VmEgress.Approvals.Security
-Bazaar.Server.VmMounts.Providers
 Bazaar.Server.Wire
 Bazaar.Settings.Composition
 Bazaar.Wire.Schema

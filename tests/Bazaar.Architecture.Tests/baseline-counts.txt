@@ -5,9 +5,9 @@ abstractions-implementation-baseline 0
 architecture-baseline 7
 client-avalonia-baseline 0
 core-reference-baseline 1
-feature-abstractions-baseline 26
+feature-abstractions-baseline 25
 host-durable-store-baseline 7
-module-manifest-baseline 73
+module-manifest-baseline 70
 module-server-reference-baseline 4
 npgsql-feature-baseline 36
 windows-api-scope-baseline 2
