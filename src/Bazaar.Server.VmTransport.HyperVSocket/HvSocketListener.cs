@@ -1,8 +1,9 @@
 using System.Net.Sockets;
 using System.Text.Json;
+using Bazaar.Server.VmTransport;
 using Bazaar.Vms.Sockets;
 
-namespace Bazaar.Server.VmTransport;
+namespace Bazaar.Server.VmTransport.HyperVSocket;
 
 /// <summary>Settings of the Hyper-V socket listener.</summary>
 /// <param name="ServiceId">The service GUID guests dial. <see cref="HvSocketListenerOptions.FromSettings"/> fills it from the operator setting <c>vm.transport.service_guid</c>; the default is a fixed GUID.</param>
@@ -47,6 +48,12 @@ public sealed class HvSocketListener : PeerMatchedListener
 
     /// <inheritdoc />
     protected override string Normalize(string vmId) => NormalizeGuid(vmId);
+
+    /// <summary>Parses a Hyper-V VM id (a GUID) into its canonical lower-case form.</summary>
+    internal static string NormalizeGuid(string vmId) =>
+        Guid.TryParse(vmId, out var guid) && guid != Guid.Empty
+            ? guid.ToString("D")
+            : throw new ArgumentException($"'{vmId}' is not a VM GUID.", nameof(vmId));
 
     private static Func<IPeerAcceptor> ChooseFactory(HvSocketListenerOptions options, IPeerAcceptor? acceptor)
     {

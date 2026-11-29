@@ -1,9 +1,10 @@
 using System.Text.Json;
 using Bazaar.Server.VmTransport;
+using Bazaar.Server.VmTransport.HyperVSocket;
 using Bazaar.Vms.Sockets;
 using Cdax.Settings;
 
-namespace Bazaar.Server.VmTransport.Tests;
+namespace Bazaar.Server.VmTransport.HyperVSocket.Tests;
 
 public sealed class ServiceGuidSettingTests
 {
