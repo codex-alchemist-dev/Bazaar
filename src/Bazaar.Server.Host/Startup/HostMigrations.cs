@@ -51,7 +51,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PostgresApplyResultStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresImportJobStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.SignIn.WebAuthn.Credentials.PostgresPasskeyCredentialStore).Assembly),
-        new ComponentMigrationSource(typeof(Bazaar.Server.TimeMachine.TimeMachineComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.TimeMachine.Postgres.PostgresForkLinkStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.Playtest.Postgres.PostgresPlaytestRunStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.WhatIf.Postgres.PostgresWhatIfRunStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresEnrolmentStore).Assembly),

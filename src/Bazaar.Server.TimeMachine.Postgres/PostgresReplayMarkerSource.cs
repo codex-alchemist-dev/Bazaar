@@ -1,6 +1,7 @@
+using Bazaar.Server.TimeMachine;
 using Npgsql;
 
-namespace Bazaar.Server.TimeMachine;
+namespace Bazaar.Server.TimeMachine.Postgres;
 
 /// <summary>
 /// <see cref="IReplayMarkerSource"/> over the <c>audit_log</c> table (docs/design/15, audit log). It selects only <c>ts</c> and

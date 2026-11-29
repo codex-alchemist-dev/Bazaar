@@ -1,6 +1,7 @@
+using Bazaar.Server.TimeMachine;
 using Npgsql;
 
-namespace Bazaar.Server.TimeMachine;
+namespace Bazaar.Server.TimeMachine.Postgres;
 
 /// <summary>
 /// Postgres <see cref="IForkLinkStore"/> over <c>fork_link</c> (time_machine migration 0001). Append-only: it only inserts and
