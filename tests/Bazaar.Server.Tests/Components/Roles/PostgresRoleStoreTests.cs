@@ -1,5 +1,5 @@
-using Bazaar.Roles;
 using Bazaar.Roles.Abstractions;
+using Bazaar.Roles.Postgres;
 using Bazaar.Server.Tests.Components.Erasure;
 using Bazaar.Testing.Postgres;
 using Npgsql;

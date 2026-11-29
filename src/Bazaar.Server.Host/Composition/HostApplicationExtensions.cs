@@ -2,6 +2,7 @@ using Cdax.Jobs.DependencyInjection;
 using Cdax.Jobs.Postgres;
 using Bazaar.Erasure;
 using Bazaar.Sanitization;
+using Bazaar.Roles.Postgres;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
@@ -111,6 +112,7 @@ public static class HostApplicationExtensions
         services.AddBazaarPortabilityPostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
+        services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();
