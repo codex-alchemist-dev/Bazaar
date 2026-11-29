@@ -17,4 +17,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Server.VmEgress.Approvals.Security.Tests" />
   </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
 </Project>

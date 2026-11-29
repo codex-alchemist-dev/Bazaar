@@ -484,6 +484,8 @@
     <Project Path="src/Bazaar.Verify/Bazaar.Verify.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Sandbox.Abstractions/Bazaar.Server.Portability.Sandbox.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Sandbox/Bazaar.Server.Portability.Sandbox.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Sandbox.Linux/Bazaar.Server.Portability.Sandbox.Linux.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Sandbox.Windows/Bazaar.Server.Portability.Sandbox.Windows.csproj" />
     <Project Path="src/Bazaar.Server.Portability.ParserHost/Bazaar.Server.Portability.ParserHost.csproj" />
     <Project Path="src/Bazaar.Server.Portability.KanbanTarget/Bazaar.Server.Portability.KanbanTarget.csproj" />
     <Project Path="src/Bazaar.Client.Portability/Bazaar.Client.Portability.csproj" />
@@ -541,6 +543,7 @@
     <Project Path="src/Bazaar.Server.VmBench.Abstractions/Bazaar.Server.VmBench.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmBench/Bazaar.Server.VmBench.csproj" />
     <Project Path="src/Bazaar.Server.VmBench.Display/Bazaar.Server.VmBench.Display.csproj" />
+    <Project Path="src/Bazaar.Server.VmEgress.Approvals.Abstractions/Bazaar.Server.VmEgress.Approvals.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Approvals/Bazaar.Server.VmEgress.Approvals.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Approvals.Security/Bazaar.Server.VmEgress.Approvals.Security.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Enforcers/Bazaar.Server.VmEgress.Enforcers.csproj" />
@@ -586,6 +589,7 @@
     <Project Path="src/Bazaar.Server.VmDensity.Linux/Bazaar.Server.VmDensity.Linux.csproj" />
     <Project Path="src/Bazaar.Server.VmDensity.Windows/Bazaar.Server.VmDensity.Windows.csproj" />
     <Project Path="src/Bazaar.Server.VmDensity/Bazaar.Server.VmDensity.csproj" />
+    <Project Path="src/Bazaar.Server.VmDensity.Vms.Abstractions/Bazaar.Server.VmDensity.Vms.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmDensity.Vms/Bazaar.Server.VmDensity.Vms.csproj" />
     <Project Path="src/Bazaar.Server.Remote/Bazaar.Server.Remote.csproj" />
     <Project Path="src/Bazaar.Server.BrowserPool.Abstractions/Bazaar.Server.BrowserPool.Abstractions.csproj" />
@@ -722,10 +726,15 @@
     <Project Path="src/Bazaar.Server.VmDisplay/Bazaar.Server.VmDisplay.csproj" />
     <Project Path="src/Bazaar.Server.VmDisplay.Kvm/Bazaar.Server.VmDisplay.Kvm.csproj" />
     <Project Path="src/Bazaar.Server.VmDisplay.HyperV/Bazaar.Server.VmDisplay.HyperV.csproj" />
+    <Project Path="src/Bazaar.Server.VmDisplay.AgentTools.Abstractions/Bazaar.Server.VmDisplay.AgentTools.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmDisplay.AgentTools/Bazaar.Server.VmDisplay.AgentTools.csproj" />
+    <Project Path="src/Bazaar.Server.VmDisplay.AgentTools.Vms.Abstractions/Bazaar.Server.VmDisplay.AgentTools.Vms.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmDisplay.AgentTools.Vms/Bazaar.Server.VmDisplay.AgentTools.Vms.csproj" />
+    <Project Path="src/Bazaar.Server.VmDisplay.Audit.Abstractions/Bazaar.Server.VmDisplay.Audit.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmDisplay.Audit/Bazaar.Server.VmDisplay.Audit.csproj" />
+    <Project Path="src/Bazaar.Server.VmDisplay.Gate.Abstractions/Bazaar.Server.VmDisplay.Gate.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmDisplay.Gate/Bazaar.Server.VmDisplay.Gate.csproj" />
+    <Project Path="src/Bazaar.Server.VmDisplay.GuestChannel.Abstractions/Bazaar.Server.VmDisplay.GuestChannel.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmDisplay.GuestChannel/Bazaar.Server.VmDisplay.GuestChannel.csproj" />
   </Folder>
   <Folder Name="/tests/">
