@@ -29,7 +29,7 @@ public sealed class KekProviderTests : IDisposable
         var wrapped = await first.WrapAsync(dek, aad, ct);
         using var reopened = FileKekProvider.Open(KeyPath);
 
-        Assert.Equal(dek, await reopened.UnwrapAsync(wrapped, aad, ct));
+        Assert.Equal(dek, await reopened.UnwrapAsync(reopened.KekId, wrapped, aad, ct));
         Assert.Equal(FileKekProvider.Id, reopened.KekId);
     }
 
@@ -40,7 +40,7 @@ public sealed class KekProviderTests : IDisposable
         using var kek = FileKekProvider.Open(KeyPath);
         var wrapped = await kek.WrapAsync(new byte[32], Guid.CreateVersion7().ToByteArray(), ct);
 
-        await Assert.ThrowsAsync<KekUnwrapException>(() => kek.UnwrapAsync(wrapped, Guid.CreateVersion7().ToByteArray(), ct).AsTask());
+        await Assert.ThrowsAsync<KekUnwrapException>(() => kek.UnwrapAsync(kek.KekId, wrapped, Guid.CreateVersion7().ToByteArray(), ct).AsTask());
     }
 
     [Fact]
@@ -70,7 +70,7 @@ public sealed class KekProviderTests : IDisposable
         var wrapped = await first.WrapAsync(dek, aad, ct);
         using var reopened = DpapiKekProvider.Open(KeyPath, protector);
 
-        Assert.Equal(dek, await reopened.UnwrapAsync(wrapped, aad, ct));
+        Assert.Equal(dek, await reopened.UnwrapAsync(reopened.KekId, wrapped, aad, ct));
         Assert.Equal(DpapiKekProvider.Id, reopened.KekId);
         Assert.Equal(12 + 32 + 16, new FileInfo(KeyPath).Length); // nonce | ciphertext | tag from the test protector
     }
@@ -102,7 +102,7 @@ public sealed class KekProviderTests : IDisposable
         using var dpapi = DpapiKekProvider.Open(Path.Combine(_root, "dpapi", "kek.bin"), TestProtector.Create());
         var wrapped = await file.WrapAsync(new byte[32], aad, ct);
 
-        await Assert.ThrowsAsync<KekUnwrapException>(() => dpapi.UnwrapAsync(wrapped, aad, ct).AsTask());
+        await Assert.ThrowsAsync<KekUnwrapException>(() => dpapi.UnwrapAsync(dpapi.KekId, wrapped, aad, ct).AsTask());
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class KekProviderTests : IDisposable
 
         using var opened = FileKekProvider.Open(KeyPath, KekOpenMode.OpenExisting);
 
-        Assert.Equal(new byte[32], await opened.UnwrapAsync(wrapped, aad, ct));
+        Assert.Equal(new byte[32], await opened.UnwrapAsync(opened.KekId, wrapped, aad, ct));
     }
 
     [Fact]

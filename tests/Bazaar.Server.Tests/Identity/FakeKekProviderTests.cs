@@ -18,7 +18,7 @@ public sealed class FakeKekProviderTests : IDisposable
         var aad = "dek:0197a000-0000-7000-8000-000000000001"u8.ToArray();
 
         var wrapped = await _kek.WrapAsync(dek, aad, Ct);
-        var unwrapped = await _kek.UnwrapAsync(wrapped, aad, Ct);
+        var unwrapped = await _kek.UnwrapAsync(_kek.KekId, wrapped, aad, Ct);
 
         Assert.Equal(dek, unwrapped);
     }
@@ -39,7 +39,7 @@ public sealed class FakeKekProviderTests : IDisposable
     {
         var wrapped = await _kek.WrapAsync(RandomNumberGenerator.GetBytes(32), "row-a"u8.ToArray(), Ct);
 
-        await Assert.ThrowsAsync<KekUnwrapException>(() => _kek.UnwrapAsync(wrapped, "row-b"u8.ToArray(), Ct).AsTask());
+        await Assert.ThrowsAsync<KekUnwrapException>(() => _kek.UnwrapAsync(_kek.KekId, wrapped, "row-b"u8.ToArray(), Ct).AsTask());
     }
 
     [Fact]
@@ -48,13 +48,13 @@ public sealed class FakeKekProviderTests : IDisposable
         var wrapped = await _kek.WrapAsync(RandomNumberGenerator.GetBytes(32), ReadOnlyMemory<byte>.Empty, Ct);
         wrapped[^1] ^= 0x01;
 
-        await Assert.ThrowsAsync<KekUnwrapException>(() => _kek.UnwrapAsync(wrapped, ReadOnlyMemory<byte>.Empty, Ct).AsTask());
+        await Assert.ThrowsAsync<KekUnwrapException>(() => _kek.UnwrapAsync(_kek.KekId, wrapped, ReadOnlyMemory<byte>.Empty, Ct).AsTask());
     }
 
     [Fact]
     public async Task Unwrap_fails_on_a_truncated_wrap()
     {
-        await Assert.ThrowsAsync<KekUnwrapException>(() => _kek.UnwrapAsync(new byte[10], ReadOnlyMemory<byte>.Empty, Ct).AsTask());
+        await Assert.ThrowsAsync<KekUnwrapException>(() => _kek.UnwrapAsync(_kek.KekId, new byte[10], ReadOnlyMemory<byte>.Empty, Ct).AsTask());
     }
 
     [Fact]
@@ -63,6 +63,6 @@ public sealed class FakeKekProviderTests : IDisposable
         using var other = new FakeKekProvider("fake-kek-2");
         var wrapped = await other.WrapAsync(RandomNumberGenerator.GetBytes(32), ReadOnlyMemory<byte>.Empty, Ct);
 
-        await Assert.ThrowsAsync<KekUnwrapException>(() => _kek.UnwrapAsync(wrapped, ReadOnlyMemory<byte>.Empty, Ct).AsTask());
+        await Assert.ThrowsAsync<KekUnwrapException>(() => _kek.UnwrapAsync(_kek.KekId, wrapped, ReadOnlyMemory<byte>.Empty, Ct).AsTask());
     }
 }

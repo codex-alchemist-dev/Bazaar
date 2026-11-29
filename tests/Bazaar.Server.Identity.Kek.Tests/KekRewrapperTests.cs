@@ -73,7 +73,7 @@ public sealed class KekRewrapperTests : IDisposable
     {
         foreach (var row in store.Rows)
         {
-            var plain = await kek.UnwrapAsync(row.Wrapped, row.AssociatedData, ct);
+            var plain = await kek.UnwrapAsync(kek.KekId, row.Wrapped, row.AssociatedData, ct);
             Assert.Equal(32, plain.Length);
         }
     }
@@ -189,7 +189,7 @@ public sealed class KekRewrapperTests : IDisposable
     {
         try
         {
-            await kek.UnwrapAsync(row.Wrapped, row.AssociatedData, ct);
+            await kek.UnwrapAsync(kek.KekId, row.Wrapped, row.AssociatedData, ct);
             return true;
         }
         catch (KekUnwrapException)

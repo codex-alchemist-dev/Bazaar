@@ -39,7 +39,7 @@ public sealed class PersonKeyMirrorCipher(NpgsqlDataSource dataSource, IKekProvi
         cmd.Parameters.AddWithValue(value.KeyId);
         var wrapped = await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as byte[]
             ?? throw new CryptographicException("The Mirror key was destroyed or does not exist.");
-        var key = await kek.UnwrapAsync(wrapped, value.KeyId.ToByteArray(), cancellationToken).ConfigureAwait(false);
+        var key = await kek.UnwrapAsync(kek.KekId, wrapped, value.KeyId.ToByteArray(), cancellationToken).ConfigureAwait(false);
         return AesGcmMirrorCipher.Open(key, value, associatedData);
     }
 
@@ -71,7 +71,7 @@ public sealed class PersonKeyMirrorCipher(NpgsqlDataSource dataSource, IKekProvi
                 var existingId = reader.GetGuid(0);
                 var wrapped = reader.GetFieldValue<byte[]>(1);
                 await reader.CloseAsync().ConfigureAwait(false);
-                var existing = await kek.UnwrapAsync(wrapped, existingId.ToByteArray(), ct).ConfigureAwait(false);
+                var existing = await kek.UnwrapAsync(kek.KekId, wrapped, existingId.ToByteArray(), ct).ConfigureAwait(false);
                 await tx.CommitAsync(ct).ConfigureAwait(false);
                 return (existingId, existing);
             }

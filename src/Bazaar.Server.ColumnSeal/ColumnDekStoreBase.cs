@@ -179,7 +179,7 @@ public abstract class ColumnDekStoreBase : IColumnDekStore, IDisposable
         byte[] plain;
         try
         {
-            plain = await _kek.UnwrapAsync(stored.WrappedDek, ColumnSealNames.BuildDekAad(stored.Scope, stored.DekId), cancellationToken)
+            plain = await _kek.UnwrapAsync(stored.KekId, stored.WrappedDek, ColumnSealNames.BuildDekAad(stored.Scope, stored.DekId), cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (KekUnwrapException ex)

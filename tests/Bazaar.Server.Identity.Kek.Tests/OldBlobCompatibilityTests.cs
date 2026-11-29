@@ -21,7 +21,7 @@ public sealed class OldBlobCompatibilityTests
             {
                 Assert.Equal(await File.ReadAllTextAsync(Path.Combine(_fixtures, "kekid.txt"), TestContext.Current.CancellationToken), kek.KekId);
                 var wrapped = await File.ReadAllBytesAsync(Path.Combine(_fixtures, "wrapped.bin"), TestContext.Current.CancellationToken);
-                var dek = await kek.UnwrapAsync(wrapped, "dek-row-1"u8.ToArray(), TestContext.Current.CancellationToken);
+                var dek = await kek.UnwrapAsync(kek.KekId, wrapped, "dek-row-1"u8.ToArray(), TestContext.Current.CancellationToken);
                 Assert.Equal(Enumerable.Range(1, 32).Select(i => (byte)(i * 7)), dek);
             }
         }

@@ -243,7 +243,7 @@ public sealed class SealedStore : ISealedStore, ISealedScopeShredder
 
         try
         {
-            var dek = await _kek.UnwrapAsync(wrapped, SealFormat.DekAad(scope, kekId), cancellationToken).ConfigureAwait(false);
+            var dek = await _kek.UnwrapAsync(kekId, wrapped, SealFormat.DekAad(scope, kekId), cancellationToken).ConfigureAwait(false);
             if (dek.Length == SealFormat.KeyBytes)
             {
                 return dek;

@@ -1,5 +1,6 @@
 using Bazaar.Secrets;
 using Bazaar.Secrets.Keyring;
+using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Secrets.Postgres;
 using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.Configuration;

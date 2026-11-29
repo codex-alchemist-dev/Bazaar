@@ -1,3 +1,4 @@
+using Bazaar.Server.Identity.Kek;
 using System.Security.Cryptography;
 using System.Text;
 using Bazaar.Secrets.Fakes;
@@ -294,8 +295,8 @@ public sealed class SoftwareKekProviderTests
         var wrapped = await kek.WrapAsync(key, aad, CancellationToken.None);
         var unwrapped = await kek.UnwrapAsync("kek-1", wrapped, aad, CancellationToken.None);
 
-        Assert.True(unwrapped.Span.SequenceEqual(key));
-        await Assert.ThrowsAnyAsync<CryptographicException>(async () =>
+        Assert.True(unwrapped.AsSpan().SequenceEqual(key));
+        await Assert.ThrowsAnyAsync<KekUnwrapException>(async () =>
             await kek.UnwrapAsync("kek-1", wrapped, Encoding.UTF8.GetBytes("scope-b"), CancellationToken.None));
     }
 
@@ -305,10 +306,10 @@ public sealed class SoftwareKekProviderTests
         using var kek = new SoftwareKekProvider("kek-1", RandomNumberGenerator.GetBytes(32));
         var wrapped = await kek.WrapAsync(RandomNumberGenerator.GetBytes(32), ReadOnlyMemory<byte>.Empty, CancellationToken.None);
 
-        await Assert.ThrowsAnyAsync<CryptographicException>(async () =>
+        await Assert.ThrowsAnyAsync<KekUnwrapException>(async () =>
             await kek.UnwrapAsync("kek-2", wrapped, ReadOnlyMemory<byte>.Empty, CancellationToken.None));
-        await Assert.ThrowsAnyAsync<CryptographicException>(async () =>
-            await kek.UnwrapAsync("kek-1", wrapped[..10], ReadOnlyMemory<byte>.Empty, CancellationToken.None));
+        await Assert.ThrowsAnyAsync<KekUnwrapException>(async () =>
+            await kek.UnwrapAsync("kek-1", wrapped.AsMemory()[..10], ReadOnlyMemory<byte>.Empty, CancellationToken.None));
     }
 
     [Fact]

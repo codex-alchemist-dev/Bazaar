@@ -38,7 +38,7 @@ public sealed class KeyringKekFileTests : IDisposable
         var wrapped = await first.WrapAsync(dek, aad, ct);
         using var second = await Open(keyring);
 
-        Assert.Equal(dek, await second.UnwrapAsync(wrapped, aad, ct));
+        Assert.Equal(dek, await second.UnwrapAsync(second.KekId, wrapped, aad, ct));
         Assert.Equal(FileKekProvider.Id, second.KekId);
         var stored = await File.ReadAllBytesAsync(KeyPath, ct);
         Assert.Equal("BZKF"u8.ToArray(), stored[..4]);
@@ -62,7 +62,7 @@ public sealed class KeyringKekFileTests : IDisposable
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             await File.WriteAllBytesAsync(path, stored.AsSpan(offset, 32).ToArray(), ct);
             using var guess = FileKekProvider.Open(path);
-            await Assert.ThrowsAsync<KekUnwrapException>(() => guess.UnwrapAsync(wrapped, "a"u8.ToArray(), ct).AsTask());
+            await Assert.ThrowsAsync<KekUnwrapException>(() => guess.UnwrapAsync(guess.KekId, wrapped, "a"u8.ToArray(), ct).AsTask());
         }
     }
 
@@ -79,13 +79,13 @@ public sealed class KeyringKekFileTests : IDisposable
         var keyring = new FakeKeyring();
         using var migrated = await Open(keyring);
 
-        Assert.Equal(new byte[] { 7, 7, 7 }, await migrated.UnwrapAsync(wrapped, "x"u8.ToArray(), ct));
+        Assert.Equal(new byte[] { 7, 7, 7 }, await migrated.UnwrapAsync(migrated.KekId, wrapped, "x"u8.ToArray(), ct));
         Assert.Equal(["kek.keyfile.migrated", "kek.keyfile.premigrate_kept"], _audit.Kinds);
         Assert.NotEqual(32, new FileInfo(KeyPath).Length);
         Assert.Empty(Directory.EnumerateFiles(Path.GetDirectoryName(KeyPath)!, "*.tmp"));
 
         using var reopened = await Open(keyring);
-        Assert.Equal(new byte[] { 7, 7, 7 }, await reopened.UnwrapAsync(wrapped, "x"u8.ToArray(), ct));
+        Assert.Equal(new byte[] { 7, 7, 7 }, await reopened.UnwrapAsync(reopened.KekId, wrapped, "x"u8.ToArray(), ct));
     }
 
     [Fact]
@@ -99,7 +99,7 @@ public sealed class KeyringKekFileTests : IDisposable
         using var noKeyringProvider = await Open(null);
 
         Assert.Equal(32, new FileInfo(KeyPath).Length);
-        Assert.Equal(new byte[] { 1 }, await noKeyringProvider.UnwrapAsync(wrapped, "y"u8.ToArray(), ct));
+        Assert.Equal(new byte[] { 1 }, await noKeyringProvider.UnwrapAsync(noKeyringProvider.KekId, wrapped, "y"u8.ToArray(), ct));
         Assert.Equal(["kek.keyring.fallback", "kek.keyring.fallback"], _audit.Kinds);
         Assert.All(_audit.Events, e => Assert.DoesNotContain("BZKF", e.Detail, StringComparison.Ordinal));
     }
@@ -370,7 +370,7 @@ public sealed class KeyringKekFileTests : IDisposable
 
         using var elsewhere = await FileKekProvider.OpenAsync(moved, keyring, KekKeyringMode.Auto, _audit, cancellationToken: ct);
 
-        Assert.Equal(dek, await elsewhere.UnwrapAsync(wrapped, "a"u8.ToArray(), ct));
+        Assert.Equal(dek, await elsewhere.UnwrapAsync(elsewhere.KekId, wrapped, "a"u8.ToArray(), ct));
         Assert.Single(keyring.Entries);
 
         // Changing the entry name in the header does not reach another entry's key.

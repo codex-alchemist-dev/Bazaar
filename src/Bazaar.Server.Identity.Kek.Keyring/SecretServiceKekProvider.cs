@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Bazaar.Server.Identity.Kek;
 
 namespace Bazaar.Secrets.Keyring;
 
@@ -18,13 +19,13 @@ public sealed class SecretServiceKekProvider : IKekProvider, IDisposable
 
     private SecretServiceKekProvider(SoftwareKekProvider inner) => _inner = inner;
 
-    public string CurrentKeyId => _inner.CurrentKeyId;
+    public string KekId => _inner.KekId;
 
-    public Task<ReadOnlyMemory<byte>> WrapAsync(ReadOnlyMemory<byte> key, ReadOnlyMemory<byte> associatedData, CancellationToken ct) =>
-        _inner.WrapAsync(key, associatedData, ct);
+    public ValueTask<byte[]> WrapAsync(ReadOnlyMemory<byte> dek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken) =>
+        _inner.WrapAsync(dek, associatedData, cancellationToken);
 
-    public Task<ReadOnlyMemory<byte>> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrapped, ReadOnlyMemory<byte> associatedData, CancellationToken ct) =>
-        _inner.UnwrapAsync(keyId, wrapped, associatedData, ct);
+    public ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken) =>
+        _inner.UnwrapAsync(keyId, wrappedDek, associatedData, cancellationToken);
 
     public void Dispose() => _inner.Dispose();
 

@@ -95,7 +95,7 @@ public sealed class SealedKekWrapVerifier : IKekWrapVerifier
         byte[]? dek = null;
         try
         {
-            dek = await candidate.UnwrapAsync(bytes.AsMemory(6 + bytes[5]), SealFormat.DekAad(scope, kekId), cancellationToken).ConfigureAwait(false);
+            dek = await candidate.UnwrapAsync(kekId, bytes.AsMemory(6 + bytes[5]), SealFormat.DekAad(scope, kekId), cancellationToken).ConfigureAwait(false);
             return dek.Length == SealFormat.KeyBytes;
         }
         catch (KekUnwrapException)
