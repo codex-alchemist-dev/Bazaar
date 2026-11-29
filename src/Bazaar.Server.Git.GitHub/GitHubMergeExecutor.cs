@@ -42,7 +42,7 @@ public sealed class GitHubMergeExecutor : IForgeMergeExecutor
         try
         {
             var response = await _api.SendAsync(
-                GitOperation.Push,
+                GitOperation.ForgeWrite,
                 pr.FullName,
                 HttpMethod.Put,
                 GitHubApiClient.PullPath(pr, "/merge"),

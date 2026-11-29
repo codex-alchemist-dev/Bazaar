@@ -54,8 +54,10 @@ using Bazaar.Server.Sanitization;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
+using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.SignIn.Postgres;
+using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
@@ -128,6 +130,8 @@ public static class HostApplicationExtensions
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
+        services.AddBazaarSignInPasskeysPostgres();
+        services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
         services.AddProjectsPostgres();
@@ -140,9 +144,11 @@ public static class HostApplicationExtensions
         // (repo directory, work-share layout, worktree allocator, git identity, parent-turn directory, agent state, push session
         // records) must be bound, or the host fails at start naming the port.
         services.AddBazaarCodingHarness(configuration);
-        // The forge providers (doc 52) need a credential source to construct. With no source bound (the harness is off by default),
-        // this default refuses every lease with a typed error, so no request reaches a forge. TryAdd: the harness's source above wins.
-        services.TryAddSingleton<IGitCredentialSource>(UnboundGitCredentialSource.Instance);
+        // The forge providers (doc 52) and everything that calls them (events poller, PR wire handlers, agent tools, community bridge)
+        // lease through one credential source, so it is bound whether or not the harness is on. It maps a repository to its GitHub
+        // installation through IGitRepositoryDirectory, and refuses any other forge with a typed error, so no request reaches a forge
+        // without a credential. TryAdd: the harness's registration above is the same source.
+        services.AddBazaarGitHubCredentialSource();
         services.AddBazaarScreenToolPolicy();
 
         // The fun systems depend on the sanitizer abstractions only (Bazaar.Server.Sanitization.Abstractions). The host supplies the
@@ -248,7 +254,6 @@ public static class HostApplicationExtensions
         services.AddBazaarBlobsPostgres();
         services.AddBazaarBlobFileSystem(configuration);
         services.AddBazaarBlobHttp(configuration);
-        services.AddBazaarHttpRateLimiting(configuration);
         services.AddBazaarSearchHttp(configuration);
         services.AddBazaarVaultHttp(configuration);
         services.TryAddSingleton<IOfflineSyncRequestAuthenticator, HostOfflineSyncAuthenticator>();

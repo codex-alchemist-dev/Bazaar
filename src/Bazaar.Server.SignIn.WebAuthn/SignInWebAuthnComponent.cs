@@ -31,8 +31,9 @@ public sealed class SignInWebAuthnComponent : ICdaxModule
 public static class SignInWebAuthnServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the verifier (replacing the sign-in module's deny-all one), the Postgres credential store, the registration
-    /// services and the bootstrap-code announcer. The caller must register an <c>NpgsqlDataSource</c> and an <c>IAuditLog</c>.
+    /// Registers the verifier (replacing the sign-in module's deny-all one), the registration services and the bootstrap-code
+    /// announcer. The caller must register an <see cref="IPasskeyCredentialStore"/> (the Postgres provider's
+    /// <c>AddBazaarSignInWebAuthnPostgres</c>) and an <c>IAuditLog</c>.
     /// </summary>
     public static IServiceCollection AddBazaarSignInWebAuthn(this IServiceCollection services, IConfiguration configuration)
     {
@@ -41,7 +42,6 @@ public static class SignInWebAuthnServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(WebAuthnOptions.Read(configuration));
-        services.TryAddSingleton<IPasskeyCredentialStore, PostgresPasskeyCredentialStore>();
         services.TryAddSingleton<AttestationVerifier>();
         services.TryAddSingleton<RegistrationChallengeStore>();
         services.TryAddSingleton<BootstrapCodeService>();

@@ -80,7 +80,7 @@ public class GitHubForgeProviderTests
         });
         Assert.All(credentials.Leases, l =>
         {
-            Assert.Equal(GitOperation.Read, l.Operation);
+            Assert.Equal(GitOperation.ForgeRead, l.Operation);
             Assert.Throws<ObjectDisposedException>(() => l.Credential.Reveal());
         });
     }
@@ -279,7 +279,7 @@ public class GitHubForgeProviderTests
         Assert.Equal("feature/x", body["head"]!.GetValue<string>());
         Assert.Equal("main", body["base"]!.GetValue<string>());
         Assert.True(body["draft"]!.GetValue<bool>());
-        Assert.Equal([GitOperation.Read, GitOperation.Push], credentials.Leases.Select(l => l.Operation).ToArray());
+        Assert.Equal([GitOperation.ForgeRead, GitOperation.ForgeWrite], credentials.Leases.Select(l => l.Operation).ToArray());
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public class GitHubForgeProviderTests
         Assert.Equal("REQUEST_CHANGES", bodies[1]["event"]!.GetValue<string>());
         Assert.Equal("COMMENT", bodies[2]["event"]!.GetValue<string>());
         Assert.Null(bodies[2]["commit_id"]);
-        Assert.All(credentials.Leases, l => Assert.Equal(GitOperation.Push, l.Operation));
+        Assert.All(credentials.Leases, l => Assert.Equal(GitOperation.ForgeWrite, l.Operation));
     }
 
     [Fact]
@@ -420,6 +420,50 @@ public class GitHubForgeProviderTests
         Assert.Null(error.RetryAfter);
         Assert.Single(http.Requests);
         Assert.Empty(time.Delays);
+    }
+
+    [Fact]
+    public async Task A_403_naming_the_accepted_permission_maps_to_a_missing_permission_error_without_leaking()
+    {
+        var (provider, http, _, time) = Create();
+        http.Json(_get, _repo + "/pulls/42", "{\"message\":\"secret-body-text\"}", HttpStatusCode.Forbidden, ("X-Accepted-GitHub-Permissions", "pull_requests=read"));
+
+        var error = await Assert.ThrowsAsync<GitHubPermissionMissingException>(() => provider.GetPrAsync(Pr(), CancellationToken.None));
+
+        Assert.Equal("pull_requests", error.Permission);
+        Assert.Equal(HttpStatusCode.Forbidden, error.StatusCode);
+        Assert.Equal("GitHub App is missing the pull_requests permission.", error.Message);
+        Assert.DoesNotContain(FakeCredentialSource.Secret, error.ToString());
+        Assert.DoesNotContain("secret-body-text", error.ToString());
+        Assert.Single(http.Requests);
+        Assert.Empty(time.Delays);
+    }
+
+    [Fact]
+    public async Task A_not_accessible_by_integration_403_names_the_permission_from_the_endpoint()
+    {
+        var (provider, http, _, _) = Create();
+        http.Json(_post, _repo + "/pulls", "{\"message\":\"Resource not accessible by integration\"}", HttpStatusCode.Forbidden);
+        http.Json(_get, _repo + "/pulls", "[]");
+
+        var error = await Assert.ThrowsAsync<GitHubPermissionMissingException>(() => provider.OpenDraftPrAsync(
+            new OpenPrRequest(new RepoRef("github", "octo/hello"), new BranchName("feature/x"), new BranchName("main"), "Add thing", "The body"),
+            CancellationToken.None));
+
+        Assert.Equal("pull_requests", error.Permission);
+        Assert.DoesNotContain(FakeCredentialSource.Secret, error.ToString());
+    }
+
+    [Fact]
+    public async Task A_pr_call_leases_the_forge_scope_and_a_403_without_a_named_permission_stays_a_plain_error()
+    {
+        var (provider, http, credentials, _) = Create();
+        http.Json(_get, _repo + "/pulls/42", "{}", HttpStatusCode.Forbidden);
+
+        var error = await Assert.ThrowsAsync<GitHubApiException>(() => provider.GetPrAsync(Pr(), CancellationToken.None));
+
+        Assert.IsNotType<GitHubPermissionMissingException>(error);
+        Assert.All(credentials.Leases, l => Assert.Equal(GitOperation.ForgeRead, l.Operation));
     }
 
     [Fact]

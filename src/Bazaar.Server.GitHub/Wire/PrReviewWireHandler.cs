@@ -1,6 +1,7 @@
 using Bazaar.Contracts.GitHub;
 using Bazaar.Contracts.Wire;
-using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.Git;
+using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.Wire.Connection;
 
 namespace Bazaar.Server.GitHub.Wire;
@@ -10,7 +11,7 @@ namespace Bazaar.Server.GitHub.Wire;
 /// other event is <c>refused</c> before GitHub is touched: reviewer approval is data, not merge authority. A moved head is
 /// <c>stale</c> and nothing is posted. Owner only.
 /// </summary>
-public sealed class PrReviewWireHandler(IGitHubAdapter adapter, IGitHubPrReadModel reads, TimeProvider? time = null) : IWireRequestHandler
+public sealed class PrReviewWireHandler(IForgeRegistry forges, IGitHubPrReadModel reads, TimeProvider? time = null) : IWireRequestHandler
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
@@ -36,10 +37,10 @@ public sealed class PrReviewWireHandler(IGitHubAdapter adapter, IGitHubPrReadMod
             return WireReply.Fail(WireErrorCodes.BadRequest, "A review request needs a PR id and a head sha.");
         }
 
-        string? githubEvent = request.Event switch
+        ReviewEvent? githubEvent = request.Event switch
         {
-            PrReviewEvents.Comment => "COMMENT",
-            PrReviewEvents.RequestChanges => "REQUEST_CHANGES",
+            PrReviewEvents.Comment => ReviewEvent.Comment,
+            PrReviewEvents.RequestChanges => ReviewEvent.RequestChanges,
             _ => null,
         };
         if (githubEvent is null)
@@ -60,16 +61,20 @@ public sealed class PrReviewWireHandler(IGitHubAdapter adapter, IGitHubPrReadMod
                 return WireReply.Fail(WireErrorCodes.NotFound);
             }
 
-            var current = await adapter.GetHeadShaAsync(pr, cancellationToken).ConfigureAwait(false);
+            // The PR directory knows the installation; the credential source leases for it (no repository directory entry needed).
+            using var installation = GitHubInstallationScope.Use(pr.InstallationId);
+            var provider = GitHubForge.Resolve(forges);
+            var forgePr = GitHubForge.ToForge(pr);
+            var current = await provider.GetHeadShaAsync(forgePr, cancellationToken).ConfigureAwait(false);
             if (!string.Equals(current, request.HeadSha, StringComparison.OrdinalIgnoreCase))
             {
                 return Reply(context, PrReviewStatus.Stale, current, null);
             }
 
-            await adapter.PostReviewAsync(pr, new ReviewRequest(request.HeadSha, githubEvent, request.Body), cancellationToken).ConfigureAwait(false);
+            await provider.PostReviewAsync(forgePr, new ReviewRequest(request.HeadSha, githubEvent.Value, request.Body), cancellationToken).ConfigureAwait(false);
             return Reply(context, PrReviewStatus.Applied, current, null);
         }
-        catch (GitHubApiException error)
+        catch (Exception error) when (PrWireSupport.IsGitHubFailure(error))
         {
             return PrWireSupport.MapGitHubFailure(error, _time);
         }

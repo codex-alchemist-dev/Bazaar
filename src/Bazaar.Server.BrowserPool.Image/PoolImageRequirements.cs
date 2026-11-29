@@ -1,4 +1,4 @@
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Abstractions;
 
 namespace Bazaar.Server.BrowserPool.Image;
 
@@ -42,13 +42,13 @@ public sealed class PoolImageRequirements
     public const string SystemdRunProgram = "systemd-run";
 
     /// <summary>Derives the list. Options are assumed valid (the pool and the host validate them at startup).</summary>
-    public static PoolImageRequirements From(BrowserPoolOptions pool, LinuxPoolHostOptions host) => From(pool, host, null);
+    public static PoolImageRequirements From(BrowserPoolOptions pool, IPoolHostPaths host) => From(pool, host, null);
 
     /// <summary>
     /// Derives the list, and when <paramref name="image"/> names a tool manifest, one hash requirement per tool: the pool-spawn helper
     /// at its configured path (when set) and the pointer tool in the tool install directory.
     /// </summary>
-    public static PoolImageRequirements From(BrowserPoolOptions pool, LinuxPoolHostOptions host, PoolImageOptions? image)
+    public static PoolImageRequirements From(BrowserPoolOptions pool, IPoolHostPaths host, PoolImageOptions? image)
     {
         ArgumentNullException.ThrowIfNull(pool);
         ArgumentNullException.ThrowIfNull(host);
@@ -116,7 +116,7 @@ public sealed class PoolImageRequirements
     /// the image never changes the mode of a top-level directory such as <c>/run</c>.
     /// </summary>
     /// <exception cref="ArgumentException">The pipe directory is not usable for that.</exception>
-    internal static string PipeParent(LinuxPoolHostOptions host)
+    internal static string PipeParent(IPoolHostPaths host)
     {
         string path = host.PipeDirectory;
         int cut = path?.LastIndexOf('/') ?? -1;
