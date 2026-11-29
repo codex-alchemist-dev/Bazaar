@@ -18,5 +18,6 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.Abstractions\Bazaar.Client.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Panes.Abstractions\Bazaar.Client.Panes.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Twin\Bazaar.Client.Twin.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Twin.Avalonia\Bazaar.Client.Twin.Avalonia.csproj" />
   </ItemGroup>
 </Project>

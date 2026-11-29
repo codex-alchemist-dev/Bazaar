@@ -18,5 +18,6 @@
     <ProjectReference Include="..\..\src\Bazaar.Accessibility.Avalonia\Bazaar.Accessibility.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Core\Bazaar.Client.Core.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Rubedo.Playground\Bazaar.Client.Rubedo.Playground.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Rubedo.Playground.Avalonia\Bazaar.Client.Rubedo.Playground.Avalonia.csproj" />
   </ItemGroup>
 </Project>

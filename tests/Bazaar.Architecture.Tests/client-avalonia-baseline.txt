@@ -5,10 +5,5 @@ Bazaar.Client.Athanor
 Bazaar.Client.Chat
 Bazaar.Client.Constellation
 Bazaar.Client.GitGui
-Bazaar.Client.GitSolarSystem
-Bazaar.Client.PullRequests
-Bazaar.Client.Rubedo.Playground
 Bazaar.Client.RyuseiFuda
-Bazaar.Client.Terminal
-Bazaar.Client.Twin
 Bazaar.Client.Views
