@@ -17,8 +17,6 @@ public sealed class HttpSurfaceOptions
     /// <summary>Requests one principal may burst above the sustained rate.</summary>
     public int RequestBurst { get; set; } = 40;
 
-    /// <summary>Most search hits one request returns.</summary>
-    public int SearchMaxResults { get; set; } = 50;
 }
 
 /// <summary>Rejects HTTP settings that make no sense or exceed the ceilings.</summary>
@@ -28,7 +26,7 @@ public sealed class HttpSurfaceOptionsValidator : IValidateOptions<HttpSurfaceOp
     public ValidateOptionsResult Validate(string? name, HttpSurfaceOptions o)
     {
         var errors = new List<string>();
-        if (o.RequestsPerSecond < 1 || o.RequestBurst < 1 || o.SearchMaxResults < 1) errors.Add("Rate and page settings must be positive.");
+        if (o.RequestsPerSecond < 1 || o.RequestBurst < 1) errors.Add("Rate settings must be positive.");
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }
 }
