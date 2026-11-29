@@ -439,6 +439,7 @@
     <Project Path="src/Bazaar.Client.GeneticMemory.Avalonia/Bazaar.Client.GeneticMemory.Avalonia.csproj" />
     <Project Path="src/Bazaar.Server.MailBackends/Bazaar.Server.MailBackends.csproj" />
     <Project Path="src/Bazaar.Server.Notifications/Bazaar.Server.Notifications.csproj" />
+    <Project Path="src/Bazaar.Server.Notifications.UnifiedPush/Bazaar.Server.Notifications.UnifiedPush.csproj" />
     <Project Path="src/Bazaar.Server.Notifications.Fcm/Bazaar.Server.Notifications.Fcm.csproj" />
     <Project Path="src/Bazaar.Conduit/Bazaar.Conduit.csproj" />
     <Project Path="src/Bazaar.Updates/Bazaar.Updates.csproj" />
@@ -921,6 +922,7 @@
     <Project Path="tests/Bazaar.Client.GeneticMemory.Avalonia.Tests/Bazaar.Client.GeneticMemory.Avalonia.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailBackends.Tests/Bazaar.Server.MailBackends.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Notifications.Tests/Bazaar.Server.Notifications.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Notifications.UnifiedPush.Tests/Bazaar.Server.Notifications.UnifiedPush.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Notifications.Fcm.Tests/Bazaar.Server.Notifications.Fcm.Tests.csproj" />
     <Project Path="tests/Bazaar.Conduit.Tests/Bazaar.Conduit.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.PrivacyAudit.Tests/Bazaar.Server.PrivacyAudit.Tests.csproj" />
