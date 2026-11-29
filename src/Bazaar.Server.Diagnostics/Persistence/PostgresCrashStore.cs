@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using Bazaar.Diagnostics.Grouping;
+using Cdax.Telemetry.Grouping;
 using Npgsql;
 using NpgsqlTypes;
 

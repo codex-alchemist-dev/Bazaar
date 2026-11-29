@@ -1,5 +1,6 @@
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Signing;
+using Cdax.Identity.Http;
 
 namespace Bazaar.Server.Host.Auth;
 

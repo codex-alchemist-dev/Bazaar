@@ -15,8 +15,9 @@
   </ItemGroup>
   <!-- Bazaar.Server is referenced only for the real LibGit2 provider the module decorates; the module itself never references it. -->
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Cdax.Core\Cdax.Core.csproj" />
-    <ProjectReference Include="..\..\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server\Bazaar.Server.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek\Bazaar.Server.Identity.Kek.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.SealedGit.Abstractions\Bazaar.Server.SealedGit.Abstractions.csproj" />

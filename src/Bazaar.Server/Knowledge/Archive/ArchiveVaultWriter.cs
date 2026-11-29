@@ -7,7 +7,7 @@ namespace Bazaar.Server.Knowledge.Archive;
 /// <summary>
 /// Lands one validated chapter in the Vault (doc 25 WP6, doc 18 write path). The chapter file is committed on an
 /// <c>agent/archive-&lt;project&gt;-&lt;slug&gt;</c> branch in a short-lived worktree, then merged through
-/// <see cref="VaultWriter.SubmitAsync"/> under the <c>bazaar-archive</c> identity. Nothing touches the main checkout
+/// <see cref="IVaultWriter.SubmitAsync"/> under the <c>bazaar-archive</c> identity. Nothing touches the main checkout
 /// except the writer's merge.
 /// </summary>
 /// <remarks>
@@ -23,7 +23,7 @@ public sealed class ArchiveVaultWriter
     public static readonly GitIdentity ArchiveIdentity = new(ArchiveAgentId, "bazaar-archive@invalid");
 
     private readonly IGitProvider _git;
-    private readonly VaultWriter _writer;
+    private readonly IVaultWriter _writer;
     private readonly string _repoPath;
     private readonly string _worktreesRoot;
 
@@ -31,7 +31,7 @@ public sealed class ArchiveVaultWriter
     /// <param name="writer">The Vault's single write path. Every merge goes through it.</param>
     /// <param name="repoPath">The Vault's main checkout.</param>
     /// <param name="worktreesRoot">A directory for the short-lived chapter worktree. Must exist or be creatable.</param>
-    public ArchiveVaultWriter(IGitProvider git, VaultWriter writer, string repoPath, string worktreesRoot)
+    public ArchiveVaultWriter(IGitProvider git, IVaultWriter writer, string repoPath, string worktreesRoot)
     {
         _git = git ?? throw new ArgumentNullException(nameof(git));
         _writer = writer ?? throw new ArgumentNullException(nameof(writer));

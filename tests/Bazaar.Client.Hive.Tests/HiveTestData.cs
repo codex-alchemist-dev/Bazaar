@@ -28,7 +28,7 @@ internal static class HiveTestData
     public static PaneRegistry CreateRegistry(IHiveGrantActions? actions = null)
     {
         var context = actions is null ? new PaneModuleContext() : new PaneModuleContext().With(actions);
-        return PaneRegistry.Compose(PaneViews.Instance, HivePanes.Modules, context);
+        return PaneRegistry.Compose(HivePanes.Modules, context);
     }
 }
 

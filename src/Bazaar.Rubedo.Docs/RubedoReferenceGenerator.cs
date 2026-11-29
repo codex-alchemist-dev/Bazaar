@@ -2,8 +2,9 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Rubedo.Analysis;
-using Bazaar.Rubedo.Semantics;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Semantics;
+using Cdax.Rubedo.Views;
+using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.Docs;
 

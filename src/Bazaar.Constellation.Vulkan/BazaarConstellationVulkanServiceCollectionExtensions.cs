@@ -1,5 +1,6 @@
 using Bazaar.Constellation.Rendering;
-using Bazaar.Constellation.Rendering.Core;
+using Cdax.Constellation.Renderer;
+using Cdax.Constellation.Renderer.Core;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Constellation.Vulkan;

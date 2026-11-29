@@ -1,7 +1,7 @@
-using Bazaar.Contracts.Kodo;
-using Bazaar.Kodo.Anchoring;
-using Bazaar.Kodo.Journal;
-using Bazaar.Kodo.Probes.Host;
+using Cdax.Kodo.Contracts;
+using Cdax.Kodo.Anchoring;
+using Cdax.Kodo.Journal;
+using Cdax.Kodo.Probes.Host;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 

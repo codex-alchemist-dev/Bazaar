@@ -1,5 +1,5 @@
 using Bazaar.Contracts.Telemetry;
-using Bazaar.Diagnostics.Consent;
+using Cdax.Telemetry.Consent;
 
 namespace Bazaar.Client.Diagnostics.Tests;
 

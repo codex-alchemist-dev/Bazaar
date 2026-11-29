@@ -1,5 +1,6 @@
-using Cdax.Core;
 using Bazaar.Server.Data.Migrations;
+using Cdax.Core;
+using Cdax.Database;
 
 namespace Bazaar.Server.Tests.Data.Migrations;
 
@@ -16,7 +17,7 @@ public sealed class MigrationNamespaceTests
     [InlineData("kanban")]
     [InlineData("work_life")]
     [InlineData("gate2")]
-    public void Valid_namespace_names_are_accepted(string name) => Assert.True(MigrationNamespaces.IsValid(name));
+    public void Valid_namespace_names_are_accepted(string name) => Assert.True(BazaarMigrationNamespaces.IsValid(name));
 
     [Theory]
     [InlineData("")]
@@ -26,7 +27,7 @@ public sealed class MigrationNamespaceTests
     [InlineData("work-life")]
     [InlineData("work life")]
     [InlineData("work.life")]
-    public void Bad_namespace_names_are_rejected(string name) => Assert.False(MigrationNamespaces.IsValid(name));
+    public void Bad_namespace_names_are_rejected(string name) => Assert.False(BazaarMigrationNamespaces.IsValid(name));
 
     [Fact]
     public void A_bad_namespace_folder_is_refused_before_anything_runs()
@@ -50,7 +51,7 @@ public sealed class MigrationNamespaceTests
         var namespaces = new[] { "zeta", "common", "linux", "vault", "calendar", "kanban" };
         var components = new[] { Component("kanban"), Component("vault", "kanban"), Component("calendar") };
 
-        var ordered = MigrationNamespaces.Order(namespaces, components);
+        var ordered = BazaarMigrationNamespaces.Order(namespaces, components);
 
         Assert.Equal(["common", "calendar", "kanban", "vault", "linux", "zeta"], ordered);
     }
@@ -58,7 +59,7 @@ public sealed class MigrationNamespaceTests
     [Fact]
     public void A_component_without_a_folder_is_skipped_and_an_unknown_folder_still_applies()
     {
-        var ordered = MigrationNamespaces.Order(["common", "extra"], [Component("kanban")]);
+        var ordered = BazaarMigrationNamespaces.Order(["common", "extra"], [Component("kanban")]);
 
         Assert.Equal(["common", "extra"], ordered);
     }
@@ -67,8 +68,8 @@ public sealed class MigrationNamespaceTests
     public void Ordering_is_the_same_however_the_inputs_are_listed()
     {
         var components = new[] { Component("skimmer"), Component("kanban"), Component("calendar") };
-        var first = MigrationNamespaces.Order(["common", "kanban", "skimmer", "calendar", "linux"], components);
-        var second = MigrationNamespaces.Order(["linux", "calendar", "skimmer", "kanban", "common"], [Component("calendar"), Component("kanban"), Component("skimmer")]);
+        var first = BazaarMigrationNamespaces.Order(["common", "kanban", "skimmer", "calendar", "linux"], components);
+        var second = BazaarMigrationNamespaces.Order(["linux", "calendar", "skimmer", "kanban", "common"], [Component("calendar"), Component("kanban"), Component("skimmer")]);
 
         Assert.Equal(first, second);
         Assert.Equal(["common", "calendar", "kanban", "skimmer", "linux"], first);
@@ -77,20 +78,20 @@ public sealed class MigrationNamespaceTests
     [Fact]
     public void Two_components_mapping_to_one_namespace_are_refused()
     {
-        var ex = Assert.Throws<MigrationException>(() => MigrationNamespaces.Order(["common"], [Component("work-life"), Component("work_life")]));
+        var ex = Assert.Throws<MigrationException>(() => BazaarMigrationNamespaces.Order(["common"], [Component("work-life"), Component("work_life")]));
         Assert.Contains("work_life", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_component_cannot_claim_the_shared_common_namespace()
     {
-        Assert.Throws<MigrationException>(() => MigrationNamespaces.Order(["common"], [Component("common")]));
+        Assert.Throws<MigrationException>(() => BazaarMigrationNamespaces.Order(["common"], [Component("common")]));
     }
 
     [Fact]
     public void A_component_graph_cycle_fails_the_order_with_the_ids_named()
     {
-        var ex = Assert.Throws<ComponentGraphException>(() => MigrationNamespaces.Order(["common"], [Component("a", "b"), Component("b", "a")]));
+        var ex = Assert.Throws<ComponentGraphException>(() => BazaarMigrationNamespaces.Order(["common"], [Component("a", "b"), Component("b", "a")]));
         Assert.Contains("a", ex.Message, StringComparison.Ordinal);
     }
 
@@ -165,11 +166,11 @@ public sealed class MigrationNamespaceTests
     {
         var source = new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly);
 
-        Assert.Contains(MigrationNamespaces.Common, source.Namespaces());
-        var common = source.Load(MigrationNamespaces.Common);
+        Assert.Contains(BazaarMigrationNamespaces.Common, source.Namespaces());
+        var common = source.Load(BazaarMigrationNamespaces.Common);
 
         Assert.Contains(common, f => f.Version == 1 && f.Name == "core_schema");
-        Assert.All(common, f => Assert.Equal(MigrationNamespaces.Common, f.Namespace));
+        Assert.All(common, f => Assert.Equal(BazaarMigrationNamespaces.Common, f.Namespace));
         Assert.Equal(common.Count, common.Select(f => f.Version).Distinct().Count());
     }
 
@@ -178,7 +179,7 @@ public sealed class MigrationNamespaceTests
     {
         var source = new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly);
 
-        Assert.All(source.Namespaces(), ns => Assert.True(MigrationNamespaces.IsValid(ns), ns));
+        Assert.All(source.Namespaces(), ns => Assert.True(BazaarMigrationNamespaces.IsValid(ns), ns));
     }
 
     [Fact]

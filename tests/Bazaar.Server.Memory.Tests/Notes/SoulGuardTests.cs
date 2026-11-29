@@ -1,7 +1,7 @@
 using Bazaar.Server.Memory.Notes;
 using Bazaar.Server.Memory.Trust;
 using Bazaar.Server.Security.Taint;
-using Bazaar.Testing.Secrets;
+using Cdax.Testing.Secrets;
 
 namespace Bazaar.Server.Tests.Memory.Notes;
 

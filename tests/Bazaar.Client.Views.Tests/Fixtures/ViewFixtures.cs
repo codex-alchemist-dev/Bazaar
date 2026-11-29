@@ -1,8 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Media;
 using Bazaar.Client.Theme;
-using Bazaar.Rubedo;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo;
+using Cdax.Rubedo.Views;
 using TokenKind = Bazaar.Client.Theme.TokenKind;
 
 namespace Bazaar.Client.Views.Tests.Fixtures;

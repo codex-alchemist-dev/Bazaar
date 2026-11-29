@@ -1,4 +1,5 @@
 using Cdax.Core;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Data.Migrations;
@@ -13,7 +14,7 @@ public static class MigrateCommand
     /// Runs the migrations and writes a plain summary. <paramref name="options"/> carries <c>gc.partition_count</c> (default 16).
     /// <paramref name="components"/> orders the component namespaces; <paramref name="isEnabled"/> (null: all on) leaves the migrations of a switched-off component unapplied. Returns 0 on success, 1 when a migration was refused or failed.
     /// </summary>
-    public static async Task<int> RunAsync(string connectionString, IMigrationSource source, string provider, TextWriter output, MigrationOptions? options = null, IEnumerable<ComponentManifest>? components = null, Func<ComponentManifest, bool>? isEnabled = null, CancellationToken ct = default)
+    public static async Task<int> RunAsync(string connectionString, IMigrationSource source, string provider, TextWriter output, BazaarMigrationOptions? options = null, IEnumerable<ComponentManifest>? components = null, Func<ComponentManifest, bool>? isEnabled = null, CancellationToken ct = default)
     {
         await using var dataSource = NpgsqlDataSource.Create(connectionString);
         try

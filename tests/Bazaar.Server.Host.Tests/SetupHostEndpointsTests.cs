@@ -4,7 +4,7 @@ using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Status;
 using Bazaar.Server.Http;
 using Bazaar.Server.Security.Audit;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Http;
 using Microsoft.AspNetCore.Builder;

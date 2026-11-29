@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Security.Cryptography;
 using Bazaar.Contracts.Modules;
 using Bazaar.Install;
@@ -59,7 +60,7 @@ public class ModuleApprovalServiceTests
     {
         public Task AppendAsync(AuditEntry e, CancellationToken ct = default) => throw new InvalidOperationException("No approval may be audited on a refusal.");
 
-        public Task AppendInTransactionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, AuditEntry e, CancellationToken ct = default) =>
+        public Task AppendInTransactionAsync(DbConnection conn, DbTransaction tx, AuditEntry e, CancellationToken ct = default) =>
             throw new InvalidOperationException("No approval may be written on a refusal.");
     }
 

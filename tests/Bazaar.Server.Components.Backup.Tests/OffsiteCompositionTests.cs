@@ -1,7 +1,7 @@
-using Bazaar.Server.Components.Backup.Engines;
 using Bazaar.Server.Components.Backup.Jobs;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Components.Backup.Processes;
+using Bazaar.Server.Components.Backup.Restic;
 using Cdax.Backup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,7 +25,8 @@ public sealed class OffsiteCompositionTests
         var log = new InMemoryBackupRunLog();
         var restic = new FakeProcessRunner(respond ?? ((_, _) => new ProcessResult(0, _resticOk, string.Empty)));
         var options = new MutableOptions(settings);
-        var resolver = new BackupTargetResolver(options, restic, credentials ?? new UnavailableOffsiteCredentialSource(), new ServiceCollection().BuildServiceProvider(), time);
+        IBackupTargetProvider[] providers = [new ResticBackupTargetProvider(OffsiteTargetKind.ResticS3, restic), new ResticBackupTargetProvider(OffsiteTargetKind.ResticB2, restic)];
+        var resolver = new BackupTargetResolver(options, credentials ?? new UnavailableOffsiteCredentialSource(), providers, new ServiceCollection().BuildServiceProvider(), time);
         var job = new BaseBackupJob(new SetEngine(time), setsRoot, 2, time, log, offsite: resolver, offsiteAttempts: attempts, offsiteRetryDelay: TimeSpan.Zero);
         return (job, log, restic, options);
     }
@@ -160,12 +161,12 @@ public sealed class OffsiteCompositionTests
     {
         var time = TimeProvider.System;
         var settings = new MutableOptions(new BackupOffsiteSettings(OffsiteTargetKind.Custom));
-        var none = new BackupTargetResolver(settings, new FakeProcessRunner(), new UnavailableOffsiteCredentialSource(), new ServiceCollection().BuildServiceProvider(), time);
+        var none = new BackupTargetResolver(settings, new UnavailableOffsiteCredentialSource(), [], new ServiceCollection().BuildServiceProvider(), time);
         await Assert.ThrowsAsync<InvalidOperationException>(() => none.ResolveAsync(TestContext.Current.CancellationToken));
 
         var custom = new NoOpBackupTarget();
         var provider = new ServiceCollection().AddKeyedSingleton<IBackupTarget>(BackupTargetResolver.CustomTargetKey, custom).BuildServiceProvider();
-        var resolved = await new BackupTargetResolver(settings, new FakeProcessRunner(), new UnavailableOffsiteCredentialSource(), provider, time).ResolveAsync(TestContext.Current.CancellationToken);
+        var resolved = await new BackupTargetResolver(settings, new UnavailableOffsiteCredentialSource(), [], provider, time).ResolveAsync(TestContext.Current.CancellationToken);
 
         Assert.Same(custom, resolved);
     }

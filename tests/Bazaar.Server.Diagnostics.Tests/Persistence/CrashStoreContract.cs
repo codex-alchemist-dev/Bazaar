@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
-using Bazaar.Diagnostics.Fingerprinting;
-using Bazaar.Diagnostics.Grouping;
+using Cdax.Telemetry.Fingerprinting;
+using Cdax.Telemetry.Grouping;
 using Bazaar.Diagnostics.Ingestion;
 
 namespace Bazaar.Server.Diagnostics.Tests.Persistence;

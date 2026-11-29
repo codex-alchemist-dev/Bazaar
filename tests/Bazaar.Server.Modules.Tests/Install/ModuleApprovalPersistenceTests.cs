@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Security.Cryptography;
 using Bazaar.Contracts.Modules;
 using Bazaar.Install;
@@ -61,7 +62,7 @@ public sealed class ModuleApprovalPersistenceTests(ModuleDb db) : IClassFixture<
     {
         public Task AppendAsync(AuditEntry e, CancellationToken ct = default) => throw new IOException("audit sink down");
 
-        public Task AppendInTransactionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, AuditEntry e, CancellationToken ct = default) =>
+        public Task AppendInTransactionAsync(DbConnection conn, DbTransaction tx, AuditEntry e, CancellationToken ct = default) =>
             throw new IOException("audit sink down");
     }
 

@@ -2,10 +2,12 @@ using Bazaar.Admin.Composition;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
+using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -24,10 +26,10 @@ public sealed class PostgresApplyGateTests
 
     private sealed class AuditOnly(IMigrationSource inner) : IMigrationSource
     {
-        public IReadOnlyList<string> Namespaces() => [MigrationNamespaces.Common];
+        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common];
 
         public IReadOnlyList<MigrationFile> Load(string ns) =>
-            ns == MigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version == 4)] : [];
+            ns == BazaarMigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version == 4)] : [];
     }
 
     private static Dictionary<string, string?> EnvironmentFor(string? reference, string? connection = null)

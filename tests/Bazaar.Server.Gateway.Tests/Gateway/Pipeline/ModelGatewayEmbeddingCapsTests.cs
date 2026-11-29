@@ -269,7 +269,7 @@ public class ModelGatewayEmbeddingCapsTests
     [Fact]
     public void The_gateway_migration_is_embedded_and_planned()
     {
-        var files = new Bazaar.Server.Data.Migrations.EmbeddedMigrationSource(typeof(UsageRepository).Assembly);
+        var files = new Cdax.Database.EmbeddedMigrationSource(typeof(UsageRepository).Assembly);
 
         Assert.Contains("gateway", files.Namespaces());
         var file = Assert.Single(files.Load("gateway"), f => f.Name == "gateway_model_kind");

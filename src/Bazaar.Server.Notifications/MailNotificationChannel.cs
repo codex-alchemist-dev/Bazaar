@@ -31,8 +31,11 @@ public sealed class MailNotificationChannel(ChannelId id, MailboxRef from, strin
         ArgumentNullException.ThrowIfNull(request);
         if (request.ExternalSource)
         {
-            throw new InvalidOperationException(
-                $"Channel '{Id}' refuses text from an external source until the outbound tier gate (doc 22) is wired.");
+            throw new DeliveryFailedException(new DeliveryFailure(
+                request.Key,
+                "External text is refused until the outbound tier gate (doc 22) is wired.",
+                Retryable: false,
+                RetryAfter: null));
         }
 
         var mail = new OutboundMail(request.Key, _from, [request.Recipient], _subject, request.Text);

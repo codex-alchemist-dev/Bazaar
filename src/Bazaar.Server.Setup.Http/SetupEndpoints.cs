@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Bazaar.Server.RateLimits;
 using Bazaar.Server.Security.Audit;
+using Cdax.Setup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;

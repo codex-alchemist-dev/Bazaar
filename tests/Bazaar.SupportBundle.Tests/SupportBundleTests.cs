@@ -1,6 +1,6 @@
 using System.IO.Compression;
 using System.Text;
-using Bazaar.Diagnostics.Capture;
+using Cdax.Telemetry.Capture;
 
 namespace Bazaar.SupportBundle.Tests;
 

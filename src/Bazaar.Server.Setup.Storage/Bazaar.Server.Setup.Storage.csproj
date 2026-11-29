@@ -5,7 +5,8 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Bazaar.Server.Setup.Abstractions\Bazaar.Server.Setup.Abstractions.csproj" />
+    <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
+    <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Storage.Abstractions\Bazaar.Server.Setup.Storage.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DataVolume.Abstractions\Bazaar.Server.DataVolume.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DataVolume\Bazaar.Server.DataVolume.csproj" />

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Vault.Search;
 
@@ -15,6 +16,7 @@ public static class VaultSearchServiceCollectionExtensions
         services.AddSingleton<Data.VaultSearchRepository>();
         services.AddSingleton<VaultSearchService>();
         services.AddSingleton<IVaultSearchService>(sp => sp.GetRequiredService<VaultSearchService>());
+        services.TryAddSingleton<IVaultCallerFactory, VaultCallerFactory>();
         return services;
     }
 }

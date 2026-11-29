@@ -1,7 +1,7 @@
-using Bazaar.Contracts.Kodo;
-using Bazaar.Kodo.Journal;
-using Bazaar.Kodo.Probes;
-using Bazaar.Kodo.Probes.Self;
+using Cdax.Kodo.Contracts;
+using Cdax.Kodo.Journal;
+using Cdax.Kodo.Probes;
+using Cdax.Kodo.Probes.Self;
 
 namespace Bazaar.Server.Kodo.Tests;
 

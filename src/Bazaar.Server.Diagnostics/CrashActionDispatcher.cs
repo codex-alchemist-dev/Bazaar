@@ -1,4 +1,4 @@
-using Bazaar.Diagnostics.Grouping;
+using Cdax.Telemetry.Grouping;
 using Bazaar.Server.Security.Audit;
 
 namespace Bazaar.Server.Diagnostics;

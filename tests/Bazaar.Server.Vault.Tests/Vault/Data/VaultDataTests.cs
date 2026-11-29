@@ -3,6 +3,7 @@ using System.Text;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Vault.Data;

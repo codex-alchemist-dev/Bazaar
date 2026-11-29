@@ -1,3 +1,4 @@
+using Cdax.Setup;
 using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;
@@ -8,8 +9,8 @@ using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Data.Migrations;
-using Bazaar.Server.Diagnostics.Persistence;
 using Bazaar.Server.DeviceEnrolment.Postgres;
+using Bazaar.Server.Diagnostics.Persistence;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.GcReactions;
 using Bazaar.Server.GeneticMemory;
@@ -21,15 +22,16 @@ using Bazaar.Server.Mirror;
 using Bazaar.Server.Modules;
 using Bazaar.Server.OfflineSync.Postgres;
 using Bazaar.Server.Portability.Postgres;
-using Bazaar.Server.PsychWard;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects;
+using Bazaar.Server.PsychWard;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.TalentPool.Component;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Walkthrough;
+using Cdax.Database;
 
 namespace Bazaar.Server.Host.Startup;
 

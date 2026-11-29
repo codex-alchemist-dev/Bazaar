@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Bazaar.Client.Views;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Views;
 
 namespace Bazaar.Client.RyuseiFuda.Panes;
 

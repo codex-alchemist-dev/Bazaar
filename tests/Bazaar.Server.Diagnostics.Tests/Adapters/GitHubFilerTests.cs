@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using Bazaar.Diagnostics.Grouping;
+using Cdax.Telemetry.Grouping;
 using Bazaar.Server.Diagnostics.Adapters;
 
 namespace Bazaar.Server.Diagnostics.Tests.Adapters;

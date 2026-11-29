@@ -2,11 +2,13 @@ using System.Globalization;
 using System.Text.Json;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Graph;
+using Bazaar.Search;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Blob;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
@@ -241,8 +243,8 @@ public static class HttpSurfaceEndpoints
             : Math.Min(20, options.SearchMaxResults);
 
         var access = services.GetService<Gc.Read.IGcReadAccess>();
-        var search = services.GetService<ISearchProvider>();
-        if (access is null || search is null) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        var search = services.GetService<ISearchService>();
+        if (access is null || search is null || !search.Available) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
 
         // A GC the caller cannot read looks exactly like one that does not exist.
         var grant = await access.GetGrantAsync(gcId, ToViewer(principal), http.RequestAborted);
@@ -282,7 +284,7 @@ public static class HttpSurfaceEndpoints
             ? Math.Clamp(asked, 1, options.SearchMaxResults)
             : Math.Min(10, options.SearchMaxResults);
 
-        var search = services.GetService<Vault.Search.VaultSearchService>();
+        var search = services.GetService<Vault.Search.IVaultSearchService>();
         if (search is null) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
 
         var caller = VaultCallerFor(principal, services);
@@ -325,7 +327,7 @@ public static class HttpSurfaceEndpoints
             || !int.TryParse(q["ordinal"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var ordinal))
             return Error(StatusCodes.Status400BadRequest, "bad_request");
 
-        var search = http.RequestServices.GetService<Vault.Search.VaultSearchService>();
+        var search = http.RequestServices.GetService<Vault.Search.IVaultSearchService>();
         if (search is null) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
 
         var body = await search.FetchBodyAsync(vaultId, docId, ordinal, VaultCallerFor(principal, http.RequestServices), http.RequestAborted);
@@ -337,12 +339,13 @@ public static class HttpSurfaceEndpoints
     /// Owner reads everything; an agent reads <c>company/</c>, <c>shared/</c>, its own area, its own private memory and the
     /// project areas of the projects it is a member of, resolved now from the registered <see cref="IProjectMembership"/>.
     /// With no membership source an agent carries no projects and reads no project area. Anyone else reads nothing
-    /// (<see cref="Vault.Search.VaultAccess"/>).
+    /// (<see cref="Vault.Search.IVaultCallerFactory"/>).
     /// </summary>
     private static Vault.Search.VaultCaller VaultCallerFor(PrincipalRef principal, IServiceProvider services) => principal.Kind switch
     {
         "owner" => Vault.Search.VaultCaller.Owner,
-        "agent" => Vault.Search.VaultAccess.ForAgent(principal.Id, services.GetService<IProjectMembership>()),
+        "agent" => services.GetService<Vault.Search.IVaultCallerFactory>()?.ForAgent(principal.Id)
+            ?? new Vault.Search.VaultCaller(IsOwner: false, AgentOwner: null),
         _ => new Vault.Search.VaultCaller(IsOwner: false, AgentOwner: null),
     };
 

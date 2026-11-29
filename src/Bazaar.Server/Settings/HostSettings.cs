@@ -1,6 +1,9 @@
 using System.Globalization;
 
+using Cdax.Settings;
+
 namespace Bazaar.Server.Settings;
+
 
 /// <summary>
 /// The <c>host.*</c> settings from doc 03 ("### Settings"), all install scope and operator-changed. Defaults follow the table,
@@ -173,7 +176,6 @@ public static class BuiltInSettingRegistries
     private static IEnumerable<SettingDefinition> BuiltInSettings =>
         HostSettings.All
             .Concat(Calendar.CalendarSettings.All)
-            .Concat(Gc.GcSettings.All)
             .Concat(Knowledge.KnowledgeSettings.All)
             .Concat(ConstellationSettings.All)
             .Concat(SecuritySettings.All)

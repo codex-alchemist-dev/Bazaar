@@ -1,7 +1,8 @@
-using Cdax.Core;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.Server.Vault;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -74,7 +75,7 @@ public class VaultComponentTests
     {
         var services = new ServiceCollection();
 
-        services.AddCdaxModules(Config(("Bazaar:Components:vault:Enabled", "false")), [new MarkerComponent("vault")]);
+        services.AddCdaxModules(Config(("Cdax:Modules:vault:Enabled", "false")), [new MarkerComponent("vault")]);
 
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(Marker));
     }

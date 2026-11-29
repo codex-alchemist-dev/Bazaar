@@ -1,8 +1,10 @@
+using System.Data.Common;
 using System.Security.Cryptography;
 using Bazaar.Server.Biometric;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.DeviceEnrolment.Postgres.Tests;
@@ -14,7 +16,7 @@ internal static class EnrolmentDb
 
     /// <remarks>
     /// Runs the two files straight on the database. The migration runner orders non-component namespaces by name, so it would apply
-    /// device_enrolment before remote; the host orders remote first because remote is a component (MigrationNamespaces.Order).
+    /// device_enrolment before remote; the host orders remote first because remote is a component (BazaarMigrationNamespaces.Order).
     /// </remarks>
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
@@ -66,7 +68,7 @@ internal sealed class RecordingAudit : ITransactionalAuditLog
 
     public Task AppendAsync(AuditEntry e, CancellationToken ct = default) { Entries.Add(e); return Task.CompletedTask; }
 
-    public Task AppendInTransactionAsync(NpgsqlConnection conn, NpgsqlTransaction tx, AuditEntry e, CancellationToken ct = default)
+    public Task AppendInTransactionAsync(DbConnection conn, DbTransaction tx, AuditEntry e, CancellationToken ct = default)
     {
         if (Throw)
             throw new InvalidOperationException("audit down");

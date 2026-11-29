@@ -1,7 +1,8 @@
 using Bazaar.Contracts.Graph;
-using Cdax.Core;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Tiles;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -61,7 +62,7 @@ public sealed class ConstellationComponentTests
     public void A_disabled_component_registers_nothing()
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Components:constellation:Enabled"] = "false" })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Cdax:Modules:constellation:Enabled"] = "false" })
             .Build();
         var services = new ServiceCollection();
 

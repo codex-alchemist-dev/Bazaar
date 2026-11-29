@@ -6,6 +6,8 @@ using Bazaar.Server.Hive.Settings;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Tests.Settings;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
+using Cdax.Settings;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Hive;

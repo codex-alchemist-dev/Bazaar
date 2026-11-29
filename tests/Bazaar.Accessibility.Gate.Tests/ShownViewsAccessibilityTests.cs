@@ -17,7 +17,7 @@ using Bazaar.Client.Vault;
 using Bazaar.Contracts.Engines;
 using Bazaar.Contracts.Soul;
 using Bazaar.Contracts.Wire.Codec;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Accessibility.Gate.Tests;
 
@@ -67,7 +67,7 @@ public class ShownViewsAccessibilityTests
     [AvaloniaFact]
     public void Phone_shell_has_named_controls()
     {
-        var window = new Window { Content = new PhoneShell(new PaneRegistry(PaneViews.Instance)), Width = 360, Height = 740 };
+        var window = new Window { Content = new PhoneShell(new PaneRegistry()), Width = 360, Height = 740 };
         window.Show();
 
         Assert.Empty(AccessibleControlScan.Find(window));

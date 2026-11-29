@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.Postgres;

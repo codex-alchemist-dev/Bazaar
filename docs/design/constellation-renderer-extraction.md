@@ -205,3 +205,21 @@ Each step is a small PR. Bazaar builds and tests pass after every step. Nothing 
 7. **Name clearance.** "Constellation" in a public package ID has had no search (section 8, item 2).
 8. **Skia drift.** A fallback built later may not match the Vulkan output. Mitigation: one shared test suite for both backends that compares offscreen output on a small scene.
 9. **Rename churn.** Namespace and assembly renames (step 6) touch many files and the client composition roots. Mitigation: mechanical rename in its own PR with no behaviour change.
+
+## 11. Status update (2026-11-29)
+
+Owner direction 2026-11-29: extract now and name the repo `Module.Constellation`. This change is steps 7 and 9 in part, with these deviations from sections 3 to 9 (owner direction; the open items in section 8 stay open):
+
+- The generic core (the `Core/` folder, `IConstellationRenderer`, `RenderScene` and their tests) moved to `codex-alchemist-dev/Module.Constellation`, checked out as the submodule `external/Module.Constellation`. Namespaces and project names are unchanged; the rename is still open (section 8, item 2).
+- The three Bazaar files (`ConstellationScene`, `ConstellationNodeStyles`, `ConstellationRendererExtensions`) and their tests moved to the new Bazaar project `src/Bazaar.Client.Constellation.Rendering` (section 3.2, OPEN name taken as recommended).
+- The Vulkan backend stays in Bazaar as a provider, per convergence section 4a. It still references the adapter project for `ConstellationNodeStyles`; removing that dependency is section 3.3 work, not done here.
+- The Vulkan DI registration, the Skia fallback, the benches and the Vulkan shaders are unchanged in this step.
+- Architecture rules for the core now read the submodule path (`ConstellationRenderCoreBoundaryTests`). The core's own rules belong in the Module.Constellation repo and are not yet there.
+- CI checkouts fetch submodules. The submodule is public, so no extra token is needed.
+
+## 12. Status update (2026-11-29, later): rename and second move
+
+- The repo is `codex-alchemist-dev/Constellation.Renderer` (not `Module.*`: it is expected to grow into a large project of its own). The submodule is `external/Constellation.Renderer`. The Bazaar-owner direction of 2026-11-29 settles section 8, item 2 for the generic core: namespace `Cdax.Constellation.Renderer` (core types in `Cdax.Constellation.Renderer.Core`), project `Cdax.Constellation.Renderer`.
+- The Bazaar adapter keeps its own namespace `Bazaar.Constellation.Rendering` and project `Bazaar.Client.Constellation.Rendering`.
+- The CPU benchmark (`tests/Bazaar.Constellation.Bench`, with `BenchDefaultsTests`) moved to the renderer repo as `bench/Cdax.Constellation.Renderer.TileBench`. The GPU bench, its regression gate and the Vulkan backend stay here.
+- The generic design docs `constellation-render-core.md`, `constellation-scale-and-lod.md` and `constellation-node-detail-and-pacing.md` moved to the renderer repo's `docs/design/`. The files here are pointers.

@@ -1,5 +1,6 @@
 using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Security.Audit;
+using Cdax.Setup;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Microsoft.Extensions.Configuration;
@@ -80,7 +81,7 @@ public sealed class SetupPlanOnStartTests : IDisposable
             services.AddSingleton<IApplyResultStore>(Results);
             new SettingsComponent().AddServices(services, new ConfigurationBuilder().Build());
             services.AddSingleton<ISetupSettingCatalog>(RegistrySetupSettingCatalog.Known);
-            services.AddSingleton<ISetupSettingAudit>(sp => new SettingAuditSinkSetupAudit(sp.GetRequiredService<Bazaar.Server.Settings.ISettingAuditSink>()));
+            services.AddSingleton<ISetupSettingAudit>(sp => new SettingAuditSinkSetupAudit(sp.GetRequiredService<Cdax.Settings.ISettingAuditSink>()));
             services.AddSingleton<ISetupStep>(step ?? new OkStep());
             services.AddSetupApply();
             Provider = services.BuildServiceProvider();

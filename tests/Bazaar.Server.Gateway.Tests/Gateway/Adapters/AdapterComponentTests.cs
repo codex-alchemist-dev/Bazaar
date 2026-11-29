@@ -1,10 +1,11 @@
-using Cdax.Core;
 using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
 using Bazaar.Server.Gateway.Adapters.Gemini;
 using Bazaar.Server.Gateway.Adapters.OpenAi;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Pipeline;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -74,7 +75,7 @@ public class AdapterComponentTests
         var services = new ServiceCollection();
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Bazaar:Components:adapter-anthropic-messages:Enabled"] = "false",
+            ["Cdax:Modules:adapter-anthropic-messages:Enabled"] = "false",
         }).Build();
 
         services.AddCdaxModules(configuration, AdapterComponents());

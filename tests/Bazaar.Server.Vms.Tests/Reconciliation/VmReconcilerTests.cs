@@ -2,8 +2,8 @@ using System.Text.Json;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Vms.Reconciliation;
-using Bazaar.Testing;
 using Bazaar.Testing.Postgres;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Vms.Tests.Reconciliation;
 

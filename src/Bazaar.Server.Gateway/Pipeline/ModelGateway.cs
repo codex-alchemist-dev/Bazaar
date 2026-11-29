@@ -210,7 +210,7 @@ public sealed class ModelGateway : IModelGateway
                     {
                         attempt?.Complete(new AttemptOutcome(AttemptOutcomeKind.Success, firstEvent, _time.GetElapsedTime(attemptStart)));
                         if (delegatedRoute is not null
-                            && DelegatedRouteAudit.Violations(delegatedRoute, done.ServedModel) is { Count: > 0 } violations)
+                            && DelegatedRouteAudit.Violations(delegatedRoute.ExpectedSet, done.ServedModel) is { Count: > 0 } violations)
                         {
                             yield return new ModelEvent.Warning(
                                 "served_model_outside_expected_set",
@@ -635,7 +635,7 @@ public sealed class ModelGateway : IModelGateway
             if (retryable is null)
             {
                 if (delegatedRoute is not null
-                    && DelegatedRouteAudit.Violations(delegatedRoute, served!) is { Count: > 0 } violations)
+                    && DelegatedRouteAudit.Violations(delegatedRoute.ExpectedSet, served!) is { Count: > 0 } violations)
                 {
                     await SuspendSafeAsync(delegatedRoute.Id, violations, cancellationToken).ConfigureAwait(false);
                 }

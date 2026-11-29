@@ -1,6 +1,6 @@
 using Bazaar.Contracts.Telemetry;
-using Bazaar.Diagnostics.Capture;
-using Bazaar.Diagnostics.Consent;
+using Cdax.Telemetry.Capture;
+using Cdax.Telemetry.Consent;
 
 namespace Bazaar.Client.Diagnostics;
 

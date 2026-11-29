@@ -1,3 +1,4 @@
+using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Vault.Links;
 using Npgsql;
 
@@ -8,7 +9,7 @@ namespace Bazaar.Server.Vault.Data;
 /// <see cref="ReplaceDocumentAsync"/> is the single write path: it keeps embeddings whose block text did not change
 /// and rewrites the rest in one transaction. Links are supplied already resolved by the caller.
 /// </summary>
-public sealed class VaultIndexRepository(NpgsqlDataSource dataSource)
+public sealed class VaultIndexRepository(NpgsqlDataSource dataSource) : IVaultGraphIndex
 {
     /// <summary>
     /// Inserts or replaces a document by <see cref="VaultDocRecord.DocId"/>. A changed path is a rename and keeps the id.

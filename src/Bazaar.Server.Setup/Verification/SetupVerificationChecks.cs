@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup;
 
 /// <summary>
@@ -49,7 +50,7 @@ public static class SetupVerificationChecks
     /// </summary>
     public static IReadOnlyList<ISetupVerificationCheck> Create(
         IEnumerable<ISetupInfrastructureProbe>? probes = null,
-        Bazaar.Kodo.Probes.Host.IHostReadings? hostReadings = null,
+        global::Cdax.Kodo.Probes.Host.IHostReadings? hostReadings = null,
         IEnumerable<string>? diskVolumes = null,
         IEnumerable<ISetupVerificationCheck>? replacements = null)
     {

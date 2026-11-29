@@ -1,5 +1,5 @@
 using Bazaar.Client.Tui.Tests;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 
 namespace Bazaar.Client.Tui.Installer.Tests;
 

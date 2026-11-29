@@ -1,5 +1,5 @@
 using System.Text;
-using Bazaar.Kodo.Journal;
+using Cdax.Kodo.Journal;
 
 namespace Bazaar.Server.Kodo.Postgres;
 

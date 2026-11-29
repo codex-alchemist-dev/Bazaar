@@ -7,9 +7,9 @@ using Bazaar.Server.Gateway.Health;
 using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Gateway.Policy;
 using Bazaar.Server.Gateway.Usage;
-using Bazaar.Server.Settings;
 using Bazaar.Server.Tests.Gateway.Policy;
-using Bazaar.Testing;
+using Cdax.Settings;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gateway.Pipeline;
 

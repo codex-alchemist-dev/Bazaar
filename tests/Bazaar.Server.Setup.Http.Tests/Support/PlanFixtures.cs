@@ -1,3 +1,4 @@
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.Http.Tests.Support;
 
 /// <summary>Setup plans for the route tests. The valid one has a backup target, so it has no hold. Every value is fake.</summary>
@@ -63,5 +64,5 @@ public static class PlanFixtures
     public static string ValidHash => HashOf(Valid);
 
     /// <summary>The plan hash of <paramref name="plan"/> under the harness settings catalog.</summary>
-    public static string HashOf(string plan) => Bazaar.Server.Setup.SetupPlanLoader.Load(plan, new FakeSettingCatalog()).PlanHash!;
+    public static string HashOf(string plan) => Cdax.Setup.SetupPlanLoader.Load(plan, new FakeSettingCatalog()).PlanHash!;
 }

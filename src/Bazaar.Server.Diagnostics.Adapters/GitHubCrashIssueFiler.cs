@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using Bazaar.Diagnostics.Grouping;
+using Cdax.Telemetry.Grouping;
 
 namespace Bazaar.Server.Diagnostics.Adapters;
 

@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
-using Bazaar.Server.Setup;
+using Cdax.Setup;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Embeddings;
@@ -225,7 +225,7 @@ public sealed class EmbeddingSetupStep(IEmbeddingProfileStore profiles, IOptions
     }
 
     private static string ResolveModelId(EmbeddingProviderOptions entry) =>
-        entry.Kind == EmbeddingProviderKind.Fake && string.IsNullOrWhiteSpace(entry.ModelId) ? FakeEmbeddingProvider.DefaultModelId : entry.ModelId;
+        entry.Kind == EmbeddingProviderKind.Fake && string.IsNullOrWhiteSpace(entry.ModelId) ? EmbeddingModelDefaults.FakeModelId : entry.ModelId;
 
     /// <summary>Scheme, host and port only. The URL was checked to carry no credentials, but only what is needed is shown.</summary>
     private static string? DisplayBaseUrl(EmbeddingProviderOptions entry) =>

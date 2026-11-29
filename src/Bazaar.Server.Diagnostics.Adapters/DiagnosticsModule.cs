@@ -1,5 +1,5 @@
 using Bazaar.Diagnostics.Ingestion;
-using Bazaar.Diagnostics.Redaction;
+using Cdax.Telemetry.Redaction;
 using Bazaar.Erasure.Abstractions;
 using Bazaar.Server.Diagnostics.Persistence;
 using Bazaar.Server.Security.Audit;
@@ -21,7 +21,7 @@ public sealed class CrashIntakeFactory(ICrashIntakeStore store, ICrashPayloadSea
 public sealed class UnavailableCrashIssueFiler : ICrashIssueFiler
 {
     /// <inheritdoc />
-    public Task<int> CreateIssueAsync(Bazaar.Diagnostics.Grouping.IssueText issue, CancellationToken ct = default) => throw Unavailable();
+    public Task<int> CreateIssueAsync(Cdax.Telemetry.Grouping.IssueText issue, CancellationToken ct = default) => throw Unavailable();
 
     /// <inheritdoc />
     public Task CommentAsync(int issueNumber, string text, CancellationToken ct = default) => throw Unavailable();

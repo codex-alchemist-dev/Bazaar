@@ -5,6 +5,7 @@ using Avalonia.LogicalTree;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Dashboard;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Dashboard.Tests;
@@ -21,7 +22,7 @@ public class DashboardPaneModuleTests
     [Fact]
     public void Registers_the_dashboard_kind_and_builds_its_view_model()
     {
-        var registry = new PaneRegistry(new PlainViews());
+        var registry = new PaneRegistry();
 
         new DashboardPaneModule().Register(registry, new PaneModuleContext());
 
@@ -50,7 +51,7 @@ public class DashboardPaneModuleTests
     [AvaloniaFact]
     public void Registry_view_puts_the_pane_title_above_the_dashboard_body()
     {
-        var registry = new PaneRegistry(new PlainViews());
+        var registry = new PaneRegistry();
         new DashboardPaneModule().Register(registry, new PaneModuleContext());
 
         var view = registry.CreateView(registry.Create(Descriptor(_model)));
@@ -65,11 +66,4 @@ public class DashboardPaneModuleTests
         new(PaneKinds.Dashboard, "Start", string.Empty, JsonElement.Parse(json));
 
     /// <summary>A plain view factory: the title as a text block above the body. The Client.Core factory is not referenced here.</summary>
-    private sealed class PlainViews : IPaneViewFactory
-    {
-        public Control Create(IPaneViewModel pane) => new TextBlock { Text = pane.Kind };
-
-        public Control WithTitle(string title, Control body) =>
-            new StackPanel { Children = { new TextBlock { Text = title }, body } };
-    }
 }

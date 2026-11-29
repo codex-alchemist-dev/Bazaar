@@ -1,6 +1,7 @@
+using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Policy;
-using Bazaar.Testing.Secrets;
+using Cdax.Testing.Secrets;
 
 namespace Bazaar.Server.Tests.Gateway.Policy;
 
@@ -271,10 +272,10 @@ public class RouteResolverTests
     public void Delegated_audit_flags_a_served_model_outside_the_expected_set()
     {
         var route = new GwRoute("custom/cheap", RouteStrategy.Priority, [], ["claude-haiku-5-5", "freellmapi:gpt-x"]);
-        Assert.Empty(DelegatedRouteAudit.Violations(route, "claude-haiku-5-5", ["gpt-x"]));
-        Assert.Equal(["claude-opus-5-5"], DelegatedRouteAudit.Violations(route, "claude-opus-5-5"));
-        Assert.Equal(["rogue"], DelegatedRouteAudit.Violations(route, "claude-haiku-5-5", ["rogue"]));
-        Assert.NotEmpty(DelegatedRouteAudit.Violations(route, null));
+        Assert.Empty(DelegatedRouteAudit.Violations(route.ExpectedSet, "claude-haiku-5-5", ["gpt-x"]));
+        Assert.Equal(["claude-opus-5-5"], DelegatedRouteAudit.Violations(route.ExpectedSet, "claude-opus-5-5"));
+        Assert.Equal(["rogue"], DelegatedRouteAudit.Violations(route.ExpectedSet, "claude-haiku-5-5", ["rogue"]));
+        Assert.NotEmpty(DelegatedRouteAudit.Violations(route.ExpectedSet, null));
     }
 
     [Fact]

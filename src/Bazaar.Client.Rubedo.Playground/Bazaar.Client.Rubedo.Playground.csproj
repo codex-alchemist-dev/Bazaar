@@ -7,10 +7,11 @@
     <PackageReference Include="Avalonia" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Panes.Avalonia\Bazaar.Client.Panes.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Panes.Abstractions\Bazaar.Client.Panes.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
     <ProjectReference Include="..\Bazaar.Localisation\Bazaar.Localisation.csproj" />
-    <ProjectReference Include="..\Bazaar.Rubedo\Bazaar.Rubedo.csproj" />
+    <ProjectReference Include="..\..\external\Module.Rubedo\src\Cdax.Rubedo\Cdax.Rubedo.csproj" />
     <ProjectReference Include="..\Bazaar.Rubedo.Analysis\Bazaar.Rubedo.Analysis.csproj" />
   </ItemGroup>
 </Project>

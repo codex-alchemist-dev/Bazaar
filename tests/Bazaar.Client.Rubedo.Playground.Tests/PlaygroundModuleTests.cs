@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 
@@ -39,7 +40,7 @@ public class PlaygroundModuleTests
     [AvaloniaFact]
     public void Pane_registry_builds_the_playground_view()
     {
-        var registry = PaneRegistry.Compose(PaneViews.Instance, [new PlaygroundPaneModule()]);
+        var registry = PaneRegistry.Compose([new PlaygroundPaneModule()]);
         var pane = registry.Create(new PaneDescriptor(PlaygroundViewModel.PaneKind, "x", string.Empty, System.Text.Json.JsonElement.Parse("{}")));
 
         Assert.IsType<PlaygroundViewModel>(pane);

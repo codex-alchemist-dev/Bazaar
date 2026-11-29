@@ -1,6 +1,6 @@
 using System.Text;
-using Bazaar.Kodo.Anchoring;
-using Bazaar.Kodo.Journal;
+using Cdax.Kodo.Anchoring;
+using Cdax.Kodo.Journal;
 
 namespace Bazaar.Server.Kodo;
 

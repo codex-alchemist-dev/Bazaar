@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Bazaar.Server.AgentSafety.Containment;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Security.KillSwitch;
@@ -14,10 +13,11 @@ using Bazaar.Server.VmMounts.Providers.Smb;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.VmTransport;
+using Bazaar.Server.VmTransport.HyperVSocket;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Bazaar.Server.Host.Tests;
 
@@ -93,7 +93,16 @@ public sealed class VmSecurityCompositionTests : IDisposable
         Assert.IsType<NetworkAndMountContainment>(sp.GetRequiredService<IAgentContainment>());
         Assert.NotNull(sp.GetRequiredService<GuestChannelFactory>());
         Assert.NotNull(sp.GetRequiredService<IGuestConnectionListener>());
-        Assert.Contains(sp.GetServices<ISettingContribution>(), c => c is VmTransportSettingContribution);
+        // The Hyper-V setting is contributed by the Hyper-V socket provider, which the host registers on Windows only.
+        var contributions = sp.GetServices<ISettingContribution>().ToList();
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Contains(contributions, c => c is VmTransportSettingContribution);
+        }
+        else
+        {
+            Assert.DoesNotContain(contributions, c => c is VmTransportSettingContribution);
+        }
     }
 
     private sealed class FakeVmDirectory(params EnvironmentVmRecord[] records) : IAgentVmDirectory
@@ -214,6 +223,7 @@ public sealed class VmSecurityCompositionTests : IDisposable
     {
         var sp = Build();
 
+        // The host composes the egress provider for its OS, but no IEgressTargetResolver is registered yet, so the enforcer stays unavailable (fail closed, doc 16 WP9).
         Assert.IsType<UnavailableEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
         Assert.IsType<UnavailableVmPauser>(sp.GetRequiredService<IVmPauser>());
         Assert.IsType<UnavailableGuestScrubber>(sp.GetRequiredService<IGuestScrubber>());
@@ -247,7 +257,7 @@ public sealed class VmSecurityCompositionTests : IDisposable
     {
         var sp = Build(new()
         {
-            ["Bazaar:Components:vm-mounts:Enabled"] = "false",
+            ["Cdax:Modules:vm-mounts:Enabled"] = "false",
             ["VmMounts:AgentsRoot"] = Path.GetTempPath(),
         });
 
@@ -282,7 +292,8 @@ public sealed class VmSecurityCompositionTests : IDisposable
 
         Assert.Null(sp.GetService<IMountProvider>());
         Assert.Null(sp.GetService<IMountGuestChannel>());
-        Assert.Null(sp.GetService<ICanarySink>());
+        // The canary sink is agent safety's, registered whether or not mounts are configured; the mounts' own sink needs a root.
+        Assert.IsType<Bazaar.Server.AgentSafety.Containment.CanaryContainmentSink>(sp.GetService<ICanarySink>());
     }
 
     [Fact]
@@ -308,95 +319,5 @@ public sealed class VmSecurityCompositionTests : IDisposable
         {
             Directory.Delete(root, recursive: true);
         }
-    }
-
-    [Fact]
-    public void An_invalid_transport_guid_falls_back_to_the_default_with_a_problem()
-    {
-        using var bad = JsonDocument.Parse("\"not-a-guid\"");
-        var options = HvSocketListenerOptions.FromSettings(bad.RootElement, out var problem);
-
-        Assert.Equal(HvSocketListenerOptions.Default.ServiceId, options.ServiceId);
-        Assert.NotNull(problem);
-    }
-
-    [Fact]
-    public async Task The_settings_backed_listener_reads_the_stored_guid_once_on_first_wait()
-    {
-        var custom = Guid.NewGuid();
-        var created = new List<HvSocketListenerOptions>();
-        await using var listener = new SettingBackedHvSocketListener(
-            new FixedStore(custom.ToString("D")), NullLogger<SettingBackedHvSocketListener>.Instance,
-            o => { created.Add(o); return new StubListener(); });
-
-        await listener.AcceptAsync("vm", TestContext.Current.CancellationToken);
-        await listener.AcceptAsync("vm", TestContext.Current.CancellationToken);
-
-        Assert.Equal(custom, Assert.Single(created).ServiceId);
-    }
-
-    [Theory]
-    [InlineData("not-a-guid")]
-    [InlineData("00000000-0000-0000-0000-000000000000")]
-    public async Task The_settings_backed_listener_falls_back_for_an_invalid_stored_guid(string stored)
-    {
-        var created = new List<HvSocketListenerOptions>();
-        await using var listener = new SettingBackedHvSocketListener(
-            new FixedStore(stored), NullLogger<SettingBackedHvSocketListener>.Instance,
-            o => { created.Add(o); return new StubListener(); });
-
-        await listener.AcceptAsync("vm", TestContext.Current.CancellationToken);
-
-        Assert.Equal(HvSocketListenerOptions.Default.ServiceId, Assert.Single(created).ServiceId);
-    }
-
-    [Fact]
-    public async Task The_settings_backed_listener_surfaces_a_store_outage_without_caching_a_default()
-    {
-        var store = new FixedStore("x") { Fail = true };
-        var created = 0;
-        await using var listener = new SettingBackedHvSocketListener(
-            store, NullLogger<SettingBackedHvSocketListener>.Instance, _ => { created++; return new StubListener(); });
-
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await listener.AcceptAsync("vm", TestContext.Current.CancellationToken));
-        Assert.Equal(0, created);
-        store.Fail = false;
-        store.Value = Guid.NewGuid().ToString("D");
-        await listener.AcceptAsync("vm", TestContext.Current.CancellationToken);
-        Assert.Equal(1, created);
-    }
-
-    private sealed class StubListener : IGuestConnectionListener
-    {
-        public GuestTransportKind Kind => GuestTransportKind.Loopback;
-
-        public ValueTask<GuestConnection> AcceptAsync(string vmId, CancellationToken ct) =>
-            ValueTask.FromResult(new GuestConnection(vmId, GuestTransportKind.Loopback, new MemoryStream()));
-
-        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-    }
-
-    private sealed class FixedStore(string value) : ISettingStore
-    {
-        public string Value { get; set; } = value;
-
-        public bool Fail { get; set; }
-
-        public Task<T> GetAsync<T>(SettingKey<T> key, string scopeId = "", CancellationToken cancellationToken = default)
-        {
-            if (Fail)
-            {
-                throw new InvalidOperationException("store down");
-            }
-
-            using var json = JsonDocument.Parse(JsonSerializer.Serialize(Value));
-            return Task.FromResult(key.Read(json.RootElement));
-        }
-
-        public Task<SettingWriteResult> SetAsync<T>(SettingKey<T> key, T value, SettingActor actor, string scopeId = "", CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task<SettingWriteResult> SetJsonAsync(string key, JsonElement value, SettingActor actor, string scopeId = "", CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
     }
 }

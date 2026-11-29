@@ -35,7 +35,7 @@ public class PaneModuleTests
         {
             var kind = expected[module.GetType()];
 
-            var registry = new PaneRegistry(PaneViews.Instance);
+            var registry = new PaneRegistry();
             module.Register(registry, new PaneModuleContext());
 
             if (kind is null)
@@ -73,7 +73,7 @@ public class PaneModuleTests
     {
         var custom = new TestPaneModule("test.custom");
 
-        var registry = PaneRegistry.Compose(PaneViews.Instance, [.. TestPanes.Modules, custom]);
+        var registry = PaneRegistry.Compose([.. TestPanes.Modules, custom]);
 
         Assert.True(registry.Contains("test.custom"));
         Assert.Equal("test.custom", registry.Kinds[^1]);
@@ -85,7 +85,7 @@ public class PaneModuleTests
     {
         var modules = TestPanes.Modules.Where(module => module is not DashboardPaneModule).ToList();
 
-        var registry = PaneRegistry.Compose(PaneViews.Instance, modules);
+        var registry = PaneRegistry.Compose(modules);
 
         Assert.False(registry.Contains(PaneKinds.Dashboard));
         Assert.Equal(
@@ -106,7 +106,7 @@ public class PaneModuleTests
     {
         var modules = new IPaneModule[] { new TestPaneModule("test.same"), new TestPaneModule("test.same") };
 
-        Assert.Throws<InvalidOperationException>(() => PaneRegistry.Compose(PaneViews.Instance, modules));
+        Assert.Throws<InvalidOperationException>(() => PaneRegistry.Compose(modules));
     }
 
     private sealed class TestPaneModule(string kind) : IPaneModule

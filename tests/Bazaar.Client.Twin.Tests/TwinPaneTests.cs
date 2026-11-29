@@ -110,7 +110,7 @@ public class TwinPaneTests
     [Fact]
     public void Registry_builds_the_twin_card_and_falls_back_on_a_missing_field()
     {
-        var registry = PaneRegistry.Compose(PaneViews.Instance, TwinPanes.Modules);
+        var registry = PaneRegistry.Compose(TwinPanes.Modules);
         Assert.Contains(PaneKinds.Twin, registry.Kinds);
         Assert.IsType<TwinPaneViewModel>(registry.Create(Descriptor(_model)));
 

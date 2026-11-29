@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Bazaar.Client.Hive.Grants;
+using Bazaar.Client.Panes.Avalonia;
 
 namespace Bazaar.Client.Hive.Tests;
 

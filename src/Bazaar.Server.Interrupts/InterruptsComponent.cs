@@ -1,11 +1,12 @@
-using Cdax.Core;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Health;
 using Bazaar.Server.Presence.Abstractions;
 using Bazaar.Server.Security.Taint;
-using Bazaar.Server.Settings;
 using Bazaar.Server.Setup.FirstRun;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

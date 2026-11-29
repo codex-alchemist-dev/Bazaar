@@ -3,6 +3,8 @@ using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Server.Settings;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
+using Cdax.Settings;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Settings;

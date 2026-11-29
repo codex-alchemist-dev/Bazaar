@@ -2,6 +2,7 @@ using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Vault.Git;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -42,8 +43,9 @@ public sealed class SealedVaultComponent : ICdaxModule
         Id: "sealed-vault",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        // Hard edges set start order: the memory component registers the engine provider this one decorates.
-        DependsOn: ["sealed-git", "memory"],
+        // Hard edges set start order: the vault component registers the engine provider this one decorates (the memory component
+        // no longer does), and the memory component supplies the repo settings.
+        DependsOn: ["sealed-git", "memory", "vault", "vault.git.libgit2"],
         Provides: ["security:sealed-vault"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

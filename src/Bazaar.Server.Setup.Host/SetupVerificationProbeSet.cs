@@ -1,4 +1,5 @@
 using Bazaar.Server.Setup.Probes;
+using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -34,7 +35,7 @@ public static class SetupVerificationProbeSet
         yield return new HostOsProbe(facts);
         yield return new HostPortsProbe(facts);
         yield return new HostDataRootProbe(facts);
-        yield return new HostDiskProbe(facts, services.GetService<Bazaar.Kodo.Probes.Host.IHostReadings>() ?? new DriveInfoHostReadings());
+        yield return new HostDiskProbe(facts, services.GetService<global::Cdax.Kodo.Probes.Host.IHostReadings>() ?? new DriveInfoHostReadings());
         yield return new BackupTargetReachableProbe();
         yield return new SecretsResolutionProbe();
 

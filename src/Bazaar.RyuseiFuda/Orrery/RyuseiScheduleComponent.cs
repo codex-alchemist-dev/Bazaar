@@ -1,14 +1,15 @@
-using Cdax.Core;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Turns.Start;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
-using Bazaar.Server.Jobs;
+using Cdax.Jobs;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -33,7 +34,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         Id: "ryusei",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        // gc: the event listener resolves GcNotifyListener, and attach pings use the GC log. audit: RyuseiTriggerService resolves
+        // gc: the event listener resolves IGcWakeSource, and attach pings use the GC log. audit: RyuseiTriggerService resolves
         // ITransactionalAuditLog. Both were used without being declared (doc 40, section 3).
         DependsOn: ["kanban", "gc", "audit"],
         Provides: ["feature:ryusei-schedule"]);
@@ -90,14 +91,13 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
             sp.GetRequiredService<RyuseiLimits>(),
             sp.GetRequiredService<TimeProvider>(),
             gcLog: sp.GetService<IGcLogWriter>(),
-            gcCreate: sp.GetService<GcCreateService>(),
+            gcCreate: sp.GetService<IGcEnsurer>(),
             audit: sp.GetService<ITransactionalAuditLog>(),
             ward: sp.GetService<IPsychWardAdmission>(),
             observatory: sp.GetRequiredService<IRyuseiObservatory>()));
 
         // The Psych Ward hook for guard trips (doc 38, WP-R8). The default admits nobody until the Psych Ward is built (doc 26).
         services.TryAddSingleton<IPsychWardAdmission, NoOpPsychWardAdmission>();
-        services.TryAddSingleton(sp => new GcCreateService(sp.GetRequiredService<NpgsqlDataSource>()));
 
         // Chain depth of a fire-woken turn (doc 38, Chain depth): the trigger's chain_depth, read by fire id.
         services.TryAddSingleton<IRyuseiWakeDepthSource>(sp => new RyuseiWakeDepthSource(sp.GetRequiredService<NpgsqlDataSource>()));
@@ -121,7 +121,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         services.TryAddSingleton(sp => new RyuseiEventListener(
             sp.GetRequiredService<NpgsqlDataSource>(),
             sp.GetRequiredService<RyuseiEventBridge>(),
-            sp.GetRequiredService<GcNotifyListener>(),
+            sp.GetRequiredService<IGcWakeSource>(),
             timeProvider: sp.GetRequiredService<TimeProvider>(),
             logger: sp.GetRequiredService<ILogger<RyuseiEventListener>>()));
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<RyuseiEventListener>());

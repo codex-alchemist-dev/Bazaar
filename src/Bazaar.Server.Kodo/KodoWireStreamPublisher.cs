@@ -1,4 +1,4 @@
-using Bazaar.Contracts.Kodo;
+using Cdax.Kodo.Contracts;
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
