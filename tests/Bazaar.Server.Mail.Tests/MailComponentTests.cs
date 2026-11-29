@@ -1,5 +1,5 @@
-using Cdax.Core;
 using Bazaar.Server.Mail;
+using Cdax.Core;
 
 namespace Bazaar.Server.Mail.Tests;
 

@@ -1,6 +1,7 @@
 // Required CodeQL Analyze check runs on this head.
 using System.Text.Json;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Constellation;
 

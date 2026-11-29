@@ -125,7 +125,7 @@ public sealed class TpmKekProviderTests : IDisposable
         Assert.Contains("tpm", KekProviderFactory.AllowedKinds);
         Assert.SkipWhen(OperatingSystem.IsLinux(), "This checks the refusal on non-Linux hosts.");
 
-        Assert.Throws<PlatformNotSupportedException>(() => KekProviderFactory.Create("tpm", _root));
+        Assert.Throws<PlatformNotSupportedException>(() => KekProviderFactory.Create("tpm", _root, KekOpenMode.CreateIfMissing, KekTestRegistrations.Default));
     }
 
     /// <summary>Runs against swtpm. Set BAZAAR_TEST_TPM=1 and TPM2TOOLS_TCTI to a started simulator (tpm2_startup -c).</summary>
@@ -144,7 +144,7 @@ public sealed class TpmKekProviderTests : IDisposable
     private TpmKekProvider Create(TpmKekOptions options)
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "The tpm provider is Linux only (doc 14).");
-        return Assert.IsType<TpmKekProvider>(KekProviderFactory.Create("tpm", _root, options));
+        return Assert.IsType<TpmKekProvider>(KekProviderFactory.Create("tpm", _root, KekOpenMode.CreateIfMissing, KekTestRegistrations.Tpm(options)));
     }
 
     /// <summary>Stand-in for the tools: "seals" by prefixing the key, so unseal returns what was sealed.</summary>

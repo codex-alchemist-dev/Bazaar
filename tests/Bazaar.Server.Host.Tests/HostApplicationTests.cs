@@ -8,6 +8,7 @@ using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Portability;
+using Cdax.Portability;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Approvals.Db;
@@ -112,9 +113,9 @@ public sealed class HostApplicationTests
             };
             if (funEnabled is not null)
             {
-                values["Bazaar:Components:fun-systems:Enabled"] = funEnabled;
+                values["Cdax:Modules:fun-systems:Enabled"] = funEnabled;
                 // Lucky runs also need the sanitizer, so it is switched off with the fun systems.
-                values["Bazaar:Components:" + Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id + ":Enabled"] = funEnabled;
+                values["Cdax:Modules:" + Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id + ":Enabled"] = funEnabled;
             }
 
             var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();

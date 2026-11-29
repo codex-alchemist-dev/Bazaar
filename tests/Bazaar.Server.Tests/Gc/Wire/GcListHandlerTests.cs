@@ -6,6 +6,7 @@ using Bazaar.Server.Gc.Wire;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
+using Cdax.Settings;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Gc.Wire;
