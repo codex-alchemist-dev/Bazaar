@@ -6,6 +6,7 @@ using Bazaar.Server.Host.Auth;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Identity.Http;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

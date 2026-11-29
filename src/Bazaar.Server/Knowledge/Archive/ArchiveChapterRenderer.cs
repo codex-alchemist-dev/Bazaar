@@ -20,7 +20,7 @@ public static class ArchiveChapterRenderer
 
         var builder = new StringBuilder();
         builder.Append("---\n");
-        builder.Append("id: ").Append(VaultWriter.ToUlid(chapter.DocId)).Append('\n');
+        builder.Append("id: ").Append(VaultUlid.ToUlid(chapter.DocId)).Append('\n');
         builder.Append("type: ").Append(ArchiveType).Append('\n');
         builder.Append("title: ").Append(chapter.Title).Append('\n');
         builder.Append("project: ").Append(chapter.Project).Append('\n');

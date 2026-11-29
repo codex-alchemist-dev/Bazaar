@@ -1,3 +1,5 @@
+using Bazaar.Search;
+
 namespace Bazaar.Server.Providers;
 
 /// <summary>One registered provider and what its own <see cref="IProvider.Probe"/> reported. <see cref="Role"/> is null for a provider that implements no role interface.</summary>
