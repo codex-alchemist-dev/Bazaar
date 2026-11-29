@@ -4,7 +4,6 @@
     <Description>Avalonia mapping for Rubedo view declarations (doc 41c): one control mapping per widget kind, theme tokens, keyed lists and the closed action set.</Description>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Avalonia" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />

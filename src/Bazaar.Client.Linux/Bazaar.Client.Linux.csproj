@@ -64,6 +64,7 @@
     <ProjectReference Include="..\Bazaar.Client.Constellation\Bazaar.Client.Constellation.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Constellation.Avalonia\Bazaar.Client.Constellation.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Views\Bazaar.Client.Views.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Views.Avalonia\Bazaar.Client.Views.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Navigation\Bazaar.Client.Navigation.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Preferences\Bazaar.Client.Preferences.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Dashboard\Bazaar.Client.Dashboard.csproj" />

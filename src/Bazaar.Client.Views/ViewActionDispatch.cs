@@ -3,7 +3,7 @@ using Cdax.Rubedo.Views;
 namespace Bazaar.Client.Views;
 
 /// <summary>Sends a closed action to the head's <see cref="IViewActions"/>. Adding a case is a schema version change (doc 41c, section 6).</summary>
-internal static class ViewActionDispatch
+public static class ViewActionDispatch
 {
     public static Task RunAsync(IViewActions actions, ViewAction action, string? value, IReadOnlyDictionary<string, object>? args = null)
     {

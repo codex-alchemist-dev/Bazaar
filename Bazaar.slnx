@@ -134,6 +134,7 @@
     <Project Path="src/Bazaar.Client.Souls.Avalonia/Bazaar.Client.Souls.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.LayoutHost/Bazaar.Client.LayoutHost.csproj" />
     <Project Path="src/Bazaar.Client.Views/Bazaar.Client.Views.csproj" />
+    <Project Path="src/Bazaar.Client.Views.Avalonia/Bazaar.Client.Views.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Windowing/Bazaar.Client.Windowing.csproj" />
     <Project Path="src/Bazaar.Client.Terminal/Bazaar.Client.Terminal.csproj" />
     <Project Path="src/Bazaar.Client.Terminal.Avalonia/Bazaar.Client.Terminal.Avalonia.csproj" />
