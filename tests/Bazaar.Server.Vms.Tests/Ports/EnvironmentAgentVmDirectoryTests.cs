@@ -9,8 +9,8 @@ public sealed class EnvironmentAgentVmDirectoryTests
 {
     private static readonly DateTimeOffset _epoch = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
 
-    private static EnvironmentVmRecord Record(Guid agent, VmState state, string? backendRef = "vm", VmOs os = VmOs.Linux) =>
-        new(Guid.CreateVersion7(), agent, os, Guid.CreateVersion7(), backendRef, state, 2, 2048, 30, _epoch, _epoch);
+    private static EnvironmentVmRecord Record(Guid agent, VmState state, string? backendRef = "vm", VmOs os = VmOs.Linux, string? backend = null) =>
+        new(Guid.CreateVersion7(), agent, os, Guid.CreateVersion7(), backendRef, state, 2, 2048, 30, _epoch, _epoch, backend);
 
     [Fact]
     public async Task List_for_agent_skips_retired_and_other_agents_and_keeps_order()
@@ -97,6 +97,59 @@ public sealed class EnvironmentAgentVmDirectoryTests
 
         Assert.Null(running.CanSaveState);
     }
+
+    [Fact]
+    public async Task In_a_mixed_set_the_save_capability_is_answered_per_vm_by_its_backend_key()
+    {
+        var agent = Guid.CreateVersion7();
+        var saving = Record(agent, VmState.Running, "hv", backend: VmBackendKeys.HyperV);
+        var sandboxed = Record(agent, VmState.Running, "ws", backend: VmBackendKeys.WindowsSandbox);
+        var directory = new EnvironmentAgentVmDirectory(new FakeReader(saving, sandboxed), MixedRouter());
+
+        var running = await directory.ListRunningAsync(TestContext.Current.CancellationToken);
+        var forAgent = await directory.ListForAgentAsync(agent, TestContext.Current.CancellationToken);
+
+        Assert.Equal([true, false], running.Select(v => v.CanSaveState));
+        Assert.Equal([true, false], forAgent.Select(v => v.CanSaveState));
+    }
+
+    [Fact]
+    public async Task A_vm_whose_backend_key_is_unknown_or_unset_cannot_save_even_when_another_backend_can()
+    {
+        var agent = Guid.CreateVersion7();
+        var unknownKey = Record(agent, VmState.Running, "kvm", backend: VmBackendKeys.Kvm);
+        var unsetKey = Record(agent, VmState.Running, "unset", backend: null);
+        var blankKey = Record(agent, VmState.Running, "blank", backend: " ");
+        var directory = new EnvironmentAgentVmDirectory(new FakeReader(unknownKey, unsetKey, blankKey), MixedRouter());
+
+        var running = await directory.ListRunningAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal([false, false, false], running.Select(v => v.CanSaveState));
+        Assert.All(running, v => Assert.False(v.CanSaveState == true));
+    }
+
+    [Fact]
+    public async Task A_save_capable_backend_behind_an_unknown_key_is_never_guessed_at()
+    {
+        // Only a save-capable backend is registered, and the VM names a different key: the answer must be false, not the router's default.
+        var agent = Guid.CreateVersion7();
+        var row = Record(agent, VmState.Running, "kvm", backend: VmBackendKeys.Kvm);
+        var router = new VmBackendRouter(
+            new Dictionary<string, IVmBackend> { [VmBackendKeys.HyperV] = new CapabilityBackend(true) },
+            new VmBackendRouterOptions(VmBackendKeys.HyperV));
+        var directory = new EnvironmentAgentVmDirectory(new FakeReader(row), router);
+
+        Assert.False(Assert.Single(await directory.ListForAgentAsync(agent, TestContext.Current.CancellationToken)).CanSaveState);
+    }
+
+    private static VmBackendRouter MixedRouter() =>
+        new(
+            new Dictionary<string, IVmBackend>
+            {
+                [VmBackendKeys.HyperV] = new CapabilityBackend(true),
+                [VmBackendKeys.WindowsSandbox] = new CapabilityBackend(false),
+            },
+            new VmBackendRouterOptions());
 
     private sealed class CapabilityBackend(bool supportsSave) : IVmBackend
     {
