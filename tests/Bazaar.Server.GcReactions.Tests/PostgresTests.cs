@@ -7,8 +7,8 @@ using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
-using Bazaar.Testing;
 using Bazaar.Testing.Postgres;
+using Cdax.Testing;
 using Npgsql;
 
 namespace Bazaar.Server.GcReactions.Tests;

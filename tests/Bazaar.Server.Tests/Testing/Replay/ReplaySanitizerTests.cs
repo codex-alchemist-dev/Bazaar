@@ -1,5 +1,5 @@
-using Bazaar.Testing.Replay;
-using Bazaar.Testing.Secrets;
+using Cdax.Testing.Replay;
+using Cdax.Testing.Secrets;
 
 namespace Bazaar.Server.Tests.Testing.Replay;
 

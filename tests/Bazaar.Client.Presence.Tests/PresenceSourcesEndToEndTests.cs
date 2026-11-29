@@ -7,7 +7,7 @@ using Bazaar.Server.Presence.Abstractions;
 using Bazaar.Server.Presence.Sources;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.WorkLife;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Client.Presence.Tests;
 

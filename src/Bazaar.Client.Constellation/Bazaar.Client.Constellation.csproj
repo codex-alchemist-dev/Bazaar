@@ -8,6 +8,6 @@
     <ProjectReference Include="..\Bazaar.Client.Constellation.Abstractions\Bazaar.Client.Constellation.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Panes.Abstractions\Bazaar.Client.Panes.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Constellation.Communities.Abstractions\Bazaar.Constellation.Communities.Abstractions.csproj" />
-    <ProjectReference Include="..\Bazaar.Constellation.Rendering\Bazaar.Constellation.Rendering.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Constellation.Rendering\Bazaar.Client.Constellation.Rendering.csproj" />
   </ItemGroup>
 </Project>

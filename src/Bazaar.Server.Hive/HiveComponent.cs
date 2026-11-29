@@ -1,6 +1,5 @@
 using System.Data.Common;
 using Bazaar.Contracts.Wire;
-using Cdax.Core;
 using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Hive.Settings;
 using Bazaar.Server.Memory.Access;
@@ -10,6 +9,8 @@ using Bazaar.Server.Memory.Write;
 using Bazaar.Server.ReadAudit.Npgsql;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

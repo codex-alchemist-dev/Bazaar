@@ -16,8 +16,8 @@
   <!-- Placement rule (docs/design/40): a module never references Bazaar.Server. The legacy in-memory profile store there is replaced through
        the Browser module's ports (IBrowserProfileDirectory, IBrowserCookieSource), not by adding code to Bazaar.Server. -->
   <ItemGroup>
-    <ProjectReference Include="..\Cdax.Core\Cdax.Core.csproj" />
-    <ProjectReference Include="..\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Browser.Abstractions\Bazaar.Server.Browser.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedPassport.Abstractions\Bazaar.Server.SealedPassport.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedGit.Abstractions\Bazaar.Server.SealedGit.Abstractions.csproj" />

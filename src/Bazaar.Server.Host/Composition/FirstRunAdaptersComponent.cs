@@ -7,6 +7,7 @@ using Bazaar.Server.SoulProfile;
 using Bazaar.Server.Souls;
 using Bazaar.Server.Walkthrough;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Cdax.Identity.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

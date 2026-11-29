@@ -1,5 +1,5 @@
 using Bazaar.Server.Gateway.Health;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gateway.Health;
 

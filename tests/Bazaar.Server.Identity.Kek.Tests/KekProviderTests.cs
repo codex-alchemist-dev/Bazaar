@@ -1,5 +1,6 @@
 using Bazaar.Server.Identity.Kek;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Identity.Kek.Tests;

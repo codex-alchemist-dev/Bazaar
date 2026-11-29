@@ -1,5 +1,6 @@
 using Bazaar.Server.SignIn.Handoff;
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Cdax.Identity;
 using Cdax.Identity.Passkeys;
 using Microsoft.Extensions.Configuration;

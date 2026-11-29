@@ -1,8 +1,9 @@
-using Cdax.Core;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.Security.KillSwitch;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.VmDisplay.Abstractions;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

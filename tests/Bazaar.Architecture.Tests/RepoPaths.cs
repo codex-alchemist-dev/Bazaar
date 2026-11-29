@@ -11,6 +11,10 @@ internal static class RepoPaths
 
     public static string ProjectFile(string project) => Path.Combine(SourceDirectory(project), project + ".csproj");
 
+    /// <summary>A project from the external Cdax.Core submodule (external/Cdax.Core/src/&lt;project&gt;).</summary>
+    public static string ExternalCdaxProjectFile(string project) =>
+        Path.Combine(Root, "external", "Cdax.Core", "src", project, project + ".csproj");
+
     internal static string FindRoot(string start)
     {
         var dir = new DirectoryInfo(start);

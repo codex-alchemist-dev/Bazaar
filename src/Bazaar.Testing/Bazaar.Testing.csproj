@@ -8,4 +8,8 @@
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Testcontainers.PostgreSql" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The shared kit (seeds, ids, clock, replay, live-eval harness) lives in codex-alchemist-dev/Module.Testing. -->
+    <ProjectReference Include="..\..\external\Module.Testing\src\Cdax.Testing\Cdax.Testing.csproj" />
+  </ItemGroup>
 </Project>
