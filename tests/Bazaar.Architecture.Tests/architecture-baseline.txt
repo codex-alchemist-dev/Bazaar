@@ -14,9 +14,7 @@ src/Bazaar.Server/Http/HttpRateLimiter.cs
 src/Bazaar.Server/Http/HttpSurfaceEndpoints.cs
 src/Bazaar.Server/Http/HttpSurfaceOptions.cs
 src/Bazaar.Server/Http/HttpSurfaceServiceCollectionExtensions.cs
-src/Bazaar.Server/Providers/Linux/LinuxProviders.cs
 src/Bazaar.Server/Settings/HostSettingValues.cs
 src/Bazaar.Server/Settings/HostSettings.cs
-src/Bazaar.Server/Providers/Linux/LinuxProviders.cs
 src/Bazaar.Server/Settings/HostSettingValues.cs
 src/Bazaar.Server/Settings/HostSettings.cs
