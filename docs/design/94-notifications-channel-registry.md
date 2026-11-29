@@ -10,7 +10,7 @@ Bazaar sends outbound notices through three channels: a content-free push wake t
 
 ## Scope of the extraction
 
-Only channel-neutral contracts and pure logic move to `Module.Notifications`. Providers stay in Bazaar (convergence section 4a, rule P-08).
+Only channel-neutral contracts and pure logic move to `Module.Notifications`. Providers are separate provider modules (`Push.Module.Fcm`, `.UnifiedPush`, `.Ntfy`; round 39 of DECISIONS-LOG supersedes convergence section 4a and rule P-08).
 
 | Part | Goes to `Module.Notifications` | Stays in Bazaar |
 |---|---|---|
@@ -31,7 +31,7 @@ Only channel-neutral contracts and pure logic move to `Module.Notifications`. Pr
 - P-05: SemVer, own repo and CI, .NET 11 only.
 - P-06: a sample consumer in the tests that references only the package surface.
 - P-07: tests use in-memory fakes only. No Postgres, network or clock beyond injected `TimeProvider`.
-- P-08: providers stay in Bazaar and are listed in the library readme.
+- P-08: providers are separate provider modules (DECISIONS-LOG round 39, supersedes the earlier "stay in Bazaar") and are listed in the library readme.
 
 A wake remains content-free. The registry never accepts a body for the wake channel, so the lock-screen text stays fixed by the head (doc 29).
 

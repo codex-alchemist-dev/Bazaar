@@ -1,7 +1,8 @@
-using Cdax.Core;
 using Bazaar.Server.CompanyKnowledge.Abstractions;
 using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Memory.Tools;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

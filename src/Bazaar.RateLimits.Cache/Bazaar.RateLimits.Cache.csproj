@@ -12,8 +12,8 @@
     <InternalsVisibleTo Include="Bazaar.RateLimits.Cache.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
-    <ProjectReference Include="..\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Server.RateLimits\Bazaar.Server.RateLimits.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.Abstractions\Bazaar.Server.Providers.Abstractions.csproj" />
   </ItemGroup>

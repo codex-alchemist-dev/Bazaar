@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Bazaar.Constellation.Rendering;
-using Bazaar.Constellation.Rendering.Core;
+using Cdax.Constellation.Renderer;
+using Cdax.Constellation.Renderer.Core;
 
 namespace Bazaar.Constellation.Vulkan.Tests;
 

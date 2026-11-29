@@ -1,5 +1,5 @@
 using Bazaar.Server.Community.Gates;
-using Bazaar.Testing.Secrets;
+using Cdax.Testing.Secrets;
 
 namespace Bazaar.Server.Community.Tests.Gates;
 

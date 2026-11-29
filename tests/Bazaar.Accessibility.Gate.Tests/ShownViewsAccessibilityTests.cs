@@ -17,7 +17,7 @@ using Bazaar.Client.Vault;
 using Bazaar.Contracts.Engines;
 using Bazaar.Contracts.Soul;
 using Bazaar.Contracts.Wire.Codec;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Accessibility.Gate.Tests;
 

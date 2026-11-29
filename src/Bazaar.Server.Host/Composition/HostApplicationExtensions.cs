@@ -1,6 +1,5 @@
 using Cdax.Jobs.DependencyInjection;
 using Cdax.Jobs.Postgres;
-using Cdax.Core;
 using Bazaar.Erasure;
 using Bazaar.Sanitization;
 using Bazaar.Server.AccountApproval.Postgres;
@@ -51,6 +50,8 @@ using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
 using Bazaar.Server.VmDensity.HostProbes;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Core;
+using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

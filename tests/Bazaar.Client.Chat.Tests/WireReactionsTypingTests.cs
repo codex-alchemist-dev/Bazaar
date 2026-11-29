@@ -1,7 +1,7 @@
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Client.Chat.Abstractions;
 using Bazaar.Contracts.Wire;
-using Bazaar.Testing;
+using Cdax.Testing;
 
 namespace Bazaar.Client.Chat.Tests;
 

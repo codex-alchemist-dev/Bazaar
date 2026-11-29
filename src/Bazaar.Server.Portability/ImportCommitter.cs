@@ -1,22 +1,6 @@
+using Cdax.Portability;
+
 namespace Bazaar.Server.Portability;
-
-/// <summary>Where a committed record lands (doc 44 section 8.2).</summary>
-public enum ImportTargetKind
-{
-    GcMessage,
-    VaultFile,
-    KanbanTask,
-}
-
-/// <summary>Provenance attached to every object a commit creates (doc 44 section 8.1, stage 9).</summary>
-public sealed record ImportProvenance(string JobId, string SourceKey);
-
-/// <summary>One record to write, with the provenance the written object must carry.</summary>
-public sealed record ImportItem(SourceRecord Record, ImportProvenance Provenance)
-{
-    /// <summary>The stored object this item replaces. Set only for an owner's replace choice; writers must replace it or refuse.</summary>
-    public ExistingObject? Replaces { get; init; }
-}
 
 /// <summary>
 /// Write side of the commit path. Each call writes one batch and succeeds or fails as a whole: an implementation

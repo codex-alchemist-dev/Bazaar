@@ -1,4 +1,5 @@
 using Cdax.Core;
+using Cdax.Core.Hosting;
 using Cdax.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
