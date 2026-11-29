@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost;
+namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>
 /// The pure parts of the DevTools pipe: the FIFO names, the path checks, and the launch argv with the spawn tool in front. No I/O.

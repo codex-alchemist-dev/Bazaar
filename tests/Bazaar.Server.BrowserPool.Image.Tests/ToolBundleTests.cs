@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
 

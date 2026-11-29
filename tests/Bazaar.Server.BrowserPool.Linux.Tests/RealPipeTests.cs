@@ -3,9 +3,9 @@ using System.Globalization;
 using System.Runtime.Versioning;
 using System.Text;
 using Bazaar.Server.BrowserPool.Abstractions;
-using Bazaar.Server.BrowserPool.LinuxHost;
+using Bazaar.Server.BrowserPool.Linux;
 
-namespace Bazaar.Server.BrowserPool.LinuxHost.Tests;
+namespace Bazaar.Server.BrowserPool.Linux.Tests;
 
 /// <summary>
 /// Real processes: the real <c>bazaar-pool-spawn</c> tool, real FIFOs, real <c>setpriv</c> and <c>bwrap</c> (and <c>cage</c> and
