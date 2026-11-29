@@ -28,7 +28,7 @@ public sealed class SealedGitRepoTests : IDisposable
     private ISealedGitRepo Repo(SealedGitOptions? options = null)
     {
         Directory.CreateDirectory(Temp);
-        return new SealedGitRepoFactory(NewStore(), _audit, options ?? new SealedGitOptions { TempRoot = Temp }).Open("acme");
+        return new SealedGitRepoFactory(NewStore(), _audit, options ?? new SealedGitOptions { TempRoot = Temp }, TestPlatform.Create()).Open("acme");
     }
 
     private async Task<string[]> SealedPaths()
@@ -399,7 +399,7 @@ public sealed class SealedGitRepoTests : IDisposable
     public async Task The_lease_makes_a_whole_cycle_exclusive_against_a_second_store()
     {
         var first = Repo();
-        var second = new SealedGitRepoFactory(NewStore(), _audit, new SealedGitOptions { TempRoot = Temp, LeaseTimeout = TimeSpan.FromMilliseconds(300) }).Open("acme");
+        var second = new SealedGitRepoFactory(NewStore(), _audit, new SealedGitOptions { TempRoot = Temp, LeaseTimeout = TimeSpan.FromMilliseconds(300) }, TestPlatform.Create()).Open("acme");
         var entered = new TaskCompletionSource();
         var release = new TaskCompletionSource();
         var holding = first.WithWorkingTreeAsync(async g =>
