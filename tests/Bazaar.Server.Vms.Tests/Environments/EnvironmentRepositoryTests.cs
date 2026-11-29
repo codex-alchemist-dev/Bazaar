@@ -36,12 +36,12 @@ public sealed class EnvironmentRepositoryTests(VmDb db) : IClassFixture<VmDb>
         Assert.Equal(vm, read);
         Assert.Null(read!.BackendRef);
 
-        Assert.True(await db.Repository.SetBackendRefAsync(vm.Id, "hyperv:abc", _later, TestContext.Current.CancellationToken));
+        Assert.True(await db.Repository.SetBackendRefAsync(vm.Id, "hyperv:abc", "hyperv", _later, TestContext.Current.CancellationToken));
         read = await db.Repository.GetVmAsync(vm.Id, TestContext.Current.CancellationToken);
         Assert.Equal("hyperv:abc", read!.BackendRef);
         Assert.Equal(_later, read.UpdatedAt);
 
-        Assert.False(await db.Repository.SetBackendRefAsync(Guid.CreateVersion7(), "x", _later, TestContext.Current.CancellationToken));
+        Assert.False(await db.Repository.SetBackendRefAsync(Guid.CreateVersion7(), "x", "hyperv", _later, TestContext.Current.CancellationToken));
     }
 
     [Fact]

@@ -35,6 +35,7 @@ public sealed class HyperVBackendTests
 
         Assert.StartsWith("bazaar-", vm.BackendRef, StringComparison.Ordinal);
         Assert.True(HyperVNames.IsVmName(vm.BackendRef));
+        Assert.Equal(VmBackendKeys.HyperV, vm.Backend);
         Assert.Equal(Path.Combine(_images, parent.Value.ToString("N") + ".vhdx"), _host.ParentDisk);
         Assert.Equal<string>([$"disk:{vm.BackendRef}", $"create:{vm.BackendRef}"], _host.Calls);
         Assert.Equal(VmOs.Linux, _host.Created!.Os);

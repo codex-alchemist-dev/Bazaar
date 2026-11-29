@@ -49,7 +49,7 @@ public sealed class VmReconciler(
             VmState actual;
             try
             {
-                actual = await backend.GetStateAsync(new VmHandle(vm.Id, vm.BackendRef), ct).ConfigureAwait(false);
+                actual = await backend.GetStateAsync(new VmHandle(vm.Id, vm.BackendRef, vm.Backend), ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {

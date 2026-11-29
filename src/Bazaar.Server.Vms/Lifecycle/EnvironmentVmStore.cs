@@ -14,6 +14,6 @@ public sealed class EnvironmentVmStore(EnvironmentRepository repository) : IEnvi
     public Task<bool> TryUpdateStateAsync(Guid vmId, VmState expected, VmState newState, DateTimeOffset now, CancellationToken ct) =>
         repository.TryUpdateVmStateAsync(vmId, expected, newState, now, ct);
 
-    public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, DateTimeOffset now, CancellationToken ct) =>
-        repository.SetBackendRefAsync(vmId, backendRef, now, ct);
+    public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct) =>
+        repository.SetBackendRefAsync(vmId, backendRef, backend, now, ct);
 }

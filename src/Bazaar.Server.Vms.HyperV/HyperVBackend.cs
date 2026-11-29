@@ -71,7 +71,7 @@ public sealed class HyperVBackend : IVmBackend, IVmProvider
             throw;
         }
 
-        return new VmHandle(id, name);
+        return new VmHandle(id, name, VmBackendKeys.HyperV);
     }
 
     /// <inheritdoc />

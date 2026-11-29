@@ -33,7 +33,7 @@ internal sealed class InMemoryVmStore : IEnvironmentVmStore
         }
     }
 
-    public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, DateTimeOffset now, CancellationToken ct)
+    public Task<bool> SetBackendRefAsync(Guid vmId, string backendRef, string? backend, DateTimeOffset now, CancellationToken ct)
     {
         lock (_gate)
         {
