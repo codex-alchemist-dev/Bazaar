@@ -49,7 +49,8 @@ public sealed partial class PgScratchCluster : IAsyncDisposable
         int major,
         string scratchRoot,
         string name,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IDataDirectoryAccessRestrictor? dataDirectoryAccess = null)
     {
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentNullException.ThrowIfNull(layout);
@@ -91,7 +92,7 @@ public sealed partial class PgScratchCluster : IAsyncDisposable
             DataDirectory = dataDirectory,
             Port = port,
         };
-        var controller = new PostgresProcessController(options, runner);
+        var controller = new PostgresProcessController(options, runner, dataDirectoryAccess);
         string? password = null;
         try
         {

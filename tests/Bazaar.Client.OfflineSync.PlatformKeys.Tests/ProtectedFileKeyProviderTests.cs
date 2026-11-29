@@ -1,5 +1,6 @@
 using Bazaar.Client.OfflineSync;
 using Bazaar.Client.OfflineSync.PlatformKeys;
+using Bazaar.Client.OfflineSync.PlatformKeys.Dpapi;
 
 namespace Bazaar.Client.OfflineSync.PlatformKeys.Tests;
 
@@ -105,7 +106,7 @@ public sealed class ProtectedFileKeyProviderTests : IDisposable
     [Fact]
     public void TheKeyWorksWithTheEncryptedQueue()
     {
-        var provider = ProtectedFileKeyProvider.ForPlatform(KeyPath);
+        var provider = PlatformOfflineKeyProtectors.ForPlatform(KeyPath);
         var deviceId = Guid.NewGuid();
         string queueDir = Path.Combine(_dir, "queue");
 
@@ -114,7 +115,7 @@ public sealed class ProtectedFileKeyProviderTests : IDisposable
             Assert.NotNull(queue);
         }
 
-        using var reopened = new EncryptedOfflineQueue(queueDir, deviceId, ProtectedFileKeyProvider.ForPlatform(KeyPath));
+        using var reopened = new EncryptedOfflineQueue(queueDir, deviceId, PlatformOfflineKeyProtectors.ForPlatform(KeyPath));
         Assert.NotNull(reopened);
     }
 
