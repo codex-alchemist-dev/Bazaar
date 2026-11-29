@@ -10,7 +10,7 @@
     <PackageReference Include="Npgsql" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\modules\Module.Kodo\src\Kodo\Kodo.csproj" />
+    <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Kodo.Abstractions\Bazaar.Server.Kodo.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>

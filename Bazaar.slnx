@@ -183,8 +183,8 @@
     <Project Path="src/Bazaar.Server.Knowledge/Bazaar.Server.Knowledge.csproj" />
     <Project Path="src/Bazaar.Server.Health.Abstractions/Bazaar.Server.Health.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Health/Bazaar.Server.Health.csproj" />
-    <Project Path="modules/Module.Kodo/src/Kodo/Kodo.csproj" />
-    <Project Path="modules/Module.Kodo/src/Kodo.Testing/Kodo.Testing.csproj" />
+    <Project Path="external/Module.Kodo/src/Kodo/Kodo.csproj" />
+    <Project Path="external/Module.Kodo/src/Kodo.Testing/Kodo.Testing.csproj" />
     <Project Path="src/Bazaar.Server.Kodo.Abstractions/Bazaar.Server.Kodo.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Kodo/Bazaar.Server.Kodo.csproj" />
     <Project Path="src/Bazaar.Server.Kodo.Postgres/Bazaar.Server.Kodo.Postgres.csproj" />

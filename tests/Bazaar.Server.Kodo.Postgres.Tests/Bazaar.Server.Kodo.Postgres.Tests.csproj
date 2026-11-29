@@ -17,6 +17,6 @@
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\modules\Module.Kodo\src\Kodo\Kodo.csproj" />
+    <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />
   </ItemGroup>
 </Project>
