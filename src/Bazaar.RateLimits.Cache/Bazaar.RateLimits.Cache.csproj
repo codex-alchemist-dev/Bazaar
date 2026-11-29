@@ -9,6 +9,9 @@
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.RateLimits.Cache.Abstractions\Bazaar.RateLimits.Cache.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.RateLimits.Cache.Tests" />
   </ItemGroup>
   <ItemGroup>
