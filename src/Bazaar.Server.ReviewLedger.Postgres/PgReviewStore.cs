@@ -2,7 +2,7 @@ using Bazaar.Server.ReviewLedger.Abstractions;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.ReviewLedger;
+namespace Bazaar.Server.ReviewLedger.Postgres;
 
 /// <summary>
 /// Postgres store over <c>review</c> (common/0013, append-only). A transaction-scoped advisory lock keyed on the PR serialises
