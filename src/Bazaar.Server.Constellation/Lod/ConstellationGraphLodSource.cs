@@ -6,12 +6,6 @@ using Bazaar.Server.Wire.Sync;
 
 namespace Bazaar.Server.Constellation.Lod;
 
-/// <summary>Decides whether a principal may read one graph on the Constellation. The snapshot itself is not filtered per viewer.</summary>
-public interface IConstellationAccessPolicy
-{
-    ValueTask<bool> CanReadAsync(Guid principalId, Guid graphId, CancellationToken cancellationToken);
-}
-
 /// <summary>
 /// Serves the <c>graph:&lt;id&gt;</c> level-of-detail feed (doc 19). It is the only path from the shared graph source to the
 /// socket: it checks access, reads the snapshot from <see cref="IConstellationGraphSource"/>, lays it out, clusters it and

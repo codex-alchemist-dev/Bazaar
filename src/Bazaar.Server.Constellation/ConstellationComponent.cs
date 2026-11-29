@@ -1,6 +1,6 @@
 using Bazaar.Server.Constellation.Tiles;
-using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Vault.Index;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
