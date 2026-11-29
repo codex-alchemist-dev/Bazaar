@@ -1,5 +1,5 @@
 using System.Text;
-using Bazaar.Core;
+using Cdax.Core;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Secrets;

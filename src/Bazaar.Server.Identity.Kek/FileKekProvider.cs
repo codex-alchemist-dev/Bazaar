@@ -36,6 +36,7 @@ public sealed class FileKekProvider : AesGcmKekProvider
     /// (doc 61 Q2; see <see cref="KeyringKekKeyFile"/> for the rules). The KEK id stays <see cref="Id"/>, so existing wraps keep opening.
     /// </summary>
     /// <exception cref="KekKeyringException">The file is sealed and the keyring is unusable or refuses it, a downgrade was found, or <paramref name="mode"/> is required and no keyring is usable.</exception>
+    /// <exception cref="KekMissingException">The file is missing or empty and <paramref name="openMode"/> is <see cref="KekOpenMode.OpenExisting"/>; nothing is created.</exception>
     /// <exception cref="InvalidDataException">The file is plain but not a 32-byte key.</exception>
     /// <param name="wrapVerifier">Optional check of a key against the existing wrapped data keys, used around the plain-to-sealed migration.</param>
     /// <param name="lockTimeout">How long to wait for the key file lock (default 30 s); a timeout is audited and refused.</param>
@@ -47,9 +48,10 @@ public sealed class FileKekProvider : AesGcmKekProvider
         TimeProvider? time = null,
         IKekWrapVerifier? wrapVerifier = null,
         TimeSpan? lockTimeout = null,
+        KekOpenMode openMode = KekOpenMode.CreateIfMissing,
         CancellationToken cancellationToken = default)
     {
-        var key = await KeyringKekKeyFile.OpenOrCreateAsync(keyPath, keyring, mode, audit, time ?? TimeProvider.System, wrapVerifier, lockTimeout, cancellationToken).ConfigureAwait(false);
+        var key = await KeyringKekKeyFile.OpenOrCreateAsync(keyPath, keyring, mode, audit, time ?? TimeProvider.System, wrapVerifier, lockTimeout, openMode, cancellationToken).ConfigureAwait(false);
         return new FileKekProvider(key);
     }
 }

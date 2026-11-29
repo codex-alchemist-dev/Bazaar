@@ -110,7 +110,7 @@ public static class KekProviderFactory
         if (chosen != "file")
             return Create(kind, dataRoot, openMode);
 
-        return await FileKekProvider.OpenAsync(Path.Combine(dataRoot, "keys", "kek.bin"), keyring, mode, audit, time, wrapVerifier, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return await FileKekProvider.OpenAsync(KeyPathFor(chosen, dataRoot), keyring, mode, audit, time, wrapVerifier, openMode: openMode, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Parses <c>Bazaar:Identity:KekKeyring</c>: blank or <c>auto</c> is <see cref="KekKeyringMode.Auto"/>, <c>required</c> tightens it. Anything else fails.</summary>
