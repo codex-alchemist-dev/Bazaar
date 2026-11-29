@@ -417,7 +417,7 @@ Key cases:
 
 Docs section this implements: this section (work package 6). Built on DECIDED items only: one embedding profile per install, `halfvec`, chosen at setup (C39); `embedding_profile` table (doc 04); personal-data blocks never embedded (section 9, C01).
 
-- **Module.** `Bazaar.Server.Embeddings.Abstractions` (contracts) and `Bazaar.Server.Embeddings` (implementation); see doc 40, "Embeddings module". Neither references `Bazaar.Server`.
+- **Module.** `Bazaar.Server.Embeddings.Abstractions` (contracts, plus the `IEmbeddingProviderFactory` seam) and `Bazaar.Server.Embeddings` (neutral: registry, indexer, setting, setup step; no provider code). Each provider kind is its own project, per DECISIONS-LOG round 40: `Bazaar.Server.Embeddings.Fake`, `Bazaar.Server.Embeddings.Remote` (OpenAI-compatible) and `Bazaar.Server.Embeddings.Gateway`. Each provider project references the abstractions only and has its own component manifest, and the host composes the provider projects it ships. None of these references `Bazaar.Server`. See doc 40, "Embeddings module".
 - **Provider contract.** `IEmbeddingProvider.EmbedAsync(texts, ct)` returns one vector per text, in order, plus a `Descriptor` (kind, model id, dimensions). A provider that returns a vector of the wrong length, or a wrong count, fails the call; nothing is stored.
 - **Provider kinds.**
   - `Fake`: deterministic, hash-based unit vectors of a configured dimension. For tests and development only; the same text always gives the same vector, so golden retrieval tests are stable.
