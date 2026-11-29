@@ -1,6 +1,7 @@
 using Bazaar.Server.Gc.Read;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 
 namespace Bazaar.Server.Blobs;
@@ -19,6 +20,7 @@ public static class BlobsServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IBlobGcLinks>(sp => sp.GetService<NpgsqlDataSource>() is { } data ? new PgBlobGcLinks(data) : new NoBlobGcLinks());
+        services.AddHostedService<BlobStoreProviderCheck>();
         services.TryAddSingleton<IBlobReadAccess>(sp => new BlobReadAccess(sp.GetRequiredService<IBlobStore>(), sp.GetRequiredService<IBlobGcLinks>(), sp.GetService<IGcReadAccess>()));
         return services;
     }
