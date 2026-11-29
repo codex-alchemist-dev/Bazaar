@@ -27,6 +27,7 @@ using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.Diagnostics;
 using Bazaar.Server.Diagnostics.Adapters;
 using Bazaar.Server.Diagnostics.Postgres;
+using Bazaar.Server.Embeddings.Postgres;
 using Bazaar.Server.Engines.Postgres;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
@@ -270,6 +271,8 @@ public static class HostApplicationExtensions
         services.AddBazaarVmBackendRouter(configuration);
         // Health's Postgres stores replace the in-memory defaults that the Health component registered above.
         services.AddBazaarHealthPostgres();
+        // The Embeddings component's Postgres stores (profile and index). Registered with TryAdd, so the component needs no default for them.
+        services.AddBazaarEmbeddingsPostgres();
         services.AddBazaarEmbeddingsHost(configuration);
         services.AddBazaarGcForkTarget();
         services.AddBazaarReplayWire();

@@ -14,7 +14,8 @@ namespace Bazaar.Server.Embeddings;
 /// The embedding provider adapter as a Bazaar Component (docs/design/08, "WP6 detail"; docs/design/40, "Embeddings module"). Registers the
 /// providers from <c>Bazaar:Embeddings</c>, the <c>memory.embedding_profile</c> setting key and the indexer. The host registers
 /// <c>NpgsqlDataSource</c> and, to go beyond lexical-only search, an <see cref="IEmbeddingSettingSource"/> over its setting store;
-/// until then the setting reads as <c>none</c> and the indexer stays idle. It also contributes the <c>embeddings.profile</c> setup step.
+/// until then the setting reads as <c>none</c> and the indexer stays idle. The Postgres stores come from <c>Bazaar.Server.Embeddings.Postgres</c>,
+/// which the host composes next to this component. It also contributes the <c>embeddings.profile</c> setup step.
 /// </summary>
 public sealed class EmbeddingsComponent : ICdaxModule
 {
@@ -41,9 +42,7 @@ public sealed class EmbeddingsComponent : ICdaxModule
         services.TryAddSingleton<IEmbeddingProviderRegistry>(sp => new EmbeddingProviderRegistry(
             sp.GetRequiredService<IOptions<EmbeddingOptions>>(),
             sp.GetServices<IEmbeddingProviderFactory>()));
-        services.TryAddSingleton<IEmbeddingProfileStore, PostgresEmbeddingProfileStore>();
         services.TryAddSingleton<IActiveEmbeddingSelector, ActiveEmbeddingSelector>();
-        services.TryAddSingleton<IEmbeddingIndexStore, PostgresEmbeddingIndexStore>();
         services.TryAddSingleton<IPersonalDataBlockDetector, FencedPersonalDataBlockDetector>();
         services.TryAddSingleton(sp => new EmbeddingIndexer(
             sp.GetRequiredService<IActiveEmbeddingSelector>(),

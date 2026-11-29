@@ -239,6 +239,7 @@
     <ProjectReference Include="..\Bazaar.Constellation.Http\Bazaar.Constellation.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.Postgres\Bazaar.Server.Constellation.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Embeddings\Bazaar.Server.Embeddings.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Embeddings.Postgres\Bazaar.Server.Embeddings.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Embeddings.Remote\Bazaar.Server.Embeddings.Remote.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Embeddings.Gateway\Bazaar.Server.Embeddings.Gateway.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda\Bazaar.RyuseiFuda.csproj" />
