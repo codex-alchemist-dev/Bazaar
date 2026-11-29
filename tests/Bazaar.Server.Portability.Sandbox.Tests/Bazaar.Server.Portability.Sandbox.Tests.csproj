@@ -20,5 +20,6 @@
   <ItemGroup>
     <Using Include="Cdax.Portability" />
     <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability\Bazaar.Server.Portability.csproj" />
   </ItemGroup>
 </Project>

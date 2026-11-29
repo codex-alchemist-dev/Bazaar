@@ -1,11 +1,10 @@
-using Cdax.Core;
-using Cdax.Jobs;
 using Bazaar.Server.Knowledge.Metrics;
+using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.Health;
 
@@ -34,9 +33,9 @@ public sealed class HealthServerComponent : ICdaxModule
 public static class HealthServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="IProjectHealthService"/>, the metric store and the recurring collection job. The store is Postgres when the
-    /// host registered an <see cref="NpgsqlDataSource"/> (the <c>health</c> migration creates <c>metric_samples</c>), otherwise in memory.
-    /// Settings read <c>Bazaar:Health</c> (<c>CoverageDropPoints</c>, <c>BuildFailureStreak</c>, <c>WindowDays</c>, <c>MoraleSignals</c>,
+    /// Registers <see cref="IProjectHealthService"/>, the metric store and the recurring collection job. The stores default to the
+    /// in-memory implementations here; Bazaar.Server.Health.Postgres (<c>AddBazaarHealthPostgres</c>) replaces them with the Postgres
+    /// stores. Settings read <c>Bazaar:Health</c> (<c>CoverageDropPoints</c>, <c>BuildFailureStreak</c>, <c>WindowDays</c>, <c>MoraleSignals</c>,
     /// <c>CollectIntervalMinutes</c>, default 60; <c>RawRetentionDays</c>, default 90, replaced by the host's setting; <c>RetentionIntervalMinutes</c>, default 1440). Bound by hand, no reflection. Every registration is TryAdd, so a host or test can
     /// substitute first. The collection job needs the host's job poller and does nothing until a module registers an
     /// <see cref="IHealthProjectSource"/>.
@@ -56,11 +55,9 @@ public static class HealthServiceCollectionExtensions
             MoraleSignals = signals is { Length: > 0 } ? signals : d.MoraleSignals,
         });
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IMetricStore>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PgMetricStore(dataSource) : new InMemoryMetricStore());
+        services.TryAddSingleton<IMetricStore, InMemoryMetricStore>();
         services.TryAddSingleton<IProjectHealthService, ProjectHealthService>();
-        services.TryAddSingleton<IHealthReportStore>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PgHealthReportStore(dataSource) : new InMemoryHealthReportStore());
+        services.TryAddSingleton<IHealthReportStore, InMemoryHealthReportStore>();
         services.TryAddSingleton<HealthReportFactSource>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHealthFactSource, HealthReportFactSource>(sp => sp.GetRequiredService<HealthReportFactSource>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHealthProjectSource, HealthReportFactSource>(sp => sp.GetRequiredService<HealthReportFactSource>()));

@@ -1,8 +1,8 @@
-using Bazaar.Http.RateLimiting;
 using Bazaar.Archive;
 using Bazaar.Archive.Gc;
 using Bazaar.Archive.Http;
 using Bazaar.Conduit;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Lucky;
 using Bazaar.Roles;
 using Bazaar.RyuseiFuda.Kanban;
@@ -304,7 +304,8 @@ public static class HostComponents
         // Gives the governor its VM directory and control over the VM module. Every VM counts as busy until something can read exec, terminal
         // and browser activity, so it saves nothing; nothing in the host calls the governor yet either.
         new VmDensityVmsComponent(),
-        // Baseline-zero B1 manifest components (no service registrations yet; see each type). The AddBazaar calls still run from the host.
+        // Baseline-zero B1. The DevSandbox components register their AddBazaar calls here (the host no longer calls them). The VM components carry
+        // the manifest only; the VM backend switch is a follow-up.
         new DevSandboxComponent(),
         new DevSandboxLinuxComponent(),
         new DevSandboxWasmtimeComponent(),

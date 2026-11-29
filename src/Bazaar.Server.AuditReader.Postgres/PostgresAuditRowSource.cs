@@ -1,7 +1,7 @@
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.AuditReader;
+namespace Bazaar.Server.AuditReader.Postgres;
 
 /// <summary>
 /// Reads <c>audit_log</c> (migration common/0004) with a read-only SELECT. The payload is never selected whole: only its

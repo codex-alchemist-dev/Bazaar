@@ -1,10 +1,10 @@
-using Bazaar.Contracts.Telemetry;
 using System.Collections.Immutable;
+using Bazaar.Contracts.Telemetry;
 using Cdax.Telemetry.Grouping;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace Bazaar.Server.Diagnostics.Persistence;
+namespace Bazaar.Server.Diagnostics.Postgres;
 
 /// <summary>
 /// Postgres storage for crash reports, groups and the filing outbox (doc 43 section 12.1 step 7). A commit is one

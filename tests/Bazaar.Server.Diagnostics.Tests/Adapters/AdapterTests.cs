@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Bazaar.Erasure.Abstractions;
 using Bazaar.Server.Diagnostics.Adapters;
+using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Testing.Postgres;
@@ -150,6 +151,7 @@ public sealed class AdapterTests
         services.AddSingleton<ICrashKeyStore>(sp => new TestKeys(new PersonKeyStore(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IKekProvider>())));
         services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog>(new RecordingAudit());
         services.AddLogging();
+        services.AddBazaarDiagnosticsPostgres();
         services.AddBazaarDiagnosticsModule(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Diagnostics:Crash:IssueRepo"] = "owner/repo",

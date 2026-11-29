@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Text.Json.Nodes;
 using Bazaar.Server.Hive;
 using Bazaar.Server.Hive.Abstractions;
+using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Host.Components.ReadAudit;
 using Bazaar.Server.ReadAudit;
 using Bazaar.Server.ReadAudit.Npgsql;
@@ -104,6 +105,7 @@ public sealed class HiveReadAuditTests
         }
 
         new HiveComponent().AddServices(services, new ConfigurationBuilder().Build());
+        services.AddBazaarHivePostgres();
         return services.BuildServiceProvider();
     }
 
