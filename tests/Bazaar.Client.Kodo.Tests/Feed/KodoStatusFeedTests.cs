@@ -1,5 +1,5 @@
 using Bazaar.Client.Kodo;
-using Kodo.Contracts;
+using Cdax.Kodo.Contracts;
 
 namespace Bazaar.Client.Kodo.Tests.Feed;
 

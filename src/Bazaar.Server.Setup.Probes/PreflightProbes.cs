@@ -1,5 +1,5 @@
-using Kodo.Probes;
-using Kodo.Probes.Host;
+using Cdax.Kodo.Probes;
+using Cdax.Kodo.Probes.Host;
 
 namespace Bazaar.Server.Setup.Probes;
 

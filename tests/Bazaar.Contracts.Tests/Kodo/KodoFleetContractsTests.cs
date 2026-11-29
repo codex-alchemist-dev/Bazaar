@@ -1,5 +1,5 @@
 using System.Text;
-using Kodo.Contracts;
+using Cdax.Kodo.Contracts;
 
 namespace Bazaar.Contracts.Tests.Kodo;
 

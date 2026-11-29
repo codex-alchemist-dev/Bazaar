@@ -1,4 +1,4 @@
-using Kodo.Contracts;
+using Cdax.Kodo.Contracts;
 
 namespace Bazaar.Client.Kodo;
 

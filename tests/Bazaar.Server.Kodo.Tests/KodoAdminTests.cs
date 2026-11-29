@@ -1,4 +1,4 @@
-using Kodo.Contracts;
+using Cdax.Kodo.Contracts;
 using Bazaar.Server.WebAdmin;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

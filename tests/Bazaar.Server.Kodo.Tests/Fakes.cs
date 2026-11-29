@@ -1,7 +1,7 @@
-using Kodo.Contracts;
-using Kodo.Anchoring;
-using Kodo.Journal;
-using Kodo.Probes.Host;
+using Cdax.Kodo.Contracts;
+using Cdax.Kodo.Anchoring;
+using Cdax.Kodo.Journal;
+using Cdax.Kodo.Probes.Host;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 

@@ -1,4 +1,4 @@
-using Kodo.Anchoring;
+using Cdax.Kodo.Anchoring;
 
 namespace Bazaar.Server.Kodo.Postgres;
 

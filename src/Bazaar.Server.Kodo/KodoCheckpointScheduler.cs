@@ -1,5 +1,5 @@
-using Kodo.Anchoring;
-using Kodo.Journal;
+using Cdax.Kodo.Anchoring;
+using Cdax.Kodo.Journal;
 using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Kodo;

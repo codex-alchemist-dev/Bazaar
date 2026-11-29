@@ -1,13 +1,13 @@
 using System.Text;
-using Kodo.Contracts;
-using Kodo.Anchoring;
-using Kodo.Api;
-using Kodo.Evaluator;
-using Kodo.Journal;
-using Kodo.Probes;
-using Kodo.Probes.Host;
-using Kodo.Probes.Self;
-using Kodo.Settings;
+using Cdax.Kodo.Contracts;
+using Cdax.Kodo.Anchoring;
+using Cdax.Kodo.Api;
+using Cdax.Kodo.Evaluator;
+using Cdax.Kodo.Journal;
+using Cdax.Kodo.Probes;
+using Cdax.Kodo.Probes.Host;
+using Cdax.Kodo.Probes.Self;
+using Cdax.Kodo.Settings;
 using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Kodo;

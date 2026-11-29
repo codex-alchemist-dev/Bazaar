@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Kodo.Contracts;
+using Cdax.Kodo.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;

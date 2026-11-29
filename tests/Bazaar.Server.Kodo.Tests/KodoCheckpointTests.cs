@@ -1,6 +1,6 @@
 using System.Text;
-using Kodo.Anchoring;
-using Kodo.Journal;
+using Cdax.Kodo.Anchoring;
+using Cdax.Kodo.Journal;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;

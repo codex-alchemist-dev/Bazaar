@@ -1,5 +1,5 @@
-using Kodo.Anchoring;
-using Kodo.Journal;
+using Cdax.Kodo.Anchoring;
+using Cdax.Kodo.Journal;
 
 namespace Bazaar.Server.Kodo.Postgres.Tests;
 
