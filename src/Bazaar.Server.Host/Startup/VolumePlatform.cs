@@ -9,20 +9,16 @@ internal static class VolumePlatform
 {
     public static (List<IDataVolumeOperator> Operators, List<IDataVolumeProvider> Providers) Create()
     {
-        var operators = new List<IDataVolumeOperator>();
+        // Each OS provider registers its own operator and provider behind its own platform guard; the host composes both and never branches on the OS.
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder().Build();
+        new LinuxDataVolumeComponent().AddServices(services, configuration);
+        new WindowsDataVolumeComponent().AddServices(services, configuration);
+        using var platform = services.BuildServiceProvider();
+
+        var operators = platform.GetServices<IDataVolumeOperator>().ToList();
         var providers = new List<IDataVolumeProvider> { new DevPlainDataVolumeProvider() };
-
-        if (OperatingSystem.IsLinux())
-        {
-            operators.Add(new Luks2DataVolumeOperator());
-            providers.Add(new Luks2DataVolumeProvider());
-        }
-        else if (OperatingSystem.IsWindows())
-        {
-            operators.Add(BitLockerVhdxDataVolumeOperator.CreateDefault());
-            providers.Add(BitLockerVhdxDataVolumeProvider.CreateDefault());
-        }
-
+        providers.AddRange(platform.GetServices<IDataVolumeProvider>());
         return (operators, providers);
     }
 }

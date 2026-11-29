@@ -1,12 +1,17 @@
+using System.Runtime.Versioning;
+using Bazaar.Components.ManagedPostgres;
+using Bazaar.Components.ManagedPostgres.Secrets;
+using Bazaar.Server.Providers.Windows.Postgres;
 using Bazaar.Server.Secrets;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Providers.Windows;
 
-/// <summary>The providers-windows component (Provider). It registers the DPAPI platform secret resolver on Windows.</summary>
+/// <summary>The providers-windows component (Provider). It registers the DPAPI platform secret resolver and the managed PostgreSQL DPAPI store and access restrictor on Windows.</summary>
 public sealed class ProvidersWindowsComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
@@ -30,6 +35,17 @@ public sealed class ProvidersWindowsComponent : ICdaxModule
         if (OperatingSystem.IsWindows())
         {
             services.AddSingleton<IPlatformSecretResolver, DpapiSecretResolver>();
+            AddManagedPostgresPlatform(services, configuration);
         }
+    }
+
+    // Called only behind the IsWindows guard above, so the Windows-only store and restrictor are safe to construct.
+    [SupportedOSPlatform("windows")]
+    private static void AddManagedPostgresPlatform(IServiceCollection services, IConfiguration configuration)
+    {
+        var passwordPath = (configuration.GetSection(ManagedPostgresOptions.SectionName).Get<ManagedPostgresOptions>() ?? new ManagedPostgresOptions())
+            .ResolvedPasswordStorePath;
+        services.TryAddSingleton<IManagedPasswordStore>(new DpapiManagedPasswordStore(passwordPath));
+        services.TryAddSingleton<IDataDirectoryAccessRestrictor>(new WindowsDataDirectoryAccessRestrictor());
     }
 }
