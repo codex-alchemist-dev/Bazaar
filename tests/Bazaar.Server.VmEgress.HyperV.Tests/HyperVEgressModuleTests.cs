@@ -1,9 +1,9 @@
-using Bazaar.Server.VmEgress;
+using Bazaar.Server.VmEgress.Enforcers;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.VmEgress.Enforcers.Tests;
+namespace Bazaar.Server.VmEgress.HyperV.Tests;
 
-public class EgressEnforcersModuleTests
+public class HyperVEgressModuleTests
 {
     private static readonly EgressTarget _target = new(["vm1"], "tap0");
 
@@ -19,55 +19,13 @@ public class EgressEnforcersModuleTests
     }
 
     [Fact]
-    public void Windows_gets_the_hyperv_enforcer()
+    public void Registering_the_hyperv_module_gives_the_hyperv_enforcer()
     {
-        var services = Services().AddBazaarVmEgressEnforcers(EnforcerPlatform.Windows);
+        var services = Services().AddBazaarVmEgressHyperV();
 
         using var sp = services.BuildServiceProvider();
 
         Assert.IsType<HyperVEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
-    }
-
-    [Fact]
-    public void Linux_gets_the_nftables_enforcer()
-    {
-        var services = Services().AddBazaarVmEgressEnforcers(EnforcerPlatform.Linux);
-
-        using var sp = services.BuildServiceProvider();
-
-        Assert.IsType<NftablesEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
-    }
-
-    [Fact]
-    public void The_public_overload_picks_by_the_running_os()
-    {
-        var services = Services().AddBazaarVmEgressEnforcers();
-
-        using var sp = services.BuildServiceProvider();
-
-        var enforcer = sp.GetRequiredService<IEgressEnforcer>();
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.IsType<HyperVEgressEnforcer>(enforcer);
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            Assert.IsType<NftablesEgressEnforcer>(enforcer);
-        }
-        else
-        {
-            Assert.IsType<UnavailableEgressEnforcer>(enforcer);
-        }
-    }
-
-    [Fact]
-    public void An_unsupported_platform_stays_fail_closed()
-    {
-        var services = Services().AddBazaarVmEgressEnforcers(EnforcerPlatform.Unsupported);
-
-        using var sp = services.BuildServiceProvider();
-
-        Assert.IsType<UnavailableEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
     }
 
     [Theory]
@@ -79,25 +37,25 @@ public class EgressEnforcersModuleTests
         services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog>(new NullAudit());
         if (enforcersFirst)
         {
-            services.AddBazaarVmEgressEnforcers(EnforcerPlatform.Linux);
+            services.AddBazaarVmEgressHyperV();
             services.AddBazaarVmEgress();
         }
         else
         {
             services.AddBazaarVmEgress();
-            services.AddBazaarVmEgressEnforcers(EnforcerPlatform.Linux);
+            services.AddBazaarVmEgressHyperV();
         }
 
         using var sp = services.BuildServiceProvider();
 
         Assert.Single(services, d => d.ServiceType == typeof(IEgressEnforcer));
-        Assert.IsType<NftablesEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
+        Assert.IsType<HyperVEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
     }
 
     [Fact]
     public async Task Without_a_resolver_resolving_works_but_every_call_throws()
     {
-        var services = Services(withResolver: false).AddBazaarVmEgressEnforcers(EnforcerPlatform.Windows);
+        var services = Services(withResolver: false).AddBazaarVmEgressHyperV();
         using var sp = services.BuildServiceProvider();
 
         var enforcer = sp.GetRequiredService<IEgressEnforcer>();
@@ -113,13 +71,12 @@ public class EgressEnforcersModuleTests
         var own = new FakeHostRunner();
         var services = Services();
         services.AddSingleton<IHostCommandRunner>(own);
-        services.AddBazaarVmEgressEnforcers(EnforcerPlatform.Windows);
+        services.AddBazaarVmEgressHyperV();
 
         using var sp = services.BuildServiceProvider();
 
         Assert.Same(own, sp.GetRequiredService<IHostCommandRunner>());
-        Assert.IsType<NftRootCommandRunner>(sp.GetRequiredService<IRootCommandRunner>());
-        using var plain = Services().AddBazaarVmEgressEnforcers(EnforcerPlatform.Linux).BuildServiceProvider();
+        using var plain = Services().AddBazaarVmEgressHyperV().BuildServiceProvider();
         Assert.IsType<ProcessHostCommandRunner>(plain.GetRequiredService<IHostCommandRunner>());
     }
 
@@ -129,7 +86,7 @@ public class EgressEnforcersModuleTests
         var runner = new HyperVSim();
         var services = Services();
         services.AddSingleton<IHostCommandRunner>(runner);
-        services.AddBazaarVmEgressEnforcers(EnforcerPlatform.Windows);
+        services.AddBazaarVmEgressHyperV();
         using var sp = services.BuildServiceProvider();
 
         await sp.GetRequiredService<IEgressEnforcer>().ApplyAsync("a1", Samples.Rules());

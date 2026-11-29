@@ -4,6 +4,8 @@ using Bazaar.Server.Settings;
 using Bazaar.Server.VmEgress;
 using Bazaar.Server.VmEgress.Approvals;
 using Bazaar.Server.VmEgress.Approvals.Security;
+using Bazaar.Server.VmEgress.HyperV;
+using Bazaar.Server.VmEgress.Nftables;
 using Bazaar.Server.VmMounts;
 using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmMounts.Providers;
@@ -71,6 +73,7 @@ public static class VmSecurityCompositionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddBazaarVmEgress();
+        AddVmEgressProvider(services, configuration);
         services.AddBazaarVmEgressApprovals();
         services.AddBazaarVmEgressApprovalsSecurity();
 
@@ -116,6 +119,35 @@ public static class VmSecurityCompositionExtensions
 
         services.AddBazaarVmGuestOpener();
         return services;
+    }
+
+    /// <summary>The module id of the VM egress policy, as the module list and the settings name it.</summary>
+    public const string VmEgressModuleId = "vm-egress";
+
+    /// <summary>
+    /// Composes the egress enforcer provider for this host (owner rule: providers are modules, and the host composes them). Windows loads the
+    /// Hyper-V provider and Linux the nftables provider. The enforcer slot is single, so one provider per host. When VM egress is enabled and the
+    /// host has no provider, startup fails rather than running with no egress rules.
+    /// </summary>
+    private static void AddVmEgressProvider(IServiceCollection services, IConfiguration configuration)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            services.AddBazaarVmEgressHyperV();
+            return;
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            services.AddBazaarVmEgressNftables();
+            return;
+        }
+
+        if (CdaxModuleRegistration.IsEnabled(configuration, VmEgressModuleId))
+        {
+            throw new InvalidOperationException(
+                "VM egress is enabled, but no egress provider exists for this host OS (Windows: Hyper-V, Linux: nftables). Disable the vm-egress module or run on a supported host.");
+        }
     }
 
     /// <summary>The mount module is wanted: its component is not off and it has a root.</summary>

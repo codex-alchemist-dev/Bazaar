@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Bazaar.Server.VmEgress.Rules;
+namespace Bazaar.Server.VmEgress.Nftables;
 
 /// <summary>
 /// Pure generator for the Linux side of default-deny (doc 16 WP9, layer 1): an nftables <c>bridge</c> table that lets the guest's

@@ -2,8 +2,8 @@ using System.Collections.Concurrent;
 
 namespace Bazaar.Server.VmEgress.Enforcers;
 
-/// <summary>One async lock per key, so the commands for one agent never interleave.</summary>
-internal sealed class KeyedGate
+/// <summary>One async lock per key, so the commands for one agent never interleave. Shared by the provider modules.</summary>
+public sealed class KeyedGate
 {
     private readonly ConcurrentDictionary<string, SemaphoreSlim> _locks = new(StringComparer.Ordinal);
 

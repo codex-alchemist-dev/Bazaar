@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using Bazaar.Server.VmEgress.Rules;
+using Bazaar.Server.VmEgress.Enforcers;
 
-namespace Bazaar.Server.VmEgress.Enforcers.Tests;
+namespace Bazaar.Server.VmEgress.HyperV.Tests;
 
 internal static class Samples
 {
