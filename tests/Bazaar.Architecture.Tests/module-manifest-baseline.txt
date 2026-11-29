@@ -173,6 +173,8 @@ Bazaar.Server.Sanitization
 Bazaar.Server.SealedGit
 Bazaar.Server.SealedGit.Linux
 Bazaar.Server.SealedGit.Windows
+Bazaar.Server.SealedPassport.Linux
+Bazaar.Server.SealedPassport.Windows
 Bazaar.Server.SealedStorage.Linux
 Bazaar.Server.SealedStorage.Windows
 Bazaar.Server.SealedVault

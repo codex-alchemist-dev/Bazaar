@@ -105,6 +105,8 @@ Bazaar.Server.RepoMap.Roslyn
 Bazaar.Server.Reputation.Postgres
 Bazaar.Server.SealedGit.Linux
 Bazaar.Server.SealedGit.Windows
+Bazaar.Server.SealedPassport.Linux
+Bazaar.Server.SealedPassport.Windows
 Bazaar.Server.SealedStorage.Linux
 Bazaar.Server.SealedStorage.Windows
 Bazaar.Server.Secrets.Postgres
