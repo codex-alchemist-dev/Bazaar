@@ -50,6 +50,7 @@ public sealed class ConstellationComponent : ICdaxModule
 
         services.TryAddSingleton<IConstellationGraphSource, ConstellationEmptyGraphSource>();
         services.TryAddSingleton<IConstellationTileSource, LayoutTileSource>();
+        services.TryAddSingleton<IGraphViewerFactory, VaultGraphViewerFactory>();
 
         // The memory graph store and its write-path sink live in Bazaar.Server.Constellation (the memory graph, docs/design/
         // constellation-memory-graph.md). That project references this one, so the host registers them after the components.
