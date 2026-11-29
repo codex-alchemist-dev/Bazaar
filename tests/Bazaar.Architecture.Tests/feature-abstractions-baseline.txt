@@ -1,6 +1,5 @@
 # Shrink-only section F ratchet: Host-composed feature projects without a <Name>.Abstractions project. Remove a line when it stops offending.
 Bazaar.Components.ManagedPostgres
-Bazaar.Conduit
 Bazaar.RateLimits.Cache
 Bazaar.Server.AgentSafety
 Bazaar.Server.Approvals.Http
@@ -12,13 +11,8 @@ Bazaar.Server.Diagnostics.Adapters
 Bazaar.Server.EngineGcRecorder
 Bazaar.Server.EngineRelay
 Bazaar.Server.EngineTool
-Bazaar.Server.MemberRoster
-Bazaar.Server.Mentions
 Bazaar.Server.Setup.Probes
 Bazaar.Server.SignIn.WebAuthn
 Bazaar.Server.Skimmer
 Bazaar.Server.Sql
-Bazaar.Server.StatusProviders
-Bazaar.Server.TalentPool.Component
 Bazaar.Server.TalentPool.Http
-Bazaar.Settings.Composition
