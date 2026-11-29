@@ -1,6 +1,6 @@
-using Cdax.Core;
 using Bazaar.Server.VmBench;
 using Bazaar.Server.VmBench.Abstractions;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
