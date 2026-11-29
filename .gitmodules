@@ -1,0 +1,3 @@
+[submodule "external/Module.Rubedo"]
+	path = external/Module.Rubedo
+	url = https://github.com/codex-alchemist-dev/Module.Rubedo

@@ -1,14 +1,15 @@
 using System.Text;
 using System.Text.RegularExpressions;
-using Bazaar.Rubedo.Semantics;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Semantics;
+using Cdax.Rubedo.Views;
+using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.Docs.Tests;
 
 /// <summary>Tests of the generated reference (doc 41d section 6): determinism, completeness, worked examples and the CI drift check.</summary>
 public partial class ReferenceTests
 {
-    private static readonly string[] _scannedProjects = ["Bazaar.Rubedo", "Bazaar.Rubedo.Analysis"];
+    private static readonly string[] _scannedProjects = ["Cdax.Rubedo", "Bazaar.Rubedo.Analysis"];
 
     private static readonly string[] _actionWireNames = ["navigate", "invoke", "openPane", "setSetting"];
 

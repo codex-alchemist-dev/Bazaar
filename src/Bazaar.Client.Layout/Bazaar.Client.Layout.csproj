@@ -3,6 +3,6 @@
     <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Bazaar.Rubedo\Bazaar.Rubedo.csproj" />
+    <ProjectReference Include="..\..\external\Module.Rubedo\src\Cdax.Rubedo\Cdax.Rubedo.csproj" />
   </ItemGroup>
 </Project>

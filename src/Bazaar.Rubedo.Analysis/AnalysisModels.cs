@@ -1,4 +1,4 @@
-using Bazaar.Rubedo;
+using Cdax.Rubedo;
 
 namespace Bazaar.Rubedo.Analysis;
 
