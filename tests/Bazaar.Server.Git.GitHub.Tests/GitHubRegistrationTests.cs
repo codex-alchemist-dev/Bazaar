@@ -1,5 +1,5 @@
-using Cdax.Core;
 using Bazaar.Server.Git.GitHub.Tests.Support;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

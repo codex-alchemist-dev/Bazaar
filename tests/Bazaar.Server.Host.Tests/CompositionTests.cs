@@ -50,7 +50,7 @@ public sealed class CompositionTests
             Assert.NotNull(sp.GetRequiredService<IInstanceLock>());
             Assert.Equal(3, sp.GetServices<IReadinessCheck>().Count());
             Assert.NotNull(sp.GetRequiredService<Bazaar.Server.Gateway.IModelGateway>());
-            Assert.NotNull(sp.GetRequiredService<Bazaar.Server.Settings.ISettingStore>());
+            Assert.NotNull(sp.GetRequiredService<Cdax.Settings.ISettingStore>());
         }
         finally
         {

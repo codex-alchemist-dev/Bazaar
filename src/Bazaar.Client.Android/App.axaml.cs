@@ -163,8 +163,9 @@ public sealed class App : Avalonia.Application
     /// </summary>
     public AndroidAnnotation? Annotation { get; private set; }
 
-    // Push (doc 29, Background delivery) is not wired. PushProviderSelector and BareWakeHandler exist in Bazaar.Client.Push, but the
-    // pieces they need do not: no IPushProvider for FCM or UnifiedPush, no IWakeFetcher and no ILocalNotifier. Once those exist, build
+    // Push (doc 29, Background delivery) is not wired. PushProviderSelector and BareWakeHandler exist in Bazaar.Client.Push, and the two provider
+    // modules now exist (Bazaar.Client.Push.Fcm, Bazaar.Client.Push.UnifiedPush). The head still needs the Firebase and UnifiedPush SDK seams
+    // (IFcmTokenSource, IUnifiedPushDistributor), IWakeFetcher and ILocalNotifier before composing them. Once those exist, build
     // `new PushProviderSelector(providers).Select(settings.PushProvider)` and pass wakes to `new BareWakeHandler(fetcher, notifier).HandleAsync(rawKind, ct)`.
 
     private PhoneShell CreatePhoneShell(IConstellationTileSource tiles)

@@ -1,6 +1,6 @@
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Contracts.Panes;
-using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Client.Settings;
 
