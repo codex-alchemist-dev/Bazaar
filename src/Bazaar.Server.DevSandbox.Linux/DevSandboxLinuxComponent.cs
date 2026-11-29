@@ -6,9 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bazaar.Server.DevSandbox.Linux;
 
 /// <summary>
-/// The manifest for Bazaar.Server.DevSandbox.Linux (baseline-zero B1). Carries the component identity so the host can compose it and the section F manifest
-/// ratchet passes. AddServices registers nothing: the existing <c>AddBazaar*</c> call in the host still does the work until the switch
-/// to component composition lands (follow-up PR), so service registrations are unchanged by this type.
+/// The component for Bazaar.Server.DevSandbox.Linux: its manifest, and the AddServices call that registers it.
 /// </summary>
 public sealed class DevSandboxLinuxComponent : ICdaxModule
 {
@@ -28,5 +26,7 @@ public sealed class DevSandboxLinuxComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        services.AddBazaarDevSandboxLinux();
     }
 }

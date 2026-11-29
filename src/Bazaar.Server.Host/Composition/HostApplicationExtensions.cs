@@ -117,12 +117,8 @@ public static class HostApplicationExtensions
         services.AddSecretStoreLeasedCredentialValues();
         services.AddLeasedCredentialMatcher();
         services.AddBazaarVms(configuration);
-        // Developer sandbox (doc 48 section 2.1). The core is always added; each OS provider and engine adds itself only when the launch
-        // plan or module source it needs is registered before this call, so with none every sandbox run is refused.
-        services.AddBazaarDevSandbox();
-        services.AddBazaarDevSandboxLinux();
-        services.AddBazaarDevSandboxWindows();
-        services.AddBazaarDevSandboxWasmtime();
+        // Developer sandbox (doc 48 section 2.1) composes through its components in HostComponents (see DevSandboxComponent): the core, then
+        // each OS provider and engine, which adds itself only when its launch plan is registered (none in production, so every run is refused).
         services.AddBazaarVmSecurity(configuration);
         // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
         services.AddApprovalsPostgres();
