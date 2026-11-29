@@ -27,6 +27,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+          submodules: true
 
       - name: Cache the built PostgreSQL bundle
         id: bundle-cache

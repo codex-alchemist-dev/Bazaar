@@ -84,6 +84,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+          submodules: true
 
       # build-mode none: C# is extracted from source without running a build, so
       # no .NET SDK or NuGet restore is needed here. The actions language has no
@@ -152,6 +153,7 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+          submodules: true
 
       # build-mode none: C# is extracted from source without running a build, so
       # no .NET SDK or NuGet restore is needed here. The actions language has no
