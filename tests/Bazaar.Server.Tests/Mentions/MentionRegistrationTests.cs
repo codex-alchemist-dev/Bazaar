@@ -35,7 +35,6 @@ public sealed class MentionRegistrationTests
 
         Assert.IsType<SqlGcMentionDirectory>(provider.GetRequiredService<IGcMentionDirectory>());
         Assert.IsType<InboxRowWriter>(provider.GetRequiredService<IInboxRowWriter>());
-        Assert.NotNull(provider.GetRequiredService<PrincipalHandleRepository>());
     }
 
     [Fact]
@@ -59,7 +58,6 @@ public sealed class MentionRegistrationTests
 
         Assert.Single(services, d => d.ServiceType == typeof(IGcMentionDirectory));
         Assert.Single(services, d => d.ServiceType == typeof(IInboxRowWriter));
-        Assert.Single(services, d => d.ServiceType == typeof(PrincipalHandleRepository));
         Assert.Single(services, d => d.ServiceType == typeof(IAgentPostSink));
     }
 
@@ -123,5 +121,18 @@ public sealed class MentionRegistrationTests
         public ValueTask<SoulRef?> ResolveAsync(Guid agentId, CancellationToken cancellationToken) => ValueTask.FromResult<SoulRef?>(null);
 
         public ValueTask<bool> IsValidStampAsync(Guid agentId, SoulRef soul, CancellationToken cancellationToken) => ValueTask.FromResult(false);
+    }
+
+    /// <summary>The Mentions component owns the principal handle store and exposes it as the Agents handle contract.</summary>
+    [Fact]
+    public void The_mentions_component_registers_the_handle_assigner_once()
+    {
+        var services = Host();
+        var configuration = new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build();
+        new MentionsComponent().AddServices(services, configuration);
+        new MentionsComponent().AddServices(services, configuration);
+
+        Assert.Single(services, d => d.ServiceType == typeof(PrincipalHandleRepository));
+        Assert.Single(services, d => d.ServiceType == typeof(Bazaar.Server.Agents.Data.IAgentHandleAssigner));
     }
 }
