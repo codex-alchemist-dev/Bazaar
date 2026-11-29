@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
-using Bazaar.Conduit.PeerToPeer;
+using Cdax.Conduit.PeerToPeer;
 
 namespace Bazaar.Conduit.Tests.PeerToPeer;
 

@@ -1,4 +1,4 @@
-using Bazaar.Conduit;
+using Cdax.Conduit;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 

@@ -2,14 +2,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 
-namespace Bazaar.Conduit.LanMdns;
-
-/// <summary>Source of the host's candidate LAN IPv4 addresses. Tests use a fake.</summary>
-public interface ILanAddressSource
-{
-    /// <summary>Returns the addresses to publish, in a stable order, without duplicates.</summary>
-    IReadOnlyList<IPAddress> GetLanAddresses();
-}
+namespace Cdax.Conduit.LanMdns;
 
 /// <summary>
 /// Reads the host's network interfaces. Skips loopback, interfaces that are not up, and IPv4 link-local

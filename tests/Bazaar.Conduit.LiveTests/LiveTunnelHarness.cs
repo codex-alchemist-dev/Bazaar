@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Net.Sockets;
 using System.Net.WebSockets;
-using Bazaar.Conduit.Cloudflared;
+using Cdax.Conduit.Cloudflared;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Bazaar.Conduit.LiveTests;

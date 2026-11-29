@@ -59,3 +59,6 @@
 [submodule "external/Module.Telemetry"]
 	path = external/Module.Telemetry
 	url = https://github.com/codex-alchemist-dev/module.telemetry
+[submodule "external/Module.Conduit"]
+	path = external/Module.Conduit
+	url = https://github.com/codex-alchemist-dev/Module.Conduit.git
