@@ -72,6 +72,9 @@ using Bazaar.Server.Org;
 using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Retention;
+using Bazaar.Server.SealedGit;
+using Bazaar.Server.SealedStorage;
+using Bazaar.Server.SealedVault;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
 using Bazaar.Server.SignIn.Passkeys;
@@ -157,6 +160,11 @@ public static class HostComponents
         new TimeMachineComponent(),
         new MemoryComponent(),
         new EmbeddingsComponent(),
+        // Sealed storage (doc 61). The kernel orders them: sealed-storage, then sealed-git, then sealed-vault (after memory). sealed-vault
+        // changes nothing unless Bazaar:SealedVault:Enabled is true.
+        new SealedStorageComponent(),
+        new SealedGitComponent(),
+        new SealedVaultComponent(),
         new HiveComponent(),
         new CompanyKnowledgeComponent(),
         new GeneticMemoryComponent(),

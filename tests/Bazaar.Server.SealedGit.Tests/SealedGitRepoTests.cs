@@ -7,6 +7,7 @@ namespace Bazaar.Server.SealedGit.Tests;
 public sealed class SealedGitRepoTests : IDisposable
 {
     private const string _canary = "CANARY-vault-note-do-not-leak-4417";
+    private static readonly IMountRootVerifier _protected = new AlwaysProtected();
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "bazaar-sealedgit-test-" + Guid.NewGuid().ToString("N"));
     private readonly RecordingSink _audit = new();
     private readonly InMemorySealAnchor _anchor = new();
@@ -357,6 +358,108 @@ public sealed class SealedGitRepoTests : IDisposable
         Assert.Empty(Directory.EnumerateFileSystemEntries(real));
         Assert.Contains(_audit.Events, e => e.Kind == "sealgit.export.start" && e.Detail.Contains(link, StringComparison.Ordinal));
         Assert.Contains(_audit.Events, e => e.Kind == "sealgit.export.failed");
+    }
+
+    [Fact]
+    public async Task A_concurrent_writer_during_restore_never_yields_new_refs_with_old_packs()
+    {
+        var repo = Repo();
+        await repo.WithWorkingTreeAsync(g => Commit(g, "one"));
+        using var writer = await NewStore().OpenScopeAsync("vault:acme");
+        using var stop = new CancellationTokenSource();
+        var writes = Task.Run(async () =>
+        {
+            for (var i = 0; !stop.IsCancellationRequested; i++)
+            {
+                await writer.WriteBatchAsync([SealedWrite.Put("objects/pack/race.pack", Encoding.ASCII.GetBytes($"{i}")), SealedWrite.Put("refs/heads/race", Encoding.ASCII.GetBytes($"{i}"))]);
+                await Task.Delay(2);
+            }
+        });
+
+        for (var n = 0; n < 15; n++)
+        {
+            await repo.WithWorkingTreeAsync(async g =>
+            {
+                var pack = Path.Combine(g, "objects", "pack", "race.pack");
+                var reference = Path.Combine(g, "refs", "heads", "race");
+                if (File.Exists(pack) || File.Exists(reference))
+                {
+                    Assert.Equal(await File.ReadAllTextAsync(pack), await File.ReadAllTextAsync(reference));
+                }
+
+                return 0;
+            });
+        }
+
+        await stop.CancelAsync();
+        await writes;
+    }
+
+    [Fact]
+    public async Task The_lease_makes_a_whole_cycle_exclusive_against_a_second_store()
+    {
+        var first = Repo();
+        var second = new SealedGitRepoFactory(NewStore(), _audit, new SealedGitOptions { TempRoot = Temp, LeaseTimeout = TimeSpan.FromMilliseconds(300) }).Open("acme");
+        var entered = new TaskCompletionSource();
+        var release = new TaskCompletionSource();
+        var holding = first.WithWorkingTreeAsync(async g =>
+        {
+            entered.SetResult();
+            await release.Task;
+            return await Commit(g, "one");
+        });
+        await entered.Task;
+        await Assert.ThrowsAsync<TimeoutException>(() => second.WithWorkingTreeAsync(g => Commit(g, "two")));
+        release.SetResult();
+        await holding;
+        await second.WithWorkingTreeAsync(g => Commit(g, "two"));
+        Assert.Equal("2", (await first.WithWorkingTreeAsync(g => Git(g, "rev-list", "--count", "HEAD"))).Trim());
+    }
+
+    [Fact]
+    public async Task A_mount_checks_out_head_reseals_and_blocks_other_cycles_until_disposed()
+    {
+        var repo = Repo();
+        var mountRoot = Path.Combine(_dir, "mnt");
+        var checkout = Path.Combine(mountRoot, "vault");
+
+        await using (var mount = await repo.MountAsync(new SealedGitMountRequest(mountRoot, checkout, _protected)))
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => repo.WithWorkingTreeAsync(g => Task.FromResult(0)));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => repo.MountAsync(new SealedGitMountRequest(mountRoot, Path.Combine(mountRoot, "second"), _protected)));
+
+            await File.WriteAllTextAsync(Path.Combine(checkout, "note.md"), _canary);
+            Assert.Equal(0, (await GitCommand.RunAsync(mount.GitDir, ["add", "note.md"], checkout)).ExitCode);
+            Assert.Equal(0, (await GitCommand.RunAsync(mount.GitDir, ["-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "one"], checkout)).ExitCode);
+            await mount.ResealAsync();
+        }
+
+        // Per-checkout state, the mount's own non-bare config, hooks and reflogs were never sealed.
+        Assert.DoesNotContain(await SealedPaths(), p => p is "index" or "COMMIT_EDITMSG" or "config"
+            || p.StartsWith("hooks/", StringComparison.Ordinal) || p.StartsWith("bazaar-", StringComparison.Ordinal) || p.StartsWith("logs/", StringComparison.Ordinal));
+        Assert.False(Directory.Exists(checkout));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(mountRoot));
+
+        await using (var again = await repo.MountAsync(new SealedGitMountRequest(mountRoot, checkout, _protected)))
+        {
+            Assert.Equal(_canary, await File.ReadAllTextAsync(Path.Combine(checkout, "note.md")));
+        }
+
+        Assert.Equal(_canary, await repo.WithWorkingTreeAsync(g => Git(g, "show", "HEAD:note.md")));
+    }
+
+    [Fact]
+    public async Task A_mount_outside_its_root_is_refused()
+    {
+        var repo = Repo();
+        var mountRoot = Path.Combine(_dir, "mnt");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => repo.MountAsync(new SealedGitMountRequest(mountRoot, Path.Combine(_dir, "vault"), _protected)));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => repo.MountAsync(new SealedGitMountRequest(mountRoot, Path.Combine(mountRoot, "vault"), _protected, Path.Combine(mountRoot, "vault", "wt"))));
+    }
+
+    private sealed class AlwaysProtected : IMountRootVerifier
+    {
+        public MountRootVerdict Verify(string mountRoot) => new(true, "test");
     }
 
     private sealed class RecordingSink : ISealAuditSink

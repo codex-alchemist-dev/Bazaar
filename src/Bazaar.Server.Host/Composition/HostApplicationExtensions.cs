@@ -26,6 +26,7 @@ using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Components.OfflineSync;
+using Bazaar.Server.Host.Components.SealedStorage;
 using Bazaar.Server.Host.Display;
 using Bazaar.Server.Host.GeneticMemory;
 using Bazaar.Server.Host.Http;
@@ -39,6 +40,7 @@ using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Sanitization;
+using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.SignIn.Postgres;
@@ -107,6 +109,8 @@ public static class HostApplicationExtensions
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReader();
 
+        // The sealed-storage components (doc 61) need an audit sink from the host; there is no silent default.
+        services.TryAddSingleton<ISealAuditSink, HostSealAuditSink>();
         // Coding harness (doc 17). Off unless Coding:Harness:Enabled is true. When on, the ports with no production source yet
         // (repo directory, work-share layout, worktree allocator, git identity, parent-turn directory, agent state, push session
         // records) must be bound, or the host fails at start naming the port.
