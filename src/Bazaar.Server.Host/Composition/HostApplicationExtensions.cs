@@ -83,6 +83,7 @@ using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.Security.Policy;
+using Bazaar.Server.Setup.Probes.Postgres;
 using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
@@ -93,9 +94,9 @@ using Bazaar.Server.StatusProviders;
 using Bazaar.Server.TalentPool.Postgres;
 using Bazaar.Server.ThinkingGc.Postgres;
 using Bazaar.Server.TimeMachine.Postgres;
+using Bazaar.Server.Vault.Postgres;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
-using Bazaar.Server.Vault.Postgres;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Vms.Postgres;
 using Bazaar.Server.Walkthrough.Postgres;
@@ -186,6 +187,7 @@ public static class HostApplicationExtensions
         }
         services.AddBazaarGcMetadataPostgres();
         services.AddBazaarVaultPostgres();
+        services.AddBazaarSetupProbesPostgres();
         // The gc-skimmer component is off by default; its consumers (and the archive bridge they read texts through) are registered only when it is on.
         if (CdaxModuleRegistration.IsEnabled(configuration, GcSkimmerComponent.ManifestDefinition.Id))
         {

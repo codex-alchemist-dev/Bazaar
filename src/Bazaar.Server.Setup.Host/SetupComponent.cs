@@ -9,6 +9,7 @@ using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Http;
 using Bazaar.Server.Setup.Postgres;
+using Bazaar.Server.Setup.Probes.Postgres;
 using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Vault.Postgres;
 using Cdax.Core;
@@ -90,6 +91,7 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
 
         services.AddBazaarSetupPostgres();
         services.AddBazaarModuleManagerPostgres();
+        services.AddBazaarSetupProbesPostgres();
         RegisterSteps(services, configuration);
         services.AddSetupApply();
         services.AddSetupHttp();

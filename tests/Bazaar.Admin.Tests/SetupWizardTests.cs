@@ -1,4 +1,5 @@
 using Bazaar.Admin;
+using Bazaar.Admin.Composition;
 using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 

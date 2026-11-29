@@ -347,7 +347,6 @@
     <Project Path="src/Bazaar.Server.TalentPool/Bazaar.Server.TalentPool.csproj" />
 
     <Project Path="src/Bazaar.Admin/Bazaar.Admin.csproj" />
-    <Project Path="src/Bazaar.Admin.Postgres/Bazaar.Admin.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Fun/Bazaar.Server.Fun.csproj" />
     <Project Path="src/Bazaar.Server.Fun.Abstractions/Bazaar.Server.Fun.Abstractions.csproj" />
     <Project Path="tests/Bazaar.Server.Fun.Tests/Bazaar.Server.Fun.Tests.csproj" />

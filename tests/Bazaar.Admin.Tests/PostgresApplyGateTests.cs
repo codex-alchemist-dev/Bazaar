@@ -1,4 +1,4 @@
-using Bazaar.Admin.Postgres;
+using Bazaar.Admin.Composition;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;

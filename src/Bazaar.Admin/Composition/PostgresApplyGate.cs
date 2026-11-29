@@ -19,7 +19,7 @@ using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
-namespace Bazaar.Admin.Postgres;
+namespace Bazaar.Admin.Composition;
 
 /// <summary>
 /// The real apply gate (doc 45 sections 1.2 and 1.7). It is open only when the durable audit store is reachable: the database

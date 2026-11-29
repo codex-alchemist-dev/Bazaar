@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Bazaar.Admin.Composition;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup;
