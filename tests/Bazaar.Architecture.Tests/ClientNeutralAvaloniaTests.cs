@@ -27,6 +27,16 @@ public class ClientNeutralAvaloniaTests
         "Bazaar.Client.DesktopChrome",
     ];
 
+    /// <summary>
+    /// Athanor editor providers that are Avalonia by design: each one is an Avalonia control provider for the Athanor module
+    /// (doc 41 4.15). Kept separate from the shrinking baseline so the rule stays explicit and documented.
+    /// </summary>
+    internal static readonly string[] ProviderProjects =
+    [
+        "Bazaar.Client.Athanor.AvaloniaEdit",
+        "Bazaar.Client.Athanor.WebView2",
+    ];
+
     private static bool IsAvaloniaSide(string name) =>
         name.EndsWith(".Avalonia", StringComparison.Ordinal) || name.Contains(".Avalonia.", StringComparison.Ordinal);
 
@@ -38,7 +48,7 @@ public class ClientNeutralAvaloniaTests
                      .Where(f => !f.Split(Path.DirectorySeparatorChar).Any(s => s is "bin" or "obj")))
         {
             var name = Path.GetFileNameWithoutExtension(csproj);
-            if (IsAvaloniaSide(name) || ExemptProjects.Contains(name, StringComparer.Ordinal))
+            if (IsAvaloniaSide(name) || ExemptProjects.Contains(name, StringComparer.Ordinal) || ProviderProjects.Contains(name, StringComparer.Ordinal))
             {
                 continue;
             }

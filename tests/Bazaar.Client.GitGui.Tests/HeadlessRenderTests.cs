@@ -43,7 +43,7 @@ public sealed class HeadlessRenderTests
         var model = DiffParser.Parse(File("@@ -1,2 +1,2 @@\n keep\n-old\n+new\n"));
         var surface = new NativeDiffSurface();
 
-        var texts = Texts(surface.Create(model));
+        var texts = Texts(NativeDiffSurface.CreateControl(model));
 
         Assert.Contains("src/a.cs", texts);
         Assert.Contains("@@ -1,2 +1,2 @@", texts);
@@ -61,7 +61,7 @@ public sealed class HeadlessRenderTests
         var lines = string.Join('\n', Enumerable.Range(1, 5000).Select(i => "+line " + i));
         var model = DiffParser.Parse(File("@@ -0,0 +1,5000 @@\n" + lines + "\n"));
 
-        var control = new NativeDiffSurface().Create(model);
+        var control = NativeDiffSurface.CreateControl(model);
         var texts = Texts(control);
 
         var list = control.GetVisualDescendants().OfType<ListBox>().Single();
@@ -72,20 +72,20 @@ public sealed class HeadlessRenderTests
     [AvaloniaFact]
     public void Native_surface_shows_the_truncated_notice()
     {
-        var texts = Texts(new NativeDiffSurface().Create(DiffParser.Parse(File("@@ -1 +1 @@\n-a\n+b\n", truncated: true))));
+        var texts = Texts(NativeDiffSurface.CreateControl(DiffParser.Parse(File("@@ -1 +1 @@\n-a\n+b\n", truncated: true))));
         Assert.Contains(texts, t => t.Contains("cut at the server size limit", StringComparison.Ordinal));
     }
 
     [AvaloniaFact]
     public void Native_surface_shows_binary_and_no_patch_notices()
     {
-        var binary = Texts(new NativeDiffSurface().Create(DiffParser.Parse(File("Binary files a/x and b/x differ\n"))));
+        var binary = Texts(NativeDiffSurface.CreateControl(DiffParser.Parse(File("Binary files a/x and b/x differ\n"))));
         Assert.Contains(binary, t => t.StartsWith("Binary file", StringComparison.Ordinal));
 
-        var none = Texts(new NativeDiffSurface().Create(DiffParser.Parse(File(null))));
+        var none = Texts(NativeDiffSurface.CreateControl(DiffParser.Parse(File(null))));
         Assert.Contains("No patch to show for this file.", none);
 
-        var renamed = Texts(new NativeDiffSurface().Create(DiffParser.Parse(File(null, "renamed"))));
+        var renamed = Texts(NativeDiffSurface.CreateControl(DiffParser.Parse(File(null, "renamed"))));
         Assert.Contains("Renamed with no content changes.", renamed);
     }
 
@@ -96,7 +96,7 @@ public sealed class HeadlessRenderTests
         Application.Current!.Resources["Bazaar.brush.color.syntax.string"] = added;
         try
         {
-            var control = new NativeDiffSurface().Create(DiffParser.Parse(File("@@ -0,0 +1 @@\n+green\n")));
+            var control = NativeDiffSurface.CreateControl(DiffParser.Parse(File("@@ -0,0 +1 @@\n+green\n")));
             Texts(control);
 
             var cell = control.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "green");

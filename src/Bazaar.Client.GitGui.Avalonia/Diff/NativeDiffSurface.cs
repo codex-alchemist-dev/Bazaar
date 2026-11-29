@@ -17,7 +17,10 @@ public sealed class NativeDiffSurface : IDiffSurface
 
     public DiffSurfaceKind Kind => DiffSurfaceKind.Native;
 
-    public Control Create(DiffModel model)
+    object IDiffSurface.Create(DiffModel model) => CreateControl(model);
+
+    /// <summary>Builds the native diff control for one file.</summary>
+    public static Control CreateControl(DiffModel model)
     {
         ArgumentNullException.ThrowIfNull(model);
 

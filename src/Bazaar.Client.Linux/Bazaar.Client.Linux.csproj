@@ -88,6 +88,7 @@
     <ProjectReference Include="..\Bazaar.Client.GitSolarSystem\Bazaar.Client.GitSolarSystem.csproj" />
     <ProjectReference Include="..\Bazaar.Client.GitSolarSystem.Avalonia\Bazaar.Client.GitSolarSystem.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.GitGui\Bazaar.Client.GitGui.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.GitGui.Avalonia\Bazaar.Client.GitGui.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.GitGui.Github\Bazaar.Client.GitGui.Github.csproj" />
     <ProjectReference Include="..\Bazaar.Client.GitGui.Gitlab\Bazaar.Client.GitGui.Gitlab.csproj" />
   </ItemGroup>
