@@ -105,3 +105,11 @@ Bazaar.Server.Wire
 Bazaar.Settings.Composition
 Bazaar.Vault.Http
 Bazaar.Wire.Schema
+Bazaar.Server.Calendar.Postgres
+Bazaar.Server.CompanyMemory.Postgres
+Bazaar.Server.GcReactions.Postgres
+Bazaar.Server.GeneticMemory.Postgres
+Bazaar.Server.Org.Postgres
+Bazaar.Server.Playtest.Postgres
+Bazaar.Server.Walkthrough.Postgres
+Bazaar.Server.WhatIf.Postgres
