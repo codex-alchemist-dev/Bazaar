@@ -8,7 +8,7 @@ namespace Bazaar.Architecture.Tests;
 /// <list type="number">
 /// <item>Windows-only API stays in Windows-named provider projects (<c>windows-api-scope-baseline.txt</c>).</item>
 /// <item>Every feature project the host composes has a <c>&lt;Name&gt;.Abstractions</c> project (<c>feature-abstractions-baseline.txt</c>).</item>
-/// <item>Every feature project the host composes declares a manifest type named <c>*Manifest</c> (<c>module-manifest-baseline.txt</c>).</item>
+/// <item>Every feature project the host composes declares its manifest: a <c>*Manifest</c> type, or the <c>ComponentManifest</c> definition the component class exposes (<c>module-manifest-baseline.txt</c>).</item>
 /// </list>
 /// Baselines only shrink: a new offender fails, and a listed entry that no longer offends fails until its line is removed.
 /// </summary>
@@ -21,7 +21,7 @@ public class SectionFGuardTests
     /// <summary>Project-name segments that mark a platform provider project, where Windows-only API code belongs.</summary>
     internal static readonly string[] WindowsProviderSegments = [".Windows", ".Dpapi", ".WebView2"];
 
-    private static readonly Regex _manifestType = new(@"\b(class|record|struct|interface)\s+\w*Manifest\b", RegexOptions.CultureInvariant);
+    private static readonly Regex _manifestType = new(@"\b(class|record|struct|interface)\s+\w*Manifest\b|\bManifestDefinition\b|\bComponentManifest\b", RegexOptions.CultureInvariant);
 
     /// <summary>True when a project directory name is a Windows-only provider (allowed to use Windows-only API).</summary>
     internal static bool IsWindowsProvider(string project) =>
@@ -154,6 +154,7 @@ public class SectionFGuardTests
             ["Bazaar.Seeded"] = "public sealed record SeededManifest(string Name);",
             ["Bazaar.Lonely"] = "public sealed class Plain {}",
         };
-        Assert.Equal(["Bazaar.Lonely", "Bazaar.Missing"], MissingManifest(["Bazaar.Seeded", "Bazaar.Lonely", "Bazaar.Missing"], sources).ToArray());
+        sources["Bazaar.Component"] = "public sealed class CComponent { public static ComponentManifest ManifestDefinition { get; } = new(); }";
+        Assert.Equal(["Bazaar.Lonely", "Bazaar.Missing"], MissingManifest(["Bazaar.Seeded", "Bazaar.Lonely", "Bazaar.Missing", "Bazaar.Component"], sources).ToArray());
     }
 }

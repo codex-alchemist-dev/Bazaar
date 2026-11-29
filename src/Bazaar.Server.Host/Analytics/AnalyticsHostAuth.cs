@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Globalization;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Http;
@@ -38,7 +39,7 @@ internal static class AnalyticsHostAuth
             return Unauthorized(http);
         }
 
-        if (!services.GetRequiredService<HttpRateLimiter>().TryAcquire(auth.Principal.Id, out var retryAfter))
+        if (!services.GetRequiredService<IHttpRateLimiter>().TryAcquire(auth.Principal.Id, out var retryAfter))
         {
             http.Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
             return Fail(StatusCodes.Status429TooManyRequests, "rate_limited");

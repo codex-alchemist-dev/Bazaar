@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Globalization;
 using System.Text.Json;
 using Bazaar.Contracts.Gc;
@@ -68,7 +69,7 @@ public static class HttpSurfaceEndpoints
         if (!auth.Ok || auth.Principal is null || (auth.ExpiresAt is { } expiry && expiry <= services.GetRequiredService<TimeProvider>().GetUtcNow()))
             return (null, Unauthorized(http));
 
-        if (!services.GetRequiredService<HttpRateLimiter>().TryAcquire(auth.Principal.Id, out var retryAfter))
+        if (!services.GetRequiredService<IHttpRateLimiter>().TryAcquire(auth.Principal.Id, out var retryAfter))
         {
             http.Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
             return (null, Error(StatusCodes.Status429TooManyRequests, "rate_limited"));

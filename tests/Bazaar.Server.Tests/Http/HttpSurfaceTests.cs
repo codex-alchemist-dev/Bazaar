@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -43,7 +44,7 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
         builder.Services.AddSingleton<IConnectionAuthenticator>(new FakeAuthenticator()
             .Allow("alice", new PrincipalRef(_alice, "human")).Allow("bob", new PrincipalRef(_bob, "human")));
         builder.Services.AddSingleton<IGcReadAccess, GrantTable>();
-        builder.Services.AddBazaarHttpSurface(builder.Configuration);
+        builder.Services.AddBazaarHttpRateLimiting(builder.Configuration);
         new ConstellationComponent().AddServices(builder.Services, builder.Configuration);
         var app = builder.Build();
         app.MapBazaarHttpSurface();
@@ -65,7 +66,7 @@ public sealed class HttpSurfaceTests : IAsyncLifetime
     public void Limiter_refills_with_time_and_does_not_share_state_with_other_instances()
     {
         var clock = new Cdax.Testing.FakeClock();
-        var options = new HttpSurfaceOptions { RequestBurst = 2, RequestsPerSecond = 1 };
+        var options = new HttpRateLimitOptions { RequestBurst = 2, RequestsPerSecond = 1 };
         var a = new HttpRateLimiter(options, clock);
         var b = new HttpRateLimiter(options, clock);
         Assert.True(a.TryAcquire(_alice, out _));

@@ -1,3 +1,4 @@
+using Bazaar.Http.RateLimiting;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -110,7 +111,7 @@ public sealed class CompanyReadRoutesTests
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
         builder.Services.AddBazaarWire(builder.Configuration);
-        builder.Services.AddBazaarHttpSurface(builder.Configuration);
+        builder.Services.AddBazaarHttpRateLimiting(builder.Configuration);
         builder.Services.AddSingleton<IAgentDirectoryReader, OneAgent>();
         builder.Services.AddBazaarCompanyReadOptions();
         builder.Services.AddSingleton<IConnectionAuthenticator, OneToken>();

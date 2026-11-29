@@ -1,5 +1,6 @@
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Roles.Postgres;
 using Bazaar.Sanitization;
 using Bazaar.Search.Http;
@@ -259,7 +260,7 @@ public static class HostApplicationExtensions
         services.AddBazaarBlobsPostgres();
         services.AddBazaarBlobFileSystem(configuration);
         services.AddBazaarBlobHttp(configuration);
-        services.AddBazaarHttpSurface(configuration);
+        services.AddBazaarHttpRateLimiting(configuration);
         services.AddBazaarSearchHttp(configuration);
         services.AddBazaarVaultHttp(configuration);
         services.TryAddSingleton<IOfflineSyncRequestAuthenticator, HostOfflineSyncAuthenticator>();
