@@ -1,4 +1,6 @@
+using Bazaar.Server.Git;
 using LibGit2Sharp;
+using MergeResult = Bazaar.Server.Git.MergeResult;
 
 namespace Bazaar.Server.Vault.Git;
 

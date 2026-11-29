@@ -1,3 +1,4 @@
+using Bazaar.Server.Git;
 using Bazaar.Server.GitHub.Workspace;
 using Bazaar.Server.Vault.Git;
 using LibGit2Sharp;

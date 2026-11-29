@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using Bazaar.Server.CodingGit;
+using Bazaar.Server.Git;
 using Bazaar.Server.GitHub.Workspace;
 using Bazaar.Server.Vault.Git;
 
@@ -101,7 +102,7 @@ public sealed class GitWorkspaceCodingGitEngine : ICodingGitEngine
         return new GitDiff(baseBranch, files.Select(f => f.Path).ToArray(), patch.ToString());
     }
 
-    private TaskWorktree WorktreeFor(string repoId, BranchName branch, string path, string? agentId)
+    private TaskWorktree WorktreeFor(string repoId, Bazaar.Server.CodingGit.BranchName branch, string path, string? agentId)
     {
         var worktree = WorktreeFromPath(path, agentId);
         if (!string.Equals(worktree.RepoId, repoId, StringComparison.Ordinal)
@@ -123,6 +124,6 @@ public sealed class GitWorkspaceCodingGitEngine : ICodingGitEngine
             throw new CodingGitException(CodingGitError.WorktreeOutsideWorkShare, "The worktree is not at <root>/<repo>/<task> of the host workspace.");
         }
 
-        return new TaskWorktree(parts[0], parts[1], BranchName.Prefix + parts[1], Path.Combine(root, parts[0], parts[1]), _layout is null ? null : agentId);
+        return new TaskWorktree(parts[0], parts[1], Bazaar.Server.CodingGit.BranchName.Prefix + parts[1], Path.Combine(root, parts[0], parts[1]), _layout is null ? null : agentId);
     }
 }

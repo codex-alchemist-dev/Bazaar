@@ -1,3 +1,4 @@
+using Bazaar.Server.Git;
 using LibGit2Sharp;
 
 namespace Bazaar.Server.Vault.Git;

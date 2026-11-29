@@ -1,5 +1,6 @@
 using System.Text;
 using Bazaar.Contracts.Gc;
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
 
 namespace Bazaar.Server.Portability.Tests;

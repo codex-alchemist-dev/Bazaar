@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
 using LibGit2Sharp;
 using LibGit2Sharp.Handlers;

@@ -1,3 +1,4 @@
+using Bazaar.Server.Git;
 using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Memory.GitVault;
 using Bazaar.Server.Memory.Notes;

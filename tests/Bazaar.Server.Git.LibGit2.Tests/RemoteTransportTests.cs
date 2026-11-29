@@ -46,8 +46,7 @@ internal sealed class RemoteFixture : IDisposable
 
         File.WriteAllLines(Path.Combine(CloneRoot, ".git", "bazaar-repo"), [Repo.Provider, Repo.FullName]);
         Credentials = new RecordingCredentials();
-        Locks = new SemaphoreSlim(1, 1);
-        Transport = new LibGit2RemoteTransport(Credentials, new LibGit2RemoteOptions(), LockAsync);
+        Transport = new LibGit2RemoteTransport(Credentials, new LibGit2RemoteOptions());
     }
 
     public string Root { get; }
@@ -57,8 +56,6 @@ internal sealed class RemoteFixture : IDisposable
     public string CloneRoot { get; }
 
     public RecordingCredentials Credentials { get; }
-
-    public SemaphoreSlim Locks { get; }
 
     public LibGit2RemoteTransport Transport { get; }
 
@@ -71,17 +68,6 @@ internal sealed class RemoteFixture : IDisposable
         Commands.Stage(clone, file);
         var sig = new Signature("Agent", "agent@test.invalid", DateTimeOffset.UtcNow);
         clone.Commit($"work {file}", sig, sig);
-    }
-
-    private async Task<IDisposable> LockAsync(string key, CancellationToken ct)
-    {
-        await Locks.WaitAsync(ct);
-        return new Releaser(Locks);
-    }
-
-    private sealed class Releaser(SemaphoreSlim gate) : IDisposable
-    {
-        public void Dispose() => gate.Release();
     }
 
     public void Dispose()

@@ -42,6 +42,7 @@
     <ProjectReference Include="..\Bazaar.Server\Bazaar.Server.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault\Bazaar.Server.Vault.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Git.LibGit2\Bazaar.Server.Git.LibGit2.csproj" />
     <ProjectReference Include="..\Bazaar.Search\Bazaar.Search.csproj" />
     <ProjectReference Include="..\Bazaar.Search.PgFts\Bazaar.Search.PgFts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Selection\Bazaar.Server.Gateway.Selection.csproj" />

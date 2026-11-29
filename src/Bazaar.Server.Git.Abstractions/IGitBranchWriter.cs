@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Vault.Git;
+namespace Bazaar.Server.Git;
 
 /// <summary>
 /// Creates a branch ref at a commit. Kept apart from <see cref="IGitProvider"/> so existing providers and fakes stay

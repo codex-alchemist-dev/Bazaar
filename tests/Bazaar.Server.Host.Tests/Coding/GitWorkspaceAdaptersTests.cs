@@ -36,11 +36,11 @@ public sealed class GitWorkspaceAdaptersTests : IDisposable
         Directory.Delete(path, recursive: true);
     }
 
-    private sealed class FakeProvider : IGitProvider
+    private sealed class FakeProvider : Bazaar.Server.Git.IGitProvider
     {
         public (string Repo, string Branch, string Path)? Added { get; private set; }
 
-        public (string Checkout, string Message, GitIdentity Author)? Committed { get; private set; }
+        public (string Checkout, string Message, Bazaar.Server.Git.GitIdentity Author)? Committed { get; private set; }
 
         public Task<string> AddWorktreeAsync(string repoPath, string branch, string worktreePath, CancellationToken ct)
         {
@@ -48,24 +48,24 @@ public sealed class GitWorkspaceAdaptersTests : IDisposable
             return Task.FromResult(worktreePath);
         }
 
-        public Task<string> CommitAsync(string checkoutPath, string message, GitIdentity author, CancellationToken ct)
+        public Task<string> CommitAsync(string checkoutPath, string message, Bazaar.Server.Git.GitIdentity author, CancellationToken ct)
         {
             Committed = (checkoutPath, message, author);
             return Task.FromResult("abc123");
         }
 
-        public Task<IReadOnlyList<WorktreeInfo>> ListWorktreesAsync(string repoPath, CancellationToken ct) => throw new NotImplementedException();
+        public Task<IReadOnlyList<Bazaar.Server.Git.WorktreeInfo>> ListWorktreesAsync(string repoPath, CancellationToken ct) => throw new NotImplementedException();
 
         public Task<IReadOnlyList<string>> PruneWorktreesAsync(string repoPath, CancellationToken ct) => throw new NotImplementedException();
 
-        public Task<MergeResult> MergeAsync(string checkoutPath, string branch, GitIdentity author, CancellationToken ct, string? message = null) =>
+        public Task<Bazaar.Server.Git.MergeResult> MergeAsync(string checkoutPath, string branch, Bazaar.Server.Git.GitIdentity author, CancellationToken ct, string? message = null) =>
             throw new NotImplementedException();
 
         public Task<string> HeadAsync(string checkoutPath, CancellationToken ct) => throw new NotImplementedException();
 
         public Task AbortMergeAsync(string checkoutPath, CancellationToken ct) => throw new NotImplementedException();
 
-        public Task<IReadOnlyList<DiffEntry>> DiffAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) => throw new NotImplementedException();
+        public Task<IReadOnlyList<Bazaar.Server.Git.DiffEntry>> DiffAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) => throw new NotImplementedException();
 
         public Task<string> ResolveCommitAsync(string repoPath, string commitish, CancellationToken ct) => throw new NotImplementedException();
 
@@ -73,10 +73,10 @@ public sealed class GitWorkspaceAdaptersTests : IDisposable
 
         public Task<string> ReadTextAsync(string repoPath, string commitSha, string path, CancellationToken ct) => throw new NotImplementedException();
 
-        public Task<IReadOnlyList<GitCommitInfo>> ListCommitsAsync(string repoPath, string? excludeSha, string includeSha, CancellationToken ct) =>
+        public Task<IReadOnlyList<Bazaar.Server.Git.GitCommitInfo>> ListCommitsAsync(string repoPath, string? excludeSha, string includeSha, CancellationToken ct) =>
             throw new NotImplementedException();
 
-        public Task<RecoveryReport> RecoverAsync(string repoPath, CancellationToken ct) => throw new NotImplementedException();
+        public Task<Bazaar.Server.Git.RecoveryReport> RecoverAsync(string repoPath, CancellationToken ct) => throw new NotImplementedException();
     }
 
     private sealed class FakeRepos(CodingRepoBinding? binding) : ICodingRepoDirectory
@@ -188,7 +188,7 @@ public sealed class GitWorkspaceAdaptersTests : IDisposable
         Assert.Equal("abc123", id.Sha);
         var (checkout, message, author) = provider.Committed!.Value;
         Assert.Equal(path, checkout);
-        Assert.Equal(new GitIdentity("bot", "bot@example.invalid"), author);
+        Assert.Equal(new Bazaar.Server.Git.GitIdentity("bot", "bot@example.invalid"), author);
         Assert.Contains("Bazaar-Agent: agent-1", message, StringComparison.Ordinal);
         Assert.Contains("Bazaar-GC: gc-1", message, StringComparison.Ordinal);
         Assert.Contains("Bazaar-Task: fix-x", message, StringComparison.Ordinal);

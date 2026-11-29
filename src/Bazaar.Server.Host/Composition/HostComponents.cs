@@ -1,13 +1,12 @@
-using Cdax.Setup;
 using Bazaar.Archive;
-using Bazaar.Search;
-using Bazaar.Search.PgFts;
 using Bazaar.Conduit;
 using Bazaar.Lucky;
 using Bazaar.Roles;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.RyuseiFuda.Roadmap;
+using Bazaar.Search;
+using Bazaar.Search.PgFts;
 using Bazaar.Server.AccountApproval;
 using Bazaar.Server.AccountApproval.OwnerQueue;
 using Bazaar.Server.Agents.Turns;
@@ -53,6 +52,7 @@ using Bazaar.Server.Gc.Skimmer;
 using Bazaar.Server.GcMetadata;
 using Bazaar.Server.GcReactions;
 using Bazaar.Server.GeneticMemory;
+using Bazaar.Server.Git.LibGit2;
 using Bazaar.Server.GitHub;
 using Bazaar.Server.Health;
 using Bazaar.Server.Hive;
@@ -108,6 +108,7 @@ using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Discovery;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -177,6 +178,7 @@ public static class HostComponents
         new PgBasebackupComponent(),
         new VaultComponent(),
         new VaultGitComponent(),
+        new LibGit2RemoteComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),
         new MemoryComponent(),
