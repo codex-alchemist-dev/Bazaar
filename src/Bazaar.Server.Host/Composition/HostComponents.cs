@@ -1,6 +1,7 @@
 using Bazaar.Http.RateLimiting;
 using Bazaar.Approvals;
 using Bazaar.Approvals.Postgres;
+using Bazaar.Server.Approvals.Http;
 using Bazaar.Archive;
 using Bazaar.Archive.Gc;
 using Bazaar.Archive.Http;
