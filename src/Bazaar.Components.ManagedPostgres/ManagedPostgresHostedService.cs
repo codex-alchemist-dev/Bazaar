@@ -19,7 +19,8 @@ public sealed class ManagedPostgresHostedService(
     IPostgresCommandRunner runner,
     IEnumerable<IManagedPasswordStore> passwordStores,
     ManagedPostgresEndpoint endpoint,
-    IEnumerable<IDataVolumeGuard>? dataVolumeGuards = null) : IHostedService, IAsyncDisposable, IManagedPostgresConnectionProvider
+    IEnumerable<IDataVolumeGuard>? dataVolumeGuards = null,
+    IDataDirectoryAccessRestrictor? dataDirectoryAccess = null) : IHostedService, IAsyncDisposable, IManagedPostgresConnectionProvider
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private PostgresProcessController? _controller;
@@ -58,7 +59,8 @@ public sealed class ManagedPostgresHostedService(
                     ListenAddress = settings.ListenAddress,
                     SuperuserName = settings.SuperuserName,
                 },
-                runner);
+                runner,
+                dataDirectoryAccess);
 
             var hasCluster = File.Exists(Path.Combine(paths.DataDirectory, "PG_VERSION"));
             if (dataVolumeGuards?.FirstOrDefault() is { } guard)
