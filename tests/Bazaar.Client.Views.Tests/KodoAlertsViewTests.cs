@@ -3,7 +3,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Bazaar.Client.Kodo;
 using Bazaar.Client.Views.Tests.Fixtures;
-using Bazaar.Rubedo.Views;
+using Cdax.Rubedo.Views;
 
 namespace Bazaar.Client.Views.Tests;
 

@@ -1,3 +1,4 @@
+using Cdax.Rubedo;
 namespace Bazaar.Rubedo.Analysis.Tests;
 
 public class ViewAnalysisTests
