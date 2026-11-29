@@ -7,10 +7,13 @@ namespace Bazaar.Architecture.Tests;
 /// 1. Bazaar.Server (core) references no feature or provider project and no vendor package. It may reference
 ///    Abstractions, Bazaar.Contracts and Cdax.Core projects, plus the kernel names in <see cref="CoreKernelReferences"/>.
 /// 2. An Abstractions project references no implementation project and no database or git package.
+/// 3. Only a Postgres provider project (name contains "Postgres" or "Npgsql") references Npgsql; a feature project keeps its
+///    store behind its own Abstractions interface and puts the Npgsql code in its <c>.Postgres</c> project (doc 04, Database module).
 /// </summary>
 public class ModuleNeutralityTests
 {
     private const string _coreBaselineFile = "tests/Bazaar.Architecture.Tests/core-reference-baseline.txt";
+    private const string _npgsqlBaselineFile = "tests/Bazaar.Architecture.Tests/npgsql-feature-baseline.txt";
     private const string _abstractionsBaselineFile = "tests/Bazaar.Architecture.Tests/abstractions-implementation-baseline.txt";
 
     /// <summary>Projects the core may reference besides Abstractions, Contracts and Cdax.Core.</summary>
@@ -65,6 +68,15 @@ public class ModuleNeutralityTests
         return found;
     }
 
+    internal static bool IsPostgresProvider(string name) =>
+        name.Contains("Postgres", StringComparison.Ordinal) || name.Contains("Npgsql", StringComparison.Ordinal);
+
+    private static HashSet<string> NpgsqlFeatureLeaks() =>
+        SrcProjectFiles()
+            .Where(f => !IsPostgresProvider(Path.GetFileNameWithoutExtension(f)) && PackageNames(f).Contains("Npgsql", StringComparer.Ordinal))
+            .Select(f => Path.GetFileNameWithoutExtension(f))
+            .ToHashSet(StringComparer.Ordinal);
+
     private static HashSet<string> Baseline(string file) =>
         File.ReadAllLines(Path.Combine(RepoPaths.Root, file))
             .Select(l => l.Trim())
@@ -106,6 +118,26 @@ public class ModuleNeutralityTests
 
     [Fact]
     public void Abstractions_baseline_has_no_stale_entries() => AssertNoStale(AbstractionsLeaks(), _abstractionsBaselineFile);
+
+    [Fact]
+    public void No_new_feature_project_references_Npgsql()
+    {
+        AssertNoNew(
+            NpgsqlFeatureLeaks(),
+            _npgsqlBaselineFile,
+            "Only a *.Postgres provider project may reference Npgsql; put the store behind an Abstractions interface and implement it in the feature's .Postgres project (doc 04, Database module).");
+    }
+
+    [Fact]
+    public void Npgsql_feature_baseline_has_no_stale_entries() => AssertNoStale(NpgsqlFeatureLeaks(), _npgsqlBaselineFile);
+
+    [Fact]
+    public void Postgres_provider_names_are_recognised()
+    {
+        Assert.True(IsPostgresProvider("Bazaar.Server.Kodo.Postgres"));
+        Assert.True(IsPostgresProvider("Bazaar.Server.ReadAudit.Npgsql"));
+        Assert.False(IsPostgresProvider("Bazaar.Server.Vault"));
+    }
 
     [Fact]
     public void Neutral_rule_flags_a_seeded_implementation_reference()
