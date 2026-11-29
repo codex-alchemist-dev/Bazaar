@@ -79,6 +79,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Install\Bazaar.Install.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Tls\Bazaar.Server.Tls.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Erasure\Bazaar.Erasure.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Erasure.Postgres\Bazaar.Erasure.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Fun\Bazaar.Server.Fun.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Roles\Bazaar.Roles.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Roles.Postgres\Bazaar.Roles.Postgres.csproj" />

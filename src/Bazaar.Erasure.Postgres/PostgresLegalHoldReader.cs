@@ -1,7 +1,7 @@
 using Bazaar.Erasure.Abstractions;
 using Npgsql;
 
-namespace Bazaar.Erasure;
+namespace Bazaar.Erasure.Postgres;
 
 /// <summary>
 /// Reads <c>active_legal_hold</c> (migration erasure/0001) for person-scoped holds. Read-only; holds are created and released

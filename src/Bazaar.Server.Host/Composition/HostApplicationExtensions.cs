@@ -1,5 +1,5 @@
 using Bazaar.Approvals.Postgres;
-using Bazaar.Erasure;
+using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
 using Bazaar.Roles.Postgres;
 using Bazaar.Sanitization;
@@ -158,7 +158,7 @@ public static class HostApplicationExtensions
         services.AddBazaarHivePostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
-        services.AddBazaarLegalHoldReader();
+        services.AddBazaarLegalHoldReaderPostgres();
 
         // The sealed-storage components (doc 61) need an audit sink from the host; there is no silent default.
         services.TryAddSingleton<ISealAuditSink, HostSealAuditSink>();

@@ -4,7 +4,7 @@ using Bazaar.Erasure.Abstractions;
 using Bazaar.Server.Security.Audit;
 using Npgsql;
 
-namespace Bazaar.Erasure;
+namespace Bazaar.Erasure.Postgres;
 
 /// <summary>
 /// Appends to <c>legal_hold_event</c> (migration erasure/0001) with the audit row in the same transaction. A release locks the

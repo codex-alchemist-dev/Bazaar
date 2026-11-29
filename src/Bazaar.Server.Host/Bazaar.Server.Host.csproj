@@ -243,6 +243,7 @@
     <ProjectReference Include="..\Bazaar.Server.Portability.Sandbox.Linux\Bazaar.Server.Portability.Sandbox.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.Sandbox.Windows\Bazaar.Server.Portability.Sandbox.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Erasure\Bazaar.Erasure.csproj" />
+    <ProjectReference Include="..\Bazaar.Erasure.Postgres\Bazaar.Erasure.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Retention\Bazaar.Server.Retention.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Retention.Gateway\Bazaar.Server.Retention.Gateway.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Coding\Bazaar.Server.Coding.csproj" />
