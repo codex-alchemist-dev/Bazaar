@@ -1,4 +1,4 @@
-// Conduit contracts and logic come from the Module.Conduit repository (modules/Module.Conduit) under the Cdax.Conduit namespace.
+// Conduit contracts and logic come from the Module.Conduit repository (external/Module.Conduit) under the Cdax.Conduit namespace.
 global using Cdax.Conduit;
 global using Cdax.Conduit.Cloudflared;
 global using Cdax.Conduit.LanMdns;
