@@ -55,7 +55,7 @@ public class ModuleStructureTests
 
     /// <summary>
     /// Target state from docs/design/40 and CLAUDE.md: a Cdax.Core project exists, and the server host and client heads load modules through it.
-    /// Skipped until Bazaar.Client.Core references Cdax.Core (the server kernel is in Cdax.Core since #625).
+    /// Bazaar.Server.Host and Bazaar.Client.Core both reference Cdax.Core now (the server kernel is in Cdax.Core since #625).
     /// </summary>
     [Fact]
     public void Bazaar_core_project_exists_and_is_referenced_by_hosts()

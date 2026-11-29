@@ -69,6 +69,8 @@ internal static partial class ArchitectureRules
     [
         "Bazaar.Server",
         "Bazaar.Server.Host",
+        "Bazaar.Server.Setup.Host",
+        "Bazaar.Admin",
         "Bazaar.Contracts",
         "Bazaar.Sdk",
         "Bazaar.Client.Core",

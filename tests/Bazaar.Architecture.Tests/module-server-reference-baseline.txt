@@ -1,9 +1,6 @@
-Bazaar.Admin
 Bazaar.Server.Community
 Bazaar.RyuseiFuda
 Bazaar.Server.AgentSafety
 Bazaar.Server.Hive
 Bazaar.Server.CompanyKnowledge
-Bazaar.Server.Hive
 Bazaar.Server.ReadAudit
-Bazaar.Server.Setup.Host
