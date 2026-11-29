@@ -18,13 +18,13 @@ using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail;
-using Bazaar.Server.Mirror;
+using Bazaar.Server.Mirror.Postgres;
 using Bazaar.Server.Modules;
 using Bazaar.Server.OfflineSync.Postgres;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects;
-using Bazaar.Server.PsychWard;
+using Bazaar.Server.PsychWard.Postgres;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Server.SignIn.Postgres;
@@ -51,16 +51,16 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PostgresApplyResultStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresImportJobStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.SignIn.WebAuthn.Credentials.PostgresPasskeyCredentialStore).Assembly),
-        new ComponentMigrationSource(typeof(Bazaar.Server.TimeMachine.TimeMachineComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.TimeMachine.Postgres.PostgresForkLinkStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.Playtest.Postgres.PostgresPlaytestRunStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.WhatIf.Postgres.PostgresWhatIfRunStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresEnrolmentStore).Assembly),
-        new ComponentMigrationSource(typeof(PsychWardService).Assembly),
+        new ComponentMigrationSource(typeof(PgWardStayStore).Assembly),
         new ComponentMigrationSource(typeof(PgGmtLedger).Assembly),
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
         new ComponentMigrationSource(typeof(PgMetricStore).Assembly),
         new ComponentMigrationSource(typeof(PgDecisionLinkIndex).Assembly),
-        new ComponentMigrationSource(typeof(MirrorComponent).Assembly),
+        new ComponentMigrationSource(typeof(PostgresMirrorStore).Assembly),
         new ComponentMigrationSource(typeof(MailComponent).Assembly),
         new ComponentMigrationSource(typeof(PgGcReactionStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresAccountApprovalStore).Assembly),

@@ -13,4 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.OutcomeLedger.Abstractions\Bazaar.Server.OutcomeLedger.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+  </ItemGroup>
 </Project>

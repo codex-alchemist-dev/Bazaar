@@ -1,5 +1,5 @@
-using Bazaar.Erasure;
 using Bazaar.Erasure.Abstractions;
+using Bazaar.Erasure.Postgres;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Testing.Postgres;
 using Cdax.Database;

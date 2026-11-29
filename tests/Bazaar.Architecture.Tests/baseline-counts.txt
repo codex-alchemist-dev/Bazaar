@@ -7,7 +7,7 @@ client-avalonia-baseline 0
 core-reference-baseline 1
 feature-abstractions-baseline 23
 host-durable-store-baseline 7
-module-manifest-baseline 57
+module-manifest-baseline 43
 module-server-reference-baseline 3
-npgsql-feature-baseline 36
+npgsql-feature-baseline 25
 windows-api-scope-baseline 2

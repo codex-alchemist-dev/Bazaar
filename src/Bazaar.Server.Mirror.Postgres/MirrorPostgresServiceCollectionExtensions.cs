@@ -1,0 +1,29 @@
+using Bazaar.Server.Identity.Kek;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+
+namespace Bazaar.Server.Mirror.Postgres;
+
+/// <summary>Registers the Postgres Mirror store and the person-key cipher over the in-memory and unavailable defaults.</summary>
+public static class MirrorPostgresServiceCollectionExtensions
+{
+    /// <summary>
+    /// Replaces the Mirror defaults with the Postgres store (doc 26 section 5). With a database the cipher is the owner's person key under the
+    /// KEK (doc 04, doc 26 C01). Without the KEK there is no cipher and the store refuses to run (fail closed). With no database at all, the
+    /// process-local store stays. Needs an <c>NpgsqlDataSource</c> and, for the cipher, an <see cref="IKekProvider"/> in the container.
+    /// </summary>
+    public static IServiceCollection AddBazaarMirrorPostgres(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.Replace(ServiceDescriptor.Singleton<IMirrorCipher>(sp =>
+            sp.GetService<NpgsqlDataSource>() is { } ds && sp.GetService<IKekProvider>() is { } kek
+                ? new PersonKeyMirrorCipher(ds, kek)
+                : new UnavailableMirrorCipher()));
+        services.Replace(ServiceDescriptor.Singleton<IMirrorStore>(sp =>
+            sp.GetService<NpgsqlDataSource>() is { } ds
+                ? new PostgresMirrorStore(ds, sp.GetRequiredService<IMirrorCipher>())
+                : new InMemoryMirrorStore()));
+        return services;
+    }
+}

@@ -1,8 +1,11 @@
+using Bazaar.Http.RateLimiting;
+using Bazaar.Approvals;
+using Bazaar.Approvals.Postgres;
+using Bazaar.Server.Approvals.Http;
 using Bazaar.Archive;
 using Bazaar.Archive.Gc;
 using Bazaar.Archive.Http;
 using Bazaar.Conduit;
-using Bazaar.Http.RateLimiting;
 using Bazaar.Lucky;
 using Bazaar.Roles;
 using Bazaar.RyuseiFuda.Kanban;
@@ -30,9 +33,12 @@ using Bazaar.Server.BrowserPool.Gate;
 using Bazaar.Server.BrowserPool.Image;
 using Bazaar.Server.BrowserPool.Linux;
 using Bazaar.Server.Calendar;
+using Bazaar.Server.CodingWorkspace.GitHub;
 using Bazaar.Server.Community;
 using Bazaar.Server.Community.GitHub;
+using Bazaar.Server.Community.GitHub.Bridge;
 using Bazaar.Server.Company;
+using Bazaar.Server.Company.Constitution;
 using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
@@ -43,6 +49,11 @@ using Bazaar.Server.Components.Backup.Restic;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Council;
+using Bazaar.Server.Council.Http;
+using Bazaar.Server.DevSandbox;
+using Bazaar.Server.DevSandbox.Linux;
+using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
+using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.Embeddings;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Garnet;
@@ -54,7 +65,6 @@ using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.Catalogue;
 using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
-using Bazaar.Server.Retention.Gateway;
 using Bazaar.Server.Gateway.Selection;
 using Bazaar.Server.Gateway.SystemPolicy;
 using Bazaar.Server.Gc;
@@ -67,6 +77,7 @@ using Bazaar.Server.Git.LibGit2;
 using Bazaar.Server.GitHub;
 using Bazaar.Server.Health;
 using Bazaar.Server.Hive;
+using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Host.Components.Audit;
 using Bazaar.Server.Host.Components.ReadAudit;
 using Bazaar.Server.Host.Components.Settings;
@@ -74,6 +85,7 @@ using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Kek.OpenBao;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Kodo;
+using Bazaar.Server.LoopGuard;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail;
 using Bazaar.Server.Mail.Cloudflare;
@@ -90,12 +102,18 @@ using Bazaar.Server.Observatory;
 using Bazaar.Server.Observatory.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org;
+using Bazaar.Server.OutcomeLedger;
+using Bazaar.Server.OutcomeLedger.Postgres;
+using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
+using Bazaar.Server.Reputation;
+using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.Providers.ClaudeLane;
 using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
 using Bazaar.Server.Retention;
+using Bazaar.Server.Retention.Gateway;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedGit.Linux;
 using Bazaar.Server.SealedGit.Windows;
@@ -115,12 +133,8 @@ using Bazaar.Server.Valkey;
 using Bazaar.Server.Vault;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.VmDensity;
-using Bazaar.Server.VmDensity.Vms;
-using Bazaar.Server.DevSandbox;
-using Bazaar.Server.DevSandbox.Linux;
-using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
-using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.VmDensity.Linux;
+using Bazaar.Server.VmDensity.Vms;
 using Bazaar.Server.VmDensity.Windows;
 using Bazaar.Server.VmEgress;
 using Bazaar.Server.VmEgress.Approvals;
@@ -193,6 +207,7 @@ public static class HostComponents
         new OrgComponent(),
         new Bazaar.Server.Company.CompanyComponent(),
         new CompanyBuildComponent(),
+        new CodingWorkspaceGitHubComponent(),
         new Bazaar.Server.Company.Postgres.CompanyPostgresComponent(),
         new FunComponent(),
         new LuckyComponent(),
@@ -208,6 +223,7 @@ public static class HostComponents
         new PasskeysComponent(),
         new PasskeysFido2Component(),
         new CommunityGitHubComponent(),
+        new CommunityGitHubBridgeComponent(),
         new MemberRosterComponent(),
         new StatusProvidersComponent(),
         new ConstellationComponent(),
@@ -241,6 +257,7 @@ public static class HostComponents
         new WindowsSealedGitComponent(),
         new SealedVaultComponent(),
         new HiveComponent(),
+        new HiveApprovalsComponent(),
         new CompanyKnowledgeComponent(),
         new GeneticMemoryComponent(),
         new ProjectsComponent(),
@@ -250,9 +267,20 @@ public static class HostComponents
         new AnalyticsGitComponent(),
         new AccountApprovalComponent(),
         new OwnerQueueComponent(),
+        new ApprovalsComponent(),
+        new ApprovalsPostgresComponent(),
+        new ApprovalsHttpComponent(),
         new CouncilComponent(),
+        new ConstitutionComponent(),
+        new CouncilHttpComponent(),
         new CompanyMemoryComponent(),
         new TalentPoolComponent(),
+        new LoopGuardComponent(),
+        new OutcomeLedgerComponent(),
+        new OutcomeLedgerPostgresComponent(),
+        new PortabilityPostgresComponent(),
+        new ReputationComponent(),
+        new ReputationPostgresComponent(),
         new AgentTurnsComponent(),
         new MailComponent(),
         new ModuleManagerComponent(),

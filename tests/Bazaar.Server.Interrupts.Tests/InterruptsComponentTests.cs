@@ -1,4 +1,5 @@
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Setup.FirstRun;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
@@ -12,6 +13,16 @@ public sealed class InterruptsComponentTests
     private sealed class NoOwner : IFirstRunOwner
     {
         public Task<Guid?> GetOwnerPrincipalIdAsync(CancellationToken cancellationToken = default) => Task.FromResult<Guid?>(null);
+    }
+
+    [Fact]
+    public void Component_alone_registers_no_stack_store()
+    {
+        var services = new ServiceCollection();
+        new InterruptsComponent().AddServices(services, new ConfigurationBuilder().Build());
+
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(IInterruptStackService));
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(IInterruptStackReader));
     }
 
     [Fact]
@@ -34,6 +45,7 @@ public sealed class InterruptsComponentTests
         await using var dataSource = NpgsqlDataSource.Create("Host=localhost;Database=unused");
         services.AddSingleton(dataSource);
         new InterruptsComponent().AddServices(services, new ConfigurationBuilder().Build());
+        services.AddBazaarInterruptsPostgres();
         await using var provider = services.BuildServiceProvider(validateScopes: true);
 
         var service = provider.GetRequiredService<IInterruptStackService>();

@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Mirror.Postgres;
 using Bazaar.Testing.Postgres;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -96,6 +97,7 @@ public class PersonKeyMirrorCipherTests
         await using var ds = NpgsqlDataSource.Create("Host=localhost;Database=unused");
         var services = new ServiceCollection().AddSingleton(ds);
         new MirrorComponent().AddServices(services, new ConfigurationBuilder().Build());
+        services.AddBazaarMirrorPostgres();
         await using var provider = services.BuildServiceProvider();
 
         await Assert.ThrowsAsync<InvalidOperationException>(async () => await provider.GetRequiredService<IMirrorCipher>().SealAsync("x", [1], ct));

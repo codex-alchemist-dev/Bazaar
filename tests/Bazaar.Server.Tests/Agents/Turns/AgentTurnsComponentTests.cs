@@ -1,6 +1,7 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Mentions;
+using Bazaar.Server.Mentions.Postgres;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,6 +18,7 @@ public sealed class AgentTurnsComponentTests
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar");
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
+        services.AddBazaarMentionsPostgres();
 
         services.AddCdaxModules(new ConfigurationBuilder().Build(), [new AgentTurnsComponent()]);
 
@@ -25,11 +27,12 @@ public sealed class AgentTurnsComponentTests
     }
 
     [Fact]
-    public async Task Component_registers_the_handle_store_as_the_agent_handle_assigner()
+    public async Task Component_registers_the_handle_store_as_the_agent_handle_assigner_with_the_postgres_provider()
     {
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=bazaar");
         var services = new ServiceCollection();
         services.AddSingleton(dataSource);
+        services.AddBazaarMentionsPostgres();
 
         services.AddCdaxModules(new ConfigurationBuilder().Build(), [new AgentTurnsComponent()]);
 
