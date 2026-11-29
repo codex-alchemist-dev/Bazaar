@@ -15,7 +15,7 @@ public class SettingsPaneViewTests
 {
     private static PaneDescriptor Descriptor() => new(PaneKinds.Settings, "Settings", string.Empty, JsonElement.Parse("{}"));
 
-    private static async Task<SettingsPaneViewModel> LoadedAsync(Bazaar.Server.Settings.SettingActor actor)
+    private static async Task<SettingsPaneViewModel> LoadedAsync(Cdax.Settings.SettingActor actor)
     {
         var pane = new SettingsPaneViewModel(Descriptor(), new FakeClient(Snapshot(actor)));
         await pane.LoadAsync(TestContext.Current.CancellationToken);

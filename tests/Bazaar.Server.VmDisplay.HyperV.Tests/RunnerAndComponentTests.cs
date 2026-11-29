@@ -1,6 +1,6 @@
 using System.Text.Json;
-using Cdax.Core;
 using Bazaar.Server.VmDisplay.Abstractions;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

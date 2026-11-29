@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
-using Bazaar.Server.Settings;
+using Cdax.Settings;
 
 namespace Bazaar.Client.Settings;
 
