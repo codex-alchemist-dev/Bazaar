@@ -1,5 +1,5 @@
-[submodule "modules/Module.Jobs"]
-	path = modules/Module.Jobs
+[submodule "external/Module.Jobs"]
+	path = external/Module.Jobs
 	url = https://github.com/codex-alchemist-dev/Module.Jobs
 [submodule "external/Module.Ouroboros"]
 	path = external/Module.Ouroboros
