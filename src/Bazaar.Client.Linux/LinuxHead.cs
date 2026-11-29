@@ -29,6 +29,7 @@ using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.Navigation;
 using Bazaar.Client.Navigation.Abstractions;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.Posture;
 using Bazaar.Client.Preferences;
 using Bazaar.Client.Preferences.Abstractions;
