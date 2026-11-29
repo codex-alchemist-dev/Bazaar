@@ -13,7 +13,6 @@ namespace Bazaar.Server.Gc.Create;
 /// <param name="Metadata">String metadata stored on the GC, or null for none.</param>
 
 /// <summary>Raised when a create request breaks a rule. The message names the rule, never the title.</summary>
-public sealed class GcCreateRefusedException(string message) : Exception(message);
 
 /// <summary>
 /// Creates a general GC with its members (doc 01, minimal create; doc 38 WP-R7 needs it for <c>new_gc</c> pings). The write is

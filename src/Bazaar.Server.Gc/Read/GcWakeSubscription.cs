@@ -2,16 +2,11 @@ using System.Threading.Channels;
 
 namespace Bazaar.Server.Gc.Read;
 
-/// <summary>What woke a subscriber.</summary>
-/// <param name="Resync">True after the listener reconnected: hints may have been missed, so compare every GC's head with its cursor.</param>
-/// <param name="Heads">Newest seq hinted per GC since the subscriber last asked.</param>
-public sealed record GcWake(bool Resync, IReadOnlyDictionary<Guid, long> Heads);
-
 /// <summary>
 /// One consumer's view of the listener. Hints are coalesced to the newest seq per GC, so a slow consumer holds at most one entry
 /// per GC and never blocks the listener. A hint is only a wake-up: read the log from your cursor.
 /// </summary>
-public sealed class GcWakeSubscription : IDisposable
+public sealed class GcWakeSubscription : IGcWakeSubscription
 {
     private readonly GcNotifyListener _owner;
     private readonly Guid? _filter;
