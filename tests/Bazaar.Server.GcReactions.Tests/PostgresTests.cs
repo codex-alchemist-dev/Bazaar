@@ -8,6 +8,7 @@ using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Cdax.Testing;
 using Npgsql;
 
@@ -31,7 +32,7 @@ public sealed class ReactionsDb : PgFixture, IAsyncLifetime
             return;
         await base.InitializeAsync();
         _pool = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ConnectionString) { MaxPoolSize = 12 }.ConnectionString);
-        await new MigrationRunner(DataSource, new MigrationOptions(16))
+        await new MigrationRunner(DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.AssemblyMarker).Assembly), "linux", CancellationToken.None);
 
         var assembly = typeof(PgGcReactionStore).Assembly;

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Settings;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Cdax.Settings;
 using Npgsql;
 

@@ -1,6 +1,7 @@
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Constellation;
@@ -22,7 +23,7 @@ public sealed class ConstellationDb : PgFixture, IAsyncLifetime
             return;
         await base.InitializeAsync();
         _pool = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ConnectionString) { MaxPoolSize = 12 }.ConnectionString);
-        await new MigrationRunner(DataSource, new MigrationOptions(16))
+        await new MigrationRunner(DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(Source(), "linux", CancellationToken.None);
     }
 

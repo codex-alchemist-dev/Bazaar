@@ -129,6 +129,9 @@
     <Project Path="src/Bazaar.Contracts/Bazaar.Contracts.csproj" />
     <Project Path="external/Cdax.Core/src/Cdax.Core.Hosting/Cdax.Core.Hosting.csproj" />
     <Project Path="external/Cdax.Core/src/Cdax.Core/Cdax.Core.csproj" />
+    <Project Path="external/Module.Database/src/Module.Database.Abstractions/Module.Database.Abstractions.csproj" />
+    <Project Path="external/Module.Database/src/Module.Database/Module.Database.csproj" />
+    <Project Path="external/Database.Module.Postgres/src/Database.Module.Postgres/Database.Module.Postgres.csproj" />
     <Project Path="src/Bazaar.Install.Abstractions/Bazaar.Install.Abstractions.csproj" />
     <Project Path="src/Bazaar.Install/Bazaar.Install.csproj" />
     <Project Path="src/Bazaar.Wire.Abstractions/Bazaar.Wire.Abstractions.csproj" />
