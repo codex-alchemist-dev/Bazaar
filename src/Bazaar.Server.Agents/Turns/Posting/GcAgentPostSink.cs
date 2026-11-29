@@ -44,7 +44,7 @@ namespace Bazaar.Server.Agents.Turns.Posting;
 /// Not applied here: nested mention depth (<c>GcMessage</c> has no parent field, so the depth is always 0 and the
 /// <c>runtime.guard.mention_depth</c> guard never sees a chain; it needs the wake's depth carried on the inbox row, which doc 06 owns);
 /// @here and @all (the parser reports them and they are ignored, DECISIONS-LOG #438, until the broadcast rate counter exists).
-/// <c>AddGcAgentPostSink</c> registers <see cref="SqlGcMentionDirectory"/>, which reads handles from
+/// <c>AddGcAgentPostSink</c> registers <c>SqlGcMentionDirectory</c>, which reads handles from
 /// <c>principal_handle</c>; a member without a handle cannot be mentioned.
 /// </remarks>
 public sealed class GcAgentPostSink : IAgentPostSink

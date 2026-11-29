@@ -8,7 +8,6 @@ using Bazaar.Server.Agents.Turns.Runner;
 using Bazaar.Server.Agents.Turns.Start;
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
-using Bazaar.Server.Agents.Turns.Tools.Db;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Security.Audit;
@@ -21,7 +20,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace Bazaar.Server.Agents.Turns;
 
@@ -92,15 +90,13 @@ public sealed class AgentTurnsComponent : ICdaxModule
             options: null,
             taintListeners: sp.GetServices<ITaintRaisedListener>(),
             logger: sp.GetService<ILogger<ToolDispatcher>>()));
-        services.TryAddSingleton<ISessionTaintStore>(sp => new PostgresSessionTaintStore(sp.GetRequiredService<NpgsqlDataSource>()));
         // Modules read session taint through Security.Abstractions (doc 15, "Reads for modules"): the store is the per-session
         // reader, and the directory the runner below registers each run in feeds the per-agent reader.
         services.TryAddSingleton<ISessionTaintReader>(sp => sp.GetRequiredService<ISessionTaintStore>());
-        // Postgres crash markers (turns_inflight/0001). Needs an NpgsqlDataSource from the host.
-        services.TryAddSingleton<IInFlightCallStore, PostgresInFlightCallStore>();
+        // The session taint store and the crash markers (turns_inflight/0001) come from the Postgres provider (AddBazaarAgentsPostgres).
         services.TryAddSingleton(new TurnStarterOptions());
         services.TryAddSingleton<IWakeChainDepthSource, NoWakeChainDepthSource>();
-        services.TryAddSingleton<IDueInboxReader>(sp => new InboxDueReader(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<IDueInboxReader>(sp => new InboxDueReader(sp.GetRequiredService<IInboxStore>()));
         services.TryAddSingleton(sp => new TurnStarter(
             sp.GetRequiredService<IDueInboxReader>(),
             sp.GetRequiredService<IWakeChainDepthSource>(),
@@ -109,11 +105,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetServices<ITaskSessionHook>()));
         // Ends task sessions for the Ryusei card transition (ITaskSessionHook). No hook is registered by default, so this is a no-op.
         services.TryAddSingleton(sp => new TaskSessionEnder(sp.GetServices<ITaskSessionHook>()));
-        services.TryAddSingleton<AgentRepository>();
-        services.TryAddSingleton<LeaseRepository>();
-        services.TryAddSingleton<InboxRepository>();
-        services.TryAddSingleton<TurnRepository>();
-        services.TryAddSingleton<TurnStepRepository>();
+        // The agent, lease, inbox, turn and turn step stores (IAgentStore, ILeaseStore, IInboxStore, ITurnStore, ITurnStepStore)
+        // come from the Postgres provider (AddBazaarAgentsPostgres).
 
         // Context (doc 06 "Context assembly"). Sources run in this order: the charter, then the GC backread and trigger.
         // The GC source needs the GC component (IGcStreamSource, IGcReadAccess) and resolves only when a turn is assembled.
@@ -129,7 +122,10 @@ public sealed class AgentTurnsComponent : ICdaxModule
         // uses; the operator sets Bazaar:Turns:Route, and the default is the Haiku 5.5 model id.
         // Tool calls the model makes go through the same dispatcher as every other tool call (grants, taint, audit).
         services.TryAddSingleton(sp => new TurnRunner(
-            sp.GetRequiredService<NpgsqlDataSource>(),
+            sp.GetRequiredService<ILeaseStore>(),
+            sp.GetRequiredService<ITurnStore>(),
+            sp.GetRequiredService<ITurnStepStore>(),
+            sp.GetRequiredService<IInboxStore>(),
             sp.GetRequiredService<IModelGateway>(),
             sp.GetRequiredService<IToolDispatcher>(),
             sp.GetRequiredService<TurnRunnerOptions>(),
@@ -181,8 +177,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
         services.TryAddSingleton<IAgentWakeGate, DenyAllWakeGate>();
 
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IDueAgentReader>(sp => new InboxDueAgentReader(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IAgentToolGrants>(sp => new PostgresAgentToolGrants(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<IDueAgentReader>(sp => new InboxDueAgentReader(sp.GetRequiredService<IInboxStore>()));
+        // IAgentToolGrants comes from the Postgres provider (AddBazaarAgentsPostgres).
         services.TryAddSingleton<IAgentScheduler>(sp =>
         {
             if (!enabledByDefault)

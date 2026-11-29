@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.GitHub\Bazaar.Server.GitHub.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Agents\Bazaar.Server.Agents.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Agents.Postgres\Bazaar.Server.Agents.Postgres.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Server.GitHub.Tests" />

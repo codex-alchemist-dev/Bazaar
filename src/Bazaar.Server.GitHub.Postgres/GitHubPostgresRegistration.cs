@@ -1,4 +1,4 @@
-using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Git;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Ingress;

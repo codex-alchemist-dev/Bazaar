@@ -40,7 +40,7 @@ public sealed class TalentPoolComponent : ICdaxModule
         services.TryAddSingleton<IToolGrantRecorder>(sp => sp.GetRequiredService<PostgresToolGrantApproval>());
         services.TryAddSingleton<ITalentToolGrantApproval>(sp => sp.GetRequiredService<PostgresToolGrantApproval>());
         services.TryAddSingleton<ITalentModelWhitelist, GatewayTalentModelWhitelist>();
-        services.TryAddSingleton<IAgentCreator>(sp => new AgentRepositoryCreator(sp.GetRequiredService<AgentRepository>()));
+        services.TryAddSingleton<IAgentCreator>(sp => new AgentRepositoryCreator(sp.GetRequiredService<IAgentStore>()));
         services.TryAddSingleton<ISoulVersionAppender>(sp => new SoulVersionAppender(sp.GetRequiredService<ISoulVersioning>()));
         services.TryAddSingleton<IAgentModelPolicyWriter>(sp => new GatewayModelPolicyWriter(sp.GetRequiredService<AgentModelPolicyRepository>()));
         services.TryAddSingleton<ITalentInstantiator, SoulTalentInstantiator>();

@@ -11,7 +11,7 @@ public sealed record GcMentionMember(Guid PrincipalId, string Handle);
 public sealed record GcMentionRoster(Guid OwnerId, IReadOnlyList<GcMentionMember> ActiveMembers);
 
 /// <summary>
-/// The seam <see cref="GcAgentPostSink"/> uses to find mention targets for a GC. <see cref="SqlGcMentionDirectory"/> is the
+/// The seam <c>GcAgentPostSink</c> uses to find mention targets for a GC. <c>SqlGcMentionDirectory</c> is the
 /// registered implementation (<c>AddGcAgentPostSink</c>); it reads handles from <c>principal_handle</c>. Without a directory the
 /// sink posts with no mentions.
 /// </summary>

@@ -47,7 +47,7 @@ internal static class CompanyReadRoutes
         services.AddSingleton<IRawRetentionSource>(sp => sp.GetService<ISettingStore>() is { } store
             ? new SettingRawRetentionSource(store)
             : new FixedRawRetentionSource(RawRetention.DefaultDays));
-        services.TryAddSingleton<IAgentDirectoryReader>(sp => sp.GetRequiredService<AgentRepository>());
+        services.TryAddSingleton<IAgentDirectoryReader>(sp => sp.GetRequiredService<IAgentStore>());
         services.AddScoped(sp =>
             sp.GetRequiredService<IHttpContextAccessor>().HttpContext?.Items[_timezoneItem] as CalendarReadOptions ?? new CalendarReadOptions());
         services.AddScoped(sp =>

@@ -1,6 +1,7 @@
+using Bazaar.Server.Agents.Scheduling;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Scheduling;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>
 /// Reads and writes <c>agent_tool_grant</c> (migration <c>agent_turns/0002</c>). Writes are for the grant path that a Tier 2

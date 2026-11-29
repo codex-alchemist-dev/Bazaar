@@ -1,6 +1,7 @@
+using Bazaar.Server.Agents.Turns.Posting;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Turns.Posting;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>
 /// The Postgres <see cref="IGcMentionDirectory"/>: a GC's current members (no <c>left_seq</c>) joined to their handles in

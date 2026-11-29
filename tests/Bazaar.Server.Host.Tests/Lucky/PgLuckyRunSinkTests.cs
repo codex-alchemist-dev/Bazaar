@@ -2,6 +2,7 @@ using Bazaar.Lucky;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Sanitization;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Create;

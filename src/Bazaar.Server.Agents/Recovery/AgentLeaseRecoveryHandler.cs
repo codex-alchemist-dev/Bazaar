@@ -2,8 +2,8 @@ using Cdax.Jobs;
 
 namespace Bazaar.Server.Agents.Recovery;
 
-/// <summary>Runs <see cref="AgentLeaseRecovery"/> as the <c>agent.lease_recovery</c> background job. Safe to rerun.</summary>
-public sealed class AgentLeaseRecoveryHandler(AgentLeaseRecovery recovery) : IJobHandler
+/// <summary>Runs <see cref="IAgentLeaseRecovery"/> as the <c>agent.lease_recovery</c> background job. Safe to rerun.</summary>
+public sealed class AgentLeaseRecoveryHandler(IAgentLeaseRecovery recovery) : IJobHandler
 {
     /// <summary>The job kind served by this handler.</summary>
     public const string JobKind = "agent.lease_recovery";

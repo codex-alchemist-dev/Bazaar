@@ -1,5 +1,5 @@
 using Bazaar.Roles.Abstractions;
-using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Company;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;

@@ -23,7 +23,7 @@ public sealed record ResponderMessage(
 public sealed record ResponderGcSnapshot(bool Archived, IReadOnlySet<Guid> ActiveMembers);
 
 /// <summary>
-/// What the responder reads from and checks against a GC. The Postgres implementation is <see cref="PgResponderGcStore"/>.
+/// What the responder reads from and checks against a GC. The Postgres implementation is <c>PgResponderGcStore</c> (Bazaar.Server.Agents.Postgres).
 /// The responder never reads a GC it has no membership in: the membership check comes first, so this store is not a viewer rule.
 /// </summary>
 public interface IResponderGcStore

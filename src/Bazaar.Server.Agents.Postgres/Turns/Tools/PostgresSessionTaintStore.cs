@@ -1,7 +1,9 @@
+using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.Agents.Turns.Tools.Db;
 using Bazaar.Server.Security.Taint;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Turns.Tools.Db;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>
 /// Postgres <see cref="ISessionTaintStore"/> over the append-only <c>session_taint</c> table (agent_turns migration 0001,

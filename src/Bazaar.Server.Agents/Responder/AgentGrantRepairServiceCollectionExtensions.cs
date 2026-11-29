@@ -11,7 +11,7 @@ public static class AgentGrantRepairServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <see cref="AgentGrantRepair"/> and a start hook that runs <see cref="AgentGrantRepair.RepairAsync"/> once. The grant
-    /// defaults to <see cref="NoAgentDefaultPolicyGrant"/>. The host must register an <see cref="AgentRepository"/> (the agent id
+    /// defaults to <see cref="NoAgentDefaultPolicyGrant"/>. The host must register an <see cref="IAgentStore"/> (the agent id
     /// source) and an <see cref="IAgentPolicyPresence"/> for any repair to happen.
     /// </summary>
     public static IServiceCollection AddBazaarAgentGrantRepair(this IServiceCollection services)
@@ -20,7 +20,7 @@ public static class AgentGrantRepairServiceCollectionExtensions
         services.TryAddSingleton(sp => new AgentGrantRepair(
             sp.GetRequiredService<IAgentDefaultPolicyGrant>(),
             sp.GetService<IAgentPolicyPresence>(),
-            ct => sp.GetRequiredService<AgentRepository>().ListIdsAsync(ct),
+            ct => sp.GetRequiredService<IAgentStore>().ListIdsAsync(ct),
             sp.GetRequiredService<ILogger<AgentGrantRepair>>()));
         services.AddHostedService<AgentGrantRepairService>();
         return services;

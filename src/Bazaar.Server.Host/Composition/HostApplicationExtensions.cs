@@ -5,6 +5,7 @@ using Bazaar.Roles.Postgres;
 using Bazaar.Sanitization;
 using Bazaar.Search.Http;
 using Bazaar.Server.AccountApproval.Postgres;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
 using Bazaar.Server.AgentSafety.Postgres;
@@ -143,6 +144,7 @@ public static class HostApplicationExtensions
         services.AddBazaarVmSecurity(configuration);
         // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
         services.AddApprovalsPostgres();
+        services.AddBazaarAgentsPostgres();
         services.AddBazaarGitHubPostgres();
         services.AddBazaarAgentSafetyPostgres();
         services.AddBazaarAgentSafetyModule(configuration);
@@ -239,7 +241,7 @@ public static class HostApplicationExtensions
                     new Bazaar.Server.Gc.Postgres.GcCreateService(ds),
                     sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>(),
                     sp.GetRequiredService<Bazaar.Server.Gc.Body.IGcBodyCodec>(),
-                    sp.GetRequiredService<Bazaar.Server.Agents.Data.InboxRepository>(),
+                    sp.GetRequiredService<Bazaar.Server.Agents.Data.IInboxStore>(),
                     sp.GetRequiredService<Bazaar.RyuseiFuda.Kanban.TaskService>());
             });
         }

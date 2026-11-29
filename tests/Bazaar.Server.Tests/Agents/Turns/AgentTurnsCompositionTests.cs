@@ -1,4 +1,5 @@
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Security.Audit;
@@ -101,6 +102,7 @@ public sealed class AgentTurnsCompositionTests
         services.AddSingleton<ITurnContextAssembler>(new Runner.FakeContextAssembler());
         services.AddSingleton<Bazaar.Server.Gateway.IModelGateway>(new ScriptedModelGateway());
         services.AddSingleton(Npgsql.NpgsqlDataSource.Create("Host=localhost;Database=unused"));
+        services.AddBazaarAgentsPostgres();
         using var provider = Build(withRyusei: false, services: services);
 
         Assert.IsType<SessionRegisteringTurnRunner>(provider.GetRequiredService<ITurnRunner>());

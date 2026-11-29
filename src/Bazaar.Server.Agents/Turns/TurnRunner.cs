@@ -6,7 +6,6 @@ using Bazaar.Server.Gateway;
 using Bazaar.Server.Gateway.Ai;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.ThinkingGc;
-using Npgsql;
 
 namespace Bazaar.Server.Agents.Turns;
 
@@ -43,17 +42,29 @@ public sealed class TurnRunner
     private readonly IModelGateway _gateway;
     private readonly IToolDispatcher _dispatcher;
     private readonly HashSet<string> _idempotent;
-    private readonly LeaseRepository _leases;
-    private readonly TurnRepository _turns;
-    private readonly TurnStepRepository _steps;
-    private readonly InboxRepository _inbox;
+    private readonly ILeaseStore _leases;
+    private readonly ITurnStore _turns;
+    private readonly ITurnStepStore _steps;
+    private readonly IInboxStore _inbox;
     private readonly IThinkingRecorder? _thinking;
     private readonly TurnActivityReporter? _activity;
 
     /// <exception cref="ArgumentException">The options are inconsistent (see <see cref="TurnRunnerOptions.Validate"/>).</exception>
-    public TurnRunner(NpgsqlDataSource dataSource, IModelGateway gateway, IToolDispatcher dispatcher, TurnRunnerOptions? options = null, IThinkingRecorder? thinking = null, TurnActivityReporter? activity = null)
+    public TurnRunner(
+        ILeaseStore leases,
+        ITurnStore turns,
+        ITurnStepStore steps,
+        IInboxStore inbox,
+        IModelGateway gateway,
+        IToolDispatcher dispatcher,
+        TurnRunnerOptions? options = null,
+        IThinkingRecorder? thinking = null,
+        TurnActivityReporter? activity = null)
     {
-        ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(leases);
+        ArgumentNullException.ThrowIfNull(turns);
+        ArgumentNullException.ThrowIfNull(steps);
+        ArgumentNullException.ThrowIfNull(inbox);
         ArgumentNullException.ThrowIfNull(gateway);
         ArgumentNullException.ThrowIfNull(dispatcher);
         _options = options ?? new TurnRunnerOptions();
@@ -61,10 +72,10 @@ public sealed class TurnRunner
         _gateway = gateway;
         _dispatcher = dispatcher;
         _idempotent = new HashSet<string>(_options.IdempotentTools, StringComparer.Ordinal);
-        _leases = new LeaseRepository(dataSource);
-        _turns = new TurnRepository(dataSource);
-        _steps = new TurnStepRepository(dataSource);
-        _inbox = new InboxRepository(dataSource);
+        _leases = leases;
+        _turns = turns;
+        _steps = steps;
+        _inbox = inbox;
         _thinking = thinking;
         _activity = activity;
     }

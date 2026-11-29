@@ -1,9 +1,10 @@
+using Bazaar.Server.Agents.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Data;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>SQL-first access to <c>turn</c> (doc 06, "Turn loop").</summary>
-public sealed class TurnRepository(NpgsqlDataSource dataSource)
+public sealed class TurnRepository(NpgsqlDataSource dataSource) : ITurnStore
 {
     /// <summary>Starts a turn in <see cref="TurnStatus.Running"/>. Returns its id.</summary>
     public async Task<Guid> StartAsync(TurnStart turn, CancellationToken ct = default)

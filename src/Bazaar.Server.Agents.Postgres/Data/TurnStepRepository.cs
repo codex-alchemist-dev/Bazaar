@@ -1,12 +1,13 @@
+using Bazaar.Server.Agents.Data;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Data;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>
 /// SQL-first access to <c>turn_step</c>. A step is written as pending before the action it describes, then completed
 /// in place. Recovery marks an unfinished step abandoned (safe to re-issue) or unknown (the model is told).
 /// </summary>
-public sealed class TurnStepRepository(NpgsqlDataSource dataSource)
+public sealed class TurnStepRepository(NpgsqlDataSource dataSource) : ITurnStepStore
 {
     /// <summary>Writes a pending step with the next step number for the turn. Returns that number.</summary>
     public async Task<int> BeginAsync(

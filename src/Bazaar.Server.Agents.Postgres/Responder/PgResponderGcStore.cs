@@ -1,9 +1,10 @@
 using Bazaar.Contracts.Gc;
+using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Body;
 using Npgsql;
 
-namespace Bazaar.Server.Agents.Responder;
+namespace Bazaar.Server.Agents.Postgres;
 
 /// <summary>
 /// The Postgres <see cref="IResponderGcStore"/>. Message text is the latest version of each message, opened by the body codec.

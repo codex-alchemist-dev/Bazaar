@@ -2,7 +2,6 @@ using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Search;
 using Bazaar.Server.Agents.LoopGuard;
-using Bazaar.Server.Agents.Recovery;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Gateway.Usage;
@@ -90,7 +89,6 @@ public static class HostCompositionExtensions
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddOptions<RecoveryHookOptions>().Bind(configuration.GetSection(RecoveryHookOptions.SectionName));
-        services.TryAddSingleton<AgentLeaseRecovery>();
         services.TryAddSingleton<ILeaseRecoveryRunner, LeaseRecoveryRunner>();
         services.TryAddSingleton<RecoveryHookState>();
         services.AddSingleton<IReadinessCheck, RecoverySweepReadinessCheck>();

@@ -27,10 +27,10 @@ namespace Bazaar.Server.Agents.Turns.Runner;
 /// </remarks>
 public sealed class TurnRunner : ITurnRunner
 {
-    private readonly LeaseRepository _leases;
-    private readonly InboxRepository _inbox;
-    private readonly TurnRepository _turns;
-    private readonly TurnStepRepository _steps;
+    private readonly ILeaseStore _leases;
+    private readonly IInboxStore _inbox;
+    private readonly ITurnStore _turns;
+    private readonly ITurnStepStore _steps;
     private readonly IModelGateway _gateway;
     private readonly ITurnContextAssembler _assembler;
     private readonly IToolDispatcher _dispatcher;
@@ -42,10 +42,10 @@ public sealed class TurnRunner : ITurnRunner
     private readonly TurnActivityReporter? _activity;
 
     public TurnRunner(
-        LeaseRepository leases,
-        InboxRepository inbox,
-        TurnRepository turns,
-        TurnStepRepository steps,
+        ILeaseStore leases,
+        IInboxStore inbox,
+        ITurnStore turns,
+        ITurnStepStore steps,
         IModelGateway gateway,
         ITurnContextAssembler assembler,
         IToolDispatcher dispatcher,

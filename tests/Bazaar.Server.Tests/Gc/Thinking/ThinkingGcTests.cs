@@ -1,6 +1,7 @@
 using System.Text;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Contracts.Gc;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns;
@@ -186,7 +187,7 @@ public sealed class ThinkingGcTests(GcDb db) : IClassFixture<GcDb>
                 new ModelEvent.ToolCallStart("c1", "lookup"), new ModelEvent.ToolCallArgsDelta("c1", "{}"), new ModelEvent.ToolCallEnd("c1"),
                 UsageEvent(10, 5), DoneEvent(StopReason.ToolUse))
             .Reply(TextEvent("Done."), UsageEvent(10, 5), DoneEvent(StopReason.EndTurn));
-        var runner = new TurnRunner(db.DataSource, gateway, new RecordingToolDispatcher(), thinking: Recorder());
+        var runner = PgTurnRunner.Create(db.DataSource, gateway, new RecordingToolDispatcher(), thinking: Recorder());
 
         var result = await runner.RunAsync(
             new TurnRequest(agent, Guid.CreateVersion7(), "mention", "r", [new ModelMessage(ModelRole.User, "hi")], TriggerGcId: working.ToString("D")), Ct);
@@ -207,8 +208,8 @@ public sealed class ThinkingGcTests(GcDb db) : IClassFixture<GcDb>
         var working = await WorkingGcAsync(agent);
         TurnRequest Req(string? gc) => new(agent, Guid.CreateVersion7(), "mention", "r", [new ModelMessage(ModelRole.User, "hi")], TriggerGcId: gc);
 
-        var plain = new TurnRunner(db.DataSource, new ScriptedModelGateway().Reply(FinalAnswer("a")), new RecordingToolDispatcher());
-        var noGc = new TurnRunner(db.DataSource, new ScriptedModelGateway().Reply(FinalAnswer("b")), new RecordingToolDispatcher(), thinking: Recorder());
+        var plain = PgTurnRunner.Create(db.DataSource, new ScriptedModelGateway().Reply(FinalAnswer("a")), new RecordingToolDispatcher());
+        var noGc = PgTurnRunner.Create(db.DataSource, new ScriptedModelGateway().Reply(FinalAnswer("b")), new RecordingToolDispatcher(), thinking: Recorder());
 
         Assert.Equal(TurnOutcome.Completed, (await plain.RunAsync(Req(working.ToString("D")), Ct)).Outcome);
         Assert.Equal(TurnOutcome.Completed, (await noGc.RunAsync(Req(null), Ct)).Outcome);
@@ -222,7 +223,7 @@ public sealed class ThinkingGcTests(GcDb db) : IClassFixture<GcDb>
         GcTestSkip.WithoutDatabase();
         var agent = await new AgentRepository(db.DataSource).CreateAsync("resilient", null, Ct);
         var working = await WorkingGcAsync(agent);
-        var runner = new TurnRunner(db.DataSource, new ScriptedModelGateway().Reply(FinalAnswer("ok")), new RecordingToolDispatcher(), thinking: new ThrowingRecorder());
+        var runner = PgTurnRunner.Create(db.DataSource, new ScriptedModelGateway().Reply(FinalAnswer("ok")), new RecordingToolDispatcher(), thinking: new ThrowingRecorder());
 
         var result = await runner.RunAsync(
             new TurnRequest(agent, Guid.CreateVersion7(), "mention", "r", [new ModelMessage(ModelRole.User, "hi")], TriggerGcId: working.ToString("D")), Ct);

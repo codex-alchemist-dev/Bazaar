@@ -30,7 +30,7 @@ public interface IAgentModelPolicyWriter
     Task SaveAsync(Guid agentId, IReadOnlyList<string> models, string changedBy, CancellationToken ct);
 }
 
-internal sealed class AgentRepositoryCreator(AgentRepository agents) : IAgentCreator
+internal sealed class AgentRepositoryCreator(IAgentStore agents) : IAgentCreator
 {
     public Task<Guid> CreateAsync(string name, CancellationToken ct) => agents.CreateAsync(name, soulVersionId: null, ct);
 }
