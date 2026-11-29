@@ -1,7 +1,7 @@
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.Souls;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 
 namespace Bazaar.Server.Tests.Souls;
 

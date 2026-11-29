@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.Settings;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Settings;

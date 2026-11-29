@@ -1,7 +1,7 @@
 using Bazaar.Server.AgentSafety.Drill.Persistence;
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 
 namespace Bazaar.Server.AgentSafety.Drill.Tests;
 

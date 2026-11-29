@@ -2,13 +2,13 @@ using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Cdax.Testing;
 using Npgsql;
 

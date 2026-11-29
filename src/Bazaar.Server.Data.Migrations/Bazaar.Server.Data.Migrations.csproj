@@ -8,6 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.Data.Migrations.Abstractions\Bazaar.Server.Data.Migrations.Abstractions.csproj" />
+    <ProjectReference Include="..\..\external\Module.Database\src\Module.Database\Module.Database.csproj" />
     <ProjectReference Include="..\..\external\Database.Module.Postgres\src\Database.Module.Postgres\Database.Module.Postgres.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
   </ItemGroup>

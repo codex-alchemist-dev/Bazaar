@@ -1,7 +1,7 @@
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.Presence.Abstractions;
 using Bazaar.Server.WorkLife;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Presence.Postgres.Tests;

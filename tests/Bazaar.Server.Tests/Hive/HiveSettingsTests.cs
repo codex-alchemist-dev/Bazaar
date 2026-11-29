@@ -1,12 +1,12 @@
 using System.Text.Json;
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.Hive;
 using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Hive.Settings;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Tests.Settings;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Hive;

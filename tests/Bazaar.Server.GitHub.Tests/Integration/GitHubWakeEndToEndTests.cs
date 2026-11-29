@@ -1,11 +1,11 @@
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.GitHub.Ingress;
 using Bazaar.Server.GitHub.Pr;
 using Bazaar.Server.GitHub.Processing;
 using Bazaar.Server.GitHub.Webhooks;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

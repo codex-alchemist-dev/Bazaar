@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.Modules;
 using Bazaar.Server.Modules.LineMove;
 using Bazaar.Server.Modules.Updates;
+using Cdax.Database;
 
 namespace Bazaar.Server.Modules.Tests.Persistence;
 

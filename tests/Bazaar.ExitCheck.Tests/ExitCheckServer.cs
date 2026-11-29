@@ -1,11 +1,11 @@
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.Gc.Wire;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;

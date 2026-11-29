@@ -1,8 +1,8 @@
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Projects;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Host.Tests.Projects;

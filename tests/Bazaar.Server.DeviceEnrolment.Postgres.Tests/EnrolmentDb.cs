@@ -1,9 +1,9 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Biometric;
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.DeviceEnrolment.Postgres.Tests;

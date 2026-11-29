@@ -1,10 +1,10 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
-using Cdax.Core;
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Testing.Postgres;
+using Cdax.Core;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.DeviceEnrolment.Postgres.Tests;

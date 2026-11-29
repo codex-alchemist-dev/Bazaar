@@ -1,6 +1,6 @@
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.Gateway.Data;
+using Cdax.Database;
 
 namespace Bazaar.Server.Tests.Gateway.Data;
 

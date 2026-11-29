@@ -2,9 +2,9 @@ using System.Security.Cryptography;
 using System.Text;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.SignIn.Postgres.Tests;

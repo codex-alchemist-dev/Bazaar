@@ -1,8 +1,8 @@
 using Bazaar.Erasure;
 using Bazaar.Erasure.Abstractions;
 using Bazaar.Server.Data.Migrations;
-using Cdax.Database;
 using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Npgsql;
 
 namespace Bazaar.Server.Tests.Components.Erasure;
