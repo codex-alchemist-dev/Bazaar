@@ -1,9 +1,9 @@
-using Cdax.Core;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.GcReactions;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

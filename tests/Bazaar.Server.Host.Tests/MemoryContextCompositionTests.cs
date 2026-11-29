@@ -4,6 +4,7 @@ using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Connection;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

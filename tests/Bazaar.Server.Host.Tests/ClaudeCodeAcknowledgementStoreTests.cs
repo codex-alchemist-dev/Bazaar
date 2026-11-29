@@ -2,6 +2,7 @@ using System.Text.Json;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Providers.ClaudeCode;
 using Bazaar.Server.Settings;
+using Cdax.Settings;
 using Xunit;
 
 namespace Bazaar.Server.Host.Tests;

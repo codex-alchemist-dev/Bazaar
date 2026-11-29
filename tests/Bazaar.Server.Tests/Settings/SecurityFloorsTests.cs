@@ -3,6 +3,7 @@ using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Tests.Security.Policy;
+using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;
 

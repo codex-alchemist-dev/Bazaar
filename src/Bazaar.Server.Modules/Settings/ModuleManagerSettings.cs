@@ -1,7 +1,10 @@
 using Bazaar.Server.Modules.LineMove;
 using Bazaar.Server.Modules.Updates;
 
+using Cdax.Settings;
+
 namespace Bazaar.Server.Settings;
+
 
 /// <summary>
 /// The release channel an install follows (<c>docs/VERSIONING.md</c> section 4; <c>update.channel</c>, doc 30 settings table).
