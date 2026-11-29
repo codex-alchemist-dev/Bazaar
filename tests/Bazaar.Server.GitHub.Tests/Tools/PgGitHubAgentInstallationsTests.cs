@@ -1,3 +1,4 @@
+using Bazaar.Server.GitHub.Postgres.Tools;
 using Bazaar.Server.GitHub.Tools;
 using Bazaar.Testing.Postgres;
 using Npgsql;
@@ -9,7 +10,7 @@ public sealed class PgGitHubAgentInstallationsTests
 {
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        var assembly = typeof(GitHubComponent).Assembly;
+        var assembly = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly;
         var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith("0001_github_tables.sql", StringComparison.Ordinal));
         using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
         await using var cmd = dataSource.CreateCommand(await reader.ReadToEndAsync(ct));

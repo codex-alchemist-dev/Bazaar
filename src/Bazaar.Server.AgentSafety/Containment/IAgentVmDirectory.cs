@@ -8,8 +8,8 @@ public interface IAgentVmDirectory
     Task<IReadOnlyList<EnvironmentVmRecord>> ListAsync(Guid agentId, CancellationToken ct);
 }
 
-/// <summary>The production <see cref="IAgentVmDirectory"/>, over the Vms environment repository.</summary>
-public sealed class RepositoryAgentVmDirectory(Bazaar.Server.Vms.Environments.EnvironmentRepository repository) : IAgentVmDirectory
+/// <summary>The production <see cref="IAgentVmDirectory"/>, over the Vms environment reader (the Postgres repository in production).</summary>
+public sealed class RepositoryAgentVmDirectory(IEnvironmentVmReader repository) : IAgentVmDirectory
 {
     /// <inheritdoc />
     public async Task<IReadOnlyList<EnvironmentVmRecord>> ListAsync(Guid agentId, CancellationToken ct) =>

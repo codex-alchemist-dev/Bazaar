@@ -16,7 +16,7 @@ namespace Bazaar.Server.Modules;
 /// Registers the update policy evaluator, the defer aging report and the release lifecycle, and contributes the module manager's
 /// settings keys (<see cref="ModuleManagerSettingContribution"/>). Registrations only: no I/O and no settings read here. The clock
 /// is the kernel's <see cref="TimeProvider"/>, added only when nothing else registered one. The SQL (the <c>modules</c> migration
-/// namespace) is embedded in this assembly under <c>Sql/modules</c>; the host composes it as a migration source.
+/// namespace) and the Postgres store live in <c>Bazaar.Server.Modules.Postgres</c>; the host composes both.
 /// </summary>
 /// <remarks>
 /// <see cref="MaintenanceWindowValidator"/> and <see cref="RingHealthGate"/> are static, so there is nothing to register for them;

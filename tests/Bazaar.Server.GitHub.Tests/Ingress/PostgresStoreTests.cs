@@ -1,5 +1,7 @@
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Ingress;
+using Bazaar.Server.GitHub.Postgres.Adapter;
+using Bazaar.Server.GitHub.Postgres.Ingress;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.GitHub.Tests.Ingress;
@@ -9,7 +11,7 @@ public sealed class PostgresStoreTests
 {
     private static async Task MigrateAsync(Npgsql.NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        var assembly = typeof(GitHubComponent).Assembly;
+        var assembly = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly;
         var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith("0001_github_tables.sql", StringComparison.Ordinal));
         using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
         await using var cmd = dataSource.CreateCommand(await reader.ReadToEndAsync(ct));

@@ -5,6 +5,7 @@ using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Identity.Signing;
+using Bazaar.Server.Remote.Postgres;
 using Cdax.Identity.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

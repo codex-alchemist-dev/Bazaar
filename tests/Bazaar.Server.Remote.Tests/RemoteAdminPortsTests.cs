@@ -1,6 +1,7 @@
 using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.PrivacyAudit;
+using Bazaar.Server.Remote.Postgres;
 using Bazaar.Server.WebAdmin;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

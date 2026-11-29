@@ -5,6 +5,7 @@ using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.PrivacyAudit;
+using Bazaar.Server.Remote.Postgres;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Http;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -37,6 +38,7 @@ public static class RemoteAuthCompositionExtensions
 
         services.AddBazaarPrivacyAudit();
         services.AddBazaarRemoteTokens();
+        services.AddBazaarRemotePostgres();
         // Identity read ports and the device revoker for the web admin and the server TUI (docs 51 and 58).
         services.AddBazaarRemoteAdminPorts();
         services.TryAddSingleton(TimeProvider.System);

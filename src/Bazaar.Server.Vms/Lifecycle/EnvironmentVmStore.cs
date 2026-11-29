@@ -2,8 +2,8 @@ using Bazaar.Server.Vms.Environments;
 
 namespace Bazaar.Server.Vms.Lifecycle;
 
-/// <summary>Production <see cref="IEnvironmentVmStore"/>: a thin wrapper over <see cref="EnvironmentRepository"/>.</summary>
-public sealed class EnvironmentVmStore(EnvironmentRepository repository) : IEnvironmentVmStore
+/// <summary>Production <see cref="IEnvironmentVmStore"/>: a thin wrapper over <see cref="IEnvironmentRepository"/>.</summary>
+public sealed class EnvironmentVmStore(IEnvironmentRepository repository) : IEnvironmentVmStore
 {
     public Task<EnvironmentVmRecord?> GetAsync(Guid vmId, CancellationToken ct) =>
         repository.GetVmAsync(vmId, ct);

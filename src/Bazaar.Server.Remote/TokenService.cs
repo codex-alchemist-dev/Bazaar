@@ -116,7 +116,7 @@ public sealed class TokenService(
                 refreshExpiresAt,
                 ct).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or Npgsql.PostgresException { SqlState: Npgsql.PostgresErrorCodes.UniqueViolation })
+        catch (InvalidOperationException)
         {
             // A concurrent issue for the same device won the insert.
             throw new TokenIssueException(TokenIssueFailure.DeviceAlreadyExists);

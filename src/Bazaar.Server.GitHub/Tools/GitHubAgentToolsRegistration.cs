@@ -4,7 +4,6 @@ using Bazaar.Server.Security.Policy;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.GitHub.Tools;
 
@@ -43,8 +42,8 @@ public static class GitHubAgentToolsRegistration
         }.Validate();
         services.TryAddSingleton(options);
         services.TryAddSingleton<IRateLimiter>(sp => new GitHubInMemoryRateLimiter(sp.GetService<TimeProvider>() ?? TimeProvider.System));
-        services.TryAddSingleton<IGitHubAgentInstallations>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource ? new PgGitHubAgentInstallations(dataSource) : new NoGitHubAgentInstallations());
+        // No agent has an installation until the Postgres provider (Bazaar.Server.GitHub.Postgres) replaces this default.
+        services.TryAddSingleton<IGitHubAgentInstallations, NoGitHubAgentInstallations>();
         services.TryAddSingleton<GitHubPrReadTool>();
         services.TryAddSingleton<GitHubPrReviewTool>();
         services.AddSingleton(sp => new ToolRegistration(GitHubPrReadTool.ToolName, sp.GetRequiredService<GitHubPrReadTool>()));

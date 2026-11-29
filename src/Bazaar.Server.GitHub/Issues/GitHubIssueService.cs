@@ -3,7 +3,6 @@ using Bazaar.Server.GitHub.Events;
 using Bazaar.Server.GitHub.Ingress;
 using Bazaar.Server.GitHub.Pr;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace Bazaar.Server.GitHub.Issues;
 
@@ -18,13 +17,14 @@ public sealed record GitHubIssueApplyResult(Guid GcId, bool GcCreated, bool Appl
 /// finds or creates the issue GC once, keyed by the issue node id, and records <c>github_issue</c>. The GC id is derived from the node
 /// id and <c>issue_node_id</c> and <c>gc_id</c> are unique, so concurrent callers and replays converge on one GC and one row. Only
 /// <c>issues</c> events change state, and an older one is never applied over newer state (<see cref="GitHubEventOrdering"/>), decided
-/// under a row lock. Members are the owner, the bridge, and the agents that authored the issue, were assigned, or (for a member's
-/// content only) were @-mentioned; an agent named later is added then.
+/// under a row lock by the store. Members are the owner, the bridge, and the agents that authored the issue, were assigned, or (for a member's
+/// content only) were @-mentioned; an agent named later is added then. The SQL lives in the store (<see cref="IGitHubIssueRowStore"/>,
+/// implemented by the Postgres provider).
 /// A GC is created only when the event is a member's, or names an agent through the issue's own fields: a stranger's issue that no
 /// agent is involved in stays in the Inbox GC (doc 21 mapping) and gets no GC of its own.
 /// </summary>
 public sealed partial class GitHubIssueService(
-    NpgsqlDataSource dataSource,
+    IGitHubIssueRowStore store,
     IGitHubIssueGcFactory factory,
     IGitHubGcDirectory directory,
     GitHubIssueGcOptions options,
@@ -49,7 +49,7 @@ public sealed partial class GitHubIssueService(
         var created = false;
         Guid? owner = null;
 
-        var known = await ReadAsync(node, cancellationToken).ConfigureAwait(false);
+        var known = await store.FindGcIdAsync(node, cancellationToken).ConfigureAwait(false);
         if (known is null)
         {
             if (ev.IssueNumber is not { } number)
@@ -92,70 +92,35 @@ public sealed partial class GitHubIssueService(
     private async Task<(Guid? GcId, bool Applied)> UpsertAsync(GitHubEvent ev, Guid gcId, CancellationToken ct)
     {
         var isState = ev.EventName == "issues";
-        await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        // A new row needs the issue number; an existing row is only rewritten by a state event that is newer than what it holds.
+        var insert = ev.IssueNumber is { } number ? RowFor(ev, gcId, number, isState) : null;
+        var result = await store.UpsertAsync(
+            ev.IssueNodeId!,
+            insert,
+            state => isState && ShouldApply(ev, state) ? RowFor(ev, gcId, ev.IssueNumber ?? 1, true) : null,
+            ct).ConfigureAwait(false);
+        if (result is null)
+            return (null, false);
 
-        var inserted = false;
-        if (ev.IssueNumber is { } number)
-        {
-            // No conflict target: gc_id is unique too, and a concurrent insert of the same issue can otherwise trip that index instead of the key.
-            const string insert = """
-                INSERT INTO github_issue (issue_node_id, repo_node_id, number, gc_id, state, title, author_login, updated_at)
-                VALUES (@node, @repo, @number, @gc, COALESCE(@state, 'open'), @title, @author, @updated)
-                ON CONFLICT DO NOTHING
-                """;
-            await using var cmd = new NpgsqlCommand(insert, conn, tx);
-            Bind(cmd, ev, gcId, number, isState);
-            inserted = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
-        }
-
-        Guid rowGc;
-        DateTimeOffset lastApplied;
-        await using (var select = new NpgsqlCommand("SELECT gc_id, updated_at FROM github_issue WHERE issue_node_id = @node FOR UPDATE", conn, tx))
-        {
-            select.Parameters.AddWithValue("node", ev.IssueNodeId!);
-            await using var reader = await select.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            if (!await reader.ReadAsync(ct).ConfigureAwait(false))
-                return (null, false);
-            rowGc = reader.GetGuid(0);
-            lastApplied = reader.GetFieldValue<DateTimeOffset>(1);
-        }
-
-        var applied = inserted && isState;
-        if (!inserted && isState)
-        {
-            applied = GitHubEventOrdering.ShouldApply(ev, lastApplied == DateTimeOffset.UnixEpoch ? null : lastApplied, null);
-            if (applied)
-            {
-                const string update = """
-                    UPDATE github_issue SET
-                        title = COALESCE(@title, title),
-                        state = COALESCE(@state, state),
-                        author_login = COALESCE(author_login, @author),
-                        updated_at = @updated
-                    WHERE issue_node_id = @node
-                    """;
-                await using var cmd = new NpgsqlCommand(update, conn, tx);
-                Bind(cmd, ev, gcId, ev.IssueNumber ?? 1, true);
-                await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-        }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        return (rowGc, applied);
+        return (result.GcId, (result.Inserted && isState) || result.Updated);
     }
 
-    private static void Bind(NpgsqlCommand cmd, GitHubEvent ev, Guid gcId, int number, bool isState)
+    private static bool ShouldApply(GitHubEvent ev, GitHubIssueRowState state)
     {
-        cmd.Parameters.AddWithValue("node", ev.IssueNodeId!);
-        cmd.Parameters.AddWithValue("repo", ev.RepoNodeId);
-        cmd.Parameters.AddWithValue("number", number);
-        cmd.Parameters.AddWithValue("gc", gcId);
-        cmd.Parameters.AddWithValue("state", (object?)(isState ? StateOf(ev) : null) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("updated", isState ? ev.UpdatedAt : DateTimeOffset.UnixEpoch);
-        cmd.Parameters.AddWithValue("title", (object?)Truncate(NonBlank(ev.IssueTitle), 1024) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("author", (object?)Truncate(NonBlank(ev.IssueAuthorLogin), 256) ?? DBNull.Value);
+        var epoch = state.UpdatedAt == DateTimeOffset.UnixEpoch;
+        return GitHubEventOrdering.ShouldApply(ev, epoch ? null : state.UpdatedAt, null);
     }
+
+    /// <summary>The row as this event writes it. The state and the update time come only from an issues event.</summary>
+    private static GitHubIssueRow RowFor(GitHubEvent ev, Guid gcId, int number, bool isState) => new(
+        ev.IssueNodeId!,
+        ev.RepoNodeId,
+        number,
+        gcId,
+        isState ? StateOf(ev) : null,
+        isState ? ev.UpdatedAt : DateTimeOffset.UnixEpoch,
+        Truncate(NonBlank(ev.IssueTitle), 1024),
+        Truncate(NonBlank(ev.IssueAuthorLogin), 256));
 
     /// <summary>The issue state this event sets, or null to keep the stored one. The payload's own state wins over the action.</summary>
     internal static string? StateOf(GitHubEvent ev) =>
@@ -207,13 +172,6 @@ public sealed partial class GitHubIssueService(
 
     private static string TitleFor(GitHubEvent ev, int number) =>
         Truncate($"{ev.RepoFullName ?? ev.RepoNodeId}#{number} {ev.IssueTitle}".Trim(), 256)!;
-
-    private async Task<Guid?> ReadAsync(string node, CancellationToken ct)
-    {
-        await using var cmd = dataSource.CreateCommand("SELECT gc_id FROM github_issue WHERE issue_node_id = @node");
-        cmd.Parameters.AddWithValue("node", node);
-        return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) as Guid?;
-    }
 
     private static string? NonBlank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 

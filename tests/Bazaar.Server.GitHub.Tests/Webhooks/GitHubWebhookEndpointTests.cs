@@ -1,6 +1,7 @@
 using System.Net;
 using System.Reflection;
 using System.Text;
+using Bazaar.Server.GitHub.Postgres.Webhooks;
 using Bazaar.Server.GitHub.Webhooks;
 using Bazaar.Server.Secrets;
 using Bazaar.Testing.Postgres;
@@ -9,7 +10,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 
 namespace Bazaar.Server.GitHub.Tests.Webhooks;
 
@@ -58,8 +58,7 @@ public sealed class GitHubWebhookEndpointTests
         string? secretReference = "env:HOOK",
         string? secretValue = _secret,
         int maxBody = GitHubWebhookOptions.GitHubMaxBodyBytes,
-        string? opaque = null,
-        NpgsqlDataSource? data = null)
+        string? opaque = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -67,8 +66,6 @@ public sealed class GitHubWebhookEndpointTests
         builder.Services.AddSingleton<ISecretResolver>(new FixedResolver(secretValue));
         if (store is not null)
             builder.Services.AddSingleton(store);
-        if (data is not null)
-            builder.Services.AddSingleton(data);
         var app = builder.Build();
         app.MapBazaarGitHubWebhook();
         await app.StartAsync(TestContext.Current.CancellationToken);
@@ -295,7 +292,7 @@ public sealed class GitHubWebhookEndpointTests
     private static async Task<PgTestDatabase> CreateDatabaseAsync(CancellationToken ct) =>
         await PgTestDatabase.CreateAsync("ghwebhook", async (data, token) =>
         {
-            var assembly = typeof(GitHubComponent).Assembly;
+            var assembly = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly;
             foreach (var file in _migrationFiles)
             {
                 var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith(file, StringComparison.Ordinal));
@@ -330,7 +327,7 @@ public sealed class GitHubWebhookEndpointTests
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
         var ct = TestContext.Current.CancellationToken;
         await using var db = await CreateDatabaseAsync(ct);
-        var (app, client) = await StartAsync(null, data: db.DataSource);
+        var (app, client) = await StartAsync(new PgGitHubDeliveryStore(db.DataSource));
         await using var _ = app;
         var body = Encoding.UTF8.GetBytes(_payload);
 

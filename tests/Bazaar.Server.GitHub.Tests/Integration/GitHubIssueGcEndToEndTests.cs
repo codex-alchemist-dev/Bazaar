@@ -2,6 +2,8 @@ using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.GitHub.Ingress;
 using Bazaar.Server.GitHub.Issues;
+using Bazaar.Server.GitHub.Postgres;
+using Bazaar.Server.GitHub.Postgres.Processing;
 using Bazaar.Server.GitHub.Processing;
 using Bazaar.Server.GitHub.Webhooks;
 using Bazaar.Testing.Postgres;
@@ -37,7 +39,7 @@ public sealed class GitHubIssueGcEndToEndTests
     {
         await new MigrationRunner(dataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), "linux", ct);
-        var assembly = typeof(GitHubComponent).Assembly;
+        var assembly = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly;
         foreach (var name in assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql", StringComparison.Ordinal)).Order(StringComparer.Ordinal))
         {
             using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
@@ -68,6 +70,7 @@ public sealed class GitHubIssueGcEndToEndTests
         services.AddSingleton<IGcProvisioner>(new Bazaar.Server.Gc.Create.GcCreateService(dataSource));
         GitHubRegistrationTests.AddForge(services);
         services.AddBazaarGitHub(configuration);
+        services.AddBazaarGitHubPostgres();
         var provider = services.BuildServiceProvider();
         return new GitHubWebhookProcessor(
             new PgGitHubDeliveryInbox(dataSource), provider.GetRequiredService<IGitHubEventSink>(), provider.GetRequiredService<GitHubIngressOptions>(),
@@ -75,7 +78,7 @@ public sealed class GitHubIssueGcEndToEndTests
     }
 
     private static async Task StoreAsync(NpgsqlDataSource dataSource, string id, string eventType, string payload, CancellationToken ct) =>
-        Assert.True(await new Bazaar.Server.GitHub.Webhooks.PgGitHubDeliveryStore(dataSource).TryRecordAsync(GitHubWebhookEndpoint.Source, id, eventType, DateTimeOffset.UtcNow, payload, ct));
+        Assert.True(await new Bazaar.Server.GitHub.Postgres.Webhooks.PgGitHubDeliveryStore(dataSource).TryRecordAsync(GitHubWebhookEndpoint.Source, id, eventType, DateTimeOffset.UtcNow, payload, ct));
 
     private static string Issue(string action, string sender, string author, string assignees, string extra = "", string updated = "2026-11-22T08:00:00Z") => $$$"""
         {"action": "{{{action}}}", "sender": {"login": "{{{sender}}}"}, {{{extra}}} "repository": {"node_id": "R_1", "full_name": "codex-alchemist-dev/Bazaar"},

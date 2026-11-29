@@ -1,5 +1,6 @@
 using Bazaar.Server.Skimmer.Data;
 using Bazaar.Server.Skimmer.Labels;
+using Bazaar.Server.Skimmer.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

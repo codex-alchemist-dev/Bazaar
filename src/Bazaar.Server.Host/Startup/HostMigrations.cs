@@ -19,7 +19,7 @@ using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail;
 using Bazaar.Server.Mirror.Postgres;
-using Bazaar.Server.Modules;
+using Bazaar.Server.Modules.Persistence;
 using Bazaar.Server.OfflineSync.Postgres;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence.Postgres;
@@ -42,7 +42,7 @@ public static class HostMigrations
     /// <summary>Every module's migrations, read from their assemblies.</summary>
     public static IMigrationSource Source() => new CompositeMigrationSource(
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly),
-        new EmbeddedMigrationSource(typeof(ModuleManagerComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(ModuleManagerRepository).Assembly),
         new EmbeddedMigrationSource(typeof(UsageRepository).Assembly),
         new ComponentMigrationSource(typeof(EnvironmentRepository).Assembly),
         new ComponentMigrationSource(typeof(CouncilStore).Assembly),
@@ -56,6 +56,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(Bazaar.Server.WhatIf.Postgres.PostgresWhatIfRunStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresEnrolmentStore).Assembly),
         new ComponentMigrationSource(typeof(PgWardStayStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.VmMounts.Postgres.PostgresCanaryStore).Assembly),
         new ComponentMigrationSource(typeof(PgGmtLedger).Assembly),
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
         new ComponentMigrationSource(typeof(PgMetricStore).Assembly),
@@ -73,7 +74,7 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(PostgresHandoffCodeStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresModuleSelection).Assembly),
         new EmbeddedMigrationSource(typeof(PgKodoJournalStore).Assembly),
-        new ComponentMigrationSource(typeof(Bazaar.Server.GitHub.GitHubComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly),
         new ComponentMigrationSource(typeof(CalendarRepository).Assembly),
         new ComponentMigrationSource(typeof(PostgresWalkthroughPrefsStore).Assembly),
         new ComponentMigrationSource(typeof(PgMemoryGraphStore).Assembly),

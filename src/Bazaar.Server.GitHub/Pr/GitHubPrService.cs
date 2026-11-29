@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using Bazaar.Server.GitHub.Events;
 using Bazaar.Server.GitHub.Ingress;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace Bazaar.Server.GitHub.Pr;
 
@@ -17,12 +16,12 @@ public sealed record GitHubPrApplyResult(Guid GcId, bool GcCreated, bool Applied
 /// PR GC once, keyed by the PR node id, and records <c>github_pr</c>: repo, number, title, state, draft, head and base, author login
 /// and <c>gc_id</c>. The GC id is derived from the node id and <c>github_pr.pr_node_id</c> and <c>gc_id</c> are unique, so concurrent
 /// callers and replays converge on one GC and one row. Only <c>pull_request</c> events change PR state, and an older one is never
-/// applied over newer state (<see cref="GitHubEventOrdering"/>), decided under a row lock. Members are the owner (by default, resolved from the database; doc 21 Owner membership), the bridge, and
+/// applied over newer state (<see cref="GitHubEventOrdering"/>), decided under a row lock by the store. Members are the owner (by default, resolved from the database; doc 21 Owner membership), the bridge, and
 /// the agents that authored, were assigned or were asked to review the PR (doc 21 Event mapping); agents named by a later event
-/// are added then.
+/// are added then. The SQL lives in the store (<see cref="IGitHubPrRowStore"/>, implemented by the Postgres provider).
 /// </summary>
 public sealed partial class GitHubPrService(
-    NpgsqlDataSource dataSource,
+    IGitHubPrRowStore store,
     IGitHubPrGcFactory factory,
     IGitHubGcDirectory directory,
     GitHubPrGcOptions options,
@@ -51,7 +50,7 @@ public sealed partial class GitHubPrService(
         IReadOnlyList<Guid> atCreate = [];
         Guid? owner = null;
 
-        var known = await ReadAsync(node, cancellationToken).ConfigureAwait(false);
+        var known = await store.FindGcIdAsync(node, cancellationToken).ConfigureAwait(false);
         if (known is null)
         {
             if (ev.Number is not { } number)
@@ -120,85 +119,41 @@ public sealed partial class GitHubPrService(
     private async Task<(Guid? GcId, bool Applied)> UpsertAsync(GitHubEvent ev, Guid gcId, CancellationToken ct)
     {
         var isState = ev.EventName == "pull_request";
-        await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        // A new row needs the PR number; an existing row is only rewritten by a state event that is newer than what it holds.
+        var insert = ev.Number is { } number ? RowFor(ev, gcId, number, isState) : null;
+        var result = await store.UpsertAsync(
+            ev.PrNodeId!,
+            insert,
+            state => isState && ShouldApply(ev, state) ? RowFor(ev, gcId, ev.Number ?? 1, true) : null,
+            ct).ConfigureAwait(false);
+        if (result is null)
+            return (null, false);
 
-        var inserted = false;
-        if (ev.Number is { } number)
-        {
-            // No conflict target: gc_id is unique too, and a concurrent insert of the same PR can otherwise trip that index instead of the key.
-            // A row first made by a comment-type event holds the epoch, so the first pull_request event is never "older".
-            const string insert = """
-                INSERT INTO github_pr (pr_node_id, repo_node_id, number, gc_id, head_sha, head_ref, base_ref, state, draft, updated_at, title, author_login, repo_full_name)
-                VALUES (@node, @repo, @number, @gc, @head, @headref, @base, COALESCE(@state, 'open'), COALESCE(@draft, false), @updated, @title, @author, @fullname)
-                ON CONFLICT DO NOTHING
-                """;
-            await using var cmd = new NpgsqlCommand(insert, conn, tx);
-            Bind(cmd, ev, gcId, number, isState);
-            inserted = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
-        }
-
-        Guid rowGc;
-        DateTimeOffset lastApplied;
-        string? lastHead;
-        await using (var select = new NpgsqlCommand("SELECT gc_id, updated_at, head_sha FROM github_pr WHERE pr_node_id = @node FOR UPDATE", conn, tx))
-        {
-            select.Parameters.AddWithValue("node", ev.PrNodeId!);
-            await using var reader = await select.ExecuteReaderAsync(ct).ConfigureAwait(false);
-            if (!await reader.ReadAsync(ct).ConfigureAwait(false))
-                return (null, false);
-            rowGc = reader.GetGuid(0);
-            lastApplied = reader.GetFieldValue<DateTimeOffset>(1);
-            lastHead = reader.IsDBNull(2) ? null : reader.GetString(2).Trim();
-        }
-
-        var applied = inserted && isState;
-        if (!inserted && isState)
-        {
-            var epoch = lastApplied == DateTimeOffset.UnixEpoch;
-            applied = GitHubEventOrdering.ShouldApply(ev, epoch ? null : lastApplied, lastHead);
-            if (applied)
-            {
-                const string update = """
-                    UPDATE github_pr SET
-                        title = COALESCE(@title, title),
-                        state = COALESCE(@state, state),
-                        draft = COALESCE(@draft, draft),
-                        head_sha = COALESCE(@head, head_sha),
-                        head_ref = COALESCE(@headref, head_ref),
-                        base_ref = COALESCE(@base, base_ref),
-                        author_login = COALESCE(author_login, @author),
-                        repo_full_name = COALESCE(repo_full_name, @fullname),
-                        updated_at = @updated
-                    WHERE pr_node_id = @node
-                    """;
-                await using var cmd = new NpgsqlCommand(update, conn, tx);
-                Bind(cmd, ev, gcId, ev.Number ?? 1, true);
-                await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-        }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-        return (rowGc, applied);
+        // A row first made by a comment-type event holds the epoch, so the first pull_request event is never "older" (see ShouldApply).
+        return (result.GcId, (result.Inserted && isState) || result.Updated);
     }
 
-    private static void Bind(NpgsqlCommand cmd, GitHubEvent ev, Guid gcId, int number, bool isState)
+    private static bool ShouldApply(GitHubEvent ev, GitHubPrRowState state)
     {
-        var state = isState ? StateOf(ev) : null;
-        cmd.Parameters.AddWithValue("node", ev.PrNodeId!);
-        cmd.Parameters.AddWithValue("repo", ev.RepoNodeId);
-        cmd.Parameters.AddWithValue("number", number);
-        cmd.Parameters.AddWithValue("gc", gcId);
-        cmd.Parameters.AddWithValue("head", (object?)ValidSha(ev.HeadSha) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("headref", (object?)Truncate(NonBlank(ev.HeadRef), 1024) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("base", (object?)NonBlank(ev.BaseRef) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("state", (object?)state ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("draft", (object?)DraftOf(ev) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("updated", isState ? ev.UpdatedAt : DateTimeOffset.UnixEpoch);
-        cmd.Parameters.AddWithValue("title", (object?)Truncate(NonBlank(ev.Title), 1024) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("author", (object?)Truncate(NonBlank(ev.PrAuthorLogin), 256) ?? DBNull.Value);
-        cmd.Parameters.AddWithValue("fullname", (object?)ValidFullName(ev.RepoFullName) ?? DBNull.Value);
+        var epoch = state.UpdatedAt == DateTimeOffset.UnixEpoch;
+        return GitHubEventOrdering.ShouldApply(ev, epoch ? null : state.UpdatedAt, state.HeadSha);
     }
+
+    /// <summary>The row as this event writes it. The state and the update time come only from a pull_request event.</summary>
+    private static GitHubPrRow RowFor(GitHubEvent ev, Guid gcId, int number, bool isState) => new(
+        ev.PrNodeId!,
+        ev.RepoNodeId,
+        number,
+        gcId,
+        ValidSha(ev.HeadSha),
+        Truncate(NonBlank(ev.HeadRef), 1024),
+        NonBlank(ev.BaseRef),
+        isState ? StateOf(ev) : null,
+        DraftOf(ev),
+        isState ? ev.UpdatedAt : DateTimeOffset.UnixEpoch,
+        Truncate(NonBlank(ev.Title), 1024),
+        Truncate(NonBlank(ev.PrAuthorLogin), 256),
+        ValidFullName(ev.RepoFullName));
 
     /// <summary>The <c>owner/name</c> of the repo when it has that shape, else null (the table rejects anything else).</summary>
     private static string? ValidFullName(string? value) =>
@@ -250,13 +205,6 @@ public sealed partial class GitHubPrService(
 
     private static string TitleFor(GitHubEvent ev, int number) =>
         $"{ev.RepoFullName ?? ev.RepoNodeId}#{number} {ev.Title}".Trim();
-
-    private async Task<Guid?> ReadAsync(string node, CancellationToken ct)
-    {
-        await using var cmd = dataSource.CreateCommand("SELECT gc_id FROM github_pr WHERE pr_node_id = @node");
-        cmd.Parameters.AddWithValue("node", node);
-        return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) as Guid?;
-    }
 
     private static string? ValidSha(string? sha) => sha is not null && _sha.IsMatch(sha) ? sha : null;
 

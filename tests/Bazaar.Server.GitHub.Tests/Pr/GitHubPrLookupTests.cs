@@ -1,4 +1,5 @@
 using Bazaar.Server.GitHub.Events;
+using Bazaar.Server.GitHub.Postgres.Pr;
 using Bazaar.Server.GitHub.Pr;
 using Bazaar.Testing.Postgres;
 using Npgsql;
@@ -38,7 +39,7 @@ public sealed class GitHubPrLookupTests
 
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        var assembly = typeof(GitHubComponent).Assembly;
+        var assembly = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly;
         foreach (var suffix in new[] { "0001_github_tables.sql", "0004_github_pr_read_model.sql", "0008_github_pr_head_ref.sql" })
         {
             var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith(suffix, StringComparison.Ordinal));

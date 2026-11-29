@@ -14,7 +14,7 @@ public sealed class MigrationFileTests
 
     private static string ReadMigration(out string resourceName)
     {
-        var assembly = typeof(GitHubComponent).Assembly;
+        var assembly = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly;
         resourceName = assembly.GetManifestResourceNames().Single(name => name.EndsWith(_migrationSuffix, System.StringComparison.Ordinal));
         using var stream = assembly.GetManifestResourceStream(resourceName);
         Assert.NotNull(stream);
@@ -25,7 +25,7 @@ public sealed class MigrationFileTests
     [Fact]
     public void Migration_resource_is_embedded_in_the_GitHub_assembly()
     {
-        var names = typeof(GitHubComponent).Assembly.GetManifestResourceNames();
+        var names = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly.GetManifestResourceNames();
 
         Assert.Contains(names, name => name.EndsWith(_migrationSuffix, System.StringComparison.Ordinal));
     }
@@ -52,7 +52,7 @@ public sealed class MigrationFileTests
     [Fact]
     public void Payload_migration_is_embedded_and_idempotent()
     {
-        var assembly = typeof(GitHubComponent).Assembly;
+        var assembly = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly;
         var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith("0002_github_delivery_payload.sql", System.StringComparison.Ordinal));
         using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
         var sql = reader.ReadToEnd();
@@ -64,7 +64,7 @@ public sealed class MigrationFileTests
     [Fact]
     public void Processed_migration_is_embedded_and_adds_the_processor_columns_and_partial_index()
     {
-        var assembly = typeof(GitHubComponent).Assembly;
+        var assembly = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly;
         var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith("0003_github_delivery_processed.sql", System.StringComparison.Ordinal));
         using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
         var sql = reader.ReadToEnd();

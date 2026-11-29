@@ -38,6 +38,19 @@ public interface IThinkingRecorder
 }
 
 /// <summary>
+/// Finds or creates an agent's Thinking GC under a working GC (doc 01, Thinking GCs [DECIDED, round 3]). The Postgres provider
+/// implements it; the recorder only sees this interface.
+/// </summary>
+public interface IThinkingGcStore
+{
+    /// <summary>
+    /// Returns the Thinking GC id and whether this call created it. Null when the rules refuse: unknown, archived or Thinking
+    /// working GC, or an agent that is not an active member of it.
+    /// </summary>
+    Task<(Guid Id, bool Created)?> EnsureWithStatusAsync(Guid workingGcId, Guid agentId, CancellationToken cancellationToken);
+}
+
+/// <summary>
 /// Tells other modules whether a GC is a Thinking GC (doc 01 Thinking GCs). The Archive and cold-storage modules refuse such
 /// text. A GC that does not exist is not a Thinking GC.
 /// </summary>

@@ -4,7 +4,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 
 namespace Bazaar.Server.GitHub.Issues;
 
@@ -28,14 +27,14 @@ public static class GitHubIssueGcRegistration
         var options = sp.GetRequiredService<GitHubIssueGcOptions>();
         Guid? bridge = sp.GetRequiredService<GitHubIngressOptions>().EffectiveBridgePrincipalId;
         Guid? owner = options.OwnerPrincipalId ?? sp.GetRequiredService<GitHubPrGcOptions>().OwnerPrincipalId;
-        if ((owner ?? bridge) is not { } creator || sp.GetService<NpgsqlDataSource>() is not { } dataSource
+        if ((owner ?? bridge) is not { } creator || sp.GetService<IGitHubIssueRowStore>() is not { } store
             || (sp.GetService<IGitHubIssueGcFactory>() ?? FromProvisioner(sp, options, owner)) is not { } factory)
             return inner;
         // The owner joins by default (read from the database); an override is the creator already, and the setting can switch it off.
         var ownerIsMember = options.OwnerIsMember ?? sp.GetRequiredService<GitHubPrGcOptions>().OwnerIsMember;
-        var resolver = ownerIsMember && owner is null ? sp.GetService<IGitHubOwnerResolver>() ?? new PgGitHubOwnerResolver(dataSource) : null;
+        var resolver = ownerIsMember && owner is null ? sp.GetService<IGitHubOwnerResolver>() : null;
         var service = new GitHubIssueService(
-            dataSource, factory, sp.GetRequiredService<IGitHubGcDirectory>(), options, creator, bridge, sp.GetRequiredService<ILogger<GitHubIssueService>>(), resolver);
+            store, factory, sp.GetRequiredService<IGitHubGcDirectory>(), options, creator, bridge, sp.GetRequiredService<ILogger<GitHubIssueService>>(), resolver);
         return new GitHubIssueGcEventSink(inner, service);
     }
 

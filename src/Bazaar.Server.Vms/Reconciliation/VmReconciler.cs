@@ -15,7 +15,7 @@ namespace Bazaar.Server.Vms.Reconciliation;
 /// unknown handles to <see cref="QuarantineAsync"/>. The Hyper-V provider must add that enumeration.
 /// </remarks>
 public sealed class VmReconciler(
-    EnvironmentRepository repository,
+    IEnvironmentRepository repository,
     IVmBackend backend,
     VmOperationLocks locks,
     IAuditWriter audit,

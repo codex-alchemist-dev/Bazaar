@@ -1,5 +1,6 @@
 using Bazaar.Server.GitHub.Events;
 using Bazaar.Server.GitHub.Ingress;
+using Bazaar.Server.GitHub.Postgres.Processing;
 using Bazaar.Server.GitHub.Processing;
 using Bazaar.Server.GitHub.Webhooks;
 using Bazaar.Testing.Postgres;
@@ -46,7 +47,7 @@ public sealed class GitHubWebhookProcessorTests
 
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        var assembly = typeof(GitHubComponent).Assembly;
+        var assembly = typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly;
         foreach (var suffix in new[] { "0001_github_tables.sql", "0002_github_delivery_payload.sql", "0003_github_delivery_processed.sql" })
         {
             var name = assembly.GetManifestResourceNames().Single(n => n.EndsWith(suffix, StringComparison.Ordinal));
@@ -62,7 +63,7 @@ public sealed class GitHubWebhookProcessorTests
         """;
 
     private static async Task Insert(PgTestDatabase db, string id, string eventType, string? payload, DateTimeOffset received, CancellationToken ct) =>
-        Assert.True(await new Bazaar.Server.GitHub.Webhooks.PgGitHubDeliveryStore(db.DataSource).TryRecordAsync(GitHubWebhookEndpoint.Source, id, eventType, received, payload, ct));
+        Assert.True(await new Bazaar.Server.GitHub.Postgres.Webhooks.PgGitHubDeliveryStore(db.DataSource).TryRecordAsync(GitHubWebhookEndpoint.Source, id, eventType, received, payload, ct));
 
     private static GitHubWebhookProcessor Build(PgTestDatabase db, RecordingSink sink, Clock clock) =>
         new(new PgGitHubDeliveryInbox(db.DataSource), sink, new GitHubIngressOptions { AgentLogins = [_agent] },
@@ -228,7 +229,7 @@ public sealed class GitHubWebhookProcessorTests
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "No test PostgreSQL available.");
         var ct = TestContext.Current.CancellationToken;
         await using var db = await PgTestDatabase.CreateAsync("ghproc7", MigrateAsync, ct);
-        await new Bazaar.Server.GitHub.Ingress.PgGitHubDeliveryStore(db.DataSource).MarkProcessedAsync("poll", "e1", "pull_request", _t0, ct);
+        await new Bazaar.Server.GitHub.Postgres.Ingress.PgGitHubDeliveryStore(db.DataSource).MarkProcessedAsync("poll", "e1", "pull_request", _t0, ct);
         await using (var cmd = db.DataSource.CreateCommand("INSERT INTO github_delivery (source, delivery_id, event, received_at) VALUES ('other', 'x', 'push', now())"))
         {
             await cmd.ExecuteNonQueryAsync(ct);

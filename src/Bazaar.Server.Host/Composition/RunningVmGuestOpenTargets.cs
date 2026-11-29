@@ -4,7 +4,7 @@ using Bazaar.Server.VmTransport;
 
 namespace Bazaar.Server.Host.Composition;
 
-/// <summary>The VM rows the open targets need. A seam over <see cref="EnvironmentRepository"/> so the mapping is tested without a database.</summary>
+/// <summary>The VM rows the open targets need. A seam over <see cref="IEnvironmentRepository"/> so the mapping is tested without a database.</summary>
 internal interface IRunningVmSource
 {
     /// <summary>Every VM that is not retired.</summary>
@@ -15,7 +15,7 @@ internal interface IRunningVmSource
 }
 
 /// <summary><see cref="IRunningVmSource"/> over the Vms environment repository.</summary>
-internal sealed class RepositoryRunningVmSource(EnvironmentRepository repository) : IRunningVmSource
+internal sealed class RepositoryRunningVmSource(IEnvironmentRepository repository) : IRunningVmSource
 {
     public Task<IReadOnlyList<EnvironmentVmRecord>> ListNonRetiredAsync(CancellationToken ct) => repository.ListNonRetiredVmsAsync(ct);
 

@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Bazaar.Server.Data.Migrations;
-using Bazaar.Server.Modules;
 using Bazaar.Server.Modules.LineMove;
+using Bazaar.Server.Modules.Persistence;
 using Bazaar.Server.Modules.Updates;
 using Cdax.Database;
 
@@ -13,7 +13,7 @@ namespace Bazaar.Server.Modules.Tests.Persistence;
 /// </summary>
 public sealed partial class ModuleManagerMigrationTests
 {
-    private static readonly EmbeddedMigrationSource _source = new(typeof(ModuleManagerComponent).Assembly);
+    private static readonly EmbeddedMigrationSource _source = new(typeof(ModuleManagerRepository).Assembly);
 
     private static string ModuleSql =>
         Assert.Single(_source.Load("modules"), f => f.Version == 1 && f.Name == "module_manager").Sql;

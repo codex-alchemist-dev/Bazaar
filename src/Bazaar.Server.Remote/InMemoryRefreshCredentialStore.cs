@@ -4,8 +4,8 @@ namespace Bazaar.Server.Components.Remote;
 
 /// <summary>
 /// <see cref="IRefreshCredentialStore"/> held in process memory. Used by unit tests and by any host that runs without a database.
-/// It follows the same rules as <see cref="PostgresRefreshCredentialStore"/>: one live credential per device, atomic rotation,
-/// and revocation that is set once.
+/// It follows the same rules as <c>PostgresRefreshCredentialStore</c> (in Bazaar.Server.Remote.Postgres): one live credential
+/// per device, atomic rotation, and revocation that is set once.
 /// </summary>
 public sealed class InMemoryRefreshCredentialStore : IRefreshCredentialStore, IIdentityDirectoryStore
 {

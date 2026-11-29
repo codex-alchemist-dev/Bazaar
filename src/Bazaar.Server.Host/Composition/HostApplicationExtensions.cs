@@ -39,6 +39,7 @@ using Bazaar.Server.Gc.Body;
 using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Git;
+using Bazaar.Server.GitHub.Postgres;
 using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Hive.Postgres;
@@ -49,7 +50,6 @@ using Bazaar.Server.Host.Display;
 using Bazaar.Server.Host.GeneticMemory;
 using Bazaar.Server.Host.Http;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
@@ -64,6 +64,7 @@ using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MemberRoster.Postgres;
 using Bazaar.Server.Mentions.Postgres;
 using Bazaar.Server.Mirror.Postgres;
+using Bazaar.Server.Modules.Postgres;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org.Postgres;
 using Bazaar.Server.Portability;
@@ -79,11 +80,16 @@ using Bazaar.Server.Security.Policy;
 using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
+using Bazaar.Server.Skimmer.Postgres;
 using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.Souls.Retirement;
+using Bazaar.Server.StatusProviders;
+using Bazaar.Server.ThinkingGc.Postgres;
 using Bazaar.Server.TimeMachine.Postgres;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
+using Bazaar.Server.Vms.Lifecycle;
+using Bazaar.Server.Vms.Postgres;
 using Bazaar.Server.Walkthrough.Postgres;
 using Bazaar.Server.WhatIf.Postgres;
 using Bazaar.Server.Wire.Connection;
@@ -126,12 +132,14 @@ public static class HostApplicationExtensions
         services.AddBazaarGeneticMemoryHost();
         services.AddBazaarGeneticMemoryPostgres();
         services.AddBazaarPostgresCredentialLeases();
+        services.AddBazaarVmsPostgres();
         services.AddBazaarVms(configuration);
         // Developer sandbox (doc 48 section 2.1) composes through its components in HostComponents (see DevSandboxComponent): the core, then
         // each OS provider and engine, which adds itself only when its launch plan is registered (none in production, so every run is refused).
         services.AddBazaarVmSecurity(configuration);
         // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
         services.AddApprovalsPostgres();
+        services.AddBazaarGitHubPostgres();
         services.AddBazaarAgentSafetyPostgres();
         services.AddBazaarAgentSafetyModule(configuration);
         services.TryAddSingleton<PersonKeyStore>();
@@ -157,9 +165,11 @@ public static class HostApplicationExtensions
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        services.AddBazaarSkimmerPostgres();
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
         services.AddBazaarGcReactionsPostgres();
+        services.AddBazaarThinkingGcPostgres();
         services.AddBazaarCalendarPostgres();
         services.AddBazaarInterruptsPostgres();
         services.AddBazaarMentionsPostgres();
@@ -174,6 +184,7 @@ public static class HostApplicationExtensions
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReaderPostgres();
+        services.AddBazaarStatusProvidersPostgres();
 
         // The sealed-storage components (doc 61) need an audit sink from the host; there is no silent default.
         services.TryAddSingleton<ISealAuditSink, HostSealAuditSink>();
@@ -264,6 +275,8 @@ public static class HostApplicationExtensions
             services.AddMemoryReadLog();
         }
 
+        // The module manager's Postgres install store (modules/0001 and 0002). Registered before the module host wiring, which uses it.
+        services.AddBazaarModuleManagerPostgres();
         // Puts each packaged module's approved permission set in force once the components are up (doc 48 section 1).
         services.AddBazaarModuleHostWiring(HostComponents.All.Select(c => c.Manifest));
         // Module selection, the rebuild queue and the catalogue snapshot the TUI reads (doc 37 section 4a, PROPOSED).

@@ -9,7 +9,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using Npgsql;
 
 namespace Bazaar.Server.Skimmer;
 
@@ -17,7 +16,8 @@ namespace Bazaar.Server.Skimmer;
 /// The Skimmer Bouncer in shadow mode (doc 13). Off until the operator enables component <c>skimmer</c>, because the scorer spends
 /// model tokens. Settings under <c>Bazaar:Skimmer</c>: <c>Mode</c> (<c>shadow</c> or <c>off</c>; <c>defer</c> is refused until the gates
 /// pass), <c>ThresholdBp</c> (7000), <c>ScorerModel</c> (<c>anthropic-direct:claude-haiku-5-5</c>), <c>ScorerTimeoutMs</c> (5000),
-/// <c>DmAlwaysWakes</c> (true). The host supplies <c>NpgsqlDataSource</c>, <c>IModelGateway</c> and <see cref="IGatekeeperPolicySeed"/>.
+/// <c>DmAlwaysWakes</c> (true). The host supplies <c>IModelGateway</c> and <see cref="IGatekeeperPolicySeed"/>, and composes the Postgres
+/// provider (<c>AddBazaarSkimmerPostgres</c>) for <see cref="Shadow.IShadowDecisionStore"/> and <see cref="Shadow.IShadowAgentDirectory"/>.
 /// </summary>
 public sealed class SkimmerComponent : ICdaxModule
 {
@@ -44,9 +44,6 @@ public sealed class SkimmerComponent : ICdaxModule
         var dmWakes = !bool.TryParse(section["DmAlwaysWakes"], out var dm) || dm;
 
         services.AddSingleton(new ShadowSettings(mode, threshold, TimeSpan.FromMilliseconds(timeoutMs), new GateRuleSettings(dmWakes)));
-        services.TryAddSingleton(sp => new WakeDecisionRepository(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IShadowDecisionStore>(sp => new PostgresShadowDecisionStore(sp.GetRequiredService<WakeDecisionRepository>()));
-        services.TryAddSingleton<IShadowAgentDirectory>(sp => new PgShadowAgentDirectory(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IRelevanceScorer>(sp => new GatewayRelevanceScorer(sp.GetRequiredService<IModelGateway>(), GatekeeperSubject, model));
         services.TryAddSingleton(sp => new ShadowGate(sp.GetRequiredService<IRelevanceScorer>()));
         services.TryAddSingleton(sp => new ShadowConsumer(

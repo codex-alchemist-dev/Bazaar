@@ -8,7 +8,6 @@
     <InternalsVisibleTo Include="Bazaar.Server.OpsPorts.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Npgsql" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
   <ItemGroup>
