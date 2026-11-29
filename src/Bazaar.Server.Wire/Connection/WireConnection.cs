@@ -383,7 +383,7 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
         {
             try
             {
-                var reply = await _idempotency.ExecuteAsync(DeviceId, request.Id, token => RunHandlerAsync(request, token), _cts.Token).ConfigureAwait(false);
+                var reply = await _idempotency.ExecuteAsync(Principal.Id, DeviceId, request.Id, token => RunHandlerAsync(request, token), _cts.Token).ConfigureAwait(false);
                 Reply(request, reply);
                 if (reply.IsOk && reply.AfterReply is { } afterReply)
                 {

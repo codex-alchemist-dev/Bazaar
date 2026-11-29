@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 namespace Bazaar.Server.Wire.Connection;
 
 /// <summary>
-/// Idempotent request layer (doc 02 WP7). A request id is the idempotency key, scoped to the device: a retry with
+/// Idempotent request layer (doc 02 WP7). A request id is the idempotency key, scoped to the principal and device: a retry with
 /// the same id gets the original reply and never runs the handler twice, and a retry that arrives while the first
 /// is still running waits for it. Server faults (<c>internal</c>) and cancellations are not remembered, so the
 /// client may retry them. Ids are kept for <c>wire.request_id_retention_h</c>.
@@ -13,7 +13,7 @@ public sealed class IdempotentRequestExecutor
 {
     private static readonly TimeSpan _sweepEvery = TimeSpan.FromMinutes(1);
 
-    private readonly ConcurrentDictionary<(string Device, string Id), Entry> _entries = new();
+    private readonly ConcurrentDictionary<(Guid Principal, string Device, string Id), Entry> _entries = new();
     private readonly TimeProvider _time;
     private readonly TimeSpan _retention;
     private long _lastSweepTicks;
@@ -29,15 +29,20 @@ public sealed class IdempotentRequestExecutor
     /// <summary>Number of ids currently remembered (for tests and the status page).</summary>
     public int Count => _entries.Count;
 
-    /// <summary>Runs <paramref name="execute"/> once per (device, id) and returns its reply for every call.</summary>
+    /// <summary>
+    /// Runs <paramref name="execute"/> once per (principal, device, id) and returns its reply for every call. The principal is part of
+    /// the key because the device id comes from the client's hello: another principal that claims the same device id must not be
+    /// handed this principal's replies.
+    /// </summary>
     public async ValueTask<WireReply> ExecuteAsync(
+        Guid principalId,
         string deviceId,
         string requestId,
         Func<CancellationToken, ValueTask<WireReply>> execute,
         CancellationToken cancellationToken)
     {
         Sweep();
-        var key = (deviceId, requestId);
+        var key = (principalId, deviceId, requestId);
         while (true)
         {
             var created = new Entry();
@@ -86,8 +91,8 @@ public sealed class IdempotentRequestExecutor
         }
     }
 
-    private void Forget((string, string) key, Entry entry) =>
-        _entries.TryRemove(new KeyValuePair<(string, string), Entry>(key, entry));
+    private void Forget((Guid, string, string) key, Entry entry) =>
+        _entries.TryRemove(new KeyValuePair<(Guid, string, string), Entry>(key, entry));
 
     private void Sweep()
     {
