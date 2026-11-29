@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace Bazaar.Server.Health;
+namespace Bazaar.Server.Health.Postgres;
 
 /// <summary>Postgres <see cref="IHealthReportStore"/> over <c>health_reports</c> (migration components/health/0002, doc 25).</summary>
 public sealed class PgHealthReportStore(NpgsqlDataSource dataSource) : IHealthReportStore
