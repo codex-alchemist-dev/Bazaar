@@ -41,6 +41,26 @@ public abstract class ReimportStoreContract
         Assert.Equal(expected.OrderBy(f => f.Key, StringComparer.Ordinal).ToList(), actual.OrderBy(f => f.Key, StringComparer.Ordinal).ToList());
 
     [Fact]
+    public async Task Open_sessions_list_for_their_submitter_only_and_only_while_they_wait_for_review()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var h = await OpenAsync(ct);
+        var waiting = Session(null);
+        var diffed = Session(null, ReimportSessionState.Diffed) with { CreatedAt = T0.AddHours(1) };
+        var done = Session(null, ReimportSessionState.Complete);
+        var others = Session(null) with { SubmittedBy = Owner };
+        foreach (var s in new[] { waiting, diffed, done, others })
+        {
+            await h.Sessions.SaveSessionAsync(s, ct);
+        }
+
+        var open = await h.Sessions.ListOpenAsync(Agent, ct);
+
+        Assert.Equal([diffed.SessionId, waiting.SessionId], open.Select(s => s.SessionId));
+        Assert.Equal([others.SessionId], (await h.Sessions.ListOpenAsync(Owner, ct)).Select(s => s.SessionId));
+    }
+
+    [Fact]
     public async Task A_snapshot_round_trips_by_token_with_its_items_and_actor()
     {
         var ct = TestContext.Current.CancellationToken;
