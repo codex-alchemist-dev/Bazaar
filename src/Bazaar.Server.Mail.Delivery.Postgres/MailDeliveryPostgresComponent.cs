@@ -1,0 +1,77 @@
+using Bazaar.Server.ColumnSeal;
+using Bazaar.Server.Modules.Health;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+
+namespace Bazaar.Server.Mail.Delivery.Postgres;
+
+/// <summary>
+/// The Postgres provider of the mail delivery store (Provider). It owns no migrations: the tables it writes are the mail core's
+/// (mail/0021 to mail/0025).
+/// </summary>
+public sealed class MailDeliveryPostgresComponent : ICdaxModule
+{
+    /// <summary>The component manifest.</summary>
+    public static ComponentManifest ManifestDefinition { get; } = new(
+        Id: "mail-delivery-postgres",
+        Version: "0.1.0",
+        Kind: ComponentKind.Provider,
+        DependsOn: [],
+        SoftDependsOn: ["column-seal", "mail-delivery"],
+        Provides: ["mail:delivery-store:postgres"],
+        EnabledByDefault: false,
+        Description: "Stores delivered inbound mail for the built-in mail server in Postgres, sealed through the column sealer.",
+        Tags: ["mail", "postgres"]);
+
+    /// <inheritdoc />
+    public ComponentManifest Manifest => ManifestDefinition;
+
+    /// <inheritdoc />
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        services.AddModuleHealth(Manifest);
+    }
+}
+
+/// <summary>Composition point for the Postgres delivery store.</summary>
+public static class MailDeliveryPostgresServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers <see cref="PgMailDeliveryStore"/> as the <see cref="IMailDeliveryStore"/> (it seals through <see cref="IColumnSealer"/> when one is
+    /// registered). Without an <see cref="NpgsqlDataSource"/> the store throws on use, so inbound mail waits at the sender instead of being lost.
+    /// </summary>
+    public static IServiceCollection AddBazaarMailDeliveryPostgres(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton<IMailDeliveryStore>(sp => sp.GetService<NpgsqlDataSource>() is { } data
+            ? new PgMailDeliveryStore(data, sp.GetService<IColumnSealer>())
+            : new UnavailableMailDeliveryStore());
+        return services;
+    }
+
+    /// <summary>The store when Postgres is not composed: every call fails, so the receiver answers "try later".</summary>
+    private sealed class UnavailableMailDeliveryStore : IMailDeliveryStore
+    {
+        private static InvalidOperationException Unavailable() => new("No Postgres data source is registered.");
+
+        public Task<DeliveryMailbox?> FindMailboxAsync(MailboxRef address, CancellationToken ct) => Task.FromException<DeliveryMailbox?>(Unavailable());
+
+        public Task<StoredMail> StoreInboundAsync(InboundMailToStore mail, CancellationToken ct) => Task.FromException<StoredMail>(Unavailable());
+
+        public Task SetStateAsync(Guid messageId, StoredMailState state, Guid? gcMessageId, CancellationToken ct) => Task.FromException(Unavailable());
+
+        public Task<IReadOnlyList<HeldMail>> ListHeldAsync(HeldMailQuery query, CancellationToken ct) => Task.FromException<IReadOnlyList<HeldMail>>(Unavailable());
+
+        public Task<byte[]?> ReadRawAsync(Guid messageId, CancellationToken ct) => Task.FromException<byte[]?>(Unavailable());
+
+        public Task<int> RecordAttemptAsync(Guid messageId, DateTimeOffset at, CancellationToken ct) => Task.FromException<int>(Unavailable());
+
+        public Task<HeldMailStats> HeldStatsAsync(int maxAttempts, CancellationToken ct) => Task.FromException<HeldMailStats>(Unavailable());
+    }
+}

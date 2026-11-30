@@ -143,12 +143,15 @@ Proposed rows for the doc 03 settings registry. Keys are dotted and prefixed `ru
 | `runtime.guard.repeat_tool_call` | int | 3 | install | operator | yes if loosened (owner) |
 | `runtime.skimmer_wakes_per_hour` | int | 20 (must not exceed `runtime.guard.wakes_per_hour`) | install | operator | no |
 | `runtime.turn_step_cap` | int | 40 | install | operator | no |
+| `runtime.turn_post_max_bytes` | int (UTF-8 bytes) | 65536 [PROPOSED: the 64 KiB default came from the chaos-fix bundle (#872 B16), not from a DECIDED item; owner to confirm] | install | operator | no; a value above the shipped default needs owner approval |
 | `runtime.subagent_max_depth` | int | 2 | install | operator | no |
 | `runtime.subagent_max_concurrent` | int | 3 | install | operator | no |
 | `runtime.subagent_step_cap` | int | 40 | install | operator | no |
 | `runtime.subagent_may_post` | bool | false | install | operator | yes if enabled (owner) |
 | `runtime.subagent_model_rule` | enum: `cheapest_allowed` / `parent_model` | `cheapest_allowed` | install | operator | no; always inside the parent's whitelist |
 | `runtime.turn_body_retention_days` | int | 90 [needs counsel; the protective direction is shorter; upper bound is the C01 erasure window in 33] | install | operator | yes (owner) |
+
+A turn's final reply longer than `runtime.turn_post_max_bytes` is refused: it is not posted to the GC, and nothing is truncated. The turn ends with reason `post_refused`.
 
 The settings are stored in Postgres and audited on change (03, 15 `audit_log`). The setup wizard and advanced settings (27, 32) show them.
 

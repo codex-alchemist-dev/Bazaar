@@ -69,6 +69,39 @@ public class ImapListenerTests
     }
 
     [Fact]
+    public async Task Mailkit_lists_messages_with_envelope_and_body_structure()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var h = new ImapListenerHarness(structureReader: new Bazaar.Server.Mail.MimeKit.Imap.MimeKitImapStructureReader());
+        h.Read.Add(h.AliceId,
+            "From: =?utf-8?B?Wm/DqyBNw7xsbGVy?= <zoe@example.test>\r\nTo: Alice <alice@bazaar.test>\r\nSubject: =?utf-8?B?SGVsbG8gV8O2cmxk?=\r\n" +
+            "Date: Mon, 30 Nov 2026 12:00:00 +0000\r\nMessage-ID: <e2e@example.test>\r\nMIME-Version: 1.0\r\n" +
+            "Content-Type: multipart/mixed; boundary=\"m\"\r\n\r\n--m\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nhello\r\n" +
+            "--m\r\nContent-Type: application/pdf; name=report.pdf\r\nContent-Disposition: attachment; filename=report.pdf\r\n" +
+            "Content-Transfer-Encoding: base64\r\n\r\nJVBERi0xLjQK\r\n--m--\r\n");
+        var secret = await h.SecretAsync("alice");
+
+        using var client = await ConnectAsync(h, secret);
+        var inbox = client.Inbox;
+        await inbox.OpenAsync(FolderAccess.ReadOnly, ct);
+
+        var summaries = await inbox.FetchAsync(0, -1, MessageSummaryItems.UniqueId | MessageSummaryItems.Envelope | MessageSummaryItems.BodyStructure, ct);
+
+        var summary = Assert.Single(summaries);
+        Assert.Equal("Hello W\u00f6rld", summary.Envelope!.Subject);
+        Assert.Equal("Zo\u00eb M\u00fcller", summary.Envelope!.From.Mailboxes.Single().Name);
+        Assert.Equal("zoe@example.test", summary.Envelope!.From.Mailboxes.Single().Address);
+        Assert.Equal("alice@bazaar.test", summary.Envelope!.To.Mailboxes.Single().Address);
+        Assert.Equal("e2e@example.test", summary.Envelope!.MessageId);
+        Assert.Equal(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero), summary.Envelope!.Date);
+        var attachment = Assert.Single(summary.Attachments);
+        Assert.Equal("report.pdf", attachment.FileName);
+        Assert.Equal("application/pdf", attachment.ContentType.MimeType, ignoreCase: true);
+        Assert.NotNull(summary.TextBody);
+        await client.DisconnectAsync(true, ct);
+    }
+
+    [Fact]
     public async Task Mailkit_login_with_a_wrong_password_fails()
     {
         var ct = TestContext.Current.CancellationToken;

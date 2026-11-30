@@ -117,6 +117,8 @@
     <ProjectReference Include="..\Bazaar.Client.Gc.Avalonia\Bazaar.Client.Gc.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics\Bazaar.Client.Analytics.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics.Avalonia\Bazaar.Client.Analytics.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Alerts\Bazaar.Client.Alerts.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Alerts.Avalonia\Bazaar.Client.Alerts.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Health.Avalonia\Bazaar.Client.Health.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Twin.Avalonia\Bazaar.Client.Twin.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Archive.Avalonia\Bazaar.Client.Archive.Avalonia.csproj" />

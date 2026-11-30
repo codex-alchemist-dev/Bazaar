@@ -15,12 +15,12 @@ namespace Bazaar.Server.CodingRunner.Tests;
 public sealed class CodingToolDispatchTests
 {
     private static readonly string[] _expectedTools =
-        ["edit", "search", "repo_map", "git_diff", "git_commit", "git_push_draft_pr", "review", "subagent_spawn"];
+        ["read", "list", "glob", "edit", "patch", "search", "repo_map", "git_diff", "git_commit", "git_push_draft_pr", "review", "subagent_spawn"];
 
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     [Fact]
-    public void Offers_cover_the_eight_tools_once_each()
+    public void Offers_cover_the_twelve_tools_once_each()
     {
         Assert.Equal(_expectedTools, CodingToolDispatchExtensions.Offers.Select(o => o.Name));
         Assert.All(CodingToolDispatchExtensions.Offers, o => Assert.Equal(o.Name, o.Capability.Name));
@@ -45,7 +45,7 @@ public sealed class CodingToolDispatchTests
         {
             Assert.Equal(SessionRoles.Actor, offer.Capability.Roles);
             var autonomous = offer.Capability.Tier == ToolTier.Autonomous;
-            Assert.Equal(offer.Name is "edit" or "search" or "repo_map" or "git_diff", autonomous);
+            Assert.Equal(offer.Name is "read" or "list" or "glob" or "edit" or "patch" or "search" or "repo_map" or "git_diff", autonomous);
         }
 
         Assert.Equal(CapabilityClass.Push, CodingToolDispatchExtensions.Offers.Single(o => o.Name == "git_push_draft_pr").Capability.Class);
@@ -60,15 +60,33 @@ public sealed class CodingToolDispatchTests
         services.AddBazaarCodingToolDispatch();
 
         // Only the descriptors are checked: the handlers' wrapped services are the host's to bind.
-        Assert.Equal(8, services.Count(d => d.ServiceType == typeof(ToolRegistration)));
-        Assert.Equal(8, services.Count(d => d.ServiceType == typeof(ToolCapability)));
-        Assert.Equal(8, services.Count(d => d.ServiceType == typeof(ModelToolDefinition)));
+        Assert.Equal(12, services.Count(d => d.ServiceType == typeof(ToolRegistration)));
+        Assert.Equal(12, services.Count(d => d.ServiceType == typeof(ToolCapability)));
+        Assert.Equal(12, services.Count(d => d.ServiceType == typeof(ModelToolDefinition)));
 
         using var provider = services.BuildServiceProvider();
         var registrations = provider.GetServices<ToolRegistration>().ToList();
         var registry = new ToolRegistry(registrations.Select(r => (r.Name, r.Tool)));
         Assert.All(_expectedTools, name => Assert.True(registry.TryGet(name, out _)));
         Assert.All(registrations, r => Assert.IsAssignableFrom<IContextualTool>(r.Tool));
+    }
+
+    [Fact]
+    public void The_guest_tools_are_offered_only_when_their_handlers_are_registered()
+    {
+        Assert.Equal(["shell", "run_checks"], CodingToolDispatchExtensions.GuestOffers.Select(o => o.Name));
+
+        var services = new ServiceCollection();
+        services.AddSingleton<ICodingToolRunner>(new CapturingRunner());
+        services.AddSingleton<ISessionTaintStore>(new FixedTaint(ServerTaint.Clean));
+        services.AddBazaarCodingToolDispatch();
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(ModelToolDefinition) && ((ModelToolDefinition)d.ImplementationInstance!).Name == "shell");
+
+        services.AddBazaarCodingGuestToolHandlers();
+        var names = services.Where(d => d.ServiceType == typeof(ModelToolDefinition)).Select(d => ((ModelToolDefinition)d.ImplementationInstance!).Name).ToList();
+        Assert.Contains("shell", names);
+        Assert.Contains("run_checks", names);
+        Assert.Equal(CapabilityClass.Exec, CodingToolDispatchExtensions.GuestOffers.Single(o => o.Name == "shell").Capability.Class);
     }
 
     [Fact]

@@ -250,12 +250,12 @@ public class ImapSessionTests
         await h.LoginAsync();
         await h.CommandAsync("s", "SELECT INBOX");
 
-        var envelope = await h.CommandAsync("a", "FETCH 1 ENVELOPE");
+        var envelope = await h.CommandAsync("a", "FETCH 1 ENVELOPE");  // built since the structure work package
         var part = await h.CommandAsync("b", "FETCH 1 BODY.PEEK[1.MIME]");
         var bad = await h.CommandAsync("c", "FETCH banana (FLAGS)");
         var empty = await h.CommandAsync("d", "FETCH 1 ()");
 
-        Assert.StartsWith("a NO [CANNOT]", envelope[^1], StringComparison.Ordinal);
+        Assert.StartsWith("a OK", envelope[^1], StringComparison.Ordinal);
         Assert.StartsWith("b NO [CANNOT]", part[^1], StringComparison.Ordinal);
         Assert.StartsWith("c BAD", bad[^1], StringComparison.Ordinal);
         Assert.StartsWith("d BAD", empty[^1], StringComparison.Ordinal);
