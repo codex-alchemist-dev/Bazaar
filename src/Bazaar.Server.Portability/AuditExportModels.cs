@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using Bazaar.Server.Security.Audit;
+using Cdax.Kodo.Anchoring;
 
 namespace Bazaar.Server.Portability;
 
@@ -184,28 +185,19 @@ public static class AuditHashing
 }
 
 /// <summary>
-/// SHA-256 Merkle tree over row hashes, mirrored from the server's <c>MerkleTree</c>: leaf = SHA256(0x00 || rowHash),
-/// node = SHA256(0x01 || left || right), a last odd node is promoted unchanged, an empty tree has root SHA256("").
+/// Thin wrapper over the one Merkle implementation, <see cref="MerkleTree"/> and <see cref="MerkleVerifier"/> in
+/// Cdax.Kodo.Contracts (doc 81, doc 85, doc 48 section 5.3). No tree or hash code lives here.
 /// </summary>
 public static class AuditMerkle
 {
-    private const byte _leafPrefix = 0x00;
-    private const byte _nodePrefix = 0x01;
-
-    /// <summary>Merkle root over the row hashes, in row order.</summary>
+    /// <summary>Merkle root over the row hashes, in row order (SHA256 of nothing for an empty list).</summary>
     public static byte[] ComputeRoot(IReadOnlyList<byte[]> rowHashes)
     {
         ArgumentNullException.ThrowIfNull(rowHashes);
-        if (rowHashes.Count == 0)
-        {
-            return SHA256.HashData(ReadOnlySpan<byte>.Empty);
-        }
-
-        var levels = BuildLevels(rowHashes);
-        return levels[^1][0];
+        return new MerkleTree(rowHashes).Root();
     }
 
-    /// <summary>Sibling hashes from the leaf level up for the leaf at <paramref name="index"/>; promoted levels have no entry.</summary>
+    /// <summary>Sibling hashes from the leaf level up for the leaf at <paramref name="index"/>.</summary>
     public static IReadOnlyList<byte[]> BuildPath(IReadOnlyList<byte[]> rowHashes, int index)
     {
         ArgumentNullException.ThrowIfNull(rowHashes);
@@ -214,106 +206,15 @@ public static class AuditMerkle
             throw new ArgumentOutOfRangeException(nameof(index), index, "Leaf index is outside the tree.");
         }
 
-        var levels = BuildLevels(rowHashes);
-        var siblings = new List<byte[]>();
-        var position = index;
-        for (var depth = 0; depth < levels.Count - 1; depth++)
-        {
-            var level = levels[depth];
-            if (position % 2 == 1)
-            {
-                siblings.Add((byte[])level[position - 1].Clone());
-            }
-            else if (position + 1 < level.Length)
-            {
-                siblings.Add((byte[])level[position + 1].Clone());
-            }
-
-            position /= 2;
-        }
-
-        return siblings;
+        return new MerkleTree(rowHashes).InclusionProof(index, rowHashes.Count).Path;
     }
 
     /// <summary>
-    /// Recomputes the root from a leaf hash, its index, the tree size and the sibling path. Returns null for malformed
-    /// input (wrong hash length, index outside the tree, path too short or too long); never throws on bad data.
+    /// Checks that <paramref name="rowHash"/> is leaf <paramref name="index"/> of a tree of <paramref name="treeSize"/>
+    /// leaves with root <paramref name="root"/>, given the sibling path. Returns false for malformed input (wrong hash
+    /// length, index outside the tree, path too short or too long); never throws on bad data.
     /// </summary>
-    public static byte[]? ComputeRootFromPath(ReadOnlySpan<byte> rowHash, long index, long treeSize, IReadOnlyList<byte[]> siblings)
-    {
-        if (rowHash.Length != AuditHashing.HashSize || treeSize < 1 || index < 0 || index >= treeSize)
-        {
-            return null;
-        }
-
-        var current = HashLeaf(rowHash);
-        var position = index;
-        var size = treeSize;
-        var used = 0;
-        while (size > 1)
-        {
-            if (position % 2 == 1 || position + 1 < size)
-            {
-                if (used >= siblings.Count || siblings[used] is not { Length: AuditHashing.HashSize } sibling)
-                {
-                    return null;
-                }
-
-                used++;
-                current = position % 2 == 1 ? HashNode(sibling, current) : HashNode(current, sibling);
-            }
-
-            position /= 2;
-            size = (size + 1) / 2;
-        }
-
-        return used == siblings.Count ? current : null;
-    }
-
-    private static List<byte[][]> BuildLevels(IReadOnlyList<byte[]> rowHashes)
-    {
-        var level = new byte[rowHashes.Count][];
-        for (var i = 0; i < level.Length; i++)
-        {
-            if (rowHashes[i] is not { Length: AuditHashing.HashSize } hash)
-            {
-                throw new ArgumentException($"Row hash must be {AuditHashing.HashSize} bytes.", nameof(rowHashes));
-            }
-
-            level[i] = HashLeaf(hash);
-        }
-
-        var levels = new List<byte[][]> { level };
-        while (level.Length > 1)
-        {
-            var next = new byte[(level.Length + 1) / 2][];
-            for (var i = 0; i < next.Length; i++)
-            {
-                var left = 2 * i;
-                next[i] = left + 1 < level.Length ? HashNode(level[left], level[left + 1]) : level[left];
-            }
-
-            levels.Add(next);
-            level = next;
-        }
-
-        return levels;
-    }
-
-    private static byte[] HashLeaf(ReadOnlySpan<byte> rowHash)
-    {
-        Span<byte> input = stackalloc byte[1 + AuditHashing.HashSize];
-        input[0] = _leafPrefix;
-        rowHash.CopyTo(input[1..]);
-        return SHA256.HashData(input);
-    }
-
-    private static byte[] HashNode(ReadOnlySpan<byte> left, ReadOnlySpan<byte> right)
-    {
-        Span<byte> input = stackalloc byte[1 + 2 * AuditHashing.HashSize];
-        input[0] = _nodePrefix;
-        left.CopyTo(input[1..]);
-        right.CopyTo(input[(1 + AuditHashing.HashSize)..]);
-        return SHA256.HashData(input);
-    }
+    public static bool VerifyPath(ReadOnlySpan<byte> rowHash, long index, long treeSize, IReadOnlyList<byte[]> siblings, ReadOnlySpan<byte> root) =>
+        siblings is not null
+        && MerkleVerifier.VerifyInclusion(rowHash, new MerkleInclusionProof(index, treeSize, siblings), root);
 }
