@@ -1,11 +1,15 @@
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Mail.BuiltIn;
+using Bazaar.Server.Mail.Parsing;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Kodo.Modules;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PipelineSink = Bazaar.Server.Mail.Inbound.IInboundMailSink;
 
@@ -40,7 +44,12 @@ public sealed class MailDeliveryComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
-        services.AddModuleHealth(Manifest, ModuleProbe.Resolves<IMailDeliveryStore>("delivery-store"));
+        services.AddSingleton<ISettingContribution, DeliverySettingContribution>();
+        services.TryAddSingleton<HeldMailSweepState>();
+        services.AddSingleton<IModuleHealth>(sp => new MailDeliveryHealth(
+            new ProbedModuleHealth(Manifest, sp, [ModuleProbe.Resolves<IMailDeliveryStore>("delivery-store")]),
+            sp.GetRequiredService<HeldMailSweepState>(),
+            sp.GetService<TimeProvider>() ?? TimeProvider.System));
     }
 }
 
@@ -52,14 +61,19 @@ public static class MailDeliveryServiceCollectionExtensions
     /// <see cref="SubmissionDeliverySink"/>. A sink falls back to the deferring default when what it cannot do without is missing: the
     /// inbound sink needs the mail pipeline sink and an <see cref="IMailDeliveryStore"/>, the submission sink needs the mailbox store and the
     /// send ledger. The reader route (<see cref="IMailTriage"/>, a router or <see cref="IMailboxAgentDirectory"/> with <see cref="IGcProvisioner"/>,
-    /// and a poster or <see cref="IGcLogWriter"/>) is optional: without all of it, mail is stored only. The tier gate defaults to
-    /// <see cref="ApprovalRequiredTierGate"/>, which fails closed.
+    /// and a poster or <see cref="IGcLogWriter"/>) is optional: without all of it, mail is stored only. The route comes from an explicit
+    /// <see cref="IMailInboxRouter"/>, else from the operator map <see cref="DeliverySettings.MailboxAgents"/> (when a settings store is composed)
+    /// with the Soul-based router behind it. A hosted sweeper retries held mail once the reader route and the mail parser are composed. The tier
+    /// gate defaults to <see cref="ApprovalRequiredTierGate"/>, which fails closed.
     /// </summary>
     public static IServiceCollection AddBazaarMailDelivery(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IOutboundTierGate, ApprovalRequiredTierGate>();
         services.TryAddSingleton<IOutboundBackendResolver, SingleBackendResolver>();
+        services.TryAddSingleton<HeldMailSweepState>();
+        services.AddHostedService(sp => new HeldMailSweeperService(
+            () => BuildSweeper(sp), sp.GetService<TimeProvider>() ?? TimeProvider.System, sp.GetRequiredService<ILogger<HeldMailSweeperService>>()));
 
         // Replace, not TryAdd: the built-in server registers the deferring defaults with TryAdd, so these win whichever call runs first.
         services.Replace(ServiceDescriptor.Singleton<Bazaar.Server.Mail.BuiltIn.IInboundMailSink>(sp =>
@@ -71,15 +85,12 @@ public static class MailDeliveryServiceCollectionExtensions
                 return new DeferringMailSink();
             }
 
-            var directory = sp.GetService<IMailboxAgentDirectory>();
-            var provisioner = sp.GetService<IGcProvisioner>();
-            var writer = sp.GetService<IGcLogWriter>();
             return new InboundDeliverySink(
                 pipeline,
                 store,
-                sp.GetService<IMailInboxRouter>() ?? (directory is not null && provisioner is not null ? new GcMailInboxRouter(directory, provisioner) : null),
+                BuildRouter(sp),
                 sp.GetService<IMailTriage>(),
-                sp.GetService<IInboxMailPoster>() ?? (writer is not null ? new GcInboxMailPoster(writer) : null),
+                BuildPoster(sp),
                 sp.GetRequiredService<ILogger<InboundDeliverySink>>());
         }));
         services.Replace(ServiceDescriptor.Singleton<IMailSubmissionSink>(sp =>
@@ -96,5 +107,42 @@ public static class MailDeliveryServiceCollectionExtensions
                     sp.GetRequiredService<ILogger<SubmissionDeliverySink>>());
         }));
         return services;
+    }
+
+    /// <summary>The route source: an explicit router, else the operator map over the Soul-based router, else either alone, else none.</summary>
+    internal static IMailInboxRouter? BuildRouter(IServiceProvider sp)
+    {
+        if (sp.GetService<IMailInboxRouter>() is { } explicitRouter)
+        {
+            return explicitRouter;
+        }
+
+        var directory = sp.GetService<IMailboxAgentDirectory>();
+        var provisioner = sp.GetService<IGcProvisioner>();
+        IMailInboxRouter? bySoul = directory is not null && provisioner is not null ? new GcMailInboxRouter(directory, provisioner) : null;
+        if (sp.GetService<ISettingStore>() is not { } settings)
+        {
+            return bySoul;
+        }
+
+        var byMap = new SettingsMailInboxRouter(settings);
+        return bySoul is null ? byMap : new FallbackMailInboxRouter(byMap, bySoul);
+    }
+
+    private static IInboxMailPoster? BuildPoster(IServiceProvider sp) =>
+        sp.GetService<IInboxMailPoster>() ?? (sp.GetService<IGcLogWriter>() is { } writer ? new GcInboxMailPoster(writer) : null);
+
+    private static HeldMailSweeper? BuildSweeper(IServiceProvider sp)
+    {
+        var store = sp.GetService<IMailDeliveryStore>();
+        var parser = sp.GetService<IMailParser>();
+        var router = BuildRouter(sp);
+        var triage = sp.GetService<IMailTriage>();
+        var poster = BuildPoster(sp);
+        return store is null || parser is null || router is null || triage is null || poster is null
+            ? null
+            : new HeldMailSweeper(
+                store, parser, router, triage, poster, sp.GetService<ISettingStore>(), sp.GetRequiredService<HeldMailSweepState>(),
+                sp.GetService<TimeProvider>() ?? TimeProvider.System, sp.GetRequiredService<ILogger<HeldMailSweeper>>());
     }
 }

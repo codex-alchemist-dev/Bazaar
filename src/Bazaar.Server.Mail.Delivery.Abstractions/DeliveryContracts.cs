@@ -56,7 +56,42 @@ public interface IMailDeliveryStore
 
     /// <summary>Moves a stored message to a new state and records the GC event that announced it, when there is one.</summary>
     Task SetStateAsync(Guid messageId, StoredMailState state, Guid? gcMessageId, CancellationToken ct);
+
+    /// <summary>Held inbound messages the sweeper may retry now, oldest first, at most <see cref="HeldMailQuery.Limit"/> (doc 22, held-mail sweeper).</summary>
+    Task<IReadOnlyList<HeldMail>> ListHeldAsync(HeldMailQuery query, CancellationToken ct);
+
+    /// <summary>The raw message of a stored message, opened from its sealed body, or null when it is gone or cannot be opened.</summary>
+    Task<byte[]?> ReadRawAsync(Guid messageId, CancellationToken ct);
+
+    /// <summary>Counts one reader attempt on a held message and stamps its time. Returns the new attempt count (0 when the row is not held).</summary>
+    Task<int> RecordAttemptAsync(Guid messageId, DateTimeOffset at, CancellationToken ct);
+
+    /// <summary>What is held: all of it, how much has used up <paramref name="maxAttempts"/>, and the oldest.</summary>
+    Task<HeldMailStats> HeldStatsAsync(int maxAttempts, CancellationToken ct);
 }
+
+/// <summary>One held inbound message as the sweeper sees it. No body: <see cref="IMailDeliveryStore.ReadRawAsync"/> opens that.</summary>
+/// <param name="MessageId">The <c>mail_message</c> id.</param>
+/// <param name="Mailbox">The mailbox it was delivered to.</param>
+/// <param name="ReceivedAt">When the receiver accepted it.</param>
+/// <param name="ScreenCodes">The screen codes stored with it.</param>
+/// <param name="Attempts">Reader attempts so far.</param>
+public sealed record HeldMail(Guid MessageId, DeliveryMailbox Mailbox, DateTimeOffset ReceivedAt, IReadOnlyList<string> ScreenCodes, int Attempts);
+
+/// <summary>Which held messages are due. A row is due when it is older than <see cref="OlderThan"/>, under <see cref="MaxAttempts"/>, and past its backoff at <see cref="Now"/>.</summary>
+/// <param name="Now">The time the pass runs at.</param>
+/// <param name="OlderThan">Only rows received at or before this are due.</param>
+/// <param name="MaxAttempts">Rows with this many attempts or more are exhausted and never listed.</param>
+/// <param name="BackoffBase">The wait after the first attempt; it doubles with every attempt.</param>
+/// <param name="BackoffMax">The longest wait.</param>
+/// <param name="Limit">The most rows to return.</param>
+public sealed record HeldMailQuery(DateTimeOffset Now, DateTimeOffset OlderThan, int MaxAttempts, TimeSpan BackoffBase, TimeSpan BackoffMax, int Limit);
+
+/// <summary>Held mail at one moment, for health.</summary>
+/// <param name="Total">All held inbound messages.</param>
+/// <param name="Exhausted">Held messages with no attempts left.</param>
+/// <param name="OldestReceivedAt">When the oldest held message was received, or null when none is held.</param>
+public sealed record HeldMailStats(int Total, int Exhausted, DateTimeOffset? OldestReceivedAt);
 
 /// <summary>The agent and inbox GC one mailbox's mail goes to.</summary>
 public sealed record MailInboxRoute(Guid AgentId, Guid InboxGcId);
