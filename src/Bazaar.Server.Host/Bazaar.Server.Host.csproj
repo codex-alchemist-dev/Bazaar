@@ -35,6 +35,8 @@
     <ProjectReference Include="..\Bazaar.Server.Support.GcBridge\Bazaar.Server.Support.GcBridge.csproj" />
     <ProjectReference Include="..\Bazaar.Server.StatusIncidents.Postgres\Bazaar.Server.StatusIncidents.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Support.Postgres\Bazaar.Server.Support.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Support.Http\Bazaar.Server.Support.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.StatusIncidents.Http\Bazaar.Server.StatusIncidents.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Tls.Abstractions\Bazaar.Server.Tls.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Tls\Bazaar.Server.Tls.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc\Bazaar.Server.Gc.csproj" />
