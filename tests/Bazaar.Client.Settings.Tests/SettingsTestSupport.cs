@@ -1,3 +1,4 @@
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Client.Settings.Tests;
@@ -10,8 +11,8 @@ internal enum Mode
 
 internal static class SettingsTestSupport
 {
-    internal static readonly SettingActor Operator = new("op", SettingRole.Operator);
-    internal static readonly SettingActor Nobody = new("nobody", SettingRole.None);
+    internal static readonly SettingActor Operator = new(Principal.User("op"), SettingRole.Operator);
+    internal static readonly SettingActor Nobody = new(Principal.User("nobody"), SettingRole.None);
 
     internal static readonly SettingKey<bool> Flag = new("host.flag", false, SettingScope.Install, SettingRole.Operator, "A switch.");
     internal static readonly SettingKey<Mode> ModeKey = new("host.mode", Mode.Quiet, SettingScope.Install, SettingRole.Operator, "A mode.");

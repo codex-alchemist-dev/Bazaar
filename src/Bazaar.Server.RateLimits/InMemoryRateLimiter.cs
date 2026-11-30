@@ -59,12 +59,9 @@ public sealed class InMemoryRateLimiter : IRateLimiter
                 return new RateLimitDecision(Allowed: true, Remaining: policy.Limit - bucket.Count, RetryAfter: TimeSpan.Zero);
             }
 
-            // Full: the oldest admitted event leaves the window at oldest + window. Nothing is recorded for a denial.
-            var retryAfter = bucket.Admitted.Peek() + policy.Window - now;
-            if (retryAfter < TimeSpan.Zero)
-            {
-                retryAfter = TimeSpan.Zero;
-            }
+            // Full: the oldest admitted event leaves the window once its elapsed time reaches the window. Elapsed time is
+            // never negative after Prune and is below the window (or it would have been pruned), so this cannot overflow.
+            var retryAfter = policy.Window - (now - bucket.Admitted.Peek());
             return new RateLimitDecision(Allowed: false, Remaining: 0, RetryAfter: retryAfter);
         }
     }
@@ -108,10 +105,24 @@ public sealed class InMemoryRateLimiter : IRateLimiter
 
         public int Count => Admitted.Count;
 
+        /// <summary>
+        /// Drops events that have left the window. Works on elapsed time, so a huge window cannot underflow a timestamp. If the
+        /// clock stepped back, events stamped after <paramref name="now"/> are clamped to it: they still count against the limit
+        /// and expire at most one window after the step, instead of blocking the bucket until the clock catches up.
+        /// </summary>
         public void Prune(DateTimeOffset now)
         {
-            var cutoff = now - Window;
-            while (Admitted.Count > 0 && Admitted.Peek() <= cutoff)
+            if (Admitted.Any(at => at > now))
+            {
+                var clamped = Admitted.Select(at => at > now ? now : at).ToArray();
+                Admitted.Clear();
+                foreach (var at in clamped)
+                {
+                    Admitted.Enqueue(at);
+                }
+            }
+
+            while (Admitted.Count > 0 && now - Admitted.Peek() >= Window)
             {
                 Admitted.Dequeue();
             }

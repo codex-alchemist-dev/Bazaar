@@ -12,6 +12,6 @@ public sealed class SettingAuditSinkSetupAudit(ISettingAuditSink sink) : ISetupS
     /// <inheritdoc />
     public Task AppendInstallChangeAsync(string key, string actorId, string? oldValueJson, string newValueJson, CancellationToken cancellationToken = default) =>
         _sink.AppendAsync(
-            new SettingChangeAudit(key, SettingScope.Install, string.Empty, actorId, SettingWriteOutcome.Accepted, oldValueJson, newValueJson, null),
+            new SettingChangeAudit(key, SettingScope.Install, string.Empty, new Cdax.Core.PrincipalAction(Cdax.Core.Principal.TryParse(actorId, out var parsed) && parsed is not null ? parsed : Cdax.Core.Principal.User(actorId)), SettingWriteOutcome.Accepted, oldValueJson, newValueJson, null),
             cancellationToken);
 }
