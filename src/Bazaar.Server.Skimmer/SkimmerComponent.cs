@@ -70,10 +70,12 @@ public sealed class SkimmerComponent : ICdaxModule
         // Promotion (doc 13): off unless skimmer.mode is defer AND the promotion gate passes AND an inbox sink is registered (PromotionGuard). With the
         // default mode nothing below is ever called; every missing piece makes the guard say no, so nothing wakes early.
         var cap = int.TryParse(section["ScoredWakeCapPerHour"], out var capValue) ? capValue : 20;
-        services.AddSingleton(new PromotionSettings(ScoredWakeCapPerHour: cap));
+        var outageThreshold = int.TryParse(section["OutageFailureThreshold"], out var ot) && ot >= 1 ? ot : 3;
+        services.AddSingleton(new PromotionSettings(ScoredWakeCapPerHour: cap, OutageFailureThreshold: outageThreshold));
+        services.TryAddSingleton<ScorerOutageMonitor>();
         services.TryAddSingleton<IPromotionSettingsProvider>(sp => new PromotionSettingsProvider(
             sp.GetRequiredService<PromotionSettings>(), sp.GetService<ISettingStore>()));
-        services.TryAddSingleton(sp => new PromotionPolicy(sp.GetService<IScoredWakeLedger>(), sp.GetService<TimeProvider>()));
+        services.TryAddSingleton(sp => new PromotionPolicy(sp.GetService<IScoredWakeLedger>(), sp.GetRequiredService<ScorerOutageMonitor>(), sp.GetService<TimeProvider>()));
         services.TryAddSingleton(sp => new PromotionGuard(
             sp.GetRequiredService<ShadowSettings>(),
             sp.GetService<IPromotionSink>(),

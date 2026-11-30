@@ -13,9 +13,10 @@ public sealed record PromotionOutcome(GateDecision Final, PromotionWake? Wake);
 /// does (doc 13, "Placement" and "Scored cap"). A wake the policy does not allow becomes a defer, never a drop: the message stays in the
 /// digest. The policy never turns a defer into a wake on its own.
 /// </summary>
-public sealed class PromotionPolicy(IScoredWakeLedger? ledger, TimeProvider? time = null)
+public sealed class PromotionPolicy(IScoredWakeLedger? ledger, ScorerOutageMonitor? outage = null, TimeProvider? time = null)
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly ScorerOutageMonitor _outage = outage ?? new ScorerOutageMonitor();
 
     /// <summary>Applies the policy to one raw decision.</summary>
     public async Task<PromotionOutcome> ApplyAsync(GateDecision raw, PromotionSettings settings, CancellationToken ct)
@@ -24,23 +25,50 @@ public sealed class PromotionPolicy(IScoredWakeLedger? ledger, TimeProvider? tim
         ArgumentNullException.ThrowIfNull(settings);
 
         var live = raw with { Shadow = false };
-        var reason = ReasonOf(raw);
+        ObserveScorer(raw);
+        var reason = ReasonOf(raw, settings);
         if (reason is null)
         {
             return new PromotionOutcome(live with { Decision = GateDecisions.Defer }, null);
         }
 
-        if (!await WithinCapAsync(reason.Value, raw.AgentId, settings, ct).ConfigureAwait(false))
+        // An outage wake is the operator's chosen policy for a dead scorer, not a scored wake, so the scored cap does not apply to it.
+        if (reason != PromotionReason.Outage && !await WithinCapAsync(reason.Value, raw.AgentId, settings, ct).ConfigureAwait(false))
         {
             return new PromotionOutcome(live with { Decision = GateDecisions.Defer }, null);
         }
 
-        return new PromotionOutcome(live, new PromotionWake(raw.AgentId, raw.GcId, raw.Seq, reason.Value));
+        return new PromotionOutcome(live with { Decision = GateDecisions.Wake }, new PromotionWake(raw.AgentId, raw.GcId, raw.Seq, reason.Value));
+    }
+
+    /// <summary>
+    /// Feeds the outage monitor: a <c>scorer_failed</c> decision is one failed call, a scored or defaulted decision that carries a score is one
+    /// good call. A rules decision and a rules-only pass never called the scorer, so they say nothing.
+    /// </summary>
+    private void ObserveScorer(GateDecision raw)
+    {
+        if (raw.Path == GatePaths.ScorerFailed)
+        {
+            _outage.RecordFailure();
+        }
+        else if (raw.Path is GatePaths.Scored or GatePaths.Default && raw.ScoreBasisPoints is not null)
+        {
+            _outage.RecordSuccess();
+        }
     }
 
     /// <summary>The wake reason a raw decision asks for, or null when it asks for none.</summary>
-    private static PromotionReason? ReasonOf(GateDecision raw)
+    private PromotionReason? ReasonOf(GateDecision raw, PromotionSettings settings)
     {
+        // Outage policy (doc 13, "Failure"): rules stand and the item stays deferred, unless the operator chose wake_all and the scorer is
+        // in a full outage. Never on a single failed call, and never under the default policy.
+        if (raw.Path == GatePaths.ScorerFailed)
+        {
+            return settings.OutagePolicy == Settings.SkimmerOutagePolicy.WakeAll && _outage.InOutage(settings.OutageFailureThreshold)
+                ? PromotionReason.Outage
+                : null;
+        }
+
         if (raw.Decision != GateDecisions.Wake)
         {
             return null;

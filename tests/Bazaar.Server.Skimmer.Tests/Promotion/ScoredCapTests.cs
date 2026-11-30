@@ -33,7 +33,7 @@ public sealed class ScoredCapTests
             new ShadowGate(scorer),
             source,
             store,
-            new PromotionPolicy(ledger, time),
+            new PromotionPolicy(ledger, time: time),
             new PromotionSettingsProvider(promotion ?? new PromotionSettings()),
             sink,
             guard);

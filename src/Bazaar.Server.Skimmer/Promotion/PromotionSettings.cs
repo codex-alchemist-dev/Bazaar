@@ -16,9 +16,19 @@ namespace Bazaar.Server.Skimmer.Promotion;
 /// <c>skimmer.mention_exempt_from_scored_cap</c>, default true. When false the mention, DM and critical wakes count toward the cap and
 /// are deferred over it.
 /// </param>
+/// <param name="OutagePolicy">
+/// <c>skimmer.outage_policy</c>, default <see cref="SkimmerOutagePolicy.RulesOnly"/>. <see cref="SkimmerOutagePolicy.WakeAll"/> wakes every
+/// agent for every message while the scorer is in a full outage (costlier; its write needs the owner's approval).
+/// </param>
+/// <param name="OutageFailureThreshold">
+/// How many scorer calls in a row must fail before the scorer counts as being in a full outage, default 3 [PROPOSED: doc 13 says "a full
+/// outage" and does not define it]. One success ends the outage. A value below 1 is read as 1.
+/// </param>
 public sealed record PromotionSettings(
     int ScoredWakeCapPerHour = 20,
-    bool MentionExemptFromScoredCap = true)
+    bool MentionExemptFromScoredCap = true,
+    SkimmerOutagePolicy OutagePolicy = SkimmerOutagePolicy.RulesOnly,
+    int OutageFailureThreshold = 3)
 {
     /// <summary>The window the cap counts over: one hour (doc 13: "per agent per hour").</summary>
     public static TimeSpan CapWindow { get; } = TimeSpan.FromHours(1);
@@ -57,6 +67,16 @@ public sealed class PromotionSettingsProvider(PromotionSettings baseline, ISetti
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Keep the baseline value: the doc default.
+        }
+
+        try
+        {
+            result = result with { OutagePolicy = await store.GetAsync(SkimmerSettings.OutagePolicyKey, cancellationToken: ct).ConfigureAwait(false) };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // An unreadable policy is the safe one: rules only.
+            result = result with { OutagePolicy = SkimmerOutagePolicy.RulesOnly };
         }
 
         return result;
