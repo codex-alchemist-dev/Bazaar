@@ -1,6 +1,7 @@
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
+using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Community.Avalonia;
@@ -28,13 +29,24 @@ public sealed class CommunityLogPaneViewModel : IPaneViewModel
 /// <see cref="ICommunityLogSource"/> through the constructor or <see cref="PaneModuleContext.With{T}"/>. With none, the pane
 /// still renders and shows an error state. The descriptor's model is not used: the pane loads its own pages.
 /// </summary>
-public sealed class CommunityLogPaneModule : IPaneModule
+public sealed class CommunityLogPaneModule : IPaneModule, IClientModule
 {
     private readonly ICommunityLogSource? _source;
 
     public CommunityLogPaneModule(ICommunityLogSource? source = null) => _source = source;
 
     public string Id => PaneKinds.CommunityLog;
+
+    public ModuleManifest Manifest { get; } = FirstPartyManifest.Create(typeof(CommunityLogPaneModule), PaneKinds.CommunityLog, [PaneKinds.CommunityLog], ["ui:pane"]);
+
+    public void Register(ClientModuleBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        foreach (var kind in builder.Manifest.PaneKinds)
+        {
+            builder.AddPaneKind(kind);
+        }
+    }
 
     public void Register(PaneRegistry registry, PaneModuleContext context)
     {

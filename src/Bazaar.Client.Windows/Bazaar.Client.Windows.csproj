@@ -69,6 +69,12 @@
     <ProjectReference Include="..\Bazaar.Client.Motion.Avalonia\Bazaar.Client.Motion.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics\Bazaar.Client.Analytics.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics.Avalonia\Bazaar.Client.Analytics.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Health.Avalonia\Bazaar.Client.Health.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Twin.Avalonia\Bazaar.Client.Twin.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Archive.Avalonia\Bazaar.Client.Archive.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.CompanyMemory.Avalonia\Bazaar.Client.CompanyMemory.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Hive.Avalonia\Bazaar.Client.Hive.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SharedWire\Bazaar.Client.SharedWire.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Settings.Avalonia\Bazaar.Client.Settings.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Dashboard\Bazaar.Client.Dashboard.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Dashboard.Avalonia\Bazaar.Client.Dashboard.Avalonia.csproj" />
@@ -103,6 +109,9 @@
     <ProjectReference Include="..\Bazaar.Client.Components.Launcher\Bazaar.Client.Components.Launcher.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Components.Chat\Bazaar.Client.Components.Chat.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato\Bazaar.Client.Calcinato.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.TimeMachine.Avalonia\Bazaar.Client.TimeMachine.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.GeneticMemory.Avalonia\Bazaar.Client.GeneticMemory.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Portability.Avalonia\Bazaar.Client.Portability.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Avalonia\Bazaar.Client.Calcinato.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Pty\Bazaar.Client.Calcinato.Pty.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Pty.Windows\Bazaar.Client.Calcinato.Pty.Windows.csproj" />
