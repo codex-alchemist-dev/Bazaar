@@ -296,11 +296,14 @@ public sealed class SealedGitRepoTests : IDisposable
     }
 
     [Fact]
-    public async Task A_default_temp_root_is_audited_as_a_warning()
+    public async Task An_unset_temp_root_fails_closed_and_writes_nothing_to_the_system_temp_folder()
     {
+        var before = Directory.GetDirectories(Path.GetTempPath(), "bazaar-sealedgit*").Length;
         var repo = Repo(new SealedGitOptions());
-        await repo.WithWorkingTreeAsync(g => Task.FromResult(0));
-        Assert.Contains(_audit.Events, e => e.Kind == "sealgit.temp_root_default");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => repo.WithWorkingTreeAsync(g => Task.FromResult(0)));
+
+        Assert.Equal(before, Directory.GetDirectories(Path.GetTempPath(), "bazaar-sealedgit*").Length);
     }
 
     [Fact]
