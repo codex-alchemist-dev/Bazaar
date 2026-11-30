@@ -52,6 +52,9 @@ public sealed class TurnRunner : ITurnRunner
     private static readonly Action<ILogger, Guid, Guid, string, string, Exception?> _logModelCallFailed = LoggerMessage.Define<Guid, Guid, string, string>(
         LogLevel.Warning, new EventId(1, "ModelCallFailed"), "Model call failed for turn {TurnId} (agent {AgentId}, route '{Route}'): {Reason}");
 
+    private static readonly Action<ILogger, Guid, Guid, TurnEndReason, string, Exception?> _logTurnNotCompleted = LoggerMessage.Define<Guid, Guid, TurnEndReason, string>(
+        LogLevel.Warning, new EventId(2, "TurnNotCompleted"), "Turn {TurnId} (agent {AgentId}) ended as {Reason}: {Detail}");
+
     public TurnRunner(
         ILeaseStore leases,
         IInboxStore inbox,
@@ -178,6 +181,10 @@ public sealed class TurnRunner : ITurnRunner
                 run.Reason = TurnEndReason.Interrupted;
             if (run.Reason == TurnEndReason.FinalMessage)
                 await PostFinalAsync(run, ct).ConfigureAwait(false);
+            // Any other end is logged with its reason: a turn that never reached the model (empty context, kill switch, lost lease,
+            // step cap, refused post) would otherwise leave only a failed turn row and no log line.
+            if (run.Reason is { } ended && ended != TurnEndReason.FinalMessage && _logger is not null)
+                _logTurnNotCompleted(_logger, run.TurnId, run.Request.AgentId, ended, plan.Messages.Count == 0 ? "the assembled context had no messages" : $"{run.StepCount} step(s) run", null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -186,6 +193,8 @@ public sealed class TurnRunner : ITurnRunner
         catch (Exception ex)
         {
             failure = ex;
+            if (_logger is not null)
+                _logTurnNotCompleted(_logger, run.TurnId, request.AgentId, TurnEndReason.GatewayFailed, $"unexpected {ex.GetType().Name}: {ex.Message}", ex);
         }
 
         // Whatever ended the run (final message, crash, lost lease, cancel), the turn stops being a running turn first, and always
