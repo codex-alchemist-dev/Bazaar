@@ -1,4 +1,4 @@
-namespace Bazaar.Client.DefaultApp.Linux;
+namespace Bazaar.Client.DefaultApp;
 
 /// <summary>
 /// Registers Bazaar as a handler on Linux and reports honestly whether it is the default. It never claims a silent default:
