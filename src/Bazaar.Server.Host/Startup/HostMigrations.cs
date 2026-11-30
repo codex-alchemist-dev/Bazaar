@@ -67,6 +67,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(Bazaar.Server.Twin.Postgres.PgTwinFactStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresMirrorStore).Assembly),
         new ComponentMigrationSource(typeof(MailComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Mail.BuiltIn.Identity.Postgres.PgMailboxCredentialStore).Assembly),
         new ComponentMigrationSource(typeof(PgGcReactionStore).Assembly),
         new ComponentMigrationSource(typeof(PgConstitutionAckStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresAccountApprovalStore).Assembly),
