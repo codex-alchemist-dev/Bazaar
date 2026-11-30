@@ -397,6 +397,7 @@
     <Project Path="src/Bazaar.Server.SealedPassport.Abstractions/Bazaar.Server.SealedPassport.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.SealedPassport/Bazaar.Server.SealedPassport.csproj" />
     <Project Path="src/Bazaar.Server.Identity.Kek.OpenBao/Bazaar.Server.Identity.Kek.OpenBao.csproj" />
+    <Project Path="src/Bazaar.Server.Identity.Signing/Bazaar.Server.Identity.Signing.csproj" />
     <Project Path="src/Bazaar.Server.ColumnSeal.Abstractions/Bazaar.Server.ColumnSeal.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ColumnSeal/Bazaar.Server.ColumnSeal.csproj" />
     <Project Path="src/Bazaar.Secrets/Bazaar.Secrets.csproj" />
@@ -1075,6 +1076,7 @@
     <Project Path="tests/Bazaar.Server.SealedVault.Tests/Bazaar.Server.SealedVault.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SealedPassport.Tests/Bazaar.Server.SealedPassport.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Identity.Kek.OpenBao.Tests/Bazaar.Server.Identity.Kek.OpenBao.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Identity.Signing.Tests/Bazaar.Server.Identity.Signing.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ColumnSeal.Tests/Bazaar.Server.ColumnSeal.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Abstractions.Tests/Bazaar.Server.IssueFiler.Abstractions.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Tests/Bazaar.Server.IssueFiler.Tests.csproj" />
