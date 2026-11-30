@@ -195,7 +195,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         RegisterCommands();
         _surface.Bind(Registry.Contains, ShowAsync);
-        LoadGcList(options.ClientBuild);
+        LoadGcList(options.ClientBuild, options.Settings);
 
         // The update notice strip sits above the pane slot, inside the shell chrome (doc 30 section 7).
         var restart = options.Updates.CreateRestart(options.Args, () => _ = QuitAfterDisposeAsync());
@@ -265,16 +265,26 @@ internal sealed class LinuxHead : IAsyncDisposable
     }
 
     /// <summary>Fills the GC list from the server, off the UI thread. Without a signed-in session the list says so.</summary>
-    private void LoadGcList(string clientBuild)
+    private void LoadGcList(string clientBuild, ChatConnectionSettings? dev)
     {
         var token = ClientCredential.Current;
-        if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
+        Uri server;
+        if (!string.IsNullOrWhiteSpace(token) && ClientServer.Current.RefusalReason() is null)
+        {
+            server = EndpointWireClient.SocketUri(ClientServer.Current);
+        }
+        else if (dev is not null)
+        {
+            // A dev connection (server and token in the environment) has no saved session but is connected: list with its own credential.
+            token = dev.Token;
+            server = dev.Server;
+        }
+        else
         {
             _gcList.ShowSignedOut();
             return;
         }
 
-        var server = EndpointWireClient.SocketUri(ClientServer.Current);
         _ = _gcList.LoadAsync(
             ct => GcStartChoice.FetchAsync(server, token, "linux", clientBuild, TimeProvider.System, ct),
             action => Dispatcher.UIThread.Post(action));

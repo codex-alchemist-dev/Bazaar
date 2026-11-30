@@ -57,6 +57,22 @@ public class ChatTimelineTests
     }
 
     [Fact]
+    public void Wire_role_model_and_cost_reach_the_line_and_unknowns_stay_null()
+    {
+        var timeline = NewTimeline();
+        timeline.Apply(Msg(1, 1, _charles, "hi") with { AuthorRole = "engineer", AuthorModel = "Sonnet 5.5", CostAmount = 0.0042m, CostUnit = "usd" });
+        timeline.Apply(Msg(2, 1, _stranger, "plain"));
+
+        var lines = timeline.Lines();
+        Assert.Equal("engineer", lines[0].Role);
+        Assert.Equal("Sonnet 5.5", lines[0].Model);
+        Assert.Equal("$0.0042", lines[0].Cost);
+        Assert.Null(lines[1].Role);
+        Assert.Null(lines[1].Model);
+        Assert.Null(lines[1].Cost);
+    }
+
+    [Fact]
     public void Messages_this_client_sent_show_its_own_label()
     {
         var timeline = NewTimeline();
