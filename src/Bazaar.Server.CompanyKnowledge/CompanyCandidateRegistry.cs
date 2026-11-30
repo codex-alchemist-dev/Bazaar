@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Vault.Access;
 
 namespace Bazaar.Server.CompanyKnowledge;
 
@@ -42,7 +42,7 @@ public sealed class CompanyCandidateRegistry : ICompanyCandidateProposers
         {
             var text = await vault.ReadNoteAsync(path, ct).ConfigureAwait(false);
             if (text is null || CompanyNote.Parse(text).Note is not { } note || note.Company.ProposedBy is not { } proposer
-                || note.Memory.Status != Memory.Notes.MemoryNoteStatus.Active)
+                || note.Memory.Status != Bazaar.Server.Constellation.Memory.Notes.MemoryNoteStatus.Active)
             {
                 continue;
             }

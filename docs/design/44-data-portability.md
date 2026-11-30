@@ -1,6 +1,6 @@
 # Data Portability: Export, Import and Importer Modules
 
-Status: DRAFT (2026-11-13). Principles are DECIDED (owner, 2026-11-13). Formats and pipeline are PROPOSED. Named importers are PLANNED.
+Status: DRAFT (2026-11-13). Principles are DECIDED (owner, 2026-11-13). Formats and pipeline are PROPOSED. Named importers: importer code exists in `src/Bazaar.Server.Portability` for Milanote, Miro, Trello and Obsidian (checked 2026-11-30). The format details in this doc remain PLANNED.
 Owner questions: 6 (section 14).
 Depends on: 01-gc-data-model.md, 04-postgres-schema-and-migrations.md, 07-soul-system.md, 08-memory-system.md, 11-reputation-and-peer-review.md, 12-kanban-and-dependencies.md, 14-identity-service-and-passport.md, 15-security-taint-and-approvals.md, 18-vault.md, 19-constellation-and-git-solar-system.md, 23-observatory-and-usage.md, 33-backup-dr-and-export.md
 Used by: 33 (instance bundle), 32 (data-subject tools), 42 (module contract, planned), 46 (module health contract, planned), 48 (erasure, planned)
@@ -312,7 +312,7 @@ upload -> stage -> detect -> parse -> map -> preview -> dry-run -> commit -> aud
 
 Provenance is always attached. Every imported object carries `source` (importer id and version), `import_job`, `source_key` and `source_hash`. Nothing from an import looks native.
 
-**Import GC and the Kanban adapter (PROPOSED, 2026-11-22; coordinator decision while the owner was away, reversible).** Each import job creates one GC named after its source and the time it started. The import's Kanban tasks are created from messages in that GC, so every task has an origin message. Each message starts with `[import:<source key>]`, which lets a re-run see the record as done. Cards land in Backlog for now; moving them to their source column is a follow-up through the task transition path. The adapter is `Bazaar.Server.Portability.KanbanTarget`. Its GC sink and the Postgres-backed GC writer are not built yet.
+**Import GC and the Kanban adapter (PROPOSED, 2026-11-22; coordinator decision while the owner was away, reversible). (coordinator decision, needs owner confirmation)** Each import job creates one GC named after its source and the time it started. The import's Kanban tasks are created from messages in that GC, so every task has an origin message. Each message starts with `[import:<source key>]`, which lets a re-run see the record as done. Cards land in Backlog for now; moving them to their source column is a follow-up through the task transition path. The adapter is `Bazaar.Server.Portability.KanbanTarget`. Its GC sink and the Postgres-backed GC writer are not built yet.
 
 ### 8.3 Parser isolation
 
@@ -372,7 +372,7 @@ Built status (2026-11-18): `ImportSecretScanner` (rules for private key blocks, 
 
 **Built status (8.6):** `StagingRetention`, `IImportStagingStore` and `ImportStagingSweeper` delete staging once retention has passed. Retention defaults to and may not go below 72 hours (the doc's "default 0, floor 72" is read as 72 hours); a longer period is an admin setting and each change is audited as `portability.import.staging_retention_changed`.
 
-**Storage (coordinator picks, 2026-11-22, PROPOSED):** the staging record is table `import_staging`, keyed by (`job_id`, `source_key`), with the relative path of the payload file, its size and SHA-256, the staging time and a `deleted_at` that is set when staging is swept. Payload files live under one staging directory per job, and the table never holds file content. Deleting staging removes the files (injected, so the Postgres project holds no file code) and then marks the rows `deleted_at`; the rows stay as history, with the job's manifest, hashes and counts. The quota of section 8.7 is checked against the sum of `size_bytes` of the job's rows that are not deleted. Built (record side): `PostgresImportStagingStore` in `Bazaar.Server.Portability.Postgres`, migration `portability/0002_import_staging_withdrawal.sql`.
+**Storage (coordinator picks, 2026-11-22, PROPOSED): (coordinator decision, needs owner confirmation)** the staging record is table `import_staging`, keyed by (`job_id`, `source_key`), with the relative path of the payload file, its size and SHA-256, the staging time and a `deleted_at` that is set when staging is swept. Payload files live under one staging directory per job, and the table never holds file content. Deleting staging removes the files (injected, so the Postgres project holds no file code) and then marks the rows `deleted_at`; the rows stay as history, with the job's manifest, hashes and counts. The quota of section 8.7 is checked against the sum of `size_bytes` of the job's rows that are not deleted. Built (record side): `PostgresImportStagingStore` in `Bazaar.Server.Portability.Postgres`, migration `portability/0002_import_staging_withdrawal.sql`.
 
 ### 8.7 Large dumps
 
@@ -398,7 +398,7 @@ Undo never deletes history:
 
 **Built status:** `ImportWithdrawer` (Bazaar.Server.Portability) withdraws GC entries and Vault files in batches through `IImportWithdrawalWriter`, writes one `portability.import.withdraw` audit entry per batch, stops at the first failure, and resumes on re-run. Kanban tasks are withdrawn by `ImportKanbanWithdrawer` through `IKanbanWithdrawalWriter`; the host applies the doc 12 gates. The Kanban side now exists as `IKanbanTaskWithdrawal` in `Bazaar.RyuseiFuda.Abstractions` (stored `withdrawn` state, PROPOSED). The `Block` and `Archive` modes of `KanbanWithdrawalMode` are retired (the enum and the `mode` parameter are gone). The adapters are built in `Bazaar.Server.Portability.Withdrawal` (see the adapters paragraph below).
 
-**Storage (coordinator picks, 2026-11-22, PROPOSED):**
+**Storage (coordinator picks, 2026-11-22, PROPOSED): (coordinator decision, needs owner confirmation)**
 
 - **Withdrawal record.** Table `import_withdrawal` (`job_id`, `source_key`, `target_kind`, `target_id`, `withdrawn_at`) holds one row per withdrawn record and is also the resume record: a re-run reads it and skips what is there. Rows are history and are never deleted. `target_kind` is `gc_message`, `vault_file` or `kanban_task`; for a Kanban task the `source_key` is the task id, because a task has no source key of its own. A row is written after the side effect succeeded, so a crash between the two repeats the side effect, which must therefore be idempotent. Built: `PostgresImportWithdrawalStore`.
 - **GC side.** The `withdrawn_by_import` version is written through the GC log writer and message editor (`IGcAppender`, `IGcMessageEditor`), never by SQL on `gc_message_version`, which is append-only with a per-GC seq and a hash chain. The editor takes text only today and has no way to carry the marker, so this side is a port (`IGcWithdrawalMarker`) with no implementation yet. See the open questions below.

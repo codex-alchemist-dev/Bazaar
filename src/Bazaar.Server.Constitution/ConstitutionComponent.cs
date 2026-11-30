@@ -2,11 +2,14 @@ using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Company.Constitution;
 
 /// <summary>
-/// The company constitution module (docs/design/24). Declares identity and edges only; its services are registered by host composition, so this adds no registration.
+/// The company constitution module (docs/design/24). It registers the per-Soul acknowledgement and activation gate
+/// (<see cref="IConstitutionAckService"/>); the stores behind it come from a provider (<c>Bazaar.Server.Constitution.Postgres</c> for the
+/// acknowledgements, <c>Bazaar.Server.Setup.FirstRun.Postgres</c> for the owner's acceptance) and are resolved when the service is first used.
 /// </summary>
 public sealed class ConstitutionComponent : ICdaxModule
 {
@@ -23,5 +26,10 @@ public sealed class ConstitutionComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        services.TryAddSingleton<IConstitutionAckService>(sp => new ConstitutionAckService(
+            sp.GetRequiredService<IAcceptedConstitutionSource>(),
+            sp.GetRequiredService<IConstitutionAckStore>(),
+            sp.GetService<TimeProvider>()));
     }
 }

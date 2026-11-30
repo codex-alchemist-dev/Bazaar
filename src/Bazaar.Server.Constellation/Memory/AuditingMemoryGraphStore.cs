@@ -3,7 +3,7 @@ using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.PrivacyAudit;
 using Bazaar.Server.Security.Audit;
 
-namespace Bazaar.Server.Memory.GitVault;
+namespace Bazaar.Server.Constellation.Memory.GitVault;
 
 /// <summary>
 /// Writes each memory graph change to the audit log (docs/design/constellation-memory-graph.md, "Audit"; doc 19, "Agent memory

@@ -7,13 +7,10 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Posting;
-using Bazaar.Server.Agents.Turns.Runner;
 using Bazaar.Server.Gateway.Fakes;
 using Bazaar.Server.Tests.Agents.Data;
 using Bazaar.Testing.Postgres;
 using Microsoft.Extensions.Time.Testing;
-using TurnRunner = Bazaar.Server.Agents.Turns.Runner.TurnRunner;
-using TurnRunnerOptions = Bazaar.Server.Agents.Turns.Runner.TurnRunnerOptions;
 
 namespace Bazaar.Server.Tests.Agents.Turns.Runner;
 

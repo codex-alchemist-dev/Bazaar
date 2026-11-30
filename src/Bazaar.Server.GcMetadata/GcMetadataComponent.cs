@@ -1,3 +1,4 @@
+using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
@@ -50,6 +51,7 @@ public sealed class GcMetadataComponent : ICdaxModule
             sp.GetService<TimeProvider>()));
         services.TryAddSingleton<IDmAccessService>(sp => sp.GetRequiredService<DmAccessService>());
         services.TryAddSingleton<IDmReadAuthorizer>(sp => sp.GetRequiredService<DmAccessService>());
+        services.Replace(ServiceDescriptor.Singleton<IGcOwnerReadAudit>(sp => new DmOwnerReadAudit(sp.GetRequiredService<IDmReadAuthorizer>())));
     }
 
     internal static GcMetadataSchema ReadSchema(IConfigurationSection section)
