@@ -8,7 +8,7 @@ using Npgsql;
 namespace Bazaar.Server.Reputation.Postgres;
 
 /// <summary>Composition for the Postgres side of reputation: the evidence source and the ward outcome listener.</summary>
-public static class ReputationPostgresRegistration
+public static partial class ReputationPostgresRegistration
 {
     /// <summary>
     /// Registers the Postgres evidence source (replacing the empty default of <c>AddBazaarScoreProjection</c>) and
