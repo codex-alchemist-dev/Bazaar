@@ -1,12 +1,12 @@
 using System.Globalization;
 using Bazaar.Server.CompanyKnowledge.Abstractions;
+using Bazaar.Server.Constellation.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Trust;
+using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Hive;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Notes;
-using Bazaar.Server.Memory.Tools;
-using Bazaar.Server.Memory.Trust;
-using Bazaar.Server.Memory.Write;
 using Bazaar.Server.Security.Taint;
+using Bazaar.Server.Vault.Access;
 
 namespace Bazaar.Server.CompanyKnowledge;
 

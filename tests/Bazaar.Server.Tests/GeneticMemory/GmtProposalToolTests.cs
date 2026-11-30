@@ -2,9 +2,9 @@ using System.Text.Json;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.Constellation.Memory.GitVault;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.GeneticMemory.Abstractions;
-using Bazaar.Server.Memory;
 
 namespace Bazaar.Server.Tests.GeneticMemory;
 
@@ -184,9 +184,9 @@ public class GmtProposalToolTests
         Assert.Equal("agent-new", staged.TargetAgent);
     }
 
-    private sealed class NullSink : Bazaar.Server.Memory.Write.IMemoryBatchSink
+    private sealed class NullSink : Bazaar.Server.Constellation.Memory.Write.IMemoryBatchSink
     {
-        public Task<Bazaar.Server.Memory.Write.MemoryCommitResult> CommitAsync(Bazaar.Server.Memory.Write.MemoryBatch batch, CancellationToken ct) =>
-            Task.FromResult(Bazaar.Server.Memory.Write.MemoryCommitResult.Success("sha"));
+        public Task<Bazaar.Server.Constellation.Memory.Write.MemoryCommitResult> CommitAsync(Bazaar.Server.Constellation.Memory.Write.MemoryBatch batch, CancellationToken ct) =>
+            Task.FromResult(Bazaar.Server.Constellation.Memory.Write.MemoryCommitResult.Success("sha"));
     }
 }
