@@ -142,6 +142,7 @@
     { "type": "Bazaar.Server.DeviceEnrolment.Http.DeviceEnrolmentHttpComponent", "assembly": "Bazaar.Server.DeviceEnrolment.Http" },
     { "type": "Bazaar.Server.Identity.Postgres.IdentityPostgresComponent", "assembly": "Bazaar.Server.Identity.Postgres" },
     { "type": "Bazaar.Server.Secrets.Postgres.SecretsPostgresComponent", "assembly": "Bazaar.Server.Secrets.Postgres" },
+    { "type": "Bazaar.Server.Jobs.Postgres.JobsPostgresComponent", "assembly": "Bazaar.Server.Jobs.Postgres" },
     { "type": "Bazaar.Server.SignIn.Postgres.SignInPostgresComponent", "assembly": "Bazaar.Server.SignIn.Postgres" },
     { "type": "Bazaar.Approvals.ApprovalsComponent", "assembly": "Bazaar.Approvals" },
     { "type": "Bazaar.Approvals.Postgres.ApprovalsPostgresComponent", "assembly": "Bazaar.Approvals.Postgres" },

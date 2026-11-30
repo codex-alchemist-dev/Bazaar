@@ -61,7 +61,7 @@
   <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs.Abstractions\Module.Jobs.Abstractions.csproj" />
   <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs\Module.Jobs.csproj" />
   <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs.DependencyInjection\Module.Jobs.DependencyInjection.csproj" />
-  <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs.Postgres\Module.Jobs.Postgres.csproj" />
+  <ProjectReference Include="..\Bazaar.Server.Jobs.Postgres\Bazaar.Server.Jobs.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server\Bazaar.Server.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault\Bazaar.Server.Vault.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault.Postgres\Bazaar.Server.Vault.Postgres.csproj" />

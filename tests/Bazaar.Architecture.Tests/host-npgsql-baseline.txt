@@ -2,14 +2,8 @@
 src/Bazaar.Server.Host/Bazaar.Server.Host.csproj
 src/Bazaar.Server.Host/Components/Audit/AuditComponent.cs
 src/Bazaar.Server.Host/Components/ReadAudit/ReadAuditComponent.cs
-src/Bazaar.Server.Host/Composition/DevOwnerSeed.cs
-src/Bazaar.Server.Host/Composition/FirstRunAdaptersComponent.cs
 src/Bazaar.Server.Host/Composition/GatewayCompositionExtensions.cs
-src/Bazaar.Server.Host/Composition/HostApplicationExtensions.cs
-src/Bazaar.Server.Host/Composition/ModuleHostCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/RemoteAuthCompositionExtensions.cs
-src/Bazaar.Server.Host/Composition/SecretStoreCompositionExtensions.cs
-src/Bazaar.Server.Host/Composition/WalkthroughFacts.cs
 src/Bazaar.Server.Host/Startup/DatabaseConnection.cs
 src/Bazaar.Server.Host/Startup/InstanceLock.cs
 src/Bazaar.Server.Host/Startup/KekSubcommand.cs

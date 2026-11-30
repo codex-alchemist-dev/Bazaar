@@ -12,6 +12,7 @@ using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.AgentSafety;
 using Bazaar.Server.AgentSafety.Postgres;
 using Bazaar.Server.AuditReader.Postgres;
+using Bazaar.Server.Jobs.Postgres;
 using Bazaar.Server.ReaderSessions.Postgres;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
@@ -117,11 +118,9 @@ using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Jobs;
 using Cdax.Jobs.DependencyInjection;
-using Cdax.Jobs.Postgres;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -178,7 +177,7 @@ public static class HostApplicationExtensions
         services.AddBazaarGatewayRetentionPostgres();
         services.AddBazaarSecretStore(configuration);
         // The job queue is a Cdax module (Module.Jobs repository). The Postgres store is its provider (doc 82).
-        services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.AddBazaarJobsPostgres();
         services.AddModuleJobs();
         services.AddBazaarPortabilityPostgres();
         // The importer modules contribute their assemblies to the parser child, and the sandbox component builds the runner from them (doc 44 section 8.3).
@@ -333,7 +332,7 @@ public static class HostApplicationExtensions
         // The Council's Vault decision writer (C24). It resolves the Vault writer on first use.
         services.AddBazaarCouncilDecisionVault();
         services.AddBazaarCouncilHostAdapters();
-        // The Council's Npgsql store and health sources (the Council component itself carries no Npgsql).
+        // The Council's Postgres store and health sources (the Council component itself carries no database code).
         services.AddBazaarCouncilPostgres();
         services.AddBazaarCouncilSettings();
         FreeLlmApiComponent.RequireComponentWhenGatewayIsOn(configuration);

@@ -28,7 +28,7 @@ public static class RemoteAuthCompositionExtensions
     /// Configuration key for the dev owner seed (<see cref="DevOwnerSeed"/>). It no longer selects the token issuer. The seed also needs the
     /// Development environment.
     /// </summary>
-    public const string DevIssuerEnabledKey = "Bazaar:Remote:DevIssuer:Enabled";
+    public const string DevIssuerEnabledKey = DevOwnerSeed.DevIssuerEnabledKey;
 
     /// <summary>Configuration section for the access-token signing settings (<see cref="AccessTokenSigningOptions"/>).</summary>
     public const string SigningSection = "Bazaar:Remote:Signing";
@@ -56,8 +56,7 @@ public static class RemoteAuthCompositionExtensions
         services.TryAddSingleton<IAccessTokenVerifier>(sp => new SignerAccessTokenVerifier(sp.GetRequiredService<IAccessTokenSigner>()));
 
         // Dev-only owner row. Registered only with the flag; DevOwnerSeed also checks Development when it starts.
-        if (configuration.GetValue<bool>(DevIssuerEnabledKey))
-            services.AddHostedService<DevOwnerSeed>();
+        services.AddBazaarRemoteDevOwnerSeedPostgres(configuration);
         return services;
     }
 
