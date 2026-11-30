@@ -187,6 +187,7 @@
     <ProjectReference Include="..\Bazaar.Server.Mirror\Bazaar.Server.Mirror.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mirror.Postgres\Bazaar.Server.Mirror.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ExportFramework\Bazaar.Server.ExportFramework.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ExportFramework.Postgres\Bazaar.Server.ExportFramework.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Export.Jsonl\Bazaar.Server.Export.Jsonl.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Export.Csv\Bazaar.Server.Export.Csv.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Narrative\Bazaar.Server.Narrative.csproj" />

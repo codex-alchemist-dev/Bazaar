@@ -25,6 +25,7 @@
     { "type": "Bazaar.Server.Gc.Skimmer.GcSkimmerComponent", "assembly": "Bazaar.Server.Gc.Skimmer" },
     { "type": "Bazaar.Server.Mirror.MirrorComponent", "assembly": "Bazaar.Server.Mirror" },
     { "type": "Bazaar.Server.ExportFramework.ExportFrameworkComponent", "assembly": "Bazaar.Server.ExportFramework" },
+    { "type": "Bazaar.Server.ExportFramework.Postgres.ExportFrameworkPostgresComponent", "assembly": "Bazaar.Server.ExportFramework.Postgres" },
     { "type": "Bazaar.Server.Export.Jsonl.ExportJsonlComponent", "assembly": "Bazaar.Server.Export.Jsonl" },
     { "type": "Bazaar.Server.Export.Csv.ExportCsvComponent", "assembly": "Bazaar.Server.Export.Csv" },
     { "type": "Bazaar.Server.Narrative.NarrativeComponent", "assembly": "Bazaar.Server.Narrative" },
