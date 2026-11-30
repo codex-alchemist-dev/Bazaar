@@ -65,6 +65,7 @@
   <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs.Postgres\Module.Jobs.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server\Bazaar.Server.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault\Bazaar.Server.Vault.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Layout\Bazaar.Server.Layout.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault.Postgres\Bazaar.Server.Vault.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Git.LibGit2\Bazaar.Server.Git.LibGit2.csproj" />
