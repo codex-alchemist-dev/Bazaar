@@ -63,6 +63,15 @@ internal sealed class FakeKvmHost : IKvmHost
     public Task<KvmDomainState> GetStateAsync(string domainName, CancellationToken ct) =>
         Task.FromResult(_domains.TryGetValue(domainName, out var state) ? state : KvmDomainState.Missing);
 
+    /// <summary>The CID <see cref="GetVsockCidAsync"/> answers with. Null by default, like a domain that is not running.</summary>
+    public uint? VsockCid { get; set; }
+
+    public Task<uint?> GetVsockCidAsync(string domainName, CancellationToken ct)
+    {
+        Calls.Add($"cid:{domainName}");
+        return Task.FromResult(VsockCid);
+    }
+
     private Task Move(string call, string domainName, KvmDomainState next)
     {
         Calls.Add($"{call}:{domainName}");

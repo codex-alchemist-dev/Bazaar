@@ -56,6 +56,12 @@ public interface IKvmHost
     Task RemoveAsync(string domainName, bool deleteDisk, CancellationToken ct);
 
     Task<KvmDomainState> GetStateAsync(string domainName, CancellationToken ct);
+
+    /// <summary>
+    /// The vsock guest CID libvirt assigned to a domain (the <c>address</c> of its <c>&lt;vsock&gt;&lt;cid&gt;</c>), or null when the domain is
+    /// not defined or has no CID. An automatic CID is assigned only while the domain runs, so a stopped domain normally has none.
+    /// </summary>
+    Task<uint?> GetVsockCidAsync(string domainName, CancellationToken ct);
 }
 
 /// <summary>Where the golden image a child is created from lives on this host.</summary>
