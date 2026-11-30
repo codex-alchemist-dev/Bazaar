@@ -1,4 +1,4 @@
-using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 
 namespace Bazaar.Server.Mail.BuiltIn;
 
@@ -63,11 +63,11 @@ public sealed class BuiltInMailState
 }
 
 /// <summary>
-/// The module health contract (doc 46 section 10). Inactive is healthy because nothing is expected to run. When the built-in server
-/// is the chosen back end, anything but Running is Failing, so a missing certificate shows as unhealthy and not as a silent no-op.
-/// Every probe is local state: no I/O.
+/// The module health contract (doc 46 section 10, Kodo <see cref="IModuleHealth"/>). Inactive is healthy because nothing is expected to
+/// run. When the built-in server is the chosen back end, anything but Running is a failure, so a missing certificate shows as unhealthy
+/// and not as a silent no-op. Every probe is local state: no I/O.
 /// </summary>
-public sealed class BuiltInMailHealth(BuiltInMailState state, TimeProvider clock) : IModuleHealthContract
+public sealed class BuiltInMailHealth(BuiltInMailState state) : IModuleHealth
 {
     /// <summary>The module id, as in the manifest.</summary>
     public const string Id = "mail-builtin";
@@ -76,24 +76,23 @@ public sealed class BuiltInMailHealth(BuiltInMailState state, TimeProvider clock
     public string ModuleId => Id;
 
     /// <inheritdoc />
-    public ValueTask<ModuleHealthCheck> LivenessAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult(new ModuleHealthCheck(ModuleHealthStatus.Healthy, "alive", clock.GetUtcNow()));
+    public IReadOnlyList<DependencyDeclaration> Dependencies => [];
 
     /// <inheritdoc />
-    public ValueTask<ModuleHealthCheck> ReadinessAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Check());
+    public ValueTask<HealthResult> LivenessAsync(CancellationToken ct) => ValueTask.FromResult(HealthResult.Pass());
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<ModuleDependencyHealth>> DependenciesAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ModuleDependencyHealth>>([]);
+    public ValueTask<HealthResult> ReadinessAsync(CancellationToken ct) => ValueTask.FromResult(Check());
 
     /// <inheritdoc />
-    public ValueTask<ModuleHealthCheck> SelfTestAsync(ModuleSelfTestScope scope, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Check());
+    public ValueTask<SelfTestResult> SelfTestAsync(SelfTestScope scope, CancellationToken ct) =>
+        ValueTask.FromResult(SelfTestResult.NotImplemented("no I/O self-test for the built-in mail server"));
 
-    private ModuleHealthCheck Check()
+    private HealthResult Check()
     {
         var (status, reason) = state.Current;
-        var health = status is BuiltInMailStatus.Inactive or BuiltInMailStatus.Running ? ModuleHealthStatus.Healthy : ModuleHealthStatus.Failing;
-        return new ModuleHealthCheck(health, $"{status}: {reason}", clock.GetUtcNow());
+        return status is BuiltInMailStatus.Inactive or BuiltInMailStatus.Running
+            ? HealthResult.Pass()
+            : HealthResult.Fail($"{status}: {reason}");
     }
 }

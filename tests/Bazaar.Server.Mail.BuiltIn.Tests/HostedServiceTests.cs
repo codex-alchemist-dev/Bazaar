@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.Mail.BuiltIn.Tests.Support;
-using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Tls;
+using Cdax.Kodo.Modules;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -74,8 +74,8 @@ public class HostedServiceTests
         return (service, state, activation, services);
     }
 
-    private static async Task<ModuleHealthCheck> ReadinessAsync(BuiltInMailState state) =>
-        await new BuiltInMailHealth(state, TimeProvider.System).ReadinessAsync(TestContext.Current.CancellationToken);
+    private static async Task<HealthResult> ReadinessAsync(BuiltInMailState state) =>
+        await new BuiltInMailHealth(state).ReadinessAsync(TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task Without_an_activation_or_with_another_back_end_nothing_listens_and_the_module_is_healthy()
@@ -85,7 +85,7 @@ public class HostedServiceTests
         await service.ReconcileAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(BuiltInMailStatus.Inactive, state.Current.Status);
-        Assert.Equal(ModuleHealthStatus.Healthy, (await ReadinessAsync(state)).Status);
+        Assert.Equal(HealthStatus.Pass, (await ReadinessAsync(state)).Status);
         Assert.False(activation.Active);
 
         var noActivation = new BuiltInMailState();
@@ -103,7 +103,7 @@ public class HostedServiceTests
 
         Assert.Equal(BuiltInMailStatus.NoCertificate, state.Current.Status);
         var health = await ReadinessAsync(state);
-        Assert.Equal(ModuleHealthStatus.Failing, health.Status);
+        Assert.Equal(HealthStatus.Fail, health.Status);
         Assert.Contains("NoCertificate", health.Reason, StringComparison.Ordinal);
     }
 
@@ -118,7 +118,7 @@ public class HostedServiceTests
         await rebuilt.ReconcileAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(BuiltInMailStatus.NoCertificate, state.Current.Status);
-        Assert.Equal(ModuleHealthStatus.Failing, (await ReadinessAsync(state)).Status);
+        Assert.Equal(HealthStatus.Fail, (await ReadinessAsync(state)).Status);
         Assert.NotNull(service);
     }
 
@@ -131,7 +131,7 @@ public class HostedServiceTests
         await service.ReconcileAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(BuiltInMailStatus.WideBindNotApproved, state.Current.Status);
-        Assert.Equal(ModuleHealthStatus.Failing, (await ReadinessAsync(state)).Status);
+        Assert.Equal(HealthStatus.Fail, (await ReadinessAsync(state)).Status);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public class HostedServiceTests
 
         await service.ReconcileAsync(TestContext.Current.CancellationToken);
         Assert.Equal(BuiltInMailStatus.Running, state.Current.Status);
-        Assert.Equal(ModuleHealthStatus.Healthy, (await ReadinessAsync(state)).Status);
+        Assert.Equal(HealthStatus.Pass, (await ReadinessAsync(state)).Status);
 
         activation.Active = false;
         await service.ReconcileAsync(TestContext.Current.CancellationToken);
@@ -188,7 +188,7 @@ public class HostedServiceTests
         await service.ReconcileAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(BuiltInMailStatus.Failed, state.Current.Status);
-        Assert.Equal(ModuleHealthStatus.Failing, (await ReadinessAsync(state)).Status);
+        Assert.Equal(HealthStatus.Fail, (await ReadinessAsync(state)).Status);
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public class HostedServiceTests
         Assert.IsType<DenyAllMailboxAuthenticator>(provider.GetRequiredService<IMailboxAuthenticator>());
         Assert.IsType<DeferringMailSink>(provider.GetRequiredService<IInboundMailSink>());
         Assert.IsType<DeferringMailSink>(provider.GetRequiredService<IMailSubmissionSink>());
-        Assert.Contains(provider.GetServices<IModuleHealthContract>(), h => h.ModuleId == "mail-builtin");
+        Assert.Contains(provider.GetServices<IModuleHealth>(), h => h.ModuleId == "mail-builtin");
         Assert.Contains(provider.GetServices<IHostedService>(), h => h is BuiltInMailHostedService);
         Assert.False(provider.GetRequiredService<IOptions<BuiltInMailHostOptions>>().Value.OwnerApprovedWideBind);
     }

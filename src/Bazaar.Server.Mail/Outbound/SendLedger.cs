@@ -9,6 +9,7 @@ namespace Bazaar.Server.Mail;
 public sealed class SendLedger : ISendLedger
 {
     private readonly ConcurrentDictionary<string, SendReceipt> _receipts = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Lazy<Task<SendReceipt>>> _inFlight = new(StringComparer.Ordinal);
 
     /// <inheritdoc />
     public SendReceipt? Find(string key) =>
@@ -16,4 +17,36 @@ public sealed class SendLedger : ISendLedger
 
     /// <inheritdoc />
     public SendReceipt Record(SendReceipt receipt) => _receipts.GetOrAdd(receipt.IdempotencyKey, receipt);
+
+    /// <inheritdoc />
+    public async Task<SendReceipt> SendOnceAsync(string key, Func<CancellationToken, Task<SendReceipt>> send, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(key);
+        ArgumentNullException.ThrowIfNull(send);
+        if (Find(key) is { } prior) return prior;
+
+        // The first caller's send is shared. It does not observe a waiter's token, so one caller giving up cannot cancel the send for the rest.
+        var created = false;
+        var flight = _inFlight.GetOrAdd(key, _ =>
+        {
+            created = true;
+            return new Lazy<Task<SendReceipt>>(() => RunAsync(key, send, ct));
+        });
+
+        var receipt = await flight.Value.WaitAsync(ct);
+        return created ? receipt : receipt with { AlreadySent = true };
+    }
+
+    private async Task<SendReceipt> RunAsync(string key, Func<CancellationToken, Task<SendReceipt>> send, CancellationToken ct)
+    {
+        try
+        {
+            var receipt = await send(ct);
+            return Record(receipt with { IdempotencyKey = key, AlreadySent = false });
+        }
+        finally
+        {
+            _inFlight.TryRemove(key, out _);
+        }
+    }
 }

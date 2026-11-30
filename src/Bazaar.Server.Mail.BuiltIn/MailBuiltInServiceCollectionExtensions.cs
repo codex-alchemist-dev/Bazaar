@@ -1,4 +1,4 @@
-using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -26,8 +26,7 @@ public static class MailBuiltInServiceCollectionExtensions
         services.TryAddSingleton<IInboundMailSink>(sp => sp.GetRequiredService<DeferringMailSink>());
         services.TryAddSingleton<IMailSubmissionSink>(sp => sp.GetRequiredService<DeferringMailSink>());
         services.TryAddSingleton<BuiltInMailState>();
-        services.AddSingleton<IModuleHealthContract>(sp =>
-            new BuiltInMailHealth(sp.GetRequiredService<BuiltInMailState>(), sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        services.AddSingleton<IModuleHealth>(sp => new BuiltInMailHealth(sp.GetRequiredService<BuiltInMailState>()));
         services.AddHostedService<BuiltInMailHostedService>();
         return services;
     }
