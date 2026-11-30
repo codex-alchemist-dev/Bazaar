@@ -1,5 +1,5 @@
 using Bazaar.Contracts.Panes;
-using Bazaar.Server.Memory.Access;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Twin.Prose;
 
 namespace Bazaar.Server.Twin;
