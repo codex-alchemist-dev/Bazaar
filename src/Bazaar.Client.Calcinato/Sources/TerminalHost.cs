@@ -42,6 +42,11 @@ public sealed class TerminalHost : ITerminalHost
         return new LocalTerminalSource(_backend!.Open(spec));
     }
 
+    /// <summary>Starts a new server terminal for an agent and attaches to it; the server assigns the terminal id (doc 55, section 6.2).</summary>
+    /// <exception cref="InvalidOperationException">The server refused the open or the wire closed first.</exception>
+    public async Task<ITerminalSource> OpenNewRemoteAsync(string agentId, int cols, int rows, CancellationToken ct) =>
+        await RemoteTerminalSource.OpenNewAsync(_hub, agentId, cols, rows, _capacity, ct).ConfigureAwait(false);
+
     /// <inheritdoc />
     public async Task<ITerminalSource> AttachRemoteAsync(string terminalId, int cols, int rows, CancellationToken ct)
     {

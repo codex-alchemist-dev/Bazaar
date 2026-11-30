@@ -80,6 +80,14 @@ public sealed class SealedVaultComponent : ICdaxModule
             return;
         }
 
+        // Setup enables the sealed Vault on every production install, but the Vault repo path is an install fact (doc 08 host configuration)
+        // that setup does not choose. With no Vault configured there is no plaintext to seal, so the start must not fail: the stores stay
+        // loaded, and the guard above still refuses a Vault that is configured later without being sealed.
+        if (configuration[_repoPathKey] is not { Length: > 0 })
+        {
+            return;
+        }
+
         var repoPath = Required(configuration, _repoPathKey);
         var worktreeRoot = configuration[_worktreeRootKey] is { Length: > 0 } configured
             ? configured

@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Bazaar.Server.Mail.BuiltIn;
 
 /// <summary>
-/// The built-in SMTP server as a Bazaar component (Provider, doc 22 WP9). It contributes the <c>mail.builtin.*</c> settings. The
+/// The built-in SMTP and IMAP server as a Bazaar component (Provider, doc 22 WP9). It contributes the <c>mail.builtin.*</c> settings. The
 /// listener services are registered by <see cref="MailBuiltInServiceCollectionExtensions.AddBazaarMailBuiltIn"/>, which the host calls
 /// like it calls the other mail providers.
 /// </summary>
@@ -23,8 +23,8 @@ public sealed class MailBuiltInComponent : ICdaxModule
         DependsOn: [],
         SoftDependsOn: ["mail"],
         Provides: ["mail:provider:builtin"],
-        Description: "Built-in SMTP receive and submission for the mail subsystem. Needs a mailbox store and a TLS certificate.",
-        Tags: ["mail", "smtp"]);
+        Description: "Built-in SMTP receive, SMTP submission and IMAP read side for the mail subsystem. Needs a mailbox store and a TLS certificate.",
+        Tags: ["mail", "smtp", "imap"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

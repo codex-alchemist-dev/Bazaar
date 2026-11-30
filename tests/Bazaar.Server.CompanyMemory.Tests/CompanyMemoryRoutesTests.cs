@@ -40,7 +40,7 @@ public sealed class CompanyMemoryRoutesTests
 
         public List<string> Agents { get; } = [];
 
-        public Task<IReadOnlyList<Bazaar.Server.Knowledge.CompanyMemory.DecisionRecord>> ListAsync(CancellationToken ct) => _inner.ListAsync(ct);
+        public Task<IReadOnlyList<Bazaar.Server.CompanyMemory.DecisionRecord>> ListAsync(CancellationToken ct) => _inner.ListAsync(ct);
 
         public Task<RecordedDecision> CreateAsync(RecordDecisionRequest request, CancellationToken ct)
         {
