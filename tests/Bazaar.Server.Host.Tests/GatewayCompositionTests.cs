@@ -71,6 +71,7 @@ public sealed class GatewayCompositionTests
         {
             // The three wire-family adapters arrive through their Bazaar Components, as the host registers them.
             await using var sp = Build(s => s.AddCdaxModules(new ConfigurationBuilder().Build(), [
+                new GatewayComponent(),
                 new OpenAiChatAdapterComponent(),
                 new AnthropicMessagesAdapterComponent(),
                 new GeminiGenerateContentAdapterComponent(),

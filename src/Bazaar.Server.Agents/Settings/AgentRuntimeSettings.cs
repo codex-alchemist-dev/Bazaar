@@ -96,6 +96,11 @@ public static class AgentRuntimeSettings
         "runtime.turn_step_cap", 40, SettingScope.Install, SettingRole.Operator,
         "The most steps one agent turn may take.", validate: Positive);
 
+    /// <summary><c>runtime.turn_post_max_bytes</c>. The most UTF-8 bytes one turn's final reply may hold; a longer reply is refused.</summary>
+    public static readonly SettingKey<int> TurnPostMaxBytesKey = new(
+        "runtime.turn_post_max_bytes", 65_536, SettingScope.Install, SettingRole.Operator,
+        "The most bytes one agent turn's final reply may hold. A longer reply is refused, not truncated.", validate: Positive);
+
     /// <summary><c>runtime.subagent_max_depth</c>. How deeply subagents may nest.</summary>
     public static readonly SettingKey<int> SubagentMaxDepthKey = new(
         "runtime.subagent_max_depth", 2, SettingScope.Install, SettingRole.Operator,
@@ -135,7 +140,7 @@ public static class AgentRuntimeSettings
         BudgetSystemTokensKey, BudgetMemoryTokensKey, BudgetTaskTokensKey, BudgetVaultTokensKey, BudgetBackreadTokensKey,
         BudgetSonnetMultiplierKey,
         GuardPingpongLimitKey, GuardMentionDepthKey, GuardWakesPerHourKey, GuardThreadAgentMessagesKey, GuardRepeatToolCallKey,
-        TurnStepCapKey,
+        TurnStepCapKey, TurnPostMaxBytesKey,
         SubagentMaxDepthKey, SubagentMaxConcurrentKey, SubagentStepCapKey, SubagentMayPostKey, SubagentModelRuleKey,
         TurnBodyRetentionDaysKey,
     ];

@@ -113,6 +113,6 @@ public sealed class PostgresAlertStoreTests(AlertDb db) : IClassFixture<AlertDb>
         await ((IAlertActions)svc).AcknowledgeAsync(r.Alert.AlertId, AlertActor.Owner("dom"), Ct);
         await svc.ResolveAsync("e2e-1", "kodo", Ct);
         Assert.Equal(AlertState.Resolved, (await Store().GetAsync(r.Alert.AlertId, Ct))!.State);
-        Assert.Equal(["opened", "refreshed", "acknowledged", "resolved"], (await Store().ListEventsAsync(r.Alert.AlertId, Ct)).Select(e => e.Kind));
+        Assert.Equal(["opened", "acknowledged", "resolved"], (await Store().ListEventsAsync(r.Alert.AlertId, Ct)).Select(e => e.Kind));
     }
 }

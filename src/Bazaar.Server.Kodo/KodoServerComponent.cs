@@ -1,14 +1,14 @@
-using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Audit;
-using Cdax.Kodo.Anchoring;
-using Cdax.Kodo.Probes.Host;
-using Cdax.Kodo.Settings;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Kodo.Anchoring;
+using Cdax.Kodo.Probes.Host;
+using Cdax.Kodo.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -27,7 +27,7 @@ public sealed class KodoServerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["wire", "security"],
+        SoftDependsOn: ["wire", "security", "alerts"],
         Provides: ["feature:kodo-health"],
         Description: "Kodo health module: runs a health loop over company services, keeps a journal, and serves its status read API.",
         Tags: ["observability"]);
@@ -58,6 +58,19 @@ public static class KodoServiceCollectionExtensions
         KodoServerOptions options = ReadOptions(configuration?.GetSection(KodoServerComponent.SectionName));
         services.TryAddSingleton(options);
         services.TryAddSingleton(TimeProvider.System);
+
+        // Mirrors Kodo's in-client alerts to the Alert module when it is composed (doc 96 section 2). Absent, Kodo's own routing is unchanged.
+        services.AddSingleton<Cdax.Kodo.Responder.IAlertChannel>(sp => new KodoAlertChannel(sp.GetService<Bazaar.Server.Alerts.IAlertPublisher>()));
+
+        // Kodo's Responder alert router and dispatcher (doc 46 16.1), so a state change or a flap reaches the channels. Only the channels
+        // that have an implementation registered are routed to: Kodo has no push, email, webhook or chat adapters here yet, and a channel
+        // with nothing behind it would only count failures against its breaker. The in-client channel always stays (critical needs it).
+        services.TryAddSingleton(sp => KodoAlertRouting.OptionsFor(options, sp.GetServices<Cdax.Kodo.Responder.IAlertChannel>().Select(c => c.Kind)));
+        services.TryAddSingleton(sp => new Cdax.Kodo.Responder.AlertRouter(sp.GetRequiredService<Cdax.Kodo.Responder.AlertOptions>(), sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton(sp => new Cdax.Kodo.Responder.AlertDispatcher(sp.GetRequiredService<Cdax.Kodo.Responder.AlertRouter>(), sp.GetServices<Cdax.Kodo.Responder.IAlertChannel>()));
+        services.TryAddSingleton<KodoAlertService>();
+        // The owner's acknowledgement in the Alert module stops Kodo escalating the same alert (no-op when the Alert module is absent).
+        services.AddSingleton<Bazaar.Server.Alerts.IAlertSubscriber>(sp => new KodoAlertAcknowledgeSubscriber(sp));
 
         // The web panel's Kodo section reads through this port (doc 51 section 5); the TUI reads the snapshot file instead.
         services.TryAddSingleton<IAdminKodoSource>(sp => new KodoAdminSource(sp.GetRequiredService<IKodoStatusSource>(), sp.GetRequiredService<TimeProvider>()));
@@ -98,13 +111,15 @@ public static class KodoServiceCollectionExtensions
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<ILogger<KodoMonitor>>(),
             sp.GetService<IKodoJournalStore>(),
-            options.CheckpointsEnabled ? sp.GetService<IKodoCheckpointStore>() : null));
+            options.CheckpointsEnabled ? sp.GetService<IKodoCheckpointStore>() : null,
+            sp.GetRequiredService<KodoAlertService>()));
         services.TryAddSingleton<IKodoStatusSource>(sp => sp.GetRequiredService<KodoMonitor>());
         services.AddSingleton<IStreamGate>(sp => new KodoStreamGate(
             sp.GetRequiredService<IKodoStatusSource>(),
             sp.GetRequiredService<IKodoStreamAccess>(),
             sp.GetRequiredService<TimeProvider>()));
         services.AddHostedService<KodoMonitorService>();
+        services.AddHostedService(sp => new KodoAlertTickService(sp.GetRequiredService<KodoAlertService>(), sp.GetRequiredService<TimeProvider>()));
         services.AddHostedService(sp => new SentinelAuditRelay(
             options,
             sp.GetService<IAuditLog>(),

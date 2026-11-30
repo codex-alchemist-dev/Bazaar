@@ -177,7 +177,7 @@ public sealed class RipgrepSearchToolTests
     {
         var fake = new InMemoryRepoWorkspace
         {
-            OnRun = _ => new WorkspaceOutput(2, TimedOut: false, "regex parse error", OutputTruncated: false),
+            OnRun = _ => new WorkspaceOutput(3, TimedOut: false, "unexpected failure", OutputTruncated: false),
         };
         var tool = new RipgrepSearchTool(fake);
 
@@ -262,5 +262,47 @@ public sealed class RipgrepSearchToolTests
 
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => tool.SearchAsync(new SearchRequest("x", MaxResults: 0), CancellationToken.None));
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => tool.SearchAsync(new SearchRequest("x", MaxResults: RipgrepSearchTool.MaxResultsLimit + 1), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Context_lines_are_parsed_and_marked_and_the_flags_reach_ripgrep()
+    {
+        var fake = new InMemoryRepoWorkspace
+        {
+            OnRun = _ => new WorkspaceOutput(0, false, "a.cs\0 2-before\na.cs\0 3:hit\na.cs\0 4-after\n--\nb.cs\0 9:hit\n", false),
+        };
+        var tool = new RipgrepSearchTool(fake);
+
+        var result = await tool.SearchAsync(new SearchRequest("hit", Context: 1, Literal: true), CancellationToken.None);
+
+        Assert.Equal(["a.cs:2:C", "a.cs:3:M", "a.cs:4:C", "b.cs:9:M"], result.Matches.Select(m => $"{m.Path}:{m.Line}:{(m.IsContext ? "C" : "M")}"));
+        var argv = Assert.Single(fake.Runs);
+        Assert.Contains("--context=1", argv);
+        Assert.Contains("--fixed-strings", argv);
+    }
+
+    [Fact]
+    public async Task Files_mode_returns_sorted_counts_and_pages_with_offset()
+    {
+        var fake = new InMemoryRepoWorkspace { OnRun = _ => new WorkspaceOutput(0, false, "b.cs\0" + "2\na.cs\0" + "5\nc.cs\0" + "1\n", false) };
+        var tool = new RipgrepSearchTool(fake);
+
+        var result = await tool.SearchAsync(new SearchRequest("x", Mode: SearchOutputMode.Files, MaxResults: 1, Offset: 1), CancellationToken.None);
+
+        Assert.Equal(["b.cs:2"], result.Files.Select(f => $"{f.Path}:{f.Count}"));
+        Assert.True(result.Truncated);
+        Assert.Contains("--count", Assert.Single(fake.Runs));
+    }
+
+    [Fact]
+    public async Task An_invalid_regex_is_reported_with_a_fixed_message_that_does_not_echo_the_pattern()
+    {
+        var fake = new InMemoryRepoWorkspace { OnRun = _ => new WorkspaceOutput(2, false, string.Empty, false) };
+        var tool = new RipgrepSearchTool(fake);
+
+        var ex = await Assert.ThrowsAsync<SearchRequestException>(() => tool.SearchAsync(new SearchRequest("(secret"), CancellationToken.None));
+
+        Assert.DoesNotContain("secret", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("literal", ex.Message, StringComparison.Ordinal);
     }
 }

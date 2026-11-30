@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Host.Components.Audit;
-using Bazaar.Server.Host.Components.Settings;
+using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Secrets;

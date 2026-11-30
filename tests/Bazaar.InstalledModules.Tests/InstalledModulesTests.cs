@@ -80,4 +80,29 @@ public sealed class InstalledModulesTests : IDisposable
         Assert.True(again.Committed);
         Assert.False(again.RestartRequired);
     }
+
+    private sealed class Gate(Func<string?> refusal) : IInstalledModulesGate
+    {
+        public string? Refusal() => refusal();
+    }
+
+    [Fact]
+    public async Task A_blocking_gate_commits_nothing_and_the_preview_says_why_then_changes_resume_when_it_opens()
+    {
+        string? reason = "kodo_incident_freeze";
+        var svc = new InstalledModulesService(
+            [M("core", ComponentKind.Kernel), M("lucky")],
+            new InstalledModulesFile(Path.Combine(_dir, InstalledModulesFile.FileName)),
+            gates: [new Gate(() => reason)]);
+
+        var held = await svc.SetEnabledAsync("user:dom", "lucky", false, 0, TestContext.Current.CancellationToken);
+        Assert.False(held.Committed);
+        Assert.Equal("kodo_incident_freeze", held.Preview.Reason);
+        Assert.False(svc.Preview("lucky", false).Allowed);
+        Assert.False((await svc.ApplySelectionAsync("user:dom", ["core"], TestContext.Current.CancellationToken)).Committed);
+        Assert.True(svc.List().Single(i => i.Id == "lucky").Enabled);
+
+        reason = null;
+        Assert.True((await svc.SetEnabledAsync("user:dom", "lucky", false, 0, TestContext.Current.CancellationToken)).Committed);
+    }
 }
