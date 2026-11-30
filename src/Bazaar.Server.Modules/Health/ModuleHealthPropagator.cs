@@ -14,7 +14,7 @@ public static class ModuleHealthPropagator
     /// Returns one rollup per report, with dependency effects applied. A module with no report counts as Unknown (nothing was observed).
     /// Modules named in a report but absent from the manifests keep their own status.
     /// </summary>
-    /// <exception cref="Cdax.Core.ComponentGraphException">The manifests do not form a valid graph.</exception>
+    /// <exception cref="Cdax.Core.ComponentGraphException">The manifests do not form a valid graph (duplicate, self or unknown dependency).</exception>
     public static IReadOnlyList<ModuleHealthRollup> Propagate(IEnumerable<ComponentManifest> manifests, IReadOnlyList<ModuleHealthReport> reports)
     {
         ArgumentNullException.ThrowIfNull(manifests);
@@ -34,13 +34,34 @@ public static class ModuleHealthPropagator
         // Dependency order, so every hard target is settled before its dependents. Soft edges never reorder (section 4.1), so a
         // soft target may still be unsettled; its own status is the one that counts, which keeps mutual soft links stable.
         var effective = new Dictionary<string, ModuleHealthStatus>(StringComparer.Ordinal);
-        var byId = ComponentGraph.Order(manifests).ToDictionary(m => m.Id, StringComparer.Ordinal);
-        foreach (var manifest in byId.Values)
+        var plan = ComponentGraph.Plan(manifests);
+        var groupOf = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < plan.Count; i++)
+        {
+            foreach (var member in plan[i].Manifests)
+            {
+                groupOf[member.Id] = i;
+            }
+        }
+
+        foreach (var manifest in plan.SelectMany(g => g.Manifests))
         {
             var status = own.GetValueOrDefault(manifest.Id, ModuleHealthStatus.Unknown);
 
             foreach (var target in manifest.DependsOn)
             {
+                // A hard partner in the same cycle is not settled yet and cannot take this module down: its own status counts, and at
+                // worst this module is degraded (BAZAAR-COMPONENTS section 4.1a).
+                if (groupOf[target] == groupOf[manifest.Id])
+                {
+                    if (own.GetValueOrDefault(target, ModuleHealthStatus.Unknown) != ModuleHealthStatus.Healthy)
+                    {
+                        status = Worse(status, ModuleHealthStatus.Degraded);
+                    }
+
+                    continue;
+                }
+
                 var targetStatus = effective.GetValueOrDefault(target, ModuleHealthStatus.Unknown);
                 if (targetStatus is ModuleHealthStatus.Failing or ModuleHealthStatus.Unknown)
                 {

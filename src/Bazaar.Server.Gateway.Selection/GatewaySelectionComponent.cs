@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +15,9 @@ public sealed class GatewaySelectionComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:gateway-selection"]);
+        Provides: ["feature:gateway-selection"],
+        Description: "Chooses which model endpoint serves each call by ranking endpoints on profile and tracked stats.",
+        Tags: ["ai-gateway"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -23,6 +26,7 @@ public sealed class GatewaySelectionComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

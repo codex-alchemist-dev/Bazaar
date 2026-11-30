@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Jobs;
@@ -20,12 +21,15 @@ public sealed class RetentionComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["retention:policy", "retention:inventory"]);
+        Provides: ["retention:policy", "retention:inventory"],
+        Description: "Retention rules per data category: keep by default, or set periods, soft-delete windows and erase methods per category.",
+        Tags: ["data", "settings"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IRetentionPolicy>(_ => new RetentionPolicyTable(ReadRows(configuration)));
         services.AddSingleton<IRetentionPlanner, RetentionPlanner>();
         services.AddSingleton<IDataInventory, DataInventory>();

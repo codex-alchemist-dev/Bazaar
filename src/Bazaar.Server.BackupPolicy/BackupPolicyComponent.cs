@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
@@ -17,13 +18,16 @@ public sealed class BackupPolicyComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:backup-policy"]);
+        Provides: ["feature:backup-policy"],
+        Description: "Backup policy settings. Contributes the backup target keys that setup writes and the Backup feature reads.",
+        Tags: ["backup", "settings"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton<ISettingContribution, BackupPolicySettingContribution>();
     }

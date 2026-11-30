@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -20,12 +21,15 @@ public sealed class ColumnSealComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["identity-kek"],
-        Provides: ["security:column-seal:sealer", "security:column-seal:blind-index"]);
+        Provides: ["security:column-seal:sealer", "security:column-seal:blind-index"],
+        Description: "Column sealing. Encrypts sensitive database columns with per-column keys and provides a blind index for lookups.",
+        Tags: ["security", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         // Validates the cache-size setting at startup; the Postgres module reads the same options when it registers the store.
         _ = ReadOptions(configuration);
         services.AddSingleton<IColumnSealer>(provider => new ColumnSealer(provider.GetRequiredService<IColumnDekStore>()));

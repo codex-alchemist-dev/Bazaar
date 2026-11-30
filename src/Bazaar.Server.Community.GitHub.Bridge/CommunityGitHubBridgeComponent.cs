@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -15,13 +16,16 @@ public sealed class CommunityGitHubBridgeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["community-github", "github"],
-        Provides: ["feature:community-github-bridge"]);
+        Provides: ["feature:community-github-bridge"],
+        Description: "Bridges the community module to the GitHub module, supplying tokens and opening pull requests.",
+        Tags: ["community", "git"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

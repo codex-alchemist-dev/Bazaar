@@ -1,5 +1,6 @@
 using Bazaar.Server.Identity;
 using Bazaar.Server.Identity.Leases;
+using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
 using Microsoft.Extensions.Time.Testing;
@@ -29,6 +30,9 @@ public sealed class IdentityServiceTests
         var leases = new InMemoryCredentialLeaseStore(time);
         var recorder = new RecordingAudit();
         var approvals = new FakeApprovals();
+        var store = new InMemoryApprovalStore();
+        var enqueuer = new OwnerApprovalEnqueuer(store, new InMemoryRateBucketStore(), time: time);
+        var queue = new OwnerApprovalFiler(() => enqueuer, () => store, leases, time);
         var service = new IdentityService(
             new IdentityOptions(),
             agents,
@@ -38,8 +42,9 @@ public sealed class IdentityServiceTests
             approvals,
             time,
             tierFor,
-            observers);
-        return new Harness(service, agents, leases, recorder, approvals, time);
+            observers,
+            approvalQueue: queue);
+        return new Harness(service, agents, leases, recorder, approvals, time, store);
     }
 
     [Fact]
@@ -147,6 +152,127 @@ public sealed class IdentityServiceTests
         var needs = Assert.IsType<NeedsApproval>(decision);
         Assert.Equal(ToolTier.OwnerApproves, needs.Tier);
         Assert.Empty(harness.Audit.Entries);
+
+        // The id it returns is the id of a pending row in the owner approval queue, filed for this agent.
+        var row = await harness.Store.GetAsync(needs.ApprovalId, TestContext.Current.CancellationToken);
+        Assert.NotNull(row);
+        Assert.Equal(ApprovalStatus.Pending, row.Status);
+        Assert.Equal(_agent, row.AgentId);
+        Assert.Equal(OwnerApprovalFiler.ToolName, row.Tool);
+        Assert.Equal(Guid.Empty, row.SessionId);
+    }
+
+    [Fact]
+    public async Task Tier2_Repeat_ReturnsTheSamePendingApproval_AndFilesNoSecondRow()
+    {
+        var harness = Build();
+
+        var first = Assert.IsType<NeedsApproval>(await harness.Service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+        var second = Assert.IsType<NeedsApproval>(await harness.Service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+
+        Assert.Equal(first.ApprovalId, second.ApprovalId);
+        Assert.Equal(1, harness.Store.Count);
+    }
+
+    [Fact]
+    public async Task Tier2_ChangedPurpose_NeedsItsOwnApproval()
+    {
+        var harness = Build();
+
+        var first = Assert.IsType<NeedsApproval>(await harness.Service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+        var other = Assert.IsType<NeedsApproval>(await harness.Service.RequestAccessAsync(
+            new AccessRequest(_agent, _service, "write_comment", "something else"), TestContext.Current.CancellationToken));
+
+        Assert.NotEqual(first.ApprovalId, other.ApprovalId);
+        Assert.Equal(2, harness.Store.Count);
+    }
+
+    [Fact]
+    public async Task Tier2_OwnerApproval_IsFoundByTheNextRequest_IssuesOneLease_AndTheNextRequestFilesAFreshApproval()
+    {
+        var harness = Build();
+        var needs = Assert.IsType<NeedsApproval>(await harness.Service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+        await Decide(harness, needs.ApprovalId, ApprovalStatus.Approved);
+
+        var granted = Assert.IsType<Granted>(await harness.Service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+        Assert.Equal("lease.issued", Assert.Single(harness.Audit.Entries).Kind);
+        Assert.Contains(needs.ApprovalId.ToString(), harness.Audit.Entries[0].Payload);
+        Assert.NotNull(await harness.Leases.GetAsync(granted.Lease, _agent, TestContext.Current.CancellationToken));
+
+        // The approval is single use: asking again files a new one instead of reusing it.
+        var again = Assert.IsType<NeedsApproval>(await harness.Service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+        Assert.NotEqual(needs.ApprovalId, again.ApprovalId);
+    }
+
+    [Fact]
+    public async Task Tier2_OwnerDenial_Denies()
+    {
+        var harness = Build();
+        var needs = Assert.IsType<NeedsApproval>(await harness.Service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+        await Decide(harness, needs.ApprovalId, ApprovalStatus.Denied);
+
+        Assert.IsType<Denied>(await harness.Service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+        Assert.Empty(harness.Audit.Entries);
+    }
+
+    [Fact]
+    public async Task Tier2_ExpiredApproval_FilesAFreshOne()
+    {
+        var harness = Build();
+        var needs = Assert.IsType<NeedsApproval>(await harness.Service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+        await Decide(harness, needs.ApprovalId, ApprovalStatus.Approved);
+        harness.Time.Advance(TimeSpan.FromDays(30));
+
+        var again = Assert.IsType<NeedsApproval>(await harness.Service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+
+        Assert.NotEqual(needs.ApprovalId, again.ApprovalId);
+        Assert.Empty(harness.Audit.Entries);
+    }
+
+    [Fact]
+    public async Task Tier2_WithNoApprovalQueue_FailsClosed()
+    {
+        var time = new FakeTimeProvider(_start);
+        var directory = new InMemoryCredentialDirectory();
+        directory.Add(_agent, _service, new CredentialId(Guid.CreateVersion7()));
+        var service = new IdentityService(
+            new IdentityOptions(), new FakeAgentState(), directory, new InMemoryCredentialLeaseStore(time), new RecordingAudit(), new FakeApprovals(), time);
+
+        Assert.IsType<Denied>(await service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Tier2_WithNoApprovalStore_FailsClosed()
+    {
+        var time = new FakeTimeProvider(_start);
+        var directory = new InMemoryCredentialDirectory();
+        directory.Add(_agent, _service, new CredentialId(Guid.CreateVersion7()));
+        var leases = new InMemoryCredentialLeaseStore(time);
+        var queue = new OwnerApprovalFiler(() => null, () => null, leases, time);
+        var service = new IdentityService(
+            new IdentityOptions(), new FakeAgentState(), directory, leases, new RecordingAudit(), new FakeApprovals(), time, approvalQueue: queue);
+
+        Assert.IsType<Denied>(await service.RequestAccessAsync(Write(), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Tier2_PurposeWithControlCharacters_IsFiledSanitised()
+    {
+        var harness = Build();
+
+        var needs = Assert.IsType<NeedsApproval>(await harness.Service.RequestAccessAsync(
+            new AccessRequest(_agent, _service, "write_comment", "line one\nline \"two\"\u0007"), TestContext.Current.CancellationToken));
+
+        var row = await harness.Store.GetAsync(needs.ApprovalId, TestContext.Current.CancellationToken);
+        Assert.NotNull(row);
+        Assert.DoesNotContain('\u0007', row.PayloadJson);
+    }
+
+    private static async Task Decide(Harness harness, Guid approvalId, ApprovalStatus status)
+    {
+        var row = (await harness.Store.GetAsync(approvalId, TestContext.Current.CancellationToken))!;
+        Assert.True(await harness.Store.TryReplaceAsync(
+            approvalId, ApprovalStatus.Pending, row with { Status = status, DecidedBy = "owner", DecidedAt = harness.Time.GetUtcNow() }, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -319,7 +445,8 @@ public sealed class IdentityServiceTests
         InMemoryCredentialLeaseStore Leases,
         RecordingAudit Audit,
         FakeApprovals Approvals,
-        FakeTimeProvider Time);
+        FakeTimeProvider Time,
+        InMemoryApprovalStore Store);
 
     private sealed class FakeAgentState : IAgentStateReader
     {

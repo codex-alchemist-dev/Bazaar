@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -18,14 +19,17 @@ public sealed class AuditSinksComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
-        Provides: ["feature:audit-sinks"]);
+        Provides: ["feature:audit-sinks"],
+        Description: "Optional secondary sinks for the audit chain. None is enabled by default.",
+        Tags: ["audit", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    /// <summary>No services yet: there is no enabled sink to dispatch to (see the class summary).</summary>
+    /// <summary>No sink services yet: there is no enabled sink to dispatch to (see the class summary). Only the health contract is added.</summary>
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddModuleHealth(Manifest);
     }
 }

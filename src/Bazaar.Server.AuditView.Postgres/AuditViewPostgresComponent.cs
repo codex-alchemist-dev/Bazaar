@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -18,14 +19,17 @@ public sealed class AuditViewPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["audit", "audit-view"],
-        Provides: ["audit-view:provider:postgres"]);
+        Provides: ["audit-view:provider:postgres"],
+        Description: "Postgres read port that serves audit_log rows to the audit viewer.",
+        Tags: ["audit", "storage"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    /// <summary>Manifest only; the host composes <c>AddBazaarAuditViewPostgres</c> (see the class summary).</summary>
+    /// <summary>The host composes <c>AddBazaarAuditViewPostgres</c> (see the class summary); this adds only the health contract.</summary>
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddModuleHealth(Manifest);
     }
 }

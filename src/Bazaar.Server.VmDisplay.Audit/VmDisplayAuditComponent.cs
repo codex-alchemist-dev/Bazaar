@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.VmDisplay.Abstractions;
 using Cdax.Core;
@@ -23,7 +24,9 @@ public sealed class VmDisplayAuditComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["vm-display"],
         Provides: ["vm-display:audit"],
-        SoftDependsOn: ["audit"]);
+        SoftDependsOn: ["audit"],
+        Description: "Writes VM screen display actions to the audit log by registering the audit sink for display.",
+        Tags: ["vm", "audit"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -32,6 +35,7 @@ public sealed class VmDisplayAuditComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         DisplayAuditOptions options = DisplayAuditOptions.Bind(configuration);

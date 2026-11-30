@@ -1,8 +1,8 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Recovery;
-using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.Gc.Edit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
@@ -14,9 +14,9 @@ public static class AgentsPostgresServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the Postgres-backed stores behind the agent runtime's ports (TryAdd): the agent, lease, inbox, turn and turn step
-    /// stores, lease recovery, the session taint store, the crash markers, the tool grants and the responder's GC store. The
+    /// stores, lease recovery, the session taint store, the crash markers and the tool grants. The
     /// concrete repositories are registered too, because the in-transaction inbox enqueue is a static method of
-    /// <see cref="InboxRepository"/>. Needs an <see cref="NpgsqlDataSource"/> in the container (and the GC body codec for the responder store).
+    /// <see cref="InboxRepository"/>. Needs an <see cref="NpgsqlDataSource"/> in the container.
     /// </summary>
     public static IServiceCollection AddBazaarAgentsPostgres(this IServiceCollection services)
     {
@@ -33,13 +33,14 @@ public static class AgentsPostgresServiceCollectionExtensions
         services.TryAddSingleton<ITurnStore>(sp => sp.GetRequiredService<TurnRepository>());
         services.TryAddSingleton<ITurnStepStore>(sp => sp.GetRequiredService<TurnStepRepository>());
 
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IGcMessageUseSource>(sp => new InboxMessageUseSource(sp.GetRequiredService<NpgsqlDataSource>())));
+
         services.TryAddSingleton<AgentLeaseRecovery>();
         services.TryAddSingleton<IAgentLeaseRecovery>(sp => sp.GetRequiredService<AgentLeaseRecovery>());
 
         services.TryAddSingleton<ISessionTaintStore>(sp => new PostgresSessionTaintStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IInFlightCallStore, PostgresInFlightCallStore>();
         services.TryAddSingleton<IAgentToolGrants>(sp => new PostgresAgentToolGrants(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IResponderGcStore, PgResponderGcStore>();
         return services;
     }
 }

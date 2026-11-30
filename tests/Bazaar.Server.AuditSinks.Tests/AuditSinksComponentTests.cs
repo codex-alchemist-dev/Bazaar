@@ -25,6 +25,8 @@ public sealed class AuditSinksComponentTests
 
         new AuditSinksComponent().AddServices(services, new ConfigurationBuilder().Build());
 
-        Assert.Empty(services);
+        // Only the module health contract is registered: no sink, no dispatcher.
+        Assert.NotEmpty(services);
+        Assert.All(services, d => Assert.Equal("IModuleHealth", d.ServiceType.Name));
     }
 }

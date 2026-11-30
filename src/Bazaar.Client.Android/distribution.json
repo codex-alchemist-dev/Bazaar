@@ -1,0 +1,20 @@
+{
+  "program": "bazaar-client-android",
+  "entries": [
+    // Pager order: the Dashboard comes first, then Constellation, then the rest of the Client.Core panes, then Git Solar System.
+    { "type": "Bazaar.Client.RyuseiFuda.RyuseiFudaPanes", "assembly": "Bazaar.Client.RyuseiFuda.Avalonia", "member": "Board" },
+    { "type": "Bazaar.Client.Dashboard.DashboardPaneModule", "assembly": "Bazaar.Client.Dashboard.Avalonia" },
+    { "type": "Bazaar.Client.Constellation.ConstellationPaneModule", "assembly": "Bazaar.Client.Constellation.Avalonia" },
+    { "type": "Bazaar.Client.Gc.GcPaneModule", "assembly": "Bazaar.Client.Gc.Avalonia" },
+    { "type": "Bazaar.Client.Approvals.Phone.ApprovalsPaneModule", "assembly": "Bazaar.Client.Approvals.Phone.Avalonia" },
+    { "type": "Bazaar.Client.Vault.VaultSearchPaneModule", "assembly": "Bazaar.Client.Vault.Avalonia" },
+    { "type": "Bazaar.Client.RyuseiFuda.RyuseiFudaPanes", "assembly": "Bazaar.Client.RyuseiFuda.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Org.OrgPanes", "assembly": "Bazaar.Client.Org.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Calendar.CalendarPanes", "assembly": "Bazaar.Client.Calendar.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Interrupts.InterruptPanes", "assembly": "Bazaar.Client.Interrupts.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Kodo.Panes.KodoPanes", "assembly": "Bazaar.Client.Kodo.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Engines.EnginePaneModule", "assembly": "Bazaar.Client.Engines.Avalonia" },
+    { "type": "Bazaar.Client.GitSolarSystem.Panes.GitSolarSystemPanes", "assembly": "Bazaar.Client.GitSolarSystem.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Analytics.AgentAnalyticsPaneModule", "assembly": "Bazaar.Client.Analytics.Avalonia" }
+  ]
+}

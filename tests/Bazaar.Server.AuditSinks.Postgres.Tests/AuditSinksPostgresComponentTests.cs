@@ -31,13 +31,15 @@ public sealed class AuditSinksPostgresComponentTests
     }
 
     [Fact]
-    public void The_manifest_registers_nothing_and_the_host_composes_the_store()
+    public void The_manifest_registers_only_its_health_contract_and_the_host_composes_the_store()
     {
         var services = new ServiceCollection();
 
         new AuditSinksPostgresComponent().AddServices(services, new ConfigurationBuilder().Build());
 
-        Assert.Empty(services);
+        // The store itself is composed by the host (AddBazaarAuditSinksPostgres), so only the health contract is registered here.
+        Assert.NotEmpty(services);
+        Assert.All(services, d => Assert.Equal("IModuleHealth", d.ServiceType.Name));
     }
 
     [Fact]

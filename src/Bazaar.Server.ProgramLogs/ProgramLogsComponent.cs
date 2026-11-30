@@ -1,27 +1,23 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.ProgramLogs.Abstractions;
 using Cdax.Annales;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.ProgramLogs;
 
 /// <summary>
-/// The program log file sink, its verbosity policy and the write pipeline (doc 81 section 6, Annales side) as a Bazaar Component.
-/// The root is <c>Bazaar:ProgramLogs:RootPath</c> when set, else a <c>logs</c> folder under <c>Bazaar:Host:DataRoot</c>, so the logs
-/// never sit in a working directory (doc 81 section 6.4). Program logs are never written to the audit log (doc 81 section 5): this
-/// component has no audit dependency.
-/// <para>Not built yet, so not registered here (doc 81 sections 6.4 to 6.10): the start-up guard for unsafe roots, the sidecar index,
-/// the <c>ILogger</c> provider, the emergency file, verbosity leases, the live tail and the retention sweep.</para>
+/// The program logs feature (doc 81 section 6): an <c>ILogger</c> provider that queues entries, and a background writer that appends
+/// them through the Annales pipeline to day-rotated files under <c>&lt;Bazaar:Host:DataRoot&gt;/logs</c>, in UTC. Only the file sink is
+/// built. Without a data root the feature is off: nothing is registered, and one line goes to standard error. Building the graph never throws.
 /// </summary>
 public sealed class ProgramLogsComponent : ICdaxModule
 {
-    /// <summary>Configuration section for program log settings (doc 81 section 6.11).</summary>
-    public const string SectionName = "Bazaar:ProgramLogs";
-
-    /// <summary>The host's data root. The host requires it for every install, so the log folder always has a home.</summary>
+    /// <summary>The host's data root key. The log root is a <c>logs</c> folder under it.</summary>
     public const string DataRootKey = "Bazaar:Host:DataRoot";
 
     public static ComponentManifest ManifestDefinition { get; } = new(
@@ -29,34 +25,56 @@ public sealed class ProgramLogsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:program-logs"]);
+        Provides: ["feature:program-logs"],
+        Description: "Day-rotated program log files under the data root, written from ILogger through a bounded buffer.",
+        Tags: ["logging", "operations"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var section = configuration.GetSection(SectionName);
-        var root = section["RootPath"] is { Length: > 0 } explicitRoot
-            ? explicitRoot
-            : Path.Combine(
-                configuration[DataRootKey] is { Length: > 0 } dataRoot
-                    ? dataRoot
-                    : throw new InvalidOperationException($"{DataRootKey} is required to place program logs."),
-                "logs");
-        var minimum = section["GlobalMinimum"] is { Length: > 0 } text
-            ? Enum.TryParse(text, ignoreCase: false, out ProgramLogLevel parsed)
-                ? parsed
-                : throw new InvalidOperationException($"{SectionName}:GlobalMinimum '{text}' is not a program log level.")
-            : ProgramLogLevel.Information;
-        var options = new ProgramLogsOptions(root, minimum);
+        var root = ResolveRoot(configuration[DataRootKey]);
+        if (root is null)
+        {
+            return;
+        }
 
-        services.TryAddSingleton(options);
-        services.TryAddSingleton(new LogVerbosityPolicy(options.GlobalMinimum));
-        services.TryAddSingleton(new RedactionPipeline());
-        services.TryAddSingleton<IProgramLogFileSink, DayFileProgramLogSink>();
-        services.TryAddSingleton<ProgramLogPipeline>();
+        var options = new ProgramLogsOptions(root);
+        services.AddSingleton(options);
+        services.AddSingleton<IProgramLogFileSink>(_ => new DayFileProgramLogSink(options));
+        services.AddSingleton(_ => new ProgramLogBuffer(options.QueueCapacity));
+        services.AddSingleton(sp => new ProgramLogPipeline(
+            new LogVerbosityPolicy(options.GlobalMinimum),
+            new RedactionPipeline(),
+            sp.GetRequiredService<IProgramLogFileSink>()));
+        services.AddSingleton<ILoggerProvider>(sp => new ProgramLogLoggerProvider(
+            sp.GetRequiredService<ProgramLogBuffer>(),
+            options.GlobalMinimum));
+        services.AddSingleton<ProgramLogWriterService>();
+        services.AddHostedService(sp => sp.GetRequiredService<ProgramLogWriterService>());
+    }
+
+    /// <summary>Returns the absolute log root, or null when the feature must be off (and says so once on standard error).</summary>
+    private static string? ResolveRoot(string? dataRoot)
+    {
+        if (string.IsNullOrWhiteSpace(dataRoot))
+        {
+            Console.Error.WriteLine($"program-logs: {DataRootKey} is not set, so program log files are off for this start.");
+            return null;
+        }
+
+        try
+        {
+            return Path.GetFullPath(Path.Combine(dataRoot, "logs"));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+        {
+            Console.Error.WriteLine($"program-logs: {DataRootKey} is not a usable path, so program log files are off for this start.");
+            return null;
+        }
     }
 }

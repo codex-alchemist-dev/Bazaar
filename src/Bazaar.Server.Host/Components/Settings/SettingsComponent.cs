@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Bazaar.Server.Gateway;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Settings.Postgres;
@@ -27,12 +28,15 @@ public sealed class SettingsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
-        Provides: ["feature:settings"]);
+        Provides: ["feature:settings"],
+        Description: "Settings registry built from built-in keys and module contributions, stored in Postgres, with each change written to the audit log.",
+        Tags: ["settings", "audit"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, GatewaySettingContribution>());
         services.TryAddSingleton<SettingRegistry>(sp => BuiltInSettingRegistries.WithContributions(sp.GetServices<ISettingContribution>()));
         services.TryAddSingleton<ISettingAuditSink, AuditLogSettingSink>();

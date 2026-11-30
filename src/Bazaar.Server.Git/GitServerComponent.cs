@@ -4,6 +4,7 @@ using Bazaar.Server.Git.Merge;
 using Bazaar.Server.Git.Reads;
 using Bazaar.Server.Git.RepositoryDirectory;
 using Bazaar.Server.Health;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -28,11 +29,17 @@ public sealed class GitServerComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:git"],
-        SoftDependsOn: ["audit"]);
+        SoftDependsOn: ["audit"],
+        Description: "Git module with the forge registry, the owner-signed merge gate and the read service. Forge providers plug in behind it.",
+        Tags: ["git"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarGit(configuration);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarGit(configuration);
+    }
 }
 
 /// <summary>Composition for Bazaar.Server.Git (doc 52).</summary>

@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -19,14 +20,17 @@ public sealed class AuditSinksPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["audit", "audit-sinks"],
-        Provides: ["audit-sinks:provider:postgres"]);
+        Provides: ["audit-sinks:provider:postgres"],
+        Description: "Postgres cursor store and chain reader for the audit sinks.",
+        Tags: ["audit", "storage"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    /// <summary>Manifest only; the host composes <c>AddBazaarAuditSinksPostgres</c> (see the class summary).</summary>
+    /// <summary>The host composes <c>AddBazaarAuditSinksPostgres</c> (see the class summary); this adds only the health contract.</summary>
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddModuleHealth(Manifest);
     }
 }

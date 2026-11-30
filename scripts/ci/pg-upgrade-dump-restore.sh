@@ -4,7 +4,7 @@
 # `bazaar db upgrade` uses, not an in-place pg_upgrade. Both images must have pgvector installed.
 #
 # Usage: pg-upgrade-dump-restore.sh <old-image> <new-image>
-#   e.g. pg-upgrade-dump-restore.sh pgvector/pgvector:pg18 bazaar-pg19rc
+#   e.g. pg-upgrade-dump-restore.sh pgvector/pgvector:pg18 pgvector/pgvector:pg19
 set -euo pipefail
 
 OLD_IMAGE="${1:?usage: $0 <old-image> <new-image>}"

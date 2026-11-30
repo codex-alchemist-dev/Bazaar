@@ -20,13 +20,15 @@ public sealed class AuditViewPostgresComponentTests
     }
 
     [Fact]
-    public void The_manifest_registers_nothing_and_the_host_composes_the_read_port()
+    public void The_manifest_registers_only_its_health_contract_and_the_host_composes_the_read_port()
     {
         var services = new ServiceCollection();
 
         new AuditViewPostgresComponent().AddServices(services, new ConfigurationBuilder().Build());
 
-        Assert.Empty(services);
+        // The read port itself is composed by the host (AddBazaarAuditViewPostgres), so only the health contract is registered here.
+        Assert.NotEmpty(services);
+        Assert.All(services, d => Assert.Equal("IModuleHealth", d.ServiceType.Name));
     }
 
     [Fact]

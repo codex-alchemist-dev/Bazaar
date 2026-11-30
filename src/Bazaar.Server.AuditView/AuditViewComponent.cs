@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,7 +18,9 @@ public sealed class AuditViewComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit", "roles"],
-        Provides: ["feature:audit-view"]);
+        Provides: ["feature:audit-view"],
+        Description: "Scoped audit viewer: lists audit_log rows for people with the audit scope.",
+        Tags: ["audit", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -26,5 +29,6 @@ public sealed class AuditViewComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarAuditView();
+        services.AddModuleHealth(Manifest);
     }
 }
