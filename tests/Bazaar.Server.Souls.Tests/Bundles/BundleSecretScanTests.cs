@@ -96,13 +96,13 @@ public sealed class BundleSecretScanTests
     }
 
     [Fact]
-    public void Excluded_files_are_not_scanned_because_they_are_not_exported()
+    public void Excluded_files_are_refused_before_the_scan_and_the_secret_is_never_quoted()
     {
         var request = BundleFixture.Request([BundleFixture.Excluded("passport/entries.json", _githubShape, "passport-entries")]);
 
-        var result = BundleFixture.Exporter().Export(request);
+        var ex = Assert.Throws<BundleExcludedMaterialException>(() => BundleFixture.Exporter().Export(request));
 
-        Assert.DoesNotContain("passport/entries.json", result.Files.Select(f => f.Path));
+        Assert.DoesNotContain(_githubShape, ex.Message, StringComparison.Ordinal);
     }
 
     [Theory]
