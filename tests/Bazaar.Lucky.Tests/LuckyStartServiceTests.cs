@@ -49,8 +49,8 @@ public class LuckyStartServiceTests
         public Task<int> EnqueueWakesAsync(Guid gcId, long openingSeq, IReadOnlyList<LuckyWake> wakes, CancellationToken ct) =>
             Task.FromResult(wakes.Count);
 
-        public Task<Guid> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct) =>
-            Task.FromResult(Guid.NewGuid());
+        public Task<Guid?> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct) =>
+            Task.FromResult<Guid?>(Guid.NewGuid());
     }
 
     private sealed class FixedCandidates(IReadOnlyList<LuckyCandidate> list) : ILuckyCandidateSource

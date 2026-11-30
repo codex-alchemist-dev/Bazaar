@@ -1,6 +1,7 @@
 using Bazaar.Server.Components.Backup.Restore;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Checkpoints;
+using Cdax.Kodo.Anchoring;
 
 namespace Bazaar.Server.Components.Backup.Tests.Restore;
 
@@ -95,7 +96,7 @@ public sealed class RestoreAuditVerifierTests
     public void Empty_rows_after_anchor_verify_with_zero_rows_checked()
     {
         var rows = BuildChain(6);
-        var emptyRoot = new MerkleTree([]).Root;
+        var emptyRoot = new MerkleTree([]).Root();
         var anchor = Anchor(rows[5], emptyRoot);
 
         var result = RestoreAuditVerifier.Verify(anchor, [], new FixedSigner(), FixedSigner.Signature);
@@ -137,7 +138,7 @@ public sealed class RestoreAuditVerifierTests
     private static (AuditCheckpoint Anchor, List<AuditRecord> After, FixedSigner Signer) Fixture(List<AuditRecord> rows, int anchorLastSeq)
     {
         var after = rows.Skip(anchorLastSeq).ToList();
-        var root = new MerkleTree(after.Select(r => r.Hash)).Root;
+        var root = new MerkleTree(after.Select(r => r.Hash)).Root();
         return (Anchor(rows[anchorLastSeq - 1], root), after, new FixedSigner());
     }
 

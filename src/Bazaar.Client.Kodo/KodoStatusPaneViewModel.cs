@@ -160,7 +160,7 @@ public sealed class KodoStatusPaneViewModel(KodoStreamSession session, IKodoPerm
         var controls = new List<KodoControlPanelRow>();
         if (!offline)
         {
-            foreach (var control in Controls.Where(c => _permissions.Can(KodoPermissions.For(c.Control))))
+            foreach (var control in (Controls.Count > 0 ? Controls : _session.Controls).Where(c => _permissions.Can(KodoPermissions.For(c.Control))))
             {
                 var name = control.Enabled ? control.Label : $"{control.Label}, unavailable: {control.DisabledReason ?? "not allowed now"}";
                 controls.Add(new KodoControlPanelRow(control.Control, control.Label, control.Enabled, control.DisabledReason, name));

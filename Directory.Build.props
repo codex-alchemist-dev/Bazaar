@@ -18,4 +18,17 @@
     <RepositoryType>git</RepositoryType>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
   </PropertyGroup>
+  <PropertyGroup>
+    <!-- Day-zero rule (CLAUDE.md, owner 2026-11-29): code and test against the current LTS, the current stable and the next preview at the
+         same time. Every library project sets <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks> (net10.0 LTS and net11.0
+         current stable). IncludeNet12=true adds the net12.0 advisory leg; it needs the .NET 12 SDK and is non-blocking (docs/ci.md).
+         Executables, hosts and test projects stay on one framework; tests pick theirs through BazaarTestTargetFramework (net11.0 by default;
+         -p:BazaarTestTargetFramework=net10.0 is the LTS test lane). Same pattern as $(CdaxTargetFrameworks) in the Cdax module repos. -->
+    <BazaarLibraryTargetFrameworks>net10.0;net11.0</BazaarLibraryTargetFrameworks>
+    <BazaarLibraryTargetFrameworks Condition="'$(IncludeNet12)' == 'true'">$(BazaarLibraryTargetFrameworks);net12.0</BazaarLibraryTargetFrameworks>
+    <!-- Windows-only libraries: the same lines with the Windows platform suffix. -->
+    <BazaarWindowsLibraryTargetFrameworks>net10.0-windows;net11.0-windows</BazaarWindowsLibraryTargetFrameworks>
+    <BazaarWindowsLibraryTargetFrameworks Condition="'$(IncludeNet12)' == 'true'">$(BazaarWindowsLibraryTargetFrameworks);net12.0-windows</BazaarWindowsLibraryTargetFrameworks>
+    <BazaarTestTargetFramework Condition="'$(BazaarTestTargetFramework)' == ''">net11.0</BazaarTestTargetFramework>
+  </PropertyGroup>
 </Project>
