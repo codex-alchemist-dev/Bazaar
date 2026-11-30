@@ -935,12 +935,25 @@ public sealed class CodingToolHandlersTests
         Assert.Equal(0, result.ExitCode);
         var root = Root(result.Output);
         Assert.Equal("src/a.cs", root.GetProperty("path").GetString());
-        Assert.Equal("one\ntwo\nthree\n", root.GetProperty("content").GetString());
+        Assert.Equal("1| one\n2| two\n3| three\n", root.GetProperty("content").GetString());
         Assert.Equal(3, root.GetProperty("total_lines").GetInt32());
         Assert.Equal(3, root.GetProperty("returned_lines").GetInt32());
         Assert.Equal(1, root.GetProperty("start_line").GetInt32());
         Assert.False(root.GetProperty("truncated").GetBoolean());
         Assert.True(root.GetProperty("content_is_untrusted").GetBoolean());
+    }
+
+    [Fact]
+    public async Task Read_can_return_the_lines_without_numbers()
+    {
+        using var h = new Harness();
+        await using var worktree = await h.OpenWorktreeAsync();
+        h.FilesSource.Files.SetText("src/a.cs", "one\ntwo\n");
+        var runner = h.Runner();
+
+        var result = await RunReadAsync(runner, """{"path":"src/a.cs","line_numbers":false}""");
+
+        Assert.Equal("one\ntwo\n", Root(result.Output).GetProperty("content").GetString());
     }
 
     [Fact]
@@ -954,7 +967,7 @@ public sealed class CodingToolHandlersTests
         var result = await RunReadAsync(runner, """{"path":"big.txt","start_line":4,"max_lines":2}""");
 
         var root = Root(result.Output);
-        Assert.Equal("line4\nline5\n", root.GetProperty("content").GetString());
+        Assert.Equal("4| line4\n5| line5\n", root.GetProperty("content").GetString());
         Assert.Equal(2, root.GetProperty("returned_lines").GetInt32());
         Assert.Equal(10, root.GetProperty("total_lines").GetInt32());
         Assert.True(root.GetProperty("truncated").GetBoolean());
@@ -1064,7 +1077,7 @@ public sealed class CodingToolHandlersTests
         var result = await RunReadAsync(runner, """{"path":"alias.cs"}""");
 
         Assert.True(result.IsOk);
-        Assert.Equal("class A", Root(result.Output).GetProperty("content").GetString()!.TrimEnd('\n'));
+        Assert.Equal("1| class A", Root(result.Output).GetProperty("content").GetString()!.TrimEnd('\n'));
     }
 
     [Theory]
