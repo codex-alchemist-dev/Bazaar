@@ -5,7 +5,7 @@ using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.Git;
 using CodingRepoRef = Bazaar.Server.CodingGit.RepoRef;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingGit.GitHub;
 
 /// <summary>
 /// <see cref="ICodingRepoSource"/> over the Git module's <see cref="IGitRepositoryDirectory"/> (doc 17, "Workspace sources"; doc 52).

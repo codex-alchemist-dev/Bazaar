@@ -5,7 +5,7 @@ using Bazaar.Server.Git;
 using Bazaar.Server.GitHub.Workspace;
 using Bazaar.Server.Vault.Git;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingGit.GitHub;
 
 /// <summary>Where a repository lives and which GitHub App installation serves it. Supplied by the host from its repository records.</summary>
 /// <param name="RepoPath">The local clone that task worktrees are added from.</param>

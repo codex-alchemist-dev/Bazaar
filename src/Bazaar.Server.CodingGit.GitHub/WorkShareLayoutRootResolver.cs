@@ -1,7 +1,7 @@
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.GitHub.Workspace;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingGit.GitHub;
 
 /// <summary>
 /// Gives <see cref="GitWorkspace"/> the same per-agent roots the harness uses (<see cref="IWorkShareLayout"/>), so the worktrees

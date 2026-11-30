@@ -1,7 +1,7 @@
 using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.Git;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingGit.GitHub;
 
 /// <summary>
 /// The host's <see cref="IGitRepositoryDirectory"/> over the operator's <c>Coding:Workspace:Repos</c> list. The coding
@@ -20,7 +20,7 @@ public sealed class CodingWorkspaceRepoDirectory : IGitRepositoryDirectory
             .Where(IsComplete)
             .Select(r => new GitRepositoryInfo(
                 r.Id!,
-                new RepoRef("github", $"{r.Owner}/{r.Name}"),
+                new Bazaar.Server.Git.RepoRef("github", $"{r.Owner}/{r.Name}"),
                 r.ClonePath!,
                 r.InstallationId.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 r.RepositoryId.ToString(System.Globalization.CultureInfo.InvariantCulture)))

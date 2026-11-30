@@ -4,7 +4,7 @@ using Bazaar.Server.GitHub.Auth;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.GitHub.Auth;
 
 /// <summary>
 /// Leases the short-lived GitHub installation token for a fetch, a push or a forge call (doc 52, the credential seam). It finds the

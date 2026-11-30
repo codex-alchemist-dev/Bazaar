@@ -1,9 +1,10 @@
 using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.Git;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingGit.GitHub;
 
 /// <summary>
 /// Maps the coding workspace module's repository source onto the host's <see cref="ICodingRepoDirectory"/> (doc 17, "Workspace

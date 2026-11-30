@@ -1,16 +1,15 @@
 using Bazaar.Server.Git;
 using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Auth;
-using Bazaar.Server.Host.Coding;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.GitHub.Tests;
 
 public class GitHubRepoCredentialSourceTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static readonly RepoRef Widgets = new("github", "acme/widgets");
+    private static readonly RepoRef _widgets = new("github", "acme/widgets");
 
     [Fact]
     public async Task A_fetch_leases_a_read_token_narrowed_to_the_registered_repository()
@@ -18,7 +17,7 @@ public class GitHubRepoCredentialSourceTests
         var tokens = new FakeTokens();
         var source = new GitHubRepoCredentialSource(new Directory(), tokens);
 
-        using var credential = await source.LeaseAsync(Widgets, GitOperation.Read, Ct);
+        using var credential = await source.LeaseAsync(_widgets, GitOperation.Read, Ct);
 
         Assert.Equal("x-access-token", credential.Username);
         Assert.Equal("token-for-read", credential.Reveal());
@@ -35,7 +34,7 @@ public class GitHubRepoCredentialSourceTests
         var tokens = new FakeTokens();
         var source = new GitHubRepoCredentialSource(new Directory(), tokens);
 
-        using var credential = await source.LeaseAsync(Widgets, GitOperation.ForgeRead, Ct);
+        using var credential = await source.LeaseAsync(_widgets, GitOperation.ForgeRead, Ct);
 
         Assert.Equal(
             new Dictionary<string, string> { ["contents"] = "read", ["pull_requests"] = "read", ["checks"] = "read", ["statuses"] = "read" },
@@ -48,7 +47,7 @@ public class GitHubRepoCredentialSourceTests
         var tokens = new FakeTokens();
         var source = new GitHubRepoCredentialSource(new Directory(), tokens);
 
-        using var credential = await source.LeaseAsync(Widgets, GitOperation.ForgeWrite, Ct);
+        using var credential = await source.LeaseAsync(_widgets, GitOperation.ForgeWrite, Ct);
 
         Assert.Equal(
             new Dictionary<string, string> { ["contents"] = "write", ["pull_requests"] = "write" },
@@ -61,7 +60,7 @@ public class GitHubRepoCredentialSourceTests
         var tokens = new FakeTokens();
         var source = new GitHubRepoCredentialSource(new Directory(), tokens);
 
-        using var credential = await source.LeaseAsync(Widgets, GitOperation.Push, Ct);
+        using var credential = await source.LeaseAsync(_widgets, GitOperation.Push, Ct);
 
         // Least privilege: a push keeps exactly the contents scope it always had.
         Assert.Equal(new Dictionary<string, string> { ["contents"] = "write" }, Assert.Single(tokens.Scopes).Permissions);
@@ -87,7 +86,7 @@ public class GitHubRepoCredentialSourceTests
 
         using (GitHubInstallationScope.Use(5150))
         {
-            using var credential = await source.LeaseAsync(Widgets, GitOperation.Read, Ct);
+            using var credential = await source.LeaseAsync(_widgets, GitOperation.Read, Ct);
             Assert.Equal("token-for-read", credential.Reveal());
         }
 
@@ -137,7 +136,7 @@ public class GitHubRepoCredentialSourceTests
         using var provider = services.BuildServiceProvider();
 
         var source = provider.GetRequiredService<IGitCredentialSource>();
-        using var credential = await source.LeaseAsync(Widgets, GitOperation.Read, Ct);
+        using var credential = await source.LeaseAsync(_widgets, GitOperation.Read, Ct);
         Assert.IsType<GitHubRepoCredentialSource>(source);
         Assert.Equal("token-for-read", credential.Reveal());
 
@@ -153,7 +152,7 @@ public class GitHubRepoCredentialSourceTests
     {
         var source = new GitHubRepoCredentialSource(null, new FakeTokens());
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => source.LeaseAsync(Widgets, GitOperation.Read, Ct));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => source.LeaseAsync(_widgets, GitOperation.Read, Ct));
         Assert.Contains("repository directory", ex.Message, StringComparison.Ordinal);
     }
 
@@ -176,7 +175,7 @@ public class GitHubRepoCredentialSourceTests
         public Task<GitRepositoryInfo?> FindAsync(string repositoryId, CancellationToken cancellationToken) => Task.FromResult<GitRepositoryInfo?>(null);
 
         public Task<IReadOnlyList<GitRepositoryInfo>> ListAsync(CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<GitRepositoryInfo>>([new GitRepositoryInfo("repo-1", Widgets, "/tmp/widgets", "4242", "9001")]);
+            Task.FromResult<IReadOnlyList<GitRepositoryInfo>>([new GitRepositoryInfo("repo-1", _widgets, "/tmp/widgets", "4242", "9001")]);
     }
 
     private sealed class FakeTokens : IGitHubTokenProvider

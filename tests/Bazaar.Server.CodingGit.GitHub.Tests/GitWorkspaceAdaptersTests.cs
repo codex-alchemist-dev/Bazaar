@@ -1,12 +1,11 @@
 using Bazaar.Server.CodingGit;
-using WorkingTreeChange = Bazaar.Server.Git.WorkingTreeChange;
 using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.GitHub.Workspace;
-using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Vault.Git;
 using Repository = LibGit2Sharp.Repository;
+using WorkingTreeChange = Bazaar.Server.Git.WorkingTreeChange;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.CodingGit.GitHub.Tests;
 
 public sealed class GitWorkspaceAdaptersTests : IDisposable
 {

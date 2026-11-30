@@ -1,10 +1,9 @@
 using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.Git;
-using Bazaar.Server.Host.Coding;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.CodingGit.GitHub.Tests;
 
 public sealed class GitDirectoryCodingRepoSourceTests : IDisposable
 {
@@ -18,7 +17,7 @@ public sealed class GitDirectoryCodingRepoSourceTests : IDisposable
     private GitRepositoryInfo Info(
         string id = "bazaar", string provider = "github", string fullName = "owner/Bazaar", string? path = null,
         string? installation = "11", string? providerId = "99") =>
-        new(id, new RepoRef(provider, fullName), path ?? _clone, installation, providerId);
+        new(id, new Bazaar.Server.Git.RepoRef(provider, fullName), path ?? _clone, installation, providerId);
 
     private GitDirectoryCodingRepoSource Source(FakeDirectory directory, string? root = null, string branch = "main") =>
         new(directory, new CodingWorkspaceOptions { Root = root ?? _root }, branch);

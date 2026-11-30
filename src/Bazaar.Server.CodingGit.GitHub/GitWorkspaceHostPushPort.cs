@@ -7,7 +7,7 @@ using ForgeRepo = Bazaar.Server.Git.RepoRef;
 using IForgeRegistry = Bazaar.Server.Git.IForgeRegistry;
 using ModulePullRequest = Bazaar.Server.CodingGit.PullRequestRef;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingGit.GitHub;
 
 /// <summary>
 /// Binds the harness's <see cref="IHostPushPort"/> to <see cref="GitWorkspace"/> and the GitHub forge provider (doc 21, doc 52). The push
