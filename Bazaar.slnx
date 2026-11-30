@@ -661,6 +661,7 @@
     <Project Path="src/Bazaar.Server.Twin.Prose.Abstractions/Bazaar.Server.Twin.Prose.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Twin.Vault/Bazaar.Server.Twin.Vault.csproj" />
     <Project Path="src/Bazaar.Server.Twin.Kanban/Bazaar.Server.Twin.Kanban.csproj" />
+    <Project Path="src/Bazaar.Server.Twin.Git/Bazaar.Server.Twin.Git.csproj" />
     <Project Path="src/Bazaar.Server.Community.GitHub.Bridge.Abstractions/Bazaar.Server.Community.GitHub.Bridge.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Community.GitHub.Bridge/Bazaar.Server.Community.GitHub.Bridge.csproj" />
     <Project Path="src/Bazaar.Server.Coding.Abstractions/Bazaar.Server.Coding.Abstractions.csproj" />
@@ -1268,6 +1269,7 @@
     <Project Path="tests/Bazaar.Server.Twin.Tests/Bazaar.Server.Twin.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Twin.Vault.Tests/Bazaar.Server.Twin.Vault.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Twin.Kanban.Tests/Bazaar.Server.Twin.Kanban.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Twin.Git.Tests/Bazaar.Server.Twin.Git.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Twin.Postgres.Tests/Bazaar.Server.Twin.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Gateway.Selection.Tests/Bazaar.Server.Gateway.Selection.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Diagnostics.Tests/Bazaar.Client.Diagnostics.Tests.csproj" />
