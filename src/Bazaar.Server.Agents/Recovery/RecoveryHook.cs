@@ -1,12 +1,4 @@
-using Bazaar.Server.Agents.Recovery;
-
-namespace Bazaar.Server.Host.Recovery;
-
-/// <summary>Seam over <see cref="IAgentLeaseRecovery"/> so the hook can be tested with a fixed report.</summary>
-public interface ILeaseRecoveryRunner
-{
-    Task<LeaseRecoveryReport> RecoverAsync(CancellationToken ct);
-}
+namespace Bazaar.Server.Agents.Recovery;
 
 /// <summary>Default runner: calls the doc 06 recovery directly. Concurrent passes (this sweep and the <c>agent.lease_recovery</c> job) are serialised in process.</summary>
 public sealed class LeaseRecoveryRunner(IAgentLeaseRecovery recovery) : ILeaseRecoveryRunner
@@ -27,12 +19,6 @@ public sealed class LeaseRecoveryRunner(IAgentLeaseRecovery recovery) : ILeaseRe
             _gate.Release();
         }
     }
-}
-
-/// <summary>Something that must flush state on graceful stop. Implementations should honour the token; the hook bounds them by the shutdown timeout.</summary>
-public interface IShutdownCheckpointParticipant
-{
-    Task CheckpointAsync(CancellationToken ct);
 }
 
 public sealed class RecoveryHookOptions
