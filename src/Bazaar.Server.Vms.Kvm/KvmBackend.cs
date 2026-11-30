@@ -144,6 +144,10 @@ public sealed class KvmBackend : IVmBackend, IVmProvider
     }
 
     /// <inheritdoc />
+    public Task DeleteParentImageAsync(ImageVersionId parent, string? backend, CancellationToken ct) =>
+        _host.DeleteParentDiskAsync(_parents.ResolveParentDisk(parent), ct);
+
+    /// <inheritdoc />
     public async Task<VmState> GetStateAsync(VmHandle vm, CancellationToken ct)
     {
         EnsureName(vm);

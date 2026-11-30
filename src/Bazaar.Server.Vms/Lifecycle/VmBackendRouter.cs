@@ -82,6 +82,12 @@ public sealed class VmBackendRouter : IVmBackend
 
     public Task<VmState> GetStateAsync(VmHandle vm, CancellationToken ct) => ForHandle(vm).GetStateAsync(vm, ct);
 
+    /// <summary>Routes by the image's recorded backend key. An image with no key is refused: the router never guesses a backend for a delete.</summary>
+    public Task DeleteParentImageAsync(ImageVersionId parent, string? backend, CancellationToken ct) =>
+        string.IsNullOrWhiteSpace(backend)
+            ? throw new InvalidOperationException($"Golden image {parent.Value} has no backend key, so its parent disk cannot be routed for deletion.")
+            : Lookup(backend).DeleteParentImageAsync(parent, backend, ct);
+
     private IVmBackend ForHandle(VmHandle vm)
     {
         ArgumentNullException.ThrowIfNull(vm);

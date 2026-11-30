@@ -1,4 +1,4 @@
-namespace Bazaar.Client.DefaultApp.Linux;
+namespace Bazaar.Client.DefaultApp;
 
 /// <summary>A child process to run. Arguments are passed as a list, never through a shell.</summary>
 /// <param name="FileName">Executable name or path.</param>

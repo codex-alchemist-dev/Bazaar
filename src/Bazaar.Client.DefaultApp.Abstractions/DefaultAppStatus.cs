@@ -1,4 +1,4 @@
-namespace Bazaar.Client.DefaultApp.Linux;
+namespace Bazaar.Client.DefaultApp;
 
 /// <summary>Whether Bazaar is the default handler, as the desktop reports it.</summary>
 public enum DefaultAppState

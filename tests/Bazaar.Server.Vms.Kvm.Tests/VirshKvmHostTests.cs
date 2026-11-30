@@ -377,6 +377,63 @@ public sealed class VirshKvmHostTests
         Assert.Empty(_runner.Calls);
     }
 
+    private const string _parentName = "0123456789abcdef0123456789abcdef.qcow2";
+
+    [Fact]
+    public async Task A_parent_disk_named_by_its_version_id_is_deleted()
+    {
+        var parent = Path.Combine(_images, _parentName);
+        _files.Existing.Add(parent);
+
+        await _host.DeleteParentDiskAsync(parent, Ct);
+
+        Assert.Equal([parent], _files.DeletedFiles);
+        Assert.Empty(_runner.Calls);
+    }
+
+    [Fact]
+    public async Task Deleting_a_parent_disk_that_is_already_gone_succeeds()
+    {
+        await _host.DeleteParentDiskAsync(Path.Combine(_images, _parentName), Ct);
+
+        Assert.Empty(_runner.Calls);
+    }
+
+    [Theory]
+    [InlineData("disk.qcow2")]
+    [InlineData("0123456789ABCDEF0123456789ABCDEF.qcow2")]
+    [InlineData("0123456789abcdef.qcow2")]
+    [InlineData("0123456789abcdef0123456789abcdef.vhdx")]
+    public async Task A_file_that_is_not_a_parent_image_name_is_refused(string name)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _host.DeleteParentDiskAsync(Path.Combine(_images, name), Ct));
+
+        Assert.Empty(_files.DeletedFiles);
+    }
+
+    [Fact]
+    public async Task A_parent_disk_inside_the_vm_directory_is_refused()
+    {
+        var inside = Path.Combine(_root, _vm, _parentName);
+        _files.Existing.Add(inside);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _host.DeleteParentDiskAsync(inside, Ct));
+
+        Assert.Empty(_files.DeletedFiles);
+    }
+
+    [Fact]
+    public async Task A_parent_disk_that_is_a_link_is_not_deleted_through()
+    {
+        var parent = Path.Combine(_images, _parentName);
+        _files.Existing.Add(parent);
+        _files.FileLinks.Add(parent);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _host.DeleteParentDiskAsync(parent, Ct));
+
+        Assert.Empty(_files.DeletedFiles);
+    }
+
     private static string DomainXml(string devices) => $"<domain type='kvm'><name>bazaar</name><devices>{devices}</devices></domain>";
 
     private VirshKvmHost Create(VirshKvmOptions options) => new(
@@ -401,6 +458,18 @@ public sealed class VirshKvmHostTests
         public List<string> Deleted { get; } = [];
 
         public bool FileExists(string path) => Existing.Contains(path);
+
+        public HashSet<string> FileLinks { get; } = [];
+
+        public List<string> DeletedFiles { get; } = [];
+
+        public bool IsFileLink(string path) => FileLinks.Contains(path);
+
+        public void DeleteFile(string path)
+        {
+            Existing.Remove(path);
+            DeletedFiles.Add(path);
+        }
 
         public void CreateDirectory(string path) => Directories.Add(path);
 
