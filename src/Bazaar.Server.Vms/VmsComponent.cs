@@ -56,6 +56,11 @@ public sealed class VmsComponent : ICdaxModule
                 sp.GetRequiredService<IVmProvisioningSettings>(),
                 sp.GetService<TimeProvider>() ?? TimeProvider.System)
             : new NoBackendEnvironmentProvisioner());
-        services.TryAddSingleton<IVmDiskRetirer>(sp => new VmDiskRetirer(sp.GetRequiredService<VmLifecycleService>()));
+        services.TryAddSingleton<IVmDiskRetirer>(sp => new VmDiskRetirer(
+            sp.GetRequiredService<VmLifecycleService>(),
+            sp.GetService<IVmBackend>(),
+            sp.GetService<IGoldenImageLookup>()));
+        // The agent's VMs for retirement (doc 07 "Retirement"): both VMs, with the facts the parent-delete gate needs.
+        services.TryAddSingleton<IRetirementVmSource>(sp => new VmRetirementSource(sp.GetRequiredService<IEnvironmentRepository>()));
     }
 }
