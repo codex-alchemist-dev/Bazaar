@@ -1,14 +1,12 @@
-using Bazaar.Sanitization;
 using Bazaar.Server.Fun;
 using Bazaar.Server.Fun.Sidewalk;
-using Bazaar.Server.Sanitization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Fun.Tests;
 
 /// <summary>
-/// Verifies FunComponent wires Lucky and Sidewalk from configuration (doc 26 WP7, WP9).
+/// Verifies FunComponent wires Sidewalk from configuration (doc 26 WP7, WP9).
 /// </summary>
 public class FunComponentWiringTests
 {
@@ -21,8 +19,6 @@ public class FunComponentWiringTests
             .Build();
 
         var services = new ServiceCollection();
-        // The host registers the shared sanitizer; the Lucky controller needs it in this bare composition.
-        services.AddSingleton<ITextSanitizer, TextSanitizer>();
         var component = new FunComponent();
         component.AddServices(services, config);
         return services.BuildServiceProvider();
