@@ -108,6 +108,7 @@ app.MapBazaarSearchRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarVaultRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarBlobRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarConstellationRoutes(HttpSurfaceEndpoints.Guarded);
+Bazaar.Server.GitSolarSystem.GitSolarRoutes.Map(app, HttpSurfaceEndpoints.GuardAsync);
 app.MapBazaarOfflineSync();
 app.MapBazaarGeneticMemoryHost();
 app.MapTwin((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
