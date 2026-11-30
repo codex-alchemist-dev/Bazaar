@@ -70,6 +70,8 @@
     <ProjectReference Include="..\Bazaar.Client.RyuseiFuda\Bazaar.Client.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.Client.RyuseiFuda.Avalonia\Bazaar.Client.RyuseiFuda.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Org\Bazaar.Client.Org.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.PaneFeeds\Bazaar.Client.PaneFeeds.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Projects\Bazaar.Client.Projects.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Org.Avalonia\Bazaar.Client.Org.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Council.Avalonia\Bazaar.Client.Council.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Kodo.Avalonia\Bazaar.Client.Kodo.Avalonia.csproj" />

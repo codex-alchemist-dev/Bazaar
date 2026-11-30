@@ -19,7 +19,9 @@ public sealed class OfflineSyncComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:offline-sync"],
-        SoftDependsOn: ["gc", "kanban", "vault", "audit"]);
+        SoftDependsOn: ["gc", "kanban", "vault", "audit"],
+        Description: "Offline editing with merge rules, so changes made without a connection sync back and merge with GC, Kanban, Vault and audit data.",
+        Tags: ["data", "devices"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

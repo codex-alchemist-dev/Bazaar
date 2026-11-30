@@ -587,6 +587,7 @@ See doc 06 "Wake loop default" and doc 38.
 | There is one KEK contract: `IKekProvider` in `Bazaar.Server.Identity.Kek.Abstractions`, key-id aware. `KekId` names the KEK new wraps use; `UnwrapAsync(keyId, wrapped, associatedData)` refuses a wrap made under a KEK id the provider does not hold. The duplicate `Bazaar.Secrets.Abstractions.IKekProvider` is removed, and `Bazaar.Secrets` uses the Identity contract directly | DECIDED (coordinator, 2026-11-29, per doc 40 canonical KEK) | 40, 14 |
 | Every KEK provider module (file, DPAPI, TPM, OpenBao, Linux keyring, Windows secret store, software reference) implements this one contract. `SecretsKekAdapter` is removed; no bridge remains | DECIDED | 40, 14, 61 |
 | Sealing and the secret store keep one custody path under the single host KEK, so a provider switch stays one re-wrap | DECIDED | 40, 61 |
+| The start-screen "since last seen" dashboard is its own module: `Bazaar.Server.Dashboard` (assembler and `GET /dashboard/since-last-seen`), `Bazaar.Server.Dashboard.Abstractions` (`IDashboardSectionSource`) and `Bazaar.Server.Dashboard.Gc` (unread GCs, messages and mentions from the GC catch-up read). Sections are pluggable and ordered by `client.dashboard.order`; the doc 27 default order (awaiting you first) is used where doc 28 lists unread and mentions first | PROPOSED (agent, 2026-11-30; owner to confirm the order and the route) | 02, 27, 28 |
 
 ## Round 42 (2026-11-30): required data volume, owner approval verifier
 

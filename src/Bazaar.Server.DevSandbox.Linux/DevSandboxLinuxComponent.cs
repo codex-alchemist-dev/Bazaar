@@ -16,7 +16,9 @@ public sealed class DevSandboxLinuxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["dev-sandbox"],
-        Provides: ["feature:dev-sandbox-linux"]);
+        Provides: ["feature:dev-sandbox-linux"],
+        Description: "Linux confinement provider for the developer sandbox, using unshare namespaces and prlimit limits.",
+        Tags: ["coding", "security", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
