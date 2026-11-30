@@ -266,6 +266,8 @@ public static class HostComponents
         // Sealed storage (doc 61). The kernel orders them: sealed-storage, then sealed-git, then sealed-vault (after memory). sealed-vault
         // changes nothing unless Bazaar:SealedVault:Enabled is true.
         new SealedStorageComponent(),
+        new Bazaar.Server.SealedStorage.Linux.SealedStorageLinuxComponent(),
+        new Bazaar.Server.SealedStorage.Windows.SealedStorageWindowsComponent(),
         new SealedGitComponent(),
         new LinuxSealedGitComponent(),
         new WindowsSealedGitComponent(),
