@@ -1,5 +1,6 @@
 using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Roles.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WebAdmin;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,13 +29,16 @@ public sealed class OpsPortsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["roles", "audit"],
-        Provides: ["feature:ops-ports"]);
+        Provides: ["feature:ops-ports"],
+        Description: "Registers default ports that let the server TUI read status, audit, roles and device screens without copies of its own.",
+        Tags: ["infrastructure", "observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var options = OpsPortsOptions.FromConfiguration(configuration);

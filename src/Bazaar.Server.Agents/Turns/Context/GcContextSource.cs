@@ -2,7 +2,6 @@ using System.Globalization;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Gc.Read;
-using Bazaar.Server.Wire.Sync;
 
 namespace Bazaar.Server.Agents.Turns.Context;
 
@@ -25,13 +24,13 @@ public sealed record GcContextOptions
 /// read, and only up to its <c>left_seq</c>. A GC the agent may not read still gets a backread item, with a fixed notice, because the
 /// assembler must always find the trigger thread in the backread (doc 06).
 /// </remarks>
-public sealed class GcContextSource(IGcStreamSource stream, IGcReadAccess access, GcContextOptions options) : IContextSource
+public sealed class GcContextSource(IGcAgentContextReader stream, IGcReadAccess access, GcContextOptions options) : IContextSource
 {
     public int Order => ContextSourceOrder.GcBackread;
 
     private const string _denied = "(no readable history for this GC)";
 
-    private readonly IGcStreamSource _stream = stream ?? throw new ArgumentNullException(nameof(stream));
+    private readonly IGcAgentContextReader _stream = stream ?? throw new ArgumentNullException(nameof(stream));
     private readonly IGcReadAccess _access = access ?? throw new ArgumentNullException(nameof(access));
     private readonly GcContextOptions _options = options ?? throw new ArgumentNullException(nameof(options));
 

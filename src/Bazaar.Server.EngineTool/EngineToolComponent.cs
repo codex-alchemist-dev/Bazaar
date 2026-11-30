@@ -1,6 +1,7 @@
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.EngineDispatch;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Policy;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -21,13 +22,16 @@ public sealed class EngineToolComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["engine-relay"],
-        Provides: ["feature:engine-tool"]);
+        Provides: ["feature:engine-tool"],
+        Description: "Offers the engine.call tool to agents, under exec-class policy with a rate limit, and taints the session on every result.",
+        Tags: ["agents", "integration", "safety"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         services.AddSingleton(new ToolCapability(
             EngineCallTool.ToolName, ToolTier.AutonomousWithNotice, CapabilityClass.Exec, SessionRoles.Actor,
             new RateRule(120, TimeSpan.FromHours(1)), ToolResultTaint.Hard));

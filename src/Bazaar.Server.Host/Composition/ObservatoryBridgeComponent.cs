@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Usage;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Observatory;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -32,10 +33,15 @@ public sealed class ObservatoryBridgeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["observatory"],
-        Provides: ["observatory:price-calculator"]);
+        Provides: ["observatory:price-calculator"],
+        Description: "Prices Observatory usage rows from the gateway price table. Without a price table, cost shows as unknown.",
+        Tags: ["observability", "ai-gateway"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IUsageCostCalculator>(sp => new PriceTableCostCalculator(sp.GetService<PriceTable>()));
+    }
 }

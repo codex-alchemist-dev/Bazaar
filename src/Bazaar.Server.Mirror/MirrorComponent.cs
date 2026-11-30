@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,12 +18,15 @@ public sealed class MirrorComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["mirror:profile", "mirror:annotate"]);
+        Provides: ["mirror:profile", "mirror:annotate"],
+        Description: "Mirror Agent that reviews a Soul's own signals and can offer rewrite proposals, using a local or approved hosted model.",
+        Tags: ["agents", "work-life"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton(TimeProvider.System);
         // Defaults are process-local: no cipher (every call fails, so nothing is stored unsealed) and an in-memory store. The Postgres
         // provider (Bazaar.Server.Mirror.Postgres, AddBazaarMirrorPostgres) replaces both when the host has a database and a KEK.

@@ -77,6 +77,12 @@ public static class StatusEndpoints
     private static bool IsPrefsRoute(PathString path) => path.Equals("/prefs/walkthrough", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
+    /// The settings routes (<c>/settings</c> and <c>/settings/{key}</c>, doc 02, PROPOSED). The list takes GET and HEAD; one key also takes PUT
+    /// (the owner-only write route). Nothing else.
+    /// </summary>
+    private static bool IsSettingsKeyRoute(PathString path) => path.StartsWithSegments("/settings", StringComparison.OrdinalIgnoreCase, out var rest) && rest.HasValue && rest.Value!.Length > 1;
+
+    /// <summary>
     /// Rejects every method the listener does not serve with 405 before routing. The status page is GET and HEAD only. The blob and
     /// Constellation API routes also take POST and PATCH. The refresh route takes POST only. No other write route is allowed here.
     /// </summary>
@@ -97,6 +103,11 @@ public static class StatusEndpoints
         {
             allowed = HttpMethods.IsPost(method);
             allow = "POST";
+        }
+        else if (IsSettingsKeyRoute(path))
+        {
+            allowed = HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsPut(method);
+            allow = "GET, HEAD, PUT";
         }
         else if (IsPrefsRoute(path))
         {

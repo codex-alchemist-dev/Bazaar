@@ -109,6 +109,6 @@ public sealed class CouncilEscalationService(ICouncilEscalationSource queue, ICo
     /// already have checked that the principal is the owner.
     /// </summary>
     /// <exception cref="CouncilRejectedException">The vote is not escalated, or the choice is not one of its options.</exception>
-    public Task ResolveAsync(Guid voteId, string choice, string? reasoning, CancellationToken ct) =>
-        council.ResolveEscalationAsync(voteId, choice, reasoning, ct);
+    public Task ResolveAsync(Guid voteId, Guid ownerId, string choice, string? reasoning, CancellationToken ct) =>
+        council.ResolveEscalationAsync(voteId, ownerId, choice, reasoning, ct);
 }

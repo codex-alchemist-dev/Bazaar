@@ -19,7 +19,32 @@ internal static class LinuxClientSessions
         Console.Error.WriteLine));
 
     /// <summary>The session store of this process.</summary>
-    public static ISessionStore Store => Override ?? _default.Value.Store;
+    public static ISessionStore Store => Override ?? _provider.Value;
+
+    private static readonly Lazy<SessionCredentialProvider> _provider = new(() => new SessionCredentialProvider(_default.Value.Store));
+
+    /// <summary>
+    /// Loads the saved session, hands its access token to <see cref="ClientCredential"/> and attaches the refresh, so every pane client sends
+    /// the signed-in token (doc 32 section 5). Call once after the server endpoint is chosen. Nothing throws; a store that cannot be read leaves the head signed out.
+    /// </summary>
+    public static void StartCredential(Action<string> report)
+    {
+        if (Override is not null) return;
+        var provider = _provider.Value;
+        try
+        {
+            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            provider.InitializeAsync(budget.Token).GetAwaiter().GetResult();
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or IOException or InvalidOperationException)
+        {
+            report("Bazaar: the saved session could not be read; sign in again.");
+        }
+
+        var service = new HttpSignInService(ClientServer.Current.CreateHttpClient(), provider, "linux", ProductVersion.Informational);
+        provider.AttachRefresh(service.RefreshAsync);
+        ClientCredential.Use(() => provider.Current);
+    }
 
     /// <summary>Tests replace the process store so no run touches the real keyring or state directory.</summary>
     internal static ISessionStore? Override { get; set; }
@@ -72,24 +97,11 @@ internal static class LinuxClientSessions
         Func<ISessionStore> store,
         TimeProvider time,
         Func<ISessionStore, Task<bool>> refresh) =>
-        name =>
-        {
-            var value = env(name);
-            if (name != ChatConnectionSettings.TokenVariable || !string.IsNullOrWhiteSpace(value)) return value;
-            if (string.IsNullOrWhiteSpace(env(ChatConnectionSettings.ServerVariable)) || string.IsNullOrWhiteSpace(env(ChatConnectionSettings.GcVariable))) return value;
-
-            return LoadStoredToken(store(), time, refresh) ?? value;
-        };
+        StoredSessionToken.EnvWith(env, store, time, refresh);
 
     /// <summary>The saved access token, refreshed first when it has expired. Null when there is no session or the refresh failed.</summary>
     internal static string? LoadStoredToken(ISessionStore sessions, TimeProvider time, Func<ISessionStore, Task<bool>> refresh) =>
-        Task.Run(async () =>
-        {
-            var session = await sessions.LoadAsync().ConfigureAwait(false);
-            if (session is null) return null;
-            if (session.AccessTokenExpiresAt > time.GetUtcNow().AddSeconds(30)) return session.AccessToken;
-            return await refresh(sessions).ConfigureAwait(false) ? (await sessions.LoadAsync().ConfigureAwait(false))?.AccessToken : null;
-        }).GetAwaiter().GetResult();
+        StoredSessionToken.Load(sessions, time, refresh);
 
     /// <summary>Refreshes the saved session against the current server. False when it could not be refreshed.</summary>
     internal static Task<bool> RefreshStore(ISessionStore store) => RefreshAsync(store);

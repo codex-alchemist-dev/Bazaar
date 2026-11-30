@@ -23,6 +23,9 @@ public sealed class HyperVBackend : IVmBackend, IVmProvider
         _facts = facts ?? throw new ArgumentNullException(nameof(facts));
     }
 
+    /// <summary>The host adapter this backend drives. The guest-side services (nonce delivery, peer ids) share it.</summary>
+    internal IHyperVHost Host => _host;
+
     /// <inheritdoc />
     public string Kind => HyperVModule.Kind;
 
@@ -125,6 +128,10 @@ public sealed class HyperVBackend : IVmBackend, IVmProvider
 
         await _host.RemoveAsync(vm.BackendRef, deleteDisk: true, ct).ConfigureAwait(false);
     }
+
+    /// <inheritdoc />
+    public Task DeleteParentImageAsync(ImageVersionId parent, string? backend, CancellationToken ct) =>
+        _host.DeleteParentDiskAsync(_parents.ResolveParentDisk(parent), ct);
 
     /// <inheritdoc />
     public async Task<VmState> GetStateAsync(VmHandle vm, CancellationToken ct)

@@ -13,8 +13,15 @@ public sealed class AnthropicCredentialRefusedException(string message) : Invali
 /// <paramref name="fallback"/>. The key is read through <see cref="ISecretResolver"/> on each call, so rotating the value behind
 /// the reference takes effect without a restart.
 /// </summary>
-public sealed class AnthropicDirectSecretSource(string keyReference, ISecretResolver resolver, IProviderSecretSource fallback) : IProviderSecretSource
+public sealed class AnthropicDirectSecretSource(
+    string keyReference,
+    ISecretResolver resolver,
+    IProviderSecretSource fallback,
+    IProviderKeyReferences? keys = null) : IProviderSecretSource
 {
+    /// <summary>The provider id in the secret store: <c>secret://bazaar/providers/anthropic/key</c> (doc 14).</summary>
+    public const string ProviderId = "anthropic";
+
     private readonly string _keyReference = keyReference ?? throw new ArgumentNullException(nameof(keyReference));
     private readonly ISecretResolver _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
     private readonly IProviderSecretSource _fallback = fallback ?? throw new ArgumentNullException(nameof(fallback));
@@ -33,7 +40,8 @@ public sealed class AnthropicDirectSecretSource(string keyReference, ISecretReso
     // Neither names the value. The gateway turns any throw into a skipped candidate.
     private async ValueTask<string?> ResolveKeyAsync(CancellationToken ct)
     {
-        var key = await _resolver.ResolveAsync(_keyReference, ct).ConfigureAwait(false);
+        var reference = keys is null ? _keyReference : await keys.EffectiveAsync(ProviderId, _keyReference, ct).ConfigureAwait(false);
+        var key = await _resolver.ResolveAsync(reference, ct).ConfigureAwait(false);
         AnthropicDirectCredential.RequireApiKey(key);
         return key;
     }
@@ -88,7 +96,7 @@ public static class AnthropicDirectCredential
 public static class AnthropicDirectStartupCheck
 {
     /// <summary>Does nothing when the source is disabled, so a disabled config never reads a secret.</summary>
-    public static async Task VerifyKeyAsync(AnthropicDirectOptions options, ISecretResolver resolver, CancellationToken ct)
+    public static async Task VerifyKeyAsync(AnthropicDirectOptions options, ISecretResolver resolver, CancellationToken ct, IProviderKeyReferences? keys = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(resolver);
@@ -100,7 +108,10 @@ public static class AnthropicDirectStartupCheck
         string key;
         try
         {
-            key = await resolver.ResolveAsync(options.ApiKey, ct).ConfigureAwait(false);
+            var reference = keys is null
+                ? options.ApiKey
+                : await keys.EffectiveAsync(AnthropicDirectSecretSource.ProviderId, options.ApiKey, ct).ConfigureAwait(false);
+            key = await resolver.ResolveAsync(reference, ct).ConfigureAwait(false);
         }
         catch (SecretResolutionException ex)
         {

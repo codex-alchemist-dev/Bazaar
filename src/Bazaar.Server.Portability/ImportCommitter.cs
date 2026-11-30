@@ -70,10 +70,10 @@ public sealed record ImportCommitResult(
 public static class ImportCommitter
 {
     /// <summary>Records with this kind become GC entries. Every other kind becomes a Vault file.</summary>
-    public const string GcEntryKind = "chat-entry";
+    public const string GcEntryKind = ImportKinds.GcEntry;
 
     /// <summary>Records with this kind become Kanban tasks (doc 44 section 8.2). Set by the Trello mapping.</summary>
-    public const string KanbanTaskKind = "kanban-task";
+    public const string KanbanTaskKind = ImportKinds.KanbanTask;
 
     /// <summary>
     /// Commits the new records of a dry-run in batches of at most <paramref name="batchSize"/> records. Batches never mix
@@ -195,13 +195,7 @@ public static class ImportCommitter
     }
 
     /// <summary>The target a record is written to.</summary>
-    public static ImportTargetKind TargetFor(SourceRecord record)
-    {
-        ArgumentNullException.ThrowIfNull(record);
-        if (string.Equals(record.Kind, GcEntryKind, StringComparison.Ordinal)) return ImportTargetKind.GcMessage;
-        if (string.Equals(record.Kind, KanbanTaskKind, StringComparison.Ordinal)) return ImportTargetKind.KanbanTask;
-        return ImportTargetKind.VaultFile;
-    }
+    public static ImportTargetKind TargetFor(SourceRecord record) => ImportTargetRouting.TargetFor(record);
 
     private static ImportCommitResult Refused(string reason) =>
         new(true, reason, 0, [], 0, null);

@@ -3,6 +3,7 @@ using Bazaar.Server.Gc.Write;
 using Bazaar.Server.PsychWard.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.PsychWard;
 
@@ -24,8 +25,8 @@ public static class PsychWardRegistration
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new PsychWardSettings());
-        services.TryAddSingleton<IWardStayStore, InMemoryWardStayStore>();
-        services.TryAddSingleton<IVentStore, InMemoryVentStore>();
+        services.TryAddSingleton<IWardStayStore, UnavailableWardStayStore>();
+        services.TryAddSingleton<IVentStore, UnavailableVentStore>();
         services.TryAddSingleton<IWardOwnerSource, NoWardOwnerSource>();
         services.TryAddSingleton<IWardPrincipalDirectory, NoWardPrincipalDirectory>();
         services.TryAddSingleton<IWardJournal>(sp =>
@@ -33,7 +34,7 @@ public static class PsychWardRegistration
             && sp.GetService<IGcLogWriter>() is { } writer
             && sp.GetRequiredService<IWardPrincipalDirectory>() is { } directory and not NoWardPrincipalDirectory
                 ? new GcWardJournal(provisioner, writer, directory)
-                : new NoOpWardJournal());
+                : new UnavailableWardJournal(sp.GetService<ILoggerFactory>()?.CreateLogger("Bazaar.Server.PsychWard.Journal")));
         services.TryAddSingleton<IPsychWardService, PsychWardService>();
         services.TryAddSingleton<IVentService, VentService>();
         services.TryAddSingleton<IWardTriggerIntake, WardTriggerIntake>();
