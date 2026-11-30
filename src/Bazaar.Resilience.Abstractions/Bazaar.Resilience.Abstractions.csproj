@@ -9,6 +9,9 @@
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Resilience.Tests" />
   </ItemGroup>
 </Project>
