@@ -4,13 +4,13 @@ namespace Bazaar.Server.CodingEdit;
 /// Line-anchored edit (doc 17): replaces a 1-based inclusive line range after the model proves the current lines with a SHA-256.
 /// A range that already holds the replacement is a no-op, so re-sending an applied edit does nothing.
 /// </summary>
-public sealed class LineAnchoredEditTool(IWorktreeFiles files) : IEditTool
+public sealed class LineAnchoredEditTool : IEditTool
 {
     /// <inheritdoc />
     public EditFormat Format => EditFormat.LineAnchored;
 
     /// <inheritdoc />
-    public async Task<EditResult> ApplyAsync(EditRequest request, CancellationToken ct)
+    public async Task<EditResult> ApplyAsync(EditRequest request, IWorktreeFiles files, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (request is not LineAnchoredEditRequest edit)

@@ -18,7 +18,9 @@ public sealed class VmEgressApprovalsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:vm-egress-approvals"]);
+        Provides: ["feature:vm-egress-approvals"],
+        Description: "Approval flow for agent VM egress requests; the host still registers its services.",
+        Tags: ["vm", "approvals"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

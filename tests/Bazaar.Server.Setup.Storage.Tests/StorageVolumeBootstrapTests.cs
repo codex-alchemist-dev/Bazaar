@@ -53,6 +53,27 @@ public sealed class StorageVolumeBootstrapTests : IDisposable
         return values;
     }
 
+    private static DataVolumeDescriptor Descriptor(InstanceClass instanceClass) =>
+        new(1, "install", "volume", "luks", "file", "/c", DataVolumeCiphers.XtsAes256, instanceClass, "kek", [1], [2], DateTimeOffset.UnixEpoch);
+
+    [Theory]
+    [InlineData(InstanceClass.Production, true)]
+    [InlineData(InstanceClass.Development, false)]
+    public async Task The_host_file_enables_the_sealed_vault_on_production_installs_only(InstanceClass instanceClass, bool expected)
+    {
+        await VolumeHostConfigFile.WriteAsync(BootRoot, Path.Combine(_root, "data"), Descriptor(instanceClass), null, Ct);
+
+        using var document = JsonDocument.Parse(File.ReadAllText(VolumeHostConfigFile.PathFor(BootRoot)));
+        var found = document.RootElement.GetProperty("Bazaar").TryGetProperty("SealedVault", out var sealedVault);
+        Assert.Equal(expected, found);
+        if (expected)
+        {
+            Assert.True(sealedVault.GetProperty("Enabled").GetBoolean());
+            Assert.Equal("company", sealedVault.GetProperty("Name").GetString());
+            Assert.Equal(Path.Combine(_root, "data", "vault-mount"), sealedVault.GetProperty("MountRoot").GetString());
+        }
+    }
+
     [Fact]
     public async Task A_plan_without_a_provider_asks_for_no_volume_and_touches_nothing()
     {

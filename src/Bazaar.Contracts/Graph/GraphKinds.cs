@@ -11,6 +11,18 @@ public enum GraphNodeKind
     Phase = 2,
     /// <summary>A Vault document (doc 19: Vault nodes).</summary>
     Vault = 3,
+    /// <summary>A group chat, keyed by GC ID (doc 19: gc nodes; DM nodes are visible to members and the owner only).</summary>
+    Gc = 4,
+    /// <summary>A Kanban task, keyed by task ID (doc 19: task nodes).</summary>
+    Task = 5,
+    /// <summary>A pull request, keyed by owner/repo#n (doc 19: pr nodes).</summary>
+    Pr = 6,
+    /// <summary>A git commit, keyed by sha (doc 19: Git DAG index).</summary>
+    Commit = 7,
+    /// <summary>A git branch, keyed by ref (doc 19: Git DAG index).</summary>
+    Branch = 8,
+    /// <summary>A screenshot, keyed by asset ID (doc 19: screenshot nodes).</summary>
+    Screenshot = 9,
 }
 
 /// <summary>
@@ -25,4 +37,12 @@ public enum GraphEdgeKind
     PhaseMembership = 2,
     /// <summary>A resolved [[wiki-link]] between two Vault documents.</summary>
     WikiLink = 3,
+    /// <summary>A GC message mentions a node (doc 19: <c>mentions</c>, from <c>gc_mention</c>).</summary>
+    Mentions = 4,
+    /// <summary>A pull request implements a task (doc 19: <c>implements</c>).</summary>
+    Implements = 5,
+    /// <summary>A GC is nested under another, including Thinking GCs (doc 19: <c>parent</c>).</summary>
+    Parent = 6,
+    /// <summary>A merge commit joins its parent commits (doc 19: <c>merges</c>, git).</summary>
+    Merges = 7,
 }

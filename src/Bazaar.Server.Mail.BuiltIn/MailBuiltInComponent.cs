@@ -19,7 +19,9 @@ public sealed class MailBuiltInComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["mail:provider:builtin"]);
+        Provides: ["mail:provider:builtin"],
+        Description: "Built-in SMTP receive and submission for the mail subsystem. Needs a mailbox store and a TLS certificate.",
+        Tags: ["mail", "smtp"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

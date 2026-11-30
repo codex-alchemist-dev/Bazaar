@@ -17,7 +17,9 @@ public sealed class RateLimitsCacheComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["rate-limiter:cache"],
-        SoftDependsOn: ["valkey", "garnet"]);
+        SoftDependsOn: ["valkey", "garnet"],
+        Description: "Shared rate limiter whose counts live in a cache so every caller and restart sees them, with an in-process fallback.",
+        Tags: ["infrastructure", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

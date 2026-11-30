@@ -32,7 +32,9 @@ public sealed class FirstRunAdaptersComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["soul-profile"],
-        Provides: []);
+        Provides: [],
+        Description: "Connects the read-only profile route to the modules that own its data, including the company profile and first-run markers.",
+        Tags: ["setup", "integration"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -22,7 +22,9 @@ public sealed class ReaderSessionsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gateway"],
-        Provides: ["feature:reader-sessions"]);
+        Provides: ["feature:reader-sessions"],
+        Description: "Reader sessions hold untrusted input without credentials; actor sessions receive only validated hand-overs.",
+        Tags: ["safety", "agents"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

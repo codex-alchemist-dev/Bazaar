@@ -19,7 +19,9 @@ public sealed class MailBuiltInPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["mail:mailbox-store:postgres"]);
+        Provides: ["mail:mailbox-store:postgres"],
+        Description: "Stores built-in mail server mailboxes and messages in Postgres.",
+        Tags: ["mail", "postgres"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -72,12 +72,13 @@ public sealed class ModuleActivationHostTests
         IModuleInstallStore store,
         IModuleSignatureVerifier? signatures = null,
         IOwnerApprovalVerifier? owner = null,
-        Dictionary<string, string?>? config = null)
+        Dictionary<string, string?>? config = null,
+        string[]? withoutContracts = null)
     {
         var gate = new ModulePermissionGate(new NullSink(), TimeProvider.System);
         var configuration = new ConfigurationManager();
         configuration.AddInMemoryCollection(config ?? []);
-        var host = new ModuleActivationHost(manifests, packages, store, signatures ?? new Signatures(), owner ?? new Owner(), gate, configuration, NullLogger<ModuleActivationHost>.Instance);
+        var host = new ModuleActivationHost(manifests, manifests.Where(m => withoutContracts?.Contains(m.Id) != true).Select(m => new TestModuleHealth(m.Id)), packages, store, signatures ?? new Signatures(), owner ?? new Owner(), gate, configuration, NullLogger<ModuleActivationHost>.Instance);
         return new Rig(host, gate, configuration);
     }
 
@@ -96,6 +97,33 @@ public sealed class ModuleActivationHostTests
         Assert.Equal(ModuleActivationStatus.Active, Assert.Single(states).Status);
         Assert.Equal(ModuleAccessDecision.Allowed, rig.Gate.Check("weather", new ModuleAccess("data.read", "gc")));
         Assert.Equal(ModuleAccessDecision.DeniedNotGranted, rig.Gate.Check("weather", new ModuleAccess("data.write", "gc")));
+    }
+
+    [Fact]
+    public async Task A_module_with_no_health_contract_does_not_load_and_nothing_is_in_force()
+    {
+        var rig = Build([Manifest("weather")], new Packages(Package("weather", "gc.post")), new Store(Approval("weather", "gc.post")), withoutContracts: ["weather"]);
+
+        var state = Assert.Single(await rig.Host.ActivateAllAsync(Ct));
+
+        Assert.Equal(ModuleActivationStatus.RefusedNoHealthContract, state.Status);
+        Assert.Contains("health contract", state.Detail, StringComparison.Ordinal);
+        Assert.Equal(ModuleAccessDecision.DeniedModuleNotRunning, rig.Gate.Check("weather", new ModuleAccess("gc.post")));
+    }
+
+    [Fact]
+    public async Task A_module_that_hard_depends_on_one_without_a_contract_is_blocked()
+    {
+        var rig = Build(
+            [Manifest("base"), Manifest("top", ["base"])],
+            new Packages(Package("base", "gc.post"), Package("top", "gc.post")),
+            new Store(Approval("base", "gc.post"), Approval("top", "gc.post")),
+            withoutContracts: ["base"]);
+
+        var states = await rig.Host.ActivateAllAsync(Ct);
+
+        Assert.Equal(ModuleActivationStatus.RefusedNoHealthContract, states.Single(s => s.ModuleId == "base").Status);
+        Assert.Equal(ModuleActivationStatus.BlockedByDependency, states.Single(s => s.ModuleId == "top").Status);
     }
 
     [Fact]
@@ -166,6 +194,26 @@ public sealed class ModuleActivationHostTests
         Assert.Equal(ModuleActivationStatus.RefusedUnapproved, states["base"].Status);
         Assert.Equal(ModuleActivationStatus.BlockedByDependency, states["addon"].Status);
         Assert.Equal(ModuleAccessDecision.DeniedModuleNotRunning, rig.Gate.Check("addon", new ModuleAccess("gc.post")));
+    }
+
+    [Fact]
+    public async Task Modules_that_hard_depend_on_each_other_both_activate_and_one_failing_leaves_the_other_running()
+    {
+        var rig = Build(
+            [Manifest("a", ["b"]), Manifest("b", ["a"]), Manifest("c", ["a"])],
+            new Packages(Package("a", "gc.post"), Package("b", "gc.post"), Package("c", "gc.post")),
+            new Store(Approval("a", "gc.post"), Approval("b", "gc.post"), Approval("c", "gc.post")));
+
+        var states = await rig.Host.ActivateAllAsync(Ct);
+
+        Assert.All(states, s => Assert.Equal(ModuleActivationStatus.Active, s.Status));
+
+        var changed = await rig.Host.ApplyHealthAsync(
+            [Report("a", ModuleHealthStatus.Failing), Report("b", ModuleHealthStatus.Healthy), Report("c", ModuleHealthStatus.Healthy)], Ct);
+
+        Assert.Equal(["c", "a"], changed.Select(c => c.ModuleId));
+        Assert.Equal(ModuleAccessDecision.Allowed, rig.Gate.Check("b", new ModuleAccess("gc.post")));
+        Assert.Equal(ModuleAccessDecision.DeniedModuleNotRunning, rig.Gate.Check("a", new ModuleAccess("gc.post")));
     }
 
     [Fact]

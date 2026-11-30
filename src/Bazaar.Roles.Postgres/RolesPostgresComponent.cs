@@ -17,7 +17,9 @@ public sealed class RolesPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:roles-postgres"]);
+        Provides: ["provider:roles-postgres"],
+        Description: "Postgres provider for roles, storing role definitions and grants in PostgreSQL.",
+        Tags: ["auth", "data", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
