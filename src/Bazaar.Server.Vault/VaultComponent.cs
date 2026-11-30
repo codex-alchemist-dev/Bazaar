@@ -107,11 +107,17 @@ public sealed class VaultComponent : ICdaxModule
         services.TryAddSingleton<IVaultPageReader>(_ => new VaultPageReader(repoPath));
     }
 
+    private static CompositeVaultCommitObserver? ComposeObservers(IServiceProvider sp)
+    {
+        var composite = new CompositeVaultCommitObserver(sp.GetServices<IVaultCommitObserver>());
+        return composite.IsEmpty ? null : composite;
+    }
+
     // The writer's observer: the index catch-up, wrapped so RyuseiFuda hears about changed documents (doc 38). Without RyuseiFuda in
     // the host the wrapper is not built and the writer behaves as before.
     private static IVaultCommitObserver? ObserverFor(IServiceProvider sp, string repoPath)
     {
-        var inner = sp.GetService<IVaultCommitObserver>();
+        var inner = ComposeObservers(sp);
         return sp.GetService<IServiceProviderIsService>()?.IsService(typeof(IRyuseiExternalEventSink)) == true
             ? new VaultChangeRyuseiObserver(
                 inner,
@@ -128,14 +134,13 @@ public sealed class VaultComponent : ICdaxModule
     private static void AddIndexing(IServiceCollection services, Guid vaultId, string repoPath)
     {
         services.AddVaultIndexCatchUp();
-        services.TryAddSingletonOrNull<IVaultCommitObserver>(
-            ManifestDefinition.Id,
-            "index",
-            [typeof(IGitProvider)],
-            sp => new VaultIndexCommitObserver(
-                sp.GetRequiredService<VaultIndexer>(),
-                vaultId,
-                repoPath));
+        // An enumerable registration: the Twin adapter and any other follower add their own IVaultCommitObserver beside the index.
+        // Without a need (no git provider) the index observer is a no-op, as the old null registration was.
+        services.AddDegradationNeed(ManifestDefinition.Id, "index", typeof(IGitProvider));
+        services.AddSingleton<IVaultCommitObserver>(sp =>
+            sp.Missing(ManifestDefinition.Id, "index", [typeof(IGitProvider)]) is null
+                ? new VaultIndexCommitObserver(sp.GetRequiredService<VaultIndexer>(), vaultId, repoPath)
+                : NoVaultCommitObserver.Instance);
         services.AddHostedServiceOrIdle(
             ManifestDefinition.Id,
             "index",
