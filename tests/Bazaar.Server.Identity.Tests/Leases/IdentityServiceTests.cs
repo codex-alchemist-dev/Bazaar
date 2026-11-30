@@ -32,7 +32,7 @@ public sealed class IdentityServiceTests
         var approvals = new FakeApprovals();
         var store = new InMemoryApprovalStore();
         var enqueuer = new OwnerApprovalEnqueuer(store, new InMemoryRateBucketStore(), time: time);
-        var queue = new OwnerApprovalQueue(() => enqueuer, () => store, leases, time);
+        var queue = new OwnerApprovalFiler(() => enqueuer, () => store, leases, time);
         var service = new IdentityService(
             new IdentityOptions(),
             agents,
@@ -158,7 +158,7 @@ public sealed class IdentityServiceTests
         Assert.NotNull(row);
         Assert.Equal(ApprovalStatus.Pending, row.Status);
         Assert.Equal(_agent, row.AgentId);
-        Assert.Equal(OwnerApprovalQueue.ToolName, row.Tool);
+        Assert.Equal(OwnerApprovalFiler.ToolName, row.Tool);
         Assert.Equal(Guid.Empty, row.SessionId);
     }
 
@@ -248,7 +248,7 @@ public sealed class IdentityServiceTests
         var directory = new InMemoryCredentialDirectory();
         directory.Add(_agent, _service, new CredentialId(Guid.CreateVersion7()));
         var leases = new InMemoryCredentialLeaseStore(time);
-        var queue = new OwnerApprovalQueue(() => null, () => null, leases, time);
+        var queue = new OwnerApprovalFiler(() => null, () => null, leases, time);
         var service = new IdentityService(
             new IdentityOptions(), new FakeAgentState(), directory, leases, new RecordingAudit(), new FakeApprovals(), time, approvalQueue: queue);
 

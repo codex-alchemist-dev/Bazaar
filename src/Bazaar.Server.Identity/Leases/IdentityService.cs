@@ -23,7 +23,7 @@ public sealed partial class IdentityService : IIdentityService
     private readonly Func<AccessRequest, ToolTier> _tierFor;
     private readonly ILeaseObserver[] _observers;
     private readonly ILogger _logger;
-    private readonly OwnerApprovalQueue? _queue;
+    private readonly OwnerApprovalFiler? _queue;
 
     /// <summary>
     /// Creates the service. <paramref name="tierFor"/> maps a request to its tier; when null, the default mapping applies
@@ -40,7 +40,7 @@ public sealed partial class IdentityService : IIdentityService
         Func<AccessRequest, ToolTier>? tierFor = null,
         IEnumerable<ILeaseObserver>? observers = null,
         ILogger<IdentityService>? logger = null,
-        OwnerApprovalQueue? approvalQueue = null)
+        OwnerApprovalFiler? approvalQueue = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         if (options.LeaseTtlMinutes <= 0)

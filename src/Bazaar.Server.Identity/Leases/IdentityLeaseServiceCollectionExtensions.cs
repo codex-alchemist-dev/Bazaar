@@ -35,7 +35,7 @@ public static class IdentityLeaseServiceCollectionExtensions
         services.TryAddSingleton<IIdentityAudit>(sp => new AuditLogIdentityAudit(
             sp.GetRequiredService<IAuditLog>(),
             sp.GetRequiredService<TimeProvider>()));
-        services.TryAddSingleton(sp => new OwnerApprovalQueue(
+        services.TryAddSingleton(sp => new OwnerApprovalFiler(
             () => sp.GetService<IOwnerApprovalEnqueuer>(),
             () => sp.GetService<IApprovalStore>(),
             sp.GetRequiredService<ICredentialLeaseStore>(),
@@ -51,7 +51,7 @@ public static class IdentityLeaseServiceCollectionExtensions
             tierFor: null,
             observers: sp.GetServices<ILeaseObserver>(),
             logger: sp.GetService<ILogger<IdentityService>>(),
-            approvalQueue: sp.GetRequiredService<OwnerApprovalQueue>()));
+            approvalQueue: sp.GetRequiredService<OwnerApprovalFiler>()));
 
         return services;
     }

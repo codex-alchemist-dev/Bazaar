@@ -28,7 +28,7 @@ public sealed record OwnerApprovalRefused(string Reason) : OwnerApprovalState;
 /// the owner approves separately; there is no blanket "always allow". The purpose is agent text, so it is quoted on the card and stripped of
 /// control characters.
 /// </remarks>
-public sealed class OwnerApprovalQueue
+public sealed class OwnerApprovalFiler
 {
     /// <summary>The tool name the approval records.</summary>
     public const string ToolName = "identity.lease";
@@ -42,7 +42,7 @@ public sealed class OwnerApprovalQueue
     private readonly TimeProvider _time;
 
     /// <summary>Creates the queue. The delegates run on every call; a null result means the port is not wired and the call fails closed.</summary>
-    public OwnerApprovalQueue(
+    public OwnerApprovalFiler(
         Func<IOwnerApprovalEnqueuer?> enqueuer,
         Func<IApprovalStore?> store,
         ICredentialLeaseStore leases,
