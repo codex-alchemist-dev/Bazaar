@@ -231,6 +231,15 @@ public sealed class PgProjectStore(
     }
 
     /// <inheritdoc />
+    public async Task<ProjectRecord?> GetByIdAsync(Guid id, CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand($"SELECT {_projectColumns} FROM project WHERE id = $1");
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = id });
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? ReadProject(reader) : null;
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<ProjectMemberRecord>> ListMembersAsync(string slug, CancellationToken ct = default)
     {
         if (!ProjectSlug.IsValid(slug))

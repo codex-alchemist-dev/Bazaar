@@ -158,6 +158,7 @@
     <ProjectReference Include="..\Bazaar.Server.Twin\Bazaar.Server.Twin.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Twin.Postgres\Bazaar.Server.Twin.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Twin.Vault\Bazaar.Server.Twin.Vault.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Twin.Kanban\Bazaar.Server.Twin.Kanban.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcReactions\Bazaar.Server.GcReactions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constitution.Postgres\Bazaar.Server.Constitution.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcReactions.Postgres\Bazaar.Server.GcReactions.Postgres.csproj" />
@@ -234,6 +235,8 @@
     <ProjectReference Include="..\Bazaar.Server.Kodo\Bazaar.Server.Kodo.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Engines\Bazaar.Server.Engines.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Engines.Postgres\Bazaar.Server.Engines.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Luau\Bazaar.Server.Luau.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Godot\Bazaar.Server.Godot.csproj" />
     <ProjectReference Include="..\Bazaar.Server.EngineGcRecorder\Bazaar.Server.EngineGcRecorder.csproj" />
     <ProjectReference Include="..\Bazaar.Server.EngineRelay\Bazaar.Server.EngineRelay.csproj" />
     <ProjectReference Include="..\Bazaar.Roles.Postgres\Bazaar.Roles.Postgres.csproj" />

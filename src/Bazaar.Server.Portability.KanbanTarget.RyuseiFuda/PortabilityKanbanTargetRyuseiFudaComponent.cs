@@ -26,6 +26,7 @@ public sealed class PortabilityKanbanTargetRyuseiFudaComponent : ICdaxModule
         DependsOn: ["kanban", "audit"],
         SoftDependsOn: ["gc", "psych-ward"],
         Provides: ["portability-kanban-target:ryusei-fuda"],
+        EnabledByDefault: false,
         Description: "Writes imported tasks into the Kanban board through the RyuseiFuda task service.",
         Tags: ["portability", "provider"]);
 

@@ -12,16 +12,6 @@ server: Bazaar.Server.CodingWorkspace.CodingWorkspaceComponent
 server: Bazaar.Server.DataVolume.DataVolumeComponent
 server: Bazaar.Server.DataVolume.Linux.LinuxDataVolumeComponent
 server: Bazaar.Server.DataVolume.Windows.WindowsDataVolumeComponent
-server: Bazaar.Server.Portability.KanbanTarget.RyuseiFuda.PortabilityKanbanTargetRyuseiFudaComponent
-server: Bazaar.Server.Portability.PortabilityImporterChatLogComponent
-server: Bazaar.Server.Portability.PortabilityImporterDocxComponent
-server: Bazaar.Server.Portability.PortabilityImporterMilanoteComponent
-server: Bazaar.Server.Portability.PortabilityImporterMiroComponent
-server: Bazaar.Server.Portability.PortabilityImporterObsidianComponent
-server: Bazaar.Server.Portability.PortabilityImporterTrelloComponent
-server: Bazaar.Server.Portability.Sandbox.PortabilitySandboxComponent
-server: Bazaar.Server.Portability.Sandbox.PortabilitySandboxLinuxComponent
-server: Bazaar.Server.Portability.Sandbox.PortabilitySandboxWindowsComponent
 server: Bazaar.Server.RepoMap.RepoMapComponent
 server: Bazaar.Server.RepoMap.Roslyn.RepoMapRoslynComponent
 server: Bazaar.Server.VmEgress.HyperV.HyperVEgressComponent

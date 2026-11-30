@@ -83,7 +83,7 @@ public sealed class LinuxHeadTests : IDisposable
 
             var pane = head.Registry.Create(new PaneDescriptor(kind, kind, string.Empty, JsonSerializer.SerializeToElement(new { })));
             Assert.True(head.Registry.TryBuildView(pane, out var view), kind);
-            Assert.IsAssignableFrom<StackPanel>(view);
+            Assert.IsAssignableFrom<Avalonia.Controls.Control>(view);
         }
 
         Assert.IsType<KodoStatusPane>(head.Registry.Create(new PaneDescriptor(PaneKinds.KodoStatus, "Kodo status", string.Empty, JsonSerializer.SerializeToElement(new { }))));

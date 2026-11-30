@@ -1,8 +1,10 @@
 namespace Bazaar.Contracts.Releases;
 
 /// <summary>
-/// The five release channels (owner, 2026-10-25; docs/VERSIONING.md section 4). The wire value is the exact
-/// <c>update.channel</c> setting value (doc 30 section 5), so the names are case-sensitive.
+/// The four release channels: LTSC, Stable, Beta and Nightly (owner decision, 2026-11-30; doc 49 section 6). The wire value
+/// is the exact <c>update.channel</c> setting value (doc 30 section 5), so the names are case-sensitive. Alpha and
+/// Latest-Commit are gone; Nightly carries the daily main builds. <c>lts</c> is still accepted when read (see the client
+/// UpdateChannel) so older installs keep working.
 /// </summary>
 public static class ReleaseChannels
 {
@@ -15,14 +17,11 @@ public static class ReleaseChannels
     /// <summary>Tags with a <c>-beta.N</c> or <c>-rc.N</c> suffix.</summary>
     public const string Beta = "Beta";
 
-    /// <summary>Tags with an <c>-alpha.N</c> suffix.</summary>
-    public const string Alpha = "Alpha";
-
-    /// <summary>CI builds of <c>main</c>, <c>-dev.N</c> suffix. Owner-only; never offered to other operators.</summary>
-    public const string LatestCommit = "Latest-Commit";
+    /// <summary>One build per day from <c>main</c>, <c>-dev.N</c> suffix (doc 49 section 6). Never a production default.</summary>
+    public const string Nightly = "Nightly";
 
     /// <summary>Every known channel name.</summary>
-    public static IReadOnlyList<string> All { get; } = [Ltsc, Stable, Beta, Alpha, LatestCommit];
+    public static IReadOnlyList<string> All { get; } = [Ltsc, Stable, Beta, Nightly];
 
     /// <summary>True when <paramref name="channel"/> is exactly one of the known names.</summary>
     public static bool IsKnown(string? channel) => channel is not null && All.Contains(channel);

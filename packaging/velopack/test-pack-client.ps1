@@ -24,7 +24,7 @@ function Base([string]$v = '0.1.0', [string]$c = 'stable', [string]$p = $pub) {
 
 try {
     # DryRun for every channel: exit 0, shows the vpk command with the mapped channel flag.
-    foreach ($c in 'stable', 'beta', 'nightly', 'lts') {
+    foreach ($c in 'stable', 'beta', 'nightly', 'ltsc') {
         $r = Run ((Base '0.1.0' $c) + '-DryRun')
         Check ($r.Code -eq 0) "dryrun $c exits 0"
         Check ($r.Out -match 'DRYRUN: vpk pack ') "dryrun $c prints vpk pack"
