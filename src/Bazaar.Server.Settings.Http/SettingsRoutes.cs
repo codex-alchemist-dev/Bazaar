@@ -31,7 +31,7 @@ public static class SettingsRoutes
     private static readonly string[] _secretWords = ["secret", "token", "password", "passphrase", "apikey"];
 
     /// <summary>
-    /// Maps <c>GET /settings</c> behind the host guard (<c>HttpSurfaceEndpoints.Guarded</c>: TLS rule, bearer check, rate bucket),
+    /// Maps <c>GET /settings</c> behind the host guard (<c>HttpCallerGuard.Guarded</c>: TLS rule, bearer check, rate bucket),
     /// which runs the route with the signed-in principal; only the owner passes (403 otherwise). A missing service answers 503.
     /// </summary>
     public static IEndpointRouteBuilder MapBazaarSettingsRoutes(

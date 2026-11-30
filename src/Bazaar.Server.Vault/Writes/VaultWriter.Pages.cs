@@ -52,6 +52,7 @@ public sealed partial class VaultWriter : IVaultPageWriter
         using var documentLease = await AcquireAsync(_documentQueues.GetOrAdd(draft.DocId, _ => new SemaphoreSlim(1, 1)), ct);
         using var laneLease = await AcquireAsync(_vaultLane, ct);
 
+        ThrowIfRefusingWrites();
         var oldCommit = await _git.HeadAsync(_repoPath, ct);
         var ulid = ToUlid(draft.DocId);
         var fullPath = ResolveInside(_repoPath, draft.Path);
@@ -82,13 +83,18 @@ public sealed partial class VaultWriter : IVaultPageWriter
             outcome = VaultPageOutcome.Updated;
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-        await File.WriteAllTextAsync(fullPath, content, new UTF8Encoding(false), ct);
-
         var message = new StringBuilder(outcome == VaultPageOutcome.Created ? "Page " : "Update page ").Append(draft.Path);
         message.Append("\n\n");
         AppendTrailers(message, draft.AgentId, draft.GcId, taskId: null, baseCommit: oldCommit);
-        var newCommit = await _git.CommitAsync(_repoPath, message.ToString(), _writer, ct);
+        var newCommit = await CommitWithRollbackAsync(
+            oldCommit,
+            async journal =>
+            {
+                journal.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+                await journal.WriteTextAsync(fullPath, content, ct);
+            },
+            message.ToString(),
+            ct);
         await NotifyAsync(oldCommit, newCommit, ct);
         return new VaultPageResult(outcome, oldCommit, newCommit);
     }

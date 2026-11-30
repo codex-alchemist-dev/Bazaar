@@ -9,7 +9,7 @@ public class ChannelTests
     [InlineData("stable", UpdateChannel.Stable)]
     [InlineData("Beta", UpdateChannel.Beta)]
     [InlineData(" NIGHTLY ", UpdateChannel.Nightly)]
-    [InlineData("lts", UpdateChannel.Lts)]
+    [InlineData("lts", UpdateChannel.Ltsc)]
     public void Parses_the_four_channel_setting_values(string text, UpdateChannel expected)
     {
         Assert.True(UpdateChannels.TryParse(text, out var channel));
@@ -19,9 +19,8 @@ public class ChannelTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
-    [InlineData("ltsc")]
-    [InlineData("latest-commit")]
     [InlineData("alpha")]
+    [InlineData("latest-commit")]
     public void Unknown_values_fail_and_fall_back_to_the_default(string? text)
     {
         Assert.False(UpdateChannels.TryParse(text, out var channel));
@@ -32,7 +31,7 @@ public class ChannelTests
     [InlineData(UpdateChannel.Stable, "win-x64-stable")]
     [InlineData(UpdateChannel.Beta, "win-x64-beta")]
     [InlineData(UpdateChannel.Nightly, "win-x64-nightly")]
-    [InlineData(UpdateChannel.Lts, "win-x64-lts")]
+    [InlineData(UpdateChannel.Ltsc, "win-x64-ltsc")]
     public void Velopack_channel_matches_the_pack_script_naming(UpdateChannel channel, string expected) =>
         Assert.Equal(expected, new ClientUpdateOptions().VelopackChannel(channel));
 

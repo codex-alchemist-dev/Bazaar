@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Presence.Sources.Abstractions;
@@ -43,6 +44,8 @@ public sealed class TurnRunner : ITurnRunner
     private readonly TurnActivityReporter? _activity;
     private readonly IThinkingRecorder? _thinking;
     private readonly List<ITurnReplyTarget> _replyTargets;
+    private readonly IAgentWakeGate? _killSwitch;
+    private readonly ITurnPostLimitSource? _postLimit;
 
     public TurnRunner(
         ILeaseStore leases,
@@ -58,7 +61,9 @@ public sealed class TurnRunner : ITurnRunner
         IRunningTurnRegistrar? running = null,
         TurnActivityReporter? activity = null,
         IThinkingRecorder? thinking = null,
-        IEnumerable<ITurnReplyTarget>? replyTargets = null)
+        IEnumerable<ITurnReplyTarget>? replyTargets = null,
+        IAgentWakeGate? killSwitch = null,
+        ITurnPostLimitSource? postLimit = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
@@ -77,6 +82,8 @@ public sealed class TurnRunner : ITurnRunner
         _activity = activity;
         _thinking = thinking;
         _replyTargets = replyTargets?.ToList() ?? [];
+        _killSwitch = killSwitch;
+        _postLimit = postLimit;
     }
 
     public Task<TurnRunOutcome> RunAsync(TurnRunRequest request, CancellationToken cancellationToken) =>
@@ -159,6 +166,9 @@ public sealed class TurnRunner : ITurnRunner
             run.Reason = plan.Messages.Count == 0
                 ? TurnEndReason.GatewayFailed
                 : await LoopAsync(run, plan.Messages.ToList(), ct).ConfigureAwait(false);
+            // The kill switch is read again before the reply goes out (doc 15): a stop that landed while the model ran keeps the reply out.
+            if (run.Reason == TurnEndReason.FinalMessage && IsStopped(run.Request.AgentId))
+                run.Reason = TurnEndReason.Interrupted;
             if (run.Reason == TurnEndReason.FinalMessage)
                 await PostFinalAsync(run, ct).ConfigureAwait(false);
         }
@@ -281,9 +291,16 @@ public sealed class TurnRunner : ITurnRunner
         }
     }
 
+    /// <summary>Whether the kill switch denies this agent now. With no gate composed the turn runs, as in unit tests; the host composes one, and fails closed when no kill switch is registered.</summary>
+    private bool IsStopped(Guid agentId) => _killSwitch?.Check(agentId) is { Allowed: false };
+
     /// <summary>Checks the step cap and renews the lease before a new model or tool step. Null means the step may go ahead.</summary>
     private async Task<TurnEndReason?> BeforeNewStepAsync(RunState run, CancellationToken ct)
     {
+        // The kill switch comes first (doc 15): a stopped agent makes no model or tool call. The turn ends Interrupted, a non-error
+        // end that releases its inbox items, and nothing is posted.
+        if (IsStopped(run.Request.AgentId))
+            return TurnEndReason.Interrupted;
         if (run.StepCount >= StepCapFor(run.Request))
             return TurnEndReason.StepCap;
         var renewed = await _leases.RenewAsync(run.Request.AgentId, run.Request.Holder, _options.LeaseDuration, ct).ConfigureAwait(false);
@@ -420,6 +437,21 @@ public sealed class TurnRunner : ITurnRunner
     }
 
     /// <summary>Doc 06 step 7: posts the final text to the trigger GC, once. A post already completed on this turn is not repeated.</summary>
+    private async ValueTask<int?> ReadPostLimitAsync(CancellationToken ct)
+    {
+        if (_postLimit is null)
+            return null;
+        try
+        {
+            return await _postLimit.ReadMaxPostBytesAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // An unreadable setting must not lift the cap: the shipped default in TurnRunnerOptions applies.
+            return null;
+        }
+    }
+
     private async Task PostFinalAsync(RunState run, CancellationToken ct)
     {
         var text = run.Summary;
@@ -430,6 +462,14 @@ public sealed class TurnRunner : ITurnRunner
         var gcId = run.Request.TriggerGcId ?? await ResolveReplyGcAsync(run.Request, ct).ConfigureAwait(false);
         if (gcId is null)
             return;
+
+        // An over-cap reply is refused before any step is recorded: nothing is posted and nothing is truncated (doc 06).
+        var limit = (await ReadPostLimitAsync(ct).ConfigureAwait(false)) ?? _options.MaxPostBytes;
+        if (Encoding.UTF8.GetByteCount(text) > limit)
+        {
+            run.Reason = TurnEndReason.PostRefused;
+            return;
+        }
 
         var n = await _steps.BeginAsync(run.TurnId, TurnStepKind.Post, TurnStepHash.Post(gcId, text), false, ct).ConfigureAwait(false);
         run.StepCount++;

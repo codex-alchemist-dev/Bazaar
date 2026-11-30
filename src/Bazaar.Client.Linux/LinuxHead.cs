@@ -19,12 +19,13 @@ using Bazaar.Client.Constellation;
 using Bazaar.Client.Constellation.Abstractions;
 using Bazaar.Client.Core;
 using Bazaar.Client.Core.Panes;
-using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.DefaultApp;
 using Bazaar.Client.DefaultApp.Linux;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
+using Bazaar.Client.Hive;
+using Bazaar.Client.LayoutHost;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Modules;
 using Bazaar.Client.Motion;
@@ -33,12 +34,15 @@ using Bazaar.Client.Navigation;
 using Bazaar.Client.Navigation.Abstractions;
 using Bazaar.Client.PaneFeeds;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.Posture;
 using Bazaar.Client.Preferences;
 using Bazaar.Client.Preferences.Abstractions;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
+using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
+using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Views;
@@ -80,7 +84,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
     private const string _athanorFlag = "--athanor";
 
-    private readonly ContentControl _slot = new();
+    private readonly ContentControl _slot = new() { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
     private readonly CommandRunner _commands = new();
     private readonly LatePaneSurface _surface = new();
     private readonly TerminalSessionManager _terminals;
@@ -93,6 +97,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly AthanorEditorServices? _athanor;
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
+    private readonly SharedWireClient _sharedWire;
     private PaneModelFeeds _feeds = new();
     private int _disposed;
 
@@ -116,6 +121,9 @@ internal sealed class LinuxHead : IAsyncDisposable
         _feeds = ServerPaneFeeds.Create(ClientServer.Current, "linux", options.ProjectId);
 
         Directory.CreateDirectory(options.Paths.StateDirectory);
+        // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
+        _sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(Path.Combine(options.Paths.StateDirectory, "panes-cursors.json")), "panes-" + Environment.MachineName.ToLowerInvariant(), "linux", options.ClientBuild);
+        _sharedWire.Start();
         // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
         _terminalWire = options.Settings is { } server
             ? ServerTerminalConnection.Create(new TerminalWireEndpoint(server.Server, server.Token, "linux", options.ClientBuild))
@@ -154,6 +162,9 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
+            .WithCommunity(ClientServer.Current)
+            .WithHiveGrants(_sharedWire.Requester)
+            .WithSoulProfiles(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(_gcList);
         if (_gcChats.Current is { } running)
@@ -163,7 +174,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
         Loaded = ClientModuleHost.Load(
-            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()),
+            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()),
             ClientHostFacts.Current(),
             log);
         if (showAthanor)
@@ -194,11 +205,24 @@ internal sealed class LinuxHead : IAsyncDisposable
         Window = new MainWindow { Content = new DockPanel { Children = { _banner, _slot } } };
         _banner.Show(options.Updates.Coordinator.Notice);
         options.Updates.Coordinator.NoticeChanged += _banner.Show;
-        Show(InitialKind(options));
+        // No flag asked for a pane: the layout document places them (doc 41 section 4.12). With no layout the pager opens the initial pane, as before.
+        Control? chatView = null;
+        if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, options.Settings is not null, message => log($"Bazaar: {message}")) is { View: { } layoutView } layout)
+        {
+            _slot.Content = layoutView;
+            ShownKind = layout.FirstKind;
+            chatView = BuildChat();
+        }
+        else
+        {
+            Show(InitialKind(options));
+        }
+
         RegisterAthanorCommands();
         if (FirstRunScreens.TryBuild(options.Args) is { } firstRun)
         {
             Window.Content = firstRun;
+            chatView = null;
         }
 
         // Tinted chrome where the session composites, and a flat desktop posture; the content stays opaque (doc 93).
@@ -206,7 +230,16 @@ internal sealed class LinuxHead : IAsyncDisposable
         var visualSettings = new ClientSettingsStore(VisualSettings.Definitions, options.Paths.SettingsFile, log);
         var motion = new MotionSettings(MotionPlatform.Desktop);
         var materials = new LinuxMaterialEnvironmentSource();
-        var visuals = ShellVisuals.Install(Window, Window.Content as Control, null, materials, new FlatPostureSource(), VisualSettings.LoadTheme(visualSettings), motion);
+        // The window material follows the theme actually applied (flag, environment or setting), so Paper and Graphite have no Void edge.
+        VisualSettings.AppliedThemeName = () => LinuxTheme.Current;
+        var windowTheme = LinuxTheme.Current is { } applied ? BundledThemes.Load(applied) : VisualSettings.LoadTheme(visualSettings);
+        // The chat (GC list and conversation) takes the left region and the pane tabs the right (doc 41 section 4.9, doc 93 postures);
+        // a head showing one flagged pane (terminal, editor) keeps it full width.
+        var visuals = chatView is null
+            ? ShellVisuals.Install(Window, Window.Content as Control, null, materials, new FlatPostureSource(), windowTheme, motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None)
+            : ShellVisuals.Install(Window, chatView, Window.Content as Control, materials, new FlatPostureSource(), windowTheme, motion);
+        // The chat region holds the rail and the conversation, so it takes half the window rather than the 40 percent default.
+        visuals.Posture.Panel.SplitRatio = 0.5;
         var reducedMotion = new LinuxReducedMotion();
         var binder = VisualSettingsBinder.Start(visualSettings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));
         _ = reducedMotion.RefreshAsync();
@@ -217,6 +250,18 @@ internal sealed class LinuxHead : IAsyncDisposable
         ShellHost.Install(Window, new SystemLocaleSource(), new AnnouncementGate(TimeProvider.System));
         Window.Opened += async (_, _) => await AttachPaletteAsync();
         Window.Closed += async (_, _) => await DisposeAsync();
+    }
+
+    /// <summary>The chat region: the GC pane (list, then the chosen conversation) in a card, under its own name.</summary>
+    private Border? BuildChat()
+    {
+        if (!Registry.Contains(LinuxLayout.ChatKind))
+        {
+            return null;
+        }
+
+        var descriptor = new PaneDescriptor(LinuxLayout.ChatKind, PaneTitles.For(LinuxLayout.ChatKind), string.Empty, PaneEmptyModels.For(LinuxLayout.ChatKind));
+        return LayoutRenderer.Card(Registry.CreateView(Registry.Create(descriptor)));
     }
 
     /// <summary>Fills the GC list from the server, off the UI thread. Without a signed-in session the list says so.</summary>
@@ -292,6 +337,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
+        await _sharedWire.DisposeAsync().ConfigureAwait(false);
         await _gcChats.DisposeAsync().ConfigureAwait(false);
 
         if (_athanor is not null)
@@ -305,6 +351,11 @@ internal sealed class LinuxHead : IAsyncDisposable
             await _terminalWire.DisposeAsync().ConfigureAwait(false);
         }
     }
+
+    private static bool HasPaneFlag(LinuxHeadOptions options) =>
+        options.Args.Contains(_athanorFlag, StringComparer.Ordinal)
+        || options.Args.Contains("--terminal", StringComparer.Ordinal)
+        || options.Args.Contains("--cold-archive", StringComparer.Ordinal);
 
     // With dev chat settings the window opens on the GC pane; otherwise on the Dashboard (doc 28). --terminal opens the terminal.
     private static string InitialKind(LinuxHeadOptions options) =>

@@ -21,7 +21,7 @@ public enum UpdateStatus
     /// <summary>There is no previous release to go back to.</summary>
     NothingToRollBack,
 
-    /// <summary>The configured channel is unknown, or is Latest-Commit on an install that is not the owner's.</summary>
+    /// <summary>The configured channel is unknown, or is Nightly on an install that is not the owner's.</summary>
     ChannelRefused,
 
     /// <summary>The manifest's channel is not the configured one.</summary>

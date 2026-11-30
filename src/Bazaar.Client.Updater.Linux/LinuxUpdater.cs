@@ -183,9 +183,9 @@ public sealed class LinuxUpdater : ILinuxUpdater
             return new Plan(Result(UpdateStatus.ChannelRefused, null, $"'{_settings.Channel}' is not a release channel."));
         }
 
-        if (_settings.Channel == ReleaseChannels.LatestCommit && !_settings.IsOwnerInstall)
+        if (_settings.Channel == ReleaseChannels.Nightly && !_settings.IsOwnerInstall)
         {
-            return new Plan(Result(UpdateStatus.ChannelRefused, null, "Latest-Commit is owner-only."));
+            return new Plan(Result(UpdateStatus.ChannelRefused, null, "Nightly is owner-only."));
         }
 
         string? rolledBackFrom;

@@ -71,8 +71,7 @@ internal static partial class ReleaseValidation
         {
             ReleaseChannels.Stable or ReleaseChannels.Ltsc => pre.Length == 0,
             ReleaseChannels.Beta => tag is "beta" or "rc",
-            ReleaseChannels.Alpha => tag == "alpha",
-            ReleaseChannels.LatestCommit => tag == "dev",
+            ReleaseChannels.Nightly => tag == "dev",
             _ => false,
         };
         if (!ok)

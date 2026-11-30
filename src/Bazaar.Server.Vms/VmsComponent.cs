@@ -38,7 +38,10 @@ public sealed class VmsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<IVmProvisioningSettings>("provisioning-settings"),
+            ModuleProbe.Resolves<IAgentEnvironmentProvisioner>("environment-provisioner"),
+            ModuleProbe.Resolves<IVmDiskRetirer>("disk-retirer"));
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The vm.* settings keys, contributed to the registry the host composes.
@@ -58,10 +61,10 @@ public sealed class VmsComponent : ICdaxModule
                 sp.GetRequiredService<IVmProvisioningSettings>(),
                 sp.GetService<TimeProvider>() ?? TimeProvider.System)
             : new NoBackendEnvironmentProvisioner());
-        services.TryAddSingleton<IVmDiskRetirer>(sp => new VmDiskRetirer(
-            sp.GetRequiredService<VmLifecycleService>(),
-            sp.GetService<IVmBackend>(),
-            sp.GetService<IGoldenImageLookup>()));
+        // Without a backend there is no lifecycle service, so retirement VM steps fail with a reason instead of the host failing to start.
+        services.TryAddSingleton<IVmDiskRetirer>(sp => sp.GetService<VmLifecycleService>() is { } lifecycle
+            ? new VmDiskRetirer(lifecycle, sp.GetService<IVmBackend>(), sp.GetService<IGoldenImageLookup>())
+            : new NoBackendVmDiskRetirer());
         // The agent's VMs for retirement (doc 07 "Retirement"): both VMs, with the facts the parent-delete gate needs.
         services.TryAddSingleton<IRetirementVmSource>(sp => new VmRetirementSource(sp.GetRequiredService<IEnvironmentRepository>()));
     }

@@ -1,5 +1,6 @@
 using Bazaar.Admin;
 using Bazaar.Admin.Composition;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 
@@ -118,7 +119,7 @@ public sealed class SetupWizardTests
         Assert.Equal(wizardHash, HashOf(flags.Stdout));
 
         // File door: the merged document the overlay builds from the same flags, written to a file.
-        var merged = SetupDoorOverlay.Merge(null, _mainFlags, new Dictionary<string, string?>(StringComparer.Ordinal), RegistrySetupSettingCatalog.Known);
+        var merged = SetupDoorOverlay.Merge(null, _mainFlags, new Dictionary<string, string?>(StringComparer.Ordinal), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
         using var folder = new TempSetupFolder();
         var config = folder.Write(merged.MergedJson!);
         var file = await RunFlags(new Dictionary<string, string?>(StringComparer.Ordinal), "setup", "--dry-run", "--config", config);

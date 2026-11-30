@@ -9,7 +9,7 @@ src/Bazaar.Server.AgentSafety/AutoContainment/AutoContainmentServiceCollectionEx
 src/Bazaar.Server.Agents/Turns/AgentTurnsComponent.cs:InMemoryRateBucketStore
 src/Bazaar.Server.BrowserPool/BrowserPoolComponent.cs:NoOpPoolAuditSink
 src/Bazaar.Server.Community/CommunityComponent.cs:InMemoryCommunityFreezeStore
-src/Bazaar.Server.CompanyKnowledge/CompanyKnowledgeComponent.cs:NullCompanyKnowledgeAudit
+src/Bazaar.Server.CompanyMemory/CompanyMemoryComponent.cs:NullCompanyKnowledgeAudit
 src/Bazaar.Server.Components.Backup/BackupComponent.cs:InMemoryBackupRunLog
 src/Bazaar.Server.Diagnostics.Adapters/DiagnosticsModule.cs:InMemoryPendingAttachmentStore
 src/Bazaar.Server.GeneticMemory/GeneticMemoryComponent.cs:InMemoryGmtLedger
@@ -17,7 +17,7 @@ src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubDeliveryStore
 src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubRateState
 src/Bazaar.Server.Health/HealthServerComponent.cs:InMemoryHealthReportStore
 src/Bazaar.Server.Health/HealthServerComponent.cs:InMemoryMetricStore
-src/Bazaar.Server.Host/Coding/CodingHarnessHostExtensions.cs:InMemoryGitHubRateState
+src/Bazaar.Server.Host/Composition/CodingHarnessHostExtensions.cs:InMemoryGitHubRateState
 src/Bazaar.Server.Host/Composition/HostCompositionExtensions.cs:InMemoryUsageStore
 src/Bazaar.Server.Identity/Leases/IdentityLeaseServiceCollectionExtensions.cs:InMemoryCredentialLeaseStore
 src/Bazaar.Server.Mirror/MirrorComponent.cs:InMemoryMirrorStore

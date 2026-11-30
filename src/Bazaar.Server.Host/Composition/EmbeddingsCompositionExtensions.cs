@@ -1,5 +1,4 @@
 using Bazaar.Server.Embeddings;
-using Bazaar.Server.Host.Components.Embeddings;
 using Bazaar.Server.Vault.Search;
 using Cdax.Core;
 using Cdax.Core.Hosting;

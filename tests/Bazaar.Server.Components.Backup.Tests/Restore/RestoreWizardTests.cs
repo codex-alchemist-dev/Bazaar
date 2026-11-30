@@ -3,6 +3,7 @@ using Bazaar.Server.Components.Backup.Recovery;
 using Bazaar.Server.Components.Backup.Restore;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Checkpoints;
+using Cdax.Kodo.Anchoring;
 
 namespace Bazaar.Server.Components.Backup.Tests.Restore;
 
@@ -25,7 +26,7 @@ public sealed class RestoreBundleFixture : IDisposable
         }
 
         After = rows.Skip(3).ToList();
-        var root = new MerkleTree(After.Select(r => r.Hash)).Root;
+        var root = new MerkleTree(After.Select(r => r.Hash)).Root();
         Anchor = new AuditCheckpoint(1, 3, 3, rows[2].Hash, root, _start);
 
         BundlePath = Path.Combine(_dir.Path, "bundle.bzrb");

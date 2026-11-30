@@ -72,6 +72,10 @@ internal static class Program
             return 0;
         }
 
+        // Crash capture (doc 43 section 4.2) starts once this is the primary instance, so a forwarded launch never touches the sentinel.
+        // The shipped consent is ask: reports are redacted and queued locally, nothing is sent (section 7.3). A clean exit removes the sentinel.
+        using var crashCapture = LinuxCrashCapture.Start(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable));
+
         int exitCode;
         using (var launcher = LauncherHost.Start(pipeName, Console.Error.WriteLine))
         {

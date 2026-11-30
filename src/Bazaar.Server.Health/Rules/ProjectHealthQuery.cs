@@ -1,6 +1,6 @@
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
 
-namespace Bazaar.Server.Knowledge.Health;
+namespace Bazaar.Server.Health;
 
 /// <summary>Builds the project health panel from the metric store. Reads the clock only through <see cref="TimeProvider"/>.</summary>
 public static class ProjectHealthQuery

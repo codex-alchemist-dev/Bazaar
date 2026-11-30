@@ -11,6 +11,9 @@ namespace Bazaar.Server.Setup.Storage;
 /// </summary>
 public static class VolumeHostConfigFile
 {
+    /// <summary>The status and sign-in listener port the host binds by default (<c>BazaarStatusOptions.Port</c>); the loopback sign-in origin uses it.</summary>
+    public const int LoopbackPort = 7390;
+
     /// <summary>Path of the file relative to the boot root.</summary>
     public const string RelativePath = "config/volume.json";
 
@@ -49,15 +52,38 @@ public static class VolumeHostConfigFile
             // mount lives on the encrypted volume this setup created, so setup may attest that. A development instance is left alone.
             if (descriptor.InstanceClass == InstanceClass.Production)
             {
+                var mountRoot = Path.Combine(dataRoot, "vault-mount");
                 writer.WriteStartObject("SealedVault");
                 writer.WriteBoolean("Enabled", true);
                 writer.WriteString("Name", "company");
-                writer.WriteString("MountRoot", Path.Combine(dataRoot, "vault-mount"));
+                writer.WriteString("MountRoot", mountRoot);
                 writer.WriteBoolean("MountRootAttested", true);
+                writer.WriteEndObject();
+
+                // Sealed git makes its short-lived plaintext working copies only under TempRoot and fails closed when it is unset
+                // (doc 61 invariant 1), so the sealed Vault could not run on a production install without it. It sits inside the mount root.
+                writer.WriteStartObject("SealedGit");
+                writer.WriteString("TempRoot", Path.Combine(mountRoot, "tmp"));
                 writer.WriteEndObject();
             }
 
             writer.WriteEndObject();
+
+            // Sign-in is closed by default (doc 32 section 4): no relying-party id means no passkey can be enrolled or used. Setup gives a
+            // production install the one setting set that needs no operator domain: the loopback origin, so the owner can sign in on the
+            // server machine. A remote origin is the operator's to add (the plan keys for it are a separate proposal); the bootstrap
+            // principal is the owner row setup creates later, so it is not written here.
+            if (descriptor.InstanceClass == InstanceClass.Production)
+            {
+                writer.WriteStartObject("signin");
+                writer.WriteBoolean("enabled", true);
+                writer.WriteString("rpId", "localhost");
+                writer.WriteStartObject("webauthn");
+                writer.WriteString("origins", "http://localhost:" + LoopbackPort.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                writer.WriteEndObject();
+                writer.WriteEndObject();
+            }
+
             writer.WriteEndObject();
         }
 

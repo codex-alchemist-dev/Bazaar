@@ -94,8 +94,8 @@ public sealed class CompanyMemoryServiceTests
     public async Task A_cycle_in_the_store_does_not_loop()
     {
         var store = new FixedStore(
-            new Bazaar.Server.Knowledge.CompanyMemory.DecisionRecord("decisions/0001-a.md", "accepted", ["0002-b"], null, null),
-            new Bazaar.Server.Knowledge.CompanyMemory.DecisionRecord("decisions/0002-b.md", "accepted", ["0001-a"], null, null));
+            new Bazaar.Server.CompanyMemory.DecisionRecord("decisions/0001-a.md", "accepted", ["0002-b"], null, null),
+            new Bazaar.Server.CompanyMemory.DecisionRecord("decisions/0002-b.md", "accepted", ["0001-a"], null, null));
         var memory = new CompanyMemoryService(store);
 
         var view = await memory.GetChainAsync("0001", TestContext.Current.CancellationToken);
@@ -107,7 +107,7 @@ public sealed class CompanyMemoryServiceTests
     [Fact]
     public async Task A_missing_target_stays_in_the_chain_and_is_flagged()
     {
-        var store = new FixedStore(new Bazaar.Server.Knowledge.CompanyMemory.DecisionRecord("decisions/0002-b.md", "accepted", ["0001-gone"], null, null));
+        var store = new FixedStore(new Bazaar.Server.CompanyMemory.DecisionRecord("decisions/0002-b.md", "accepted", ["0001-gone"], null, null));
         var memory = new CompanyMemoryService(store);
 
         var view = await memory.GetChainAsync("0002", TestContext.Current.CancellationToken);
@@ -148,10 +148,10 @@ public sealed class CompanyMemoryServiceTests
             new(Guid.NewGuid(), "../escape", "T", "Body.", "agent-ana"), TestContext.Current.CancellationToken));
     }
 
-    private sealed class FixedStore(params Bazaar.Server.Knowledge.CompanyMemory.DecisionRecord[] records) : ICompanyDecisionStore
+    private sealed class FixedStore(params Bazaar.Server.CompanyMemory.DecisionRecord[] records) : ICompanyDecisionStore
     {
-        public Task<IReadOnlyList<Bazaar.Server.Knowledge.CompanyMemory.DecisionRecord>> ListAsync(CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<Bazaar.Server.Knowledge.CompanyMemory.DecisionRecord>>(records);
+        public Task<IReadOnlyList<Bazaar.Server.CompanyMemory.DecisionRecord>> ListAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<Bazaar.Server.CompanyMemory.DecisionRecord>>(records);
 
         public Task<RecordedDecision> CreateAsync(RecordDecisionRequest request, CancellationToken ct) =>
             throw new NotSupportedException();

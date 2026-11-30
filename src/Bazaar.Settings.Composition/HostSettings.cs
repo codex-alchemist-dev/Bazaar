@@ -176,7 +176,12 @@ public static class BuiltInSettingRegistries
     private static IEnumerable<SettingDefinition> BuiltInSettings =>
         HostSettings.All
             .Concat(Calendar.CalendarSettings.All)
-            .Concat(Knowledge.KnowledgeSettings.All)
+            .Concat(Bazaar.Server.Hive.Abstractions.HiveReviewWindowSettings.All)
+            .Concat(Bazaar.Server.Analytics.AnalyticsSettings.All)
+            .Concat(Bazaar.Server.Health.HealthSettings.All)
+            .Concat(Bazaar.Archive.Book.ArchiveBookSettings.All)
+            .Concat(Bazaar.Server.Council.CouncilSharedSettings.All)
+            .Concat(Bazaar.Server.GeneticMemory.Abstractions.GmtSettings.All)
             .Concat(ConstellationSettings.All)
             .Concat(SecuritySettings.All)
             .Concat(BrowserSettings.All)

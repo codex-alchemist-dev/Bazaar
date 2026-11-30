@@ -44,6 +44,8 @@ internal sealed partial class WireConnection : Bazaar.Server.Wire.Connection.IWi
     private readonly CancellationTokenSource _cts = new();
     private readonly CancellationTokenSource _abort = new();
     private readonly TaskCompletionSource _closeRequested = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    // Not a bounded channel because the bound is on bytes and frames together: TryWrite below counts both, so this queue cannot grow
+    // past the hard limits (see ArchitectureRules, "CreateUnbounded" exceptions).
     private readonly Channel<Outbound> _outbound = Channel.CreateUnbounded<Outbound>(new UnboundedChannelOptions { SingleReader = true });
     private readonly ConcurrentDictionary<Task, byte> _requests = new();
     private readonly object _closeLock = new();
@@ -55,6 +57,8 @@ internal sealed partial class WireConnection : Bazaar.Server.Wire.Connection.IWi
     private (int Code, string Reason)? _closeRequest;
     private volatile bool _closing;
     private int _pendingEvents;
+    private long _queuedBytes;
+    private int _queuedFrames;
     private int _inflight;
     private long _lastActivityTicks;
     private DateTimeOffset? _expiresAt;
@@ -130,9 +134,47 @@ internal sealed partial class WireConnection : Bazaar.Server.Wire.Connection.IWi
             return false;
         }
 
-        if (!_outbound.Writer.TryWrite(new Outbound(EncodeFrame(envelope), IsEvent: true)))
+        // Events stop at the byte budget; the room above it is for replies and control frames, so a lagged marker still gets through.
+        var data = EncodeFrame(envelope);
+        if (Volatile.Read(ref _queuedBytes) + data.Length > EventByteBudget
+            || !TryWrite(new Outbound(data, IsEvent: true)))
         {
             Interlocked.Decrement(ref _pendingEvents);
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc />
+    public int QueuedFrames => Volatile.Read(ref _queuedFrames);
+
+    /// <inheritdoc />
+    public long QueuedBytes => Volatile.Read(ref _queuedBytes);
+
+    private long EventByteBudget => Math.Max(1, _options.OutboundQueueMaxKib) * 1024L;
+
+    /// <summary>Events stop at the budget and everything stops at twice it, which is where a reader that never drains is closed.</summary>
+    private long HardByteLimit => EventByteBudget * 2;
+
+    private int HardFrameLimit => _options.OutboundQueueMax + 1024;
+
+    private bool TryWrite(Outbound item)
+    {
+        if (Interlocked.Increment(ref _queuedFrames) > HardFrameLimit
+            || Interlocked.Add(ref _queuedBytes, item.Data.Length) > HardByteLimit)
+        {
+            Interlocked.Decrement(ref _queuedFrames);
+            Interlocked.Add(ref _queuedBytes, -item.Data.Length);
+            // A reader that lets replies and control frames pile up past the cap is closed with a typed reason, not buffered forever.
+            _ = CloseAsync(WireCloseCodes.SlowReader, "slow reader").AsTask();
+            return false;
+        }
+
+        if (!_outbound.Writer.TryWrite(item))
+        {
+            Interlocked.Decrement(ref _queuedFrames);
+            Interlocked.Add(ref _queuedBytes, -item.Data.Length);
             return false;
         }
 
@@ -324,7 +366,8 @@ internal sealed partial class WireConnection : Bazaar.Server.Wire.Connection.IWi
         var welcome = new Welcome(
             _version, _serverMinor, _codec.Name, Principal.Id, _time.GetUtcNow(), _options.HeartbeatIntervalS,
             _options.HeartbeatTimeoutS, Limits(), Capabilities(), 0, null, null,
-            SchemaVersion: schemaVersion, PreviousMajorSupported: _options.PreviousMajorSupported, Offers: _offers);
+            SchemaVersion: schemaVersion, PreviousMajorSupported: _options.PreviousMajorSupported, Offers: _offers,
+            OfferHash: body.Transports is null ? null : WireNegotiator.OfferHash(body.Transports, body.Codecs));
         await SendDirectAsync(Frame(WireTypes.Welcome, EnvelopeKind.Response, hello.Id, null, _time.GetUtcNow(), _codec.EncodePayload(welcome))).ConfigureAwait(false);
         return true;
     }
@@ -550,7 +593,7 @@ internal sealed partial class WireConnection : Bazaar.Server.Wire.Connection.IWi
         new(_version, type, kind, null, re, stream, null, ts, payload);
 
     private bool Enqueue(Envelope envelope) =>
-        !_closing && _outbound.Writer.TryWrite(new Outbound(EncodeFrame(envelope), IsEvent: false));
+        !_closing && TryWrite(new Outbound(EncodeFrame(envelope), IsEvent: false));
 
     private byte[] EncodeFrame(in Envelope envelope)
     {
@@ -566,6 +609,8 @@ internal sealed partial class WireConnection : Bazaar.Server.Wire.Connection.IWi
             await foreach (var item in _outbound.Reader.ReadAllAsync().ConfigureAwait(false))
             {
                 if (item.IsEvent) Interlocked.Decrement(ref _pendingEvents);
+                Interlocked.Decrement(ref _queuedFrames);
+                Interlocked.Add(ref _queuedBytes, -item.Data.Length);
                 await _transport.SendAsync(item.Data, CancellationToken.None).ConfigureAwait(false);
             }
         }

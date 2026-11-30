@@ -21,6 +21,19 @@ public class LinuxThemeHeadlessTests
     }
 
     [AvaloniaTheory]
+    [InlineData("void", true)]
+    [InlineData("graphite", true)]
+    [InlineData("paper", false)]
+    public void The_fluent_variant_follows_the_theme_so_default_text_contrasts_with_the_background(string name, bool dark)
+    {
+        var app = Application.Current!;
+
+        LinuxTheme.Apply(app, name, _ => Assert.Fail("no log expected"));
+
+        Assert.Equal(dark ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light, app.RequestedThemeVariant);
+    }
+
+    [AvaloniaTheory]
     [InlineData("void")]
     [InlineData("graphite")]
     [InlineData("paper")]

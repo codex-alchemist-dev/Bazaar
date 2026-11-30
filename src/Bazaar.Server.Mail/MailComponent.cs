@@ -35,7 +35,10 @@ public sealed class MailComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<ISendLedger>("send-ledger"),
+            ModuleProbe.Resolves<IMailTriage>("triage"),
+            ModuleProbe.Resolves<IInboundMailSink>("inbound-sink"));
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton<ISendLedger, SendLedger>();
         // Inbound mail text goes to a reader session; the actor sees the validated mail_triage fields only (doc 22 step 5, doc 15).

@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Secrets;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
@@ -21,6 +22,7 @@ public sealed class SecretsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["degradation"],
         Provides: ["feature:secrets"],
         Description: "Secret reference resolver. Resolves env, file and platform secret references, and fails closed when none resolves.",
         Tags: ["secrets", "security"]);
@@ -32,17 +34,20 @@ public sealed class SecretsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<ISecretResolver>("secret-resolver"),
+            ModuleProbe.Resolves<IProviderKeyReferences>("provider-key-references"));
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.AddDegradationNeed("secrets", "platform-resolver", typeof(IPlatformSecretResolver));
         services.TryAddSingleton<ISecretResolver>(sp =>
         {
             var platform = sp.GetServices<IPlatformSecretResolver>().ToList();
             if (platform.Count == 0)
             {
-                throw new InvalidOperationException(
-                    "No platform secret resolver is registered, so dpapi: and systemd-creds: references cannot be resolved. "
-                    + "Register the platform provider for this OS (Bazaar.Server.Providers.Windows or Bazaar.Server.Providers.Linux).");
+                // Without a platform provider only env:, file: and secret:// references resolve. A dpapi: or systemd-creds: reference
+                // fails when it is read, not when the host starts (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+                sp.GetService<IDegradedParts>()?.Report("secrets", "platform-resolver", [nameof(IPlatformSecretResolver)]);
             }
 
             var resolvers = new List<ISecretResolver> { new BootstrapSecretResolver() };
