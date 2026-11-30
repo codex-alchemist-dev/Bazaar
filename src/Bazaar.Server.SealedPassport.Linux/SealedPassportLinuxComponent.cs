@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.SealedPassport.Linux;
 
-/// <summary>The sealed-passport-linux provider component. It registers no services yet; the feature's services are added here as they land.</summary>
+/// <summary>The sealed-passport-linux provider component. Registers the Unix-mode profile folder provider; nothing on another OS.</summary>
 public sealed class SealedPassportLinuxComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
@@ -13,7 +13,7 @@ public sealed class SealedPassportLinuxComponent : ICdaxModule
         Id: "sealed-passport-linux",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        DependsOn: ["sealed-passport"],
         Provides: ["sealed-passport:provider:linux"]);
 
     /// <inheritdoc />
@@ -24,5 +24,11 @@ public sealed class SealedPassportLinuxComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        services.AddSealedPassportLinux();
     }
 }
