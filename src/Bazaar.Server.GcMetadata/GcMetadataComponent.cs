@@ -1,3 +1,4 @@
+using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Security.Audit;
@@ -44,7 +45,7 @@ public sealed class GcMetadataComponent : ICdaxModule
         services.TryAddSingleton<IDmAccessEvents>(sp => new GcDmAccessEvents(sp.GetRequiredService<IGcLogWriter>()));
         services.TryAddSingleton(sp => new DmAccessService(
             sp.GetRequiredService<IDmDirectory>(),
-            sp.GetRequiredService<IDmAccessLedger>(),
+            sp.GetRequiredService<IGcAccessRequestStore>(),
             sp.GetRequiredService<IDmAccessEvents>(),
             sp.GetRequiredService<IAuditLog>(),
             sp.GetRequiredService<IDmAccessOptionsSource>(),
