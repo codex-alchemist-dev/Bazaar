@@ -1,3 +1,4 @@
+using Bazaar.Server.Tests.Agents.Turns.Context;
 using System.Reflection;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Gc.Read;
@@ -22,7 +23,7 @@ public class ContextSourceOrderTests
     [Fact]
     public void The_soul_charter_source_and_the_gc_backread_source_carry_their_order()
     {
-        var soul = new SoulContextSource(new NullSoulCharterSource());
+        var soul = new SoulContextSource(new EmptyCharterSource());
         var gc = new GcContextSource(new UnusedGcStreamSource(), new UnusedGcReadAccess(), new GcContextOptions());
 
         Assert.Equal(ContextSourceOrder.Charter, soul.Order);
@@ -34,7 +35,7 @@ public class ContextSourceOrderTests
     public void The_assembler_sorts_sources_by_order_whatever_the_registration_order()
     {
         var gc = new GcContextSource(new UnusedGcStreamSource(), new UnusedGcReadAccess(), new GcContextOptions());
-        var soul = new SoulContextSource(new NullSoulCharterSource());
+        var soul = new SoulContextSource(new EmptyCharterSource());
 
         var assembler = new TurnContextAssembler([gc, soul], ContextBudget.Defaults);
         var sources = (IReadOnlyList<IContextSource>)typeof(TurnContextAssembler)
@@ -46,16 +47,12 @@ public class ContextSourceOrderTests
     }
 
     /// <summary>Stands in for the GC stream. The order tests never read from it.</summary>
-    private sealed class UnusedGcStreamSource : IGcStreamSource
+    private sealed class UnusedGcStreamSource : IGcAgentContextReader
     {
-        public ValueTask<GcHead?> GetHeadAsync(Guid gcId, CancellationToken ct) => throw new NotSupportedException();
-
         public ValueTask<IReadOnlyList<WireGcMessage>> ReadAsync(Guid gcId, long after, long editAfter, long afterEv, int limit, CancellationToken ct) =>
             throw new NotSupportedException();
 
         public ValueTask<IReadOnlyList<WireGcMessage>> ReadTailAsync(Guid gcId, int limit, CancellationToken ct) => throw new NotSupportedException();
-
-        public ValueTask<int> CountUnreadAsync(Guid gcId, Guid viewerId, CancellationToken ct) => throw new NotSupportedException();
     }
 
     /// <summary>Stands in for read access. The order tests never ask for a grant.</summary>

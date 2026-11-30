@@ -4,6 +4,8 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Modules.Health;
+using Bazaar.Server.PsychWard.Abstractions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Wire.Connection;
@@ -37,7 +39,9 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         // gc: the event listener resolves IGcWakeSource, and attach pings use the GC log. audit: RyuseiTriggerService resolves
         // ITransactionalAuditLog. Both were used without being declared (doc 40, section 3).
         DependsOn: ["kanban", "gc", "audit"],
-        Provides: ["feature:ryusei-schedule"]);
+        Provides: ["feature:ryusei-schedule"],
+        Description: "RyuseiFuda scheduling layer (Orrery). Plans work on a timed schedule and runs its scheduled tick job.",
+        Tags: ["company", "work-life"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -60,6 +64,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         // The ryusei.* caps come from the settings store, read at each pass or request (doc 38, Settings), so a change applies
         // without a restart. Without a store, the configured caps apply.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, RyuseiSettingContribution>());
@@ -67,6 +72,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         services.TryAddSingleton<IRyuseiLimitsSource>(sp => sp.GetService<ISettingStore>() is { } store
             ? new SettingStoreRyuseiLimitsSource(store, configured.MaxAgentWakesPerHour)
             : new FixedRyuseiLimitsSource(configured));
+        services.TryAddSingleton(configured);
 
         // The Observatory sink (doc 23, doc 38 WP-R10). The Observatory projector replaces this default when it lands.
         services.TryAddSingleton<IRyuseiObservatory>(NullRyuseiObservatory.Instance);
@@ -101,8 +107,11 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
             ward: sp.GetService<IPsychWardAdmission>(),
             observatory: sp.GetRequiredService<IRyuseiObservatory>()));
 
-        // The Psych Ward hook for guard trips (doc 38, WP-R8). The default admits nobody until the Psych Ward is built (doc 26).
-        services.TryAddSingleton<IPsychWardAdmission, NoOpPsychWardAdmission>();
+        // The Psych Ward hook for guard trips (doc 38, WP-R8): the real ward through its port when it is composed, otherwise an admission that
+        // logs "unavailable" at the point of use (the trip stays recorded and the trigger paused).
+        services.TryAddSingleton<IPsychWardAdmission>(sp => sp.GetService<IPsychWardService>() is { } ward
+            ? new WardPsychWardAdmission(ward)
+            : new UnavailablePsychWardAdmission(sp.GetService<ILoggerFactory>()?.CreateLogger("Bazaar.RyuseiFuda.PsychWard")));
 
         // Chain depth of a fire-woken turn (doc 38, Chain depth): the trigger's chain_depth, read by fire id. The IRyuseiWakeDepthSource
         // is registered by the storage provider (Bazaar.RyuseiFuda.Postgres).

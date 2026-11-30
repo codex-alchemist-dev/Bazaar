@@ -1,4 +1,5 @@
 using Bazaar.Server.Browser.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedStorage;
 using Cdax.Core;
@@ -27,13 +28,16 @@ public sealed class SealedPassportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-storage"],
-        Provides: ["security:sealed-passport"]);
+        Provides: ["security:sealed-passport"],
+        Description: "Keeps Passport browser profiles sealed on disk and imports them; sealing is a floor with no switch to turn it off.",
+        Tags: ["security", "identity", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         var options = ReadOptions(configuration.GetSection(SealedPassportOptions.SectionName));
 

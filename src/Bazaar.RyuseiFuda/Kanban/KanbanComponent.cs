@@ -3,6 +3,7 @@ using Bazaar.RyuseiFuda.Kanban.Health;
 using Bazaar.RyuseiFuda.Kanban.Wire;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Health;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
@@ -28,7 +29,9 @@ public sealed class KanbanComponent : ICdaxModule
         DependsOn: [],
         Provides: ["feature:kanban"],
         // GC is optional: the task service records to the GC log only when it is present (doc 40, section 3).
-        SoftDependsOn: ["gc"]);
+        SoftDependsOn: ["gc"],
+        Description: "Kanban dependency board: tasks move through Backlog, Ready, In progress, Review and Done, with automatic Blocked marking.",
+        Tags: ["company", "data"]);
 
     /// <summary>The policy entry for <c>kanban.transition</c> (doc 15, Enforcement).</summary>
     public static ToolCapability TransitionCapability { get; } = new(
@@ -45,6 +48,7 @@ public sealed class KanbanComponent : ICdaxModule
         // The kanban.* settings (doc 12, Settings). The host composes them into its registry; the task service reads its own defaults.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, KanbanSettingContribution>());
 
+        services.AddModuleHealth(Manifest);
         // The task service needs an IKanbanTaskStore, which the storage provider registers (Bazaar.RyuseiFuda.Postgres).
         services.TryAddSingleton<TaskService>();
 

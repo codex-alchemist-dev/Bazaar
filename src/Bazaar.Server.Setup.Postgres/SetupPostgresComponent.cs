@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +15,9 @@ public sealed class SetupPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["setup:provider:postgres"]);
+        Provides: ["setup:provider:postgres"],
+        Description: "Postgres provider slot for the server setup feature; registers no services yet.",
+        Tags: ["setup", "data", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -23,6 +26,7 @@ public sealed class SetupPostgresComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

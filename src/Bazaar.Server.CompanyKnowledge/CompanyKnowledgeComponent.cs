@@ -1,6 +1,7 @@
 using Bazaar.Server.CompanyKnowledge.Abstractions;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Vault.Access;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -26,13 +27,16 @@ public sealed class CompanyKnowledgeComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:company-knowledge"],
-        SoftDependsOn: ["memory", "vault"]);
+        SoftDependsOn: ["constellation", "vault"],
+        Description: "Company knowledge tier. Stages, checks and admits company notes; distillation runs as a separate model job.",
+        Tags: ["company", "memory"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(ReadOptions(configuration.GetSection(SectionName)));

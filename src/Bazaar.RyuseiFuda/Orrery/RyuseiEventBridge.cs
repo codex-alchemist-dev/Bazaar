@@ -36,7 +36,7 @@ public sealed class RyuseiEventBridge
         _store = store;
         _limits = limits ?? new FixedRyuseiLimitsSource(new RyuseiLimits());
         _observatory = observatory ?? NullRyuseiObservatory.Instance;
-        _ward = ward ?? new NoOpPsychWardAdmission();
+        _ward = ward ?? new UnavailablePsychWardAdmission();
     }
 
     /// <summary>Applies one event to every matching active event and watcher trigger. Commits once.</summary>

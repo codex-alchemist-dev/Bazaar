@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -18,12 +19,15 @@ public sealed class AnalyticsPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["analytics"],
-        Provides: ["analytics:collector:kanban", "analytics:collector:revert"]);
+        Provides: ["analytics:collector:kanban", "analytics:collector:revert"],
+        Description: "Company analytics collectors for Kanban completions and reverted changes, read from the Postgres store.",
+        Tags: ["observability", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         // Exactly one source counts merges: Kanban by default, or the forge when MergeSource is Forge (analytics-git).
         var includeMerges = !string.Equals(configuration["Bazaar:Analytics:MergeSource"], "Forge", StringComparison.OrdinalIgnoreCase);
         var role = configuration["Bazaar:Analytics:RevertAuthorRole"];

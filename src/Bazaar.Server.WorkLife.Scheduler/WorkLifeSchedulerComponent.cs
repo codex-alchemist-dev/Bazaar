@@ -1,7 +1,11 @@
+using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Gateway.Pipeline;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.WorkLife.Scheduler.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,12 +25,17 @@ public sealed class WorkLifeSchedulerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["presence-sources"],
-        Provides: ["feature:work-life-scheduler"]);
+        Provides: ["feature:work-life-scheduler"],
+        Description: "Shift scheduler that moves each agent between availability states from its schedule and reports them to presence.",
+        Tags: ["work-life", "agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarWorkLifeScheduler(configuration);
+    }
 }
 
 /// <summary>Registers the shift scheduler.</summary>
@@ -43,7 +52,14 @@ public static class WorkLifeSchedulerServiceCollectionExtensions
         services.TryAddSingleton<InMemoryAgentScheduleSource>();
         services.TryAddSingleton<IAgentScheduleSource>(sp => sp.GetRequiredService<InMemoryAgentScheduleSource>());
         services.TryAddSingleton<IAvailabilityStateStore, InMemoryAvailabilityStateStore>();
-        services.TryAddSingleton<IDrainGate, ImmediateDrainGate>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, WorkLifeSettingContribution>());
+        // A host that runs agent turns has a lease store: a shift that ends mid-turn waits for the turn. Without one, drain is immediate.
+        services.TryAddSingleton<IDrainGate>(sp => sp.GetService<ILeaseStore>() is { } leases
+            ? new LeaseDrainGate(leases, sp.GetRequiredService<TimeProvider>())
+            : new ImmediateDrainGate());
+        services.TryAddSingleton<CapacityFeed>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IGatewayEventSink, QuotaCapacityGatewayEventSink>());
+        services.AddHostedService<AgentRestingService>();
         services.TryAddSingleton(sp => new ShiftScheduler(
             sp.GetRequiredService<IAgentScheduleSource>(),
             sp.GetRequiredService<IAvailabilityStateStore>(),

@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using Bazaar.Resilience;
 using Cdax.Notifications;
 
 namespace Bazaar.Server.Notifications.Fcm;
@@ -60,7 +61,7 @@ public sealed class FcmWakeChannel : IWakeChannel, IDisposable
             AllowAutoRedirect = false,
             UseProxy = false,
         };
-        return new HttpClient(handler, disposeHandler: true) { Timeout = TimeSpan.FromSeconds(30) };
+        return ResilientHttpClient.Create("notifications-fcm", HttpResilienceProfile.Push(), handler);
     }
 
     /// <inheritdoc />

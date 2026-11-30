@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -16,12 +17,15 @@ public sealed class LinuxDataVolumeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["data-volume"],
-        Provides: ["storage:data-volume:luks2"]);
+        Provides: ["storage:data-volume:luks2"],
+        Description: "Linux provider for the encrypted data volume, which unlocks it and reports its LUKS2 status.",
+        Tags: ["storage", "security", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         if (!OperatingSystem.IsLinux())
             return;
 

@@ -15,7 +15,8 @@ public sealed class PgSource : IAsyncDisposable
 {
     public const string EnvConnectionString = "BAZAAR_TEST_PG";
     public const string EnvImage = "BAZAAR_TEST_PG_IMAGE";
-    public const string DefaultImage = "pgvector/pgvector:pg18";
+    // 18 is the previous major and 19 the current one; CI runs both legs by setting BAZAAR_TEST_PG (or BAZAAR_TEST_PG_IMAGE).
+    public const string DefaultImage = "pgvector/pgvector:pg19";
 
     /// <summary>
     /// True on Windows without <c>BAZAAR_TEST_PG</c>: hosted Windows runners cannot run Linux containers, so database
@@ -23,17 +24,21 @@ public sealed class PgSource : IAsyncDisposable
     /// Linux never counts as unsupported; a missing database there must fail loudly.
     /// </summary>
     public static bool IsUnsupportedHost =>
-        OperatingSystem.IsWindows() && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(EnvConnectionString));
+        OperatingSystem.IsWindows()
+        && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(EnvConnectionString))
+        && ManagedPostgres.FindBinDirectory() is null;
 
     private static readonly Lazy<Task<PgSource>> _sharedLazy = new(StartAsync);
 
     private readonly PostgreSqlContainer? _container;
+    private readonly ManagedPostgres? _managed;
 
-    private PgSource(string adminConnectionString, string origin, PostgreSqlContainer? container)
+    private PgSource(string adminConnectionString, string origin, PostgreSqlContainer? container, ManagedPostgres? managed = null)
     {
         AdminConnectionString = adminConnectionString;
         Origin = origin;
         _container = container;
+        _managed = managed;
     }
 
     /// <summary>Connection string for the maintenance database (<c>postgres</c>); used to create and drop databases.</summary>
@@ -46,7 +51,15 @@ public sealed class PgSource : IAsyncDisposable
     public static Task<PgSource> GetSharedAsync() => _sharedLazy.Value;
 
     /// <summary>Builds a connection string for <paramref name="database"/> on the same server and credentials.</summary>
-    public string ConnectionStringFor(string database, bool pooling = true) =>
+    public string ConnectionStringFor(string database, bool pooling = true)
+    {
+        Interlocked.Increment(ref _databasesServed);
+        return ConnectionStringBuilderFor(database, pooling);
+    }
+
+    private static long _databasesServed;
+
+    private string ConnectionStringBuilderFor(string database, bool pooling) =>
         new NpgsqlConnectionStringBuilder(AdminConnectionString) { Database = database, Pooling = pooling, MaxPoolSize = _maxPoolSize }.ConnectionString;
 
     /// <summary>
@@ -79,6 +92,13 @@ public sealed class PgSource : IAsyncDisposable
             var admin = WithTimeouts(new NpgsqlConnectionStringBuilder(env) { Database = "postgres", Pooling = false });
             source = new PgSource(admin.ConnectionString, EnvConnectionString, container: null);
         }
+        else if (OperatingSystem.IsWindows() && ManagedPostgres.FindBinDirectory() is { } bin)
+        {
+            // Windows cannot run Linux containers on hosted runners, so use a server started from local PostgreSQL binaries.
+            var managed = await ManagedPostgres.StartAsync(bin).ConfigureAwait(false);
+            var admin = WithTimeouts(new NpgsqlConnectionStringBuilder(managed.ConnectionString) { Database = "postgres", Pooling = false });
+            source = new PgSource(admin.ConnectionString, "managed", container: null, managed);
+        }
         else
         {
             var image = Environment.GetEnvironmentVariable(EnvImage);
@@ -110,7 +130,12 @@ public sealed class PgSource : IAsyncDisposable
             throw new PgUnavailableException($"Test PostgreSQL from {source.Origin} is not reachable: {ex.Message}", ex);
         }
 
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => source.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        // The count of databases that tests actually cloned is the "DB tests ran" figure; print it so a run shows it.
+        AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+        {
+            Console.Error.WriteLine($"[bazaar-test-pg] origin={source.Origin}; test databases created={Interlocked.Read(ref _databasesServed)}");
+            source.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        };
         return source;
     }
 
@@ -118,5 +143,7 @@ public sealed class PgSource : IAsyncDisposable
     {
         if (_container is not null)
             await _container.DisposeAsync().ConfigureAwait(false);
+        if (_managed is not null)
+            await _managed.DisposeAsync().ConfigureAwait(false);
     }
 }

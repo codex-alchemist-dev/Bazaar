@@ -1,4 +1,6 @@
 using System.Net.Http.Headers;
+using Bazaar.Client.Abstractions.Server;
+using Bazaar.Resilience;
 
 namespace Bazaar.Client.Annotation;
 
@@ -53,7 +55,7 @@ public static class AnnotationFlow
         ArgumentNullException.ThrowIfNull(handler);
         ArgumentNullException.ThrowIfNull(baseAddress);
 
-        var http = new HttpClient(handler) { BaseAddress = baseAddress };
+        var http = ResilientHttpClient.Create("client-blob", ClientHttpProfiles.Blob, handler, baseAddress);
         if (!string.IsNullOrEmpty(credential))
         {
             http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", credential);

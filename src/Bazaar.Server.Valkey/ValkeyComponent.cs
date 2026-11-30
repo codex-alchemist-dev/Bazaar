@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -24,10 +25,15 @@ public sealed class ValkeyComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["cache:valkey"]);
+        Provides: ["cache:valkey"],
+        Description: "Valkey cache and presence provider; a cache-only dependency module, since GC fan-out stays on Postgres NOTIFY.",
+        Tags: ["infrastructure", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarValkey(configuration);
+    }
 }

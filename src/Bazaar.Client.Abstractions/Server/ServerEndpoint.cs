@@ -1,4 +1,5 @@
 using Bazaar.CompanyIdentity;
+using Bazaar.Resilience;
 
 namespace Bazaar.Client.Abstractions.Server;
 
@@ -8,6 +9,18 @@ namespace Bazaar.Client.Abstractions.Server;
 /// </summary>
 public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, string? KeyHashPin = null)
 {
+    private readonly string? _credential = Credential;
+
+    /// <summary>
+    /// The bearer credential sent with each request. An explicit value wins; otherwise it is the signed-in session's current access
+    /// token (<see cref="ClientCredential"/>), read at the moment of each request so a refreshed token reaches every client built earlier.
+    /// </summary>
+    public string? Credential
+    {
+        get => _credential ?? ClientCredential.Current;
+        init => _credential = value;
+    }
+
     /// <summary>
     /// Local debug default: a server on this machine over plaintext loopback, with no credential. Release builds never use it;
     /// they connect to the server they were built for (<see cref="ClientServer.ConnectToCompanyServer"/>).
@@ -32,7 +45,14 @@ public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, 
     }
 
     /// <summary>Creates an HTTP client for this endpoint. Requests to a refused endpoint fail without touching the network.</summary>
-    public HttpClient CreateHttpClient() => new(CreateHandler()) { BaseAddress = BaseAddress };
+    public HttpClient CreateHttpClient() => CreateHttpClient(null);
+
+    /// <summary>
+    /// Creates an HTTP client for this endpoint over <paramref name="handler"/> (a test seam; null means <see cref="CreateHandler"/>).
+    /// Every call carries the client resilience profile: timeouts, jittered retries of safe calls, a breaker and a concurrency cap.
+    /// </summary>
+    public HttpClient CreateHttpClient(HttpMessageHandler? handler) =>
+        ResilientHttpClient.Create("client-server", ClientHttpProfiles.Server, handler ?? CreateHandler(), BaseAddress);
 
     /// <summary>
     /// The handler for this endpoint: a pinned handler for https, the platform default for loopback http, and a handler that
@@ -54,6 +74,53 @@ public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromException<HttpResponseMessage>(new InvalidOperationException(reason));
     }
+}
+
+/// <summary>The resilience profiles of the client's own HTTP calls to its server. Operators of a client build may not change them.</summary>
+public static class ClientHttpProfiles
+{
+    /// <summary>Short request and response calls: a total deadline, a few jittered retries of safe calls, a breaker.</summary>
+    public static HttpResilienceProfile Server { get; } = new()
+    {
+        Mode = HttpResilienceMode.Request,
+        TotalTimeout = TimeSpan.FromSeconds(60),
+        AttemptTimeout = TimeSpan.FromSeconds(30),
+        IdleTimeout = TimeSpan.FromSeconds(30),
+        MaxRetries = 2,
+        MaxConcurrency = 16,
+    };
+
+    /// <summary>Blob transfers: no total deadline, a stall ends them instead, and they are never retried by the guard.</summary>
+    public static HttpResilienceProfile Blob { get; } = new()
+    {
+        Mode = HttpResilienceMode.Streaming,
+        AttemptTimeout = TimeSpan.FromSeconds(60),
+        IdleTimeout = TimeSpan.FromSeconds(60),
+        MaxRetries = 0,
+        MaxConcurrency = 4,
+    };
+}
+
+/// <summary>
+/// The access token of the person signed in on this device, shared by every client the head builds (doc 32 section 5, doc 45 section 2.6).
+/// A head registers one source after start-up; the source returns the current token (refreshed when near expiry), or null when signed out.
+/// </summary>
+public static class ClientCredential
+{
+    private static Func<string?>? _source;
+
+    /// <summary>The token in effect now, or null when signed out or no head registered a source.</summary>
+    public static string? Current => Volatile.Read(ref _source)?.Invoke();
+
+    /// <summary>Registers the source of the access token. A later call replaces the earlier one.</summary>
+    public static void Use(Func<string?> source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Volatile.Write(ref _source, source);
+    }
+
+    /// <summary>Forgets the source, so requests go out without a token (tests and sign-out of the whole process).</summary>
+    public static void Clear() => Volatile.Write(ref _source, null);
 }
 
 /// <summary>

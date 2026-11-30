@@ -1,7 +1,9 @@
 using Bazaar.Server.Git;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Index;
+using Bazaar.Server.Vault.Reads;
 using Bazaar.Server.Vault.Search;
 using Bazaar.Server.Vault.Writes;
 using Cdax.Core;
@@ -9,6 +11,7 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 namespace Bazaar.Server.Vault;
 
@@ -28,15 +31,21 @@ public sealed class VaultComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:vault"]);
+        Provides: ["feature:vault"],
+        Description: "Stores and indexes Markdown notes with wiki-links in a git repo, with Postgres holding only the index.",
+        Tags: ["vault", "memory"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
+
+    /// <summary>The Vault id the index and search are keyed by (shared with the Memory component's key).</summary>
+    public const string VaultIdKey = "Memory:Vault:VaultId";
 
     // TODO(component): the vault migrations (common/0009_vault.sql and later vault tables) move to migration namespace "vault"
     // once agent/wp-migration-namespaces merges. Until then the SQL stays in common/.
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         // Read side: hybrid search, link expansion and body fetch (GET /vault/search). Needs the IVaultSearchStore the host composes (AddBazaarVaultPostgres).
         services.AddBazaarVaultSearch();
@@ -60,11 +69,36 @@ public sealed class VaultComponent : ICdaxModule
             return;
         }
 
+        // The index follows the writer (doc 18, "Indexing"): every landed commit catches the index up, and startup catches up
+        // to HEAD. It needs the Vault id (Memory:Vault:VaultId); without one there is nothing to index for, so no observer.
+        if (Guid.TryParse(configuration[VaultIdKey], out var vaultId))
+        {
+            AddIndexing(services, vaultId, repoPath);
+        }
+
         services.TryAddSingleton(sp => new VaultWriter(
             sp.GetRequiredService<IGitProvider>(),
             repoPath,
             new GitIdentity(writerName, writerEmail),
             sp.GetService<IVaultCommitObserver>()));
         services.TryAddSingleton<IVaultWriter>(sp => sp.GetRequiredService<VaultWriter>());
+        services.TryAddSingleton<IVaultPageReader>(_ => new VaultPageReader(repoPath));
+    }
+
+    // The index's wiring: the indexer and IVaultCatchUp (TryAdd, so a host that registered them first keeps its own), the commit
+    // observer the writer calls after each commit, and a startup catch-up to HEAD. The stores come from AddBazaarVaultPostgres,
+    // which the host composes; they are resolved only when the observer or the catch-up runs.
+    private static void AddIndexing(IServiceCollection services, Guid vaultId, string repoPath)
+    {
+        services.AddVaultIndexCatchUp();
+        services.TryAddSingleton<IVaultCommitObserver>(sp => new VaultIndexCommitObserver(
+            sp.GetRequiredService<VaultIndexer>(),
+            vaultId,
+            repoPath));
+        services.AddSingleton<IHostedService>(sp => new VaultIndexStartupCatchUp(
+            sp.GetRequiredService<IVaultCatchUp>(),
+            sp.GetRequiredService<IGitProvider>(),
+            vaultId,
+            repoPath));
     }
 }

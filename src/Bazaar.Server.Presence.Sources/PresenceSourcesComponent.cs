@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Presence.Abstractions;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Cdax.Core;
@@ -21,12 +22,17 @@ public sealed class PresenceSourcesComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["presence"],
-        Provides: ["feature:presence-sources"]);
+        Provides: ["feature:presence-sources"],
+        Description: "Feeds availability, turn, quota, Kanban wait and Psych Ward events into the presence projector as event sources.",
+        Tags: ["chat", "observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarPresenceSources();
+    }
 }
 
 /// <summary>Registers the presence sources.</summary>

@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.AspNetCore.Builder;
@@ -19,12 +20,15 @@ public sealed class SoulProfileComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:soul-profile"]);
+        Provides: ["feature:soul-profile"],
+        Description: "Read-only route that serves an agent's profile from its Soul; it answers unavailable until its sources are registered.",
+        Tags: ["agents", "identity"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<SoulProfileComponentMarker>();
 
         // The binding comes from the Souls module's own read side; the other three ports (identity, versions, access) are supplied by

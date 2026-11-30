@@ -1,5 +1,6 @@
 using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Gateway.Catalogue;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -22,12 +23,15 @@ public sealed class OpenAiChatAdapterComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: [],
-        Provides: ["gateway:adapter:" + WireName]);
+        Provides: ["gateway:adapter:" + WireName],
+        Description: "Wire adapter for OpenAI-compatible chat APIs, which FreeLLMAPI routing can wrap.",
+        Tags: ["ai-gateway", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IOpenAiChatAdapterFactory, OpenAiChatAdapterFactory>();
         services.AddSingleton(new ModelAdapterRegistration(WireName, CreateAdapter));
         services.AddSingleton<IModelListProtocol>(new OpenAiModelListProtocol());

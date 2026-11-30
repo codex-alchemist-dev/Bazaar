@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WebAdmin;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -18,13 +19,16 @@ public sealed class CatalogueComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["settings"],
-        Provides: ["gateway:catalogue"]);
+        Provides: ["gateway:catalogue"],
+        Description: "Refreshes the model gateway catalogue from provider sources on a schedule.",
+        Tags: ["ai-gateway", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         services.AddBazaarCatalogue();
     }
 }

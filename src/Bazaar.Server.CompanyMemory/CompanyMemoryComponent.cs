@@ -1,4 +1,5 @@
 using Bazaar.Server.Git;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Writes;
 using Cdax.Core;
@@ -30,13 +31,16 @@ public sealed class CompanyMemoryComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:company-memory"],
-        SoftDependsOn: ["vault"]);
+        SoftDependsOn: ["vault"],
+        Description: "Company memory. Records decisions and their chains as Markdown notes in the Vault.",
+        Tags: ["company", "memory", "vault"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var repoPath = configuration.GetSection(SectionName)["VaultRepoPath"];

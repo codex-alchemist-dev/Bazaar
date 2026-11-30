@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <!-- Matches the other test projects that call ports with their default token. -->
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Bazaar.Client.Tui.Tests\ScriptedTerminal.cs" Link="ScriptedTerminal.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Client.Tui.InstallerHost\Bazaar.Client.Tui.InstallerHost.csproj" />
+    <!-- OpsWiring takes the ops ports type; the owner check test builds one with no ports. -->
+    <ProjectReference Include="..\..\src\Bazaar.Server.OpsPorts\Bazaar.Server.OpsPorts.csproj" />
+  </ItemGroup>
+</Project>

@@ -9,7 +9,7 @@ public class PanePagesTests
     [Fact]
     public void Folded_posture_gives_one_pane_per_page()
     {
-        var variant = PostureLayout.Select(PostureKind.Folded, HalfOpenLayoutPolicy.UnfoldedIfWide, 360);
+        var variant = PostureLayout.Select(Postures.Flat, HalfOpenLayoutPolicy.UnfoldedIfWide, 360);
 
         var pages = PanePages.Paginate(variant, _three);
 
@@ -22,7 +22,7 @@ public class PanePagesTests
     [Fact]
     public void Unfolded_posture_gives_two_panes_per_page_with_a_short_last_page()
     {
-        var variant = PostureLayout.Select(PostureKind.Unfolded, HalfOpenLayoutPolicy.UnfoldedIfWide, 900);
+        var variant = PostureLayout.Select(Postures.Flat, HalfOpenLayoutPolicy.UnfoldedIfWide, 900);
 
         var pages = PanePages.Paginate(variant, _three);
 
@@ -35,7 +35,7 @@ public class PanePagesTests
     [Fact]
     public void Half_open_wide_enough_paginates_as_unfolded()
     {
-        var variant = PostureLayout.Select(PostureKind.HalfOpen, HalfOpenLayoutPolicy.UnfoldedIfWide, PostureLayout.MinUnfoldedWidthDp);
+        var variant = PostureLayout.Select(Postures.HalfOpen, HalfOpenLayoutPolicy.UnfoldedIfWide, PostureLayout.MinUnfoldedWidthDp);
 
         Assert.Equal(2, PanePages.PanesPerPage(variant));
     }

@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -19,12 +20,15 @@ public sealed class ThinkingGcComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
-        Provides: ["feature:thinking-gc"]);
+        Provides: ["feature:thinking-gc"],
+        Description: "Gives each agent a Thinking GC nested under every GC it works in, and writes its reasoning and turn steps there.",
+        Tags: ["chat", "agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         // Off by default. Operators turn the collapsed pointer event on with Bazaar:ThinkingGc:PointerEvent (doc 01, PROPOSED).
         var pointerOn = bool.TryParse(configuration["Bazaar:ThinkingGc:PointerEvent"], out var on) && on;
         services.TryAddSingleton<IThinkingPointerPolicy>(new StaticThinkingPointerPolicy(pointerOn));

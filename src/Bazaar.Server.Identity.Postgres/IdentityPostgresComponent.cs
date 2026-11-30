@@ -1,3 +1,5 @@
+using Bazaar.Server.Identity.Leases;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -6,8 +8,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bazaar.Server.Identity.Postgres;
 
 /// <summary>
-/// The Postgres credential lease and signing key stores as a Bazaar Component. It is a provider: the host composes the lease store in
-/// HostApplicationExtensions and the signing key store only under remote auth, so this component declares the manifest and registers nothing itself.
+/// The Postgres identity provider as a Bazaar Component. It registers the read-only <see cref="ICredentialDirectory"/>
+/// (<see cref="PostgresCredentialDirectory"/>, TryAdd). The host still composes the credential lease store in HostApplicationExtensions,
+/// and the signing key store only under remote auth, so those are not registered here.
 /// </summary>
 public sealed class IdentityPostgresComponent : ICdaxModule
 {
@@ -17,7 +20,9 @@ public sealed class IdentityPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:identity-postgres"]);
+        Provides: ["provider:identity-postgres"],
+        Description: "Postgres identity provider with the read-only credential directory that the identity service looks people up in.",
+        Tags: ["identity", "provider", "data"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -26,6 +31,8 @@ public sealed class IdentityPostgresComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddBazaarPostgresCredentialDirectory();
     }
 }

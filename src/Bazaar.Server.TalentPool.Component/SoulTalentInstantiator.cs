@@ -1,11 +1,11 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Bazaar.Contracts.Soul;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Souls;
+using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Souls.Abstractions;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.TalentPool.Component;
 
@@ -49,14 +49,20 @@ internal sealed class GatewayModelPolicyWriter(AgentModelPolicyRepository policy
 /// <summary>
 /// Creates the agent for a released template through doc 07 Creation, as far as the Soul and runtime modules reach today:
 /// the agent row, Soul version 1 (charter hash and preferences), the agent-to-Soul binding, and a deny-by-default model policy
-/// that lists exactly the manifest's models. GitHub App, email and VM disks are created by their own modules on the
-/// agent-created lifecycle step. Tool grants are recorded as preferences only; they take effect through the Tier 2 approval flow.
+/// that lists exactly the manifest's models. When a VM provisioner is registered (the Vms module), it then creates the agent's Windows
+/// and Linux VM (doc 16). A provisioning problem is logged and does not undo the hire: the agent row, Soul and policy are already
+/// saved, rethrowing would make a retry hire a second agent, and the provisioner is idempotent so the pair can be completed later.
+/// Without a provisioner the hire works as before. GitHub App and email are created by their own modules on the agent-created
+/// lifecycle step. Tool grants are recorded as preferences only; they take effect through the Tier 2 approval flow.
 /// </summary>
-public sealed class SoulTalentInstantiator(
+public sealed partial class SoulTalentInstantiator(
     IAgentCreator agents,
     ISoulVersionAppender souls,
     ISoulBindingAdmin bindings,
-    IAgentModelPolicyWriter modelPolicy) : ITalentInstantiator
+    IAgentModelPolicyWriter modelPolicy,
+    IAgentEnvironmentProvisioner? vmProvisioner = null,
+    ILogger<SoulTalentInstantiator>? logger = null,
+    ISoulCharterWriter? charters = null) : ITalentInstantiator
 {
     /// <inheritdoc />
     public async Task<string> CreateAgentAsync(TalentTemplate candidate, string actorId, CancellationToken ct)
@@ -64,7 +70,10 @@ public sealed class SoulTalentInstantiator(
         ArgumentNullException.ThrowIfNull(candidate);
         var agentId = await agents.CreateAsync(candidate.Manifest.Name, ct).ConfigureAwait(false);
         var soulId = Guid.NewGuid();
-        var charterSha = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(candidate.Manifest.Prompt)));
+        // The charter text is a Vault file (doc 07, Q7); the version row keeps its hash. Without a writer only the hash is recorded.
+        var charterSha = charters is null
+            ? SoulCharterHash.Compute(candidate.Manifest.Prompt)
+            : await charters.WriteCharterAsync(agentId, candidate.Manifest.Prompt, actorId, ct).ConfigureAwait(false);
         var preferences = JsonSerializer.Serialize(
             new HirePreferences(candidate.HireKey, candidate.ContentSha, candidate.Manifest.ToolAllowlist),
             TalentJson.Default.HirePreferences);
@@ -74,6 +83,36 @@ public sealed class SoulTalentInstantiator(
             ct).ConfigureAwait(false);
         await bindings.BindAsync(agentId, soulId, $"Talent Pool hire {candidate.HireKey}", ct).ConfigureAwait(false);
         await modelPolicy.SaveAsync(agentId, candidate.Manifest.ModelWhitelist, actorId, ct).ConfigureAwait(false);
+        await ProvisionVmsAsync(agentId, ct).ConfigureAwait(false);
         return agentId.ToString();
     }
+
+    private async Task ProvisionVmsAsync(Guid agentId, CancellationToken ct)
+    {
+        if (vmProvisioner is null)
+            return;
+        try
+        {
+            var result = await vmProvisioner.ProvisionPairAsync(agentId, ct).ConfigureAwait(false);
+            if (logger is null)
+                return;
+            foreach (var failure in result.Failures)
+                LogVmNotProvisioned(logger, agentId, failure.Os, failure.Reason, failure.Message);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            if (logger is not null)
+                LogVmProvisioningThrew(logger, ex, agentId);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Agent {AgentId} was hired but its {Os} VM was not provisioned ({Reason}): {Message}")]
+    private static partial void LogVmNotProvisioned(ILogger logger, Guid agentId, VmGuestOs os, VmProvisionFailureReason reason, string message);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Agent {AgentId} was hired but VM provisioning threw; the agent has no VM pair yet.")]
+    private static partial void LogVmProvisioningThrew(ILogger logger, Exception exception, Guid agentId);
 }
