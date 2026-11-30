@@ -3,8 +3,9 @@ using Bazaar.Server.Http.Auth;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Cdax.Identity.Http;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Host.Auth;
+namespace Bazaar.Server.SignIn.WebAuthn.Session;
 
 /// <summary>
 /// Names the person already signed in on a passkey registration request (the WebAuthn <c>IRegistrationPrincipalResolver</c> port) (<c>/signin/register/begin</c> and <c>/signin/register</c>), so

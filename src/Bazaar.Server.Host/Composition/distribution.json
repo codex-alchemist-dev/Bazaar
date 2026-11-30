@@ -57,6 +57,8 @@
     { "type": "Bazaar.RyuseiFuda.Roadmap.RoadmapComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.Server.Community.CommunityComponent", "assembly": "Bazaar.Server.Community" },
     { "type": "Bazaar.Roles.RolesComponent", "assembly": "Bazaar.Roles" },
+    { "type": "Bazaar.Server.Http.Auth.HttpAuthComponent", "assembly": "Bazaar.Server.Http.Auth" },
+    { "type": "Bazaar.Server.Company.Http.CompanyHttpComponent", "assembly": "Bazaar.Server.Company.Http" },
     { "type": "Bazaar.Server.SignIn.SignInComponent", "assembly": "Bazaar.Server.SignIn" },
     { "type": "Bazaar.Server.SignIn.WebAuthn.SignInWebAuthnComponent", "assembly": "Bazaar.Server.SignIn.WebAuthn" },
     { "type": "Bazaar.Server.WebAdmin.WebAdminComponent", "assembly": "Bazaar.Server.WebAdmin" },

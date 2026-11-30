@@ -15,7 +15,7 @@ public static class GitHubRoutes
 {
     /// <summary>
     /// Maps the GitHub routes. The host calls this next to <c>MapBazaarHttpSurface</c> and passes its guard
-    /// (<c>HttpSurfaceEndpoints.Guarded</c>), so this module does not reference the server project.
+    /// (<c>HttpCallerGuard.Guarded</c>), so this module does not reference the server project.
     /// </summary>
     public static IEndpointRouteBuilder MapBazaarGitHubRoutes(
         this IEndpointRouteBuilder routes,

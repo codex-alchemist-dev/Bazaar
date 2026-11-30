@@ -3,7 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.Host.Auth;
+using Bazaar.Server.SignIn;
+using Bazaar.Server.SignIn.Tokens;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.Wire.Connection;
@@ -12,7 +13,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Tests;
+namespace Bazaar.Server.SignIn.Tests;
 
 /// <summary><c>GET /auth/whoami</c> (doc 32 section 5): one 401 for every bad token, 403 for plaintext off the machine, 503 without a verifier.</summary>
 public sealed class AuthWhoAmIEndpointTests

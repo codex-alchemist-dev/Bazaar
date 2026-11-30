@@ -1,7 +1,7 @@
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Signing;
 
-namespace Bazaar.Server.Host.Auth;
+namespace Bazaar.Server.SignIn.Tokens;
 
 /// <summary>Adapts the host key-encryption key (<see cref="IKekProvider"/>) to the identity signing-key wrapper.</summary>
 public sealed class SigningKeyKekWrapper(IKekProvider kek) : ISigningKeyWrapper

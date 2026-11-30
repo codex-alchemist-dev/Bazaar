@@ -1,9 +1,10 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.Host.Auth;
+using Bazaar.Server.SignIn;
+using Bazaar.Server.SignIn.Tokens;
 using Bazaar.Server.Identity.Signing;
 
-namespace Bazaar.Server.Host.Tests;
+namespace Bazaar.Server.SignIn.Tests;
 
 /// <summary>The host's issuer bridge fails closed: any signing failure becomes <see cref="AccessTokenIssuerUnavailableException"/> (routes answer 503).</summary>
 public sealed class SignerAccessTokenIssuerTests

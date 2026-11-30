@@ -6,8 +6,8 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Constellation.Memory.GitVault;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.GeneticMemory.Abstractions;
-using Bazaar.Server.Host.GeneticMemory;
-using Bazaar.Server.Http;
+
+using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Status;
@@ -21,7 +21,7 @@ using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Host.Tests;
 
-public sealed class GeneticMemoryHostTests
+public sealed class GeneticMemoryReviewRouteTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -51,14 +51,15 @@ public sealed class GeneticMemoryHostTests
         builder.WebHost.UseTestServer();
         var service = new GeneticMemoryService(new InMemoryGmtLedger(), new GmtLessonWriter(new NullSink()), new GmtSecretScanner());
         builder.Services.AddSingleton<IGeneticMemoryTransfer>(service);
-        builder.Services.AddBazaarGeneticMemoryHost();
+        builder.Services.AddBazaarGeneticMemoryReview();
         builder.Services.AddSingleton<IConnectionAuthenticator, TokenAuthenticator>();
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<IHttpCallerAuthenticator, HttpCallerAuthenticator>();
         builder.Services.AddSingleton(Options.Create(new WireOptions()));
         builder.Services.AddSingleton<IHttpRateLimiter>(new HttpRateLimiter(new HttpRateLimitOptions(), TimeProvider.System));
         var app = builder.Build();
         app.UseBazaarGetOnly();
-        app.MapBazaarGeneticMemoryHost();
+        app.MapBazaarGeneticMemoryReview();
         await app.StartAsync(Ct);
         return (app, app.GetTestClient(), service);
     }

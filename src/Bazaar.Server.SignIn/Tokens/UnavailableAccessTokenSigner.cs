@@ -1,7 +1,7 @@
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Identity.Signing;
 
-namespace Bazaar.Server.Host.Auth;
+namespace Bazaar.Server.SignIn.Tokens;
 
 /// <summary>
 /// The signer registered when no signing key store or key-encryption key is available. Signing fails with

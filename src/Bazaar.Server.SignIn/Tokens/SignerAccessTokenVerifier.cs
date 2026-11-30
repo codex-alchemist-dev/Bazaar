@@ -2,7 +2,7 @@ using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Signing;
 using Cdax.Identity.Http;
 
-namespace Bazaar.Server.Host.Auth;
+namespace Bazaar.Server.SignIn.Tokens;
 
 /// <summary>
 /// Bridges the synchronous <see cref="IAccessTokenVerifier"/> to the identity signer. Keys are cached in memory, so a verify normally
