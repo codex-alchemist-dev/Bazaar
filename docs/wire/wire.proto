@@ -213,6 +213,23 @@ message EngineRelayResultFrame {
   EngineRelayCallResultFrame result = 2;
 }
 
+message ErasureEraseReply {
+  string status = 1;
+  bool complete = 2;
+  int32 tombstoned_gcs = 3;
+  repeated string failures = 4;
+}
+
+message ErasureEraseRequest {
+  bytes person_id = 1;
+  bytes approval_id = 2;
+  string device_id = 3;
+  Instant issued_at = 4;
+  Instant expires_at = 5;
+  repeated uint32 nonce = 6;
+  repeated uint32 signature = 7;
+}
+
 message FocusRequest {
   string view_id = 1;
   string node_id = 2;

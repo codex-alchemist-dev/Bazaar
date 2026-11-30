@@ -1,7 +1,7 @@
 Golden frame: PresenceUpdate
 Codec: json (text)
 Protocol: 1.0
-Schema hash: sha256:6a1e16361d7aab49ef46618aed9c2b8f4f4b7df469bd8b8fe78c16423e734fff
+Schema hash: sha256:48e18eaf76f2606f9517193aee86335b7313ee89a5a61fa622ee6ce7ed2677fd
 Payload record: Bazaar.Contracts.Wire.PresenceUpdate
 Envelope: v=1 t=presence.update k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 612 bytes
