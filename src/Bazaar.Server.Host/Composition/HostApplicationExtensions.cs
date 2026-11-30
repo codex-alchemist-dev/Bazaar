@@ -67,6 +67,7 @@ using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Kek.Postgres;
 using Bazaar.Server.Identity.Postgres;
+using Bazaar.Server.Alerts.Postgres;
 using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail.Cloudflare;
@@ -217,6 +218,7 @@ public static class HostApplicationExtensions
         }
         services.AddBazaarCalendarPostgres();
         services.AddBazaarInterruptsPostgres();
+        services.AddBazaarAlertsPostgres();
         services.AddBazaarMentionsPostgres();
         services.AddBazaarAuditReaderPostgres();
         services.AddBazaarReaderSessionsPostgres();
