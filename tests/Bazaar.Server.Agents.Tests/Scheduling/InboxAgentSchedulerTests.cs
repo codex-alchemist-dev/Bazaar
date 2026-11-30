@@ -3,6 +3,7 @@ using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Start;
+using Bazaar.Server.WorkLife;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 
@@ -28,14 +29,28 @@ public sealed class InboxAgentSchedulerTests
         GuardTripBackoff = backoff ?? TimeSpan.FromMinutes(5),
     };
 
-    private InboxAgentScheduler Scheduler(IDueAgentReader due, AgentSchedulerOptions? options = null) => new(
+    private InboxAgentScheduler Scheduler(IDueAgentReader due, AgentSchedulerOptions? options = null, IAgentAvailabilityReader? availability = null) => new(
         due,
         new TurnStarter(_inbox, new NoWakeChainDepthSource(), _runner, new TurnStarterOptions()),
         _guard,
         new FixedGrants(["tool.a"]),
         options ?? Options(),
         _time,
-        NullLogger<InboxAgentScheduler>.Instance);
+        NullLogger<InboxAgentScheduler>.Instance,
+        availability: availability);
+
+    private sealed class FakeAvailability : IAgentAvailabilityReader
+    {
+        public Dictionary<Guid, AgentWakeAvailability> Resting { get; } = [];
+
+        public List<Guid> Asked { get; } = [];
+
+        public ValueTask<AgentWakeAvailability> GetAsync(Guid agentId, CancellationToken ct)
+        {
+            Asked.Add(agentId);
+            return ValueTask.FromResult(Resting.TryGetValue(agentId, out var a) ? a : AgentWakeAvailability.Available);
+        }
+    }
 
     private static Guid[] Agents(int count) => [.. Enumerable.Range(0, count).Select(_ => Guid.CreateVersion7())];
 
@@ -72,6 +87,67 @@ public sealed class InboxAgentSchedulerTests
         });
         Assert.Equal(3, requests.Select(r => r.SessionId).Distinct().Count());
         Assert.All(_guard.Wakes, w => Assert.Equal(WakeKind.Standard, w.Kind));
+    }
+
+    [Fact]
+    public async Task A_resting_agent_is_not_woken_and_adds_nothing_to_the_guard_counters()
+    {
+        var agents = Agents(2);
+        var availability = new FakeAvailability();
+        availability.Resting[agents[0]] = AgentWakeAvailability.Resting("off shift", _time.GetUtcNow().AddHours(8));
+
+        var pass = await Scheduler(new FakeDueAgentReader(agents), availability: availability).RunOnceAsync(Ct);
+
+        Assert.Equal(1, pass.SkippedByAvailability);
+        Assert.Equal(1, pass.TurnsStarted);
+        Assert.Equal(agents[1], Assert.Single(_runner.Requests).AgentId);
+        Assert.Equal(agents[1].ToString("D"), Assert.Single(_guard.Wakes).AgentId);
+    }
+
+    [Fact]
+    public async Task A_resting_agent_is_woken_once_it_is_available_again()
+    {
+        var agent = Guid.CreateVersion7();
+        var availability = new FakeAvailability();
+        availability.Resting[agent] = AgentWakeAvailability.Resting("rate_limited");
+        var scheduler = Scheduler(new FakeDueAgentReader(agent), availability: availability);
+
+        await scheduler.RunOnceAsync(Ct);
+        Assert.Empty(_runner.Requests);
+
+        availability.Resting.Clear();
+        var pass = await scheduler.RunOnceAsync(Ct);
+
+        Assert.Equal(1, pass.TurnsStarted);
+        Assert.Equal(agent, Assert.Single(_runner.Requests).AgentId);
+    }
+
+    [Fact]
+    public async Task The_kill_switch_is_asked_before_availability()
+    {
+        var agent = Guid.CreateVersion7();
+        var availability = new FakeAvailability();
+        var scheduler = new InboxAgentScheduler(
+            new FakeDueAgentReader(agent),
+            new TurnStarter(_inbox, new NoWakeChainDepthSource(), _runner, new TurnStarterOptions()),
+            _guard,
+            new FixedGrants(["tool.a"]),
+            Options(),
+            _time,
+            NullLogger<InboxAgentScheduler>.Instance,
+            new DenyGate(),
+            availability);
+
+        var pass = await scheduler.RunOnceAsync(Ct);
+
+        Assert.Equal(1, pass.SkippedByKillSwitch);
+        Assert.Equal(0, pass.SkippedByAvailability);
+        Assert.Empty(availability.Asked);
+    }
+
+    private sealed class DenyGate : IAgentWakeGate
+    {
+        public WakeGateDecision Check(Guid agentId) => WakeGateDecision.Deny("stopped");
     }
 
     [Fact]

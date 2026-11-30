@@ -21,6 +21,12 @@ public sealed class ShiftSchedulerOptions
 
     /// <summary><c>schedule.calendar_availability_kinds</c>: extra calendar event kinds that count as availability events (default none).</summary>
     public IReadOnlyList<string> CalendarAvailabilityKinds { get; set; } = [];
+
+    /// <summary>
+    /// How long a provider capacity block lasts when the gateway gave no end time. A "capacity is back" fact normally clears it sooner;
+    /// this is the safety net, so an agent never rests for good because that fact was lost.
+    /// </summary>
+    public TimeSpan CapacityFallback { get; set; } = TimeSpan.FromMinutes(15);
 }
 
 /// <summary>Reads and checks <see cref="ShiftSchedulerOptions"/>. A value that does not parse or is out of range fails at start.</summary>
@@ -46,6 +52,13 @@ public static class ShiftSchedulerOptionsReader
                 : throw new InvalidOperationException($"{ShiftSchedulerOptions.SectionName}:TickIntervalS must be a number of seconds.");
         }
 
+        if (section["CapacityFallbackMinutes"] is { Length: > 0 } fallback)
+        {
+            o.CapacityFallback = double.TryParse(fallback, NumberStyles.Float, CultureInfo.InvariantCulture, out var m) && double.IsFinite(m)
+                ? TimeSpan.FromMinutes(m)
+                : throw new InvalidOperationException($"{ShiftSchedulerOptions.SectionName}:CapacityFallbackMinutes must be a number of minutes.");
+        }
+
         if (section["CalendarAvailabilityKinds"] is { Length: > 0 } kinds)
         {
             o.CalendarAvailabilityKinds = kinds.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -62,6 +75,11 @@ public static class ShiftSchedulerOptionsReader
         if (o.TickInterval <= TimeSpan.Zero || o.TickInterval > TimeSpan.FromHours(1))
         {
             throw new InvalidOperationException($"{ShiftSchedulerOptions.SectionName}:TickIntervalS must be above 0 and at most 3600.");
+        }
+
+        if (o.CapacityFallback <= TimeSpan.Zero || o.CapacityFallback > TimeSpan.FromDays(1))
+        {
+            throw new InvalidOperationException($"{ShiftSchedulerOptions.SectionName}:CapacityFallbackMinutes must be above 0 and at most 1440.");
         }
     }
 }

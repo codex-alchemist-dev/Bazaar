@@ -22,6 +22,7 @@ public static class PresenceServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Cdax.Settings.ISettingContribution, PresenceSettingContribution>());
         services.TryAddSingleton(PresenceOptionsReader.Read(configuration.GetSection(PresenceOptions.SectionName)));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IPresenceStore>(sp =>
