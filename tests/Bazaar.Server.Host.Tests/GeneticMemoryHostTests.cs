@@ -132,12 +132,12 @@ public sealed class GeneticMemoryHostTests
         public bool IsQuarantined(string agentId) => quarantined;
     }
 
-    private static SessionChildContext Context(ISessionTaintStore? taint, IAgentStateReader? state = null)
+    private static SessionChildContext Context(ISessionTaintReader? taint, IAgentStateReader? state = null)
     {
         var services = new ServiceCollection();
         if (taint is not null)
         {
-            services.AddSingleton(taint);
+            services.AddSingleton<ISessionTaintReader>(taint);
         }
 
         if (state is not null)
