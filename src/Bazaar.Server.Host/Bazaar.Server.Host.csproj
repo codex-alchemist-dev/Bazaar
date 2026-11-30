@@ -35,6 +35,7 @@
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.Restic\Bazaar.Server.Components.Backup.Restic.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.PgBasebackup\Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.DirectoryTarget\Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Components.Backup.Http\Bazaar.Server.Components.Backup.Http.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Http.Auth.Abstractions\Bazaar.Server.Http.Auth.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Abstractions\Bazaar.Server.Identity.Abstractions.csproj" />
