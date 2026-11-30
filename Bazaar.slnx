@@ -104,6 +104,7 @@
     <Project Path="src/Bazaar.Server.Terminal.Abstractions/Bazaar.Server.Terminal.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Terminal.Vms/Bazaar.Server.Terminal.Vms.csproj" />
     <Project Path="src/Bazaar.Client.Org/Bazaar.Client.Org.csproj" />
+    <Project Path="src/Bazaar.Client.PaneFeeds/Bazaar.Client.PaneFeeds.csproj" />
     <Project Path="src/Bazaar.Client.Org.Avalonia/Bazaar.Client.Org.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Org.Abstractions/Bazaar.Client.Org.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Calendar/Bazaar.Client.Calendar.csproj" />

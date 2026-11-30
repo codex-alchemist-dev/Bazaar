@@ -19,7 +19,7 @@ using Bazaar.Server.Security.Audit;
 using Bazaar.Server.SignIn;
 using Bazaar.Server.Transport.WebSocket;
 using Bazaar.Server.SignIn.WebAuthn;
-using Bazaar.Server.SignIn.WebAuthn.Credentials;
+using Cdax.Identity.Passkeys;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Identity;
@@ -193,7 +193,7 @@ public sealed class WireSignInEndToEndTests
         services.AddSingleton<IAuditLog>(audit);
         services.AddSingleton<IBootstrapCodeSink>(sink);
         services.AddSingleton<IRefreshCredentialStore>(store);
-        services.AddSingleton<IPasskeyCredentialStore, Bazaar.Server.SignIn.WebAuthn.Credentials.InMemoryPasskeyCredentialStore>();
+        services.AddSingleton<IPasskeyCredentialStore, Cdax.Identity.InMemoryPasskeyCredentialStore>();
         services.AddBazaarHttpRateLimiting(config);
         new SignInComponent().AddServices(services, config);
         new SignInWebAuthnComponent().AddServices(services, config);
