@@ -192,6 +192,8 @@ public static class HostApplicationExtensions
         Bazaar.Server.Kodo.Incidents.Postgres.KodoIncidentsPostgresServiceCollectionExtensions.AddBazaarKodoIncidentsPostgres(services);
         new Bazaar.Server.Kodo.Incidents.KodoIncidentsComponent().AddServices(services, configuration);
         new Bazaar.Server.Agents.IncidentFreeze.AgentsIncidentFreezeComponent().AddServices(services, configuration);
+        new Bazaar.Server.Jobs.IncidentFreeze.JobsIncidentFreezeComponent().AddServices(services, configuration);
+        new Bazaar.Server.Mail.IncidentFreeze.MailIncidentFreezeComponent().AddServices(services, configuration);
         services.AddBazaarSkimmerPostgres();
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
