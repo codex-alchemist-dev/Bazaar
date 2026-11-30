@@ -39,7 +39,7 @@ public sealed class PostgresSettingAuditSink(IAuditLog log) : ISettingAuditSink
         var payload = new JsonObject
         {
             ["key"] = change.Key,
-            ["scope"] = change.Scope.ToString().ToLowerInvariant(),
+            ["scope"] = change.Scope.Name,
             ["scope_id"] = change.ScopeId,
             ["actor"] = change.Actor.ToString(),
             ["outcome"] = OutcomeName(change.Outcome),

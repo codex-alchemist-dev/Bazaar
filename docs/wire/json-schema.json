@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.2, schema hash sha256:8c067db7860e5b87cfd2e845d4ddf888a4e5494695e6ec38901252ef3934dd1b. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.2, schema hash sha256:fbeef628178842fc9d164d28420e8f9e4958ed70461dabcabff1ffbddf36fdb6. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
   "x-protocol": { "major": 1, "minor": 2 },
-  "x-schemaHash": "sha256:8c067db7860e5b87cfd2e845d4ddf888a4e5494695e6ec38901252ef3934dd1b",
+  "x-schemaHash": "sha256:fbeef628178842fc9d164d28420e8f9e4958ed70461dabcabff1ffbddf36fdb6",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -15,6 +15,7 @@
     "engine.relay.request": { "$ref": "#/$defs/Bazaar.Contracts.Engines.EngineRelayRequestFrame" },
     "engine.relay.result": { "$ref": "#/$defs/Bazaar.Contracts.Engines.EngineRelayResultFrame" },
     "erasure.erase": { "$ref": "#/$defs/Bazaar.Contracts.Wire.ErasureEraseRequest" },
+    "gc.archive": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcArchive" },
     "gc.edit": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcEdit" },
     "gc.history": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcHistory" },
     "gc.list": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcListRequest" },
@@ -27,6 +28,7 @@
     "gc.read": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcRead" },
     "gc.send": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcSend" },
     "gc.typing": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcTyping" },
+    "gc.unarchive": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcUnarchive" },
     "graph.lod": { "$ref": "#/$defs/Bazaar.Contracts.Graph.GraphLodFrame" },
     "hello": { "$ref": "#/$defs/Bazaar.Contracts.Wire.Hello" },
     "hive.grant.revoke": { "$ref": "#/$defs/Bazaar.Contracts.Hive.HiveGrantChangeRequest" },
@@ -921,6 +923,22 @@
       "required": ["personId", "approvalId", "deviceId", "issuedAt", "expiresAt", "nonce", "signature"],
       "additionalProperties": true
     },
+    "Bazaar.Contracts.Wire.GcArchive": {
+      "type": "object",
+      "properties": {
+        "gcId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+      },
+      "required": ["gcId"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.GcArchiveResult": {
+      "type": "object",
+      "properties": {
+        "n": { "type": "integer" }
+      },
+      "required": ["n"],
+      "additionalProperties": true
+    },
     "Bazaar.Contracts.Wire.GcEdit": {
       "type": "object",
       "properties": {
@@ -1025,7 +1043,8 @@
     "Bazaar.Contracts.Wire.GcReactionsReply": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireReactionGroup" } }
+        "items": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireReactionGroup" } },
+        "nextAfterN": { "anyOf": [ { "type": "integer" }, { "type": "null" } ] }
       },
       "required": ["items"],
       "additionalProperties": true
@@ -1083,6 +1102,14 @@
         "accepted": { "type": "boolean" }
       },
       "required": ["accepted"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.GcUnarchive": {
+      "type": "object",
+      "properties": {
+        "gcId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+      },
+      "required": ["gcId"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Wire.Hello": {

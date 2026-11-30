@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Diagnostics.Adapters;
 
-/// <summary>The crash diagnostics adapters component manifest. The host composes this project through DiagnosticsModule; this class declares the manifest and registers nothing.</summary>
+/// <summary>The crash diagnostics adapters component. It registers the module (DiagnosticsModule: sealer, intake, dispatcher, diagnosis, erasure and maintenance); the stores come from the diagnostics-postgres provider and the crash key port from the host.</summary>
 public sealed class DiagnosticsAdaptersComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
@@ -29,5 +29,6 @@ public sealed class DiagnosticsAdaptersComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddBazaarDiagnosticsModule(configuration);
     }
 }

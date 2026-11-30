@@ -28,6 +28,12 @@ public sealed class GcReactionsOptions
     /// <summary><c>gc.reaction_rate_per_minute</c>: reaction requests one person may make in one GC per minute.</summary>
     public int RatePerMinute { get; set; } = 30;
 
+    /// <summary>
+    /// [PROPOSED] The most reaction events one <c>gc.reactions</c> reply reads; a larger GC is paged with <c>NextAfterN</c>. Never
+    /// cuts a message in two, except that one message alone above the cap is returned whole.
+    /// </summary>
+    public int ReplyMaxRows { get; set; } = 5000;
+
     /// <summary><c>wire.typing_enabled</c>.</summary>
     public bool TypingEnabled { get; set; } = true;
 
@@ -53,6 +59,7 @@ public static class GcReactionsOptionsReader
             MaxDistinctPerMessage = Int(section, "MaxDistinctPerMessage", 20),
             MaxPerPersonPerMessage = Int(section, "MaxPerPersonPerMessage", 10),
             RatePerMinute = Int(section, "RatePerMinute", 30),
+            ReplyMaxRows = Int(section, "ReplyMaxRows", 5000),
             TypingEnabled = Bool(section, "TypingEnabled", true),
             TypingTtlS = Int(section, "TypingTtlS", 5),
             TypingMinIntervalS = Int(section, "TypingMinIntervalS", 2),
@@ -72,6 +79,7 @@ public static class GcReactionsOptionsReader
         Range(failures, "MaxDistinctPerMessage", options.MaxDistinctPerMessage, 1, 100);
         Range(failures, "MaxPerPersonPerMessage", options.MaxPerPersonPerMessage, 1, 50);
         Range(failures, "RatePerMinute", options.RatePerMinute, 1, 600);
+        Range(failures, "ReplyMaxRows", options.ReplyMaxRows, 100, 100_000);
         Range(failures, "TypingTtlS", options.TypingTtlS, 2, 15);
         Range(failures, "TypingMinIntervalS", options.TypingMinIntervalS, 0, options.TypingTtlS);
         return failures;

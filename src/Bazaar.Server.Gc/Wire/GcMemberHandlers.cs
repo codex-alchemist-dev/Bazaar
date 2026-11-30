@@ -150,14 +150,14 @@ internal static class GcMembershipWire
         return WireReply.Fail(WireErrorCodes.BadRequest, "The GC changed while the change was planned. Try again.");
     }
 
-    private static AuthorKind AuthorKindOf(PrincipalKind kind) => kind switch
+    internal static AuthorKind AuthorKindOf(PrincipalKind kind) => kind switch
     {
         PrincipalKind.Owner => AuthorKind.Owner,
         PrincipalKind.Agent => AuthorKind.Agent,
         _ => AuthorKind.Human,
     };
 
-    private static SourceTrust TrustOf(PrincipalKind kind) => kind switch
+    internal static SourceTrust TrustOf(PrincipalKind kind) => kind switch
     {
         PrincipalKind.Owner => SourceTrust.Owner,
         PrincipalKind.Agent => SourceTrust.Agent,

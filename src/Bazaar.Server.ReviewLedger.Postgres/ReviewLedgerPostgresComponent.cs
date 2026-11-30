@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bazaar.Server.ReviewLedger.Postgres;
 
 /// <summary>
-/// The Postgres provider of the review ledger module. Declares identity and edges only; its services are registered by host composition, so this adds no registration.
+/// The Postgres provider of the review ledger module. Registers its services itself, so the host holds no registration for it.
 /// </summary>
 public sealed class ReviewLedgerPostgresComponent : ICdaxModule
 {
@@ -17,7 +17,7 @@ public sealed class ReviewLedgerPostgresComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: ["review-ledger"],
         Provides: ["feature:review-ledger-postgres"],
-        Description: "Postgres provider for the review ledger, whose stores the host composes.",
+        Description: "Postgres provider for the review ledger.",
         Tags: ["agents", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
@@ -27,5 +27,6 @@ public sealed class ReviewLedgerPostgresComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddBazaarReviewLedgerPostgres();
     }
 }

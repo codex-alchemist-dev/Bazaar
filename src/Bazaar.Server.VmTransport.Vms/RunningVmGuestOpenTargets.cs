@@ -1,12 +1,11 @@
 using Bazaar.Server.VmGuestNonce;
 using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.Vms.Environments;
-using Bazaar.Server.VmTransport;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.VmTransport.Vms;
 
 /// <summary>The VM rows the open targets need. A seam over <see cref="IEnvironmentRepository"/> so the mapping is tested without a database.</summary>
-internal interface IRunningVmSource
+public interface IRunningVmSource
 {
     /// <summary>Every VM that is not retired.</summary>
     Task<IReadOnlyList<EnvironmentVmRecord>> ListNonRetiredAsync(CancellationToken ct);
@@ -16,10 +15,12 @@ internal interface IRunningVmSource
 }
 
 /// <summary><see cref="IRunningVmSource"/> over the Vms environment repository.</summary>
-internal sealed class RepositoryRunningVmSource(IEnvironmentRepository repository) : IRunningVmSource
+public sealed class RepositoryRunningVmSource(IEnvironmentRepository repository) : IRunningVmSource
 {
+    /// <inheritdoc />
     public Task<IReadOnlyList<EnvironmentVmRecord>> ListNonRetiredAsync(CancellationToken ct) => repository.ListNonRetiredVmsAsync(ct);
 
+    /// <inheritdoc />
     public Task<EnvironmentVmRecord?> GetAsync(Guid vmId, CancellationToken ct) => repository.GetVmAsync(vmId, ct);
 }
 
@@ -29,8 +30,9 @@ internal sealed class RepositoryRunningVmSource(IEnvironmentRepository repositor
 /// unexpired, unused) nonce for it, so a used nonce does not release the open channel. The target carries the ledger as its verifier, because the ledger keeps only a hash: there is no plaintext to hand
 /// over. Anything else is left out, so the opener never waits on a VM it could not verify.
 /// </summary>
-internal sealed class RunningVmGuestOpenTargets(IRunningVmSource vms, IGuestNonceLedger nonces) : IGuestOpenTargets
+public sealed class RunningVmGuestOpenTargets(IRunningVmSource vms, IGuestNonceLedger nonces) : IGuestOpenTargets
 {
+    /// <inheritdoc />
     public async ValueTask<IReadOnlyList<GuestOpenTarget>> ListRunningAsync(CancellationToken ct)
     {
         var records = await vms.ListNonRetiredAsync(ct).ConfigureAwait(false);
@@ -46,6 +48,7 @@ internal sealed class RunningVmGuestOpenTargets(IRunningVmSource vms, IGuestNonc
         return targets;
     }
 
+    /// <inheritdoc />
     public async ValueTask<GuestOpenTarget?> GetAsync(Guid vmId, CancellationToken ct)
     {
         var record = await vms.GetAsync(vmId, ct).ConfigureAwait(false);
