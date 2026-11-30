@@ -98,7 +98,7 @@ public class KodoControlClientTests
         var handler = new Handler(_ => Reply(HttpStatusCode.Conflict, "control_not_offered", "Frozen by an incident"));
         var module = new KodoPaneModule(session, new KodoAllPermissions(), TimeProvider.System, null, Client(handler));
         var registry = Bazaar.Client.Panes.Abstractions.PaneRegistry.Compose([module]);
-        var pane = (KodoStatusPane)registry.Create(new PaneDescriptor(PaneKinds.KodoStatus, "t", string.Empty, System.Text.Json.JsonElement.Parse("{}")));
+        var pane = (Bazaar.Client.Kodo.Panes.KodoStatusPane)registry.Create(new PaneDescriptor(PaneKinds.KodoStatus, "t", string.Empty, System.Text.Json.JsonElement.Parse("{}")));
         pane.Model.Controls = [new KodoControlRow(KodoControl.Restart, "Restart", true, null)];
         session.Apply(new KodoFrameWire(1, "snapshot", DateTimeOffset.UnixEpoch, null, new KodoSnapshotWire(1, 1, DateTimeOffset.UnixEpoch, "healthy", "healthy", 90, null, [])));
 
