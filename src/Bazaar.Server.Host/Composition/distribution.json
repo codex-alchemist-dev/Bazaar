@@ -225,6 +225,7 @@
     { "type": "Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.ReimportKanbanTargetRyuseiFudaComponent", "assembly": "Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda" },
     { "type": "Bazaar.Server.Reimport.SettingsTarget.ReimportSettingsTargetComponent", "assembly": "Bazaar.Server.Reimport.SettingsTarget" },
     { "type": "Bazaar.Server.Reimport.VaultTarget.ReimportVaultTargetComponent", "assembly": "Bazaar.Server.Reimport.VaultTarget" },
+    { "type": "Bazaar.Server.Backup.RestoreVerification.RestoreVerificationComponent", "assembly": "Bazaar.Server.Backup.RestoreVerification" },
     { "type": "Bazaar.Server.MailPolicy.MailPolicyComponent", "assembly": "Bazaar.Server.MailPolicy" },
     { "type": "Bazaar.Server.MailDns.MailDnsComponent", "assembly": "Bazaar.Server.MailDns" },
     { "type": "Bazaar.Server.Privacy.PrivacyComponent", "assembly": "Bazaar.Server.Privacy" },
