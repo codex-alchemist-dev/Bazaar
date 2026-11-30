@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Rubedo playground pane (doc 41d section 7): try an expression or a view document against a chosen context with live diagnostics and result. An optional client module.</Description>
   </PropertyGroup>
   <ItemGroup>

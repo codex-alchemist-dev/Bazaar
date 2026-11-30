@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Reusable conformance suite for wire codecs (doc 90 Tests). Inherit WireCodecConformance in a codec's test project.</Description>
     <IsPackable>false</IsPackable>
     <!-- A test library: public test methods have no XML docs by design. -->

@@ -11,6 +11,7 @@
     { "type": "Bazaar.Client.Org.OrgPanes", "assembly": "Bazaar.Client.Org.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Calendar.CalendarPanes", "assembly": "Bazaar.Client.Calendar.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Interrupts.InterruptPanes", "assembly": "Bazaar.Client.Interrupts.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Kodo.Panes.KodoPanes", "assembly": "Bazaar.Client.Kodo.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.ColdArchive.ColdArchivePanes", "assembly": "Bazaar.Client.ColdArchive.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Engines.EnginePaneModule", "assembly": "Bazaar.Client.Engines.Avalonia" },
     { "type": "Bazaar.Client.GitSolarSystem.Panes.GitSolarSystemPanes", "assembly": "Bazaar.Client.GitSolarSystem.Avalonia", "member": "Modules" },

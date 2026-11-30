@@ -3,7 +3,7 @@ namespace Bazaar.Server.Tls;
 /// <summary>
 /// The <c>tls.certificate_source</c> setting (docs/design/32 settings table: enum pem, acme, overlay; default pem; install
 /// scope; owner). It is a constant, not a registered <c>SettingKey</c>: <c>HostSettings</c> holds only <c>host.*</c> keys and
-/// its test pins that list, and this component is not composed into the host yet.
+/// its test pins that list. The host reads it from the <c>Bazaar:Tls</c> configuration section (TlsComponent).
 /// </summary>
 public static class TlsSettings
 {

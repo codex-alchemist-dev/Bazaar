@@ -42,6 +42,12 @@ public static class PaneKinds
     /// <summary>Health: per-project health block from the metric rollups (doc 25, Health and Analytics).</summary>
     public const string Health = "bazaar.health";
 
+    /// <summary>Kodo monitor status: the live health state, score and controls of the server and its Kodo (doc 46 section 14.2, view 1).</summary>
+    public const string KodoStatus = "bazaar.kodo-status";
+
+    /// <summary>Kodo monitor fleet: every device Kodo watches, worst first (doc 46 section 14.2, view 7).</summary>
+    public const string KodoFleet = "bazaar.kodo-fleet";
+
     /// <summary>Analytics: rollup trends, project morale signals and the optional per-agent view (doc 25).</summary>
     public const string Analytics = "bazaar.analytics";
 

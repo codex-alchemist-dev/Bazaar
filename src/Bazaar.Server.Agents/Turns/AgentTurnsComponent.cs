@@ -152,7 +152,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             // Optional: with the Thinking GC module loaded, reasoning and steps go to the agent's Thinking GC (doc 01).
             sp.GetService<Bazaar.Server.ThinkingGc.IThinkingRecorder>(),
             // A wake with no trigger GC (a card assignment) is answered where the component that owns it says.
-            sp.GetServices<ITurnReplyTarget>()));
+            sp.GetServices<ITurnReplyTarget>(),
+            // The kill switch (doc 15): checked before each model call and before the reply is posted. Fails closed when none is composed.
+            sp.GetRequiredService<IAgentWakeGate>()));
         // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
         // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
         services.TryAddSingleton<ITurnRunner>(sp => new SessionRegisteringTurnRunner(

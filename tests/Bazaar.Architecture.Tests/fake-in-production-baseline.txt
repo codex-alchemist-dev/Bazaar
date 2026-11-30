@@ -17,7 +17,7 @@ src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubDeliveryStore
 src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubRateState
 src/Bazaar.Server.Health/HealthServerComponent.cs:InMemoryHealthReportStore
 src/Bazaar.Server.Health/HealthServerComponent.cs:InMemoryMetricStore
-src/Bazaar.Server.Host/Coding/CodingHarnessHostExtensions.cs:InMemoryGitHubRateState
+src/Bazaar.Server.Host/Composition/CodingHarnessHostExtensions.cs:InMemoryGitHubRateState
 src/Bazaar.Server.Host/Composition/HostCompositionExtensions.cs:InMemoryUsageStore
 src/Bazaar.Server.Identity/Leases/IdentityLeaseServiceCollectionExtensions.cs:InMemoryCredentialLeaseStore
 src/Bazaar.Server.Mirror/MirrorComponent.cs:InMemoryMirrorStore
