@@ -92,7 +92,7 @@ public static class ModuleSelectionPostgresServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<PostgresModuleSelection>(sp => new PostgresModuleSelection(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<PostgresModuleSelection>(sp => new PostgresModuleSelection(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<Bazaar.InstalledModules.IInstalledModules>()));
         services.TryAddSingleton<Bazaar.Server.WebAdmin.IAdminModuleSelection>(sp => sp.GetRequiredService<PostgresModuleSelection>());
         services.TryAddSingleton<IRebuildJobs>(sp => sp.GetRequiredService<PostgresModuleSelection>());
         if (publishManifests is not null)
