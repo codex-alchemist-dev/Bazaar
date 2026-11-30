@@ -37,6 +37,7 @@
          from Activity and Fragment (NU1608). Avalonia.Android brings Window 1.5.1.2 transitively, which resolves cleanly. -->
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Distribution\Bazaar.Distribution.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Annotation\Bazaar.Client.Annotation.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn\Bazaar.Client.SignIn.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn.Avalonia\Bazaar.Client.SignIn.Avalonia.csproj" />
@@ -91,5 +92,9 @@
     <ProjectReference Include="..\Bazaar.Client.Modules\Bazaar.Client.Modules.csproj" />
     <ProjectReference Include="..\Bazaar.Ex\Bazaar.Ex.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Commands\Bazaar.Client.Commands.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The pane modules this head ships (docs/design/BAZAAR-COMPONENTS.md, "Distribution manifests"). -->
+    <EmbeddedResource Include="distribution.json" LogicalName="Bazaar.Client.Android.distribution.json" />
   </ItemGroup>
 </Project>

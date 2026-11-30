@@ -19,6 +19,7 @@ public sealed class EgressEnforcersComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vm-egress"],
+        SoftDependsOn: ["vm-transport"],
         Provides: ["vm-egress:enforcer-ports"],
         Description: "Shared host-command runner and agent-to-VM target resolver for the egress enforcer providers.",
         Tags: ["vm", "security"]);

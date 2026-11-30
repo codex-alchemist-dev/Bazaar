@@ -1,6 +1,8 @@
+using System.Text;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Edit;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Wire.Connection;
@@ -61,6 +63,9 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
         if (string.IsNullOrWhiteSpace(request.Text))
             return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is empty.");
         if (request.Text.Length > MaxTextLength)
+            return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is too long.");
+        // The same UTF-8 byte cap that gc.edit enforces (MessageEditPlanner), checked before anything is stored.
+        if (Encoding.UTF8.GetByteCount(request.Text) > MessageEditPlanner.DefaultMaxBodyBytes)
             return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is too long.");
         if (string.IsNullOrEmpty(clientMsgId))
             return WireReply.Fail(WireErrorCodes.BadRequest, "A send needs a request id.");

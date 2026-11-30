@@ -36,7 +36,6 @@ using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
 using Bazaar.Client.GitSolarSystem.Panes;
 using Bazaar.Client.Interrupts;
-using Bazaar.Client.Kodo.Panes;
 using Bazaar.Client.Mobile;
 using Bazaar.Client.Modules;
 using Bazaar.Client.Motion;
@@ -263,24 +262,9 @@ public sealed class App : Avalonia.Application
 
     private PhoneShell CreatePhoneShell(IConstellationTileSource tiles)
     {
-        // The Dashboard comes first, then Constellation, then the rest of the Client.Core panes, then Git Solar System (pager order).
-        IPaneModule[] modules =
-        [
-            RyuseiFudaPanes.Board,
-            new DashboardPaneModule(),
-            new ConstellationPaneModule(),
-            new GcPaneModule(),
-            new ApprovalsPaneModule(),
-            new VaultSearchPaneModule(),
-            .. RyuseiFudaPanes.Modules,
-            .. OrgPanes.Modules,
-            .. CalendarPanes.Modules,
-            .. InterruptPanes.Modules,
-            .. KodoPanes.Modules,
-            new EnginePaneModule(),
-            .. GitSolarSystemPanes.Modules,
-            new AgentAnalyticsPaneModule(),
-        ];
+        // The pane list is data (docs/design/BAZAAR-COMPONENTS.md, "Distribution manifests"): the embedded distribution.json names each pane module.
+        var manifest = Bazaar.Distribution.DistributionManifest.ReadEmbedded(typeof(App).Assembly, "Bazaar.Client.Android.distribution.json");
+        IPaneModule[] modules = [.. Bazaar.Distribution.DistributionLoader.Load<IPaneModule>(manifest).Where(m => m.Applies).Select(m => m.Instance)];
         // The four view actions (doc 41c section 6) go to the navigator, the command runner and the preference store. The surface is bound
         // once the phone shell exists. Preferences stay on this device until a wire sync is attached.
         var paneSurface = new LatePaneSurface();
