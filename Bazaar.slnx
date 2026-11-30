@@ -356,8 +356,11 @@
     <Project Path="src/Bazaar.Secrets.Abstractions/Bazaar.Secrets.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Secrets.Postgres/Bazaar.Server.Secrets.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Settings/Bazaar.Server.Settings.csproj" />
+    <Project Path="src/Bazaar.Server.Settings.Abstractions/Bazaar.Server.Settings.Abstractions.csproj" />
     <Project Path="src/Bazaar.Settings.Composition.Abstractions/Bazaar.Settings.Composition.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Settings.Postgres/Bazaar.Server.Settings.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Settings.Http/Bazaar.Server.Settings.Http.csproj" />
+    <Project Path="tests/Bazaar.Server.Settings.Http.Tests/Bazaar.Server.Settings.Http.Tests.csproj" />
     <Project Path="src/Bazaar.Guest.Agent/Bazaar.Guest.Agent.csproj" />
     <Project Path="src/Bazaar.Guest.PoolSpawn/Bazaar.Guest.PoolSpawn.csproj" />
     <Project Path="src/Bazaar.Server.Engines.Abstractions/Bazaar.Server.Engines.Abstractions.csproj" />

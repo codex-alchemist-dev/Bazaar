@@ -97,24 +97,11 @@ internal static class LinuxClientSessions
         Func<ISessionStore> store,
         TimeProvider time,
         Func<ISessionStore, Task<bool>> refresh) =>
-        name =>
-        {
-            var value = env(name);
-            if (name != ChatConnectionSettings.TokenVariable || !string.IsNullOrWhiteSpace(value)) return value;
-            if (string.IsNullOrWhiteSpace(env(ChatConnectionSettings.ServerVariable)) || string.IsNullOrWhiteSpace(env(ChatConnectionSettings.GcVariable))) return value;
-
-            return LoadStoredToken(store(), time, refresh) ?? value;
-        };
+        StoredSessionToken.EnvWith(env, store, time, refresh);
 
     /// <summary>The saved access token, refreshed first when it has expired. Null when there is no session or the refresh failed.</summary>
     internal static string? LoadStoredToken(ISessionStore sessions, TimeProvider time, Func<ISessionStore, Task<bool>> refresh) =>
-        Task.Run(async () =>
-        {
-            var session = await sessions.LoadAsync().ConfigureAwait(false);
-            if (session is null) return null;
-            if (session.AccessTokenExpiresAt > time.GetUtcNow().AddSeconds(30)) return session.AccessToken;
-            return await refresh(sessions).ConfigureAwait(false) ? (await sessions.LoadAsync().ConfigureAwait(false))?.AccessToken : null;
-        }).GetAwaiter().GetResult();
+        StoredSessionToken.Load(sessions, time, refresh);
 
     /// <summary>Refreshes the saved session against the current server. False when it could not be refreshed.</summary>
     internal static Task<bool> RefreshStore(ISessionStore store) => RefreshAsync(store);
