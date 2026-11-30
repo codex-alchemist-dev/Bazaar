@@ -18,7 +18,7 @@ public sealed class SetupWizardEngineTests
 
     private static readonly string[] _mainAnswers =
     [
-        "Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "",
+        "Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "", "", "", "", "",
     ];
 
     private static readonly string[] _mainFlags =
@@ -36,6 +36,8 @@ public sealed class SetupWizardEngineTests
         "network.statusBind=loopback",
         "network.statusPort=8443",
         "modules=[\"Bazaar.GC\"]",
+        "models.sources=[]",
+        "models.defaultPreset=free-lane",
     ];
 
     private static readonly IReadOnlyDictionary<string, string?> _noEnvironment = new Dictionary<string, string?>(StringComparer.Ordinal);

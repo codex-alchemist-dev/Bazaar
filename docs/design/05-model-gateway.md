@@ -118,6 +118,8 @@ Keys are registered in doc 03's settings registry [PROPOSED]. All are install-sc
 | `gateway.usage.retention_days` | int; 0 = indefinite (needs counsel) | 0 | install | operator | Yes, owner, when set to a non-zero value |
 | `gateway.embedding.route` [PROPOSED] | string: empty, a provider-qualified model id, or a route name (no wildcard, no auto) | empty (unset) | install | operator | No |
 | `gateway.default_preset` | lower-case slug (doc 45 step 9, `models.defaultPreset`); a name only, members come from the configured sources | `free-lane` | install | operator | No |
+| `gateway.free_tier.training_acknowledged` [PROPOSED, owner pending] | bool; true once the operator acknowledged that some free tiers train on prompts. The setup wizard writes it (audited) before it accepts a free-tier source | false | install | operator | No |
+| `gateway.delegated_route.default_whitelist` [PROPOSED, owner pending] | list of provider-qualified models the shipped `custom/*` route may serve; no `auto` entry, no wildcard. Empty uses the default roster's whitelists (doc 07). The model list is a safe shipped default, not an owner decision (doc 05b open question 1) | empty | install | operator | No |
 
 **Default catalogue** (shipped as a secret-free file; each entry carries `freeTier`, `termsRisk`, `trainsOnFreeData` and `verification` fields. V = primary page read; P = partly; U = unverified; re-check raw pages before release):
 

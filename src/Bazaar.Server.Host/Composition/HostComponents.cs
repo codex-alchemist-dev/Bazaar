@@ -70,6 +70,7 @@ using Bazaar.Server.Gateway.Catalogue;
 using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Selection;
+using Bazaar.Server.Gateway.DefaultRoutes;
 using Bazaar.Server.Gateway.SystemPolicy;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Archive;
@@ -343,6 +344,7 @@ public static class HostComponents
         new ValkeyComponent(),
         new GarnetComponent(),
         new SystemPolicyComponent(),
+        new DefaultRoutesComponent(),
         // The one host IRateLimiter, counted in the cache provider above and falling back to an in-process limiter (doc 15, PROPOSED). It
         // replaces the limiters other components register with TryAdd, so it wins whatever the order.
         new Bazaar.RateLimits.Cache.RateLimitsCacheComponent(),
