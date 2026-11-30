@@ -96,5 +96,13 @@ public static class HostMigrations
         new ComponentMigrationSource(OfflineSyncPostgresServiceCollectionExtensions.MigrationAssembly),
         new ComponentMigrationSource(typeof(Bazaar.Lucky.LuckyComponent).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.AuditSinks.Postgres.AuditSinksPostgresComponent).Assembly),
+        // Modules added after the first host list (docs 70, 74, 75, 76): their embedded SQL was never applied by `bazaar migrate`.
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.IssueFiler.Postgres.PostgresIssueLedger).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Reimport.ReimportComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.ArchiveSync.ArchiveSyncComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Watchdog.WatchdogComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.SleepWake.SleepWakeComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.HardwareProbe.HardwareProbeComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.ResourceLedger.ResourceLedgerComponent).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresCrashStore).Assembly));
 }

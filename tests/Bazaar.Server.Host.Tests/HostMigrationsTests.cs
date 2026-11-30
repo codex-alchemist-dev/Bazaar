@@ -16,6 +16,22 @@ public sealed class HostMigrationsTests
         Assert.Contains(plan, f => f.Namespace == "gateway" && f.Version == 5 && f.Name == "gateway_grants");
     }
 
+    [Theory]
+    [InlineData("issue_filer")]
+    [InlineData("reimport")]
+    [InlineData("archive_sync")]
+    [InlineData("watchdog")]
+    [InlineData("sleep_wake")]
+    [InlineData("hardware_probe")]
+    [InlineData("resource_ledger")]
+    public void Module_namespaces_added_with_docs_70_to_76_are_in_the_host_source(string migrationNamespace)
+    {
+        var source = HostMigrations.Source();
+
+        Assert.Contains(migrationNamespace, source.Namespaces());
+        Assert.NotEmpty(source.Load(migrationNamespace));
+    }
+
     [Fact]
     public void Council_namespace_is_read_from_the_council_module_at_version_1()
     {
