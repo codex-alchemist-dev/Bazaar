@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Avalonia mapping for Rubedo view declarations (doc 41c): one control mapping per widget kind, theme tokens, keyed lists and the closed action set.</Description>
   </PropertyGroup>
   <ItemGroup>
