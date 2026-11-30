@@ -1,5 +1,5 @@
 using Bazaar.Server.Gateway.Adapters;
-using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 using Bazaar.Server.Secrets;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -50,7 +50,7 @@ public sealed class ClaudeCodeComponent : ICdaxModule
         services.AddSingleton<IValidateOptions<ClaudeCodeOptions>, ClaudeCodeOptionsValidator>();
         services.AddSingleton(sp => new ClaudeCodeLaneState(sp.GetService<TimeProvider>() ?? TimeProvider.System));
         services.AddSingleton<IClaudeCodeLaneState>(sp => sp.GetRequiredService<ClaudeCodeLaneState>());
-        services.AddSingleton<IModuleHealthContract>(sp =>
+        services.AddSingleton<IModuleHealth>(sp =>
         {
             var options = sp.GetRequiredService<IOptions<ClaudeCodeOptions>>().Value;
             return new ClaudeCodeHealth(

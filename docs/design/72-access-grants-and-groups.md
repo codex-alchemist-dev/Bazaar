@@ -383,7 +383,7 @@ Every change is audited with the `Principal`, the old and new value and the time
 | `secrets` / Identity (doc 14, `Bazaar.Secrets`) | No access: credentials, Passport and key material are never a grant target (floor). `Bazaar.Secrets` is read only for the owner-key registry path through Approvals | Nothing |
 | `remote` (doc 32) | Consults `ISignInPolicy` on sign-in and refresh; its tokens, rate limits and device revision are unchanged | Sign-in, tokens, revocation |
 | `conduit` (doc 39) | Supplies `IInstallShapeSource` input (a public path is up) | Probe results |
-| `kodo` (doc 46) | Each module implements `IModuleHealthContract`; Kodo shows the pane's "pending reviews" as a signal | Module health contract |
+| `kodo` (doc 46) | Each module implements `IModuleHealth`; Kodo shows the pane's "pending reviews" as a signal | Module health contract |
 | `agents` (doc 06) | Agent subject notices go to the inbox through the Agents abstractions; agents may request, never decide | Inbox |
 | `web-admin` (doc 51) | Its Users section can list DM access requests through `IAccessGrantService.ListAsync`; the sign-in section reads `ISignInPolicy` | Port-per-section model |
 | Roles (doc 48 4, PLANNED) | Capabilities `access.request`, `access.decide`, `access.emergency`, `access.review`, `admin.groups` are added to the capability list; scope `group:<id>` resolves through `IGroupMembershipReader` | The role table and its audit |
@@ -461,7 +461,7 @@ Accessibility (doc 27, 41): every view is keyboard-complete, labelled for a scre
 
 ## 14. Kodo health contract
 
-Each server module implements `IModuleHealthContract` (`Bazaar.Server.Modules.Abstractions`, doc 46): `LivenessAsync` (no I/O), `ReadinessAsync` and `DependenciesAsync`. Module ids: `access-grants`, `groups`, `signin-policy`.
+Each server module implements `IModuleHealth` (`Cdax.Kodo.Contracts`, doc 46): `LivenessAsync` (no I/O), `ReadinessAsync` and `Dependencies`. Module ids: `access-grants`, `groups`, `signin-policy`.
 
 | Module | Readiness checks | Degraded when | Failing when |
 |---|---|---|---|
