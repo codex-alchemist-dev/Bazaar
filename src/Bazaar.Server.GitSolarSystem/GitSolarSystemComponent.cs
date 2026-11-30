@@ -16,7 +16,9 @@ public sealed class GitSolarSystemComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:git-solar-system"]);
+        Provides: ["feature:git-solar-system"],
+        Description: "Git Solar System feed that turns repository activity into the solar-system view of projects.",
+        Tags: ["git", "constellation"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

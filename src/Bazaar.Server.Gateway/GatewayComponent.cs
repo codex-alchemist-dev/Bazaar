@@ -14,7 +14,9 @@ public sealed class GatewayComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:gateway"]);
+        Provides: ["feature:gateway"],
+        Description: "Model gateway feature that enforces per-agent model policy and routes calls to provider upstreams. It registers no services yet.",
+        Tags: ["ai-gateway"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
