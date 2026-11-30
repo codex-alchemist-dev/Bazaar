@@ -27,6 +27,7 @@ using Bazaar.Server.Settings;
 using Bazaar.Server.Souls.Postgres;
 using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.WebAdmin;
+using Bazaar.Server.Remote.Wire;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
@@ -153,13 +154,17 @@ public static class HostCompositionExtensions
     }
 
     /// <summary>
-    /// Wire connection manager and codec, with a fail-closed authenticator until the Identity Service supplies the real one.
-    /// The socket endpoint (<c>UseBazaarWire</c>) is not mapped yet: it waits for authentication.
+    /// Wire connection manager and codec, and the connection authenticator (doc 02, doc 32 section 5). The socket route is mapped by the wire
+    /// module's own <c>UseBazaarWire</c>. Which authenticator answers is an explicit choice, in this order: the development authenticator
+    /// only when <c>Bazaar:DevAuth:Enabled</c> registered it (<c>AddBazaarDevAuth</c> runs first); otherwise the access-token authenticator
+    /// when the remote wire part is composed (<c>AddBazaarRemoteWire</c>, from <c>AddBazaarRemoteAuth</c>); otherwise one that refuses every
+    /// credential, so nothing unauthenticated is ever accepted.
     /// </summary>
     public static IServiceCollection AddBazaarHostWire(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddBazaarWire(configuration);
-        services.TryAddSingleton<IConnectionAuthenticator, DenyAllAuthenticator>();
+        services.TryAddSingleton<IConnectionAuthenticator>(sp =>
+            sp.GetService<AccessTokenConnectionAuthenticator>() is { } production ? production : new DenyAllAuthenticator());
         return services;
     }
 

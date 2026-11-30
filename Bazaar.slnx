@@ -223,6 +223,7 @@
     <Project Path="src/Bazaar.Server.ThinkingGc.Postgres/Bazaar.Server.ThinkingGc.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Skimmer.Postgres/Bazaar.Server.Skimmer.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Remote.Postgres/Bazaar.Server.Remote.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Remote.Wire/Bazaar.Server.Remote.Wire.csproj" />
     <Project Path="src/Bazaar.Server.Vms.Postgres/Bazaar.Server.Vms.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Modules.Postgres/Bazaar.Server.Modules.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.OpsPorts.Postgres/Bazaar.Server.OpsPorts.Postgres.csproj" />
@@ -1111,6 +1112,7 @@
 
     <Project Path="tests/Bazaar.Server.SchemaIdentity.Tests/Bazaar.Server.SchemaIdentity.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Remote.Tests/Bazaar.Server.Remote.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Remote.Wire.Tests/Bazaar.Server.Remote.Wire.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BrowserPool.Tests/Bazaar.Server.BrowserPool.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BrowserPool.Display.Tests/Bazaar.Server.BrowserPool.Display.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BrowserPool.Linux.Tests/Bazaar.Server.BrowserPool.Linux.Tests.csproj" />
