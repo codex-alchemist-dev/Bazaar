@@ -1,0 +1,129 @@
+using Bazaar.Server.CompanyBuild.Postgres;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Cdax.Kodo.Modules;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace Bazaar.ModuleRebuild;
+
+/// <summary>
+/// Carries a committed module selection to a running system (docs/design/BAZAAR-COMPONENTS.md section 3, PROPOSED): rebuild the server for
+/// the new module set, swap it in through Kodo's A/B slots, rebuild the clients. It ships off (<c>enabledByDefault: false</c>) until the owner
+/// switches it on, and every port that is not configured fails closed, so switching it on without a build step, signer and client publisher
+/// changes nothing on the server. The signing key's custody is the <c>ModuleRebuild:Signer</c> setting (default <c>none</c>).
+/// </summary>
+public sealed class ModuleRebuildComponent : ICdaxModule
+{
+    /// <summary>The component manifest.</summary>
+    public static ComponentManifest ManifestDefinition { get; } = new(
+        Id: "module-rebuild",
+        Version: "0.1.0",
+        Kind: ComponentKind.Feature,
+        DependsOn: [],
+        Provides: ["feature:module-rebuild"],
+        SoftDependsOn: ["installed-modules", "company-build", "kodo", "installed-modules-incident-freeze"],
+        EnabledByDefault: false,
+        Description: "Rebuilds the server and clients for the owner's committed module selection and swaps the server in through Kodo's A/B slots.",
+        Tags: ["platform", "optional"]);
+
+    /// <inheritdoc />
+    public ComponentManifest Manifest => ManifestDefinition;
+
+    /// <inheritdoc />
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddSingleton<IModuleHealth>(new ModuleRebuildHealth(ManifestDefinition));
+        services.TryAddSingleton<IServerBuildProducer, UnconfiguredServerBuildProducer>();
+        services.TryAddSingleton<IServerSlotApply, UnconfiguredServerSlotApply>();
+        services.TryAddSingleton<IClientRebuild, UnconfiguredClientRebuild>();
+        services.TryAddSingleton<IRebuildSource>(sp => sp.GetService<IRebuildJobs>() is { } jobs ? new RebuildJobsSource(jobs) : new NoJobsSource());
+        services.TryAddSingleton(sp => new ModuleRebuildRunner(
+            sp.GetRequiredService<IRebuildSource>(),
+            sp.GetRequiredService<IServerBuildProducer>(),
+            sp.GetRequiredService<IServerSlotApply>(),
+            sp.GetRequiredService<IClientRebuild>(),
+            sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>()));
+        var seconds = int.TryParse(configuration["ModuleRebuild:PollSeconds"], out var s) && s >= 5 ? s : 30;
+        services.AddSingleton<IHostedService>(sp => new ModuleRebuildWorker(sp.GetRequiredService<ModuleRebuildRunner>(), TimeSpan.FromSeconds(seconds)));
+    }
+}
+
+internal sealed class RebuildJobsSource(IRebuildJobs jobs) : IRebuildSource
+{
+    public async Task<RebuildRequest?> ClaimNextAsync(CancellationToken ct = default)
+    {
+        var job = await jobs.ClaimNextAsync(ct).ConfigureAwait(false);
+        return job is null ? null : new RebuildRequest(job.BuildId, job.SelectionRevision, job.SelectedModuleIds);
+    }
+
+    public Task<bool> CompleteAsync(string buildId, bool succeeded, string? summary, CancellationToken ct = default) =>
+        jobs.CompleteAsync(buildId, succeeded, summary, ct);
+}
+
+/// <summary>Used when the company build queue is not registered: nothing is ever queued, so the runner stays idle.</summary>
+internal sealed class NoJobsSource : IRebuildSource
+{
+    public Task<RebuildRequest?> ClaimNextAsync(CancellationToken ct = default) => Task.FromResult<RebuildRequest?>(null);
+
+    public Task<bool> CompleteAsync(string buildId, bool succeeded, string? summary, CancellationToken ct = default) => Task.FromResult(false);
+}
+
+internal sealed class UnconfiguredServerBuildProducer : IServerBuildProducer
+{
+    public Task<ServerBuildArtifact> BuildAsync(RebuildRequest request, CancellationToken ct = default) =>
+        throw new InvalidOperationException("no server build step is configured");
+}
+
+internal sealed class UnconfiguredServerSlotApply : IServerSlotApply
+{
+    public Task<ServerApplyResult> ApplyAsync(ServerBuildArtifact build, CancellationToken ct = default) =>
+        Task.FromResult(new ServerApplyResult(false, "Rejected", "no signer is configured (ModuleRebuild:Signer is none)"));
+}
+
+internal sealed class UnconfiguredClientRebuild : IClientRebuild
+{
+    public Task<ClientRebuildResult> RebuildAsync(RebuildRequest request, CancellationToken ct = default) =>
+        Task.FromResult(new ClientRebuildResult(false, "no client publisher is configured"));
+}
+
+/// <summary>Polls the job queue. One pass at a time; a pass that throws is skipped and the next one runs.</summary>
+internal sealed class ModuleRebuildWorker(ModuleRebuildRunner runner, TimeSpan interval) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(interval);
+        do
+        {
+            try
+            {
+                await runner.RunOnceAsync(stoppingToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The runner ends its own job as failed; a queue outage is retried on the next tick.
+            }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken).ConfigureAwait(false));
+    }
+}
+
+/// <summary>Health of the module (doc 46 section 10): live and ready while its runner is registered.</summary>
+internal sealed class ModuleRebuildHealth(ComponentManifest manifest) : IModuleHealth
+{
+    public string ModuleId => manifest.Id;
+
+    public IReadOnlyList<DependencyDeclaration> Dependencies { get; } =
+        [.. manifest.Soft.Select(d => new DependencyDeclaration(d, DependencyKind.Soft))];
+
+    public ValueTask<HealthResult> LivenessAsync(CancellationToken ct) => ValueTask.FromResult(HealthResult.Pass());
+
+    public ValueTask<HealthResult> ReadinessAsync(CancellationToken ct) =>
+        ValueTask.FromResult(new HealthResult(HealthStatus.Pass, "runner registered", new Dictionary<string, string>()));
+
+    public ValueTask<SelfTestResult> SelfTestAsync(SelfTestScope scope, CancellationToken ct) =>
+        ValueTask.FromResult(SelfTestResult.NotImplemented("no self-test yet"));
+}
