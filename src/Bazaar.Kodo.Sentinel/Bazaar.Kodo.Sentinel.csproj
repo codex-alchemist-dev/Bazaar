@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <RootNamespace>Bazaar.Kodo.Sentinel</RootNamespace>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <IsAotCompatible>true</IsAotCompatible>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Doc 46 section 5.2: the sentinel shares code with Kodo through the verifier only. It references the Kodo library for the verifier,
+         the slot switcher and the status codec, and nothing else of Bazaar: no Bazaar.Server, no host, no other feature module. -->
+    <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bazaar.Kodo.Sentinel.Tests" />
+  </ItemGroup>
+</Project>

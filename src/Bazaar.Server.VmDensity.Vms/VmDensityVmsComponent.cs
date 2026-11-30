@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmDensity.Abstractions;
 using Bazaar.Server.Vms.Abstractions;
 using Cdax.Core;
@@ -38,6 +39,7 @@ public sealed class VmDensityVmsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton(VmDensityVmsOptions.Bind(configuration));

@@ -18,7 +18,7 @@ public sealed class SetupWizardEngineTests
 
     private static readonly string[] _mainAnswers =
     [
-        "Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "",
+        "Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "", "", "", "", "", "",
     ];
 
     private static readonly string[] _mainFlags =
@@ -36,6 +36,8 @@ public sealed class SetupWizardEngineTests
         "network.statusBind=loopback",
         "network.statusPort=8443",
         "modules=[\"Bazaar.GC\"]",
+        "models.sources=[]",
+        "models.defaultPreset=free-lane",
     ];
 
     private static readonly IReadOnlyDictionary<string, string?> _noEnvironment = new Dictionary<string, string?>(StringComparer.Ordinal);
@@ -48,7 +50,10 @@ public sealed class SetupWizardEngineTests
 
         await new SetupWizardEngine(prompter, backend).RunAsync(TestContext.Current.CancellationToken);
 
-        var modelIds = SetupWizardSteps.Create().SelectMany(step => step.Questions).Select(question => question.Id);
+        // Email is off by default, so the questions that depend on it (back end, scam-mail protocol) are not asked.
+        var modelIds = SetupWizardSteps.Create().SelectMany(step => step.Questions)
+            .Where(question => question.Id is not ("email.backend" or "scamMail.consider" or "scamMail.acknowledge"))
+            .Select(question => question.Id);
         Assert.Equal([.. modelIds, SetupWizardSteps.PlanHashQuestionId], prompter.AskedIds);
     }
 

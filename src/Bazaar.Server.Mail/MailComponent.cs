@@ -1,3 +1,6 @@
+using Bazaar.Server.Mail.Inbound;
+using Bazaar.Server.Mail.Quarantine;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -31,7 +34,15 @@ public sealed class MailComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton<ISendLedger, SendLedger>();
+
+        // The inbound pipeline and the quarantine (doc 22). Quarantine is always on: nothing here reads a setting that can switch it
+        // off, and the optional scam-baiting module is never consulted. A settings adapter may replace the options, which can only tighten.
+        // The durable IMailQuarantineStore comes from Bazaar.Server.Mail.Postgres, composed by the host. No in-memory store is registered here.
+        services.TryAddSingleton(new InboundQuarantineOptions());
+        services.TryAddSingleton<IInboundQuarantineService, InboundQuarantineService>();
+        services.TryAddSingleton<IInboundMailSink, InboundMailSink>();
     }
 }

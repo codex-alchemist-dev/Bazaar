@@ -12,9 +12,11 @@ public class WireProtoSchemaTests
 {
     private static string Generate(out List<DiagnosticInfo> diagnostics)
     {
-        var references = AppDomain.CurrentDomain.GetAssemblies()
-            .Where(a => !a.IsDynamic && !string.IsNullOrEmpty(a.Location))
-            .Select(a => MetadataReference.CreateFromFile(a.Location))
+        // Every platform assembly, not only the ones loaded so far: [JsonStringEnumMemberName] lives in System.Text.Json, and when
+        // that assembly was not loaded yet the attribute did not resolve and enum comments fell back to camelCase, so the result
+        // depended on test order.
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Select(path => MetadataReference.CreateFromFile(path))
             .Append(MetadataReference.CreateFromFile(typeof(Bazaar.Contracts.Wire.WirePayloadAttribute).Assembly.Location))
             .ToArray();
         var compilation = CSharpCompilation.Create(

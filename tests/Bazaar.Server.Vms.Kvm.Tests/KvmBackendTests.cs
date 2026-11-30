@@ -27,6 +27,16 @@ public sealed class KvmBackendTests
     }
 
     [Fact]
+    public async Task Deleting_a_parent_image_removes_the_disk_the_resolver_names()
+    {
+        var parent = new ImageVersionId(Guid.NewGuid());
+
+        await _backend.DeleteParentImageAsync(parent, "kvm", Ct);
+
+        Assert.Equal([Path.Combine(_images, parent.Value.ToString("N") + ".qcow2")], _host.DeletedParents);
+    }
+
+    [Fact]
     public async Task Create_builds_a_backed_disk_off_the_resolved_parent_then_the_domain()
     {
         var parent = new ImageVersionId(Guid.NewGuid());

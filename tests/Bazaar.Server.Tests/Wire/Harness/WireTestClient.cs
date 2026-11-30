@@ -111,6 +111,9 @@ public sealed class WireTestClient : IAsyncDisposable
         return client;
     }
 
+    /// <summary>Drops the socket without a close handshake, as a lost network or a killed client does.</summary>
+    public void Abort() => _socket.Abort();
+
     /// <inheritdoc />
     public ValueTask DisposeAsync()
     {
