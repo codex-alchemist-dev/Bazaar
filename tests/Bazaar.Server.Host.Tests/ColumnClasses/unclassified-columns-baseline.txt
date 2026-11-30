@@ -110,6 +110,9 @@ check_runs.base_commit
 check_runs.commit_sha
 check_runs.tool_exit_codes
 check_runs.verdict
+column_dek.kek_id
+column_dek.scope
+column_dek.wrapped_dek
 community_action.action
 community_action.agent_id
 community_action.approval_id

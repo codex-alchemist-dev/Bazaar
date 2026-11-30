@@ -1,5 +1,5 @@
-using System.Text.RegularExpressions;
 using System.Text;
+using System.Text.RegularExpressions;
 using Bazaar.Contracts.Soul;
 using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Souls;

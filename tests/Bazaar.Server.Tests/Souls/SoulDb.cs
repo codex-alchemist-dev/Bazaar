@@ -21,7 +21,7 @@ public sealed class SoulDb : PgFixture, IAsyncLifetime
         var files = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly).Load(MigrationRunner.Common);
         var source = new InMemoryMigrationSource(files.Where(f => f.Version == 14));
         await new MigrationRunner(DataSource).MigrateAsync(source, MigrationRunner.Common);
-        var soulFiles = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly).Load("souls");
+        var soulFiles = new EmbeddedMigrationSource(typeof(Bazaar.Server.Souls.Postgres.PostgresSoulBindings).Assembly).Load("souls");
         await using var seal = DataSource.CreateCommand(soulFiles.Single(f => f.Version == 3).Sql);
         await seal.ExecuteNonQueryAsync();
     }
