@@ -1,12 +1,14 @@
 using Bazaar.Server.Coding.Checks;
 using Bazaar.Server.Coding.Workspace;
+using GuestFileWire = Bazaar.Server.VmTransport.IGuestChannel;
 
 namespace Bazaar.Server.CodingRunner;
 
 /// <summary>Where a worktree lives in its agent's guest VM and the wire that reaches it (doc 16 <see cref="IGuestChannel"/>).</summary>
 /// <param name="Channel">The guest wire for this agent's VM.</param>
 /// <param name="GuestRoot">The worktree's absolute path inside the guest. Every command is jailed under it.</param>
-public sealed record GuestWorktreeTarget(IGuestChannel Channel, string GuestRoot);
+/// <param name="Files">The full guest wire (doc 16) for file reads, writes, deletes, listings and real-path resolution. Edits need it; null fails them closed.</param>
+public sealed record GuestWorktreeTarget(IGuestChannel Channel, string GuestRoot, GuestFileWire? Files = null);
 
 /// <summary>
 /// Host-side source of guest targets (doc 17, "Shell and run_checks handlers"). The host binds it; the values never come from the
