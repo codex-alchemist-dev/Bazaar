@@ -81,7 +81,7 @@ public sealed class RegistrySetupSettingCatalogTests
         Assert.Equal("host.status.port", row.Key);
         Assert.Equal(SettingScope.Install, row.Scope);
         Assert.Equal(string.Empty, row.ScopeId);
-        Assert.Equal("operator", row.ActorId);
+        Assert.Equal("operator", row.Actor.Actor.Id);
         Assert.Equal(SettingWriteOutcome.Accepted, row.Outcome);
         Assert.Equal("0", row.OldValueJson);
         Assert.Equal("8443", row.NewValueJson);
