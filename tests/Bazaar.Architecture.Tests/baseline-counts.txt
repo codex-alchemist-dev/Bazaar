@@ -14,6 +14,7 @@ windows-api-scope-baseline 2
 host-os-check-baseline 5
 host-npgsql-baseline 23
 host-feature-files-baseline 71
+settings-doc-baseline 735
 unloaded-modules-baseline 49
 single-owner-seam-baseline 8
-fake-in-production-baseline 56
+fake-in-production-baseline 55
