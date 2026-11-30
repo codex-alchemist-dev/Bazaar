@@ -171,6 +171,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .WithGitGui(ClientServer.Current)
             .WithCommunity(ClientServer.Current)
             .WithHiveGrants(_sharedWire.Requester)
+            .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(_sharedWire.Requester))
             .WithSoulProfiles(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(_gcList);

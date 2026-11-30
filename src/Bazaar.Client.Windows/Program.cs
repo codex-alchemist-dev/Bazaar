@@ -177,6 +177,7 @@ internal static class Program
                 .WithGitGui(ClientServer.Current)
                 .WithCommunity(ClientServer.Current)
                 .WithHiveGrants(sharedWire.Requester)
+                .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(sharedWire.Requester))
                 .WithSoulProfiles(ClientServer.Current)
                 // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
                 .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}"))),

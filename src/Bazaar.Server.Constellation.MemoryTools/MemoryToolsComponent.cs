@@ -55,6 +55,13 @@ public sealed class MemoryToolsComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        // The tools write through the memory vault, which exists only when Memory:Vault:RepoPath is set (ConstellationComponent.Memory).
+        // Without it the module registers nothing, so the host starts and agents simply have no memory tools (BAZAAR-COMPONENTS 4.3).
+        if (configuration["Memory:Vault:RepoPath"] is not { Length: > 0 })
+        {
+            return;
+        }
+
         var idle = Number(configuration, "Memory:Batch:IdleSeconds", 30);
         var max = Number(configuration, "Memory:Batch:MaxWrites", 20);
         var tick = Number(configuration, "Memory:Batch:TickSeconds", 5);
