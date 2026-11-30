@@ -103,6 +103,7 @@ using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
+using Bazaar.Server.MailDns;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
 using Bazaar.Server.Mentions;
@@ -358,6 +359,7 @@ public static class HostComponents
         new Bazaar.ModulePermissions.Audit.ModulePermissionsAuditComponent(),
         new BackupPolicyComponent(),
         new MailPolicyComponent(),
+        new MailDnsComponent(),
         new Bazaar.Server.Privacy.PrivacyComponent(),
         new ConduitComponent(),
         new WireDiscoveryComponent(),

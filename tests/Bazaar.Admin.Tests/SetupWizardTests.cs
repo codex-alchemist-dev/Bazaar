@@ -33,6 +33,7 @@ public sealed class SetupWizardTests
         "",                 // status bind (default: loopback)
         "",                 // status port (default: 8443)
         "",                 // modules (default: none)
+        "",                 // email: turn on external email (default: no; the back end and scam-mail questions are then skipped)
         "",                 // remote access: cloudflared tunnel (default: no)
         "",                 // remote access: tunnel kind (skipped)
         "",                 // remote access: tunnel host name (skipped)
