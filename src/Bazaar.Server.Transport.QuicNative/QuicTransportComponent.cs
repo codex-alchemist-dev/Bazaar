@@ -27,7 +27,9 @@ public sealed class QuicTransportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:transport:quic"]);
+        Provides: ["wire:transport:quic"],
+        Description: "Offers the quic transport to clients.",
+        Tags: ["wire", "transport", "optional"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

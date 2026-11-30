@@ -28,7 +28,9 @@ public sealed class CborCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:cbor"]);
+        Provides: ["wire:codec:cbor"],
+        Description: "Offers the cbor codec to clients.",
+        Tags: ["wire", "codec", "optional"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -53,7 +55,9 @@ public sealed class MessagePackCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:msgpack"]);
+        Provides: ["wire:codec:msgpack"],
+        Description: "Offers the msgpack codec to clients.",
+        Tags: ["wire", "codec", "optional"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -78,7 +82,9 @@ public sealed class MemoryPackCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:memorypack"]);
+        Provides: ["wire:codec:memorypack"],
+        Description: "Offers the memorypack codec to clients.",
+        Tags: ["wire", "codec", "optional"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -103,7 +109,9 @@ public sealed class ProtobufCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:protobuf"]);
+        Provides: ["wire:codec:protobuf"],
+        Description: "Offers the protobuf codec to clients.",
+        Tags: ["wire", "codec", "optional"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

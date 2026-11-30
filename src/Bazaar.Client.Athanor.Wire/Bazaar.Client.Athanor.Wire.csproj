@@ -4,6 +4,7 @@
     <RootNamespace>Bazaar.Client.Athanor.Wire</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Transport.WebSocket\Bazaar.Client.Transport.WebSocket.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Athanor.Abstractions\Bazaar.Client.Athanor.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Abstractions\Bazaar.Client.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />

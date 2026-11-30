@@ -1,6 +1,6 @@
 using Bazaar.Client.Abstractions.Server;
-using Bazaar.CompanyIdentity;
 using Bazaar.Client.Transport.WebSocket;
+using Bazaar.CompanyIdentity;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Wire.Abstractions;
 

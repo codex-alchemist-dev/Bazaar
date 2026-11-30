@@ -19,7 +19,9 @@ public sealed class WebSocketTransportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:transport:ws"]);
+        Provides: ["wire:transport:ws"],
+        Description: "Offers the ws transport to clients.",
+        Tags: ["wire", "transport", "optional"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -25,7 +25,9 @@ public sealed class GrpcTransportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:transport:grpc", "wire:transport:grpc-web"]);
+        Provides: ["wire:transport:grpc", "wire:transport:grpc-web"],
+        Description: "Offers the grpc, grpc-web transport to clients.",
+        Tags: ["wire", "transport", "optional"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
