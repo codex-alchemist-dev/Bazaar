@@ -1,8 +1,8 @@
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Notes;
-using Bazaar.Server.Memory.Retrieval;
-using Bazaar.Server.Memory.Tools;
-using Bazaar.Server.Memory.Write;
+using Bazaar.Server.Constellation.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Retrieval;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Write;
+using Bazaar.Server.Vault.Access;
 
 namespace Bazaar.Server.CompanyKnowledge.Tests;
 

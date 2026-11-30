@@ -56,6 +56,10 @@ public static class GcWireServiceCollectionExtensions
         services.TryAddSingleton<IGcHistorySource>(sp => sp.GetRequiredService<PgGcStreamSource>());
         services.TryAddSingleton<IGcMessageVersionSource>(sp => new PgGcMessageVersionSource(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>(), sp.GetRequiredService<IGcBodyCodec>()));
+        services.TryAddSingleton<Bazaar.Erasure.Abstractions.IErasureTombstoneWriter>(sp => new PgGcErasureTombstoneWriter(
+            sp.GetRequiredService<Npgsql.NpgsqlDataSource>(),
+            sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>()));
+        services.TryAddSingleton<IGcAgentContextReader>(sp => sp.GetRequiredService<PgGcStreamSource>());
         services.TryAddSingleton<IGcAccessPolicy>(sp => new GcStreamAccessPolicy(sp.GetRequiredService<IGcReadAccess>()));
         services.TryAddSingleton<IGcNotificationSource>(sp => new GcNotificationSource(sp.GetRequiredService<GcNotifyListener>()));
 

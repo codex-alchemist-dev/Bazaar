@@ -1,3 +1,4 @@
+using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
@@ -25,7 +26,9 @@ public sealed class GcMetadataComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc", "audit"],
-        Provides: ["feature:gc-metadata", "feature:dm-access"]);
+        Provides: ["feature:gc-metadata", "feature:dm-access"],
+        Description: "GC metadata and the DM owner-read flow, which lets the owner read direct messages under configured approvers.",
+        Tags: ["chat", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -50,6 +53,7 @@ public sealed class GcMetadataComponent : ICdaxModule
             sp.GetService<TimeProvider>()));
         services.TryAddSingleton<IDmAccessService>(sp => sp.GetRequiredService<DmAccessService>());
         services.TryAddSingleton<IDmReadAuthorizer>(sp => sp.GetRequiredService<DmAccessService>());
+        services.Replace(ServiceDescriptor.Singleton<IGcOwnerReadAudit>(sp => new DmOwnerReadAudit(sp.GetRequiredService<IDmReadAuthorizer>())));
     }
 
     internal static GcMetadataSchema ReadSchema(IConfigurationSection section)

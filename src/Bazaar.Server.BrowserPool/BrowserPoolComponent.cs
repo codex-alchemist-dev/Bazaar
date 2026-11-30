@@ -21,7 +21,9 @@ public sealed class BrowserPoolComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["browser-pool:sessions"],
-        SoftDependsOn: ["vms", "browser", "security", "audit", "vm-display"]);
+        SoftDependsOn: ["vms", "browser", "security", "audit", "vm-display"],
+        Description: "Shared browser pool for agents. Starts browser sessions only through its gate, egress and VM ports, failing closed by default.",
+        Tags: ["browser", "agents"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -38,6 +40,7 @@ public sealed class BrowserPoolComponent : ICdaxModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<BrowserPoolOptions>, BrowserPoolOptionsValidator>());
 
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IBrowserPlacementSource>(new FixedBrowserPlacementSource(BrowserPlacement.PoolVm));
         services.TryAddSingleton<IPoolGate, UnconfiguredPoolGate>();
         services.TryAddSingleton<IPoolEgressPolicy, UnconfiguredPoolEgressPolicy>();
         services.TryAddSingleton<IPoolVmHost, UnconfiguredPoolVmHost>();

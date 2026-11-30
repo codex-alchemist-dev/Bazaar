@@ -1,22 +1,14 @@
 namespace Bazaar.Client.Tui.Host;
 
-/// <summary>Which program the user asked for. <see cref="Auto"/> follows doc 58 section 2: install when no owner exists, ops after.</summary>
-public enum TuiHostCommand
-{
-    Auto,
-    Install,
-    Ops,
-    Help,
-}
-
-/// <summary>The parsed command line. <see cref="Error"/> is set for an argument that is not understood.</summary>
-public sealed record TuiHostArguments(TuiHostCommand Command, string? Error = null)
+/// <summary>
+/// The parsed command line of the resident program (doc 58 section 2: the dashboard only). The installer is a separate program
+/// (<c>bazaar-tui-installer</c>), so there is no mode word here. <see cref="Error"/> is set for an argument that is not understood.
+/// </summary>
+public sealed record TuiHostArguments(bool Help, string? Error = null)
 {
     public static TuiHostArguments Parse(IReadOnlyList<string> args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        var command = TuiHostCommand.Auto;
-        var named = false;
         foreach (var arg in args)
         {
             switch (arg)
@@ -25,37 +17,26 @@ public sealed record TuiHostArguments(TuiHostCommand Command, string? Error = nu
                 case "--plain" or "--screen-reader":
                     break;
                 case "-h" or "--help" or "help":
-                    return new TuiHostArguments(TuiHostCommand.Help);
-                case "install" or "ops":
-                    if (named)
-                    {
-                        return new TuiHostArguments(TuiHostCommand.Auto, "Give one of install or ops, not both.");
-                    }
-
-                    named = true;
-                    command = arg == "install" ? TuiHostCommand.Install : TuiHostCommand.Ops;
-                    break;
+                    return new TuiHostArguments(Help: true);
                 default:
-                    return new TuiHostArguments(TuiHostCommand.Auto, $"Unknown argument '{arg}'.");
+                    return new TuiHostArguments(Help: false, Error: $"Unknown argument '{arg}'.");
             }
         }
 
-        return new TuiHostArguments(command);
+        return new TuiHostArguments(Help: false);
     }
 
     public const string Usage =
         """
-        bazaar-tui [install | ops] [--plain] [--screen-reader]
+        bazaar-tui [--plain] [--screen-reader]
 
-          install         the server installer (the setup wizard, one question at a time)
-          ops             the resident dashboard: server health, Kodo, logs, events, admin
-          (neither)       install when no owner exists yet, ops after that
+          the resident dashboard: server health, Kodo, logs, events and admin. It runs 24/7 after setup.
+          Setup is done with bazaar-tui-installer. Until an owner exists this program refuses to start.
           --plain         plain text, no full-screen interface (also used when output is not a terminal, NO_COLOR is set or TERM=dumb)
           --screen-reader plain text, read in order
 
-        Exit codes: install passes on the setup exit code (0 ok, 1 invalid input, 2 held, 3 apply failed and rolled back).
-        ops: 0 normal exit, 1 sign-in refused or abandoned, 2 usage error or server database unreachable, 3 the dashboard crashed
-        (the crash is recorded, and the program waits the bounded restart delay before it exits so a service manager that relaunches at
-        once still relaunches no faster than that delay).
+        Exit codes: 0 normal exit, 1 sign-in refused or abandoned, 2 usage error, server database unreachable, or setup not done,
+        3 the dashboard crashed (the crash is recorded, and the program waits the bounded restart delay before it exits so a service
+        manager that relaunches at once still relaunches no faster than that delay).
         """;
 }

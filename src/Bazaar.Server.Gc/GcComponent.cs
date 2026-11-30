@@ -29,7 +29,9 @@ public sealed class GcComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:gc-log", "feature:gc-wire"]);
+        Provides: ["feature:gc-log", "feature:gc-wire"],
+        Description: "The GC log: the append-only company message log, its turn-context backread, and the Gc settings keys.",
+        Tags: ["chat", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -38,7 +40,7 @@ public sealed class GcComponent : ICdaxModule
         // The GC backread for turn context (doc 06 "Context assembly"). It runs after the soul charter, by ContextSourceOrder.
         services.TryAddSingleton(new GcContextOptions());
         services.AddSingleton<IContextSource>(sp => new GcContextSource(
-            sp.GetRequiredService<IGcStreamSource>(),
+            sp.GetRequiredService<IGcAgentContextReader>(),
             sp.GetRequiredService<IGcReadAccess>(),
             sp.GetRequiredService<GcContextOptions>()));
 

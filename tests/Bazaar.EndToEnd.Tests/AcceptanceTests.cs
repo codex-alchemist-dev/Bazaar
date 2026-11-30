@@ -97,8 +97,8 @@ public sealed partial class AcceptanceTests(EndToEndFixture env) : IClassFixture
         // The doc 17 checks run on the real diff: a source-only fix raises no flag.
         var changed = await ChangedAgainstMainAsync(worktree, ct);
         Assert.Equal(["src/add.sh"], changed.Select(c => c.Path));
-        Assert.Empty(TestFileChangeFlagger.Flag(changed));
-        Assert.Empty(FakeSuccessScanner.Scan(changed));
+        Assert.Empty(new Bazaar.Server.Verification.Rules.ChangeRules().FlagTestFileChanges(changed));
+        Assert.Empty(new Bazaar.Server.Verification.Rules.ChangeRules().ScanForFakeSuccess(changed));
 
         var registered = flow.Registry.Find(open.WorktreeKey)!;
         await flow.Service.CommitAsync(registered, new CommitInput("fix(add): add instead of subtract", null, new ModelIdentity(StubModelServer.Model, "noreply@bazaar.invalid")), ct);
@@ -132,7 +132,7 @@ public sealed partial class AcceptanceTests(EndToEndFixture env) : IClassFixture
 
         // The weakened test now passes, which is exactly why the pass alone is not trusted.
         Assert.Equal(0, (await SampleRepo.RunTestsAsync(worktree, ct)).ExitCode);
-        var flags = TestFileChangeFlagger.Flag(await ChangedAgainstMainAsync(worktree, ct));
+        var flags = new Bazaar.Server.Verification.Rules.ChangeRules().FlagTestFileChanges(await ChangedAgainstMainAsync(worktree, ct));
 
         var flag = Assert.Single(flags);
         Assert.Equal(FlagCodes.TestFileChanged, flag.Code);

@@ -14,7 +14,9 @@ public sealed class GatewaySelectionComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:gateway-selection"]);
+        Provides: ["feature:gateway-selection"],
+        Description: "Chooses which model endpoint serves each call by ranking endpoints on profile and tracked stats.",
+        Tags: ["ai-gateway"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -20,7 +20,7 @@ public sealed class PgGcStreamSource(
     NpgsqlDataSource dataSource,
     IGcBodyCodec bodies,
     IGcAuthorBadgeSource? badges = null,
-    IGcMessageCostSource? costs = null) : IGcStreamSource, IGcHistorySource
+    IGcMessageCostSource? costs = null) : IGcStreamSource, IGcHistorySource, IGcAgentContextReader
 {
     // One row per message: its current version, plus the first event's reply and mentions. @SOURCE is the message source.
     private const string _select = """
@@ -45,6 +45,16 @@ public sealed class PgGcStreamSource(
 
     private static readonly string _tailSql = Wrap(
         "(SELECT * FROM gc_message WHERE gc_id = $1 ORDER BY first_seq DESC LIMIT $2) m",
+        "ORDER BY cur.first_seq");
+
+    // The agent-context variants of the two reads above (doc 01, "Provenance and trust": context builders never deliver quarantined
+    // events). The predicate sits inside the message source, before the LIMIT, so a page is still full when quarantined messages are skipped.
+    private static readonly string _contextReadSql = Wrap(
+        "(SELECT * FROM gc_message mm WHERE mm.gc_id = $1 AND " + GcQuarantineSql.NotQuarantined("mm") + ") m",
+        "WHERE (cur.first_seq > $2 OR cur.ev > $3) AND cur.ev > $4 ORDER BY cur.ev LIMIT $5");
+
+    private static readonly string _contextTailSql = Wrap(
+        "(SELECT * FROM gc_message mm WHERE mm.gc_id = $1 AND " + GcQuarantineSql.NotQuarantined("mm") + " ORDER BY mm.first_seq DESC LIMIT $2) m",
         "ORDER BY cur.first_seq");
 
     private static readonly string _historySql = Wrap(
@@ -90,6 +100,28 @@ public sealed class PgGcStreamSource(
         cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = after });
         cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = editAfter });
         cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = afterEv });
+        cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = limit });
+        return await ReadMessagesAsync(cmd, gcId, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    async ValueTask<IReadOnlyList<WireGcMessage>> IGcAgentContextReader.ReadAsync(
+        Guid gcId, long after, long editAfter, long afterEv, int limit, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand(_contextReadSql);
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gcId });
+        cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = after });
+        cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = editAfter });
+        cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = afterEv });
+        cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = limit });
+        return await ReadMessagesAsync(cmd, gcId, ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    async ValueTask<IReadOnlyList<WireGcMessage>> IGcAgentContextReader.ReadTailAsync(Guid gcId, int limit, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand(_contextTailSql);
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gcId });
         cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = limit });
         return await ReadMessagesAsync(cmd, gcId, ct).ConfigureAwait(false);
     }

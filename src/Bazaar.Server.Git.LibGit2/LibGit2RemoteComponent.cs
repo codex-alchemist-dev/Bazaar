@@ -17,7 +17,9 @@ public sealed class LibGit2RemoteComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:git-remote-libgit2"]);
+        Provides: ["provider:git-remote-libgit2"],
+        Description: "LibGit2 transport for git fetch and push, used by the Vault and other git repositories.",
+        Tags: ["git", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
