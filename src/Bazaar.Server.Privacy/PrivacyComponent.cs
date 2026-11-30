@@ -19,7 +19,9 @@ public sealed class PrivacyComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:privacy"]);
+        Provides: ["feature:privacy"],
+        Description: "Privacy profile and overlay settings, join notice and consent audit.",
+        Tags: ["privacy", "compliance"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
