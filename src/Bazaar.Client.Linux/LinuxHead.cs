@@ -160,6 +160,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
             .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
             .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
+            .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(Bazaar.SupportBundle.ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
             .WithCommunity(ClientServer.Current)
