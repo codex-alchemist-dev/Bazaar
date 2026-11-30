@@ -256,6 +256,8 @@ Bazaar.ModulePermissions.Process
 Bazaar.ModulePermissions.Secrets
 Bazaar.OfflineSync.Abstractions
 Bazaar.RateLimits.Cache
+Bazaar.Resilience
+Bazaar.Resilience.Abstractions
 Bazaar.Roles
 Bazaar.Roles.Abstractions
 Bazaar.Roles.Biometric
@@ -500,7 +502,10 @@ Bazaar.Server.Mail.Abstractions
 Bazaar.Server.Mail.Cloudflare
 Bazaar.Server.Mail.Generic
 Bazaar.Server.Mail.MimeKit
+Bazaar.Server.Mail.Postgres
 Bazaar.Server.Mail.ScamBait
+Bazaar.Server.MailDns
+Bazaar.Server.MailDns.Abstractions
 Bazaar.Server.MailPolicy
 Bazaar.Server.MailPolicy.Abstractions
 Bazaar.Server.MemberRoster
