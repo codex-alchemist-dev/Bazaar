@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
@@ -8,7 +9,7 @@ namespace Bazaar.Server.Tests.Setup;
 /// <summary>The settings a plan sets: the settings map plus the plan fields that map to one registry key each (doc 45 section 1.2).</summary>
 public sealed class SetupSettingProjectionTests
 {
-    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!;
+    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
     [Fact]
     public void The_valid_plan_projects_the_map_the_network_block_and_the_channel_sorted_by_key()
@@ -34,7 +35,7 @@ public sealed class SetupSettingProjectionTests
     [Fact]
     public void Latest_commit_uses_the_registry_snake_case_wire_form()
     {
-        var plan = SetupPlanLoader.Load(SetupFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"latest-commit\""), RegistrySetupSettingCatalog.Known).Plan!;
+        var plan = SetupPlanLoader.Load(SetupFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"latest-commit\""), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
         var channel = Assert.Single(SetupSettingProjection.Project(plan), s => s.Key == "update.channel");
 
@@ -127,7 +128,7 @@ public sealed class SetupSettingProjectionTests
     [InlineData(true, "cloudflare", true)]
     [InlineData(true, "builtin_server", true)]
     public void The_email_choice_is_coherent_only_when_the_back_end_matches_the_flag(bool enabled, string backend, bool coherent) =>
-        Assert.Equal(coherent, SetupSettingProjection.IsEmailChoiceCoherent(new SetupPlan { Email = new SetupEmailSection { Enabled = enabled, Backend = backend } }));
+        Assert.Equal(coherent, SetupSettingProjection.IsEmailChoiceCoherent(new SetupPlan { Email = new SetupEmailSection { Enabled = enabled, Backend = backend } }, BazaarSetupNaming.Options.MailBackends));
 
     [Fact]
     public void Every_projected_value_of_the_valid_plan_passes_the_real_registry()
@@ -145,7 +146,7 @@ public sealed class SetupSettingProjectionTests
     {
         var plan = SetupFixtures.With("\"settings\": { \"host.shutdown_timeout_seconds\": 20 }", "\"settings\": { \"update.channel\": \"stable\" }");
 
-        var result = SetupPlanLoader.Load(plan, RegistrySetupSettingCatalog.Known);
+        var result = SetupPlanLoader.Load(plan, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         Assert.Contains(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == "settings.update.channel" && issue.Message.Contains("already set by install.releaseChannel"));
     }
@@ -182,7 +183,7 @@ public sealed class SetupSettingProjectionTests
     {
         var plan = SetupFixtures.With("\"other\": \"manual\"", "\"other\": \"automatic\"");
 
-        var result = SetupPlanLoader.Load(plan, RegistrySetupSettingCatalog.Known);
+        var result = SetupPlanLoader.Load(plan, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         Assert.Contains(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == "install.updatePolicy.other");
     }
@@ -192,7 +193,7 @@ public sealed class SetupSettingProjectionTests
     {
         var plan = SetupFixtures.With("\"settings\": { \"host.shutdown_timeout_seconds\": 20 }", "\"settings\": { \"deps.update.autoSecurityPatches\": true }");
 
-        var result = SetupPlanLoader.Load(plan, RegistrySetupSettingCatalog.Known);
+        var result = SetupPlanLoader.Load(plan, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         Assert.Contains(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == "settings.deps.update.autoSecurityPatches" && issue.Message.Contains("already set by install.updatePolicy.security"));
     }

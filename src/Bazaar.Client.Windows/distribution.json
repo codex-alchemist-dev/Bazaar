@@ -31,6 +31,8 @@
     { "type": "Bazaar.Client.Archive.Panes.ArchivePaneModule", "assembly": "Bazaar.Client.Archive.Avalonia" },
     { "type": "Bazaar.Client.Twin.Panes.TwinPaneModule", "assembly": "Bazaar.Client.Twin.Avalonia" },
     { "type": "Bazaar.Client.TimeMachine.TimeMachineModule", "assembly": "Bazaar.Client.TimeMachine.Avalonia", "member": "Pane" },
+    { "type": "Bazaar.Client.GeneticMemory.Avalonia.GeneticMemoryPanes", "assembly": "Bazaar.Client.GeneticMemory.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Portability.Avalonia.PortabilityPanes", "assembly": "Bazaar.Client.Portability.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.CompanyMemory.Panes.CompanyMemoryPaneModule", "assembly": "Bazaar.Client.CompanyMemory.Avalonia" },
     // The terminal pane comes last in pager order (doc 55, section 7).
     { "type": "Bazaar.Client.Calcinato.Panes.CalcinatoPanes", "assembly": "Bazaar.Client.Calcinato", "member": "Modules" }

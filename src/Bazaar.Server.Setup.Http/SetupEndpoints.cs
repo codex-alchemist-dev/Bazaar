@@ -5,6 +5,7 @@ using System.Text.Json;
 using Bazaar.Server.RateLimits;
 using Bazaar.Server.Security.Audit;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -45,7 +46,7 @@ public static class SetupEndpoints
             return refusal;
         }
 
-        var loaded = SetupPlanLoader.Load(text!, call.Deps.Settings);
+        var loaded = SetupPlanLoader.Load(text!, call.Deps.Settings, BazaarSetupNaming.Options);
         var status = SetupHttpStatus.For(loaded.ExitCode);
         var unapplied = loaded.Plan is null ? [] : call.Deps.Applier.UnappliedSectionsOf(loaded.Plan).Select(section => section.Id).ToList();
         var body = new SetupPlanReplyBody((int)loaded.ExitCode, loaded.PlanHash, IssuesOf(loaded.Issues), unapplied);
@@ -67,7 +68,7 @@ public static class SetupEndpoints
         }
 
         // The plan in the body is checked before anything else: a plan that does not validate has no hash to compare.
-        var loaded = SetupPlanLoader.Load(text!, call.Deps.Settings);
+        var loaded = SetupPlanLoader.Load(text!, call.Deps.Settings, BazaarSetupNaming.Options);
         if (loaded.Plan is null || loaded.PlanHash is null)
         {
             var invalid = new SetupPlanReplyBody((int)loaded.ExitCode, null, IssuesOf(loaded.Issues), []);
