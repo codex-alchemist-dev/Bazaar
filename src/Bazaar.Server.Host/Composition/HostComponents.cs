@@ -44,6 +44,7 @@ using Bazaar.Server.Company.Constitution;
 using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
+using Bazaar.Server.Twin;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.DirectoryTarget;
 using Bazaar.Server.Components.Backup.PgBasebackup;
@@ -290,6 +291,7 @@ public static class HostComponents
         new ConstitutionComponent(),
         new CouncilHttpComponent(),
         new CompanyMemoryComponent(),
+        new TwinComponent(),
         new TalentPoolComponent(),
         new LoopGuardComponent(),
         new OutcomeLedgerComponent(),

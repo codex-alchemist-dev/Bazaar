@@ -1,0 +1,57 @@
+using Bazaar.Server.Memory.Access;
+using Bazaar.Server.Projects;
+using Bazaar.Server.Twin.Prose;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Bazaar.Server.Twin;
+
+/// <summary>
+/// The Digital Twin (docs/design/25-company-systems-knowledge.md, Digital Twin row and work package 3 and 4) as a Bazaar Component.
+/// It holds the <c>twin_facts</c> index port, the pane payload producer for <c>bazaar.twin</c> and the route that serves it.
+/// Host composition is the only caller of <see cref="AddServices"/>.
+/// </summary>
+/// <remarks>
+/// Vault and Projects are soft dependencies. With <c>Bazaar:Twin:VaultRepoPath</c> set, generated pages are read from that Vault
+/// checkout; without it the pane has no pages. With the Projects module present the pane shows project titles, otherwise slugs.
+/// The fact index is in memory until <c>twin-postgres</c> replaces it. Prose is written in a reader session through the prose port
+/// (doc 15), not here.
+/// </remarks>
+public sealed class TwinComponent : ICdaxModule
+{
+    /// <summary>Configuration section for this module.</summary>
+    public const string SectionName = "Bazaar:Twin";
+
+    public static ComponentManifest ManifestDefinition { get; } = new(
+        Id: "twin",
+        Version: "0.1.0",
+        Kind: ComponentKind.Feature,
+        DependsOn: [],
+        Provides: ["feature:twin"],
+        SoftDependsOn: ["vault", "projects"]);
+
+    public ComponentManifest Manifest => ManifestDefinition;
+
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var repoPath = configuration.GetSection(SectionName)["VaultRepoPath"];
+
+        services.TryAddSingleton<ITwinFactStore, InMemoryTwinFactStore>();
+        services.TryAddSingleton<ITwinPageReader>(_ =>
+            string.IsNullOrWhiteSpace(repoPath) ? new NoTwinPageReader() : new VaultTwinPageReader(repoPath));
+        services.TryAddSingleton<ITwinProjectTitles>(sp =>
+            sp.GetService<IProjectStore>() is { } projects ? new ProjectStoreTitles(projects) : new NoTwinProjectTitles());
+        services.TryAddSingleton<ITwinFactSource>(sp => new StoreTwinFactSource(sp.GetRequiredService<ITwinFactStore>()));
+        services.TryAddSingleton<ITwinPane>(sp => new TwinPaneService(
+            sp.GetRequiredService<ITwinFactStore>(),
+            sp.GetRequiredService<ITwinPageReader>(),
+            sp.GetRequiredService<ITwinProjectTitles>(),
+            sp.GetService<IProjectMembership>()));
+    }
+}
