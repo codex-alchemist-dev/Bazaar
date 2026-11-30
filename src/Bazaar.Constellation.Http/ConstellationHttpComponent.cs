@@ -14,7 +14,9 @@ public sealed class ConstellationHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["constellation:provider:http"]);
+        Provides: ["constellation:provider:http"],
+        Description: "HTTP provider for the Constellation knowledge graph. The host maps its routes through the existing endpoint methods.",
+        Tags: ["constellation", "wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

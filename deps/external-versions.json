@@ -1,0 +1,93 @@
+{
+  "$comment": "Non-NuGet tools and runtimes Bazaar depends on, with the version we pin (or null when nothing pins it yet) and where upstream publishes releases. Read by scripts/ci/day-zero/external_versions_check.py (scheduled by .github/workflows/day-zero.yml). Where pin_from is set, the real pin is read from that file and this manifest only describes it, so the two cannot drift. NuGet packages are not listed here: Directory.Packages.props plus the preview-packages lane cover them. Docs: docs/FORWARD-FACING.md, 'Day-zero pipeline'.",
+  "schema": 1,
+  "tools": [
+    {
+      "id": "postgresql-18",
+      "name": "PostgreSQL 18 (previous line)",
+      "pin_from": { "file": "packaging/postgres/versions.txt", "regex": "^PG18_VERSION=(\\S+)" },
+      "upstream": { "type": "postgres", "major": 18 }
+    },
+    {
+      "id": "postgresql-19",
+      "name": "PostgreSQL 19 (current stable; GA 2026-11-19)",
+      "pinned": null,
+      "note": "Not pinned in packaging/postgres/versions.txt yet: the Windows bundle waits for the EDB 19 zip (#491). CI runs a PG 19 leg from the pgvector image.",
+      "upstream": { "type": "postgres", "major": 19 }
+    },
+    {
+      "id": "pgvector",
+      "name": "pgvector",
+      "pin_from": { "file": "packaging/postgres/versions.txt", "regex": "^PGVECTOR_VERSION=(\\S+)" },
+      "upstream": { "type": "github", "repo": "pgvector/pgvector", "tag_regex": "^v(\\d+\\.\\d+\\.\\d+)$" }
+    },
+    {
+      "id": "pg_search",
+      "name": "pg_search (ParadeDB, Linux search provider)",
+      "pinned": null,
+      "note": "No version pinned anywhere yet. Pin it in packaging and add it to the PG 19 leg; confirm PG 19 support first.",
+      "upstream": { "type": "github", "repo": "paradedb/paradedb", "tag_regex": "^v(\\d+\\.\\d+\\.\\d+)$" }
+    },
+    {
+      "id": "valkey",
+      "name": "Valkey (Linux cache and presence)",
+      "pinned": null,
+      "note": "The cache provider talks to whatever is installed. Pin a tested version in packaging or CI.",
+      "upstream": { "type": "github", "repo": "valkey-io/valkey", "tag_regex": "^(\\d+\\.\\d+\\.\\d+)$" }
+    },
+    {
+      "id": "garnet",
+      "name": "Garnet (Windows cache and presence)",
+      "pin_from": { "file": ".github/workflows/garnet-windows.yml", "regex": "garnet_version \\|\\| '([^']+)'" },
+      "upstream": { "type": "github", "repo": "microsoft/garnet", "tag_regex": "^v(\\d+\\.\\d+\\.\\d+)$" }
+    },
+    {
+      "id": "vulkan-headers",
+      "name": "Vulkan SDK / headers (Constellation renderer)",
+      "pinned": null,
+      "note": "Code requires Vulkan 1.2 (TileCullPass.cs); the SDK version used by gpu-bench.yml is not recorded. Record it.",
+      "upstream": { "type": "github", "repo": "KhronosGroup/Vulkan-Headers", "tag_regex": "^v(\\d+\\.\\d+\\.\\d+)$" }
+    },
+    {
+      "id": "luau",
+      "name": "Luau (Roblox Studio checks)",
+      "pinned": null,
+      "note": "Headless Luau checks use whatever is on the VM image. Pin where the engine dispatch downloads it.",
+      "upstream": { "type": "github", "repo": "luau-lang/luau", "tag_regex": "^(\\d+)$" }
+    },
+    {
+      "id": "godot",
+      "name": "Godot engine (stable line)",
+      "pinned": null,
+      "note": "No pin in src, packaging or workflows. Pin where the engine dispatch downloads or checks it.",
+      "upstream": { "type": "github", "repo": "godotengine/godot", "tag_regex": "^(\\d+\\.\\d+(?:\\.\\d+)?)-stable$" }
+    },
+    {
+      "id": "wasmtime-engine",
+      "name": "Wasmtime engine (NuGet package lags the engine)",
+      "pin_from": { "file": "Directory.Packages.props", "regex": "Include=\"Wasmtime\" Version=\"([^\"]+)\"" },
+      "note": "Compares the pinned NuGet package with the engine release. A gap means the NuGet package has not caught up yet; re-check weekly.",
+      "upstream": { "type": "github", "repo": "bytecodealliance/wasmtime", "tag_regex": "^v(\\d+\\.\\d+\\.\\d+)$" }
+    },
+    {
+      "id": "monaco-editor",
+      "name": "Monaco editor (Athanor island)",
+      "pin_from": { "file": "src/Bazaar.Client.Athanor.Bundle/monaco.lock.json", "regex": "\"version\":\\s*\"([^\"]+)\"" },
+      "upstream": { "type": "npm", "package": "monaco-editor" }
+    },
+    {
+      "id": "android-target-api",
+      "name": "Android target API (Bazaar.Client.Android TargetPlatformVersion)",
+      "pin_from": { "file": "src/Bazaar.Client.Android/Bazaar.Client.Android.csproj", "regex": "<TargetPlatformVersion>(\\d+)" },
+      "upstream": { "type": "manual", "known_latest": "37", "checked": "2026-11-30", "source": "https://developer.android.com/about/versions" },
+      "note": "Newest API for the emulator matrix is detected at run time by android-emulator-matrix.yml; this row only tracks the target pin."
+    },
+    {
+      "id": "android-min-api",
+      "name": "Android minimum API (SupportedOSPlatformVersion)",
+      "pin_from": { "file": "src/Bazaar.Client.Android/Bazaar.Client.Android.csproj", "regex": "<SupportedOSPlatformVersion>(\\d+)" },
+      "upstream": { "type": "manual", "known_latest": "35", "checked": "2026-11-30", "source": "owner decision (doc 29)" },
+      "note": "The minimum is a product decision, not a lag. The emulator matrix runs this API plus the newest one."
+    }
+  ]
+}

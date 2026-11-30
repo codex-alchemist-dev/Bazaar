@@ -1,4 +1,5 @@
 using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.Modules.Tests.Health;
@@ -184,7 +185,7 @@ public sealed class ModuleHealthProbeRunnerTests
             ReadinessProbe = _ => throw new InvalidOperationException("boom"),
         };
 
-        var result = await Run(module.ReadinessAsync, clock, TimeSpan.FromSeconds(1));
+        var result = await Run(async t => ModuleHealthMapping.ToCheck(await module.ReadinessAsync(t), clock), clock, TimeSpan.FromSeconds(1));
 
         Assert.Equal(ModuleHealthStatus.Failing, result.Status);
         Assert.Equal("probe threw InvalidOperationException", result.Reason);

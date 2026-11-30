@@ -204,7 +204,7 @@ public sealed class CodingToolHandlersTests
             [ReviewToolHandler.ToolName] = new ReviewToolHandler(Review, Host),
             [SubagentSpawnToolHandler.ToolName] = new SubagentSpawnToolHandler(Spawner, Host),
             [ShellToolHandler.ToolName] = new ShellToolHandler(new NoGuests()),
-            [RunChecksToolHandler.ToolName] = new RunChecksToolHandler(new NoSubjects(), new NoGuests(), new NoStore()),
+            [RunChecksToolHandler.ToolName] = new RunChecksToolHandler(new NoSubjects(), new NoGuests(), new NoStore(), new Bazaar.Server.Verification.Rules.ChangeRules()),
         };
 
         /// <summary>A runner over the real gate and recorder, with the given policy (allow by default).</summary>
@@ -298,6 +298,7 @@ public sealed class CodingToolHandlersTests
         services.AddSingleton<IGuestWorktreeSource>(new NoGuests());
         services.AddSingleton<ICheckSubjectSource>(new NoSubjects());
         services.AddSingleton<Bazaar.Server.CodingStore.ICheckRunStore>(new NoStore());
+        services.AddSingleton<Bazaar.Server.Verification.IChangeRules>(new Bazaar.Server.Verification.Rules.ChangeRules());
         services.AddBazaarCodingToolHandlers();
         services.AddBazaarCodingGuestToolHandlers();
 

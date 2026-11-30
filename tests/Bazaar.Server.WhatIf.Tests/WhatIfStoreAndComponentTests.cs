@@ -72,6 +72,41 @@ public sealed class WhatIfStoreAndComponentTests
     }
 
     [Fact]
+    public void The_postgres_component_is_a_provider_that_binds_the_store_after_the_feature()
+    {
+        var manifest = WhatIfPostgresComponent.ManifestDefinition;
+
+        Assert.Equal("what-if-postgres", manifest.Id);
+        Assert.Equal(ComponentKind.Provider, manifest.Kind);
+        Assert.Equal(["what-if"], manifest.DependsOn);
+    }
+
+    [Fact]
+    public void The_postgres_component_binds_the_store_over_the_fail_closed_default()
+    {
+        using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=unused");
+        var services = new ServiceCollection();
+        services.AddSingleton(dataSource);
+        new WhatIfComponent().AddServices(services, new ConfigurationBuilder().Build());
+        new WhatIfPostgresComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<PostgresWhatIfRunStore>(provider.GetRequiredService<IWhatIfRunStore>());
+        Assert.Single(services, d => d.ServiceType == typeof(IWhatIfRunStore));
+    }
+
+    [Fact]
+    public void Without_the_postgres_component_the_store_fails_closed_with_the_port_name()
+    {
+        var services = new ServiceCollection();
+        new WhatIfComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IWhatIfRunStore>());
+        Assert.Contains("IWhatIfRunStore", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_component_manifest_follows_the_id_and_migration_rules()
     {
         var component = new WhatIfComponent();
