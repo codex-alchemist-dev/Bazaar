@@ -25,7 +25,9 @@ public sealed class WebTransportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:transport:webtransport"]);
+        Provides: ["wire:transport:webtransport"],
+        Description: "Optional wire transport that serves the Bazaar protocol over WebTransport.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -14,7 +14,9 @@ public sealed class BlobsPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["blobs:provider:postgres"]);
+        Provides: ["blobs:provider:postgres"],
+        Description: "Postgres provider for the blobs feature, storing blob records in PostgreSQL.",
+        Tags: ["blobs", "data", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
