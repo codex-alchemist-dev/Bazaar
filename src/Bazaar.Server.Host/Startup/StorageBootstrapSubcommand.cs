@@ -2,7 +2,6 @@ using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Storage;
-using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Host.Startup;
@@ -67,7 +66,7 @@ public static class StorageBootstrapSubcommand
             return notRequested;
         }
 
-        var loaded = SetupPlanLoader.Load(text, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
+        var loaded = BazaarSetupPlans.Load(text);
         if (loaded.Plan is null || loaded.ExitCode == SetupExitCode.InvalidInput)
             return notRequested;
 
