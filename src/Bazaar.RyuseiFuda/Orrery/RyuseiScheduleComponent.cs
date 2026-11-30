@@ -38,6 +38,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         // gc: the event listener resolves IGcWakeSource, and attach pings use the GC log. audit: RyuseiTriggerService resolves
         // ITransactionalAuditLog. Both were used without being declared (doc 40, section 3).
         DependsOn: ["kanban", "gc", "audit"],
+        SoftDependsOn: ["psych-ward"],
         Provides: ["feature:ryusei-schedule"],
         Description: "RyuseiFuda scheduling layer (Orrery). Plans work on a timed schedule and runs its scheduled tick job.",
         Tags: ["company", "work-life"]);

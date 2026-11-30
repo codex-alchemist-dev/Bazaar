@@ -32,7 +32,7 @@ public sealed record RestoreAuditVerification(RestoreAuditReason Reason, int Row
 /// <remarks>
 /// Steps run in order and stop at the first failure: (a) the checkpoint signature, (b) the first row after the anchor
 /// links to the anchor (sequence and previous hash), (c) every row after the anchor (sequence, previous hash, hash
-/// recomputed by <see cref="AuditChain.ComputeHash"/>), starting from the anchor head, (d) the Merkle root over the
+/// recomputed by <see cref="AuditChain.VerifyFrom"/>), starting from the anchor head, (d) the Merkle root over the
 /// row hashes after the anchor equals <see cref="AuditCheckpoint.MerkleRoot"/>.
 /// Note for step (d): <see cref="AuditCheckpoint"/> defines its root over the rows since the previous checkpoint, which
 /// are the rows the checkpoint covers, not the rows after it. Passing rows after the anchor therefore matches a root only
@@ -72,30 +72,17 @@ public static class RestoreAuditVerifier
             }
         }
 
-        // (c) Walk every row from the anchor head. AuditChain.Verify starts from genesis, so the walk is repeated here.
-        byte[] prevHash = anchor.ChainHeadHash;
-        long expectedSeq = anchor.LastSeq + 1;
-        for (var i = 0; i < rowsAfterAnchor.Count; i++)
+        // (c) Walk every row from the anchor head with the audit chain verifier (Cdax.Tabula, and the legacy encoding for old rows).
+        var walk = AuditChain.VerifyFrom(rowsAfterAnchor, anchor.LastSeq + 1, anchor.ChainHeadHash);
+        if (!walk.IsValid)
         {
-            var row = rowsAfterAnchor[i];
-            if (row.Seq != expectedSeq)
+            var reason = walk.Failure switch
             {
-                return new RestoreAuditVerification(RestoreAuditReason.SequenceBroken, i, row.Seq);
-            }
-
-            if (!row.PrevHash.AsSpan().SequenceEqual(prevHash))
-            {
-                return new RestoreAuditVerification(RestoreAuditReason.LinkBroken, i, row.Seq);
-            }
-
-            var recomputed = AuditChain.ComputeHash(row.Seq, row.Ts, row.Actor, row.Kind, row.Payload, row.PrevHash);
-            if (!row.Hash.AsSpan().SequenceEqual(recomputed))
-            {
-                return new RestoreAuditVerification(RestoreAuditReason.HashMismatch, i, row.Seq);
-            }
-
-            prevHash = row.Hash;
-            expectedSeq++;
+                AuditFailure.SequenceBroken => RestoreAuditReason.SequenceBroken,
+                AuditFailure.PrevHashMismatch => RestoreAuditReason.LinkBroken,
+                _ => RestoreAuditReason.HashMismatch,
+            };
+            return new RestoreAuditVerification(reason, walk.FailedIndex, walk.FailedSeq);
         }
 
         // (d) The Merkle root over the row hashes (leaf rule from MerkleTree). Every hash here matched step (c), so each

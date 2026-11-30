@@ -1,203 +1,21 @@
-using Bazaar.Approvals;
-using Bazaar.Approvals.Postgres;
-using Bazaar.Archive;
-using Bazaar.Archive.Gc;
-using Bazaar.Archive.Http;
-using Bazaar.Conduit;
-using Bazaar.Http.RateLimiting;
-using Bazaar.Lucky;
-using Bazaar.Roles;
-using Bazaar.Roles.Postgres;
-using Bazaar.RyuseiFuda.Kanban;
-using Bazaar.RyuseiFuda.Orrery;
-using Bazaar.RyuseiFuda.Roadmap;
-using Bazaar.Search;
-using Bazaar.Search.Http;
-using Bazaar.Search.PgFts;
-using Bazaar.Server.AccountApproval;
-using Bazaar.Server.AccountApproval.OwnerQueue;
-using Bazaar.Server.AccountApproval.Postgres;
-using Bazaar.Server.Agents.Turns;
-using Bazaar.Server.Analytics;
-using Bazaar.Server.Analytics.Git;
-using Bazaar.Server.Analytics.Postgres;
-using Bazaar.Server.Dashboard;
-using Bazaar.Server.Dashboard.Gc;
-using Bazaar.Server.Approvals.Http;
-using Bazaar.Server.Athanor.Vault;
-using Bazaar.Server.AuditReader;
-using Bazaar.Server.BackupPolicy;
-using Bazaar.Server.Blobs;
-using Bazaar.Server.Blobs.Http;
-using Bazaar.Server.BrowserPool;
-using Bazaar.Server.BrowserPool.Audit;
-using Bazaar.Server.BrowserPool.Display;
-using Bazaar.Server.BrowserPool.Egress;
-using Bazaar.Server.BrowserPool.Gate;
-using Bazaar.Server.BrowserPool.Image;
-using Bazaar.Server.BrowserPool.Linux;
-using Bazaar.Server.Calendar;
-using Bazaar.Server.CodingWorkspace.GitHub;
-using Bazaar.Server.Community;
-using Bazaar.Server.Community.GitHub;
-using Bazaar.Server.Community.GitHub.Bridge;
-using Bazaar.Server.Company;
-using Bazaar.Server.Company.Constitution;
-using Bazaar.Server.CompanyBuild;
-using Bazaar.Server.CompanyKnowledge;
-using Bazaar.Server.CompanyMemory;
-using Bazaar.Server.Components.Backup;
-using Bazaar.Server.Components.Backup.DirectoryTarget;
-using Bazaar.Server.Components.Backup.Http;
-using Bazaar.Server.Components.Backup.PgBasebackup;
-using Bazaar.Server.Components.Backup.Restic;
-using Bazaar.Server.Components.Remote;
-using Bazaar.Server.Constellation;
-using Bazaar.Server.Council;
-using Bazaar.Server.Council.AgentTools;
-using Bazaar.Server.Council.Http;
-using Bazaar.Server.Council.Hosting;
-using Bazaar.Server.DeviceEnrolment.Postgres;
-using Bazaar.Server.DevSandbox;
-using Bazaar.Server.DevSandbox.Linux;
-using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
-using Bazaar.Server.DevSandbox.Windows;
-using Bazaar.Server.Embeddings;
-using Bazaar.Server.Fun;
-using Bazaar.Server.Garnet;
-using Bazaar.Server.Gateway;
-using Bazaar.Server.Gateway.Adapters.Anthropic;
-using Bazaar.Server.Gateway.Adapters.Gemini;
-using Bazaar.Server.Gateway.Adapters.OpenAi;
-using Bazaar.Server.Gateway.AnthropicDirect;
-using Bazaar.Server.Gateway.Catalogue;
-using Bazaar.Server.Gateway.Catalogue.Postgres;
-using Bazaar.Server.Gateway.FreeLlmApi;
-using Bazaar.Server.Gateway.Selection;
-using Bazaar.Server.Gateway.DefaultRoutes;
-using Bazaar.Server.Gateway.SystemPolicy;
-using Bazaar.Server.Gc;
-using Bazaar.Server.Gc.Archive;
-using Bazaar.Server.Gc.Skimmer;
-using Bazaar.Server.GcMetadata;
-using Bazaar.Server.GcReactions;
-using Bazaar.Server.GeneticMemory;
-using Bazaar.Server.Git.LibGit2;
-using Bazaar.Server.GitHub;
-using Bazaar.Server.Health;
-using Bazaar.Server.Hive;
-using Bazaar.Server.Hive.Approvals;
-using Bazaar.Server.Host.Components.Audit;
-using Bazaar.Server.Host.Components.ReadAudit;
-using Bazaar.Server.Host.Components.Settings;
-using Bazaar.Server.Identity.Kek;
-using Bazaar.Server.Identity.Kek.OpenBao;
-using Bazaar.Server.Identity.Postgres;
-using Bazaar.Server.GcDigest;
-using Bazaar.Server.HandoverInbox;
-using Bazaar.Server.Interrupts;
-using Bazaar.Server.Kodo;
-using Bazaar.Server.Kodo.Postgres;
-using Bazaar.Server.LoopGuard;
-using Bazaar.Server.Mail;
-using Bazaar.Server.Mail.Cloudflare;
-using Bazaar.Server.Mail.Generic;
-using Bazaar.Server.Mail.MimeKit;
-using Bazaar.Server.Mail.ScamBait;
-using Bazaar.Server.MailDns;
-using Bazaar.Server.MailPolicy;
-using Bazaar.Server.MemberRoster;
-using Bazaar.Server.Mentions;
-using Bazaar.Server.Mirror;
-using Bazaar.Server.ProgramLogs;
-using Bazaar.Server.Modules;
-using Bazaar.Server.Observatory;
-using Bazaar.Server.Observatory.Postgres;
-using Bazaar.Server.OfflineSync;
-using Bazaar.Server.Org;
-using Bazaar.Server.OutcomeLedger;
-using Bazaar.Server.OutcomeLedger.Postgres;
-using Bazaar.Server.Playtest;
-using Bazaar.Server.Playtest.Postgres;
-using Bazaar.Server.Portability.Postgres;
-using Bazaar.Server.Presence;
-using Bazaar.Server.Projects;
-using Bazaar.Server.Providers.ClaudeLane;
-using Bazaar.Server.Providers.Linux;
-using Bazaar.Server.Providers.Windows;
-using Bazaar.Server.ReaderSessions;
-using Bazaar.Server.Reputation;
-using Bazaar.Server.Reputation.Postgres;
-using Bazaar.Server.Retention;
-using Bazaar.Server.Retention.Gateway;
-using Bazaar.Server.ReviewLedger;
-using Bazaar.Server.ReviewLedger.Postgres;
-using Bazaar.Server.SealedBootstrap;
-using Bazaar.Server.SealedGit;
-using Bazaar.Server.SealedGit.Linux;
-using Bazaar.Server.SealedGit.Windows;
-using Bazaar.Server.SealedPassport;
-using Bazaar.Server.SealedStorage;
-using Bazaar.Server.SealedVault;
-using Bazaar.Server.Secrets;
-using Bazaar.Server.Secrets.Postgres;
-using Bazaar.Server.Setup.Host;
-using Bazaar.Server.SignIn;
-using Bazaar.Server.SignIn.Postgres;
-using Bazaar.Server.SignIn.WebAuthn;
-using Bazaar.Server.Skimmer;
-using Bazaar.Server.SoulProfile;
-using Bazaar.Server.StatusProviders;
-using Bazaar.Server.TalentPool.Component;
-using Bazaar.Server.Terminal;
-using Bazaar.Server.Terminal.Vms;
-using Bazaar.Server.ThinkingGc;
-using Bazaar.Server.TimeMachine;
-using Bazaar.Server.Twin;
-using Bazaar.Server.Valkey;
-using Bazaar.Server.Vault;
-using Bazaar.Server.Vault.Git;
-using Bazaar.Server.VmDensity;
-using Bazaar.Server.VmDensity.Linux;
-using Bazaar.Server.VmDensity.Vms;
-using Bazaar.Server.VmDensity.Windows;
-using Bazaar.Server.VmDisplay;
-using Bazaar.Server.VmDisplay.AgentTools;
-using Bazaar.Server.VmDisplay.AgentTools.Vms;
-using Bazaar.Server.VmDisplay.Audit;
-using Bazaar.Server.VmDisplay.Gate;
-using Bazaar.Server.VmDisplay.GuestChannel;
-using Bazaar.Server.VmDisplay.HyperV;
-using Bazaar.Server.VmDisplay.Kvm;
-using Bazaar.Server.VmEgress;
-using Bazaar.Server.VmEgress.Approvals;
-using Bazaar.Server.VmEgress.Approvals.Security;
-using Bazaar.Server.VmMounts.Providers;
-using Bazaar.Server.Vms;
-using Bazaar.Server.Vms.HyperV;
-using Bazaar.Server.Vms.Kvm;
-using Bazaar.Server.Vms.WindowsSandbox;
-using Bazaar.Server.VmTransport;
-using Bazaar.Server.Walkthrough;
-using Bazaar.Server.WebAdmin;
-using Bazaar.Server.WhatIf;
-using Bazaar.Server.WhatIf.Postgres;
-using Bazaar.Server.Wire.Discovery;
-using Bazaar.Vault.Http;
+using Bazaar.Distribution;
 using Cdax.Core;
 using Cdax.Core.Hosting;
-using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Host.Composition;
 
 /// <summary>
-/// Every Bazaar Component this host ships (docs/design/BAZAAR-COMPONENTS.md). The service graph registers them and the migration
-/// runner orders their SQL namespaces from the same list, so the two never disagree about which components exist.
+/// Every Bazaar Component this host ships (docs/design/BAZAAR-COMPONENTS.md, "Distribution manifests"). The list is data: the embedded
+/// <c>distribution.json</c> names each component's assembly and type, and <see cref="DistributionLoader"/> builds them in that order. The
+/// host holds no C# list of features. The service graph registers the components and the migration runner orders their SQL namespaces from
+/// the same list, so the two never disagree about which components exist. A component limited to an operating system stays in the list
+/// everywhere, so the graph, the migration order and the module manager still see it, and registers nothing off its system.
 /// </summary>
 public static class HostComponents
 {
+<<<<<<< HEAD
     public static IReadOnlyList<ICdaxModule> All { get; } =
     [
         new AuditComponent(),
@@ -481,21 +299,29 @@ public static class HostComponents
         new ProvidersWindowsComponent(),
         new VaultHttpComponent(),
     ];
+=======
+    /// <summary>The embedded resource name of this host's distribution manifest.</summary>
+    public const string ManifestResource = "Bazaar.Server.Host.distribution.json";
+>>>>>>> origin/main
 
-    /// <summary>
-    /// Registers a component only where its platform exists, for adapters that do not check the operating system themselves. The
-    /// manifest is unchanged, so the graph, the migration order and the module manager still see the component everywhere.
-    /// </summary>
-    private sealed class OsLimitedComponent(ICdaxModule inner, Func<bool> supported) : ICdaxModule
+    /// <summary>The components this host ships, in manifest order.</summary>
+    public static IReadOnlyList<ICdaxModule> All { get; } = Load();
+
+    private static List<ICdaxModule> Load()
+    {
+        var manifest = DistributionManifest.ReadEmbedded(typeof(HostComponents).Assembly, ManifestResource);
+        return DistributionLoader.Load<ICdaxModule>(manifest)
+            .Select(loaded => loaded.Applies ? loaded.Instance : new UnsupportedHereComponent(loaded.Instance))
+            .ToList();
+    }
+
+    /// <summary>Keeps a component's manifest but registers none of its services, for a component whose platform is not this one.</summary>
+    private sealed class UnsupportedHereComponent(ICdaxModule inner) : ICdaxModule
     {
         public ComponentManifest Manifest => inner.Manifest;
 
         public void AddServices(IServiceCollection services, IConfiguration configuration)
         {
-            if (supported())
-            {
-                inner.AddServices(services, configuration);
-            }
         }
     }
 }

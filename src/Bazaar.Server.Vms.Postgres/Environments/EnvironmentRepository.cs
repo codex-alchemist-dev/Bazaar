@@ -42,6 +42,14 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
         return await reader.ReadAsync(ct).ConfigureAwait(false) ? ReadImage(reader) : null;
     }
 
+    public async Task<int> CountLiveChildrenAsync(Guid imageId, CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand(
+            "SELECT count(*) FROM environment_vm WHERE parent_image_id = @image_id AND state <> 'Retired'");
+        cmd.Parameters.AddWithValue("image_id", imageId);
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     public async Task<GoldenImageRecord?> GetNewestReadyGoldenImageAsync(VmOs os, CancellationToken ct = default)
     {
         await using var cmd = dataSource.CreateCommand(

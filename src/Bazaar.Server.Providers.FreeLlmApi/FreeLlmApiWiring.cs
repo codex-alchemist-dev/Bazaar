@@ -22,8 +22,18 @@ public static class FreeLlmApiWiring
     public static HttpClient CreateHttpClient(FreeLlmApiOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        var profile = HttpResilienceProfile.Llm();
-        profile.AttemptTimeout = TimeSpan.FromSeconds(Math.Max(1, options.TimeoutSeconds));
+        // The configured TimeoutSeconds stays the whole-call limit, as before; the guard adds retries before a response, a breaker and a cap.
+        var limit = TimeSpan.FromSeconds(Math.Max(1, options.TimeoutSeconds));
+        var profile = new HttpResilienceProfile
+        {
+            Mode = HttpResilienceMode.Request,
+            TotalTimeout = limit,
+            AttemptTimeout = limit,
+            IdleTimeout = limit,
+            MaxRetries = 2,
+            NonIdempotent = NonIdempotentRetry.NotProcessedOnly,
+            MaxConcurrency = 64,
+        };
         return ResilientHttpClient.Create("freellmapi", profile);
     }
 

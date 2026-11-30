@@ -21,6 +21,7 @@ public sealed class VaultGitComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["vault"],
+        SoftDependsOn: ["git"],
         Provides: ["provider:vault-git"],
         Description: "LibGit2 provider of the Vault's git engine, supplying the git and time-travel services the Vault uses.",
         Tags: ["vault", "git", "provider"]);
