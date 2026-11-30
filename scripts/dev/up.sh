@@ -78,9 +78,10 @@ else
     if [ "$(id -u)" -eq 0 ]; then runuser -u postgres -- "$@"; else sudo -n -u postgres "$@"; fi
   }
   pg_super psql -X -q -p "$PG_PORT" -v ON_ERROR_STOP=1 -v pw="$PG_PW" <<SQL
-SELECT format('CREATE ROLE $DB_ROLE LOGIN PASSWORD %L', :'pw')
+SELECT format('CREATE ROLE $DB_ROLE LOGIN CREATEROLE PASSWORD %L', :'pw')
   WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$DB_ROLE') \gexec
-SELECT format('ALTER ROLE $DB_ROLE LOGIN PASSWORD %L', :'pw') \gexec
+-- CREATEROLE: the first migrations create the NOLOGIN roles bazaar_app and bazaar_erasure, which the app role may not do otherwise.
+SELECT format('ALTER ROLE $DB_ROLE LOGIN CREATEROLE PASSWORD %L', :'pw') \gexec
 SELECT 'CREATE DATABASE $DB_NAME OWNER $DB_ROLE'
   WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '$DB_NAME') \gexec
 SQL
