@@ -48,6 +48,9 @@ public sealed class IssueFilerOptions
     /// <summary>Whether crash filing passes through this module instead of doc 43's inline filer (<c>issuefiler.source.crash.enabled</c>).</summary>
     public bool CrashSourceEnabled { get; set; }
 
+    /// <summary>Whether loop-guard trips are reported outward (<c>issuefiler.source.agent.loop_guard.enabled</c>).</summary>
+    public bool LoopGuardSourceEnabled { get; set; }
+
     /// <summary>GitHub App installation that holds the destination repository (PROPOSED <c>issuefiler.sink.github.installation_id</c>, doc 70 section 8). Zero means not set.</summary>
     public long GitHubInstallationId { get; set; }
 
@@ -77,6 +80,7 @@ public sealed class IssueFilerOptions
         Destination = section["Destination"] ?? Destination;
         InstallScopeId = section["InstallScopeId"] is { Length: > 0 } scope ? scope : InstallScopeId;
         GitHubInstallationId = long.TryParse(section["GitHubInstallationId"], NumberStyles.Integer, CultureInfo.InvariantCulture, out var inst) ? inst : GitHubInstallationId;
+        LoopGuardSourceEnabled = Bool(section["LoopGuardSourceEnabled"], LoopGuardSourceEnabled);
         CrashSourceEnabled = Bool(section["CrashSourceEnabled"], CrashSourceEnabled);
         GitHubActAs = section["GitHubActAs"] ?? GitHubActAs;
         FiledBy = section["FiledBy"] is { Length: > 0 } by ? by : FiledBy;
