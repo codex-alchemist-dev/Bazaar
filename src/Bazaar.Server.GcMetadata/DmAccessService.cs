@@ -54,6 +54,15 @@ public sealed class DmAccessService(
     {
         var now = _time.GetUtcNow();
         var request = await requests.GetAsync(requestId, ct).ConfigureAwait(false);
+
+        // A decision is several writes (row, system event, seq, audit). When an earlier call died after the row was resolved, the
+        // request is decided but has no seq: a grant in that state reads nothing. The same decision made again finishes it.
+        if (request is { DecidedSeq: null } stranded
+            && (approve ? GcAccessStatus.Approved : GcAccessStatus.Denied) == stranded.Status)
+        {
+            return await FinishStrandedAsync(decider, stranded, approve, now, ct).ConfigureAwait(false);
+        }
+
         if (request is null || request.Status != GcAccessStatus.Pending)
             return new DmAccessResult(DmAccessOutcome.NotPending, request);
 
@@ -77,6 +86,23 @@ public sealed class DmAccessService(
         return new DmAccessResult(
             approve ? DmAccessOutcome.Granted : DmAccessOutcome.Denied,
             request with { Status = approve ? GcAccessStatus.Approved : GcAccessStatus.Denied, DecidedBy = decider.Id, DecidedSeq = seq, DecidedAt = now });
+    }
+
+    private async Task<DmAccessResult> FinishStrandedAsync(DmActor decider, GcAccessRequestRecord request, bool approve, DateTimeOffset now, CancellationToken ct)
+    {
+        var dm = await directory.FindAsync(request.GcId, ct).ConfigureAwait(false);
+        if (dm is null)
+            return new DmAccessResult(DmAccessOutcome.NotADm, request);
+        if (!await MayDecideAsync(decider, dm, request, ct).ConfigureAwait(false))
+        {
+            await WriteAuditAsync(now, decider, "dm.access.refused", request.GcId, request.Id, request.Requester, ct).ConfigureAwait(false);
+            return new DmAccessResult(DmAccessOutcome.NotAllowed, request);
+        }
+
+        var seq = await events.AppendAsync(request.GcId, approve ? "access_granted" : "access_denied", request.Id, request.Requester, decider.Id, ct).ConfigureAwait(false);
+        await requests.SetDecidedSeqAsync(request.Id, seq, ct).ConfigureAwait(false);
+        await WriteAuditAsync(now, decider, approve ? "dm.access.granted" : "dm.access.denied", request.GcId, request.Id, request.Requester, ct).ConfigureAwait(false);
+        return new DmAccessResult(approve ? DmAccessOutcome.Granted : DmAccessOutcome.Denied, request with { DecidedSeq = seq });
     }
 
     /// <inheritdoc />

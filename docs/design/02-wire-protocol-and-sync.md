@@ -195,6 +195,7 @@ Registered in doc 03's settings registry. Operator-set, install scope. Values li
 | `wire.compression` | bool | false | install | Operator | No; audited |
 | `wire.previous_major_supported` | bool | true | install | Operator | No; audited (false sends N-1 clients `upgrade_required`) |
 | `wire.allow_plaintext_overlay` | bool | false | install | Operator | Yes (owner); audited. Plaintext is loopback-only by default |
+| `signin:refreshMaxBodyKib` (sign-in module, `SignInOptions`) | int | 16 | install | Operator | No (may tighten to 1 to 16, never loosen); audited. Largest `POST /auth/refresh` body; larger answers 413 before it is buffered. Implementation default |
 | `wire.status_bind_address` | string | `127.0.0.1` | install | Operator | Yes (owner); audited |
 | `wire.status_require_token` | bool | true | install | Operator | Yes (owner); audited. Non-loopback binds without a token are refused |
 
