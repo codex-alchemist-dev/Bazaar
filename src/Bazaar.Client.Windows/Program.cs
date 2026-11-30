@@ -109,6 +109,8 @@ internal static class Program
 
         // Panes come from the first-party registry; the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
         ClientServer.ConnectToCompanyServer();
+        // Every pane client sends the saved session's access token, refreshed before it expires (doc 32 section 5).
+        ClientSessions.StartCredential(Console.Error.WriteLine);
         // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
         var sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(SharedWireCursorPath()), "panes-" + Environment.MachineName.ToLowerInvariant(), "windows", "bazaar-windows");
         sharedWire.Start();

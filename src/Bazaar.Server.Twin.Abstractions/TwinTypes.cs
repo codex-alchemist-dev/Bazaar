@@ -137,3 +137,74 @@ public interface ITwinPane
     /// <summary>The pane. A viewer with no visible project gets an empty <c>projects</c> list, never an error.</summary>
     Task<Bazaar.Contracts.Panes.PaneDescriptor> BuildAsync(TwinViewer viewer, CancellationToken ct);
 }
+
+/// <summary>What changed in a Twin source (doc 25 Digital Twin row: PR merged, tag created, CI done, Kanban edit).</summary>
+public enum TwinChangeKind
+{
+    /// <summary>A pull request was merged.</summary>
+    PullRequestMerged,
+
+    /// <summary>A tag or release was created.</summary>
+    TagCreated,
+
+    /// <summary>A CI run finished.</summary>
+    CiCompleted,
+
+    /// <summary>A Kanban card changed. Rebuilds for these are debounced (default 10 minutes), because boards change in bursts.</summary>
+    KanbanEdited,
+
+    /// <summary>A Vault file the Twin reads changed.</summary>
+    VaultChanged,
+
+    /// <summary>A rebuild was asked for by hand.</summary>
+    Manual,
+}
+
+/// <summary>
+/// A source of Twin facts: one deterministic extractor over one kind of input (repo files, forge events, CI runs, the Kanban graph).
+/// A producer is optional; the Twin works with the producers that are installed and does not require any one of them.
+/// </summary>
+public interface ITwinFactProducer
+{
+    /// <summary>A stable name for logs and rebuild results, such as <c>repo-dependencies</c>.</summary>
+    string Name { get; }
+
+    /// <summary>The facts this source currently yields for the project. Throws when the source cannot be read; the builder records a gap.</summary>
+    Task<IReadOnlyList<TwinFactEntry>> ProduceAsync(string projectId, CancellationToken ct);
+}
+
+/// <summary>Why a rebuild did or did not replace the project's facts.</summary>
+public enum TwinRebuildOutcome
+{
+    /// <summary>No producer is installed. The store was not touched.</summary>
+    NoProducers,
+
+    /// <summary>Every producer answered. The project's facts were replaced; facts no producer yields are superseded.</summary>
+    Replaced,
+
+    /// <summary>At least one producer failed. The facts of the producers that answered were upserted and nothing was superseded, because a failed source's facts must not look gone.</summary>
+    Partial,
+}
+
+/// <summary>The result of one rebuild.</summary>
+/// <param name="Outcome">What the rebuild did.</param>
+/// <param name="FactCount">Facts written.</param>
+/// <param name="FailedProducers">Names of producers that threw.</param>
+public sealed record TwinRebuildResult(TwinRebuildOutcome Outcome, int FactCount, IReadOnlyList<string> FailedProducers);
+
+/// <summary>Rebuilds the fact index of a project from the installed producers (doc 25 <c>ITwinBuilder</c>).</summary>
+public interface ITwinBuilder
+{
+    /// <summary>Rebuilds one project. Never throws for a failing producer; cancellation propagates.</summary>
+    Task<TwinRebuildResult> RebuildAsync(string projectId, CancellationToken ct);
+}
+
+/// <summary>
+/// The event side: a forge, Kanban or Vault adapter calls this when a source changed. The Twin marks the project's facts stale at once
+/// and schedules a rebuild (debounced for <see cref="TwinChangeKind.KanbanEdited"/>). Adapters never call the builder directly.
+/// </summary>
+public interface ITwinChangeSignal
+{
+    /// <summary>Records that a source of <paramref name="projectId"/> changed.</summary>
+    Task NotifyAsync(string projectId, TwinChangeKind kind, CancellationToken ct);
+}

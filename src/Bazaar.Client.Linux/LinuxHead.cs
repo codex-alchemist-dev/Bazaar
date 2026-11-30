@@ -108,6 +108,8 @@ internal sealed class LinuxHead : IAsyncDisposable
             log($"Bazaar: {ex.Message}");
         }
 
+        LinuxClientSessions.StartCredential(log);
+
         Directory.CreateDirectory(options.Paths.StateDirectory);
         // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
         _sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(Path.Combine(options.Paths.StateDirectory, "panes-cursors.json")), "panes-" + Environment.MachineName.ToLowerInvariant(), "linux", options.ClientBuild);

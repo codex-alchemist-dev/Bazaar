@@ -79,6 +79,12 @@ public class SectionFGuardTests
         // Leaf module: its options type stays with the limiter it configures, and only its own tests use it. No RateLimits contract project
         // exists, and the host composes only its component class.
         "Bazaar.RateLimits.Cache",
+        // Wire transports (docs/design/90-wire-transports-and-codecs.md section 2): each one implements the shared Bazaar.Wire.Abstractions
+        // contracts (IWireTransportListener, IWireConnection, WireProfile), which is their one abstractions project. No other module consumes their types.
+        "Bazaar.Server.Transport.Grpc",
+        "Bazaar.Server.Transport.QuicNative",
+        "Bazaar.Server.Transport.WebSocket",
+        "Bazaar.Server.Transport.WebTransport",
     ];
 
     /// <summary>True for a provider project: its last dot segment is a provider suffix, or it is a &lt;Neutral&gt;.Module.&lt;Provider&gt; project.</summary>

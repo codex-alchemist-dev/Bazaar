@@ -72,7 +72,7 @@ public interface IComponentLifecycle
 }
 
 /// Kernel asks this after StartAsync. The default (none registered) is "ready once started".
-/// The module manager supplies an adapter that answers from IModuleHealthContract.ReadinessAsync.
+/// The module manager supplies an adapter that answers from IModuleHealth.ReadinessAsync.
 public interface IComponentReadiness
 {
     ValueTask<ReadinessVerdict> CheckAsync(CancellationToken ct);
@@ -306,8 +306,8 @@ Covered by 5.1. Two additions on the Watchdog side. First, after boot completes,
 
 **A sleeping module is not unhealthy.** Kodo polls `module.<id>.health` every 30 seconds (doc 46 section 9.1). If that poll reached a stopped process it would return Fail or Unknown, and a quiet install would look broken. If the poll reached an awake process and counted as activity, nothing would ever sleep. Rules, all within the existing health contract so Kodo's decided design does not change:
 
-1. **Probes are not activity.** Kodo probe traffic and `IModuleHealthContract` calls never call `IActivityReporter.Touch` and never wake. The activation endpoint distinguishes probe connections by the authenticated caller, `service:kodo`.
-2. **A sleeping stub answers.** For every `Sleeping` service SleepWake registers a stand-in `IModuleHealthContract` (doc 46 section 10, `src/Bazaar.Server.Modules.Abstractions/Health/IModuleHealthContract.cs`). It returns Liveness `Pass` and Readiness `Pass` with facts `sleep=asleep`, `policy`, `last_activity`, `next_wake`, and **only while the activation path is intact** (the provider's `ProbeAsync` reports the listener alive). If the activation path is broken, readiness is `Fail` with reason `activation_unavailable`, because a service that cannot be woken is unavailable.
+1. **Probes are not activity.** Kodo probe traffic and `IModuleHealth` calls never call `IActivityReporter.Touch` and never wake. The activation endpoint distinguishes probe connections by the authenticated caller, `service:kodo`.
+2. **A sleeping stub answers.** For every `Sleeping` service SleepWake registers a stand-in `IModuleHealth` (doc 46 section 10, `IModuleHealth` in `Cdax.Kodo.Contracts`). It returns Liveness `Pass` and Readiness `Pass` with facts `sleep=asleep`, `policy`, `last_activity`, `next_wake`, and **only while the activation path is intact** (the provider's `ProbeAsync` reports the listener alive). If the activation path is broken, readiness is `Fail` with reason `activation_unavailable`, because a service that cannot be woken is unavailable.
 3. **Self-test.** The contract tests reject a self-test that passes without running anything (doc 46 section 10.3 item 7). The stub therefore does not claim a pass. It reports the last real self-test result from before the sleep, with facts `stale=true` and `asleep=true`, and `Quick` is satisfied from that record. The scheduled `Full` self-test wakes the module (`WakeReason.SelfTest`) when `sleepwake.selftest_wakes` is on (default on), runs, and lets it sleep again. Kodo's `selfcheck` timing is unchanged.
 4. **Waking and Failed are visible.** `Waking` reports Readiness `Warn` reason `waking`. `Failed` reports `Fail` and is a real unhealthy state that Kodo scores normally.
 5. **Hysteresis.** Kodo's grace and flap rules (doc 46 section 8.2) already prevent a wake cycle from flapping the state; `Waking` is shorter than any grace.
@@ -495,7 +495,7 @@ The audit log is not queried on the kick path; kicks are never audited.
 
 ### 5.13 Kodo health contract for the two modules
 
-Each module implements `IModuleHealthContract` (doc 46 section 10) and inherits `ModuleHealthContractTests<T>`.
+Each module implements `IModuleHealth` (doc 46 section 10) and inherits `ModuleHealthContractTests<T>`.
 
 **Watchdog.** Liveness: no I/O; fails if `LastCheckAt` is older than three check intervals. Readiness: Pass when the registry accepts kicks and the detector has run; Warn when a critical service is `Silent` (readiness of Watchdog is about Watchdog; the silence itself reaches Kodo through the `watchdog.silent_services` probe, 5.6). Dependencies: soft `kodo`. Self-test: `Quick` kicks a synthetic instance with an injected clock, advances past the timeout and asserts `Silent`, then retires it; `Full` runs the same in a sandbox scope and checks `LeftNoResidue` (no rows or registry entries remain).
 

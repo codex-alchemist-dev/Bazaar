@@ -30,8 +30,9 @@ public sealed class GrpcTransportListener : IWireTransportListener
         get
         {
             var o = _options.Value;
-            if (o.PublicEndpoint is null || !_enabled.Value.IsEnabled(Transport)) return [];
-            return [new TransportOffer(Transport, o.PublicEndpoint, "h2", o.EnabledCodecs)];
+            if (!_enabled.Value.IsEnabled(Transport)) return [];
+            // With no public URL set the endpoint is "/": the address the client already uses.
+            return [new TransportOffer(Transport, o.PublicEndpoint ?? "/", "h2", o.EnabledCodecs)];
         }
     }
 }

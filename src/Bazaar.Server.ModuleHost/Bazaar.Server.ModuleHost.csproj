@@ -15,5 +15,6 @@
     <ProjectReference Include="..\Bazaar.ModulePermissions.Abstractions\Bazaar.ModulePermissions.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ModuleHost.Abstractions\Bazaar.Server.ModuleHost.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Modules\Bazaar.Server.Modules.csproj" />
+    <ProjectReference Include="..\..\external\Module.Kodo\src\Cdax.Kodo.Contracts\Cdax.Kodo.Contracts.csproj" />
   </ItemGroup>
 </Project>

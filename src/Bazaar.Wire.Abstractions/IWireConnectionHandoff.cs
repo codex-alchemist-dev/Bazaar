@@ -41,6 +41,13 @@ public interface IWireConnectionHandoff
 {
     /// <summary>Runs the connection to its end.</summary>
     ValueTask HandleAsync(IWireConnection connection, WireAuthResult authentication, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Runs a connection whose credential is not checked yet: it may ride in <paramref name="headerCredential"/> (the WebSocket
+    /// upgrade header) or in <c>hello</c> (doc 02). Returns when the connection is over.
+    /// </summary>
+    ValueTask HandleUnauthenticatedAsync(IWireConnection connection, string? headerCredential, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("This connection layer cannot take a connection that is not authenticated yet.");
 }
 
 /// <summary>A connection the connection layer can close with a wire close code (such as 4401) that the peer sees.</summary>
@@ -48,4 +55,23 @@ public interface ICloseableWireConnection : IWireConnection
 {
     /// <summary>Marks the connection closed with <paramref name="code"/>; the peer receives it as <see cref="WireReceive.CloseCode"/>.</summary>
     ValueTask CloseAsync(int code, CancellationToken cancellationToken);
+
+    /// <summary>Same as <see cref="CloseAsync(int, CancellationToken)"/> with a short reason for transports that carry one (WebSocket).</summary>
+    ValueTask CloseAsync(int code, string reason, CancellationToken cancellationToken) => CloseAsync(code, cancellationToken);
+}
+
+/// <summary>
+/// A connection that can tell text frames from binary ones and that is bound to a size cap (WebSocket). The connection layer
+/// sets <see cref="BinaryFrames"/> and <see cref="MaxFrameBytes"/> once it knows the codec and the limits (doc 90 section 4.2).
+/// </summary>
+public interface IFramedWireConnection : ICloseableWireConnection
+{
+    /// <summary>True when the codec in use is binary: sends use binary frames and a text frame from the peer is refused.</summary>
+    bool BinaryFrames { get; set; }
+
+    /// <summary>Largest inbound frame in bytes; a larger one is refused while it is still being read.</summary>
+    int MaxFrameBytes { get; set; }
+
+    /// <summary>True when the codec was named in the transport handshake (Mode A); false when <c>hello</c> still picks it (Mode B).</summary>
+    bool CodecChosenAtConnect { get; }
 }
