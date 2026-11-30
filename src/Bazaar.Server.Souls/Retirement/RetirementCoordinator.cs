@@ -18,9 +18,7 @@ namespace Bazaar.Server.Souls.Retirement;
 /// recorded and the run goes on, so one broken revocation never blocks the rest. Soul data is never read or written here:
 /// the Soul's version chain is kept (docs/design/16, "Retire").
 /// </summary>
-// TODO(component): move to AddBazaarSouls() when the component model (PR #125) merges.
-// The agent repository exposes the post-transition observer seam; a host adapter can invoke this coordinator from it once
-// production Passport, token and VM ports are available.
+// Registered by SoulsComponent; SoulRetirementObserver invokes it from the agent lifecycle observer seam.
 public sealed class RetirementCoordinator(
     IPassportRevoker passports,
     ITokenRevoker tokens,
