@@ -30,7 +30,7 @@ public static class GcLogServiceCollectionExtensions
         services.AddBazaarGcWire();
         services.AddGcAgentPostSink();
         // The GC's part of the Constellation graph (doc 19): gc nodes and parent edges, members and owner only.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConstellationGraphContributor>(sp => new GcGraphContributor(sp.GetRequiredService<NpgsqlDataSource>())));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConstellationGraphContributor, GcGraphContributor>());
         services.TryAddSingleton<GcCatchUpReader>();
         services.TryAddSingleton<GcCreateService>();
         services.TryAddSingleton<IGcProvisioner>(sp => sp.GetRequiredService<GcCreateService>());
