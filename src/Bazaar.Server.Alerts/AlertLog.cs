@@ -13,6 +13,9 @@ internal static partial class AlertLog
     [LoggerMessage(EventId = 9603, Level = LogLevel.Error, Message = "Reminder pass failed for alert {AlertId}; the others continue.")]
     public static partial void PassFailed(ILogger logger, Exception ex, Guid alertId);
 
+    [LoggerMessage(EventId = 9606, Level = LogLevel.Error, Message = "An alert reminder sink failed for target {Target}.")]
+    public static partial void SinkFailed(ILogger logger, Exception ex, string target);
+
     [LoggerMessage(EventId = 9604, Level = LogLevel.Warning, Message = "The Jobs module is absent: alert reminders run on an in-process timer and may be late after a restart.")]
     public static partial void NoJobs(ILogger logger);
 

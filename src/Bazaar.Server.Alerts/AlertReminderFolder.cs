@@ -1,8 +1,5 @@
 namespace Bazaar.Server.Alerts;
 
-/// <summary>One line to post: a single alert, or a fold of several alerts reminded in the same GC in the same minute.</summary>
-public sealed record AlertReminderLine(string Target, IReadOnlyList<Guid> AlertIds, IReadOnlyDictionary<string, int> CountByTier, bool IsSummary);
-
 /// <summary>
 /// Folds due reminders (docs/design/96 sections 6 and 7). Several alerts for one target (a GC or a recipient) become one summary line
 /// that lists the ids and counts by tier; a recipient over the hourly cap also gets a summary. The top tier has its own, higher budget.
