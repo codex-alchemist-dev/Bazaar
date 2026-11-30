@@ -54,7 +54,7 @@ State of the tree at this commit, checked by reading `src/`. Nothing below is du
 | App token provider `IGitHubTokenProvider`, `GitHubTokenScope`, `GitHubToken`, Identity Service client | `src/Bazaar.GitHub/Auth/` (doc 21 Tokens, doc 14) | The GitHub sink obtains every installation token here. No JWT code, no key handling, no token cache in this module. |
 | `IGitHubRateState`, `GitHubResponseCache`, `GitHubAdapter` retry and `retry-after` handling | `src/Bazaar.GitHub/Adapter/` | The GitHub sink shares rate state so filing counts against the same installation budget as agent work (doc 21 rate limits). |
 | `IAuditLog`, `AuditEntry(Ts, Actor, Kind, Payload)`, `ITransactionalAuditLog` | `src/Bazaar.Audit.Abstractions/` | All audit events (section 9). `Actor` is the canonical `Principal` text. |
-| Module health contract `IModuleHealthContract`, `ModuleHealthCheck` | `src/Bazaar.Server.Modules.Abstractions/Health/` | Section 9.4. |
+| Module health contract `IModuleHealth` (`Cdax.Kodo.Contracts`), `ModuleHealthCheck` | `src/Bazaar.Server.Modules.Abstractions/Health/` | Section 9.4. |
 | `ILoopGuard`, `LoopEvent`, `GuardKind`, `GuardVerdict` | `src/Bazaar.Server.Agents.Abstractions/LoopGuard/` | The loop-guard source reads verdicts through this contract. |
 | Kodo evaluator, probe results, module health results | `src/Bazaar.Kodo/` (doc 46) | The Kodo source module reads incident and probe state through Kodo's abstractions. Kodo gains no code for this. |
 | `IGcLogWriter` and GC abstractions | `Bazaar.GC.Abstractions` (doc 40) | The GC sink posts through it. |
@@ -392,7 +392,7 @@ Agents are not scopes and cannot change any `issuefiler.*` value. When an agent 
 
 ### 9.4 Kodo health contract
 
-The core implements `IModuleHealthContract` (doc 46 section 10, `Bazaar.Server.Modules.Abstractions`), and `Bazaar.Kodo.Testing`'s `ModuleHealthContractTests<TModule>` runs in its test project.
+The core implements `IModuleHealth` (doc 46 section 10, `Bazaar.Server.Modules.Abstractions`), and `Bazaar.Kodo.Testing`'s `ModuleHealthContractTests<TModule>` runs in its test project.
 
 - **Liveness:** the worker loop heartbeat; no I/O.
 - **Readiness:** the ledger store is reachable (cached), the audit sink is registered, and at least one enabled sink exists or the module is intentionally idle (`issuefiler.enabled = false` reports `Pass` with reason `disabled`). Hard dependencies: `audit`. Soft: `kodo`, `gc`.
