@@ -82,6 +82,10 @@ public sealed class MemoryToolsComponent : ICdaxModule
             services.AddSingleton(capability);
         }
 
+        services.AddHostedService(sp => new MemorySpoolReplay(
+            sp.GetRequiredService<IMemorySpool>(),
+            sp.GetRequiredService<MemoryWriteQueueRegistry>(),
+            sp.GetService<ILogger<MemorySpoolReplay>>() ?? NullLogger<MemorySpoolReplay>.Instance));
         services.AddHostedService(sp => new MemoryBatchFlusher(
             sp.GetRequiredService<MemoryToolService>(),
             TimeSpan.FromSeconds(tick),

@@ -46,6 +46,82 @@ public sealed class ConstellationMemoryWritePathEndToEndTests
         repo.Commit("initial", who, who);
     }
 
+    private static Dictionary<string, string?> Config(string dataRoot, string vaultPath) => new()
+    {
+        ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
+        ["Bazaar:Host:DataRoot"] = dataRoot,
+        ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + _dbEnv,
+        ["Bazaar:DevAuth:Enabled"] = "true",
+        ["Bazaar:DevAuth:TokenSecret"] = "env:" + _tokenEnv,
+        ["Memory:Vault:RepoPath"] = vaultPath,
+        ["Memory:Vault:WriterName"] = "Writer",
+        ["Memory:Vault:WriterEmail"] = "writer@example.invalid",
+        ["Memory:Vault:AuthorEmailFormat"] = "{agent}@agents.example.invalid",
+        ["Memory:Vault:VaultId"] = _vaultId.ToString(),
+        ["Constellation:VaultId"] = _vaultId.ToString(),
+        ["Memory:Batch:IdleSeconds"] = "3600",
+        ["Memory:Batch:TickSeconds"] = "3600",
+    };
+
+    private static async Task<ToolDispatchResult> StoreAsync(IServiceProvider sp, CancellationToken ct)
+    {
+        var args = JsonSerializer.Serialize(new { scope = "private", kind = "procedural", title = "Retry with backoff", body = "Retry a flaky call three times." });
+        return await sp.GetRequiredService<IToolDispatcher>().InvokeAsync(
+            new ToolDispatchRequest(_agent, Guid.NewGuid(), Guid.NewGuid(), Bazaar.Server.Agents.TurnRole.Actor, new ModelToolCall("c1", MemoryToolNames.Store, args), Idempotent: false), ct);
+    }
+
+    private static async Task<Microsoft.Extensions.Hosting.IHost> HostAsync(IConfiguration configuration)
+    {
+        var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
+        builder.Configuration.AddConfiguration(configuration);
+        builder.Services.AddBazaarHostApplication(builder.Configuration);
+        return await Task.FromResult(builder.Build());
+    }
+
+    [Fact]
+    public async Task A_turn_end_commits_the_agents_queued_memory_and_a_restart_replays_the_spool()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "No test PostgreSQL available.");
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await PgTestDatabase.CreateAsync("hostmemturn", (_, _) => Task.CompletedTask, ct);
+        var dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-host-memturn-" + Guid.NewGuid().ToString("N"));
+        var vaultPath = Path.Combine(dataRoot, "vault");
+        InitVaultRepository(vaultPath);
+        Environment.SetEnvironmentVariable(_dbEnv, db.ConnectionString);
+        Environment.SetEnvironmentVariable(_tokenEnv, "dev-secret-for-memory-turn-test");
+        try
+        {
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(Config(dataRoot, vaultPath)).Build();
+            var output = new StringWriter();
+            Assert.True(0 == await MigrateSubcommand.RunAsync([], output, configuration, ct), output.ToString());
+
+            // Host one accepts a write (spooled, queued) and "crashes" before any flush: the idle window is an hour.
+            using (var first = await HostAsync(configuration))
+            {
+                Assert.Equal(ToolDispatchOutcome.Executed, (await StoreAsync(first.Services, ct)).Outcome);
+                Assert.Equal(1L, await CountAsync(db.DataSource, "SELECT count(*) FROM constellation_memory_spool", ct));
+                Assert.Equal(0L, await CountAsync(db.DataSource, "SELECT count(*) FROM constellation_memory_revision", ct));
+            }
+
+            // Host two replays the spool at start; the agent's turn end then commits it with no timer involved.
+            using var second = await HostAsync(configuration);
+            var replay = second.Services.GetServices<IHostedService>().OfType<MemorySpoolReplay>().Single();
+            Assert.Equal(1, await replay.ReplayAsync(ct));
+            var sink = second.Services.GetRequiredService<Bazaar.Server.Presence.Sources.Abstractions.ITurnActivitySink>();
+            await sink.OnTurnActivityAsync(new Bazaar.Server.Presence.Sources.Abstractions.TurnActivity(
+                _agent, DateTimeOffset.UtcNow, Bazaar.Server.Presence.Sources.Abstractions.TurnActivityKind.TurnEnded, Guid.NewGuid()), ct);
+
+            Assert.Equal(1L, await CountAsync(db.DataSource, "SELECT count(*) FROM constellation_memory_revision WHERE is_active", ct));
+            Assert.Equal(0L, await CountAsync(db.DataSource, "SELECT count(*) FROM constellation_memory_spool", ct));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(_dbEnv, null);
+            Environment.SetEnvironmentVariable(_tokenEnv, null);
+            try { Directory.Delete(dataRoot, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
     [Fact]
     public async Task An_agent_memory_store_call_reaches_the_vault_the_memory_graph_and_the_constellation_graph()
     {

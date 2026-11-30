@@ -25,6 +25,7 @@ using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
+using Bazaar.Server.Constellation.MemoryTools;
 using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Constellation.Memory.ReadLog;
 using Bazaar.Server.Constitution.Postgres;
@@ -305,6 +306,9 @@ public static class HostApplicationExtensions
         if (CdaxModuleRegistration.IsEnabled(configuration, ConstellationComponent.ManifestDefinition.Id))
         {
             services.AddMemoryGraphProjection();
+
+            // An agent's queued memory writes are committed when its turn ends (doc 08 section 3). Wraps the final turn activity sink.
+            services.AddMemoryTurnEndFlush();
 
             // The retrieval operation over the graph (constellation-memory-graph.md, "Retrieval operation"): memory.context.* settings,
             // vector seeds through the Vault query embedder when one is registered, the service and the memory.context wire command.
