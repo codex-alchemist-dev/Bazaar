@@ -105,4 +105,17 @@ public sealed class InstalledModulesTests : IDisposable
         reason = null;
         Assert.True((await svc.SetEnabledAsync("user:dom", "lucky", false, 0, TestContext.Current.CancellationToken)).Committed);
     }
+
+    [Fact]
+    public void RenderSelection_returns_the_file_text_without_writing_and_refuses_an_invalid_selection()
+    {
+        var svc = Service(M("core", ComponentKind.Kernel), M("a"), M("b", dep: ["a"]));
+        var text = svc.RenderSelection(["core", "a"], out var problems);
+        Assert.Empty(problems);
+        Assert.Contains("\"b\": false", text);
+        Assert.False(File.Exists(Path.Combine(_dir, InstalledModulesFile.FileName)));
+
+        Assert.Null(svc.RenderSelection(["core", "b"], out var bad));
+        Assert.Contains("b->a", bad);
+    }
 }

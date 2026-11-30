@@ -179,6 +179,7 @@
     <Project Path="src/Bazaar.ModuleRebuild/Bazaar.ModuleRebuild.csproj" />
     <Project Path="src/Bazaar.ModuleRebuild.Component/Bazaar.ModuleRebuild.Component.csproj" />
     <Project Path="src/Bazaar.ModuleRebuild.Kodo/Bazaar.ModuleRebuild.Kodo.csproj" />
+    <Project Path="src/Bazaar.ModuleRebuild.Publish/Bazaar.ModuleRebuild.Publish.csproj" />
     <Project Path="src/Bazaar.Install/Bazaar.Install.csproj" />
     <Project Path="src/Bazaar.Wire.Abstractions/Bazaar.Wire.Abstractions.csproj" />
     <Project Path="src/Bazaar.Wire.Generators/Bazaar.Wire.Generators.csproj" />
@@ -1399,6 +1400,7 @@
     <Project Path="tests/Bazaar.InstalledModules.Tests/Bazaar.InstalledModules.Tests.csproj" />
     <Project Path="tests/Bazaar.ModuleRebuild.Tests/Bazaar.ModuleRebuild.Tests.csproj" />
     <Project Path="tests/Bazaar.ModuleRebuild.Kodo.Tests/Bazaar.ModuleRebuild.Kodo.Tests.csproj" />
+    <Project Path="tests/Bazaar.ModuleRebuild.Publish.Tests/Bazaar.ModuleRebuild.Publish.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vault.Testing/Bazaar.Server.Vault.Testing.csproj" />
     <Project Path="tests/Bazaar.RateLimits.Cache.Tests/Bazaar.RateLimits.Cache.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Health.Tests/Bazaar.Client.Health.Tests.csproj" />
