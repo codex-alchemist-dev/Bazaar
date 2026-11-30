@@ -187,6 +187,7 @@
     <ProjectReference Include="..\Bazaar.Server.Mirror\Bazaar.Server.Mirror.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mirror.Postgres\Bazaar.Server.Mirror.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ExportFramework\Bazaar.Server.ExportFramework.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ExportFramework.Postgres\Bazaar.Server.ExportFramework.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Export.Jsonl\Bazaar.Server.Export.Jsonl.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Export.Csv\Bazaar.Server.Export.Csv.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Narrative\Bazaar.Server.Narrative.csproj" />
@@ -364,6 +365,7 @@
     <ProjectReference Include="..\Bazaar.Server.ProgramLogs\Bazaar.Server.ProgramLogs.csproj" />
     <ProjectReference Include="..\Bazaar.Server.IssueFiler\Bazaar.Server.IssueFiler.csproj" />
     <ProjectReference Include="..\Bazaar.Server.IssueFiler.Postgres\Bazaar.Server.IssueFiler.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.IssueFiler.Sinks.GitHub\Bazaar.Server.IssueFiler.Sinks.GitHub.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reputation.Postgres\Bazaar.Server.Reputation.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ReviewLedger\Bazaar.Server.ReviewLedger.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ReviewLedger.Postgres\Bazaar.Server.ReviewLedger.Postgres.csproj" />
@@ -452,6 +454,7 @@
     <ProjectReference Include="..\Bazaar.Http.RateLimiting\Bazaar.Http.RateLimiting.csproj" />
     <ProjectReference Include="..\Bazaar.Resilience\Bazaar.Resilience.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Settings.Component\Bazaar.Server.Settings.Component.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- The modules this host ships (docs/design/BAZAAR-COMPONENTS.md, "Distribution manifests"). -->

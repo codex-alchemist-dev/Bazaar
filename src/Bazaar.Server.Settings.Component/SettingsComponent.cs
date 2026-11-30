@@ -11,7 +11,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Bazaar.Server.Host.Components.Settings;
+namespace Bazaar.Server.Settings.Component;
 
 /// <summary>
 /// Settings as a Bazaar Component (docs/design/BAZAAR-COMPONENTS.md). Registers the <see cref="SettingRegistry"/> composed from the built-in

@@ -4,7 +4,7 @@ using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Bazaar.Server.Host.Components.SealedStorage;
+namespace Bazaar.Server.SealedStorage;
 
 /// <summary>
 /// The host's <see cref="ISealAuditSink"/> (doc 61): every sealed-storage event is logged, and appended to the audit log (doc 15) when the
@@ -12,7 +12,7 @@ namespace Bazaar.Server.Host.Components.SealedStorage;
 /// relative to it and a host with <c>audit</c> disabled still records to the log. A failure to append is logged and swallowed: the store
 /// that raised a tamper event still throws, and a down audit database must not hide it or turn a read into a different error.
 /// </summary>
-internal sealed partial class HostSealAuditSink(IServiceProvider services, ILogger<HostSealAuditSink> logger) : ISealAuditSink
+public sealed partial class HostSealAuditSink(IServiceProvider services, ILogger<HostSealAuditSink> logger) : ISealAuditSink
 {
     private const string _actor = "system:sealed-storage";
 
