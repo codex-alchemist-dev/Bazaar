@@ -50,6 +50,7 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
+using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Vault;
@@ -169,6 +170,7 @@ internal static class Program
                 .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
                 .WithGitGui(ClientServer.Current)
                 .WithCommunity(ClientServer.Current)
+                .WithSoulProfiles(ClientServer.Current)
                 // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
                 .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}"))),
             terminals);

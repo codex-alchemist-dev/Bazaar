@@ -38,7 +38,10 @@ public sealed class VmsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<IVmProvisioningSettings>("provisioning-settings"),
+            ModuleProbe.Resolves<IAgentEnvironmentProvisioner>("environment-provisioner"),
+            ModuleProbe.Resolves<IVmDiskRetirer>("disk-retirer"));
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The vm.* settings keys, contributed to the registry the host composes.
