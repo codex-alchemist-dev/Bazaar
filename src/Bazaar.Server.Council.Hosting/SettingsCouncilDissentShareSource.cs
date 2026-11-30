@@ -1,9 +1,8 @@
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Knowledge;
-using Bazaar.Server.Settings;
 using Cdax.Settings;
 
-namespace Bazaar.Server.Host.CouncilAdapters;
+namespace Bazaar.Server.Council.Hosting;
 
 /// <summary>
 /// <see cref="ICouncilDissentShareSource"/> over the <c>council.followup_dissent_share</c> setting (doc 10, Setting at decision time).

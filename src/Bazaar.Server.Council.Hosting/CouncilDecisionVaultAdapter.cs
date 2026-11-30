@@ -1,7 +1,7 @@
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Vault.Writes;
 
-namespace Bazaar.Server.Host.CouncilVault;
+namespace Bazaar.Server.Council.Hosting;
 
 /// <summary>
 /// Production <see cref="ICouncilDecisionWriter"/>: writes a decided vote as a Vault decision record (C24, doc 10 Recording).

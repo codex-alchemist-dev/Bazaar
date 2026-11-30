@@ -5,7 +5,6 @@ src/Bazaar.Server.Host/Coding/CodingHarnessHostExtensions.cs
 src/Bazaar.Server.Host/Coding/PushApprovalGrants.cs
 src/Bazaar.Server.Host/Components/Audit/AuditComponent.cs
 src/Bazaar.Server.Host/Components/ReadAudit/ReadAuditComponent.cs
-src/Bazaar.Server.Host/Composition/CouncilCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/DevOwnerSeed.cs
 src/Bazaar.Server.Host/Composition/FirstRunAdaptersComponent.cs
 src/Bazaar.Server.Host/Composition/GatewayCompositionExtensions.cs
@@ -15,7 +14,6 @@ src/Bazaar.Server.Host/Composition/ModuleHostCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/RemoteAuthCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/SecretStoreCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/WalkthroughFacts.cs
-src/Bazaar.Server.Host/CouncilAdapters/PgGcMembershipAdapter.cs
 src/Bazaar.Server.Host/Lucky/PgLuckyOptIn.cs
 src/Bazaar.Server.Host/Lucky/PgLuckyRunSink.cs
 src/Bazaar.Server.Host/Lucky/PgLuckyRunStore.cs

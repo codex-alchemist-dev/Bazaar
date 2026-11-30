@@ -2,7 +2,7 @@ using Bazaar.Contracts.Gc;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Gc.Write;
 
-namespace Bazaar.Server.Host.CouncilAdapters;
+namespace Bazaar.Server.Council.Hosting;
 
 /// <summary>
 /// Production <see cref="ICouncilGcEvents"/> (doc 10, GC events): appends each <c>council.*</c> event to the vote's GC through

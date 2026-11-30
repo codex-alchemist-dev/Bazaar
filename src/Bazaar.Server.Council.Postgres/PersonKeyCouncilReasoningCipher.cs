@@ -5,7 +5,7 @@ using Bazaar.Server.Council.Data;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Postgres;
 
-namespace Bazaar.Server.Host.CouncilAdapters;
+namespace Bazaar.Server.Council.Postgres;
 
 /// <summary>
 /// Production <see cref="ICouncilReasoningCipher"/> (doc 04, per-person encrypted fields): AES-256-GCM under the voter's per-person

@@ -1,7 +1,7 @@
 using Bazaar.Server.Council.Escalation;
 using Bazaar.Server.Security.Approvals;
 
-namespace Bazaar.Server.Host.CouncilAdapters;
+namespace Bazaar.Server.Council.Hosting;
 
 /// <summary>
 /// Production <see cref="ICouncilOwnerNotifier"/> (doc 10, Escalation): files one owner card through the approvals queue

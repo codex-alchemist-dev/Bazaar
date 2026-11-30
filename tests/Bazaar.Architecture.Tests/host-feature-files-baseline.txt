@@ -49,14 +49,6 @@ src/Bazaar.Server.Host/Components/OfflineSync/HostOfflineSyncAuthenticator.cs
 src/Bazaar.Server.Host/Components/ReadAudit/ReadAuditComponent.cs
 src/Bazaar.Server.Host/Components/SealedStorage/HostSealAuditSink.cs
 src/Bazaar.Server.Host/Components/Settings/SettingsComponent.cs
-src/Bazaar.Server.Host/CouncilAdapters/CouncilGcEventsAdapter.cs
-src/Bazaar.Server.Host/CouncilAdapters/LazyCouncilService.cs
-src/Bazaar.Server.Host/CouncilAdapters/OwnerQueueCouncilOwnerNotifier.cs
-src/Bazaar.Server.Host/CouncilAdapters/PersonKeyCouncilReasoningCipher.cs
-src/Bazaar.Server.Host/CouncilAdapters/PgGcMembershipAdapter.cs
-src/Bazaar.Server.Host/CouncilAdapters/SettingsCouncilDissentShareSource.cs
-src/Bazaar.Server.Host/CouncilAdapters/SettingsCouncilOptionsProvider.cs
-src/Bazaar.Server.Host/CouncilVault/CouncilDecisionVaultAdapter.cs
 src/Bazaar.Server.Host/Display/ScreenToolPolicyExtensions.cs
 src/Bazaar.Server.Host/GeneticMemory/GeneticMemoryHost.cs
 src/Bazaar.Server.Host/Http/CompanyReadRoutes.cs

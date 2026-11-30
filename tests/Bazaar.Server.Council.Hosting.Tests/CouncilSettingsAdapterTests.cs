@@ -1,13 +1,11 @@
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;
-using Bazaar.Server.Host.Composition;
-using Bazaar.Server.Host.CouncilAdapters;
 using Bazaar.Server.Knowledge;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Host.Tests;
+namespace Bazaar.Server.Council.Hosting.Tests;
 
 public sealed class CouncilSettingsAdapterTests
 {
