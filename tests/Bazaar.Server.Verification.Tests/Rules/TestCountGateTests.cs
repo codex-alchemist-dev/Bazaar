@@ -1,6 +1,7 @@
 using Bazaar.Server.Coding.Checks;
+using Bazaar.Server.Verification.Rules;
 
-namespace Bazaar.Server.Coding.Tests.Checks;
+namespace Bazaar.Server.Verification.Tests.Rules;
 
 /// <summary>Test-count gate (doc 17, Verification step 2): the head count may not drop below base minus tolerance.</summary>
 public sealed class TestCountGateTests
