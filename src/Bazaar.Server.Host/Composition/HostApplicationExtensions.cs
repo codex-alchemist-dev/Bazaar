@@ -156,11 +156,6 @@ public static class HostApplicationExtensions
         services.AddBazaarIdentityKekPostgres();
         services.AddBazaarPostgresCredentialLeases();
         services.AddBazaarPostgresGitHubAppKeys();
-        services.AddBazaarVmsPostgres();
-        services.AddBazaarVms(configuration);
-        // Developer sandbox (doc 48 section 2.1) composes through its components in HostComponents (see DevSandboxComponent): the core, then
-        // each OS provider and engine, which adds itself only when its launch plan is registered (none in production, so every run is refused).
-        services.AddBazaarVmSecurity(configuration);
         // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
         services.AddApprovalsPostgres();
         // The owner device enrolment stores and the durable publisher trust store (doc 32 section 5b, doc 48 section 1). Both are idempotent, and
@@ -292,8 +287,6 @@ public static class HostApplicationExtensions
         // The DM access flow reads gc.dm_access_approvers live from the settings store. Registered first, so the gc-metadata component keeps it.
         services.TryAddSingleton<Bazaar.Server.GcMetadata.IDmAccessOptionsSource, Bazaar.Server.GcMetadata.SettingsDmAccessOptionsSource>();
         services.AddCdaxModules(configuration, HostComponents.All);
-        // The VM backend router, built after the backend components have registered their backends (doc 16, "VM backend router").
-        services.AddBazaarVmBackendRouter(configuration);
         // Health's Postgres stores replace the in-memory defaults that the Health component registered above.
         services.AddBazaarHealthPostgres();
         // The Embeddings component's Postgres stores (profile and index). Registered with TryAdd, so the component needs no default for them.
