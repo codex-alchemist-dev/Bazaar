@@ -112,6 +112,7 @@
     <ProjectReference Include="..\Bazaar.Server.Blobs.Postgres\Bazaar.Server.Blobs.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Blobs.Http\Bazaar.Server.Blobs.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.OpenBao\Bazaar.Server.Identity.Kek.OpenBao.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Identity.Signing\Bazaar.Server.Identity.Signing.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Dpapi\Bazaar.Server.Identity.Kek.Dpapi.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Tpm\Bazaar.Server.Identity.Kek.Tpm.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Keyring\Bazaar.Server.Identity.Kek.Keyring.csproj" />
