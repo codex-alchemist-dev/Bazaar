@@ -112,7 +112,7 @@ internal static class Program
         ClientSessions.StartCredential(Console.Error.WriteLine);
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
-        var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current);
+        var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current, "windows");
         var athanorModule = new AthanorPaneModule();
         var modules = WindowsModules.Create(athanorModule);
         // The four view actions (doc 41c section 6) go to the navigator, the command runner and the preference store. The surface is bound
@@ -223,7 +223,7 @@ internal static class Program
             async Task OpenKindAsync(string kind, CancellationToken cancellationToken)
             {
                 var descriptor = await Task.Run(
-                    () => paneFeeds.ResolveOrFallbackAsync(kind, kind, JsonElement.Parse("{}"), message => Console.Error.WriteLine($"Bazaar: {message}"), cancellationToken),
+                    () => paneFeeds.ResolveOrFallbackAsync(kind, kind, PaneEmptyModels.For(kind), message => Console.Error.WriteLine($"Bazaar: {message}"), cancellationToken),
                     cancellationToken);
                 await Dispatcher.UIThread.InvokeAsync(() => window.ShowPanes([descriptor], registry));
             }
