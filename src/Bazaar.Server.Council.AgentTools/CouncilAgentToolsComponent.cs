@@ -23,7 +23,9 @@ public sealed class CouncilAgentToolsComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["council"],
         Provides: ["feature:council-agent-tools"],
-        SoftDependsOn: ["agent-turns"]);
+        SoftDependsOn: ["agent-turns"],
+        Description: "Gives agents the council.cast_ballot tool and sends vote requests to their inboxes when a Council vote opens.",
+        Tags: ["agents", "approvals"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

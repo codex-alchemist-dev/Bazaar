@@ -17,7 +17,9 @@ public sealed class SystemPolicyComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["settings"],
-        Provides: ["gateway:system-policy"]);
+        Provides: ["gateway:system-policy"],
+        Description: "Seeds the system-agent model policy into the gateway, and lets other modules add their own policy sources.",
+        Tags: ["ai-gateway", "settings"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

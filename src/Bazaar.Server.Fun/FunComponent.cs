@@ -19,7 +19,9 @@ public sealed class FunComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:fun-systems"]);
+        Provides: ["feature:fun-systems"],
+        Description: "Holds the Sidewalk fun system. The Psych Ward, Mirror Agent and Lucky live in their own modules and are not copied here.",
+        Tags: ["work-life"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
