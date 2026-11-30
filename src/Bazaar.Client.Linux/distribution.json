@@ -22,6 +22,7 @@
     { "type": "Bazaar.Client.Souls.SoulsPaneModule", "assembly": "Bazaar.Client.Souls.Avalonia" },
     { "type": "Bazaar.Client.PullRequests.PullRequestsPaneModule", "assembly": "Bazaar.Client.PullRequests.Avalonia" },
     { "type": "Bazaar.Client.Analytics.AgentAnalyticsPaneModule", "assembly": "Bazaar.Client.Analytics.Avalonia" },
+    { "type": "Bazaar.Client.Alerts.AlertsPaneModule", "assembly": "Bazaar.Client.Alerts.Avalonia" },
     { "type": "Bazaar.Client.Linux.CommunityPanes", "assembly": "Bazaar.Client.Linux", "member": "Modules" },
     { "type": "Bazaar.Client.Presence.PresencePanes", "assembly": "Bazaar.Client.Presence.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Settings.SettingsPaneModule", "assembly": "Bazaar.Client.Settings.Avalonia" },
