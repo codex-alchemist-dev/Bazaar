@@ -1,14 +1,28 @@
+using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Souls.Charter;
+using Bazaar.Server.Souls.Judgments;
+using Bazaar.Server.Souls.Retirement;
+using Bazaar.Server.Vault.Reads;
+using Bazaar.Server.Vault.Writes;
+using Bazaar.Souls.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Souls;
 
 /// <summary>
-/// Souls as a Bazaar Component (docs/design/BAZAAR-COMPONENTS.md, doc 07). The component declares the manifest only: the host still registers this feature's services itself, so this
-/// adds no behaviour.
+/// Souls as a Bazaar Component (docs/design/BAZAAR-COMPONENTS.md, doc 07). Registers the charter source and writer (work package 3,
+/// doc 18 layout), the judgment writer (WP4), and the retirement coordinator with its lifecycle observer (WP6). The Postgres
+/// stores (bindings, versions, retirement ledger) come from the Souls Postgres provider. The Passport and token revokers come from
+/// Identity and the VM disk retirer from Vms, each behind a Souls.Abstractions port; resolution fails loudly when one is missing.
 /// </summary>
+/// <remarks>
+/// Not registered on purpose: <c>BundleExporter</c> and <c>BundleImporter</c>. Export signing (doc 07 Q6) and the import verifier have
+/// no production implementation (the signing tool is unverified), so bundles are not exposed; <c>FakeBundleSigner</c> stays test-only.
+/// </remarks>
 public sealed class SoulsComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
@@ -24,5 +38,26 @@ public sealed class SoulsComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.TryAddSingleton<ISoulCharterSource>(sp => new VaultSoulCharterSource(
+            sp.GetRequiredService<ISoulBindings>(),
+            sp.GetRequiredService<ISoulVersioning>(),
+            sp.GetRequiredService<IVaultPageReader>()));
+        services.TryAddSingleton<ISoulCharterWriter>(sp => new VaultSoulCharterWriter(sp.GetRequiredService<IVaultPageWriter>()));
+
+        services.AddJudgmentWriter();
+
+        services.TryAddSingleton(sp => new RetirementCoordinator(
+            sp.GetRequiredService<IPassportRevoker>(),
+            sp.GetRequiredService<ITokenRevoker>(),
+            sp.GetRequiredService<IVmDiskRetirer>(),
+            sp.GetRequiredService<IRetirementLedger>(),
+            sp.GetService<TimeProvider>() ?? TimeProvider.System,
+            sp.GetService<ISoulBindingAdmin>()));
+        services.TryAddSingleton<IAgentLifecycleObserver>(sp => new SoulRetirementObserver(
+            sp.GetRequiredService<ISoulBindings>(),
+            sp.GetRequiredService<RetirementCoordinator>()));
     }
 }

@@ -5,7 +5,6 @@ using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Memory.Tools;
 using Bazaar.Server.Memory.Trust;
 using Bazaar.Server.Memory.Write;
-using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;

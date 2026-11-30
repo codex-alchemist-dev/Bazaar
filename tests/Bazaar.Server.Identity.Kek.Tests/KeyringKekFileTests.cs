@@ -210,6 +210,7 @@ public sealed class KeyringKekFileTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = _root,
             [KekComponent.KekProviderKey] = "file",
             [KekComponent.KekKeyringKey] = "required",
@@ -414,6 +415,7 @@ public sealed class KeyringKekFileTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = _root,
             [KekComponent.KekProviderKey] = "openbao",
         });
@@ -425,7 +427,7 @@ public sealed class KeyringKekFileTests : IDisposable
         var missing = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IKekProvider>());
         Assert.Contains("identity-kek-openbao", missing.ToString());
 
-        var file = new FakeConfiguration(new Dictionary<string, string?> { ["Bazaar:Host:DataRoot"] = _root, [KekComponent.KekProviderKey] = "file" });
+        var file = new FakeConfiguration(new Dictionary<string, string?> { ["Bazaar:Host:DataVolume:DevOptOut"] = "true", ["Bazaar:Host:DataRoot"] = _root, [KekComponent.KekProviderKey] = "file" });
         var withoutSink = new ServiceCollection();
         withoutSink.AddCdaxModules(file, [new KekComponent()]);
         using var fileProvider = withoutSink.BuildServiceProvider();
@@ -437,6 +439,7 @@ public sealed class KeyringKekFileTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = _root,
             [KekComponent.KekProviderKey] = "file",
             [KekComponent.OpenTimeoutSecondsKey] = "1",
