@@ -71,7 +71,7 @@ A **reader turn** (`turn.role = reader`) holds external content, has no write to
 | Section | Source | Rule |
 |---|---|---|
 | System | role, Constitution excerpt, Soul personality, tool schemas | fixed, cache-friendly prefix |
-| Memory | Vault notes via 08, ranked by 08's index | top-k with provenance ids |
+| Memory | Vault notes via 08, ranked by 08's index | top-k with provenance ids (built, 2026-11-30: `Bazaar.Server.Constellation.AgentContext` queries `IMemoryContextService` in process with the trigger message text, one item per hit with title, scope, origin and id; a `Labelled` hit is framed as untrusted quoted data; no trigger, a refusal or a failure gives an empty section) |
 | Task state | Kanban card, blockers, PR status | current only |
 | Vault | wiki-linked docs for the task | by link and search, capped |
 | GC backread | trigger thread in full at its current `gc_message_version`; other GCs summarised | never skip the trigger |
@@ -143,12 +143,15 @@ Proposed rows for the doc 03 settings registry. Keys are dotted and prefixed `ru
 | `runtime.guard.repeat_tool_call` | int | 3 | install | operator | yes if loosened (owner) |
 | `runtime.skimmer_wakes_per_hour` | int | 20 (must not exceed `runtime.guard.wakes_per_hour`) | install | operator | no |
 | `runtime.turn_step_cap` | int | 40 | install | operator | no |
+| `runtime.turn_post_max_bytes` | int (UTF-8 bytes) | 65536 [PROPOSED: the 64 KiB default came from the chaos-fix bundle (#872 B16), not from a DECIDED item; owner to confirm] | install | operator | no; a value above the shipped default needs owner approval |
 | `runtime.subagent_max_depth` | int | 2 | install | operator | no |
 | `runtime.subagent_max_concurrent` | int | 3 | install | operator | no |
 | `runtime.subagent_step_cap` | int | 40 | install | operator | no |
 | `runtime.subagent_may_post` | bool | false | install | operator | yes if enabled (owner) |
 | `runtime.subagent_model_rule` | enum: `cheapest_allowed` / `parent_model` | `cheapest_allowed` | install | operator | no; always inside the parent's whitelist |
 | `runtime.turn_body_retention_days` | int | 90 [needs counsel; the protective direction is shorter; upper bound is the C01 erasure window in 33] | install | operator | yes (owner) |
+
+A turn's final reply longer than `runtime.turn_post_max_bytes` is refused: it is not posted to the GC, and nothing is truncated. The turn ends with reason `post_refused`.
 
 The settings are stored in Postgres and audited on change (03, 15 `audit_log`). The setup wizard and advanced settings (27, 32) show them.
 

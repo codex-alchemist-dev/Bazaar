@@ -15,6 +15,9 @@ public sealed class RipgrepSearchTool : ISearchTool
     /// <summary>Longest accepted glob, in characters.</summary>
     public const int MaxGlobLength = 256;
 
+    /// <summary>Most lines of context accepted around a match.</summary>
+    public const int MaxContext = 5;
+
     /// <summary>Longest match text returned, in characters.</summary>
     public const int MaxLineLength = 500;
 
@@ -42,6 +45,17 @@ public sealed class RipgrepSearchTool : ISearchTool
             throw new ArgumentOutOfRangeException(nameof(request), $"MaxResults must be from 1 to {MaxResultsLimit}.");
         }
 
+        if (request.Context is < 0 or > MaxContext)
+        {
+            throw new ArgumentOutOfRangeException(nameof(request), $"Context must be from 0 to {MaxContext}.");
+        }
+
+        if (request.Offset < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(request), "Offset cannot be negative.");
+        }
+
+        var countMode = request.Mode != SearchOutputMode.Matches;
         var argv = new List<string> { "rg", "--no-config", "--line-number", "--no-heading", "--with-filename", "--null", "--color=never", "--max-columns=500", "--max-columns-preview" };
         if (request.Glob is not null)
         {
@@ -58,6 +72,20 @@ public sealed class RipgrepSearchTool : ISearchTool
             argv.Add("--ignore-case");
         }
 
+        if (request.Literal)
+        {
+            argv.Add("--fixed-strings");
+        }
+
+        if (countMode)
+        {
+            argv.Add("--count");
+        }
+        else if (request.Context > 0)
+        {
+            argv.Add("--context=" + request.Context);
+        }
+
         argv.Add("--regexp=" + request.Pattern);
         argv.Add("--");
         argv.Add(".");
@@ -68,7 +96,13 @@ public sealed class RipgrepSearchTool : ISearchTool
             throw new RepoToolException("Search timed out.");
         }
 
-        if (output.ExitCode is not (0 or 1))
+        if (output.ExitCode == 2 && output.Stdout.Length == 0)
+        {
+            // ripgrep exits 2 with no output for a pattern it cannot compile. The message is fixed text and never echoes the pattern.
+            throw new SearchRequestException("The pattern is not a valid regular expression (ripgrep syntax). Escape special characters with a backslash, or set literal to true to search for plain text.");
+        }
+
+        if (output.ExitCode is not (0 or 1 or 2))
         {
             throw new RepoToolException($"Search failed with exit code {output.ExitCode}.");
         }
@@ -82,12 +116,46 @@ public sealed class RipgrepSearchTool : ISearchTool
             text = lastNewline >= 0 ? text[..(lastNewline + 1)] : string.Empty;
         }
 
+        if (countMode)
+        {
+            var counts = new List<SearchFileCount>();
+            foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var count = ParseCount(line.TrimEnd('\r'));
+                if (count is not null)
+                {
+                    counts.Add(count);
+                }
+            }
+
+            counts.Sort((a, b) => string.CompareOrdinal(a.Path, b.Path));
+            var page = counts.Skip(request.Offset).ToList();
+            if (page.Count > request.MaxResults)
+            {
+                truncated = true;
+                page = page.Take(request.MaxResults).ToList();
+            }
+
+            return new SearchResult([], truncated) { Files = page };
+        }
+
         var matches = new List<SearchMatch>();
+        var skipped = 0;
         foreach (var line in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
             var match = Parse(line.TrimEnd('\r'));
             if (match is null)
             {
+                continue;
+            }
+
+            if (skipped < request.Offset)
+            {
+                if (!match.IsContext)
+                {
+                    skipped++;
+                }
+
                 continue;
             }
 
@@ -114,18 +182,34 @@ public sealed class RipgrepSearchTool : ISearchTool
 
         var path = RepoMapRules.Normalize(record[..nul]);
         var rest = record[(nul + 1)..];
-        var colon = rest.IndexOf(':');
-        if (colon <= 0 || !int.TryParse(rest.AsSpan(0, colon), out var lineNumber) || lineNumber < 1)
+        var separator = rest.AsSpan().IndexOfAny(':', '-');
+        if (separator <= 0 || !int.TryParse(rest.AsSpan(0, separator), out var lineNumber) || lineNumber < 1)
         {
             return null;
         }
+
+        var isContext = rest[separator] == '-';
+        var colon = separator;
 
         if (!RepoMapRules.IsSafeRelative(path) || RepoMapRules.IsExcluded(path))
         {
             return null;
         }
 
-        return new SearchMatch(path, lineNumber, RepoMapRules.Printable(rest[(colon + 1)..], MaxLineLength));
+        return new SearchMatch(path, lineNumber, RepoMapRules.Printable(rest[(colon + 1)..], MaxLineLength), isContext);
+    }
+
+    /// <summary>Parses one "path NUL count" record from <c>--count</c>.</summary>
+    private static SearchFileCount? ParseCount(string record)
+    {
+        var nul = record.IndexOf('\0');
+        if (nul <= 0 || !int.TryParse(record.AsSpan(nul + 1), out var count) || count < 1)
+        {
+            return null;
+        }
+
+        var path = RepoMapRules.Normalize(record[..nul]);
+        return !RepoMapRules.IsSafeRelative(path) || RepoMapRules.IsExcluded(path) ? null : new SearchFileCount(path, count);
     }
 
     private static void ValidatePattern(string pattern)

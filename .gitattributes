@@ -25,3 +25,6 @@
 docs/** linguist-documentation
 docs/research/notes/** linguist-documentation
 docs/research/reports/** linguist-documentation
+
+# The CRLF fixture of the coding benchmark must keep its CRLF bytes (doc 17).
+tools/Bazaar.CodingBench.Cli/bench/fixtures/t05-crlf-nested/inventory.py -text
