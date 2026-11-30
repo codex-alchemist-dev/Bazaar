@@ -62,7 +62,8 @@ public interface ISigningKeyWrapper
 /// <summary>The claims a verified access token carries.</summary>
 /// <param name="DeviceId">The device the token was issued to (claim <c>sub</c>).</param>
 /// <param name="HumanId">The human that owns the device (claim <c>hum</c>).</param>
-public sealed record AccessTokenClaims(Guid DeviceId, Guid HumanId);
+/// <param name="ExpiresAt">When the token stops being valid (claim <c>exp</c>), or null when a signer cannot tell. The wire socket closes then (doc 02: close 4401).</param>
+public sealed record AccessTokenClaims(Guid DeviceId, Guid HumanId, DateTimeOffset? ExpiresAt = null);
 
 /// <summary>
 /// Signs and verifies bearer access tokens with the identity signing key. Token format: <c>v1.&lt;kid&gt;.&lt;payload&gt;.&lt;mac&gt;</c>, where

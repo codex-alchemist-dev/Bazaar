@@ -7,8 +7,10 @@ namespace Bazaar.Server.Components.Remote;
 /// <see cref="IPersonSuspension"/> over <see cref="IRefreshCredentialStore"/>. The state change and the device and key revocations are one
 /// store call, so a suspended person never has a live device. The audit entries follow the change; a state that did not change writes none.
 /// </summary>
-public sealed class PersonSuspensionService(IRefreshCredentialStore store, PrivacyAuditRecorder audit, TimeProvider time) : IPersonSuspension
+public sealed class PersonSuspensionService(IRefreshCredentialStore store, PrivacyAuditRecorder audit, TimeProvider time, IEnumerable<IDeviceRevocationObserver>? observers = null) : IPersonSuspension
 {
+    private readonly IDeviceRevocationObserver[] _observers = observers?.ToArray() ?? [];
+
     public async Task<PersonSuspensionOutcome> SuspendAsync(Guid humanId, PrincipalRef by, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(by);
@@ -25,6 +27,8 @@ public sealed class PersonSuspensionService(IRefreshCredentialStore store, Priva
         await audit.PersonSuspendedAsync(ActorOf(by), humanId.ToString("D"), result.RevokedDevices.Count, ct).ConfigureAwait(false);
         foreach (var device in result.RevokedDevices)
             await audit.DeviceRevokedAsync(ActorOf(by), device.ToString("D"), "person_suspended", ct).ConfigureAwait(false);
+        foreach (var device in result.RevokedDevices)
+            await DeviceRevocationNotifier.NotifyAsync(_observers, device).ConfigureAwait(false);
         return PersonSuspensionOutcome.Done;
     }
 

@@ -57,7 +57,10 @@ public sealed class AccessTokenSignerTests
         var token = await h.Signer.SignAsync(deviceId, humanId, h.Time.GetUtcNow().AddMinutes(15), Ct);
         var claims = await h.Signer.VerifyAsync(token, Ct);
 
-        Assert.Equal(new AccessTokenClaims(deviceId, humanId), claims);
+        Assert.NotNull(claims);
+        Assert.Equal(deviceId, claims.DeviceId);
+        Assert.Equal(humanId, claims.HumanId);
+        Assert.NotNull(claims.ExpiresAt);
     }
 
     [Fact]
@@ -234,7 +237,10 @@ public sealed class AccessTokenSignerTests
 
         var claims = await h.Signer.VerifyAsync(token, Ct);
 
-        Assert.Equal(new AccessTokenClaims(deviceId, humanId), claims);
+        Assert.NotNull(claims);
+        Assert.Equal(deviceId, claims.DeviceId);
+        Assert.Equal(humanId, claims.HumanId);
+        Assert.NotNull(claims.ExpiresAt);
     }
 
     [Fact]
@@ -290,7 +296,10 @@ public sealed class AccessTokenSignerTests
         var token = await h.Signer.SignAsync(deviceId, humanId, h.Time.GetUtcNow().AddMinutes(15), Ct);
 
         Assert.Equal(winnerId.ToString("N"), token.Split('.')[1]);
-        Assert.Equal(new AccessTokenClaims(deviceId, humanId), await h.Signer.VerifyAsync(token, Ct));
+        var verified = await h.Signer.VerifyAsync(token, Ct);
+        Assert.NotNull(verified);
+        Assert.Equal(deviceId, verified.DeviceId);
+        Assert.Equal(humanId, verified.HumanId);
         Assert.Equal(winnerId, (await h.Store.GetLiveAsync(_scope, Ct))!.DekId);
     }
 

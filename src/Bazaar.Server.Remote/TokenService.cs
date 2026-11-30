@@ -19,8 +19,11 @@ public sealed class TokenService(
     IAccessTokenIssuer accessTokens,
     PrivacyAuditRecorder audit,
     IOptions<RemoteTokenOptions> options,
-    TimeProvider time) : ITokenService
+    TimeProvider time,
+    IEnumerable<IDeviceRevocationObserver>? observers = null) : ITokenService
 {
+    private readonly IDeviceRevocationObserver[] _observers = observers?.ToArray() ?? [];
+
     private readonly RemoteTokenOptions _options = ValidatedCopy(options);
 
     public async Task<TokenPair> RefreshAsync(string refresh, DeviceInfo device, CancellationToken ct = default)
@@ -138,6 +141,7 @@ public sealed class TokenService(
             return;
 
         await audit.DeviceRevokedAsync(ActorOf(by), deviceId.ToString("D"), "revoke_request", ct).ConfigureAwait(false);
+        await NotifyRevokedAsync(deviceId).ConfigureAwait(false);
     }
 
     /// <summary>Revokes the device (idempotent) and audits the reuse. The revocation is audited only when it changed the device.</summary>
@@ -145,9 +149,15 @@ public sealed class TokenService(
     {
         var actor = "device:" + device.Id.ToString("D");
         if (await store.RevokeDeviceAsync(device.Id, now, ct).ConfigureAwait(false))
+        {
             await audit.DeviceRevokedAsync(actor, device.Id.ToString("D"), "refresh_reuse", ct).ConfigureAwait(false);
+            await NotifyRevokedAsync(device.Id).ConfigureAwait(false);
+        }
+
         await audit.TokenReuseDetectedAsync(actor, device.Id.ToString("D"), credential.Id.ToString("D"), ct).ConfigureAwait(false);
     }
+
+    private Task NotifyRevokedAsync(Guid deviceId) => DeviceRevocationNotifier.NotifyAsync(_observers, deviceId);
 
     private static string ActorOf(PrincipalRef by) => by.Kind + ":" + by.Id.ToString("D");
 

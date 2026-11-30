@@ -22,7 +22,8 @@ public static class RemoteAdminServiceCollectionExtensions
         services.TryAddSingleton<IAdminDeviceDirectory>(sp => new RemoteAdminDeviceDirectory(sp.GetRequiredService<IIdentityDirectoryStore>()));
         services.TryAddSingleton<IOpsDeviceRevoker>(sp => new RemoteOpsDeviceRevoker(sp.GetRequiredService<ITokenService>()));
         services.TryAddSingleton<IPersonSuspension>(sp => new PersonSuspensionService(
-            sp.GetRequiredService<IRefreshCredentialStore>(), sp.GetRequiredService<PrivacyAuditRecorder>(), sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<IRefreshCredentialStore>(), sp.GetRequiredService<PrivacyAuditRecorder>(), sp.GetRequiredService<TimeProvider>(),
+            sp.GetServices<IDeviceRevocationObserver>()));
         services.TryAddSingleton<IOpsMemberRevoker>(sp => new RemoteOpsMemberRevoker(sp.GetRequiredService<IPersonSuspension>()));
         services.TryAddSingleton<IOpsMemberRestorer>(sp => new RemoteOpsMemberRestorer(sp.GetRequiredService<IPersonSuspension>()));
 

@@ -6,6 +6,7 @@ using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.PrivacyAudit;
 using Bazaar.Server.Remote.Postgres;
+using Bazaar.Server.Remote.Wire;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Http;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -41,6 +42,8 @@ public static class RemoteAuthCompositionExtensions
         services.AddBazaarRemotePostgres();
         // Identity read ports and the device revoker for the web admin and the server TUI (docs 51 and 58).
         services.AddBazaarRemoteAdminPorts();
+        // The production wire and HTTP authenticator over the access token this module issues, and the live-socket close on revocation.
+        services.AddBazaarRemoteWire();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(ReadSigningOptions(configuration));
         if (services.Any(d => d.ServiceType == typeof(NpgsqlDataSource)))
