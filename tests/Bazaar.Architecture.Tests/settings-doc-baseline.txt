@@ -13,25 +13,10 @@ lucky.max_ideas
 lucky.run_minutes
 runtime.activation_owner_review_count
 runtime.skimmer_wakes_per_hour
-schedule.default_curfew
-schedule.default_shift
 skimmer.mode
 skimmer.scored_wake_cap_per_hour
 # Section B: owned by threads in flight (Souls, WorkLife and presence, VM headed-VM and VM settings).
-presence.idle_label
 presence.reorder_window_ms
-presence.spend_cap_label_for_agents
-schedule.break_after_tokens
-schedule.cache_ttl_1h
-schedule.calendar_availability_kinds
-schedule.cover_assignment
-schedule.cover_notice_hours
-schedule.emergency_bypasses_break
-schedule.emergency_bypasses_curfew
-schedule.owner_dm_wakes_in_curfew
-schedule.quota_reset_tz
-schedule.shift_cost_bar_pct
-schedule.vacation_grant
 vm.checkpoint_while_running
 vm.density.host_reserve_mb
 vm.density.max_running

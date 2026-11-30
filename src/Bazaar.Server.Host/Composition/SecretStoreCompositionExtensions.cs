@@ -1,5 +1,4 @@
 using Bazaar.Secrets;
-using Bazaar.Secrets.Keyring;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Secrets.Postgres;
 using Bazaar.Server.Security.Audit;
@@ -12,18 +11,19 @@ using Npgsql;
 namespace Bazaar.Server.Host.Composition;
 
 /// <summary>
-/// Bootstrap settings for the secret store (<c>Bazaar:Secrets</c>). The KEK custody choice is the owner's and is parked, so the
-/// default is <c>none</c>: no store is registered and anything that needs one fails at start. Grants are deny by default.
+/// Bootstrap settings for the secret store (<c>Bazaar:Secrets</c>). The store has no key custody setting of its own: it wraps its
+/// scope keys under the one host <see cref="IKekProvider"/> that <c>Bazaar:Identity:KekProvider</c> selects (doc 14, DECISIONS-LOG
+/// round 41), so a provider switch is one re-wrap. Grants are deny by default.
 /// </summary>
 public sealed class SecretStoreOptions
 {
     public const string SectionName = "Bazaar:Secrets";
 
-    /// <summary><c>none</c> (default, store off), or <c>secret-service</c> (Linux keyring). <c>dpapi-ng</c> and <c>tpm</c> are reserved and fail the start.</summary>
-    public string Kek { get; set; } = "none";
+    /// <summary>The settings that used to choose the store's own KEK. They are refused so a stale setting cannot silently change custody.</summary>
+    internal static readonly string[] RemovedKeys = ["Kek", "KekId"];
 
-    /// <summary>Item id of the KEK inside the keyring. Stored beside every wrap, so changing it strands existing wraps.</summary>
-    public string KekId { get; set; } = "installation-kek-v1";
+    /// <summary>True (default) registers the store. False keeps it off, and anything that needs one fails at start.</summary>
+    public bool Enabled { get; set; } = true;
 
     public List<SecretGrantOptions> Grants { get; set; } = [];
 }
@@ -44,15 +44,19 @@ public sealed class SecretGrantOptions
 public static class SecretStoreCompositionExtensions
 {
     /// <summary>
-    /// Registers the secret store over PostgreSQL, with the shared audit log and the configured grants. With <c>Kek</c> at <c>none</c>
-    /// nothing is registered. Needs <c>AddBazaarGateway</c> (the shared <see cref="NpgsqlDataSource"/>) and the audit component (<see cref="IAuditLog"/>).
+    /// Registers the secret store over PostgreSQL, with the shared audit log and the configured grants. The KEK is the host's single
+    /// <see cref="IKekProvider"/> (registered by the identity-kek component from <c>Bazaar:Identity:KekProvider</c>); each OS provider
+    /// registers itself behind its own platform guard and this method does no OS check. With no provider installed the store fails
+    /// closed when first resolved. Needs <c>AddBazaarGateway</c> (the shared <see cref="NpgsqlDataSource"/>) and the audit component (<see cref="IAuditLog"/>).
     /// </summary>
     public static IServiceCollection AddBazaarSecretStore(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<SecretStoreOptions>().Bind(configuration.GetSection(SecretStoreOptions.SectionName));
 
-        var bootstrap = configuration.GetSection(SecretStoreOptions.SectionName).Get<SecretStoreOptions>() ?? new SecretStoreOptions();
-        if (bootstrap.Kek == "none")
+        var section = configuration.GetSection(SecretStoreOptions.SectionName);
+        RefuseRemovedKeys(section);
+        var bootstrap = section.Get<SecretStoreOptions>() ?? new SecretStoreOptions();
+        if (!bootstrap.Enabled)
         {
             return services;
         }
@@ -62,15 +66,30 @@ public static class SecretStoreCompositionExtensions
         services.TryAddSingleton<ISecretAuditSink>(sp => new AuditLogSecretSink(sp.GetRequiredService<IAuditLog>()));
         // Provider keys (providers.*) get their default read and import grants, nothing else does (doc 14).
         services.TryAddSingleton<ISecretPolicy>(sp => new ProviderKeySecretPolicy(BuildPolicy(sp.GetRequiredService<IOptions<SecretStoreOptions>>().Value)));
-        services.TryAddSingleton<IKekProvider>(sp => OpenKek(sp.GetRequiredService<IOptions<SecretStoreOptions>>().Value));
         services.TryAddSingleton<ISecretStore>(sp => new SecretStore(
-            sp.GetRequiredService<IKekProvider>(),
+            sp.GetService<IKekProvider>() ?? throw new InvalidOperationException(
+                "The secret store needs a KEK provider and none is registered. Install the identity-kek module and the provider module for this OS "
+                + "(identity-kek-dpapi on Windows, identity-kek-tpm or the file provider on Linux), or set Bazaar:Secrets:Enabled to false. "
+                + "The store never falls back to another custody."),
             sp.GetRequiredService<ISecretRecordRepository>(),
             sp.GetRequiredService<IAgentRegistry>(),
             sp.GetRequiredService<ISecretPolicy>(),
             sp.GetRequiredService<ISecretAuditSink>(),
             sp.GetRequiredService<TimeProvider>()));
         return services;
+    }
+
+    private static void RefuseRemovedKeys(IConfigurationSection section)
+    {
+        foreach (var key in SecretStoreOptions.RemovedKeys)
+        {
+            if (!string.IsNullOrEmpty(section[key]))
+            {
+                throw new InvalidOperationException(
+                    $"{SecretStoreOptions.SectionName}:{key} was removed: the secret store uses the host KEK that Bazaar:Identity:KekProvider selects (doc 14). "
+                    + "Set that instead, and use Bazaar:Secrets:Enabled=false to keep the store off.");
+            }
+        }
     }
 
     /// <summary>Builds the grant table. An unparseable grant fails the start rather than being skipped.</summary>
@@ -94,20 +113,6 @@ public static class SecretStoreCompositionExtensions
         }
 
         return new StaticSecretPolicy(grants);
-    }
-
-    /// <summary>Opens the configured KEK. Explicit choices that cannot run fail the start, with no fallback to another custody.</summary>
-    internal static IKekProvider OpenKek(SecretStoreOptions options)
-    {
-        ArgumentNullException.ThrowIfNull(options);
-        return options.Kek switch
-        {
-            "secret-service" => SecretServiceKekProvider.OpenAsync(new ProcessSecretToolRunner(), options.KekId, CancellationToken.None)
-                .GetAwaiter().GetResult(),
-            "dpapi-ng" or "tpm" => throw new InvalidOperationException(
-                $"Bazaar:Secrets:Kek '{options.Kek}' is reserved and not implemented yet. Use 'secret-service' on Linux, or 'none' to keep the store off."),
-            _ => throw new InvalidOperationException($"Unknown Bazaar:Secrets:Kek value '{options.Kek}'. Use 'none' or 'secret-service'."),
-        };
     }
 
     private static string ParseScopeKey(string scope)
