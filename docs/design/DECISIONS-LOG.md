@@ -604,3 +604,14 @@ The round number is set at merge; other open PRs also add rounds. This entry app
 | Agent memory and GraphDRAG belong to the Constellation family, not a separate module. `Bazaar.Server.Memory` and `Bazaar.Server.Memory.Abstractions` are removed. Contract types are in `Bazaar.Constellation.Abstractions` (namespaces `Bazaar.Server.Constellation.Memory.*`), logic is in `Bazaar.Server.Constellation` under `Memory/`, and `IVaultAccess` and `VaultPathAccess` are in `Bazaar.Vault.Abstractions` (namespace `Bazaar.Server.Vault.Access`) | DECIDED (follows doc 19) | 19, 08 section 11, 40 |
 | There is no `memory` component id. `ConstellationComponent` (id `constellation`, also provides `feature:memory`) registers the memory vault; the `Memory:Vault:*` config keys are unchanged. Soft dependencies on `memory` become `constellation`, and `sealed-vault` depends on `constellation` | DECIDED (follows doc 19) | 08 section 11, 40 |
 | A memory note is one Vault document node in the one graph. The revision and edge tables keep append-only history and attributes keyed by `doc_id` (doc 19 requires correction and rollback to keep earlier versions); they are not a second node set | DECIDED (follows doc 19, C38) | 19, constellation-memory-graph.md |
+
+## Round 44 (2026-11-30): the secret store takes the host KEK, and old key tables fold into it
+
+All entries are PROPOSED, owner pending. They apply the DECIDED round 41 (one custody path) and the DECIDED 2026-11-16 KEK custody default; they do not change either.
+
+| Item | Proposal | Docs |
+|---|---|---|
+| The secret store has no custody setting of its own. `Bazaar:Secrets:Kek` and `Bazaar:Secrets:KekId` are removed (a stale value fails the start); the store wraps its scope keys under the one `IKekProvider` that `Bazaar:Identity:KekProvider` selects, so the Windows `dpapi` default reaches the store. `Bazaar:Secrets:Enabled` (default true) is the only switch | PROPOSED (owner pending) | 14, 40, 61 |
+| Each OS provider registers its own `IKekProviderRegistration` behind its own platform guard; the secret store composition does no OS check and, with no provider registered, fails closed when the store is first resolved | PROPOSED (owner pending) | 14 |
+| `ISecretStore` over `secret_scope_key` and `secret_record` is the one secret store. `credential` and `soul_dek` are retired in three steps: copy (legacy rows untouched), switch readers, drop in a later migration | PROPOSED (owner pending) | 14 |
+| The Windows CNG KEK (`Bazaar.Secrets.Windows`, TPM where present) is not selectable: `identity.kek_provider` is the DECIDED enum `dpapi`, `file`, `tpm`, `openbao`, and a fifth value is the owner's call | OPEN (owner) | 14 |
