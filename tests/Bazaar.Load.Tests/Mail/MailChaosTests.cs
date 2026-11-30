@@ -16,8 +16,8 @@ public sealed class MailChaosTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private const string Domain = "example.test";
-    private const double MemoryBoundMib = 128;
+    private const string _domain = "example.test";
+    private const double _memoryBoundMib = 128;
 
     private sealed class FixedCredentials : IMailCredentialSource
     {
@@ -29,11 +29,11 @@ public sealed class MailChaosTests
         var ledger = new SendLedger();
         var options = new ImapSmtpOptions("127.0.0.1", server.Port, SecureSocketOptions.None, "127.0.0.1", server.Port, SecureSocketOptions.None);
         options.Validate(allowPlaintextLoopback: true);
-        return (new ImapSmtpBackend("load", Domain, options, new FixedCredentials(), ledger, new MimeKitOutboundEncoder(), "Written by an AI agent.", TimeProvider.System), ledger);
+        return (new ImapSmtpBackend("load", _domain, options, new FixedCredentials(), ledger, new MimeKitOutboundEncoder(), "Written by an AI agent.", TimeProvider.System), ledger);
     }
 
     private static OutboundMail Mail(int n, string? key = null) =>
-        new(key ?? $"load-key-{n}", new MailboxRef(Domain, $"agent{n % 20}"), ["person@example.org"], $"Report {n}", "Body of the report.");
+        new(key ?? $"load-key-{n}", new MailboxRef(_domain, $"agent{n % 20}"), ["person@example.org"], $"Report {n}", "Body of the report.");
 
     [Fact]
     public async Task Ten_times_the_burst_of_sends_to_a_healthy_server_all_go_out_once_within_the_latency_bound()
@@ -59,7 +59,7 @@ public sealed class MailChaosTests
         Assert.All(server.Delivered, d => Assert.Equal(1, d.Value));
         Assert.All(Enumerable.Range(0, burst), n => Assert.NotNull(ledger.Find($"load-key-{n}")));
         Assert.True(samples.Percentile(0.99) < 10_000, samples.Summary("send p99 over 10 s"));
-        Assert.True(memory.GrowthMib() < MemoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
     }
 
     [Theory]
@@ -215,6 +215,6 @@ public sealed class MailChaosTests
 
         Assert.Equal(n, server.Delivered.Count);
         Assert.All(server.Delivered, d => Assert.Equal(1, d.Value));
-        Assert.True(memory.GrowthMib() < MemoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB over {LoadProfile.SoakSeconds}s");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB over {LoadProfile.SoakSeconds}s");
     }
 }

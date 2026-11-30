@@ -16,7 +16,7 @@ public sealed class GatewayLoadTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private const double MemoryBoundMib = 128;
+    private const double _memoryBoundMib = 128;
 
     /// <summary>What one upstream call does.</summary>
     private enum Behaviour
@@ -134,7 +134,7 @@ public sealed class GatewayLoadTests
         Assert.Equal(flaky.Calls + steady.Calls, h.Usage.Records.Count);
         Assert.Empty(h.InternalErrors);
         Assert.True(samples.Percentile(0.99) < 2000, samples.Summary("call p99 over 2 s"));
-        Assert.True(memory.GrowthMib() < MemoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public sealed class GatewayLoadTests
         Assert.True(cancelled.Elapsed < TimeSpan.FromSeconds(2), $"release took {cancelled.ElapsedMilliseconds} ms");
         Assert.Equal(calls, h.Usage.Records.Count); // each attempt that reached the adapter is billed once, also when the caller cancels
         Assert.Equal(0, steady.Calls);
-        Assert.True(memory.GrowthMib() < MemoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
     }
 
     // Known defect (verified: the call is only released when the guard token fires). The gateway has no first-event or idle timeout of
@@ -247,6 +247,6 @@ public sealed class GatewayLoadTests
         }
 
         Assert.Equal(flaky.Calls + steady.Calls, h.Usage.Records.Count);
-        Assert.True(memory.GrowthMib() < MemoryBoundMib * 4, $"after {rounds} rounds managed memory grew {memory.GrowthMib():F1} MiB (the in-memory usage rows are included)");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib * 4, $"after {rounds} rounds managed memory grew {memory.GrowthMib():F1} MiB (the in-memory usage rows are included)");
     }
 }

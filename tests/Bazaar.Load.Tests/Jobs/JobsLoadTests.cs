@@ -18,7 +18,7 @@ public sealed class JobsLoadTests(GcDb db) : IClassFixture<GcDb>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private const double MemoryBoundMib = 128;
+    private const double _memoryBoundMib = 128;
 
     /// <summary>Counts executions per payload id and optionally takes a while.</summary>
     private sealed class CountingHandler(TimeSpan work, Func<long, CancellationToken, Task>? extra = null) : IJobHandler
@@ -107,7 +107,7 @@ public sealed class JobsLoadTests(GcDb db) : IClassFixture<GcDb>
         Assert.All(pollers, p => Assert.Null(p.LastPollError));
         // 10x the intended hourly rate must clear the half-hour backlog in well under a minute.
         Assert.True(elapsed < TimeSpan.FromSeconds(60), $"drain took {elapsed.TotalSeconds:F1} s");
-        Assert.True(memory.GrowthMib() < MemoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
     }
 
     [Fact]
@@ -230,6 +230,6 @@ public sealed class JobsLoadTests(GcDb db) : IClassFixture<GcDb>
 
         Assert.True(settled, "jobs were left behind");
         Assert.All(handler.Runs, run => Assert.Equal(1, run.Value));
-        Assert.True(memory.GrowthMib() < MemoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB over {LoadProfile.SoakSeconds}s");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB over {LoadProfile.SoakSeconds}s");
     }
 }

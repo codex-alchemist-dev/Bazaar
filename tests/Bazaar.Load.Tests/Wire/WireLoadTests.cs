@@ -17,7 +17,7 @@ public sealed class WireLoadTests
 
     // Bounds for a shared, busy CI box. They are failure ceilings, not targets: a healthy run is far below them.
     private static readonly TimeSpan _p99Bound = TimeSpan.FromSeconds(2);
-    private const double MemoryBoundMib = 256;
+    private const double _memoryBoundMib = 256;
 
     private static async Task<WireTestServer> StartAsync(CancellationTokenSource stop, Action<Bazaar.Server.Wire.Connection.WireOptions>? configure = null)
     {
@@ -103,7 +103,7 @@ public sealed class WireLoadTests
             await stop.CancelAsync();
         }
 
-        Assert.True(memory.GrowthMib() < MemoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public sealed class WireLoadTests
             await stop.CancelAsync();
         }
 
-        Assert.True(memory.GrowthMib() < MemoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
     }
 
     // Known defect (verified: about 680 MiB held for 187 MiB of unread replies, all 20 sockets still open). The reply and control
@@ -192,7 +192,7 @@ public sealed class WireLoadTests
 
             var held = memory.GrowthMib();
             TestContext.Current.SendDiagnosticMessage($"{slow} non-reading clients asked for {slow * requestsEach * replyKib / 1024} MiB of replies; server holds {held:F1} MiB; {server.Manager.Registry.Connections.Count} still connected");
-            Assert.True(held < MemoryBoundMib, $"the server holds {held:F1} MiB of replies for readers that never read");
+            Assert.True(held < _memoryBoundMib, $"the server holds {held:F1} MiB of replies for readers that never read");
         }
         finally
         {
@@ -267,6 +267,6 @@ public sealed class WireLoadTests
         }
 
         await stop.CancelAsync();
-        Assert.True(memory.GrowthMib() < MemoryBoundMib, $"after {round} rounds managed memory grew {memory.GrowthMib():F1} MiB");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib, $"after {round} rounds managed memory grew {memory.GrowthMib():F1} MiB");
     }
 }

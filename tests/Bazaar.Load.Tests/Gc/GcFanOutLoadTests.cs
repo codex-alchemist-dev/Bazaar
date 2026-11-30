@@ -20,7 +20,7 @@ public sealed class GcFanOutLoadTests(GcDb db) : IClassFixture<GcDb>
 
     private static GcListenerOptions FastListener => new(TimeSpan.FromMilliseconds(50), TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1));
 
-    private const double MemoryBoundMib = 256;
+    private const double _memoryBoundMib = 256;
 
     /// <summary>An all-GC subscriber: records when each (gc, seq) was first seen, rereading heads from the log after a resync.</summary>
     private sealed class FanOutObserver : IAsyncDisposable
@@ -199,7 +199,7 @@ public sealed class GcFanOutLoadTests(GcDb db) : IClassFixture<GcDb>
         Assert.True(appendMs.Percentile(0.99) < 2000, appendMs.Summary("append p99 over 2 s"));
         Assert.True(fanOut.Percentile(0.99) < 3000, fanOut.Summary("append-to-subscriber p99 over 3 s"));
         Assert.True(notifier.FlushCount <= total, $"{notifier.FlushCount} notify flushes for {total} appends: the notifier did not coalesce");
-        Assert.True(memory.GrowthMib() < MemoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
     }
 
     [Fact]
@@ -331,6 +331,6 @@ public sealed class GcFanOutLoadTests(GcDb db) : IClassFixture<GcDb>
         foreach (var gc in gcs)
             await AssertGapFreeAsync(gc, perGc[gc]);
         Assert.True(window.Percentile(0.99) < 2000, window.Summary("one-second batch p99 over 2 s"));
-        Assert.True(memory.GrowthMib() < MemoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB over {LoadProfile.SoakSeconds}s");
+        Assert.True(memory.GrowthMib() < _memoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB over {LoadProfile.SoakSeconds}s");
     }
 }
