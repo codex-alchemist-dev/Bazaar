@@ -53,3 +53,13 @@ public interface IClaudeCodeLaneState
 {
     ClaudeCodeStatus Current { get; }
 }
+
+/// <summary>
+/// Counts the human members of the install (doc 91 rule T5: one login serves one human). The Claude Code lane in login mode
+/// is used only while this reports at most one human. The module registers none; the host's member roster provides it.
+/// </summary>
+public interface IClaudeCodeHumanSource
+{
+    /// <summary>The number of human members. Agents and bots are not counted.</summary>
+    Task<int> CountHumansAsync(CancellationToken ct);
+}
