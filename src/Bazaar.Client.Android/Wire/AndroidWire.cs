@@ -37,12 +37,14 @@ public sealed class AndroidWire : IDisposable
 
         Directory.CreateDirectory(stateDirectory);
         var cursors = new FileCursorStore(Path.Combine(stateDirectory, "cursors.json"));
+        var deviceId = DeviceId(Path.Combine(stateDirectory, "device-id"));
         var client = EndpointWireClient.Create(
             endpoint,
             cursors,
-            DeviceId(Path.Combine(stateDirectory, "device-id")),
+            deviceId,
             "android",
-            clientBuild);
+            clientBuild,
+            Bazaar.Client.Wire.Transports.ClientWireTransports.For(endpoint, deviceId, includeQuic: false));
         var wire = new AndroidWire(client, cursors);
         _ = Task.Run(() => client.RunAsync(wire._stop.Token));
         return wire;
