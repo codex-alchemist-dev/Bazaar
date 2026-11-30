@@ -89,6 +89,8 @@ using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Kek.OpenBao;
 using Bazaar.Server.Identity.Postgres;
+using Bazaar.Server.GcDigest;
+using Bazaar.Server.HandoverInbox;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Kodo;
 using Bazaar.Server.Kodo.Postgres;
@@ -224,6 +226,8 @@ public static class HostComponents
         new GcReactionsComponent(),
         new CalendarComponent(),
         new InterruptsComponent(),
+        new GcDigestComponent(),
+        new HandoverInboxComponent(),
         new OrgComponent(),
         new Bazaar.Server.Company.CompanyComponent(),
         new CompanyBuildComponent(),
