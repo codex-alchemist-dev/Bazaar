@@ -28,10 +28,11 @@ public sealed class LuckyKanbanRegistrationTests
     }
 
     [Fact]
-    public void Manifest_depends_on_lucky_and_kanban()
+    public void Manifest_depends_on_lucky_and_softly_on_kanban()
     {
         Assert.Equal("lucky-kanban", LuckyKanbanComponent.ManifestDefinition.Id);
-        Assert.Equal(["lucky", "kanban"], LuckyKanbanComponent.ManifestDefinition.DependsOn);
+        Assert.Equal(["lucky"], LuckyKanbanComponent.ManifestDefinition.DependsOn);
+        Assert.Equal(["kanban"], LuckyKanbanComponent.ManifestDefinition.SoftDependsOn);
     }
 
     private sealed class FakeWriter : ILuckyCardWriter
