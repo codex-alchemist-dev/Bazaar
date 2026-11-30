@@ -55,7 +55,25 @@ public static class MailDeliveryPostgresServiceCollectionExtensions
         services.TryAddSingleton<IOutboundMailStore>(sp => sp.GetService<NpgsqlDataSource>() is { } data
             ? new PgOutboundMailStore(data, sp.GetService<IColumnSealer>())
             : new UnavailableOutboundMailStore());
+        // The owner re-queue port: metadata queries over the same tables. Without a data source every call fails, so the routes answer 503.
+        services.TryAddSingleton<IMailRequeueStore>(sp => sp.GetService<NpgsqlDataSource>() is { } data
+            ? new PgMailRequeueStore(data)
+            : new UnavailableRequeueStore());
         return services;
+    }
+
+    /// <summary>The re-queue store when Postgres is not composed: every call fails.</summary>
+    private sealed class UnavailableRequeueStore : IMailRequeueStore
+    {
+        private static InvalidOperationException Unavailable() => new("No Postgres data source is registered.");
+
+        public Task<IReadOnlyList<ExhaustedHeldMail>> ListExhaustedHeldAsync(int maxAttempts, int limit, CancellationToken ct) => Task.FromException<IReadOnlyList<ExhaustedHeldMail>>(Unavailable());
+
+        public Task<RequeueOutcome> RequeueHeldAsync(Guid messageId, int maxAttempts, CancellationToken ct) => Task.FromException<RequeueOutcome>(Unavailable());
+
+        public Task<IReadOnlyList<FailedOutboundMail>> ListFailedOutboundAsync(int limit, CancellationToken ct) => Task.FromException<IReadOnlyList<FailedOutboundMail>>(Unavailable());
+
+        public Task<RequeueOutcome> RequeueOutboundAsync(Guid messageId, DateTimeOffset now, CancellationToken ct) => Task.FromException<RequeueOutcome>(Unavailable());
     }
 
     /// <summary>The outbound store when Postgres is not composed: every call fails, so a submission answers "try later" and nothing is sent.</summary>
