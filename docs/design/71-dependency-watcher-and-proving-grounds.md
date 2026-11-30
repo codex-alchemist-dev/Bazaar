@@ -64,7 +64,7 @@ Checked against `docs/design/40-core-feature-modules-audit.md`, DECISIONS-LOG, B
 | `DependencyManifest` with the `upstream` block and `lines` | `src/Bazaar.Server.Modules/Deps/`, doc 42 section 8 | The watcher's main inventory source (section 6.3). No second manifest |
 | `DeferAging`, setting `deps.update.deferWarnDays` | `Bazaar.Server.Modules.Abstractions` | Reused for "aging" display. The watcher adds nothing to deferral |
 | `DryRunPlan`, `IDryRunExecutor`, `DryRunRunner`, `LineMoveRunner`, `LineMovePreflight` | `src/Bazaar.Server.Modules/LineMove/` | Reused as the migration dry-run probe of the proving suite. `IDryRunExecutor` lives in the implementation project, not in `Bazaar.Server.Modules.Abstractions`: Proving Grounds must not reference an implementation module. Follow-up: move `IDryRunExecutor`, `DryRunStepResult` and `DryRunPlan` to Modules.Abstractions (section 11) |
-| `IModuleHealthContract`, `ModuleHealthProbeRunner`, `ModuleHealthContractValidator` | `src/Bazaar.Server.Modules*/Health/`, doc 46 section 10 | The module-contract probe of the suite runs the candidate through the same contract. Both new modules implement it themselves |
+| `IModuleHealth` (`Cdax.Kodo.Contracts`), `ModuleHealthProbeRunner`, `ModuleHealthContractValidator` | `src/Bazaar.Server.Modules*/Health/`, doc 46 section 10 | The module-contract probe of the suite runs the candidate through the same contract. Both new modules implement it themselves |
 | `ReleaseCandidate`, `ReleaseRing`, `RingHealthGate`, `RollbackPlanner` | `src/Bazaar.Server.Modules/Releases/` | Read only. Proving evidence is a precondition to `Candidate -> Rolling` for builds whose dependency pins changed (section 9) |
 | Module signature and trust (`EcdsaModuleSignatureVerifier`, `ModuleInstallService`, `VerifiedTagChecks`) | `src/Bazaar.Install/Trust/` | The candidate's package signature and permission diff are checked by calling these, never reimplemented |
 | `UpdateVerifier`, `UpdateManifest`, `PinnedCertificateSignatureVerifier` | `src/Bazaar.Updates/` | Artifact acquisition for Bazaar-signed packages (section 8.4) |
@@ -320,7 +320,7 @@ public interface IFindingSink { ValueTask PublishAsync(DependencyFinding finding
 
 ### 6.11 Kodo health contract
 
-`depwatch` implements `IModuleHealthContract` (liveness without I/O, readiness from cached state, declared dependencies, quick and full self-test). Provider modules implement it too (a provider that cannot answer fails the contract and does not load, per doc 46 section 10).
+`depwatch` implements `IModuleHealth` (liveness without I/O, readiness from cached state, declared dependencies, quick and full self-test). Provider modules implement it too (a provider that cannot answer fails the contract and does not load, per doc 46 section 10).
 
 | Probe id | Critical | Meaning |
 |---|---|---|
@@ -549,7 +549,7 @@ CREATE TABLE pg_gate_decision (                -- every promotion decision, so a
 
 Floors, not settings: a candidate never runs without an isolation provider; a failed or untested required probe never produces a pass; the host's secrets and production data are never exposed to a candidate; the audit event is written before a result is announced.
 
-Kodo contract: `provinggrounds` implements `IModuleHealthContract`. Probes:
+Kodo contract: `provinggrounds` implements `IModuleHealth`. Probes:
 
 | Probe id | Critical | Meaning |
 |---|---|---|

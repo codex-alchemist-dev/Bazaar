@@ -18,7 +18,14 @@ public static class BootRootPreflight
         ArgumentNullException.ThrowIfNull(output);
         if (!DataVolumeCompositionExtensions.HasBootRoot(configuration))
         {
-            return 0;
+            if (DataVolumeDevOptOut.IsAllowed(configuration))
+            {
+                return 0;
+            }
+
+            var refusal = DataVolumeDevOptOut.Refusal(configuration);
+            output.WriteLine($"Data volume check refused the start ({refusal.Code}): {refusal.Message}");
+            return DataVolumeRefusedException.ExitCode;
         }
 
         try

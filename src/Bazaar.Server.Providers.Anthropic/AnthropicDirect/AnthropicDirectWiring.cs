@@ -13,6 +13,6 @@ public static class AnthropicDirectWiring
     public static IGatewayDirectory CreateDirectory(IGatewayDirectory inner, AnthropicDirectOptions options, TimeProvider time) =>
         options.Enabled ? new AnthropicDirectGatewayDirectory(inner, options, time) : inner;
 
-    public static IProviderSecretSource CreateProviderSecretSource(AnthropicDirectOptions options, ISecretResolver resolver, IProviderSecretSource fallback) =>
-        options.Enabled ? new AnthropicDirectSecretSource(options.ApiKey, resolver, fallback) : fallback;
+    public static IProviderSecretSource CreateProviderSecretSource(AnthropicDirectOptions options, ISecretResolver resolver, IProviderSecretSource fallback, IProviderKeyReferences? keys = null) =>
+        options.Enabled ? new AnthropicDirectSecretSource(options.ApiKey, resolver, fallback, keys) : fallback;
 }

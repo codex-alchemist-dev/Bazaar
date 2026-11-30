@@ -8,6 +8,13 @@ namespace Bazaar.Server.Verification;
 /// </summary>
 public static partial class TestCounter
 {
+    /// <summary>
+    /// Number of places in <paramref name="source"/> where a test can skip itself: attribute <c>Skip =</c> and the runtime
+    /// <c>Assert.Skip</c>, <c>Assert.SkipWhen</c> and <c>Assert.SkipUnless</c> calls. A runtime skip passes without proving
+    /// anything, so the gate compares this count between base and head and fails on a rise.
+    /// </summary>
+    public static int CountSkips(string source) => SkipSite().Count(source);
+
     public static int Count(string source)
     {
         var markers = TestAttribute().Matches(source);
@@ -33,4 +40,7 @@ public static partial class TestCounter
 
     [GeneratedRegex(@"\[\s*InlineData\b")]
     private static partial Regex InlineRow();
+
+    [GeneratedRegex(@"\bAssert\.Skip(?:When|Unless)?\s*\(|\bSkip\s*=(?!=)")]
+    private static partial Regex SkipSite();
 }

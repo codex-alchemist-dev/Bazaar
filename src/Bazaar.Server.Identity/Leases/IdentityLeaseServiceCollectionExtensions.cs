@@ -1,4 +1,6 @@
 using Bazaar.Server.Identity;
+using Bazaar.Server.Security.Approvals;
+using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -28,6 +30,16 @@ public static class IdentityLeaseServiceCollectionExtensions
         services.TryAddSingleton<IdentityOptions>(sp => sp.GetRequiredService<IOptions<IdentityOptions>>().Value);
         services.TryAddSingleton<ICredentialLeaseStore, InMemoryCredentialLeaseStore>();
         services.TryAddSingleton<IAccessApprovalSource, NoAccessApprovals>();
+        // The audit sink and the approval queue bind here, not in the host. Both resolve their ports lazily or on first use, so a host
+        // without an audit log or approval store fails closed (no lease, no Tier 2) instead of handing out leases unrecorded.
+        services.TryAddSingleton<IIdentityAudit>(sp => new AuditLogIdentityAudit(
+            sp.GetRequiredService<IAuditLog>(),
+            sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton(sp => new OwnerApprovalFiler(
+            () => sp.GetService<IOwnerApprovalEnqueuer>(),
+            () => sp.GetService<IApprovalStore>(),
+            sp.GetRequiredService<ICredentialLeaseStore>(),
+            sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<IIdentityService>(sp => new IdentityService(
             sp.GetRequiredService<IdentityOptions>(),
             sp.GetRequiredService<IAgentStateReader>(),
@@ -38,7 +50,8 @@ public static class IdentityLeaseServiceCollectionExtensions
             sp.GetRequiredService<TimeProvider>(),
             tierFor: null,
             observers: sp.GetServices<ILeaseObserver>(),
-            logger: sp.GetService<ILogger<IdentityService>>()));
+            logger: sp.GetService<ILogger<IdentityService>>(),
+            approvalQueue: sp.GetRequiredService<OwnerApprovalFiler>()));
 
         return services;
     }

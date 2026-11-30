@@ -110,9 +110,9 @@ public sealed class GuestChannelWorktreeFilesTests
     public async Task WholeFileEditRunsOverTheGuestChannel()
     {
         _guest.Set("/work/agent/wt/a.txt", Encoding.UTF8.GetBytes("old\n"));
-        var tool = new WholeFileEditTool(_files);
+        var tool = new WholeFileEditTool();
 
-        var result = await tool.ApplyAsync(new WholeFileEditRequest("a.txt", "new\n"), CancellationToken.None);
+        var result = await tool.ApplyAsync(new WholeFileEditRequest("a.txt", "new\n"), _files, CancellationToken.None);
 
         Assert.True(result.Applied);
         Assert.Equal("new\n", Encoding.UTF8.GetString(_guest.Get("/work/agent/wt/a.txt")!));

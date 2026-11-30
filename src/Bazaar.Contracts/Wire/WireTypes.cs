@@ -42,6 +42,9 @@ public static class WireTypes
     /// <summary>Client starts, refreshes or stops typing (doc 02, "Typing signal"). Answered with a <c>GcTypingResult</c>.</summary>
     public const string GcTyping = "gc.typing";
 
+    /// <summary>Owner erases one person: key destruction, a system tombstone and the participants (doc 01 C01, doc 32 section 9). Answered with an <c>ErasureEraseReply</c>.</summary>
+    public const string ErasureErase = "erasure.erase";
+
     /// <summary>Server event on the <c>engine.relay</c> stream: a Studio call for the owner's desktop to run (doc 02, doc 20). Payload <c>EngineRelayRequestFrame</c>.</summary>
     public const string EngineRelayRequest = "engine.relay.request";
 
