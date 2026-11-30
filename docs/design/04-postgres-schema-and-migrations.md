@@ -7,7 +7,7 @@ Depends on: `01-gc-data-model.md` (GC types, log semantics), `03-server-host-and
 The relational store for Bazaar.Server, limited to conventions, the group-chat (GC) log, the per-person key store, and two small records (schema settings and the embedding profile). Each area's tables are defined by its own design doc (C16); this doc sets how every table is versioned, migrated, partitioned and tested, on Windows and Linux alike.
 
 ## Decided inputs
-- PostgreSQL 18 with pgvector; Npgsql 10 with one shared `NpgsqlDataSource`; SQL-first repositories; `NpgsqlBatch`; no ORM in the core; embedded versioned SQL migrations (CLAUDE.md; `implementation-plan.md`).
+- PostgreSQL 18 and 19 with pgvector (both tested in CI; owner day-zero rule); Npgsql 10 with one shared `NpgsqlDataSource`; SQL-first repositories; `NpgsqlBatch`; no ORM in the core; embedded versioned SQL migrations (CLAUDE.md; `implementation-plan.md`).
 - GCs are append-only and never purged; edits keep every version with an "edited" marker, stored as a full copy per version (Bazaar.md §2; DECISIONS-LOG R1, C09).
 - GC log model: `gc_event` plus `gc_message` plus `gc_message_version` (DECISIONS-LOG R1, C09).
 - GC fan-out uses Postgres `NOTIFY`; Valkey (Linux) or Garnet (Windows) serve cache and presence only (DECISIONS-LOG R1, C07).
@@ -114,7 +114,7 @@ Owned by the settings registry in doc 03 [PROPOSED]; values are stored in Postgr
 - **Runtime role.** No UPDATE or DELETE on `gc_event` or `gc_message_version`. Only the erasure function may write `person_key`.
 
 ## Testing
-Every data test runs against a real PostgreSQL 18 with pgvector.
+Every data test runs against a real PostgreSQL 18 and PostgreSQL 19 (two CI legs) with pgvector.
 - **Runner.** Testcontainers when a Docker daemon is reachable; otherwise `BAZAAR_TEST_PG` points at a local server. Selected by `test.db_source` (default `auto`).
 - **Speed [PROPOSED].** Migrate one template database per run; each test class clones it with `CREATE DATABASE … TEMPLATE`.
 - **Migrations.** Fresh apply; re-run is a no-op; an edited applied file is refused; provider folders change only extensions and indexes (schema diff against `common/`).
