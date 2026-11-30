@@ -78,7 +78,26 @@ public sealed class SleepWakeRouteTests : IAsyncLifetime
             throw new InvalidOperationException("role store down");
     }
 
+    private sealed class Sink : ISleepWakeEventSink
+    {
+        public List<SleepWakeEvent> Events { get; } = [];
+
+        public bool Throws { get; set; }
+
+        public ValueTask PublishAsync(SleepWakeEvent evt, CancellationToken ct)
+        {
+            if (Throws)
+            {
+                throw new InvalidOperationException("audit down");
+            }
+
+            Events.Add(evt);
+            return ValueTask.CompletedTask;
+        }
+    }
+
     private readonly Coordinator _coordinator = new();
+    private readonly Sink _sink = new();
     private WebApplication _app = null!;
     private HttpClient _client = null!;
 
@@ -101,6 +120,7 @@ public sealed class SleepWakeRouteTests : IAsyncLifetime
         {
             builder.Services.AddSingleton<ISleepCoordinator>(_coordinator);
             builder.Services.AddSingleton<ISleepStateReader>(new Reader());
+            builder.Services.AddSingleton<ISleepWakeEventSink>(_sink);
         }
 
         if (checker is not null)
@@ -330,6 +350,87 @@ public sealed class SleepWakeRouteTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
         var reply = await ReplyAsync(response);
         Assert.Equal((MonitorOutcomes.Failed, "did not become ready in 30 s"), (reply.Outcome, reply.Reason));
+    }
+
+    private void AssertDenied(string principalToken, string action, string service, string code)
+    {
+        var evt = Assert.Single(_sink.Events);
+        Assert.Equal(SleepWakeEventKinds.ActionDenied, evt.Kind);
+        Assert.Equal("sleepwake.action.denied", AuditSleepWakeEventSink.AuditKind(evt.Kind));
+        Assert.Equal((service, action, code), (evt.ServiceId, evt.Trigger, evt.Reason));
+        Assert.Equal(principalToken, evt.Actor.ToString());
+    }
+
+    [Theory]
+    [InlineData("bob", "force_wake")]
+    [InlineData("owner", "sleep_now")]
+    public async Task A_denied_action_is_audited_with_the_caller_service_and_action_but_never_the_reason_body(string caller, string action)
+    {
+        var path = action == "force_wake" ? SleepWakeRoutes.ForceWake("llama") : SleepWakeRoutes.SleepNow("llama");
+
+        var response = await SendAsync(HttpMethod.Post, path, caller, reason: "a very private free-text reason");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        var id = caller == "bob" ? _bobId : _ownerId;
+        AssertDenied(Principal.User(id.ToString("N")).ToString(), action, "llama", "no_capability");
+        Assert.DoesNotContain("private", _sink.Events[0].Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_missing_or_throwing_checker_and_a_non_member_are_audited_as_denied()
+    {
+        await using (var none = await BuildAsync(checker: null, withModule: true))
+        {
+            await SendAsync(HttpMethod.Post, SleepWakeRoutes.ForceWake("llama"), "alice", client: none.GetTestClient());
+        }
+
+        await using (var throwing = await BuildAsync(new ThrowingChecker(), withModule: true))
+        {
+            await SendAsync(HttpMethod.Post, SleepWakeRoutes.SleepNow("llama"), "alice", client: throwing.GetTestClient());
+        }
+
+        await SendAsync(HttpMethod.Post, SleepWakeRoutes.ForceWake("llama"), "agent");
+
+        Assert.Equal(["no_capability", "no_capability", "not_member"], _sink.Events.Select(e => e.Reason));
+        Assert.All(_sink.Events, e => Assert.Equal(SleepWakeEventKinds.ActionDenied, e.Kind));
+        Assert.Empty(_coordinator.Calls);
+    }
+
+    [Fact]
+    public async Task A_hostile_service_id_never_reaches_the_audit_entry()
+    {
+        await SendAsync(HttpMethod.Post, SleepWakeRoutes.ForceWake("Bad Id%0A"), "bob");
+
+        Assert.Equal("invalid", Assert.Single(_sink.Events).ServiceId);
+    }
+
+    [Fact]
+    public async Task A_failing_audit_sink_does_not_change_the_refusal()
+    {
+        _sink.Throws = true;
+
+        var response = await SendAsync(HttpMethod.Post, SleepWakeRoutes.ForceWake("llama"), "bob");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(MonitorOutcomes.Denied, (await ReplyAsync(response)).Outcome);
+    }
+
+    [Fact]
+    public async Task Allowed_actions_a_validation_failure_and_state_reads_are_not_denial_audits()
+    {
+        await SendAsync(HttpMethod.Post, SleepWakeRoutes.ForceWake("llama"), "alice");
+        await SendAsync(HttpMethod.Post, SleepWakeRoutes.ForceWake("llama"), "alice", rawBody: "{}");
+        await SendAsync(HttpMethod.Get, SleepWakeRoutes.State, "agent");
+
+        Assert.Empty(_sink.Events);
+    }
+
+    [Fact]
+    public void The_denied_kind_maps_to_the_documented_audit_kind_and_keeps_the_others()
+    {
+        Assert.Equal("sleepwake.action.denied", AuditSleepWakeEventSink.AuditKind(SleepWakeEventKinds.ActionDenied));
+        Assert.Equal("sleepwake.policy.changed", AuditSleepWakeEventSink.AuditKind(SleepWakeEventKinds.PolicyChanged));
+        Assert.Equal("sleepwake.force_wake", AuditSleepWakeEventSink.AuditKind(SleepWakeEventKinds.ForceWake));
     }
 
     [Fact]
