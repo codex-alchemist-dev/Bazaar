@@ -20,3 +20,4 @@ unloaded-modules-baseline 40
 single-owner-seam-baseline 3
 fake-in-production-baseline 55
 duplicate-provides-baseline 1
+manifest-metadata-baseline 256
