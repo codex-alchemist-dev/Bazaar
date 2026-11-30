@@ -1,10 +1,10 @@
 # Forward-facing dependency tracking
 
-Docs section this implements: docs/FORWARD-FACING.md, "Known limits" (Renovate mechanism).
+Docs section this implements: docs/FORWARD-FACING.md, "Known limits" (Renovate mechanism) and "Day-zero pipeline".
 
 Status: PROPOSED (tracking doc and mechanisms; adoption items are follow-up issues).
 Owner: Bazaar maintainers (per-row owner to be confirmed by the owner).
-Last audit: 2026-11-12 (dated table below; the 2026-11-11 inventory is kept and corrected by it).
+Last audit: 2026-11-12 (Day-zero pipeline section added 2026-11-30) (dated table below; the 2026-11-11 inventory is kept and corrected by it).
 
 ## Why this exists
 
@@ -82,9 +82,11 @@ the StackExchange.Redis version (3.4.31 pinned, not 3.4.5), the Testcontainers r
 
 | Mechanism | Covers | Blocks merges? | Where |
 |---|---|---|---|
-| **Canary** (weekly plus on demand) | Build and test against the newest .NET 11 preview SDK on Linux; report outdated and prerelease NuGet packages in the job summary | No (non-required, `continue-on-error`) | `.github/workflows/canary.yml` |
+| **Canary** (weekly plus on demand) | Build and test against the newest .NET preview SDK on Linux (the next major with a preview or RC channel, found at run time; skipped with a notice when none exists); report outdated and prerelease NuGet packages in the job summary | No (non-required, `continue-on-error`) | `.github/workflows/canary.yml` |
+| **Day zero** (weekly plus on demand) | One version table (external tools and NuGet pins) and a preview-packages lane: one matrix leg per package whose prerelease is newer than its stable, built and tested on a runner copy | No (advisory, every job `continue-on-error`) | `.github/workflows/day-zero.yml`, `scripts/ci/day-zero/`, `deps/external-versions.json` |
+| **Android emulator matrix** (weekly plus on demand) | The Android accessibility gate on the minimum API and the newest installable API | No (advisory) | `.github/workflows/android-emulator-matrix.yml` |
 | **Dependabot** (weekly, existing) | Stable NuGet and GitHub Actions updates, security updates | Only through normal PR review | `.github/dependabot.yml` |
-| **Renovate** (active; GitHub App installed by the owner, 2026-11-11) | Prerelease tracking for a named list of NuGet packages, which Dependabot cannot follow | No | `renovate.json` |
+| **Renovate** (active; GitHub App installed by the owner, 2026-11-11) | Stable updates for a named list of NuGet packages. Prereleases are no longer proposed as main pins; the Day zero preview lane tests them instead (PROPOSED, 2026-11-30) | No | `renovate.json` |
 
 Known limits:
 
@@ -100,9 +102,26 @@ Known limits:
   the same packages. The fix is to add `ignore` entries in `dependabot.yml` for exactly
   the packages Renovate tracks, while security updates stay on Dependabot. Do this in
   the same change that installs Renovate, not before.
-- The canary does not yet cover PostgreSQL 19, Avalonia 12.2 preview, or Npgsql 11
-  preview packages. Each needs its own canary job, added when its artifact exists. See
-  the follow-up list.
+- PostgreSQL 19 runs as its own CI leg (`build-test-pg19` in `ci.yml`). Every NuGet
+  preview is covered by the Day zero preview lane, so no per-package canary job is needed.
+
+## Day-zero pipeline
+
+Status: PROPOSED (2026-11-30, from the weekly audit's forward-facing lens; owner sign-off pending). Advisory: no lane here blocks a merge.
+
+Goal: every dependency with a preview, RC or beta is built and tested before it ships, so the stable release is day-zero.
+
+| Part | What it does | Where |
+|---|---|---|
+| Next-.NET canary | Asks the official release index which .NET major has a preview or RC channel, installs that SDK and builds and tests against it. Skips cleanly (notice, green job) when none exists. Today .NET 11 is GA and .NET 12 has no preview, so it skips. | `canary.yml`, `scripts/ci/day-zero/next_dotnet_preview.py` |
+| Preview-packages lane | Reads every `PackageVersion` pin, asks nuget.org for the newest stable and newest prerelease, and for each package whose prerelease is newer than its stable runs one matrix leg: a runner-copy `Directory.Packages.Preview.props` (`PackageVersion Update`) overrides that one pin, then the projects that reference the package, and the test projects that depend on them, are built and tested. Nothing is committed. Skips when no package has a newer prerelease. | `day-zero.yml`, `preview_packages.py`, `projects_for_package.py` |
+| External tools manifest | `deps/external-versions.json` lists the non-NuGet tools (PostgreSQL 18 and 19, pgvector, pg_search, Valkey, Garnet, Vulkan, Luau, Godot, the Wasmtime engine, Monaco, the Android target and minimum API). Where a pin already exists in a file the manifest reads it from that file (`pin_from`), so the two cannot drift; where nothing pins the tool yet the row is `unpinned` and shows YELLOW until someone pins it. A weekly check compares each row with upstream releases (GitHub releases, npm, postgresql.org). | `external_versions_check.py` |
+| Version table | The `day-zero-versions` artifact (`day-zero-versions.json` and `.md`, 90 days) holds the external rows, the NuGet rows and the preview-lane results. The weekly audit reads the JSON. Status: RED a newer stable exists that we do not use, YELLOW a prerelease exists or the tool is unpinned, GREEN current. | `day-zero.yml` job `report` |
+| Renovate | Stable updates only for its named packages. Prereleases come from the lane, never as main pins. | `renovate.json` |
+| Android emulator matrix | Minimum API (from the csproj) plus the newest API the runner SDK can install an image for. | `android-emulator-matrix.yml` |
+| Action pinning | Module repos pin `actions/checkout`, `setup-dotnet` and `upload-artifact` by full commit SHA with a version comment, as Bazaar does, and run Dependabot for `github-actions`. | each module repo |
+
+Adding a tool: add a row to `deps/external-versions.json` (with `pin_from` if a file pins it) and the weekly check picks it up. Tests for the scripts run in the `versions` job (`python3 -m unittest discover -s scripts/ci/day-zero`).
 
 ## Inventory and status
 
