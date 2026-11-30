@@ -60,9 +60,6 @@ using Bazaar.Server.GitHub.Postgres;
 using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Hive.Postgres;
-using Bazaar.Server.Host.Components.OfflineSync;
-using Bazaar.Server.Host.Components.SealedStorage;
-using Bazaar.Server.Host.Display;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
@@ -115,6 +112,7 @@ using Bazaar.Server.Twin.Postgres;
 using Bazaar.Server.Vault.Postgres;
 using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Abstractions;
+using Bazaar.Server.VmDisplay.AgentTools;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Vms.Postgres;
 using Bazaar.Server.Walkthrough.Postgres;
@@ -292,7 +290,7 @@ public static class HostApplicationExtensions
         // The setup component shows its one-time bootstrap code through this; the setup modules themselves use no console.
         services.TryAddSingleton<Bazaar.Server.Setup.Host.IBootstrapCodeAnnouncer, ConsoleBootstrapCodeAnnouncer>();
         // The DM access flow reads gc.dm_access_approvers live from the settings store. Registered first, so the gc-metadata component keeps it.
-        services.TryAddSingleton<Bazaar.Server.GcMetadata.IDmAccessOptionsSource, Components.GcMetadata.SettingsDmAccessOptionsSource>();
+        services.TryAddSingleton<Bazaar.Server.GcMetadata.IDmAccessOptionsSource, Bazaar.Server.GcMetadata.SettingsDmAccessOptionsSource>();
         services.AddCdaxModules(configuration, HostComponents.All);
         // The VM backend router, built after the backend components have registered their backends (doc 16, "VM backend router").
         services.AddBazaarVmBackendRouter(configuration);

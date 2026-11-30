@@ -2,12 +2,11 @@ using System.Globalization;
 using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Http;
 using Bazaar.Server.Http.Auth;
-using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Components.OfflineSync;
+namespace Bazaar.Server.OfflineSync;
 
 /// <summary>
 /// Authenticates <c>POST /offline-sync/batch</c> with the same steps as the other authenticated HTTP routes (the transport rule,

@@ -2,7 +2,7 @@ using Bazaar.Server.Security.Policy;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Bazaar.Server.Host.Display;
+namespace Bazaar.Server.VmDisplay.AgentTools;
 
 /// <summary>
 /// Policy entries for the agent screen tools (doc 15, "Screen tools" [PROPOSED]; doc 59, sections 4 and 6). The tools themselves are
