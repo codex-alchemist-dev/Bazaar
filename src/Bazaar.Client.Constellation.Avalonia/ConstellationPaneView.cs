@@ -24,10 +24,82 @@ public sealed class ConstellationPaneView : Grid
 {
     private const double _hitRadiusPixels = 8;
     private const double _dragThresholdPixels = 4;
-    private static readonly IBrush _edgeBrush = new SolidColorBrush(Color.FromArgb(90, 128, 128, 128));
-    private static readonly IBrush _nodeBrush = new SolidColorBrush(Color.FromRgb(120, 170, 220));
-    private static readonly IBrush _focusBrush = new SolidColorBrush(Color.FromRgb(240, 180, 60));
+    // Night-sky look from the renderer's own theme (doc 19, doc 93 Void): true black ground, star colours spread over the
+    // cluster ids by the golden ratio, a soft glow behind each core. The Skia fallback draws the same picture the GPU path does.
+    private static readonly NightSkyTheme _theme = ConstellationNodeStyles.DefaultTheme;
+    private static readonly IBrush _backgroundBrush = new SolidColorBrush(ToColor(_theme.Background.R, _theme.Background.G, _theme.Background.B));
+    private static readonly IBrush _edgeBrush = new SolidColorBrush(Color.FromArgb(70, 170, 195, 255));
+    private static readonly IBrush _focusBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
     private static readonly Pen _edgePen = new(_edgeBrush, 1);
+    private static readonly Pen _focusRingPen = new(new SolidColorBrush(Color.FromRgb(255, 214, 120)), 1.5);
+    private const double _coreRadiusPixels = 3.2;
+    private const double _glowScale = 4.5;
+
+    private static Color ToColor(float r, float g, float b, byte alpha = 255) => Color.FromArgb(
+        alpha,
+        (byte)Math.Clamp((int)Math.Round(r * 255f), 0, 255),
+        (byte)Math.Clamp((int)Math.Round(g * 255f), 0, 255),
+        (byte)Math.Clamp((int)Math.Round(b * 255f), 0, 255));
+
+    /// <summary>
+    /// Hue family of doc 93: hues stepped by the golden angle (about 137.5 degrees) so any number of clusters or kinds get
+    /// distinct, very colourful stars, at fixed saturation and value (bright on the Void ground).
+    /// </summary>
+    private static Color StarColor(int clusterId, byte alpha = 255)
+    {
+        double hue = ((clusterId * 137.50776405) % 360 + 360) % 360;
+        return FromHsv(hue, 0.62, 1.0, alpha);
+    }
+
+    private static Color FromHsv(double hue, double saturation, double value, byte alpha)
+    {
+        double c = value * saturation;
+        double x = c * (1 - Math.Abs(((hue / 60) % 2) - 1));
+        double m = value - c;
+        (double r, double g, double b) = (int)(hue / 60) switch
+        {
+            0 => (c, x, 0d),
+            1 => (x, c, 0d),
+            2 => (0d, c, x),
+            3 => (0d, x, c),
+            4 => (x, 0d, c),
+            _ => (c, 0d, x),
+        };
+        return ToColor((float)(r + m), (float)(g + m), (float)(b + m), alpha);
+    }
+
+    /// <summary>Known node kinds keep one fixed hue slot each (doc 19 kinds), so a kind has the same colour in every pane.</summary>
+    private static readonly string[] _kindSlots = ["gc", "task", "pr", "commit", "branch", "screenshot", "note", "decision", "doc"];
+
+    private static int KindSlot(string kind)
+    {
+        int index = Array.IndexOf(_kindSlots, kind);
+        return index >= 0 ? index : _kindSlots.Length + ConstellationCanvas.StableHash(kind);
+    }
+
+    /// <summary>A star: soft radial glow in the cluster colour, then the bright core.</summary>
+    private static void DrawStar(DrawingContext context, Point at, Color color, double coreRadius)
+    {
+        double glowRadius = coreRadius * _glowScale;
+        var glow = new RadialGradientBrush
+        {
+            Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+            GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+            RadiusX = RelativeScalar.Parse("50%"),
+            RadiusY = RelativeScalar.Parse("50%"),
+            GradientStops =
+            {
+                new GradientStop(Color.FromArgb(120, color.R, color.G, color.B), 0),
+                new GradientStop(Color.FromArgb(0, color.R, color.G, color.B), 1),
+            },
+        };
+        using (context.PushTransform(Matrix.CreateTranslation(at.X - glowRadius, at.Y - glowRadius)))
+        {
+            context.DrawEllipse(glow, null, new Point(glowRadius, glowRadius), glowRadius, glowRadius);
+        }
+
+        context.DrawEllipse(new SolidColorBrush(color), null, at, coreRadius, coreRadius);
+    }
 
     private readonly ConstellationPaneViewModel _pane;
     private readonly ListBox _list;
@@ -53,6 +125,7 @@ public sealed class ConstellationPaneView : Grid
         _pane = pane ?? throw new ArgumentNullException(nameof(pane));
         _gpu = gpu;
         ColumnDefinitions = new ColumnDefinitions("*,220");
+        Background = _backgroundBrush;
         MinHeight = 320;
         Focusable = true;
 
@@ -64,12 +137,18 @@ public sealed class ConstellationPaneView : Grid
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
             VerticalAlignment = VerticalAlignment.Top,
             Opacity = 0.7,
+            Foreground = new SolidColorBrush(Color.FromRgb(200, 210, 230)),
         };
         _list = new ListBox
         {
             Margin = new Thickness(8, 0, 0, 0),
+            Background = Brushes.Transparent,
+            Foreground = new SolidColorBrush(Color.FromRgb(200, 210, 230)),
             ItemsSource = AccessibleRows(),
         };
+        var itemStyle = new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.OfType<ListBoxItem>(x));
+        itemStyle.Setters.Add(new Avalonia.Styling.Setter(ListBoxItem.ForegroundProperty, new SolidColorBrush(Color.FromRgb(200, 210, 230))));
+        _list.Styles.Add(itemStyle);
         AutomationProperties.SetName(_list, "Graph nodes");
         _list.SelectionChanged += OnListSelectionChanged;
         Grid.SetColumn(_list, 1);
@@ -274,6 +353,7 @@ public sealed class ConstellationPaneView : Grid
         public override void Render(DrawingContext context)
         {
             base.Render(context);
+            context.FillRectangle(_backgroundBrush, new Rect(Bounds.Size));
             var pane = _owner._pane;
             int count = pane.Nodes.Count;
             int width = (int)Math.Max(1, Bounds.Width);
@@ -285,7 +365,7 @@ public sealed class ConstellationPaneView : Grid
                 foreach (var node in pane.TileNodes)
                 {
                     var (tx, ty) = pane.Camera.WorldToScreen(node.X, node.Y, width, height);
-                    context.DrawEllipse(_nodeBrush, null, new Point(tx, ty), 2.5, 2.5);
+                    DrawStar(context, new Point(tx, ty), StarColor(StableHash(node.Id)), 2.2);
                 }
 
                 return;
@@ -321,11 +401,16 @@ public sealed class ConstellationPaneView : Grid
                 context.DrawLine(_edgePen, screen[edges[e]], screen[edges[e + 1]]);
             }
 
+            var clusters = pane.Scene.ClusterIds.Span;
             for (int i = 0; i < count; i++)
             {
                 bool focused = pane.IsFocused(pane.Nodes[i].Id);
-                double radius = focused ? 7 : 4;
-                context.DrawEllipse(focused ? _focusBrush : _nodeBrush, null, screen[i], radius, radius);
+                int cluster = clusters.IsEmpty ? KindSlot(pane.Nodes[i].Kind) : clusters[i];
+                DrawStar(context, screen[i], focused ? Colors.White : StarColor(cluster), focused ? _coreRadiusPixels * 1.6 : _coreRadiusPixels);
+                if (focused)
+                {
+                    context.DrawEllipse(null, _focusRingPen, screen[i], _coreRadiusPixels * 3, _coreRadiusPixels * 3);
+                }
             }
         }
 
@@ -413,6 +498,18 @@ public sealed class ConstellationPaneView : Grid
             {
                 pane.Command(new ConstellationCommand(ConstellationCommandKind.Focus, pane.Nodes[hit].Id));
             }
+        }
+
+        /// <summary>Same id, same colour on every run (string.GetHashCode is randomised per process).</summary>
+        internal static int StableHash(string id)
+        {
+            int hash = 17;
+            foreach (char c in id)
+            {
+                hash = unchecked((hash * 31) + c);
+            }
+
+            return hash & 0x7fffffff;
         }
 
         private static double Distance(Point a, Point b) => Math.Sqrt(((a.X - b.X) * (a.X - b.X)) + ((a.Y - b.Y) * (a.Y - b.Y)));
