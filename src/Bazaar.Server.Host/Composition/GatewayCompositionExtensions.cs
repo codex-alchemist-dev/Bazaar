@@ -67,11 +67,10 @@ public static class GatewayCompositionExtensions
         services.AddBazaarGatewayPostgres();
         services.TryAddSingleton<Bazaar.Server.Skimmer.IGatekeeperPolicySeed, GatekeeperPolicySeedAdapter>();
 
-        // The Claude Code terms acceptance lives in settings when a settings store exists; the component's in-memory store is the fallback.
+        // The Claude Code terms acceptance lives in the settings store (doc 91 section 14 step 7), so it survives a restart. The component's
+        // in-memory store is only a fallback for hosts without a settings store; this host always composes one.
         services.TryAddSingleton<IClaudeCodeAcknowledgementStore>(sp =>
-            sp.GetService<Cdax.Settings.ISettingStore>() is { } store
-                ? new SettingsClaudeCodeAcknowledgementStore(store)
-                : new InMemoryClaudeCodeAcknowledgementStore());
+            new SettingsClaudeCodeAcknowledgementStore(sp.GetRequiredService<Cdax.Settings.ISettingStore>()));
         services.AddHostedService<GatewayProviderRowSync>();
         services.AddHostedService<DevAgentPolicySeed>();
         services.TryAddSingleton<IClaudeSourceDirectory, GatewayClaudeSourceDirectory>();
