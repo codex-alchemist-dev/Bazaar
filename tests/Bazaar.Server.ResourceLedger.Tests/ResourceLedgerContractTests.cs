@@ -72,6 +72,12 @@ public abstract class ResourceLedgerContractTests
 
     private static readonly Principal _operator = Principal.User("owner");
 
+    /// <summary>
+    /// False for a ledger that has no queue yet (it answers a queue request with <see cref="RejectReason.PolicyDenied"/>); the one test
+    /// that needs a queue then skips, and says so in the run output instead of passing.
+    /// </summary>
+    protected virtual bool SupportsQueue => true;
+
     /// <summary>Creates a ledger with the given policy, force-release gate and lease holders.</summary>
     protected abstract LedgerHarness Create(LedgerPolicy? policy = null, IForceReleaseGate? gate = null, IEnumerable<ILeaseHolder>? holders = null);
 
@@ -281,6 +287,7 @@ public abstract class ResourceLedgerContractTests
     [Fact]
     public async Task A_queued_request_is_granted_when_room_appears_and_keeps_its_ticket_as_the_lease_id()
     {
+        Assert.SkipUnless(SupportsQueue, "This ledger has no queue table yet (doc 74 section 6.5, migration 0003).");
         var h = await WithPoolAsync(100, new LedgerPolicy { QueueEnabled = true });
         var holder = Granted(await h.Ledger.ReserveAsync(Req(Alice, 100, "a"), Ct));
 
