@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Net;
-using System.Net.Sockets;
 using Bazaar.Server.VmEgress.Matching;
 using Bazaar.Server.VmEgress.Proxy;
 
@@ -114,7 +113,7 @@ public sealed class EgressPolicyService(
             return new EgressApplyResult(EgressApplyOutcome.Invalid, "Invalid allowlist entry.");
         }
 
-        if (rules.ProxyPort is < 0 or > 65535 || !IsUsableProxyAddress(rules.ProxyAddress))
+        if (rules.ProxyPort is < 0 or > 65535 || !ProxyAddressRules.IsUsable(rules.ProxyAddress))
         {
             return new EgressApplyResult(EgressApplyOutcome.Invalid, "Invalid proxy address or port.");
         }
@@ -221,13 +220,6 @@ public sealed class EgressPolicyService(
             // The enforcer is unreachable. The proxy is closed, which is the layer this module controls.
         }
     }
-
-    private static bool IsUsableProxyAddress(IPAddress address) =>
-        address.AddressFamily is AddressFamily.InterNetwork or AddressFamily.InterNetworkV6
-        && !address.Equals(IPAddress.Any)
-        && !address.Equals(IPAddress.IPv6Any)
-        && !address.Equals(IPAddress.Broadcast)
-        && !(address.AddressFamily == AddressFamily.InterNetworkV6 ? address.IsIPv6Multicast : address.GetAddressBytes()[0] >= 224);
 
     private static void Try(Action action, List<Exception> failures)
     {
