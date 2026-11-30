@@ -17,6 +17,7 @@ public sealed class TalentPoolHttpComponent : ICdaxModule
         DependsOn: ["talent-pool"],
         SoftDependsOn: ["council"],
         Provides: ["talent-pool:provider:http"],
+        EnabledByDefault: false,
         // Soft: the hire standing and the pending grants read the Council hiring store (docs/design/BAZAAR-COMPONENTS.md section 4.3).
         Description: "HTTP provider that maps the Talent Pool routes, including the tool-grant routes.",
         Tags: ["agents", "provider"]);
