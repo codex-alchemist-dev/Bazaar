@@ -73,7 +73,6 @@ internal sealed record LinuxHeadOptions(
 /// </summary>
 internal sealed class LinuxHead : IAsyncDisposable
 {
-    private static readonly JsonElement _emptyModel = JsonElement.Parse("{}");
 
     private const string _athanorFlag = "--athanor";
 
@@ -108,7 +107,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         LinuxClientSessions.StartCredential(log);
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
-        _feeds = ServerPaneFeeds.Create(ClientServer.Current);
+        _feeds = ServerPaneFeeds.Create(ClientServer.Current, "linux");
 
         Directory.CreateDirectory(options.Paths.StateDirectory);
         // --athanor shows the editor pane (doc 57 section 2.2). The editor is composed only then, so a normal start pays nothing for it.
@@ -285,7 +284,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         var fallback = paneKind == PaneKinds.Kanban
             ? RyuseiFudaPanes.WindowPane
-            : new PaneDescriptor(paneKind, paneKind, string.Empty, _emptyModel);
+            : new PaneDescriptor(paneKind, paneKind, string.Empty, PaneEmptyModels.For(paneKind));
         if (_feeds.Has(paneKind))
         {
             _slot.Content = new TextBlock { Text = "Loading…", Margin = new Thickness(16) };
