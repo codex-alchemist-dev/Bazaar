@@ -192,7 +192,7 @@ internal sealed class SessionHarness : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private Task _run = Task.CompletedTask;
 
-    public SessionHarness(ImapListenerOptions? options = null, bool tls = true, IPAddress? remote = null)
+    public SessionHarness(ImapListenerOptions? options = null, bool tls = true, IPAddress? remote = null, IImapMessageStructureReader? structureReader = null)
     {
         var toServer = new Pipe();
         var toClient = new Pipe();
@@ -202,7 +202,7 @@ internal sealed class SessionHarness : IAsyncDisposable
         Gate = new ConnectionGate(Options.GlobalConnections, Options.ConnectionsPerIp);
         Limiter = new AuthFailureLimiter(Options.AuthFailuresPerIpPerHour, TimeSpan.FromHours(1), Clock);
         Remote = remote ?? IPAddress.Parse("203.0.113.9");
-        Services = new ImapServices(Store, Read, Authenticator, Gate, Limiter, NullLogger.Instance);
+        Services = new ImapServices(Store, Read, Authenticator, Gate, Limiter, NullLogger.Instance, structureReader);
         Session = new ImapSession(_serverSide, tls, Options, Services, Remote);
         Client = new ImapTestClient(_clientSide);
         Store.Add(Domain, "alice");
@@ -308,14 +308,14 @@ internal sealed class ImapListenerHarness : IAsyncDisposable
     private readonly ImapListener _listener;
     private readonly System.Security.Cryptography.X509Certificates.X509Certificate2 _certificate = TestCertificate.Create();
 
-    public ImapListenerHarness(Func<ImapListenerOptions>? options = null)
+    public ImapListenerHarness(Func<ImapListenerOptions>? options = null, IImapMessageStructureReader? structureReader = null)
     {
         Store.Add(SessionHarness.Domain, "alice");
         Store.Add(SessionHarness.Domain, "bob");
         Options = (options ?? SessionHarness.DefaultOptions)();
         Gate = new ConnectionGate(Options.GlobalConnections, Options.ConnectionsPerIp);
         Limiter = new AuthFailureLimiter(Options.AuthFailuresPerIpPerHour, TimeSpan.FromHours(1), Clock);
-        _listener = new ImapListener(Options, _certificate, new ImapServices(Store, Read, Authenticator, Gate, Limiter, NullLogger.Instance));
+        _listener = new ImapListener(Options, _certificate, new ImapServices(Store, Read, Authenticator, Gate, Limiter, NullLogger.Instance, structureReader));
         _listener.Start();
     }
 

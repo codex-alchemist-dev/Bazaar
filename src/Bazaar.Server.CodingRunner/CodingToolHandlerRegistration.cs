@@ -77,6 +77,11 @@ public static class CodingToolHandlerRegistration
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "run-checks", [typeof(Bazaar.Server.CodingStore.ICheckRunStore), typeof(Bazaar.Server.Verification.IChangeRules)]) is { } checksGap
             ? new UnavailableToolHandler(RunChecksToolHandler.ToolName, ToolCapabilityClass.Read, writes: true, checksGap)
             : new RunChecksToolHandler(sp.GetRequiredService<ICheckSubjectSource>(), sp.GetRequiredService<IGuestWorktreeSource>(), sp.GetRequiredService<Bazaar.Server.CodingStore.ICheckRunStore>(), sp.GetRequiredService<Bazaar.Server.Verification.IChangeRules>()));
+        foreach (var offer in CodingToolDispatchExtensions.GuestOffers)
+        {
+            CodingToolDispatchExtensions.AddOffer(services, offer);
+        }
+
         return services;
     }
 

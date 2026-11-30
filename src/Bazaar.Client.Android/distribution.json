@@ -17,6 +17,7 @@
     { "type": "Bazaar.Client.Engines.EnginePaneModule", "assembly": "Bazaar.Client.Engines.Avalonia" },
     { "type": "Bazaar.Client.GitSolarSystem.Panes.GitSolarSystemPanes", "assembly": "Bazaar.Client.GitSolarSystem.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Analytics.AgentAnalyticsPaneModule", "assembly": "Bazaar.Client.Analytics.Avalonia" },
+    { "type": "Bazaar.Client.Alerts.AlertsPaneModule", "assembly": "Bazaar.Client.Alerts.Avalonia" },
     // Background pane (doc 29, Unfolded and watch agents): the agents' presence rows.
     { "type": "Bazaar.Client.Presence.PresencePanes", "assembly": "Bazaar.Client.Presence.Avalonia", "member": "Modules" }
   ]
