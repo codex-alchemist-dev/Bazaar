@@ -100,6 +100,8 @@
     { "type": "Bazaar.Server.Support.GcBridge.GcBridgeComponent", "assembly": "Bazaar.Server.Support.GcBridge" },
     { "type": "Bazaar.Server.StatusIncidents.Postgres.StatusIncidentsPostgresComponent", "assembly": "Bazaar.Server.StatusIncidents.Postgres" },
     { "type": "Bazaar.Server.Support.Postgres.SupportPostgresComponent", "assembly": "Bazaar.Server.Support.Postgres" },
+    { "type": "Bazaar.Server.Support.Http.SupportHttpComponent", "assembly": "Bazaar.Server.Support.Http" },
+    { "type": "Bazaar.Server.StatusIncidents.Http.StatusIncidentsHttpComponent", "assembly": "Bazaar.Server.StatusIncidents.Http" },
     { "type": "Bazaar.Server.Constellation.ConstellationComponent", "assembly": "Bazaar.Server.Constellation" },
     { "type": "Bazaar.Server.GitSolarSystem.GitSolarSystemComponent", "assembly": "Bazaar.Server.GitSolarSystem" },
     { "type": "Bazaar.Server.Git.LibGit2.LibGit2HistoryComponent", "assembly": "Bazaar.Server.Git.LibGit2" },
