@@ -1,5 +1,6 @@
 using System.Globalization;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Setup;
 
@@ -368,7 +369,7 @@ public static class SetupWizardSteps
         {
             Prompt = $"Key reference for {provider}, such as {ExampleReference(provider)}",
             Hint = message,
-            Validate = text => SecretReferences.IsValid(text, [family]) ? null : message,
+            Validate = text => SecretReferences.IsValid(text, [family], BazaarSetupNaming.Options) ? null : message,
             Refine = null,
         };
     }

@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -75,7 +76,5 @@ public static class WhatIfRegistration
         return services;
     }
 
-    private static InvalidOperationException Unbound(string port) => new(
-        $"What If port {port} has no production binding yet (docs/design/26-fun-systems.md section 3; docs/FEATURES.md). " +
-        "The What If Engine cannot run until the host binds it.");
+    private static PartUnavailableException Unbound(string port) => new(new DegradedPart("what-if", port, [port]));
 }

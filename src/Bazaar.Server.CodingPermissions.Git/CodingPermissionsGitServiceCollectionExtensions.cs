@@ -1,5 +1,6 @@
 using System.Globalization;
 using Bazaar.Approvals;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.CodingGit;
@@ -18,6 +19,9 @@ namespace Bazaar.Server.CodingPermissions.Git;
 /// <summary>Registration for the git-push provider of the coding permissions.</summary>
 public static class CodingPermissionsGitServiceCollectionExtensions
 {
+    /// <summary>The module id, used for the degraded-part report.</summary>
+    private const string Module = "coding-permissions-git";
+
     /// <summary>Configuration key of the store-read timeout in seconds.</summary>
     public const string ReadTimeoutKey = "Coding:Harness:StateReadTimeoutSeconds";
 
@@ -32,19 +36,37 @@ public static class CodingPermissionsGitServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
         var timeout = ReadTimeout(configuration);
 
-        services.TryAddSingleton<IAgentFreeze>(sp => new KillSwitchAgentFreeze(sp.GetRequiredService<KillSwitchEngine>()));
-        services.TryAddSingleton<IAgentStateReader>(sp => new AgentStateReader(
-            sp.GetRequiredService<IQuarantineStore>(),
-            sp.GetRequiredService<IAgentFreeze>(),
-            sp.GetRequiredService<IRunningTurnIndex>(),
-            sp.GetRequiredService<ISessionTaintStore>(),
-            timeout));
-        services.TryAddSingleton<IPushSessionRecords>(sp => new RunningTurnPushSessionRecords(
-            sp.GetRequiredService<IRunningTurnIndex>(),
-            sp.GetRequiredService<ISessionTaintStore>(),
-            timeout,
-            sp.GetRequiredService<IPushApprovalGrants>()));
+        // Every port below gates a push, so its stand-in fails closed: frozen, quarantined, hard-tainted, no session, deny.
+        services.TryAddSingletonOrUnavailable<IAgentFreeze>(
+            Module,
+            "agent-freeze",
+            [typeof(KillSwitchEngine)],
+            sp => new KillSwitchAgentFreeze(sp.GetRequiredService<KillSwitchEngine>()),
+            part => new UnavailableAgentFreeze(part));
+        services.TryAddSingletonOrUnavailable<IAgentStateReader>(
+            Module,
+            "agent-state",
+            [typeof(IQuarantineStore), typeof(IRunningTurnIndex), typeof(ISessionTaintStore)],
+            sp => new AgentStateReader(
+                sp.GetRequiredService<IQuarantineStore>(),
+                sp.GetRequiredService<IAgentFreeze>(),
+                sp.GetRequiredService<IRunningTurnIndex>(),
+                sp.GetRequiredService<ISessionTaintStore>(),
+                timeout),
+            _ => UnavailableAgentStateReader.Instance);
+        services.TryAddSingletonOrUnavailable<IPushSessionRecords>(
+            Module,
+            "push-session-records",
+            [typeof(IRunningTurnIndex), typeof(ISessionTaintStore)],
+            sp => new RunningTurnPushSessionRecords(
+                sp.GetRequiredService<IRunningTurnIndex>(),
+                sp.GetRequiredService<ISessionTaintStore>(),
+                timeout,
+                sp.GetRequiredService<IPushApprovalGrants>()),
+            _ => NoPushSessionRecords.Instance);
         services.TryAddSingleton<IPushApprovalGrants>(sp => BuildGrants(sp, timeout));
+        // The state reader is bound just above (a fail-closed stand-in when its sources are missing), so this need is always met.
+        services.AddDegradationNeed(Module, "push-session-directory", typeof(IAgentStateReader));
         services.TryAddSingleton<IPushSessionDirectory>(sp => new AgentStatePushSessionDirectory(
             sp.GetRequiredService<IAgentStateReader>(),
             sp.GetRequiredService<IPushSessionRecords>()));
@@ -75,10 +97,15 @@ public static class CodingPermissionsGitServiceCollectionExtensions
     public static IServiceCollection AddBazaarCodingToolPolicy(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<IGenericToolPolicy>(sp => new ToolPolicyEngineAdapter(
-            sp.GetRequiredService<IToolPolicyEngine>(),
-            sp.GetRequiredService<CapabilityRegistry>(),
-            sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingletonOrUnavailable<IGenericToolPolicy>(
+            Module,
+            "tool-policy",
+            [typeof(IToolPolicyEngine), typeof(CapabilityRegistry)],
+            sp => new ToolPolicyEngineAdapter(
+                sp.GetRequiredService<IToolPolicyEngine>(),
+                sp.GetRequiredService<CapabilityRegistry>(),
+                sp.GetService<TimeProvider>()),
+            part => new DenyAllGenericToolPolicy(part));
         return services;
     }
 

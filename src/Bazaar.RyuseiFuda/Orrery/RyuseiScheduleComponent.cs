@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Turns.Start;
 using Bazaar.Server.Agents.Turns.Tools;
@@ -35,10 +36,12 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         Id: "ryusei",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        // gc: the event listener resolves IGcWakeSource, and attach pings use the GC log. audit: RyuseiTriggerService resolves
-        // ITransactionalAuditLog. Both were used without being declared (doc 40, section 3).
-        DependsOn: ["kanban", "gc", "audit"],
-        SoftDependsOn: ["psych-ward"],
+        // audit stays hard: every trigger change must be audited, so the scheduler fails closed without it (doc 38, doc 15). gc is soft:
+        // the event listener resolves IGcWakeSource and attach pings use the GC log. Without gc the schedule, the tick and the owner
+        // pause and resume still run, event and attach triggers are idle, and health shows ryusei:event-listener as degraded
+        // (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+        DependsOn: ["kanban", "audit"],
+        SoftDependsOn: ["gc", "psych-ward"],
         Provides: ["feature:ryusei-schedule"],
         Description: "RyuseiFuda scheduling layer (Orrery). Plans work on a timed schedule and runs its scheduled tick job.",
         Tags: ["company", "work-life"]);
@@ -130,7 +133,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
             sp.GetRequiredService<IGcWakeSource>(),
             timeProvider: sp.GetRequiredService<TimeProvider>(),
             logger: sp.GetRequiredService<ILogger<RyuseiEventListener>>()));
-        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<RyuseiEventListener>());
+        services.AddHostedServiceOrIdle("ryusei", "event-listener", [typeof(IGcWakeSource)], sp => sp.GetRequiredService<RyuseiEventListener>());
 
         // Agent tools (doc 38, WP-R9). They need the project the directory is built for, and the directory has no project
         // link in the database yet (see SqlRyuseiAgentDirectory in the storage provider, which registers the directory when

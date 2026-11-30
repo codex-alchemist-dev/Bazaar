@@ -9,6 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Setup.Naming\Bazaar.Setup.Naming.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />
     <ProjectReference Include="..\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
     <!-- The FreeLLMAPI warning texts (doc 05, guided setup step 2), shown by the model sources step. -->

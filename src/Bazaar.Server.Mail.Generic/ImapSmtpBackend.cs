@@ -68,13 +68,21 @@ public sealed class ImapSmtpBackend(
     public async Task<SendReceipt> SendAsync(OutboundMail mail, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(mail);
-        if (ledger.Find(mail.Key) is { } prior) return prior;
-
         // The server sets From from the mailbox; a mailbox from another domain is refused here.
         if (!string.Equals(mail.From.Domain, domain, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException("Sender domain does not match this back end.");
         }
+
+        return await ledger.SendOnceAsync(mail.Key, token => SendCoreAsync(mail, token), ct);
+    }
+
+    private async Task<SendReceipt> SendCoreAsync(OutboundMail mail, CancellationToken ct)
+    {
+        // One overall deadline covers connect, login and send, so a stalled server cannot hold the send forever.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(options.OperationTimeout);
+        ct = deadline.Token;
 
         // MailKit sends a parsed MimeMessage, so the encoded bytes are loaded back through MimeKit (MailKit's own dependency).
         var encoded = encoder.Encode(mail, footer);
@@ -82,7 +90,7 @@ public sealed class ImapSmtpBackend(
         var message = await MimeMessage.LoadAsync(raw, ct);
         var login = await credentials.GetAsync(mail.From, ct);
 
-        using var smtp = new SmtpClient();
+        using var smtp = new SmtpClient { Timeout = (int)options.OperationTimeout.TotalMilliseconds };
         await smtp.ConnectAsync(options.SmtpHost, options.SmtpPort, options.SmtpSecurity, ct);
         try
         {
@@ -94,7 +102,7 @@ public sealed class ImapSmtpBackend(
             await smtp.DisconnectAsync(true, CancellationToken.None);
         }
 
-        return ledger.Record(new SendReceipt(mail.Key, encoded.MessageId, AlreadySent: false));
+        return new SendReceipt(mail.Key, encoded.MessageId, AlreadySent: false);
     }
 
     public async Task<BackendHealth> ProbeAsync(CancellationToken ct)

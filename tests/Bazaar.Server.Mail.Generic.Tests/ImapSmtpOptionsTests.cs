@@ -27,4 +27,20 @@ public sealed class ImapSmtpOptionsTests
         var bad = Tls() with { ImapPort = 0 };
         Assert.Throws<InvalidOperationException>(() => bad.Validate());
     }
+
+    [Fact]
+    public void The_default_operation_timeout_is_one_minute()
+    {
+        Assert.Equal(TimeSpan.FromSeconds(60), Tls().OperationTimeout);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(601)]
+    public void An_operation_timeout_outside_zero_to_ten_minutes_is_refused(int seconds)
+    {
+        var bad = Tls() with { OperationTimeout = TimeSpan.FromSeconds(seconds) };
+        Assert.Throws<InvalidOperationException>(() => bad.Validate());
+    }
 }

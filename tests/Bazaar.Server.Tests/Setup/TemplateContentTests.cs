@@ -1,6 +1,7 @@
 using System.Text;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
@@ -11,6 +12,9 @@ namespace Bazaar.Server.Tests.Setup;
 /// </summary>
 public sealed class TemplateContentTests
 {
+    private const string _gcMessageCategory = "GC messages";
+    private const string _soulCategory = "Soul instances, memories or agent history";
+
     /// <summary>Key names that must be refused, each with the category its message must name.</summary>
     public static TheoryData<string, string> DeniedKeys => new()
     {
@@ -20,10 +24,10 @@ public sealed class TemplateContentTests
         { "accessToken", TemplateContentRules.SecretCategory },
         { "token", TemplateContentRules.SecretCategory },
         { "keyRef", TemplateContentRules.SecretCategory },
-        { "messages", TemplateContentRules.GcMessageCategory },
-        { "gcMessageVersions", TemplateContentRules.GcMessageCategory },
-        { "soulInstances", TemplateContentRules.SoulCategory },
-        { "memories", TemplateContentRules.SoulCategory },
+        { "messages", _gcMessageCategory },
+        { "gcMessageVersions", _gcMessageCategory },
+        { "soulInstances", _soulCategory },
+        { "memories", _soulCategory },
         { "email", TemplateContentRules.PersonalDataCategory },
         { "dateOfBirth", TemplateContentRules.PersonalDataCategory },
         { "owner", TemplateContentRules.OwnerCategory },
@@ -56,7 +60,7 @@ public sealed class TemplateContentTests
         var result = await TemplateFixtures.Load(TemplateFixtures.Source(manifest));
 
         Assert.Null(result.Template);
-        var issue = result.Issues.Single(issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == $"calendarPresets.standard.{key}");
+        var issue = result.Issues.Single(issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == $"extensions.calendarPresets.standard.{key}");
         Assert.Contains(category, issue.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(SetupFixtures.Canary, AllText(result), StringComparison.Ordinal);
     }
@@ -67,7 +71,7 @@ public sealed class TemplateContentTests
         var result = await TemplateFixtures.Load(TemplateFixtures.Source(TemplateFixtures.With("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"messages\": [\"canary-secret-0000\"],")));
 
         var issue = result.Issues.Single(issue => issue.Path == "messages");
-        Assert.Contains(TemplateContentRules.GcMessageCategory, issue.Message, StringComparison.Ordinal);
+        Assert.Contains(_gcMessageCategory, issue.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("canary", AllText(result), StringComparison.Ordinal);
     }
 
@@ -101,7 +105,7 @@ public sealed class TemplateContentTests
             TemplateFixtures.With("\"workdayHours\": 8", "\"workdayHours\": 8, \"env:canary-secret-0000\": 1")));
 
         Assert.Null(result.Template);
-        Assert.Contains(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == "calendarPresets.standard");
+        Assert.Contains(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == "extensions.calendarPresets.standard");
         Assert.DoesNotContain("canary", AllText(result), StringComparison.Ordinal);
     }
 
@@ -161,14 +165,14 @@ public sealed class TemplateContentTests
     [InlineData("identity.merge_credential")]
     [InlineData("identity.merge_credential.app_id_ref")]
     public void A_template_cannot_carry_the_merge_credential_keys(string name) =>
-        Assert.NotNull(TemplateContentRules.KeyCategory(name));
+        Assert.NotNull(TemplateContentRules.KeyCategory(name, BazaarSetupNaming.BazaarDeniedNames));
 
     [Theory]
     [InlineData("API-Key", TemplateContentRules.SecretCategory)]
     [InlineData("api_key", TemplateContentRules.SecretCategory)]
     [InlineData("clientSecret", TemplateContentRules.SecretCategory)]
     [InlineData("mergeCredential", TemplateContentRules.SecretCategory)]
-    [InlineData("Message", TemplateContentRules.GcMessageCategory)]
+    [InlineData("Message", _gcMessageCategory)]
     [InlineData("personal_data", TemplateContentRules.PersonalDataCategory)]
     [InlineData("Owner_Email", TemplateContentRules.OwnerCategory)]
     [InlineData("GitHub.Account", TemplateContentRules.AccountCategory)]
@@ -177,6 +181,6 @@ public sealed class TemplateContentTests
     [InlineData("workdayHours", null)]
     public void Key_names_are_matched_after_normalization(string name, string? expected)
     {
-        Assert.Equal(expected, TemplateContentRules.KeyCategory(name));
+        Assert.Equal(expected, TemplateContentRules.KeyCategory(name, BazaarSetupNaming.BazaarDeniedNames));
     }
 }
