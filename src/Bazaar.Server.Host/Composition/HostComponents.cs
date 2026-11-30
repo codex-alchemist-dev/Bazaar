@@ -181,6 +181,7 @@ public static class HostComponents
     public static IReadOnlyList<ICdaxModule> All { get; } =
     [
         new AuditComponent(),
+        new Bazaar.Server.Tls.TlsComponent(),
         new Bazaar.Server.Security.SecurityComponent(),
         new ReadAuditComponent(),
         new Bazaar.Server.ReadAudit.Npgsql.ReadAuditNpgsqlComponent(),

@@ -288,6 +288,7 @@
     <Project Path="src/Bazaar.Server.Components.Backup.Restic/Bazaar.Server.Components.Backup.Restic.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.PgBasebackup/Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.DirectoryTarget/Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
+    <Project Path="src/Bazaar.Server.Tls.Abstractions/Bazaar.Server.Tls.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Tls/Bazaar.Server.Tls.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume.Abstractions/Bazaar.Server.DataVolume.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume/Bazaar.Server.DataVolume.csproj" />

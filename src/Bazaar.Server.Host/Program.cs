@@ -91,7 +91,7 @@ builder.Services.AddWindowsService(options => options.ServiceName = "Bazaar.Serv
 builder.Services.AddSystemd();
 
 var status = builder.Configuration.GetSection(BazaarStatusOptions.SectionName).Get<BazaarStatusOptions>() ?? new BazaarStatusOptions();
-builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(status.Address, status.Port));
+builder.WebHost.ConfigureKestrel(kestrel => HostTlsListener.Listen(kestrel, status.Address, status.Port));
 
 var app = builder.Build();
 app.UseBazaarGetOnly();
