@@ -13,6 +13,7 @@ using Bazaar.Server.Setup.Postgres;
 using Bazaar.Server.Setup.Probes.Postgres;
 using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Vault.Postgres;
+using Bazaar.Setup.Naming;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
@@ -47,6 +48,7 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         Id: "setup",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
+        // The bootstrap code and owner stores are the setup-postgres provider's, which this component registers and resolves.
         DependsOn: ["audit", "settings"],
         SoftDependsOn: ["setup-postgres", "setup-probes"],
         Provides: ["feature:setup"],
@@ -119,7 +121,7 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
 
         services.AddSingleton<ISetupStep>(sp => new InstallSettingsStep(
             sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<ISetupSettingCatalog>()));
-        services.AddSingleton<ISetupStep>(sp => new GatewaySourcesStep(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetService<IModelSourceCatalogue>()));
+        services.AddSingleton<ISetupStep>(sp => new GatewaySourcesStep(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetService<IModelSourceCatalogue>() ?? BazaarSetupNaming.ModelSources));
         // The setup host composes the gateway feature, so it composes the gateway's Postgres stores too and never runs them in memory.
         services.AddBazaarGatewayPostgres();
 

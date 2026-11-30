@@ -1,3 +1,5 @@
+using Bazaar.Contracts.Gc;
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -47,24 +49,56 @@ public static class TimeMachineRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IForkLinkStore, InMemoryForkLinkStore>();
-        services.TryAddSingleton<IReplayProjector>(sp => new ReplayProjector(
-            sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcLogReader>(),
-            sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcReadAccess>(),
-            sp.GetService<IKanbanReplaySource>(),
-            sp.GetService<IVaultReplaySource>(),
-            sp.GetService<ISoulReplaySource>(),
-            sp.GetService<IReputationReplaySource>()));
-        services.TryAddSingleton<IReplayPointLister>(sp => new ReplayPointLister(
-            sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcLogReader>(),
-            sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcReadAccess>(),
-            // A registered source wins (the Postgres audit_log reader comes from AddBazaarTimeMachinePostgres); else GC points only.
-            sp.GetService<IReplayMarkerSource>()));
-        services.TryAddSingleton<IForkService>(sp => new ForkService(
-            sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcReadAccess>(),
-            sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcLogReader>(),
-            sp.GetRequiredService<IForkLinkStore>(),
-            sp.GetRequiredService<IForkTargetProvisioner>(),
-            sp.GetService<TimeProvider>()));
+
+        // The GC read seams come from the gc module (soft dependency). Without them each part answers "unavailable" and the module
+        // still starts (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+        Type[] gcReads = [typeof(Bazaar.Server.Gc.Read.IGcLogReader), typeof(Bazaar.Server.Gc.Read.IGcReadAccess)];
+        services.TryAddSingletonOrUnavailable<IReplayProjector>(
+            "time-machine",
+            "replay",
+            gcReads,
+            sp => new ReplayProjector(
+                sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcLogReader>(),
+                sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcReadAccess>(),
+                sp.GetService<IKanbanReplaySource>(),
+                sp.GetService<IVaultReplaySource>(),
+                sp.GetService<ISoulReplaySource>(),
+                sp.GetService<IReputationReplaySource>()),
+            part => new UnavailableTimeMachine(part));
+        services.TryAddSingletonOrUnavailable<IReplayPointLister>(
+            "time-machine",
+            "replay-points",
+            gcReads,
+            sp => new ReplayPointLister(
+                sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcLogReader>(),
+                sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcReadAccess>(),
+                // A registered source wins (the Postgres audit_log reader comes from AddBazaarTimeMachinePostgres); else GC points only.
+                sp.GetService<IReplayMarkerSource>()),
+            part => new UnavailableTimeMachine(part));
+        services.TryAddSingletonOrUnavailable<IForkService>(
+            "time-machine",
+            "fork",
+            [.. gcReads, typeof(IForkTargetProvisioner)],
+            sp => new ForkService(
+                sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcReadAccess>(),
+                sp.GetRequiredService<Bazaar.Server.Gc.Read.IGcLogReader>(),
+                sp.GetRequiredService<IForkLinkStore>(),
+                sp.GetRequiredService<IForkTargetProvisioner>(),
+                sp.GetService<TimeProvider>()),
+            part => new UnavailableTimeMachine(part));
         return services;
     }
+}
+
+/// <summary>The stand-in for the replay, replay points and fork parts while the GC read services are missing. Every call fails with <see cref="PartUnavailableException"/>.</summary>
+internal sealed class UnavailableTimeMachine(DegradedPart part) : IReplayProjector, IReplayPointLister, IForkService
+{
+    public Task<ReplayFrame> ProjectAsync(ReplayCursor cursor, GcPrincipal viewer, CancellationToken ct) =>
+        Task.FromException<ReplayFrame>(new PartUnavailableException(part));
+
+    public Task<ReplayPointPage> ListAsync(Guid gcId, long afterSeq, int limit, TimeSpan? bucket, GcPrincipal viewer, CancellationToken ct) =>
+        Task.FromException<ReplayPointPage>(new PartUnavailableException(part));
+
+    public Task<ForkResult> ForkAsync(ForkRequest request, CancellationToken ct) =>
+        Task.FromException<ForkResult>(new PartUnavailableException(part));
 }

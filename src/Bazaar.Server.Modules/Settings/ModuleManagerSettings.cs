@@ -9,17 +9,15 @@ namespace Bazaar.Server.Settings;
 /// <summary>
 /// The release channel an install follows (<c>docs/VERSIONING.md</c> section 4; <c>update.channel</c>, doc 30 settings table).
 /// The names are the documented ones. They are not <c>Bazaar.Server.Modules.Releases.ReleaseChannel</c> members, whose mapping
-/// to these names is still OPEN (doc 49 section 12). Wire form is snake_case (<c>latest_commit</c>).
+/// The four channels of the owner decision of 2026-11-30 (doc 49 section 6): LTSC, Stable, Beta and Nightly. Wire form is
+/// snake_case (<c>ltsc</c>, <c>stable</c>, <c>beta</c>, <c>nightly</c>).
 /// </summary>
 public enum UpdateChannel
 {
     Ltsc,
     Stable,
     Beta,
-    Alpha,
-
-    /// <summary>Owner-only in the doc 30 table. The registry sees no actor in a validator, so that rule is not enforced here.</summary>
-    LatestCommit,
+    Nightly,
 }
 
 /// <summary>
@@ -38,7 +36,7 @@ public static class ModuleManagerSettings
     /// </summary>
     public static readonly SettingKey<UpdateChannel> Channel = new(
         "update.channel", UpdateChannel.Beta, SettingScope.Install, SettingRole.Operator,
-        "Release channel this install follows: LTSC, Stable, Beta, Alpha or Latest-Commit. Latest-Commit is owner-only.");
+        "Release channel this install follows: LTSC, Stable, Beta or Nightly (doc 49 section 6).");
 
     /// <summary>
     /// What the company starts from (doc 45 step 13): <c>blank</c>, <c>template:&lt;id&gt;@&lt;semver&gt;</c> or <c>import:&lt;id&gt;</c>. A

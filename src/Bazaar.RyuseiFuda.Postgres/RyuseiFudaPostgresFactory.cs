@@ -23,8 +23,9 @@ public static class RyuseiFudaPostgresFactory
         IGcExistence? gcExistence = null,
         IKanbanWaitSink? waitSink = null,
         Action<Exception>? onWaitSinkFailure = null,
-        TimeProvider? time = null) =>
-        new(new PgKanbanTaskStore(dataSource), options, gcLog, gcExistence, waitSink, onWaitSinkFailure, time);
+        TimeProvider? time = null,
+        IEnumerable<IKanbanChangeObserver>? changeObservers = null) =>
+        new(new PgKanbanTaskStore(dataSource), options, gcLog, gcExistence, waitSink, onWaitSinkFailure, time, changeObservers);
 
     public static DeadlineScanHandler CreateDeadlineScanHandler(NpgsqlDataSource dataSource, DeadlineScanOptions options) =>
         new(new PgKanbanDeadlineStore(dataSource), options);

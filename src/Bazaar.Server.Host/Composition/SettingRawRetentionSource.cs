@@ -1,5 +1,4 @@
 using Bazaar.Server.Health;
-using Bazaar.Server.Knowledge;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
 
@@ -9,5 +8,5 @@ namespace Bazaar.Server.Host.Composition;
 internal sealed class SettingRawRetentionSource(ISettingStore store) : IRawRetentionSource
 {
     public Task<int> GetDaysAsync(CancellationToken cancellationToken = default) =>
-        store.GetAsync(KnowledgeSettings.MetricsRawRetentionDays, cancellationToken: cancellationToken);
+        store.GetAsync(HealthSettings.MetricsRawRetentionDays, cancellationToken: cancellationToken);
 }

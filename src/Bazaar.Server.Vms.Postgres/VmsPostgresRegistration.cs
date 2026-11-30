@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.Reconciliation;
@@ -20,7 +21,19 @@ public static class VmsPostgresRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IEnvironmentRepository>(sp => new EnvironmentRepository(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IAuditWriter>(sp => new PgAuditWriter(sp.GetRequiredService<IAuditLog>()));
+        // The audit log belongs to the audit module. Without it a reconcile cannot record what it did, so it fails closed.
+        services.TryAddSingletonOrUnavailable<IAuditWriter>(
+            "vms-postgres",
+            "audit-writer",
+            [typeof(IAuditLog)],
+            sp => new PgAuditWriter(sp.GetRequiredService<IAuditLog>()),
+            part => new UnavailableVmAuditWriter(part));
         return services;
     }
+}
+
+/// <summary>The VM audit writer while the audit log is missing. Every write fails with <see cref="PartUnavailableException"/>.</summary>
+internal sealed class UnavailableVmAuditWriter(DegradedPart part) : IAuditWriter
+{
+    public Task WriteAsync(Bazaar.Server.Vms.Reconciliation.AuditRecord record, CancellationToken ct) => Task.FromException(new PartUnavailableException(part));
 }

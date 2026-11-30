@@ -1,4 +1,3 @@
-using Bazaar.Server.Knowledge.CompanyMemory;
 
 namespace Bazaar.Server.CompanyMemory;
 

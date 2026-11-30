@@ -1,7 +1,7 @@
 Golden frame: ReplayFrameWire
 Codec: cbor (binary)
-Protocol: 1.1
-Schema hash: sha256:0c51eca42eda51147ac31f74f3145678298563cfc257a0d9c9bf12aabd04e4f7
+Protocol: 1.2
+Schema hash: sha256:8c067db7860e5b87cfd2e845d4ddf888a4e5494695e6ec38901252ef3934dd1b
 Payload record: Bazaar.Contracts.TimeMachine.ReplayFrameWire
 Envelope: v=1 t=sample k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 282 bytes

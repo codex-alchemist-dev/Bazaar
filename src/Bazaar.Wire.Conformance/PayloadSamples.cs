@@ -184,6 +184,24 @@ public static class PayloadSamples
         Of(null, new PresenceSnapshot([_presenceRow, _presenceRow with { AgentId = _other, Revision = 1, Overlays = [], GcId = null, TurnId = null, Label = null }])),
         Of(null, new RyuseiTriggerChangeRequest(_gc), WireTypes.RyuseiPause),
         Of(null, new RyuseiTriggerChangeReply(_gc, 4)),
+        Of(null, new UiGet("android", new UiViewport(412, 915), "folded"), WireTypes.UiGet),
+        Of(null, new UiChanged(12), WireTypes.UiChanged),
+        Of(
+            null,
+            new UiProfile(
+                12,
+                "android",
+                new UiThemeRef("default", 3),
+                [
+                    new UiVariant("folded", [new UiLayoutNode(0, null, "tabs", null, null), new UiLayoutNode(1, 0, null, "gc.list", "p1")]),
+                    new UiVariant("unfolded", [new UiLayoutNode(0, null, "split", null, null), new UiLayoutNode(1, 0, null, "gc.list", "p1"), new UiLayoutNode(2, 0, null, "gc.view", "p2")]),
+                ],
+                [new UiWidget("w1", "unread", "{\"limit\":5}"), new UiWidget("w2", "prs", null)],
+                [new UiNavItem("n1", "Chats", "gc.list")],
+                [new UiCommand("c1", "Open settings", "gs", ["prefs", "options"])],
+                [new UiSetting("ui.density", "compact")],
+                [new UiSetting("ui.theme", "dark")])),
+        Of("empty", new UiProfile(1, "windows", new UiThemeRef("default", 1), [], [], [], [], [], [])),
         Of(null, new RyuseiTriggerListRequest(_gc), WireTypes.RyuseiList),
         Of(null, new RyuseiTriggerListReply(_gc, [new RyuseiTriggerChip(_author, _other, "cron", "active", _at, "nightly", 3), new RyuseiTriggerChip(_other, null, "once", "paused", null, "", 1)])),
         Of(null, new RoadmapBoardSnapshot(

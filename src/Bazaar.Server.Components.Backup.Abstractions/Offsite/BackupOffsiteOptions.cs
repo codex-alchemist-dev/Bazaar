@@ -26,13 +26,15 @@ public enum OffsiteTargetKind
 /// <param name="CredentialsRef">A secret reference, never a value; resolved by <see cref="IOffsiteCredentialSource"/>.</param>
 /// <param name="IncludeCookieProfiles"><c>security.backup.include_cookie_profiles</c> at the moment of the reading.</param>
 /// <param name="DirectoryRoot">The folder a <see cref="OffsiteTargetKind.Directory"/> target writes into (<c>backup.offsite_directory</c>).</param>
+/// <param name="BackupTarget">The raw <c>backup.target</c> value, <c>scheme:location</c>. Empty when none is recorded (doc 33).</param>
 public sealed record BackupOffsiteSettings(
     OffsiteTargetKind Target = OffsiteTargetKind.None,
     string ResticPath = "restic",
     string Repository = "",
     string CredentialsRef = "",
     bool IncludeCookieProfiles = false,
-    string DirectoryRoot = "");
+    string DirectoryRoot = "",
+    string BackupTarget = "");
 
 /// <summary>
 /// The offsite policy, read at upload time and never cached, so an operator change applies to the next upload without a

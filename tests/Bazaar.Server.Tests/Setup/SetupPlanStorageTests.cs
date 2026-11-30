@@ -1,5 +1,6 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
@@ -7,12 +8,12 @@ namespace Bazaar.Server.Tests.Setup;
 /// <summary>The plan's <c>storage</c> section (doc 63 section 10): shape checks, and that a plan asking for a volume asks for the section.</summary>
 public sealed class SetupPlanStorageTests
 {
-    private const string _database = "\"database\": { \"postgresMajor\": 18, \"dataRoot\": \"C:\\\\ProgramData\\\\Bazaar\", \"gcPartitionCount\": 16 },";
+    private const string _database = "\"database\": { \"postgresMajor\": 18, \"dataRoot\": \"C:\\\\ProgramData\\\\Bazaar\" },";
 
     private static SetupLoadResult Load(string storage, string? database = null) =>
         SetupPlanLoader.Load(
             SetupFixtures.With(_database, (database ?? _database) + " \"storage\": " + storage + ","),
-            RegistrySetupSettingCatalog.Known);
+            RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
     private static bool HasError(SetupLoadResult result, string path) =>
         result.Issues.Any(issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == path);
@@ -20,7 +21,7 @@ public sealed class SetupPlanStorageTests
     [Fact]
     public void A_plan_without_the_section_asks_for_no_volume()
     {
-        var result = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known);
+        var result = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         Assert.Empty(result.Issues);
         Assert.Equal("", result.Plan!.Storage.Volume.Provider);
@@ -43,7 +44,7 @@ public sealed class SetupPlanStorageTests
     {
         var result = Load(
             """{ "volume": { "provider": "luks2", "maxGb": 64, "serviceAccount": "bazaar" } }""",
-            "\"database\": { \"postgresMajor\": 18, \"dataRoot\": \"/var/lib/bazaar/data\", \"gcPartitionCount\": 16 },");
+            "\"database\": { \"postgresMajor\": 18, \"dataRoot\": \"/var/lib/bazaar/data\" },");
 
         Assert.Empty(result.Issues);
     }
@@ -53,7 +54,7 @@ public sealed class SetupPlanStorageTests
     {
         var result = Load(
             """{ "volume": { "provider": "luks2", "maxGb": 64, "serviceAccount": "bazaar" } }""",
-            "\"database\": { \"postgresMajor\": 18, \"dataRoot\": null, \"gcPartitionCount\": 16 },");
+            "\"database\": { \"postgresMajor\": 18, \"dataRoot\": null },");
 
         Assert.True(HasError(result, "database.dataRoot"));
     }

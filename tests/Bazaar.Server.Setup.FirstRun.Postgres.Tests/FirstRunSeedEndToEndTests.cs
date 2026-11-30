@@ -1,5 +1,6 @@
 using Cdax.Setup;
 using Bazaar.Server.Security.Audit;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Setup.FirstRun.Postgres.Tests;
 
@@ -13,7 +14,7 @@ public sealed class FirstRunSeedEndToEndTests
 
     private static SetupPlan Plan(bool accept) => new()
     {
-        FirstRun = new SetupFirstRunSection { AcceptConstitution = accept, DefaultAgentPurpose = _canary },
+        Extensions = { [FirstRunPlanExtension.KeyName] = BazaarPlanSections.ToExtensionValue(new BazaarFirstRunSection { AcceptConstitution = accept, DefaultAgentPurpose = _canary }) },
     };
 
     private sealed class RecordingAudit : IAuditLog

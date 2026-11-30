@@ -66,7 +66,7 @@ public static class StorageBootstrapSubcommand
             return notRequested;
         }
 
-        var loaded = SetupPlanLoader.Load(text, RegistrySetupSettingCatalog.Known);
+        var loaded = BazaarSetupPlans.Load(text);
         if (loaded.Plan is null || loaded.ExitCode == SetupExitCode.InvalidInput)
             return notRequested;
 

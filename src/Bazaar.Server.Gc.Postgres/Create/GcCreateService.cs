@@ -238,6 +238,26 @@ public sealed class GcCreateService : Bazaar.Server.Gc.Write.IGcProvisioner, IGc
         return gcId;
     }
 
+    /// <summary>
+    /// Cuts a title to <see cref="MaxTitleLength"/> characters without splitting a UTF-16
+    /// surrogate pair, so the stored title never ends in a lone high surrogate.
+    /// </summary>
+    public static string TruncateTitle(string title)
+    {
+        if (title.Length <= MaxTitleLength)
+        {
+            return title;
+        }
+
+        var cut = MaxTitleLength;
+        if (char.IsHighSurrogate(title[cut - 1]))
+        {
+            cut--;
+        }
+
+        return title[..cut];
+    }
+
     private string Validate(GcCreateRequest request)
     {
         if (request.GcId == Guid.Empty)
@@ -251,10 +271,7 @@ public sealed class GcCreateService : Bazaar.Server.Gc.Write.IGcProvisioner, IGc
             throw new GcCreateRefusedException("The GC title is blank.");
         }
 
-        if (title.Length > MaxTitleLength)
-        {
-            title = title[..MaxTitleLength];
-        }
+        title = TruncateTitle(title);
 
         if (request.Members.Count == 0)
         {

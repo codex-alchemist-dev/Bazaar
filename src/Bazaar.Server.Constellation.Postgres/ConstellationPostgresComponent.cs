@@ -14,8 +14,10 @@ public sealed class ConstellationPostgresComponent : ICdaxModule
         Id: "constellation-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
-        SoftDependsOn: ["constellation"],
+        DependsOn: ["constellation"],
+        // Without audit: memory graph writes, memory context reads and owner-read logging refuse (fail closed); graph reads still work.
+        // Without vault: the memory vault (owned by constellation) answers unavailable; the Postgres graph store keeps working.
+        SoftDependsOn: ["audit", "vault"],
         Provides: ["constellation:provider:postgres"],
         Description: "Postgres provider that stores the Constellation graph data for the Constellation module.",
         Tags: ["constellation", "provider", "data"]);
