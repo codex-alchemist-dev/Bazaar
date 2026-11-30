@@ -27,6 +27,12 @@ public sealed class WireOptions
     /// <summary><c>wire.outbound_queue_max</c>, in events.</summary>
     public int OutboundQueueMax { get; set; } = 1000;
 
+    /// <summary>
+    /// <c>wire.outbound_queue_max_kib</c>: bytes of events one connection may have queued. Replies and control frames may use the same
+    /// amount again; past that the socket closes with 4413 (slow reader). Frames are capped at <see cref="OutboundQueueMax"/> plus 1024.
+    /// </summary>
+    public int OutboundQueueMaxKib { get; set; } = 8192;
+
     /// <summary><c>wire.inflight_requests_max</c>.</summary>
     public int InflightRequestsMax { get; set; } = 32;
 

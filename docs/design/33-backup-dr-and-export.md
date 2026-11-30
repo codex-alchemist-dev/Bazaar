@@ -156,6 +156,8 @@ Status: [PROPOSED] (agent decision, 2026-11-18, implementation detail under the 
 3. **Setting wiring.** [PROPOSED] The flag is read at upload time, never at startup: each offsite upload asks `IBackupOffsiteOptions` (see "Offsite composition [PROPOSED]") for the current `security.backup.include_cookie_profiles` and builds its `BackupFileFilter` from that value. An operator change therefore applies to the next upload with no restart, and an upload already running keeps the value it started with. The `includeCookieProfiles` constructor parameter on `ResticBackupTarget` stays (default `false`) and is what the composition fills in.
 4. **Restore.** Restores are owner-only (see above). With the setting `false`, the restored host has no cookie or browser profile files, and agents that need an account profile request a new login.
 
+**Child processes are bounded.** `SystemProcessRunner` runs every backup tool (pg_basebackup, pg_verifybackup, pg_archivecleanup, restic) under a time limit (`Bazaar:Backup:Process:TimeoutSeconds`, default 6 hours) and keeps at most `Bazaar:Backup:Process:OutputMaxKib` (default 1024) of each output stream, cutting it with a marker while still draining the pipe. At the limit, or when the caller cancels, the whole process tree is killed. A timeout returns a typed result (`ProcessResult.TimedOut`, exit code -1) and callers fail with `ProcessFailedException.TimedOut`.
+
 Tests: both values of the flag are covered in `tests/Bazaar.Server.Components.Backup.Tests` (predicate, file selection and restic arguments).
 
 ### Offsite composition [PROPOSED]

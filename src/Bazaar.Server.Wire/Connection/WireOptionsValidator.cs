@@ -20,6 +20,7 @@ public sealed class WireOptionsValidator : IValidateOptions<WireOptions>
         AtMost("wire.heartbeat_timeout_s", o.HeartbeatTimeoutS, _floors.HeartbeatTimeoutS);
         AtMost("wire.max_sockets_per_device", o.MaxSocketsPerDevice, _floors.MaxSocketsPerDevice);
         AtMost("wire.outbound_queue_max", o.OutboundQueueMax, _floors.OutboundQueueMax);
+        AtMost("wire.outbound_queue_max_kib", o.OutboundQueueMaxKib, _floors.OutboundQueueMaxKib);
         AtMost("wire.inflight_requests_max", o.InflightRequestsMax, _floors.InflightRequestsMax);
         AtMost("wire.max_frame_kib", o.MaxFrameKib, _floors.MaxFrameKib);
         AtMost("wire.heartbeat_interval_s", o.HeartbeatIntervalS, _floors.HeartbeatIntervalS);

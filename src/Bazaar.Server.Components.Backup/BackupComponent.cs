@@ -45,7 +45,7 @@ public sealed class BackupComponent : ICdaxModule
             throw new InvalidOperationException($"{BaseBackupJobOptions.SectionName}:BaseSetsKept must be at least one.");
 
         services.AddSingleton(options);
-        services.TryAddSingleton<IProcessRunner, SystemProcessRunner>();
+        services.AddBackupProcessRunner(configuration);
 
         // Offsite (doc 33, "Offsite composition [PROPOSED]"). The target is chosen per upload from the live policy. Provider modules
         // (restic, directory) register IBackupTargetProvider; none and custom are handled here. The host replaces the two defaults

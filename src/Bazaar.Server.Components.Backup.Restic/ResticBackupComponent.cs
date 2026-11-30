@@ -25,7 +25,7 @@ public sealed class ResticBackupComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.TryAddSingleton<IProcessRunner, SystemProcessRunner>();
+        services.AddBackupProcessRunner(configuration);
         services.AddSingleton<IBackupTargetProvider>(sp => new ResticBackupTargetProvider(OffsiteTargetKind.ResticS3, sp.GetRequiredService<IProcessRunner>()));
         services.AddSingleton<IBackupTargetProvider>(sp => new ResticBackupTargetProvider(OffsiteTargetKind.ResticB2, sp.GetRequiredService<IProcessRunner>()));
     }
