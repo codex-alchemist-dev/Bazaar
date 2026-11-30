@@ -649,6 +649,8 @@
     <Project Path="src/Bazaar.Server.VmTransport.HyperVSocket/Bazaar.Server.VmTransport.HyperVSocket.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.Vsock/Bazaar.Server.VmTransport.Vsock.csproj" />
     <Project Path="src/Bazaar.Audit.Abstractions/Bazaar.Audit.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Audit/Bazaar.Server.Audit.csproj" />
+    <Project Path="src/Bazaar.Server.Audit.Postgres/Bazaar.Server.Audit.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.PrivacyAudit/Bazaar.Server.PrivacyAudit.csproj" />
     <Project Path="src/Bazaar.Server.Http.Auth.Abstractions/Bazaar.Server.Http.Auth.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Data.Migrations.Abstractions/Bazaar.Server.Data.Migrations.Abstractions.csproj" />

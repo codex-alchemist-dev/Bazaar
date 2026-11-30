@@ -87,3 +87,4 @@ A component keeps its own migrations in `components/<name>/NNNN_name.sql`, numbe
 3. Gaps are harmless: a late file below the highest applied number still runs, in numeric order. The runner still refuses duplicate versions and edited applied files.
 
 Source: `docs/implementation-plan.md` and the development plan section 4.
+| `audit/0003` | AUDIT-TABULA | this PR | `audit_log.on_behalf_of` and `audit_log.hash_format` (1 = pre-Tabula encoding, kept verifiable by `LegacyAuditChain`; 2 = Cdax.Tabula on chain `bazaar.audit`). Existing rows are not rewritten (doc 48 section 5.5a) |
