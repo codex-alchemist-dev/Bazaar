@@ -11,6 +11,8 @@ using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.AgentSafety;
 using Bazaar.Server.AgentSafety.Postgres;
 using Bazaar.Server.AuditReader.Postgres;
+using Bazaar.Server.AuditSinks.Postgres;
+using Bazaar.Server.AuditView.Postgres;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Calendar.Postgres;
@@ -212,6 +214,10 @@ public static class HostApplicationExtensions
         services.AddBazaarInterruptsPostgres();
         services.AddBazaarMentionsPostgres();
         services.AddBazaarAuditReaderPostgres();
+        // The audit sinks' cursor store and chain reader (doc 40). No sink is enabled by default, so nothing dispatches from them yet.
+        services.AddBazaarAuditSinksPostgres();
+        // The audit viewer's read port over audit_log (doc 40, doc 48 section 5.4). The viewer itself is the audit-view component.
+        services.AddBazaarAuditViewPostgres();
         services.AddBazaarCompanyMemoryPostgres();
         services.AddBazaarOrgPostgres();
         services.AddBazaarWalkthroughPostgres();

@@ -229,6 +229,13 @@ public static class HostComponents
         new SignInWebAuthnComponent(),
         new WebAdminComponent(),
         new AuditReaderComponent(),
+        // Audit log and program log modules (doc 81 sections 5 and 6, doc 40, doc 48 section 5.4). Program logs never reach the audit
+        // log. The sinks start no dispatcher until a sink is enabled, and the view reads audit_log through its Postgres provider.
+        new Bazaar.Server.ProgramLogs.ProgramLogsComponent(),
+        new Bazaar.Server.AuditSinks.AuditSinksComponent(),
+        new Bazaar.Server.AuditSinks.Postgres.AuditSinksPostgresComponent(),
+        new Bazaar.Server.AuditView.AuditViewComponent(),
+        new Bazaar.Server.AuditView.Postgres.AuditViewPostgresComponent(),
         new PasskeysComponent(),
         new PasskeysFido2Component(),
         new CommunityGitHubComponent(),
