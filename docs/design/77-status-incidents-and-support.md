@@ -162,7 +162,7 @@ A snapshot is a small set of static files, rendered by the server:
 | `status.css` | Styling (the page loads no external font, script or image) |
 | `freshness.js` | Optional, same-origin, no network calls: compares the current time with `valid_until` and shows a "this page may be out of date" banner |
 | `status.json` | The same data for programs (schema `bazaar.status/1`: `generatedAt`, `validUntil`, `components[]`, `incidents[]`, `maintenance[]`, `uptime`) |
-| `status.json.sig` | Detached Ed25519 signature over the canonical JSON (RFC 8785), if signing is on |
+| `status.json.sig` | Detached signature over the canonical JSON (RFC 8785), if signing is on. The file is `alg=`, `key=` and `sig=` lines, so a verifier chooses the algorithm by name. **PROPOSED (2026-11-30, owner pending):** until an Ed25519 engine is bound in Identity (doc 14), `alg` is `ecdsa-p256-sha256` (IEEE P1363 `r \|\| s`, base64) and `key` is `status-<version>`; `ed25519` is added later without a format change |
 | `feed.atom` | Atom feed of incident updates |
 | `history/<yyyy-mm>.json` | Resolved incidents by month (older ones are not re-rendered into the main page) |
 
