@@ -15,6 +15,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Portability.Avalonia\Bazaar.Client.Portability.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Commands\Bazaar.Client.Commands.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Bazaar.Server.Portability" />
