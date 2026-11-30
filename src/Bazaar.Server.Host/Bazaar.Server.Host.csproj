@@ -116,6 +116,7 @@
     <ProjectReference Include="..\Bazaar.Server.Mail.Generic\Bazaar.Server.Mail.Generic.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.Cloudflare\Bazaar.Server.Mail.Cloudflare.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.ScamBait\Bazaar.Server.Mail.ScamBait.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Mail.Postgres\Bazaar.Server.Mail.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Postgres\Bazaar.Server.Identity.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.Postgres\Bazaar.Server.Portability.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.KanbanTarget.RyuseiFuda\Bazaar.Server.Portability.KanbanTarget.RyuseiFuda.csproj" />
@@ -173,6 +174,7 @@
     <ProjectReference Include="..\Bazaar.Server.BackupPolicy\Bazaar.Server.BackupPolicy.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Privacy\Bazaar.Server.Privacy.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MailPolicy\Bazaar.Server.MailPolicy.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.MailDns\Bazaar.Server.MailDns.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.FirstRun.Postgres\Bazaar.Server.Setup.FirstRun.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vms\Bazaar.Server.Vms.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vms.HyperV\Bazaar.Server.Vms.HyperV.csproj" />

@@ -71,6 +71,7 @@ using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
+using Bazaar.Server.Mail.Postgres;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MemberRoster.Postgres;
 using Bazaar.Server.Mentions.Postgres;
@@ -334,6 +335,7 @@ public static class HostApplicationExtensions
         services.AddBazaarMailGeneric();
         services.AddBazaarMailCloudflare();
         services.AddBazaarMailScamBait();
+        services.AddBazaarMailPostgres();
         // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
         services.AddBazaarCommunityPostgres();
         // The community draft seams: GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).
