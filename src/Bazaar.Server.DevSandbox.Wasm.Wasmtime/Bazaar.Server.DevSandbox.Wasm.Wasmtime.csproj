@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Wasmtime" />
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DevSandbox.Wasm\Bazaar.Server.DevSandbox.Wasm.csproj" />
   </ItemGroup>
   <ItemGroup>

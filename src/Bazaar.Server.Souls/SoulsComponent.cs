@@ -1,4 +1,5 @@
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Souls.Charter;
 using Bazaar.Server.Souls.Judgments;
 using Bazaar.Server.Souls.Retirement;
@@ -42,6 +43,7 @@ public sealed class SoulsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton<ISoulCharterSource>(sp => new VaultSoulCharterSource(

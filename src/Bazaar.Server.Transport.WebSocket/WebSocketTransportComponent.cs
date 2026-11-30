@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Discovery;
 using Bazaar.Wire.Abstractions;
 using Cdax.Core;
@@ -29,6 +30,7 @@ public sealed class WebSocketTransportComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarWebSocketTransport(configuration);
         services.AddSingleton<IWireDiscoveryContribution, WebSocketDiscoveryContribution>();
     }

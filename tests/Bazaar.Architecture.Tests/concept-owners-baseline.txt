@@ -1,0 +1,16 @@
+# Shrink-only: known second implementations of a concept (concept | repo-relative path). Remove a line when the file stops matching.
+# See the dedupe report in the PR that added this file for why each one still stands.
+lease-retry-queue | src/Bazaar.RyuseiFuda.Postgres/Orrery/PgRyuseiTickStore.cs
+lease-retry-queue | src/Bazaar.RyuseiFuda.Postgres/Orrery/RyuseiTriggerRepository.cs
+lease-retry-queue | src/Bazaar.RyuseiFuda/Orrery/RyuseiStores.cs
+lease-retry-queue | src/Bazaar.RyuseiFuda/Orrery/RyuseiTickService.cs
+lease-retry-queue | src/Bazaar.Server.Agents.Postgres/Data/InboxRepository.cs
+lease-retry-queue | src/Bazaar.Server.CompanyBuild.Postgres/PostgresModuleSelection.cs
+lease-retry-queue | src/Bazaar.Server.Diagnostics.Postgres/PostgresCrashStore.cs
+lease-retry-queue | src/Bazaar.Server.GitHub.Postgres/Processing/PgGitHubDeliveryInbox.cs
+circuit-breaker | src/Bazaar.Server.Gateway/Health/CircuitBreaker.cs
+self-check-runner | src/Bazaar.SupportBundle/SelfCheckRunner.cs
+health-rollup | src/Bazaar.Server.Modules/Health/ModuleHealthAggregator.cs
+update-decision | src/Bazaar.Server.Modules/Updates/MaintenanceWindow.cs
+update-decision | src/Bazaar.Server.Modules/Updates/UpdatePolicyModels.cs
+pg-test-fixture | src/Bazaar.Testing/Postgres/PgFixture.cs

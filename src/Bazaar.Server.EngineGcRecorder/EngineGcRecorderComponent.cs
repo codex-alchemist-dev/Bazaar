@@ -1,4 +1,5 @@
 using Bazaar.Server.EngineDispatch;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -24,6 +25,7 @@ public sealed class EngineGcRecorderComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IEngineGcRecorder, GcEngineCallRecorder>();
     }
 }
