@@ -1,29 +1,26 @@
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
+using Bazaar.Server.CodingGit.GitHub;
 using Bazaar.Server.CodingPermissions;
+using Bazaar.Server.CodingPermissions.Git;
+using Bazaar.Server.CodingPermissions.Postgres;
 using Bazaar.Server.CodingReview;
-using Bazaar.Server.CodingStore;
+using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingStore.Postgres;
-using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.CodingWorkspace.GitHub;
-using Bazaar.Server.Git;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
-using Bazaar.Server.GitHub.Workspace;
-using Bazaar.Server.Identity;
 using Bazaar.Server.RepoMap;
 using Bazaar.Server.RepoMap.Roslyn;
 using Bazaar.Server.Security.KillSwitch;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Subagents;
-using Bazaar.Server.Vault.Git;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using Npgsql;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.Host.Composition;
 
 /// <summary>Host settings for the coding harness adapters.</summary>
 public sealed class CodingHarnessHostOptions
@@ -39,19 +36,17 @@ public sealed class CodingHarnessHostOptions
 }
 
 /// <summary>
-/// Composes the coding harness (doc 17, "Module layout") onto Server-owned code: the six modules plus the adapters in this
-/// folder. The harness is off unless <c>Coding:Harness:Enabled</c> is true; when off it registers nothing. When on, every
-/// adapter dependency that has no default must come from the host. Ports with no production source yet are checked at host
-/// start (<see cref="CodingHarnessPorts"/>), so a missing one stops the host with the port's name. Adapters are registered
-/// with TryAdd and lazily (factories or concrete types), so a host registration made first always wins, and a dependency that is
-/// still unbound fails only when that service is first resolved, never opening a gate.
-/// The trace sinks are durable (the <c>tool_calls</c> table) whenever the host has registered a Postgres data source, and
-/// in-process otherwise (tests). <see cref="GuestChannelFileAdapter"/> is per guest, so it is built by the session
-/// that owns the guest channel and is not registered here.
+/// Composes the coding harness (doc 17, "Module layout") in the host. The feature code lives in the coding modules and their
+/// provider projects; this class only calls their registration extensions, in the order the harness has always bound them. The
+/// harness is off unless <c>Coding:Harness:Enabled</c> is true; when off it registers nothing. When on, every adapter dependency
+/// that has no default must come from the host. Ports with no production source yet are checked at host start
+/// (<see cref="CodingHarnessPorts"/>), so a missing one stops the host with the port's name. Adapters are registered with TryAdd
+/// and lazily, so a host registration made first always wins, and a dependency that is still unbound fails only when that service
+/// is first resolved, never opening a gate.
 /// </summary>
 public static class CodingHarnessHostExtensions
 {
-    /// <summary>Registers the six harness modules and the host adapters, when <c>Coding:Harness:Enabled</c> is true.</summary>
+    /// <summary>Registers the coding modules and the host adapters, when <c>Coding:Harness:Enabled</c> is true.</summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">Host configuration; the harness reads <c>Coding:Harness:Enabled</c> from it. Null means off.</param>
     /// <param name="configure">Host settings, applied only when the harness is on.</param>
@@ -73,13 +68,10 @@ public static class CodingHarnessHostExtensions
 
         services.AddRunningTurnParentDirectory();
         services.AddBazaarCodingHarnessAgentPorts(configuration!);
-        // The operator's repos are also the git directory in production, so the engine's registered-clone marker, the push
-        // credential source and the coding repo source all read the same installation and repository (TryAdd: a host
-        // registration made first still wins).
-        services.TryAddSingleton<IGitRepositoryDirectory>(sp => new CodingWorkspaceRepoDirectory(sp.GetRequiredService<CodingWorkspaceOptions>()));
+        // The GitHub workspace binds the git ports: the repository directory and sources, the workspace, the git engine and the push port.
+        services.AddBazaarCodingGitHub(configuration!, WorkspaceRootOf, options.GitHubWebBase);
         // The forge provider for owner and name rules, composed by the host (plain Add, so it wins over the neutral default).
         services.AddBazaarCodingWorkspaceGitHub();
-        services.AddBazaarCodingWorkspaceSources(configuration);
         services.AddBazaarCodingTaskWorkspace(configuration);
         services.AddBazaarCodingPermissions();
         services.AddBazaarCodingEdit();
@@ -89,44 +81,21 @@ public static class CodingHarnessHostExtensions
         services.AddBazaarCodingReview();
         services.AddBazaarSubagents();
         services.AddBazaarCodingToolDispatch();
+        services.AddBazaarCodingRuntimeSubagentPort();
 
-        // Durable traces over tool_calls when the host has a Postgres data source (checked at resolution, so registration order does
-        // not matter); in-process sinks otherwise, which is for tests only. A host that registers its own trace first keeps it.
+        // Durable traces over tool_calls when a Postgres data source is bound, in-process otherwise (see the Postgres provider).
         services.AddBazaarCodingStorePostgres();
-        services.TryAddSingleton<InProcessToolCallTrace>();
-        services.TryAddSingleton<IToolCallTrace>(sp => sp.GetService<NpgsqlDataSource>() is null
-            ? sp.GetRequiredService<InProcessToolCallTrace>()
-            : new ToolCallLogTrace(sp.GetRequiredService<IToolCallLog>()));
-        services.TryAddSingleton<InProcessSubagentTrace>();
-        services.TryAddSingleton<ISubagentTrace>(sp => sp.GetService<NpgsqlDataSource>() is null
-            ? sp.GetRequiredService<InProcessSubagentTrace>()
-            : new ToolCallLogSubagentTrace(sp.GetRequiredService<IToolCallLog>()));
-        services.TryAddSingleton<IAgentFreeze>(sp => new KillSwitchAgentFreeze(sp.GetRequiredService<KillSwitchEngine>()));
-        services.TryAddSingleton<IPushApprovalRequests>(sp => sp.GetService<Bazaar.Server.Security.Approvals.ApprovalService>() is { } approvals
-            ? new ApprovalServicePushRequests(approvals, sp.GetService<TimeProvider>() ?? TimeProvider.System)
-            : NoPushApprovalRequests.Instance);
-        services.TryAddSingleton<IPushGate>(sp => new ApprovalFilingPushGate(
-            new PermissionGatePushGate(
-                sp.GetRequiredService<IToolPermissionGate>(),
-                sp.GetRequiredService<IPushSessionDirectory>(),
-                sp.GetService<IPushApprovalGrants>() ?? NoPushApprovalGrants.Instance),
-            sp.GetRequiredService<IPushSessionRecords>(),
-            sp.GetRequiredService<IPushApprovalRequests>()));
+
+        // Push approvals: the approval-backed candidates, the push gate with approval filing, and the generic policy adapter.
+        services.AddBazaarCodingPermissionsPostgres();
+        services.AddBazaarCodingPushGate();
+        services.AddBazaarCodingToolPolicy();
 
         // Server-owned concretes. Each is a no-op when its owner already registered the service (TryAdd); otherwise it resolves
         // through its own constructor, so an unbound dependency of it fails at first resolution.
         services.TryAddSingleton<KillSwitchEngine>();
         services.TryAddSingleton<SubagentRunner>();
         services.TryAddSingleton<IToolPolicyEngine, ToolPolicyEngine>();
-
-        services.TryAddSingleton<IGenericToolPolicy>(sp => new ToolPolicyEngineAdapter(
-            sp.GetRequiredService<IToolPolicyEngine>(),
-            sp.GetRequiredService<CapabilityRegistry>(),
-            sp.GetRequiredService<TimeProvider>()));
-
-        services.TryAddSingleton<IRuntimeSubagentPort>(sp => new RuntimeSubagentAdapter(
-            sp.GetRequiredService<SubagentRunner>(),
-            sp.GetRequiredService<IRuntimeSubagentParentDirectory>()));
 
         // GitHub side (doc 21). The token provider and the adapter are the concretes in Bazaar.Server.GitHub; their own dependencies
         // (the identity token client, the HTTP client) are the host's to bind.
@@ -138,31 +107,6 @@ public static class CodingHarnessHostExtensions
         // (GitHub Enterprise Server, or a test double) is one setting. The adapter refuses a base address that is not https.
         services.TryAddSingleton(configuration?.GetSection("Bazaar:GitHub:Adapter").Get<GitHubAdapterOptions>() ?? new GitHubAdapterOptions());
         services.TryAddSingleton<IGitHubAdapter, GitHubAdapter>();
-
-        // The workspace reads its root from the harness options, so the two cannot disagree. A work-share layout, when bound, supplies
-        // the per-agent root (doc 16).
-        services.TryAddSingleton(sp => new GitWorkspaceOptions { RootPath = WorkspaceRootOf(sp) });
-        services.TryAddSingleton(sp => new GitWorkspace(
-            sp.GetRequiredService<IGitProvider>(),
-            sp.GetRequiredService<GitWorkspaceOptions>(),
-            sp.GetService<IWorkShareLayout>() is { } layout ? new WorkShareLayoutRootResolver(layout) : null));
-
-        services.TryAddSingleton<IPushSessionDirectory>(sp => new AgentStatePushSessionDirectory(
-            sp.GetRequiredService<IAgentStateReader>(),
-            sp.GetRequiredService<IPushSessionRecords>()));
-
-        services.TryAddSingleton<ICodingGitEngine>(sp => new GitWorkspaceCodingGitEngine(
-            sp.GetRequiredService<GitWorkspace>(),
-            WorkspaceRootOf(sp),
-            sp.GetRequiredService<ICodingRepoDirectory>(),
-            sp.GetService<IWorkShareLayout>()));
-
-        services.TryAddSingleton<IHostPushPort>(sp => new GitWorkspaceHostPushPort(
-            sp.GetRequiredService<GitWorkspace>(),
-            WorkspaceRootOf(sp),
-            sp.GetRequiredService<IForgeRegistry>(),
-            sp.GetRequiredService<ICodingRepoDirectory>(),
-            sp.GetRequiredService<CodingHarnessHostOptions>().GitHubWebBase));
 
         // Fail closed at host start if a port with no production source is unbound.
         services.AddSingleton<IHostedService>(_ => new CodingHarnessStartupCheck(services));

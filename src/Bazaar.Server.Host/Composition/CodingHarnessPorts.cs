@@ -1,11 +1,14 @@
 using Bazaar.Server.CodingGit;
+using Bazaar.Server.CodingGit.GitHub;
+using Bazaar.Server.CodingPermissions.Git;
+using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
 using Bazaar.Server.Identity;
 using Bazaar.Server.Subagents;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.Host.Composition;
 
 /// <summary>
 /// The ports the harness needs from the host when <c>Coding:Harness:Enabled</c> is true, and the check that they are bound.
