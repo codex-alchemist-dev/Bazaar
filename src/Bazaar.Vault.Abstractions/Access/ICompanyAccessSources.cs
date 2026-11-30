@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Memory.Access;
+namespace Bazaar.Server.Vault.Access;
 
 /// <summary>
 /// Who proposed each staged company candidate (docs/design/08-memory-system.md, 6.5). <see cref="VaultPathAccess"/> asks here, because
