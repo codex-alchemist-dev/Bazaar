@@ -79,9 +79,7 @@ public sealed class EndToEndFixture : IAsyncLifetime
             $"--Bazaar:Gateway:FreeLlmApi:BaseUrl={Model.BaseUrl}",
             "--Bazaar:Gateway:FreeLlmApi:ApiKey=env:BAZAAR_E2E_FREELLM_KEY",
             $"--Bazaar:Gateway:FreeLlmApi:DefaultModel={StubModelServer.Model}",
-            $"--Bazaar:AgentResponder:Agents:0:AgentId={AgentId}",
-            "--Bazaar:AgentResponder:Agents:0:Name=Smoke",
-            "--Bazaar:AgentResponder:Agents:0:SystemPrompt=You are the smoke-test agent.",
+            $"--Bazaar:DevAgents:Agents:0:AgentId={AgentId}",
         ];
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(3));

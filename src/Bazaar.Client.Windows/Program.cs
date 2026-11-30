@@ -37,6 +37,7 @@ using Bazaar.Client.Motion;
 using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.Navigation;
 using Bazaar.Client.Org;
+using Bazaar.Client.PaneFeeds;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.Posture;
@@ -47,6 +48,7 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
+using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Vault;
 using Bazaar.Client.Views;
@@ -106,7 +108,11 @@ internal static class Program
 
         // Panes come from the first-party registry; the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
         ClientServer.ConnectToCompanyServer();
+        // Every pane client sends the saved session's access token, refreshed before it expires (doc 32 section 5).
+        ClientSessions.StartCredential(Console.Error.WriteLine);
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
+        // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
+        var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current);
         var athanorModule = new AthanorPaneModule();
         var modules = WindowsModules.Create(athanorModule);
         // The four view actions (doc 41c section 6) go to the navigator, the command runner and the preference store. The surface is bound
@@ -116,7 +122,11 @@ internal static class Program
             modules.OfType<IPreferenceDeclarer>().SelectMany(m => m.Preferences),
             new FilePreferenceStorage(PreferencesPath(), Console.Error.WriteLine));
         var viewActions = ViewActionRouter.ForServices(new PaneNavigator(paneSurface), new CommandRunner(), preferences);
-        var terminals = CalcinatoTerminalPanes.CreateSessions();
+        // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
+        var terminalWire = chatSettings is null
+            ? null
+            : ServerTerminalConnection.Create(new TerminalWireEndpoint(chatSettings.Server, chatSettings.Token, "windows", "bazaar-windows"));
+        var terminals = CalcinatoTerminalPanes.CreateSessions(terminalWire?.Hub);
         // The Git Solar System feed has no Client.Core type, so the head hands it over through PaneModuleContext.With.
         var router = new CommandRouter();
         var navigator = new LatePaneNavigator();
@@ -180,7 +190,8 @@ internal static class Program
             // The chat is the first slot of the posture layout and the panes the second, so a window of 600 dp or more shows both (doc 93).
             var chatView = window.Content as Control;
             Control? paneView = null;
-            if (FirstRunScreens.TryBuild(args) is { } firstRun)
+            var firstRun = FirstRunScreens.TryBuild(args);
+            if (firstRun is not null)
             {
                 window.Content = firstRun;
             }
@@ -208,16 +219,29 @@ internal static class Program
             window.Activated += (_, _) => reducedMotion.Refresh();
             window.Closed += (_, _) => binder.Dispose();
 
-            paneSurface.Bind(
-                registry.Contains,
-                (kind, _) => Dispatcher.UIThread.InvokeAsync(() => window.ShowPanes([new PaneDescriptor(kind, kind, string.Empty, JsonElement.Parse("{}"))], registry)).GetTask());
+            // A pane the server describes loads its model first (off the UI thread); the rest open as before.
+            async Task OpenKindAsync(string kind, CancellationToken cancellationToken)
+            {
+                var descriptor = await Task.Run(
+                    () => paneFeeds.ResolveOrFallbackAsync(kind, kind, JsonElement.Parse("{}"), message => Console.Error.WriteLine($"Bazaar: {message}"), cancellationToken),
+                    cancellationToken);
+                await Dispatcher.UIThread.InvokeAsync(() => window.ShowPanes([descriptor], registry));
+            }
+
+            paneSurface.Bind(registry.Contains, OpenKindAsync);
+
+            // The start screen is the dashboard of what changed while away (doc 28 section 1), unless the dev chat, first-run screens or a pane switch own the window.
+            if (chat is null && firstRun is null && !showPanes && !showAthanor && registry.Contains(PaneKinds.Dashboard))
+            {
+                _ = OpenKindAsync(PaneKinds.Dashboard, CancellationToken.None);
+            }
 
             // Direction from the locale and the screen-reader live region wrap whatever the window now shows (doc 41c).
             ShellHost.Install(window, new SystemLocaleSource(), new AnnouncementGate(TimeProvider.System));
             // A mnemonic command that opens a pane shows that pane in this window (the same view --panes builds).
             navigator.Bind(kind =>
             {
-                window.ShowPanes([new PaneDescriptor(kind, kind, string.Empty, JsonElement.Parse("{}"))], registry);
+                _ = OpenKindAsync(kind, CancellationToken.None);
                 return true;
             });
 
@@ -257,6 +281,7 @@ internal static class Program
             athanor?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             studio?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminals.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            terminalWire?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
 

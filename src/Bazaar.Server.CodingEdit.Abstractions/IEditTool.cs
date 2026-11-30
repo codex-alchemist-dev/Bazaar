@@ -15,5 +15,6 @@ public interface IEditTool
     /// <summary>
     /// Applies one edit. Model input never throws: a malformed or unsafe edit comes back as a refused <see cref="EditResult"/>.
     /// </summary>
-    Task<EditResult> ApplyAsync(EditRequest request, CancellationToken ct);
+    /// <param name="files">The store for the worktree this edit is in. The edit tool chooses no store itself, so one tool serves every worktree.</param>
+    Task<EditResult> ApplyAsync(EditRequest request, IWorktreeFiles files, CancellationToken ct);
 }

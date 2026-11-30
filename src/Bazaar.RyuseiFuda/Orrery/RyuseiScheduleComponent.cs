@@ -4,6 +4,7 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.PsychWard.Abstractions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Wire.Connection;
@@ -94,8 +95,11 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
             ward: sp.GetService<IPsychWardAdmission>(),
             observatory: sp.GetRequiredService<IRyuseiObservatory>()));
 
-        // The Psych Ward hook for guard trips (doc 38, WP-R8). The default admits nobody until the Psych Ward is built (doc 26).
-        services.TryAddSingleton<IPsychWardAdmission, NoOpPsychWardAdmission>();
+        // The Psych Ward hook for guard trips (doc 38, WP-R8): the real ward through its port when it is composed, otherwise an admission that
+        // logs "unavailable" at the point of use (the trip stays recorded and the trigger paused).
+        services.TryAddSingleton<IPsychWardAdmission>(sp => sp.GetService<IPsychWardService>() is { } ward
+            ? new WardPsychWardAdmission(ward)
+            : new UnavailablePsychWardAdmission(sp.GetService<ILoggerFactory>()?.CreateLogger("Bazaar.RyuseiFuda.PsychWard")));
 
         // Chain depth of a fire-woken turn (doc 38, Chain depth): the trigger's chain_depth, read by fire id. The IRyuseiWakeDepthSource
         // is registered by the storage provider (Bazaar.RyuseiFuda.Postgres).

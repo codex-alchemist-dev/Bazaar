@@ -1,9 +1,4 @@
 # Shrink-only ratchet: single-owner seam offenders, as X:ClassName or type:Name:path. Remove a line once its seam has one owner again.
 IPasskeyAssertionVerifier:DenyAllPasskeyVerifier
 IPasskeyAssertionVerifier:DevPasskeyAssertionVerifier
-IPasskeyAssertionVerifier:PasskeyAssertionVerifier
 IPasskeyAssertionVerifier:WebAuthnAssertionVerifier
-ITurnRunner:TurnRunAdapter
-ITurnRunner:TurnRunner
-type:TurnRunner:src/Bazaar.Server.Agents/Turns/Runner/TurnRunner.cs
-type:TurnRunner:src/Bazaar.Server.Agents/Turns/TurnRunner.cs
