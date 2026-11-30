@@ -18,7 +18,9 @@ public sealed class DefaultRoutesComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["settings"],
-        Provides: ["gateway:default-routes"]);
+        Provides: ["gateway:default-routes"],
+        Description: "Seeds the default custom/* delegated routes when FreeLLMAPI is installed.",
+        Tags: ["gateway", "routing"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
