@@ -342,6 +342,25 @@ public class PipelineTests
         Assert.Empty(rig.Holds.Decided);
     }
 
+    [Fact]
+    public async Task After_ten_sink_failures_new_filings_wait_in_a_hold_and_do_not_reach_the_sink()
+    {
+        var rig = Make(o => { o.IssuesPerDay = 200; o.PerKindPerHour = 50; });
+        var ct = TestContext.Current.CancellationToken;
+        rig.Sink.CreateResult = SinkResult.Fail(new SinkFailure("server_error", "x", true, null));
+        for (var i = 0; i < 10; i++)
+        {
+            await rig.Pipeline.SubmitAsync(Signal("f" + i, minute: i), _by, ct);
+        }
+
+        rig.Sink.Calls.Clear();
+        var result = await rig.Pipeline.SubmitAsync(Signal("late", minute: 11), _by, ct);
+
+        Assert.Equal("held:sink_failed", result.ReasonCode);
+        Assert.Empty(rig.Sink.Calls);
+        Assert.Equal(HoldReasons.SinkFailed, rig.Holds.Items.Last().Reason);
+    }
+
     private sealed class Rig
     {
         public Rig(IssueFilerOptions options)
