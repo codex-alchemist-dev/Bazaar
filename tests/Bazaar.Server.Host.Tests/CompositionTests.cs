@@ -1,7 +1,7 @@
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Search;
 using Bazaar.Server.Host.Components.Audit;
-using Bazaar.Server.Host.Components.Settings;
+using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
