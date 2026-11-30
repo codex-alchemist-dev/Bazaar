@@ -1,3 +1,4 @@
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 namespace Bazaar.Server.Setup.Constitution;
 
@@ -31,7 +32,7 @@ public sealed class ConstitutionSeedStep(IConstitutionVault vault) : ISetupStep
         ArgumentNullException.ThrowIfNull(context);
 
         // The Constitution gates activation, so it is only needed when the seed makes an agent or the owner accepts one.
-        var section = plan.FirstRun;
+        var section = BazaarPlanSections.FirstRun(plan);
         if (!section.SeedDefaultAgent && !section.AcceptConstitution) return SetupStepResult.Ok;
 
         try

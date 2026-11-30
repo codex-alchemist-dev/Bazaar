@@ -1,4 +1,5 @@
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 namespace Bazaar.Server.Setup.Constitution.Tests;
 
 internal sealed class FakeVault : IConstitutionVault
@@ -25,7 +26,7 @@ public class ConstitutionSeedStepTests
         new("abc", SetupEntryPath.Api, "setup:bootstrap", null, null, SetupStateSnapshot.Empty, []);
 
     private static SetupPlan Plan(bool agent = true, bool accept = false) =>
-        new() { FirstRun = new SetupFirstRunSection { SeedDefaultAgent = agent, AcceptConstitution = accept } };
+        new() { Extensions = { [FirstRunPlanExtension.KeyName] = BazaarPlanSections.ToExtensionValue(new BazaarFirstRunSection { SeedDefaultAgent = agent, AcceptConstitution = accept }) } };
 
     [Fact]
     public void It_runs_before_the_first_run_seed_and_covers_the_first_run_section()

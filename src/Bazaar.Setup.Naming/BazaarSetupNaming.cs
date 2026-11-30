@@ -9,6 +9,33 @@ namespace Bazaar.Setup.Naming;
 /// </summary>
 public static class BazaarSetupNaming
 {
+    /// <summary>
+    /// The template key names Bazaar refuses: GC messages and Soul instances, memories and agent history. Module.Setup keeps only the
+    /// generic secret and personal-data names; Bazaar's own vocabulary is supplied here (doc 85 P-01).
+    /// </summary>
+    public static IReadOnlyList<SetupDeniedName> BazaarDeniedNames { get; } =
+    [
+            new SetupDeniedName("message", "GC messages"),
+            new SetupDeniedName("messages", "GC messages"),
+            new SetupDeniedName("gcmessage", "GC messages"),
+            new SetupDeniedName("gcmessages", "GC messages"),
+            new SetupDeniedName("gcmessageversion", "GC messages"),
+            new SetupDeniedName("gcmessageversions", "GC messages"),
+            new SetupDeniedName("transcript", "GC messages"),
+            new SetupDeniedName("transcripts", "GC messages"),
+            new SetupDeniedName("soul", "Soul instances, memories or agent history"),
+            new SetupDeniedName("souls", "Soul instances, memories or agent history"),
+            new SetupDeniedName("soulinstance", "Soul instances, memories or agent history"),
+            new SetupDeniedName("soulinstances", "Soul instances, memories or agent history"),
+            new SetupDeniedName("memory", "Soul instances, memories or agent history"),
+            new SetupDeniedName("memories", "Soul instances, memories or agent history"),
+            new SetupDeniedName("agenthistory", "Soul instances, memories or agent history"),
+            new SetupDeniedName("agentmemory", "Soul instances, memories or agent history"),
+            new SetupDeniedName("agentmemories", "Soul instances, memories or agent history"),
+            new SetupDeniedName("soulmemory", "Soul instances, memories or agent history"),
+            new SetupDeniedName("soulmemories", "Soul instances, memories or agent history")
+    ];
+
     /// <summary>The Bazaar values for every Module.Setup naming option.</summary>
     public static SetupNamingOptions Options { get; } = new()
     {
@@ -17,7 +44,11 @@ public static class BazaarSetupNaming
         SecretScheme = "secret://bazaar/",
         EnvironmentPrefix = "BAZAAR__SETUP__",
         TemplateHashHeader = "bazaar-template-hash/v1",
+        PlanExtensions = [new FirstRunPlanExtension()],
+        MailBackends = ["bazaar_client", "imap_smtp", "cloudflare", "builtin_server"],
+        TemplateDeniedNames = BazaarDeniedNames,
     };
+
 
     /// <summary>
     /// The Bazaar value for <c>GitTemplateOptions.CacheRoot</c>. It is a plain string here because <c>GitTemplateOptions</c> lives in

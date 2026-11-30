@@ -1,5 +1,6 @@
 using Bazaar.Server.Setup;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Client.CompanySetup.Tests;
 
@@ -26,19 +27,19 @@ public class SetupPlanTextTests
     [Fact]
     public void Constitution_acceptance_is_off_unless_the_owner_ticks_it()
     {
-        Assert.False(SetupPlanLoader.Load(SetupPlanText.Build(Request()), TestSettingCatalog.Instance).Plan!.FirstRun.AcceptConstitution);
-        Assert.True(SetupPlanLoader.Load(SetupPlanText.Build(Request() with { AcceptConstitution = true }), TestSettingCatalog.Instance).Plan!.FirstRun.AcceptConstitution);
+        Assert.False(BazaarPlanSections.FirstRun(SetupPlanLoader.Load(SetupPlanText.Build(Request()), TestSettingCatalog.Instance).Plan!).AcceptConstitution);
+        Assert.True(BazaarPlanSections.FirstRun(SetupPlanLoader.Load(SetupPlanText.Build(Request() with { AcceptConstitution = true }), TestSettingCatalog.Instance).Plan!).AcceptConstitution);
     }
 
     [Fact]
     public void The_first_agent_is_named_Claude_unless_changed_and_carries_its_purpose()
     {
         var plan = SetupPlanLoader.Load(SetupPlanText.Build(Request()), TestSettingCatalog.Instance).Plan!;
-        Assert.Equal("Claude", plan.FirstRun.DefaultAgentName);
+        Assert.Equal("Claude", BazaarPlanSections.FirstRun(plan).DefaultAgentName);
 
         var custom = SetupPlanLoader.Load(SetupPlanText.Build(Request() with { AgentName = "Sage", AgentPurpose = "Triage the board" }), TestSettingCatalog.Instance).Plan!;
-        Assert.Equal("Sage", custom.FirstRun.DefaultAgentName);
-        Assert.Equal("Triage the board", custom.FirstRun.DefaultAgentPurpose);
+        Assert.Equal("Sage", BazaarPlanSections.FirstRun(custom).DefaultAgentName);
+        Assert.Equal("Triage the board", BazaarPlanSections.FirstRun(custom).DefaultAgentPurpose);
     }
 
     [Fact]

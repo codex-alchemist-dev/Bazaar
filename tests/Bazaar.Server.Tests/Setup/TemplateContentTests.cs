@@ -2,6 +2,7 @@ using System.Text;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
@@ -11,6 +12,8 @@ namespace Bazaar.Server.Tests.Setup;
 /// </summary>
 public sealed class TemplateContentTests
 {
+    private const string GcMessageCategory = "GC messages";
+
     /// <summary>Key names that must be refused, each with the category its message must name.</summary>
     public static TheoryData<string, string> DeniedKeys => new()
     {
@@ -20,8 +23,8 @@ public sealed class TemplateContentTests
         { "accessToken", TemplateContentRules.SecretCategory },
         { "token", TemplateContentRules.SecretCategory },
         { "keyRef", TemplateContentRules.SecretCategory },
-        { "messages", TemplateContentRules.GcMessageCategory },
-        { "gcMessageVersions", TemplateContentRules.GcMessageCategory },
+        { "messages", GcMessageCategory },
+        { "gcMessageVersions", GcMessageCategory },
         { "soulInstances", TemplateContentRules.SoulCategory },
         { "memories", TemplateContentRules.SoulCategory },
         { "email", TemplateContentRules.PersonalDataCategory },
@@ -67,7 +70,7 @@ public sealed class TemplateContentTests
         var result = await TemplateFixtures.Load(TemplateFixtures.Source(TemplateFixtures.With("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"messages\": [\"canary-secret-0000\"],")));
 
         var issue = result.Issues.Single(issue => issue.Path == "messages");
-        Assert.Contains(TemplateContentRules.GcMessageCategory, issue.Message, StringComparison.Ordinal);
+        Assert.Contains(GcMessageCategory, issue.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("canary", AllText(result), StringComparison.Ordinal);
     }
 
@@ -168,7 +171,7 @@ public sealed class TemplateContentTests
     [InlineData("api_key", TemplateContentRules.SecretCategory)]
     [InlineData("clientSecret", TemplateContentRules.SecretCategory)]
     [InlineData("mergeCredential", TemplateContentRules.SecretCategory)]
-    [InlineData("Message", TemplateContentRules.GcMessageCategory)]
+    [InlineData("Message", GcMessageCategory)]
     [InlineData("personal_data", TemplateContentRules.PersonalDataCategory)]
     [InlineData("Owner_Email", TemplateContentRules.OwnerCategory)]
     [InlineData("GitHub.Account", TemplateContentRules.AccountCategory)]
