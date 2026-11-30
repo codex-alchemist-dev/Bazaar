@@ -3,8 +3,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Roles.Abstractions;
-using Bazaar.Server.SignIn.WebAuthn.Credentials;
 using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -68,7 +68,7 @@ public sealed class WebAuthnAssertionVerifier(
             return null;
         }
 
-        var credential = await credentials.FindByCredentialIdAsync(rawId, ct).ConfigureAwait(false);
+        var credential = await credentials.FindAsync(rawId, ct).ConfigureAwait(false);
         if (credential is null || credential.RevokedAt is not null)
         {
             return null;
@@ -88,7 +88,7 @@ public sealed class WebAuthnAssertionVerifier(
             return null;
         }
 
-        if (!UserHandleMatches(response.UserHandle, credential.PrincipalId))
+        if (!UserHandleMatches(response.UserHandle, credential.HumanId))
         {
             return null;
         }
@@ -113,10 +113,10 @@ public sealed class WebAuthnAssertionVerifier(
             return null;
         }
 
-        return new SignInIdentity(credential.PrincipalId, Cdax.Core.PrincipalKind.User, credential.DeviceId);
+        return new SignInIdentity(credential.HumanId, Cdax.Core.PrincipalKind.User, credential.DeviceId);
     }
 
-    private async Task<bool> AcceptSignCountAsync(StoredPasskeyCredential credential, long count, CancellationToken ct)
+    private async Task<bool> AcceptSignCountAsync(PasskeyCredential credential, long count, CancellationToken ct)
     {
         if (credential.SignCount == 0 && count == 0)
         {

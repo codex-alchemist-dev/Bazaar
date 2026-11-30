@@ -1,5 +1,5 @@
 using Bazaar.Server.Security.Audit;
-using Bazaar.Server.SignIn.WebAuthn.Credentials;
+using Cdax.Identity.Passkeys;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 

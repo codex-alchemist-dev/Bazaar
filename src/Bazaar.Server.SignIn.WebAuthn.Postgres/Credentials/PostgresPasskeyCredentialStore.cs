@@ -1,11 +1,13 @@
+using Cdax.Identity.Passkeys;
 using Npgsql;
 
 namespace Bazaar.Server.SignIn.WebAuthn.Credentials;
 
 /// <summary>
-/// <see cref="IPasskeyCredentialStore"/> over the shared <see cref="NpgsqlDataSource"/>, SQL-first. The table comes from
-/// <c>sign_in_webauthn/0001_webauthn_credential.sql</c>. The sign-count advance is a single guarded UPDATE, so two concurrent
-/// assertions with the same counter cannot both win.
+/// The Cdax <see cref="IPasskeyCredentialStore"/> over the shared <see cref="NpgsqlDataSource"/>, SQL-first. The table comes from
+/// <c>sign_in_webauthn/0001_webauthn_credential.sql</c> (and the legacy copy in <c>0002</c>). <c>HumanId</c> is stored as
+/// <c>principal_id</c>. The sign-count advance is a single guarded UPDATE, so two concurrent assertions with the same counter cannot
+/// both win.
 /// </summary>
 public sealed class PostgresPasskeyCredentialStore(NpgsqlDataSource dataSource) : IPasskeyCredentialStore
 {
@@ -30,20 +32,20 @@ public sealed class PostgresPasskeyCredentialStore(NpgsqlDataSource dataSource) 
 
     private const string _revokeSql = "UPDATE webauthn_credential SET revoked_at = $2 WHERE id = $1 AND revoked_at IS NULL";
 
-    public async Task<StoredPasskeyCredential?> FindByCredentialIdAsync(byte[] credentialId, CancellationToken ct = default)
+    public async Task<PasskeyCredential?> FindAsync(byte[] credentialId, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(credentialId);
         await using var cmd = dataSource.CreateCommand(_findSql);
         cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = credentialId });
-        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        if (!await reader.ReadAsync(ct).ConfigureAwait(false))
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             return null;
         }
 
-        return new StoredPasskeyCredential(
+        return new PasskeyCredential(
             Id: reader.GetGuid(0),
-            PrincipalId: reader.GetGuid(1),
+            HumanId: reader.GetGuid(1),
             DeviceId: reader.GetGuid(2),
             CredentialId: reader.GetFieldValue<byte[]>(3),
             PublicKey: reader.GetFieldValue<byte[]>(4),
@@ -53,38 +55,38 @@ public sealed class PostgresPasskeyCredentialStore(NpgsqlDataSource dataSource) 
             RevokedAt: reader.IsDBNull(8) ? null : reader.GetFieldValue<DateTimeOffset>(8));
     }
 
-    public async Task<bool> AddAsync(StoredPasskeyCredential credential, CancellationToken ct = default)
+    public async Task<bool> AddAsync(PasskeyCredential credential, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(credential);
         await using var cmd = dataSource.CreateCommand(_insertSql);
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = credential.Id });
-        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = credential.PrincipalId });
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = credential.HumanId });
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = credential.DeviceId });
         cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = credential.CredentialId });
         cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = credential.PublicKey });
         cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = credential.SignCount });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = credential.Label });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = credential.CreatedAt });
-        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+        return await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
     }
 
-    public async Task<bool> TryAdvanceSignCountAsync(Guid id, long expectedCount, long newCount, DateTimeOffset usedAt, CancellationToken ct = default)
+    public async Task<bool> TryAdvanceSignCountAsync(Guid id, long expected, long updated, DateTimeOffset usedAt, CancellationToken cancellationToken = default)
     {
         await using var cmd = dataSource.CreateCommand(_advanceSql);
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = id });
-        cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = expectedCount });
-        cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = newCount });
+        cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = expected });
+        cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = updated });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = usedAt });
-        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+        return await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
     }
 
-    public async Task<IReadOnlyList<byte[]>> ListCredentialIdsAsync(Guid principalId, CancellationToken ct = default)
+    public async Task<IReadOnlyList<byte[]>> CredentialIdsAsync(Guid humanId, CancellationToken cancellationToken = default)
     {
         await using var cmd = dataSource.CreateCommand(_listSql);
-        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = principalId });
-        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = humanId });
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var ids = new List<byte[]>();
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
         {
             ids.Add(reader.GetFieldValue<byte[]>(0));
         }
@@ -92,18 +94,18 @@ public sealed class PostgresPasskeyCredentialStore(NpgsqlDataSource dataSource) 
         return ids;
     }
 
-    public async Task<int> CountAsync(Guid principalId, CancellationToken ct = default)
+    public async Task<int> CountAsync(Guid humanId, CancellationToken cancellationToken = default)
     {
         await using var cmd = dataSource.CreateCommand(_countSql);
-        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = principalId });
-        return (int)(long)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = humanId });
+        return (int)(long)(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
     }
 
-    public async Task<bool> RevokeAsync(Guid id, DateTimeOffset now, CancellationToken ct = default)
+    public async Task<bool> RevokeAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         await using var cmd = dataSource.CreateCommand(_revokeSql);
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = id });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = now });
-        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+        return await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
     }
 }

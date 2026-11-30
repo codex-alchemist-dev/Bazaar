@@ -1,5 +1,6 @@
 using Bazaar.Roles.Abstractions;
-using Bazaar.Server.SignIn.WebAuthn.Credentials;
+using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.SignIn.WebAuthn.Tests;
@@ -17,15 +18,22 @@ public sealed class WebAuthnAssertionVerifierTests
 
         public InMemoryPasskeyCredentialStore Store { get; } = new();
 
-        public StoredPasskeyCredential Credential { get; private set; } = null!;
+        public PasskeyCredential Credential { get; private set; } = null!;
 
         public WebAuthnAssertionVerifier Verifier { get; private set; } = null!;
 
         public static async Task<Fixture> CreateAsync(long signCount = 0, WebAuthnOptions? options = null)
         {
             var f = new Fixture();
-            f.Credential = new StoredPasskeyCredential(
-                Guid.NewGuid(), _principal, Guid.NewGuid(), f.Authenticator.CredentialId, f.Authenticator.PublicKeySpki, signCount, "test", DateTimeOffset.UnixEpoch);
+            f.Credential = new PasskeyCredential(
+                Id: Guid.NewGuid(),
+                HumanId: _principal,
+                CredentialId: f.Authenticator.CredentialId,
+                PublicKey: f.Authenticator.PublicKeySpki,
+                SignCount: signCount,
+                DeviceId: Guid.NewGuid(),
+                Label: "test",
+                CreatedAt: DateTimeOffset.UnixEpoch);
             Assert.True(await f.Store.AddAsync(f.Credential, Ct));
             f.Verifier = new WebAuthnAssertionVerifier(options ?? Options, f.Store, new FakeTimeProvider());
             return f;
@@ -44,7 +52,7 @@ public sealed class WebAuthnAssertionVerifierTests
         Assert.Equal(_principal, identity.PrincipalId);
         Assert.Equal(f.Credential.DeviceId, identity.DeviceId);
         Assert.Equal(Cdax.Core.PrincipalKind.User, identity.Kind);
-        Assert.Equal(1, (await f.Store.FindByCredentialIdAsync(f.Credential.CredentialId, Ct))!.SignCount);
+        Assert.Equal(1, (await f.Store.FindAsync(f.Credential.CredentialId, Ct))!.SignCount);
     }
 
     [Fact]
@@ -106,7 +114,7 @@ public sealed class WebAuthnAssertionVerifierTests
         Assert.Null(await f.Verifier.VerifyAsync(challenge, f.Authenticator.Assert(challenge, 9), Ct));
         Assert.Null(await f.Verifier.VerifyAsync(challenge, f.Authenticator.Assert(challenge, 10), Ct));
         Assert.Null(await f.Verifier.VerifyAsync(challenge, f.Authenticator.Assert(challenge, 0), Ct));
-        Assert.Equal(10, (await f.Store.FindByCredentialIdAsync(f.Credential.CredentialId, Ct))!.SignCount);
+        Assert.Equal(10, (await f.Store.FindAsync(f.Credential.CredentialId, Ct))!.SignCount);
         Assert.NotNull(await f.Verifier.VerifyAsync(challenge, f.Authenticator.Assert(challenge, 11), Ct));
     }
 
