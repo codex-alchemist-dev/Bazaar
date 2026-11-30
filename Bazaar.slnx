@@ -258,6 +258,7 @@
     <Project Path="src/Bazaar.Server.Playtest.Postgres/Bazaar.Server.Playtest.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Org.Postgres/Bazaar.Server.Org.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.GeneticMemory.Postgres/Bazaar.Server.GeneticMemory.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Constitution.Postgres/Bazaar.Server.Constitution.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.GcReactions.Postgres/Bazaar.Server.GcReactions.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Gc.Postgres/Bazaar.Server.Gc.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Gc.Archive.Postgres/Bazaar.Server.Gc.Archive.Postgres.csproj" />
@@ -767,6 +768,7 @@
     <Project Path="src/Bazaar.Client.Tui.Installer/Bazaar.Client.Tui.Installer.csproj" />
     <Project Path="src/Bazaar.Client.Tui.TerminalGui/Bazaar.Client.Tui.TerminalGui.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Host/Bazaar.Client.Tui.Host.csproj" />
+    <Project Path="src/Bazaar.Client.Tui.InstallerHost/Bazaar.Client.Tui.InstallerHost.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Host.Wiring/Bazaar.Client.Tui.Host.Wiring.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Host.Postgres/Bazaar.Client.Tui.Host.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.OpsPorts/Bazaar.Server.OpsPorts.csproj" />
@@ -831,6 +833,7 @@
     <Project Path="tests/Bazaar.Client.Tui.Installer.Tests/Bazaar.Client.Tui.Installer.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Tui.TerminalGui.Tests/Bazaar.Client.Tui.TerminalGui.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Tui.Host.Tests/Bazaar.Client.Tui.Host.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Tui.InstallerHost.Tests/Bazaar.Client.Tui.InstallerHost.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OpsPorts.Tests/Bazaar.Server.OpsPorts.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Components.Chat.Tests/Bazaar.Client.Components.Chat.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.GitSolarSystem.Tests/Bazaar.Client.GitSolarSystem.Tests.csproj" />
@@ -946,6 +949,7 @@
     <Project Path="tests/Bazaar.Server.CompanyBuild.Tests/Bazaar.Server.CompanyBuild.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CompanyBuild.Postgres.Tests/Bazaar.Server.CompanyBuild.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Constitution.Tests/Bazaar.Server.Constitution.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Constitution.Postgres.Tests/Bazaar.Server.Constitution.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Rubedo.Tests/Bazaar.Rubedo.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditSinks.Tests/Bazaar.Server.AuditSinks.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditSinks.Postgres.Tests/Bazaar.Server.AuditSinks.Postgres.Tests.csproj" />
