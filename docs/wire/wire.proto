@@ -63,6 +63,10 @@ message StringList {
   repeated string items = 1;
 }
 
+message WireMentionSpanList {
+  repeated WireMentionSpan items = 1;
+}
+
 message WireOfferList {
   repeated WireOffer items = 1;
 }
@@ -338,6 +342,7 @@ message GcSend {
   string text = 2;
   BytesList mentions = 3;
   optional int64 reply_to_n = 4;
+  WireMentionSpanList mention_spans = 5;
 }
 
 message GcSendResult {
@@ -1012,6 +1017,12 @@ message WireLimits {
   int32 max_frame_bytes = 1;
   int32 inflight_requests_max = 2;
   int32 replay_page_size = 3;
+}
+
+message WireMentionSpan {
+  int32 start = 1;
+  int32 length = 2;
+  bytes principal_id = 3;
 }
 
 message WireOffer {
