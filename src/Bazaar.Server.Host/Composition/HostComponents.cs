@@ -93,6 +93,7 @@ using Bazaar.Server.Kodo;
 using Bazaar.Server.LoopGuard;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail;
+using Bazaar.Server.Mail.BuiltIn;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
@@ -421,6 +422,8 @@ public static class HostComponents
         new GatewaySelectionComponent(),
         new GcArchiveComponent(),
         new KodoPostgresComponent(),
+        new MailBuiltInComponent(),
+        new MailBuiltInPostgresComponent(),
         new MailCloudflareComponent(),
         new MailGenericComponent(),
         new MailMimeKitComponent(),

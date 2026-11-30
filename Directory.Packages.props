@@ -41,6 +41,8 @@
     <!-- Wave 0 pins (docs/implementation-plan.md): data layer, test support, AI abstractions. -->
     <PackageVersion Include="MimeKit" Version="5.0.0" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
+    <!-- Built-in mail server (doc 22 WP9): SmtpServer 11.1.0 (cosullivan, MIT, netstandard2.1). Only Bazaar.Server.Mail.BuiltIn references it, behind its own listener seam. -->
+    <PackageVersion Include="SmtpServer" Version="11.1.0" />
     <PackageVersion Include="Fido2" Version="4.3.3" />
     <PackageVersion Include="Npgsql" Version="10.0.3" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.16.0" />

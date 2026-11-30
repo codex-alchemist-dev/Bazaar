@@ -66,6 +66,7 @@ using Bazaar.Server.Identity.Kek.Postgres;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Kodo.Postgres;
+using Bazaar.Server.Mail.BuiltIn;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
@@ -324,6 +325,9 @@ public static class HostApplicationExtensions
         services.AddBazaarMailGeneric();
         services.AddBazaarMailCloudflare();
         services.AddBazaarMailScamBait();
+        // The built-in SMTP server (doc 22 WP9): listeners start only when mail.backend is builtin_server, with a TLS certificate.
+        services.AddBazaarMailBuiltIn();
+        services.AddBazaarMailBuiltInPostgres();
         // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
         services.AddBazaarCommunityPostgres();
         // The community draft seams: GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).

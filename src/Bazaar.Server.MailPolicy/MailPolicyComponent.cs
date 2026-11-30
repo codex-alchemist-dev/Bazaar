@@ -1,8 +1,10 @@
+using Bazaar.Server.Mail.BuiltIn;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.MailPolicy;
 
@@ -26,5 +28,6 @@ public sealed class MailPolicyComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton<ISettingContribution, MailPolicySettingContribution>();
+        services.TryAddSingleton<IBuiltInMailActivation, SettingStoreBuiltInMailActivation>();
     }
 }
