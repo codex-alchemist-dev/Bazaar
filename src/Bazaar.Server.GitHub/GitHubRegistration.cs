@@ -66,10 +66,17 @@ public static class GitHubRegistration
             var sink = GitHubPrGcRegistration.Decorate(sp, GitHubIssueGcRegistration.Decorate(sp, new GitHubGcEventSink(writer, sp.GetRequiredService<IGitHubInboxWriter>(), sp.GetRequiredService<IGitHubGcDirectory>(),
                 sp.GetRequiredService<GitHubIngressOptions>(), sp.GetRequiredService<ILogger<GitHubGcEventSink>>())));
             // Server-side PR verification (doc 17): present only when the verification module is installed.
-            return sp.GetService<Bazaar.Server.Verification.IPullRequestVerificationTrigger>() is { } verification
+            IGitHubEventSink wired = sp.GetService<Bazaar.Server.Verification.IPullRequestVerificationTrigger>() is { } verification
                 ? new PullRequestVerificationEventSink(sink, verification)
                 : sink;
+            // RyuseiFuda triggers on pr.merged, pr.closed and pr.review_requested (doc 38): present only when RyuseiFuda is installed.
+            return sp.GetService<IServiceProviderIsService>()?.IsService(typeof(Bazaar.RyuseiFuda.Orrery.IRyuseiExternalEventSink)) == true
+                ? new GitHubRyuseiEventSink(
+                    wired, () => sp.GetService<Bazaar.RyuseiFuda.Orrery.IRyuseiExternalEventSink>(),
+                    sp.GetRequiredService<GitHubRyuseiOptions>(), sp.GetService<ILogger<GitHubRyuseiEventSink>>())
+                : wired;
         });
+        services.TryAddSingleton(section.GetSection("Ryusei").Get<GitHubRyuseiOptions>() ?? new GitHubRyuseiOptions());
         // Clone credential for server-side verification: a dedicated verifier principal, fail closed when unconfigured (PROPOSED, doc 17).
         services.TryAddSingleton(new GitHubVerificationOptions { VerifierPrincipalId = section["Verification:VerifierPrincipalId"] ?? string.Empty });
         services.TryAddSingleton<Bazaar.Server.Verification.IVerificationCloneAuth>(sp => new GitHubVerificationCloneAuth(

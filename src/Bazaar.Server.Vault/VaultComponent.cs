@@ -1,4 +1,7 @@
+using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.Server.Git;
+using Bazaar.Server.Projects;
+using Bazaar.Server.Vault.Events;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Git;
@@ -12,6 +15,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Vault;
 
@@ -31,7 +35,7 @@ public sealed class VaultComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["git"],
+        SoftDependsOn: ["git", "projects", "ryusei"],
         Provides: ["feature:vault"],
         Description: "Stores and indexes Markdown notes with wiki-links in a git repo, with Postgres holding only the index.",
         Tags: ["vault", "memory"]);
@@ -81,9 +85,24 @@ public sealed class VaultComponent : ICdaxModule
             sp.GetRequiredService<IGitProvider>(),
             repoPath,
             new GitIdentity(writerName, writerEmail),
-            sp.GetService<IVaultCommitObserver>()));
+            ObserverFor(sp, repoPath)));
         services.TryAddSingleton<IVaultWriter>(sp => sp.GetRequiredService<VaultWriter>());
         services.TryAddSingleton<IVaultPageReader>(_ => new VaultPageReader(repoPath));
+    }
+
+    // The writer's observer: the index catch-up, wrapped so RyuseiFuda hears about changed documents (doc 38). Without RyuseiFuda in
+    // the host the wrapper is not built and the writer behaves as before.
+    private static IVaultCommitObserver? ObserverFor(IServiceProvider sp, string repoPath)
+    {
+        var inner = sp.GetService<IVaultCommitObserver>();
+        return sp.GetService<IServiceProviderIsService>()?.IsService(typeof(IRyuseiExternalEventSink)) == true
+            ? new VaultChangeRyuseiObserver(
+                inner,
+                (oldSha, newSha, ct) => sp.GetRequiredService<IGitProvider>().DiffAsync(repoPath, oldSha, newSha, ct),
+                () => sp.GetService<IRyuseiExternalEventSink>(),
+                () => sp.GetService<IProjectStore>(),
+                logger: sp.GetService<ILoggerFactory>()?.CreateLogger<VaultChangeRyuseiObserver>())
+            : inner;
     }
 
     // The index's wiring: the indexer and IVaultCatchUp (TryAdd, so a host that registered them first keeps its own), the commit
