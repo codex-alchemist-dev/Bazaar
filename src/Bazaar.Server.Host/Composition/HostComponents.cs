@@ -116,6 +116,7 @@ using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Reputation;
 using Bazaar.Server.Terminal;
 using Bazaar.Server.Terminal.Vms;
+using Bazaar.Server.Terminal.Wire;
 using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.ReviewLedger;
 using Bazaar.Server.ReviewLedger.Postgres;
@@ -398,6 +399,8 @@ public static class HostComponents
         // backend that provides the channel the broker keeps failing closed.
         new TerminalModule(),
         new TerminalVmsComponent(),
+        // The pane.frame handler and the owner-only pane: stream gate (doc 55, section 6.1), so clients can attach to server terminals.
+        new TerminalWireComponent(),
         new BrowserPoolComponent(),
         new BrowserPoolDisplayComponent(),
         new BrowserPoolLinuxHostComponent(),
