@@ -1,11 +1,12 @@
 using Bazaar.Server.Gateway.Policy;
+using Bazaar.Server.Secrets;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Gateway.FreeLlmApi;
 
 /// <summary>
 /// Operator settings for FreeLLMAPI as the first-class model source (docs/design/05-model-gateway.md). Off by default.
-/// <c>ApiKey</c> is a bootstrap secret reference (<c>env:NAME</c> or <c>file:PATH</c>), never the key itself.
+/// <c>ApiKey</c> is a secret store reference (<c>secret://bazaar/providers/freellmapi/key</c>, doc 14), never the key itself. A legacy <c>env:NAME</c> or <c>file:PATH</c> is imported into the store once.
 /// </summary>
 public sealed class FreeLlmApiOptions
 {
@@ -17,8 +18,8 @@ public sealed class FreeLlmApiOptions
     /// <summary>OpenAI-compatible base URL, for example <c>http://127.0.0.1:3001/v1</c>. Required when enabled.</summary>
     public string BaseUrl { get; set; } = "";
 
-    /// <summary>Secret reference for the unified <c>freellmapi-</c> key: <c>env:NAME</c> or <c>file:PATH</c>.</summary>
-    public string ApiKey { get; set; } = "";
+    /// <summary>Secret store reference for the unified <c>freellmapi-</c> key. A legacy <c>env:NAME</c> or <c>file:PATH</c> is imported once.</summary>
+    public string ApiKey { get; set; } = ProviderKeyReference.For("freellmapi");
 
     /// <summary>The upstream model id sent with each call. Must be a concrete id (see <see cref="FreeLlmApiOptionsValidator"/>).</summary>
     public string DefaultModel { get; set; } = "auto";
@@ -93,11 +94,11 @@ public sealed class FreeLlmApiOptionsValidator : IValidateOptions<FreeLlmApiOpti
 
         if (string.IsNullOrWhiteSpace(options.ApiKey))
         {
-            failures.Add($"{section}:ApiKey is required; use a secret reference such as env:NAME or file:PATH.");
+            failures.Add($"{section}:ApiKey is required; use a secret reference such as {ProviderKeyReference.For("freellmapi")}.");
         }
         else if (!IsSecretReference(options.ApiKey))
         {
-            failures.Add($"{section}:ApiKey must be a secret reference (env:NAME or file:PATH); a literal key is refused and not shown.");
+            failures.Add($"{section}:ApiKey must be a secret reference (secret://bazaar/providers/freellmapi/key, or a legacy env:NAME or file:PATH that is imported into the store once); a literal key is refused and not shown.");
         }
 
         if (string.IsNullOrWhiteSpace(options.DefaultModel))
@@ -125,6 +126,7 @@ public sealed class FreeLlmApiOptionsValidator : IValidateOptions<FreeLlmApiOpti
 
     /// <summary>True for an <c>env:NAME</c> or <c>file:PATH</c> reference. A literal key is never a reference.</summary>
     internal static bool IsSecretReference(string text) =>
-        (text.StartsWith(_envPrefix, StringComparison.Ordinal) && text.Length > _envPrefix.Length)
+        ProviderKeyReference.IsStoreReference(text)
+        || (text.StartsWith(_envPrefix, StringComparison.Ordinal) && text.Length > _envPrefix.Length)
         || (text.StartsWith(_filePrefix, StringComparison.Ordinal) && text.Length > _filePrefix.Length);
 }
