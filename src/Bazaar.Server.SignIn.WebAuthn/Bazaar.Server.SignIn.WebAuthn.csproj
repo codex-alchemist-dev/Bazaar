@@ -15,5 +15,6 @@
     <ProjectReference Include="..\Bazaar.Roles.Abstractions\Bazaar.Roles.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SignIn\Bazaar.Server.SignIn.csproj" />
     <ProjectReference Include="..\..\external\Module.Identity\src\Module.Identity.Abstractions\Module.Identity.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.WebAuthn.Parsing\Bazaar.WebAuthn.Parsing.csproj" />
   </ItemGroup>
 </Project>
