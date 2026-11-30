@@ -5,6 +5,7 @@ using Bazaar.ModulePermissions;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Kodo.Modules;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -20,6 +21,7 @@ namespace Bazaar.Server.ModuleHost;
 /// </summary>
 public sealed partial class ModuleActivationHost : IDisposable
 {
+    private readonly HashSet<string> _healthContracts;
     private readonly IReadOnlyList<ComponentManifest> _ordered;
     private readonly Dictionary<string, ComponentManifest> _byId;
     private readonly IModulePackageSource _packages;
@@ -33,9 +35,11 @@ public sealed partial class ModuleActivationHost : IDisposable
     private readonly Dictionary<string, ModuleActivation> _state = new(StringComparer.Ordinal);
 
     /// <param name="manifests">Every component manifest of this host. The order and the hard edges come from <see cref="ComponentGraph"/>.</param>
+    /// <param name="healthContracts">The health contracts the host's modules registered (doc 46 section 10). A module with none does not load.</param>
     /// <exception cref="ComponentGraphException">The manifests do not form a valid graph.</exception>
     public ModuleActivationHost(
         IEnumerable<ComponentManifest> manifests,
+        IEnumerable<IModuleHealth> healthContracts,
         IModulePackageSource packages,
         IModuleInstallStore store,
         IModuleSignatureVerifier signatures,
@@ -45,6 +49,8 @@ public sealed partial class ModuleActivationHost : IDisposable
         ILogger<ModuleActivationHost> logger)
     {
         ArgumentNullException.ThrowIfNull(manifests);
+        ArgumentNullException.ThrowIfNull(healthContracts);
+        _healthContracts = new HashSet<string>(healthContracts.Select(c => c.ModuleId), StringComparer.Ordinal);
         _ordered = ComponentGraph.Order(manifests);
         _byId = _ordered.ToDictionary(m => m.Id, StringComparer.Ordinal);
         _packages = packages;
@@ -236,6 +242,13 @@ public sealed partial class ModuleActivationHost : IDisposable
             return Set(new ModuleActivation(id, ModuleActivationStatus.BlockedByDependency, Detail: $"Hard dependency '{blocker}' is not usable."));
         }
 
+        // The load gate (doc 46 section 10): a module that registered no health contract does not load.
+        if (!_healthContracts.Contains(id))
+        {
+            LogNoContract(_logger, id);
+            return Set(new ModuleActivation(id, ModuleActivationStatus.RefusedNoHealthContract, Detail: "No health contract registered (doc 46 section 10)."));
+        }
+
         var package = await _packages.FindAsync(id, ct).ConfigureAwait(false);
         if (package is null)
         {
@@ -346,6 +359,9 @@ public sealed partial class ModuleActivationHost : IDisposable
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Module {ModuleId} not started: hard dependency {Dependency} is not usable.")]
     private static partial void LogBlocked(ILogger logger, string moduleId, string dependency);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Module {ModuleId} not loaded: it registered no health contract (doc 46 section 10).")]
+    private static partial void LogNoContract(ILogger logger, string moduleId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Module {ModuleId} deactivated: {Reason}.")]
     private static partial void LogDeactivated(ILogger logger, string moduleId, string reason);
