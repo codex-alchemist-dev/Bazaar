@@ -10,8 +10,21 @@ namespace Bazaar.Client.Kodo;
 /// </summary>
 internal static class KodoPaneViews
 {
-    internal static Control Status(KodoStatusPane pane) =>
-        pane.Model is { } model ? new KodoStatusView(model) : Unavailable(pane.UnavailableText);
+    internal static Control Status(KodoStatusPane pane)
+    {
+        if (pane.Model is not { } model)
+        {
+            return Unavailable(pane.UnavailableText);
+        }
+
+        var view = KodoLiveSource.KeepFresh(new KodoStatusView(model), model.Session);
+        pane.OutcomeChanged += (_, _) =>
+        {
+            view.Outcome = pane.ControlOutcome;
+            view.Refresh();
+        };
+        return view;
+    }
 
     internal static Control Fleet(KodoFleetPane pane) =>
         pane.Model is { } model ? new KodoFleetView(model) : Unavailable(pane.UnavailableText);

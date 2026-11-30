@@ -30,6 +30,15 @@ public sealed class KodoStatusPane(KodoStatusPaneViewModel? model) : IPaneViewMo
 
     /// <summary>What the pane shows instead of the view, or null when <see cref="Model"/> is set.</summary>
     public string? UnavailableText => Model is null ? KodoPaneText.NotConnected : null;
+
+    /// <summary>The server's last answer to a control the viewer asked for, in plain words, or null before any.</summary>
+    public string? ControlOutcome { get; set; }
+
+    /// <summary>Raised on the UI thread when <see cref="ControlOutcome"/> changes.</summary>
+    public event EventHandler? OutcomeChanged;
+
+    /// <summary>Tells the view the outcome changed.</summary>
+    public void RaiseOutcomeChanged() => OutcomeChanged?.Invoke(this, EventArgs.Empty);
 }
 
 /// <summary>

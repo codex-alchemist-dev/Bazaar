@@ -1,8 +1,8 @@
+using Bazaar.Client.Kodo.Panes;
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
-using Bazaar.Client.Kodo.Panes;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Contracts.Panes;
 
@@ -16,11 +16,11 @@ public class KodoPaneModuleTests
     [Fact]
     public void The_module_registers_the_status_and_fleet_panes_under_their_kinds()
     {
-        var registry = PaneRegistry.Compose(Bazaar.Client.Kodo.Panes.KodoPanes.Modules);
+        var registry = PaneRegistry.Compose(KodoPanes.Modules);
 
         Assert.True(registry.Contains(PaneKinds.KodoStatus));
         Assert.True(registry.Contains(PaneKinds.KodoFleet));
-        Assert.Equal("kodo", Assert.Single(Bazaar.Client.Kodo.Panes.KodoPanes.Modules).Id);
+        Assert.Equal([PaneKinds.KodoStatus, PaneKinds.KodoFleet], KodoPanes.Modules.Select(m => m.Id));
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public class KodoPaneModuleTests
     [AvaloniaFact]
     public void A_status_pane_with_no_stream_says_unobserved_and_never_healthy()
     {
-        var registry = PaneRegistry.Compose([new KodoPaneModule(new KodoStreamSession(TimeProvider.System), new KodoViewOnlyPermissions(), TimeProvider.System)]);
+        var registry = PaneRegistry.Compose(KodoPanes.ModulesFor(new KodoLiveSource(new KodoStreamSession(TimeProvider.System), new KodoViewOnlyPermissions(), TimeProvider.System)));
         var pane = registry.Create(Descriptor(PaneKinds.KodoStatus));
 
         Assert.True(registry.TryBuildView(pane, out var built));
@@ -55,7 +55,7 @@ public class KodoPaneModuleTests
     [AvaloniaFact]
     public void A_fleet_pane_builds_a_view_with_no_devices()
     {
-        var registry = PaneRegistry.Compose([new KodoPaneModule(new KodoStreamSession(TimeProvider.System), new KodoViewOnlyPermissions(), TimeProvider.System)]);
+        var registry = PaneRegistry.Compose(KodoPanes.ModulesFor(new KodoLiveSource(new KodoStreamSession(TimeProvider.System), new KodoViewOnlyPermissions(), TimeProvider.System)));
         var pane = registry.Create(Descriptor(PaneKinds.KodoFleet));
 
         Assert.True(registry.TryBuildView(pane, out var built));
