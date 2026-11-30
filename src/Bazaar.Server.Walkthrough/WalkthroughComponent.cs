@@ -22,7 +22,9 @@ public sealed class WalkthroughComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:walkthrough"]);
+        Provides: ["feature:walkthrough"],
+        Description: "First-run walkthrough on the server: keeps walkthrough preferences and reports setup facts to the client.",
+        Tags: ["setup", "platform"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

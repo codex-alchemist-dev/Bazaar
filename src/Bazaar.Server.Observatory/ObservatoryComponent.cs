@@ -19,7 +19,9 @@ public sealed class ObservatoryComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["observatory:usage", "observatory:cost-chip", "observatory:lanes"]);
+        Provides: ["observatory:usage", "observatory:cost-chip", "observatory:lanes"],
+        Description: "Tracks model usage and cost by agent, model and source, and shows lane near-limit state on the usage dashboard.",
+        Tags: ["observability", "ai-gateway"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

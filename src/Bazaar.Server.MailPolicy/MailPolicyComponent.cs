@@ -18,7 +18,9 @@ public sealed class MailPolicyComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:mail-policy"]);
+        Provides: ["feature:mail-policy"],
+        Description: "Mail policy settings that the mail module reads and setup writes.",
+        Tags: ["mail", "settings"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

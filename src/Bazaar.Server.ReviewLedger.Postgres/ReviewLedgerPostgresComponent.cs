@@ -16,7 +16,9 @@ public sealed class ReviewLedgerPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["review-ledger"],
-        Provides: ["feature:review-ledger-postgres"]);
+        Provides: ["feature:review-ledger-postgres"],
+        Description: "Postgres provider for the review ledger, whose stores the host composes.",
+        Tags: ["agents", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

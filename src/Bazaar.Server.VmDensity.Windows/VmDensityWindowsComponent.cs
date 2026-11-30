@@ -19,7 +19,9 @@ public sealed class VmDensityWindowsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["vm-density"],
-        Provides: ["feature:vm-density-windows"]);
+        Provides: ["feature:vm-density-windows"],
+        Description: "Windows identity for the VM density governor; the host's existing registration still does the work.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

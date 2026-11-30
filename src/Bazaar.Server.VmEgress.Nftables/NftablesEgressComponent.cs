@@ -19,7 +19,9 @@ public sealed class NftablesEgressComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vm-egress"],
-        Provides: ["vm-egress:enforcer-nftables"]);
+        Provides: ["vm-egress:enforcer-nftables"],
+        Description: "nftables egress enforcer that filters agent VM outbound traffic on Linux hosts.",
+        Tags: ["vm", "security"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

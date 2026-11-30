@@ -19,7 +19,9 @@ public sealed class AccountApprovalPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:account-approval-postgres"]);
+        Provides: ["provider:account-approval-postgres"],
+        Description: "Postgres provider for account approval requests and site vote outcomes, stored in PostgreSQL.",
+        Tags: ["auth", "data", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

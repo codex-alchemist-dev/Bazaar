@@ -17,7 +17,9 @@ public sealed class EmbeddingsGatewayComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["embeddings"],
-        Provides: ["embeddings:provider:gateway"]);
+        Provides: ["embeddings:provider:gateway"],
+        Description: "Embedding provider that would route embedding calls through the model gateway; blocked until the gateway supports embeddings.",
+        Tags: ["ai-gateway", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -15,7 +15,9 @@ public sealed class DiagnosticsAdaptersComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["diagnostics:provider:adapters"]);
+        Provides: ["diagnostics:provider:adapters"],
+        Description: "Crash diagnostics adapters that handle crash submissions, file them as GitHub issues, and manage their attachments and erasure.",
+        Tags: ["observability", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

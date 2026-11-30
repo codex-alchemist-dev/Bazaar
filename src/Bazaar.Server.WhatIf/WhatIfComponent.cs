@@ -26,7 +26,9 @@ public sealed class WhatIfComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:what-if"]);
+        Provides: ["feature:what-if"],
+        Description: "What If Engine that runs hypothetical company scenarios; its SQL is embedded here.",
+        Tags: ["company", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -14,7 +14,9 @@ public sealed class ClaudeCodeWindowsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["claude-code-cli"],
-        Provides: ["claude-code:child-process-container"]);
+        Provides: ["claude-code:child-process-container"],
+        Description: "Adds a Windows Job Object guard to the Claude Code CLI provider; registers nothing on other systems.",
+        Tags: ["ai-gateway", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

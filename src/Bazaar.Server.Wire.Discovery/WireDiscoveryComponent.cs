@@ -24,7 +24,9 @@ public sealed class WireDiscoveryComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:wire-discovery"]);
+        Provides: ["feature:wire-discovery"],
+        Description: "Wire discovery route that publishes the catalogue of transports and codecs the server supports.",
+        Tags: ["wire", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

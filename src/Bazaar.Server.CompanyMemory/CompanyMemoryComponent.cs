@@ -31,7 +31,9 @@ public sealed class CompanyMemoryComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:company-memory"],
-        SoftDependsOn: ["vault"]);
+        SoftDependsOn: ["vault"],
+        Description: "Company memory. Records decisions and their chains as Markdown notes in the Vault.",
+        Tags: ["company", "memory", "vault"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

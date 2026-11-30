@@ -27,7 +27,9 @@ public sealed class VmsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:vms"]);
+        Provides: ["feature:vms"],
+        Description: "Agent VM feature: the lifecycle service that starts and retires agents' virtual machines, including their disks.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

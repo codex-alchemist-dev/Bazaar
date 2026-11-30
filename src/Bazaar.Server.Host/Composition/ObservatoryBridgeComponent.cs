@@ -33,7 +33,9 @@ public sealed class ObservatoryBridgeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["observatory"],
-        Provides: ["observatory:price-calculator"]);
+        Provides: ["observatory:price-calculator"],
+        Description: "Prices Observatory usage rows from the gateway price table. Without a price table, cost shows as unknown.",
+        Tags: ["observability", "ai-gateway"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -27,7 +27,9 @@ public sealed class GcReactionsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
-        Provides: ["feature:gc-reactions", "feature:gc-typing"]);
+        Provides: ["feature:gc-reactions", "feature:gc-typing"],
+        Description: "GC reactions and typing signals, with wire handlers for adding reactions and reporting typing.",
+        Tags: ["chat"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

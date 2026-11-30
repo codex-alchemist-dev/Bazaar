@@ -29,7 +29,9 @@ public sealed class GitServerComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:git"],
-        SoftDependsOn: ["audit"]);
+        SoftDependsOn: ["audit"],
+        Description: "Git module with the forge registry, the owner-signed merge gate and the read service. Forge providers plug in behind it.",
+        Tags: ["git"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

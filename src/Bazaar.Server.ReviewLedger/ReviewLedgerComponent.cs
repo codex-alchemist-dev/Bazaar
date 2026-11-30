@@ -16,7 +16,9 @@ public sealed class ReviewLedgerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:review-ledger"]);
+        Provides: ["feature:review-ledger"],
+        Description: "Captures peer review records for agent work, the review side of the reputation system.",
+        Tags: ["agents", "audit"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

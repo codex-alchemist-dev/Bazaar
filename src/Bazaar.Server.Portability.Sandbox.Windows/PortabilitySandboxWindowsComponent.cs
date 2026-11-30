@@ -17,7 +17,9 @@ public sealed class PortabilitySandboxWindowsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["portability-sandbox"],
-        Provides: ["portability-sandbox:windows-confinement"]);
+        Provides: ["portability-sandbox:windows-confinement"],
+        Description: "Windows job-object confinement for the import parser sandbox; registers nothing on other systems, so the runner fails closed.",
+        Tags: ["portability", "safety", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

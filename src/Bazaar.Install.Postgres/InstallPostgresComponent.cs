@@ -22,7 +22,9 @@ public sealed class InstallPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:install-postgres"]);
+        Provides: ["provider:install-postgres"],
+        Description: "Postgres provider for the module install feature, storing the trusted publisher keys in PostgreSQL.",
+        Tags: ["data", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -23,7 +23,9 @@ public sealed class PgBasebackupComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["backup"],
-        Provides: ["backup-engine:pg_basebackup"]);
+        Provides: ["backup-engine:pg_basebackup"],
+        Description: "Base backup engine that runs pg_basebackup. It is off unless base backups are enabled.",
+        Tags: ["backup", "data", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

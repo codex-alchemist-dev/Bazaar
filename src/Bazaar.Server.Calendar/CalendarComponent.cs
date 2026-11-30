@@ -19,7 +19,9 @@ public sealed class CalendarComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
-        Provides: ["feature:company-calendar"]);
+        Provides: ["feature:company-calendar"],
+        Description: "Company calendar. Writes calendar events through the event store, backed by the group chat log.",
+        Tags: ["calendar", "company"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

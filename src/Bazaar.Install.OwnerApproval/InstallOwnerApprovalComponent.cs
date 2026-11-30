@@ -21,7 +21,9 @@ public sealed class InstallOwnerApprovalComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:install-owner-approval"]);
+        Provides: ["provider:install-owner-approval"],
+        Description: "Verifies module install approvals against the owner's keys, replacing the host's deny-all fallback.",
+        Tags: ["approvals", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

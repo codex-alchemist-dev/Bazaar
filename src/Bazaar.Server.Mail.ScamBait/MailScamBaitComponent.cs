@@ -15,7 +15,9 @@ public sealed class MailScamBaitComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:mail-scambait"]);
+        Provides: ["feature:mail-scambait"],
+        Description: "Scam bait mail feature that will quarantine suspected scam email. It registers no services yet.",
+        Tags: ["mail", "safety"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -19,7 +19,9 @@ public sealed class OwnerQueueComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["account-approval"],
-        Provides: ["account-approval:owner-queue"]);
+        Provides: ["account-approval:owner-queue"],
+        Description: "Sends account approval requests that need the owner to the owner's Tier 2 approval queue.",
+        Tags: ["approvals", "auth"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

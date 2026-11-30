@@ -21,6 +21,8 @@ using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Analytics.Git;
 using Bazaar.Server.Analytics.Postgres;
+using Bazaar.Server.Dashboard;
+using Bazaar.Server.Dashboard.Gc;
 using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Athanor.Vault;
 using Bazaar.Server.AuditReader;
@@ -104,6 +106,7 @@ using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
 using Bazaar.Server.Mentions;
 using Bazaar.Server.Mirror;
+using Bazaar.Server.ProgramLogs;
 using Bazaar.Server.Modules;
 using Bazaar.Server.Observatory;
 using Bazaar.Server.Observatory.Postgres;
@@ -197,6 +200,7 @@ public static class HostComponents
         new Bazaar.Server.Security.SecurityComponent(),
         new ReadAuditComponent(),
         new Bazaar.Server.ReadAudit.Npgsql.ReadAuditNpgsqlComponent(),
+        new Bazaar.Server.ProgramLogs.ProgramLogsComponent(),
         new SettingsComponent(),
         new SetupComponent(),
         new WalkthroughComponent(),
@@ -251,6 +255,8 @@ public static class HostComponents
         new MemberRosterComponent(),
         new StatusProvidersComponent(),
         new ConstellationComponent(),
+        new Bazaar.Server.GitSolarSystem.GitSolarSystemComponent(),
+        new LibGit2HistoryComponent(),
         new BackupComponent(),
         new SearchComponent(),
         new PgFtsSearchComponent(),
@@ -303,6 +309,8 @@ public static class HostComponents
         new AnalyticsComponent(),
         new AnalyticsPostgresComponent(),
         new AnalyticsGitComponent(),
+        new DashboardComponent(),
+        new DashboardGcComponent(),
         new AccountApprovalComponent(),
         new OwnerQueueComponent(),
         // Provider manifests for the Postgres stores (kind Provider). The host still composes each store where it is needed.
@@ -347,6 +355,7 @@ public static class HostComponents
         new Bazaar.ModulePermissions.Audit.ModulePermissionsAuditComponent(),
         new BackupPolicyComponent(),
         new MailPolicyComponent(),
+        new Bazaar.Server.Privacy.PrivacyComponent(),
         new ConduitComponent(),
         new WireDiscoveryComponent(),
         // Doc 90: every transport and codec is its own optional module; the connection layer offers whatever is installed.

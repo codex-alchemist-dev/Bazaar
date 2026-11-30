@@ -28,7 +28,9 @@ public sealed class SettingsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
-        Provides: ["feature:settings"]);
+        Provides: ["feature:settings"],
+        Description: "Settings registry built from built-in keys and module contributions, stored in Postgres, with each change written to the audit log.",
+        Tags: ["settings", "audit"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

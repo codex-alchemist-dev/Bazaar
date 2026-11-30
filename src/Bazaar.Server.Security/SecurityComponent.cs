@@ -21,7 +21,9 @@ public sealed class SecurityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:security"]);
+        Provides: ["feature:security"],
+        Description: "Owner approvals, the leased credential matcher, the agent tool policy engine and session taint tracking.",
+        Tags: ["security", "approvals"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

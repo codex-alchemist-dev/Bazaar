@@ -15,7 +15,9 @@ public sealed class WireSchemaComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["wire:schema"]);
+        Provides: ["wire:schema"],
+        Description: "Wire schema feature slot; registers no services yet.",
+        Tags: ["wire", "needs-review"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

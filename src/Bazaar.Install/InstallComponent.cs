@@ -18,7 +18,9 @@ public sealed class InstallComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:install"]);
+        Provides: ["feature:install"],
+        Description: "Module install gate. Checks each module's signature, host and permissions before the module is allowed to load.",
+        Tags: ["platform", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

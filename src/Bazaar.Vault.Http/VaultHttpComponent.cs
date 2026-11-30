@@ -15,7 +15,9 @@ public sealed class VaultHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["vault:provider:http"]);
+        Provides: ["vault:provider:http"],
+        Description: "Provider slot for Vault over HTTP; registers no services yet.",
+        Tags: ["vault", "provider", "needs-review"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

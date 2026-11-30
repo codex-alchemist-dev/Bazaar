@@ -17,7 +17,9 @@ public sealed class DpapiKekComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["identity-kek"],
-        Provides: ["identity:kek:kind:dpapi"]);
+        Provides: ["identity:kek:kind:dpapi"],
+        Description: "Windows DPAPI KEK provider that seals the file key with the Windows keyring. It registers nothing on other systems.",
+        Tags: ["identity", "secrets", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

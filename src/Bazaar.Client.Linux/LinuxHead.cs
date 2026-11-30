@@ -57,6 +57,7 @@ namespace Bazaar.Client.Linux;
 /// <param name="DataDir">The client data directory the support bundle reads and writes.</param>
 /// <param name="ClientBuild">Build label sent in the chat <c>hello</c>.</param>
 /// <param name="Log">Receives one line per problem.</param>
+/// <param name="ProjectId">The project the Kanban board and Schedule pane show, chosen before the window opens (doc 93 section 8). Null when none is chosen.</param>
 internal sealed record LinuxHeadOptions(
     ChatConnectionSettings? Settings,
     LinuxPaths Paths,
@@ -64,7 +65,8 @@ internal sealed record LinuxHeadOptions(
     UpdateHost Updates,
     string DataDir,
     string ClientBuild,
-    Action<string> Log);
+    Action<string> Log,
+    Guid? ProjectId = null);
 
 /// <summary>
 /// The Linux head's pane host (doc 30 section 1, doc 28): composes the pane modules into a registry, shows one pane at a time in
@@ -74,7 +76,6 @@ internal sealed record LinuxHeadOptions(
 /// </summary>
 internal sealed class LinuxHead : IAsyncDisposable
 {
-    private static readonly JsonElement _emptyModel = JsonElement.Parse("{}");
 
     private const string _athanorFlag = "--athanor";
 
@@ -108,9 +109,9 @@ internal sealed class LinuxHead : IAsyncDisposable
             log($"Bazaar: {ex.Message}");
         }
 
-        LinuxClientSessions.StartCredential(log);
+        // The saved session was loaded by Program.Main before the window (LinuxClientSessions.StartCredential), so the pane feeds carry it.
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
-        _feeds = ServerPaneFeeds.Create(ClientServer.Current);
+        _feeds = ServerPaneFeeds.Create(ClientServer.Current, "linux", options.ProjectId);
 
         Directory.CreateDirectory(options.Paths.StateDirectory);
         // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
@@ -296,7 +297,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         var fallback = paneKind == PaneKinds.Kanban
             ? RyuseiFudaPanes.WindowPane
-            : new PaneDescriptor(paneKind, paneKind, string.Empty, _emptyModel);
+            : new PaneDescriptor(paneKind, paneKind, string.Empty, PaneEmptyModels.For(paneKind));
         if (_feeds.Has(paneKind))
         {
             _slot.Content = new TextBlock { Text = "Loading…", Margin = new Thickness(16) };

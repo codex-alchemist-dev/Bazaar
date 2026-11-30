@@ -22,7 +22,9 @@ public sealed class RemoteComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:remote-auth"]);
+        Provides: ["feature:remote-auth"],
+        Description: "Remote pairing and sign-in: humans, devices, refresh credentials and pairing offers, stored in the remote namespace.",
+        Tags: ["auth", "devices"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

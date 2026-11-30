@@ -19,7 +19,9 @@ public sealed class AnalyticsPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["analytics"],
-        Provides: ["analytics:collector:kanban", "analytics:collector:revert"]);
+        Provides: ["analytics:collector:kanban", "analytics:collector:revert"],
+        Description: "Company analytics collectors for Kanban completions and reverted changes, read from the Postgres store.",
+        Tags: ["observability", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

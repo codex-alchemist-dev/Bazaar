@@ -15,7 +15,9 @@ public sealed class RepoMapComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:repomap"]);
+        Provides: ["feature:repomap"],
+        Description: "Builds a map of a repository's code structure that agents read to find code within a token budget.",
+        Tags: ["coding", "search"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

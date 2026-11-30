@@ -15,7 +15,9 @@ public sealed class SealedPassportLinuxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-passport"],
-        Provides: ["sealed-passport:provider:linux"]);
+        Provides: ["sealed-passport:provider:linux"],
+        Description: "Unix-mode profile folder provider for sealed Passport profiles; registers nothing on other systems.",
+        Tags: ["security", "identity", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

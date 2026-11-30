@@ -16,7 +16,9 @@ public sealed class ReputationPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["reputation"],
-        Provides: ["feature:reputation-postgres"]);
+        Provides: ["feature:reputation-postgres"],
+        Description: "Postgres provider for reputation data, whose stores the host composes.",
+        Tags: ["agents", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

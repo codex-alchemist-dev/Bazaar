@@ -16,7 +16,9 @@ public sealed class PortabilityPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["feature:portability-postgres"]);
+        Provides: ["feature:portability-postgres"],
+        Description: "Postgres provider for the portability module, whose stores the host composes.",
+        Tags: ["portability", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -17,7 +17,9 @@ public sealed class DevSandboxWindowsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["dev-sandbox"],
-        Provides: ["feature:dev-sandbox-windows"]);
+        Provides: ["feature:dev-sandbox-windows"],
+        Description: "Windows confinement provider for the developer sandbox, using a job object and an AppContainer with no capabilities.",
+        Tags: ["coding", "security", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -15,7 +15,9 @@ public sealed class CodingGitComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["coding-git:service"]);
+        Provides: ["coding-git:service"],
+        Description: "Git service for agent coding work, used by the workspace and review features.",
+        Tags: ["coding", "git"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

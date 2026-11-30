@@ -18,7 +18,9 @@ public sealed class CompanyPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["company:store:postgres"]);
+        Provides: ["company:store:postgres"],
+        Description: "Postgres provider for the company feature, storing company records in PostgreSQL.",
+        Tags: ["company", "data", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

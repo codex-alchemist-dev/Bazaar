@@ -15,7 +15,9 @@ public sealed class BlobsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:blobs"]);
+        Provides: ["feature:blobs"],
+        Description: "Content-addressed blob storage for files shared in group chats, with size caps read from settings.",
+        Tags: ["blobs", "storage"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

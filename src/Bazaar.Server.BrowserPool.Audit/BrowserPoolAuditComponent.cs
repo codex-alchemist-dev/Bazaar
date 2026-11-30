@@ -23,7 +23,9 @@ public sealed class BrowserPoolAuditComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["browser-pool"],
         Provides: ["browser-pool:audit"],
-        SoftDependsOn: ["audit"]);
+        SoftDependsOn: ["audit"],
+        Description: "Sends browser pool events to the audit log.",
+        Tags: ["browser", "audit"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

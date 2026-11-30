@@ -28,7 +28,9 @@ public sealed class VmDensityVmsComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["vm-density"],
         Provides: ["vm-density:vm-ports"],
-        SoftDependsOn: ["vms"]);
+        SoftDependsOn: ["vms"],
+        Description: "Connects the VM density governor to the VM module, giving it the VM directory and start and stop control.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

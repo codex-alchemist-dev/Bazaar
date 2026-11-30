@@ -16,7 +16,9 @@ public sealed class ApprovalsPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["approvals"],
-        Provides: ["feature:approvals-postgres"]);
+        Provides: ["feature:approvals-postgres"],
+        Description: "Postgres provider for the approvals module, which keeps approval records in PostgreSQL.",
+        Tags: ["approvals", "data", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -28,7 +28,9 @@ public sealed class KanbanComponent : ICdaxModule
         DependsOn: [],
         Provides: ["feature:kanban"],
         // GC is optional: the task service records to the GC log only when it is present (doc 40, section 3).
-        SoftDependsOn: ["gc"]);
+        SoftDependsOn: ["gc"],
+        Description: "Kanban dependency board: tasks move through Backlog, Ready, In progress, Review and Done, with automatic Blocked marking.",
+        Tags: ["company", "data"]);
 
     /// <summary>The policy entry for <c>kanban.transition</c> (doc 15, Enforcement).</summary>
     public static ToolCapability TransitionCapability { get; } = new(

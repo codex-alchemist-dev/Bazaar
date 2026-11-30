@@ -15,7 +15,9 @@ public sealed class AthanorVaultComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:athanor-vault"]);
+        Provides: ["feature:athanor-vault"],
+        Description: "Vault-backed storage for the Athanor editor. Registers no services yet; its save and draft services will be added.",
+        Tags: ["vault", "coding"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

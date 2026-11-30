@@ -33,7 +33,9 @@ public sealed class CouncilComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
         Provides: ["feature:council"],
-        SoftDependsOn: ["vault"]);
+        SoftDependsOn: ["vault"],
+        Description: "Council voting on company decisions: members vote in private first, then a joint reveal, with at most one follow-up round.",
+        Tags: ["company", "approvals"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

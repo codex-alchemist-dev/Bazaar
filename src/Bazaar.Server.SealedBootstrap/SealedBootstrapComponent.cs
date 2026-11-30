@@ -23,7 +23,9 @@ public sealed class SealedBootstrapComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-storage"],
-        Provides: ["security:sealed-bootstrap"]);
+        Provides: ["security:sealed-bootstrap"],
+        Description: "Stores host bootstrap secrets in sealed storage and imports plaintext files once, verifying them before they are wiped.",
+        Tags: ["security", "secrets", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

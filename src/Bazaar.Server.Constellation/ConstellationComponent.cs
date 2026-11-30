@@ -1,3 +1,4 @@
+using Bazaar.Server.Constellation.Layout;
 using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Settings;
@@ -28,7 +29,9 @@ public sealed partial class ConstellationComponent : ICdaxModule
         DependsOn: [],
         Provides: ["feature:constellation", "feature:constellation:tiles", "feature:memory"],
         // The Vault graph is used only when Constellation:VaultId is set (doc 40, section 3).
-        SoftDependsOn: ["vault"]);
+        SoftDependsOn: ["vault"],
+        Description: "Builds the Constellation graph view of company knowledge, with layout and tile rendering, and reads the Vault graph when one is configured.",
+        Tags: ["constellation", "memory"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -52,6 +55,8 @@ public sealed partial class ConstellationComponent : ICdaxModule
                 : new ConstellationEmptyGraphSource();
             return new CompositeGraphSource(baseSource, sp.GetServices<IConstellationGraphContributor>());
         });
+        // The deterministic orbit layout, for consumers that depend on the contract only (the Git Solar System, doc 19).
+        services.TryAddSingleton<IConstellationOrbitLayout, SolarOrbitLayoutService>();
         services.TryAddSingleton<IConstellationTileSource, LayoutTileSource>();
         services.TryAddSingleton<IGraphViewerFactory, VaultGraphViewerFactory>();
 

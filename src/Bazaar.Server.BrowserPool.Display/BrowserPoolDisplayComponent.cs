@@ -23,7 +23,9 @@ public sealed class BrowserPoolDisplayComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["vm-display", "browser-pool"],
-        Provides: ["browser-pool:page-driver"]);
+        Provides: ["browser-pool:page-driver"],
+        Description: "Gives the browser pool a page driver for the display module, so browser sessions can be shown.",
+        Tags: ["browser", "vm"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

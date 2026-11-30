@@ -29,7 +29,9 @@ public sealed class InterruptsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc", "setup"],
-        Provides: ["feature:interrupt-stack"]);
+        Provides: ["feature:interrupt-stack"],
+        Description: "Interrupt System: a stack of pending interrupts with sealed reasons, and system pushes to the company owner.",
+        Tags: ["company", "safety"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

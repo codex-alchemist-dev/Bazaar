@@ -23,7 +23,9 @@ public sealed class AuditComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:audit"]);
+        Provides: ["feature:audit"],
+        Description: "Postgres audit log: the append-only record of security-relevant actions that every module writes to.",
+        Tags: ["audit", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -15,7 +15,9 @@ public sealed class WindowsSealedGitComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-git"],
-        Provides: ["security:sealed-git:platform"]);
+        Provides: ["security:sealed-git:platform"],
+        Description: "Windows owner-only ACL folders and file identity for sealed git; registers nothing on other systems.",
+        Tags: ["git", "security", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

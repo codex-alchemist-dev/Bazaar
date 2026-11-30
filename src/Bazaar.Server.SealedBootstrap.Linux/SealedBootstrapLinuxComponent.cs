@@ -15,7 +15,9 @@ public sealed class SealedBootstrapLinuxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-bootstrap"],
-        Provides: ["sealed-bootstrap:provider:linux"]);
+        Provides: ["sealed-bootstrap:provider:linux"],
+        Description: "Linux file identity reader for sealed bootstrap; registers nothing on other systems.",
+        Tags: ["security", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

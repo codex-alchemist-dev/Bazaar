@@ -18,7 +18,9 @@ public sealed class ModulePermissionsAuditComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:module-permissions-audit"]);
+        Provides: ["feature:module-permissions-audit"],
+        Description: "Audit feature for module permissions. Records permission changes and decisions to the audit trail.",
+        Tags: ["audit", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

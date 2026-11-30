@@ -15,7 +15,9 @@ public sealed class KodoPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["kodo:provider:postgres"]);
+        Provides: ["kodo:provider:postgres"],
+        Description: "Postgres provider for the Kodo health journal and status.",
+        Tags: ["observability", "provider", "data"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

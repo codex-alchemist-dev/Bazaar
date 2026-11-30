@@ -15,7 +15,9 @@ public sealed class CodingStoreComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["coding-store:ports"]);
+        Provides: ["coding-store:ports"],
+        Description: "Storage ports for coding workspaces and records. Storage providers supply the actual store.",
+        Tags: ["coding", "data"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

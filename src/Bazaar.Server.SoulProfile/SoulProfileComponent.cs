@@ -20,7 +20,9 @@ public sealed class SoulProfileComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:soul-profile"]);
+        Provides: ["feature:soul-profile"],
+        Description: "Read-only route that serves an agent's profile from its Soul; it answers unavailable until its sources are registered.",
+        Tags: ["agents", "identity"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

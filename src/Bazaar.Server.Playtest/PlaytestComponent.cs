@@ -24,7 +24,9 @@ public sealed class PlaytestComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:playtest"]);
+        Provides: ["feature:playtest"],
+        Description: "Playtest Mode Tier A: headless playtest runs of a project by agents, with a run store and notes; the VM runner is not bound yet.",
+        Tags: ["agents", "coding"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -21,7 +21,9 @@ public sealed class VmDisplayGuestChannelComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["vm-display"],
-        Provides: ["vm-display:guest-channel"]);
+        Provides: ["vm-display:guest-channel"],
+        Description: "Runs display commands inside VMs through the guest channel; calls fail when no channel directory is registered.",
+        Tags: ["vm"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

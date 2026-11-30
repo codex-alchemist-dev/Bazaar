@@ -32,7 +32,9 @@ public sealed class VmMountsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vms", "audit"],
-        Provides: ["feature:vm-mounts"]);
+        Provides: ["feature:vm-mounts"],
+        Description: "Scoped mounts that give an agent VM access to chosen folders under the rules of the vms module.",
+        Tags: ["vm", "storage"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

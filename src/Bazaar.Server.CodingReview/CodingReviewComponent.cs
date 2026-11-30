@@ -15,7 +15,9 @@ public sealed class CodingReviewComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["coding-review:service"]);
+        Provides: ["coding-review:service"],
+        Description: "Review service for agent code changes, run before a change can be merged.",
+        Tags: ["coding", "git"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

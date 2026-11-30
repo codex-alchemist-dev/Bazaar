@@ -15,7 +15,9 @@ public sealed class MailCloudflareComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["mail:provider:cloudflare"]);
+        Provides: ["mail:provider:cloudflare"],
+        Description: "Cloudflare mail provider that uses Email Routing and an HTTPS sender for an operator-configured domain.",
+        Tags: ["mail", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

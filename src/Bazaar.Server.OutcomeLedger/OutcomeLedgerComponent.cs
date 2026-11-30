@@ -16,7 +16,9 @@ public sealed class OutcomeLedgerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:outcome-ledger"]);
+        Provides: ["feature:outcome-ledger"],
+        Description: "Records hard outcomes of agent work, such as CI results, reverts and owner accept or reject decisions, for reputation.",
+        Tags: ["agents", "audit"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -30,7 +30,9 @@ public sealed class ModuleManagerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:module-manager"]);
+        Provides: ["feature:module-manager"],
+        Description: "Module manager services for update policy, defer aging reports and release lifecycle, with its settings keys.",
+        Tags: ["platform", "settings"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

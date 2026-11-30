@@ -14,7 +14,9 @@ public sealed class AuditReaderComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
-        Provides: ["feature:audit-reader"]);
+        Provides: ["feature:audit-reader"],
+        Description: "Read-only audit log port for the admin web panel. Returns newest-first entries with kinds and labels, never payloads.",
+        Tags: ["audit", "observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

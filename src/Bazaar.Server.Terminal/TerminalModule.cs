@@ -22,7 +22,9 @@ public sealed class TerminalModule : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:terminal"],
-        SoftDependsOn: ["vms", "audit"]);
+        SoftDependsOn: ["vms", "audit"],
+        Description: "Terminal broker for human control of VM terminals; it fails closed without a VM backend and an audit sink.",
+        Tags: ["vm", "audit"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

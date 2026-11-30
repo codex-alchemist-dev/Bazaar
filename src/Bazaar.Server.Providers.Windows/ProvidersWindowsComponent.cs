@@ -21,7 +21,9 @@ public sealed class ProvidersWindowsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["providers:provider:windows"]);
+        Provides: ["providers:provider:windows"],
+        Description: "Windows platform provider that resolves secrets with DPAPI and sets up the DPAPI store and access restrictor for managed PostgreSQL.",
+        Tags: ["secrets", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

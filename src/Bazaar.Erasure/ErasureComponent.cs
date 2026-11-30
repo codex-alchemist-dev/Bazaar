@@ -22,7 +22,9 @@ public sealed class ErasureComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:erasure"]);
+        Provides: ["feature:erasure"],
+        Description: "Erases a person's data on owner-approved request, honouring legal holds and recording signed proof of erasure.",
+        Tags: ["data", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

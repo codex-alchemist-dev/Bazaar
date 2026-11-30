@@ -21,7 +21,9 @@ public sealed class CommunityGitHubComponent : ICdaxModule
         DependsOn: [],
         Provides: ["feature:community-github"],
         // The dispatcher lives in the community component; this adapter is only useful beside it, but loads without it.
-        SoftDependsOn: ["community"]);
+        SoftDependsOn: ["community"],
+        Description: "GitHub adapter for community. The host supplies its token source and pull request opener.",
+        Tags: ["community", "git"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

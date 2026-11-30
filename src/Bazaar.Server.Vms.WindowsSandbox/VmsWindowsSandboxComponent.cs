@@ -19,7 +19,9 @@ public sealed class VmsWindowsSandboxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["vms"],
-        Provides: ["feature:vms-windows-sandbox"]);
+        Provides: ["feature:vms-windows-sandbox"],
+        Description: "Windows Sandbox backend for agent VMs, registered when its configuration section is set.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

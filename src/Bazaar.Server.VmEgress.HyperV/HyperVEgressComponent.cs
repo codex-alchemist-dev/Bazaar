@@ -19,7 +19,9 @@ public sealed class HyperVEgressComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vm-egress"],
-        Provides: ["vm-egress:enforcer-hyperv"]);
+        Provides: ["vm-egress:enforcer-hyperv"],
+        Description: "Hyper-V egress enforcer for agent VMs; live behaviour is unverified until hardware testing.",
+        Tags: ["vm", "security"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

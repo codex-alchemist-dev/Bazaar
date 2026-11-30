@@ -14,7 +14,9 @@ public sealed class HttpRateLimitingComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:http-rate-limiting"]);
+        Provides: ["feature:http-rate-limiting"],
+        Description: "HTTP rate limiting. Counts requests per caller in a shared bucket and rejects callers that go over the limit.",
+        Tags: ["infrastructure", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

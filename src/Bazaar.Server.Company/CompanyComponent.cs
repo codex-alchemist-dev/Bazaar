@@ -18,7 +18,9 @@ public sealed class CompanyComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:company"]);
+        Provides: ["feature:company"],
+        Description: "Company feature: the company profile and owner setup steps. Its services are registered by the host.",
+        Tags: ["company", "setup"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

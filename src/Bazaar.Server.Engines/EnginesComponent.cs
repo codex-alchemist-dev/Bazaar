@@ -22,7 +22,9 @@ public sealed class EnginesComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:engines"]);
+        Provides: ["feature:engines"],
+        Description: "Engine integration module that holds the grants allowing agents to call Godot and Roblox engines; the relay denies all calls without it.",
+        Tags: ["integration", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

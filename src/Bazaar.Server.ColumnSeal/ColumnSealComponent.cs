@@ -21,7 +21,9 @@ public sealed class ColumnSealComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["identity-kek"],
-        Provides: ["security:column-seal:sealer", "security:column-seal:blind-index"]);
+        Provides: ["security:column-seal:sealer", "security:column-seal:blind-index"],
+        Description: "Column sealing. Encrypts sensitive database columns with per-column keys and provides a blind index for lookups.",
+        Tags: ["security", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

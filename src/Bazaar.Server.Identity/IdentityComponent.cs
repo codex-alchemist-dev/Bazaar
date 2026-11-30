@@ -28,7 +28,9 @@ public sealed class IdentityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:identity"]);
+        Provides: ["feature:identity"],
+        Description: "Identity Service: the credential lease store, lease service and identity options, with KEK and Postgres providers kept separate.",
+        Tags: ["identity", "secrets"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

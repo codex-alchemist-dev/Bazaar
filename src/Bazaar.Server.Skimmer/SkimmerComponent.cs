@@ -33,7 +33,9 @@ public sealed class SkimmerComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["skimmer:shadow-gate"],
-        EnabledByDefault: false);
+        EnabledByDefault: false,
+        Description: "Skimmer Bouncer in shadow mode: scores incoming chat messages and logs what it would defer, without acting on them.",
+        Tags: ["chat", "safety", "optional"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

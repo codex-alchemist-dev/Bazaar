@@ -20,7 +20,9 @@ public sealed class PortabilitySandboxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["portability-sandbox:runner"]);
+        Provides: ["portability-sandbox:runner"],
+        Description: "Runs parser-based imports in a sandboxed child process built from the importer modules that contribute assemblies.",
+        Tags: ["portability", "safety"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

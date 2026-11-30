@@ -22,7 +22,9 @@ public sealed class WebAdminComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["roles", "audit"],
-        Provides: ["feature:web-admin"]);
+        Provides: ["feature:web-admin"],
+        Description: "Admin web panel defaults for the server's admin page; owning modules register the sections they report.",
+        Tags: ["observability", "platform"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

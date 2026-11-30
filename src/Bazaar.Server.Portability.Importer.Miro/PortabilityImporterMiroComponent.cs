@@ -19,7 +19,9 @@ public sealed class PortabilityImporterMiroComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["portability-importers:miro"]);
+        Provides: ["portability-importers:miro"],
+        Description: "Imports Miro board exports into Bazaar, running only inside the parser sandbox.",
+        Tags: ["portability", "integration"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

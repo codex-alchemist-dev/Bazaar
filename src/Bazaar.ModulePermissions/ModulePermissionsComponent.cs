@@ -18,7 +18,9 @@ public sealed class ModulePermissionsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:module-permissions"]);
+        Provides: ["feature:module-permissions"],
+        Description: "Module permissions. Decides and records which permissions each installed module is granted.",
+        Tags: ["security", "platform"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

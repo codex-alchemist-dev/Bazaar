@@ -15,7 +15,9 @@ public sealed class SetupStorageComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["setup:storage"]);
+        Provides: ["setup:storage"],
+        Description: "Storage slot for the server setup feature; registers no services yet.",
+        Tags: ["storage", "needs-review"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

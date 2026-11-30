@@ -16,7 +16,9 @@ public sealed class ProvidersLinuxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["providers:provider:linux"]);
+        Provides: ["providers:provider:linux"],
+        Description: "Linux platform provider that resolves secrets through systemd-creds.",
+        Tags: ["secrets", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

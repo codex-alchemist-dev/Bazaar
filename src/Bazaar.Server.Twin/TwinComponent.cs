@@ -32,7 +32,9 @@ public sealed class TwinComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:twin"],
-        SoftDependsOn: ["vault", "projects"]);
+        SoftDependsOn: ["vault", "projects"],
+        Description: "Digital Twin feature that indexes company facts and serves the twin pane payload to clients.",
+        Tags: ["company", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

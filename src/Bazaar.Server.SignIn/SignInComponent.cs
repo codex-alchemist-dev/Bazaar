@@ -22,7 +22,9 @@ public sealed class SignInComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:sign-in"],
-        SoftDependsOn: ["audit"]);
+        SoftDependsOn: ["audit"],
+        Description: "Interactive sign-in page and one-time handoff code store, with a deny-all passkey verifier until an adapter replaces it.",
+        Tags: ["auth", "identity"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

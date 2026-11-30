@@ -16,7 +16,9 @@ public sealed class ApprovalsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:approvals"]);
+        Provides: ["feature:approvals"],
+        Description: "Approval requests and decisions for high-impact actions that need a person or the owner to sign off.",
+        Tags: ["approvals", "safety"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

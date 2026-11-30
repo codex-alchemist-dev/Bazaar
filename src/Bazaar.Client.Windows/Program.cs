@@ -38,6 +38,7 @@ using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.Navigation;
 using Bazaar.Client.Org;
 using Bazaar.Client.PaneFeeds;
+using Bazaar.Client.Projects;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.Posture;
@@ -112,7 +113,12 @@ internal static class Program
         ClientSessions.StartCredential(Console.Error.WriteLine);
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
-        var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current);
+        // The project the Kanban board and the Schedule pane show is chosen before the window opens, off the UI thread, within 3 s (doc 93 section 8).
+        var projectId = new ProjectSelection(OrgDirectoryProjectSource.Create(ClientServer.Current), new FileProjectSelectionStore(ProjectSelectionPath()))
+            .ResolveWithinAsync(TimeSpan.FromSeconds(3), Console.Error.WriteLine)
+            .GetAwaiter()
+            .GetResult();
+        var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current, "windows", projectId);
         var athanorModule = new AthanorPaneModule();
         var modules = WindowsModules.Create(athanorModule);
         // The four view actions (doc 41c section 6) go to the navigator, the command runner and the preference store. The surface is bound
@@ -223,7 +229,7 @@ internal static class Program
             async Task OpenKindAsync(string kind, CancellationToken cancellationToken)
             {
                 var descriptor = await Task.Run(
-                    () => paneFeeds.ResolveOrFallbackAsync(kind, kind, JsonElement.Parse("{}"), message => Console.Error.WriteLine($"Bazaar: {message}"), cancellationToken),
+                    () => paneFeeds.ResolveOrFallbackAsync(kind, kind, PaneEmptyModels.For(kind), message => Console.Error.WriteLine($"Bazaar: {message}"), cancellationToken),
                     cancellationToken);
                 await Dispatcher.UIThread.InvokeAsync(() => window.ShowPanes([descriptor], registry));
             }
@@ -363,6 +369,9 @@ internal static class Program
 
     private static string PreferencesPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "preferences.json");
+
+    private static string ProjectSelectionPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "project-selection.json");
 
     private static string CursorPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "cursors.json");
