@@ -154,11 +154,9 @@ public sealed class WireLoadTests
         Assert.True(memory.GrowthMib() < _memoryBoundMib, $"managed memory grew {memory.GrowthMib():F1} MiB");
     }
 
-    // Known defect (verified: about 680 MiB held for 187 MiB of unread replies, all 20 sockets still open). The reply and control
-    // queue of a connection is unbounded; only events count against wire.outbound_queue_max. Explicit: run with `-explicit only`;
-    // drop Explicit when replies are bounded (or the slow consumer is closed).
-    [Fact(Explicit = true)]
-    [Trait("Category", "KnownDefect")]
+    // A reader that never reads cannot make the server hold unbounded replies: past wire.outbound_queue_max_kib (twice, with replies)
+    // the socket is closed with 4413.
+    [Fact]
     public async Task Slow_readers_asking_for_large_replies_cannot_make_the_server_hold_unbounded_memory()
     {
         using var stop = new CancellationTokenSource();
