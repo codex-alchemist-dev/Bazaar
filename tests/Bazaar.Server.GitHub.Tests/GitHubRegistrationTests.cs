@@ -141,7 +141,7 @@ public sealed class GitHubRegistrationTests
         Assert.Equal("github", manifest.Id);
         Assert.Contains("forge:github", manifest.Provides);
         // It reaches GitHub through the neutral git module and the GitHub provider, so both start first.
-        Assert.Equal(["git", "git-github"], manifest.DependsOn);
+        Assert.Equal(["git", "git-github", "reader-sessions"], manifest.DependsOn);
     }
 }
 

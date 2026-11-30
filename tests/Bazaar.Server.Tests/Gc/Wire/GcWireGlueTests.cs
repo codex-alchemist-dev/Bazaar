@@ -152,6 +152,41 @@ public sealed class GcWireGlueTests(GcDb db) : IClassFixture<GcDb>
     }
 
     [Fact]
+    public async Task A_message_over_the_body_cap_in_bytes_is_refused_before_anything_is_stored()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var member = Human(Guid.CreateVersion7());
+        var gc = await GcWithMemberAsync(member);
+        var connection = new FakeWireConnection(db.DataSource, member);
+        // 16385 'é' is 16385 UTF-16 units (under the character cap) but 32770 UTF-8 bytes (over the 32 KiB body cap).
+        var text = new string('é', 16385);
+
+        var reply = await SendAsync(connection, gc, text, ct: ct);
+
+        Assert.False(reply.IsOk);
+        Assert.Equal(WireErrorCodes.BadRequest, reply.Error!.Code);
+        Assert.Empty(await Source.ReadAsync(gc, 0, 0, 0, 10, ct));
+    }
+
+    [Fact]
+    public async Task A_body_exactly_at_the_byte_cap_is_accepted()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var member = Human(Guid.CreateVersion7());
+        var gc = await GcWithMemberAsync(member);
+        var connection = new FakeWireConnection(db.DataSource, member);
+        // 16384 'é' is exactly 32768 UTF-8 bytes, the cap itself.
+        var text = new string('é', 16384);
+
+        var reply = await SendAsync(connection, gc, text, ct: ct);
+
+        Assert.True(reply.IsOk);
+        Assert.Equal(new GcSendResult(1, 1), Decode<GcSendResult>(reply));
+    }
+
+    [Fact]
     public async Task Head_and_history_page_back_through_older_entries()
     {
         GcTestSkip.WithoutDatabase();

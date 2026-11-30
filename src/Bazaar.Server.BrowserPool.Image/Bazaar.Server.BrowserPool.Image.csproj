@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- An adapter that checks the pool VM image. It reads the pool's options and the host's paths through the pool's abstractions (IPoolHostPaths), so it references no provider project: no Bazaar.Server, no other feature module. -->
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BrowserPool.Abstractions\Bazaar.Server.BrowserPool.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BrowserPool\Bazaar.Server.BrowserPool.csproj" />

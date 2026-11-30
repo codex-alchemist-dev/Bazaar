@@ -11,6 +11,7 @@ namespace Bazaar.Server.Gc.Edit;
 /// <param name="BodyCiphertext">The sealed body of that version.</param>
 /// <param name="KeyId">The key that version is sealed under.</param>
 /// <param name="Nonce">The cipher nonce of that version, or empty.</param>
+/// <param name="FirstSeq">Seq of the message's first event (its <c>n</c>), or 0 when the source does not know it.</param>
 public sealed record GcEditSnapshot(
     GcRecord Gc,
     Guid AuthorId,
@@ -19,7 +20,8 @@ public sealed record GcEditSnapshot(
     long VersionSeq,
     ReadOnlyMemory<byte> BodyCiphertext,
     Guid KeyId,
-    ReadOnlyMemory<byte> Nonce);
+    ReadOnlyMemory<byte> Nonce,
+    long FirstSeq = 0);
 
 /// <summary>Reads the state an edit is planned against (docs/design/01, Edits). Read only; the writer does the append.</summary>
 public interface IGcEditSource

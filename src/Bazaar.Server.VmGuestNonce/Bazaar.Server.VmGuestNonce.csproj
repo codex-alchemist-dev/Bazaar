@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The ledger contracts and the nonce store port. -->
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmGuestNonce.Abstractions\Bazaar.Server.VmGuestNonce.Abstractions.csproj" />
     <!-- IGuestNonceVerifier, which the ledger also implements. -->
     <ProjectReference Include="..\Bazaar.Server.VmTransport.Abstractions\Bazaar.Server.VmTransport.Abstractions.csproj" />

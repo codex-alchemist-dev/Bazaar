@@ -20,12 +20,17 @@ internal static class EnrolmentDb
     /// </remarks>
     private static async Task MigrateAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        var remote = new EmbeddedMigrationSource(typeof(MigrationRunner).Assembly).Load("remote").Single(f => f.Version == 1);
+        // The remote and common/audit files are embedded in Bazaar.Server.Sql, not in the migration runner's assembly.
+        var sqlSource = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly);
+        var remote = sqlSource.Load("remote").Single(f => f.Version == 1);
         using var stream = typeof(PostgresEnrolmentStore).Assembly.GetManifestResourceStream(
-            "Bazaar.Server.DeviceEnrolment.Postgres.Sql.components.device_enrolment.0001_device_enrolment.sql")
-            ?? throw new InvalidOperationException("device_enrolment/0001 is not embedded.");
+            "Bazaar.Server.DeviceEnrolment.Postgres.Sql.components.device_enrolment.0001_enrolment.sql")
+            ?? throw new InvalidOperationException("device_enrolment/0001_enrolment is not embedded.");
         using var reader = new StreamReader(stream);
-        foreach (var sql in new[] { remote.Sql, reader.ReadToEnd() })
+        // The audit_log table (common/0004) and its Tabula columns (audit/0003): the enrolment appends its row there.
+        var common = sqlSource.Load("common").Single(f => f.Version == 4);
+        var audit = sqlSource.Load("audit").Single(f => f.Version == 3);
+        foreach (var sql in new[] { remote.Sql, reader.ReadToEnd(), common.Sql, audit.Sql })
         {
             await using var cmd = dataSource.CreateCommand(sql);
             await cmd.ExecuteNonQueryAsync(ct);

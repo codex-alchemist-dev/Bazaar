@@ -37,8 +37,10 @@ public sealed partial class InboxAgentScheduler(
     TimeProvider time,
     ILogger<InboxAgentScheduler> logger,
     IAgentWakeGate? wakeGate = null,
-    IAgentAvailabilityReader? availability = null) : IAgentScheduler
+    IAgentAvailabilityReader? availability = null,
+    IEnumerable<IAsyncAgentWakeGate>? asyncGates = null) : IAgentScheduler
 {
+    private readonly IAsyncAgentWakeGate[] _asyncGates = asyncGates?.ToArray() ?? [];
     private readonly IAgentWakeGate? _wakeGate = wakeGate;
     private readonly IAgentAvailabilityReader? _availability = availability;
     private readonly IDueAgentReader _dueAgents = dueAgents;
@@ -90,6 +92,32 @@ public sealed partial class InboxAgentScheduler(
                 LogKillSwitchSkipped(_logger, agentId, denied.Reason);
                 Interlocked.Increment(ref tally.SkippedByKillSwitch);
                 return;
+            }
+
+            // Then the modules' own gates (for example the Constitution acknowledgement, doc 24). One that throws denies: fail closed.
+            foreach (var gate in _asyncGates)
+            {
+                WakeGateDecision gated;
+                try
+                {
+                    gated = await gate.CheckAsync(agentId, ct).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    LogGateFailed(_logger, ex, gate.GetType().Name, agentId);
+                    gated = WakeGateDecision.Deny("A wake gate failed, so the wake is denied.");
+                }
+
+                if (!gated.Allowed)
+                {
+                    LogGateSkipped(_logger, agentId, gate.GetType().Name, gated.Reason);
+                    Interlocked.Increment(ref tally.SkippedByAsyncGate);
+                    return;
+                }
             }
 
             // Then the work-life simulation: a Resting agent keeps its inbox and adds nothing to the guard counters either.
@@ -155,6 +183,7 @@ public sealed partial class InboxAgentScheduler(
         public int SkippedByGuard;
         public int SkippedByKillSwitch;
         public int SkippedByAvailability;
+        public int SkippedByAsyncGate;
         public int SkippedLeaseNotAcquired;
         public int SkippedNothingDue;
         public int Errors;
@@ -167,8 +196,15 @@ public sealed partial class InboxAgentScheduler(
             Volatile.Read(ref SkippedNothingDue),
             Volatile.Read(ref Errors),
             Volatile.Read(ref SkippedByKillSwitch),
-            Volatile.Read(ref SkippedByAvailability));
+            Volatile.Read(ref SkippedByAvailability),
+            Volatile.Read(ref SkippedByAsyncGate));
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Agent {AgentId} was not woken: wake gate {Gate} denied it ({Reason}). Its inbox items stay pending.")]
+    private static partial void LogGateSkipped(ILogger logger, Guid agentId, string gate, string? reason);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Wake gate {Gate} failed for agent {AgentId}; the wake is denied.")]
+    private static partial void LogGateFailed(ILogger logger, Exception exception, string gate, Guid agentId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Agent {AgentId} was not woken: loop guard {GuardKind} tripped. Its inbox items stay pending.")]
     private static partial void LogGuardSkipped(ILogger logger, Guid agentId, GuardKind? guardKind);

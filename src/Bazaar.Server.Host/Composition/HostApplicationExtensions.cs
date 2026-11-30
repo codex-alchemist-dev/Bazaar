@@ -1,6 +1,8 @@
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
+using Bazaar.Lucky.Kanban;
+using Bazaar.Lucky.Postgres;
 using Bazaar.Roles.Postgres;
 using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Sanitization;
@@ -22,6 +24,7 @@ using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Constellation.Memory.ReadLog;
+using Bazaar.Server.Council.Hosting;
 using Bazaar.Server.Council.Postgres;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
@@ -140,6 +143,7 @@ public static class HostApplicationExtensions
         services.AddBazaarHostWire(configuration);
         services.AddBazaarHostWireDiscovery();
         services.AddBazaarHostInterrupts();
+        services.AddBazaarHostConstitution();
         services.AddBazaarSync(configuration);
         services.AddBazaarAgentSafety(configuration);
         services.AddBazaarGeneticMemoryHost();
@@ -258,26 +262,12 @@ public static class HostApplicationExtensions
         // (Bazaar.Server.Sanitization.Abstractions). The host supplies the one implementation.
         services.TryAddSingleton<ITextSanitizer, TextSanitizer>();
 
-        // Lucky runs (docs/design/26-fun-systems.md, section 6): the host supplies the run store and the side-effect sink.
+        // Lucky runs (docs/design/26-fun-systems.md, section 6): the Postgres provider supplies the stores and the run sink; the Kanban
+        // bridge supplies the card writer, which degrades to no cards when the Kanban task service is not bound.
         if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id))
         {
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyRunStore>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyRunStore(sp.GetRequiredService<NpgsqlDataSource>()));
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyOptInStore>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyOptInStore(sp.GetRequiredService<NpgsqlDataSource>()));
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyCandidateSource>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyCandidateSource(sp.GetRequiredService<NpgsqlDataSource>()));
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyRunSink>(sp =>
-            {
-                var ds = sp.GetRequiredService<NpgsqlDataSource>();
-                return new Bazaar.Server.Host.Lucky.PgLuckyRunSink(
-                    ds,
-                    new Bazaar.Server.Gc.Postgres.GcCreateService(ds),
-                    sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>(),
-                    sp.GetRequiredService<Bazaar.Server.Gc.Body.IGcBodyCodec>(),
-                    sp.GetRequiredService<Bazaar.Server.Agents.Data.IInboxStore>(),
-                    sp.GetRequiredService<Bazaar.RyuseiFuda.Kanban.TaskService>());
-            });
+            services.AddBazaarLuckyPostgres();
+            services.AddBazaarLuckyKanban();
         }
 
         // The density governor's host memory port (doc 59 section 8). The governor still admits every start until the host also

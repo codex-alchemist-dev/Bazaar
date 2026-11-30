@@ -10,7 +10,7 @@ public sealed class PgGcEditSource(NpgsqlDataSource dataSource) : IGcEditSource
     private const string _gcSql = "SELECT parent_gc_id, type_key, archived_at FROM gc WHERE gc_id = $1";
 
     private const string _messageSql = """
-        SELECT m.author_id, e.created_at, v.version, v.seq, v.body_ct, v.body_nonce, v.key_id
+        SELECT m.author_id, e.created_at, v.version, v.seq, v.body_ct, v.body_nonce, v.key_id, m.first_seq
         FROM gc_message m
         JOIN gc_event e ON e.gc_id = m.gc_id AND e.seq = m.first_seq
         CROSS JOIN LATERAL (
@@ -60,6 +60,7 @@ public sealed class PgGcEditSource(NpgsqlDataSource dataSource) : IGcEditSource
             row.GetInt64(3),
             ciphertext,
             row.GetGuid(6),
-            nonce);
+            nonce,
+            row.GetInt64(7));
     }
 }

@@ -49,11 +49,11 @@ public class LuckyRunApplierTests
             return Task.FromResult(wakes.Count);
         }
 
-        public Task<Guid> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct)
+        public Task<Guid?> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct)
         {
             Calls.Add("card");
             Cards.Add((gcId, messageId, title));
-            return Task.FromResult(Guid.NewGuid());
+            return Task.FromResult<Guid?>(Guid.NewGuid());
         }
     }
 
@@ -156,7 +156,7 @@ public class LuckyRunApplierTests
         public Task<int> EnqueueWakesAsync(Guid gcId, long openingSeq, IReadOnlyList<LuckyWake> wakes, CancellationToken ct) =>
             Task.FromResult(0);
 
-        public Task<Guid> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct) =>
-            Task.FromResult(Guid.NewGuid());
+        public Task<Guid?> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct) =>
+            Task.FromResult<Guid?>(Guid.NewGuid());
     }
 }
