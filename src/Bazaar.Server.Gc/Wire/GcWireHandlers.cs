@@ -70,7 +70,21 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
             return WireReply.Fail(WireErrorCodes.NotFound);
 
         var mentions = (request.Mentions ?? []).Distinct().ToList();
-        if (mentions.Count > 0)
+        var accepted = new List<Bazaar.Server.Gc.Mentions.AcceptedMention>();
+        if (request.MentionSpans is { Count: > 0 })
+        {
+            // Structured spans (wire 1.4, doc 01 "Mentions"): derive the mentions from the valid spans. An invalid span is dropped and
+            // its text stays plain; the send does not fail. The id list is ignored when spans are present.
+            var active = await access.LoadActiveMemberIdsAsync(request.GcId, cancellationToken).ConfigureAwait(false);
+            var spans = request.MentionSpans
+                .Where(s => s.Start >= 0 && s.Length > 0 && (long)s.Start + s.Length <= request.Text.Length && request.Text[s.Start] == '@')
+                .Select(s => new Bazaar.Server.Gc.Mentions.MentionSpan(s.Start, s.Length, s.PrincipalId))
+                .ToList();
+            var validation = Bazaar.Server.Gc.Mentions.MentionValidator.Validate(request.Text, spans, active, Guid.Empty, viewer.Id);
+            accepted.AddRange(validation.Accepted);
+            mentions = validation.Accepted.Select(a => a.TargetPrincipalId).Distinct().ToList();
+        }
+        else if (mentions.Count > 0)
         {
             var active = await access.LoadActiveMemberIdsAsync(request.GcId, cancellationToken).ConfigureAwait(false);
             if (mentions.Any(m => !active.Contains(m)))
@@ -121,7 +135,8 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
             {
                 // A human @mention wakes the mentioned agents. The write is idempotent per (recipient, message), so a
                 // retried send with the same request id writes the same rows again and wakes nobody twice.
-                var accepted = mentions.Select(m => new Bazaar.Server.Gc.Mentions.AcceptedMention(m, 0, 0)).ToList();
+                foreach (var m in mentions.Where(m => accepted.All(a => a.TargetPrincipalId != m)))
+                    accepted.Add(new Bazaar.Server.Gc.Mentions.AcceptedMention(m, 0, 0));
                 var gcRecord = new Bazaar.Server.Gc.Model.GcRecord(request.GcId, null, string.Empty, null);
                 var rows = Bazaar.Server.Gc.Mentions.InboxPlanner.PlanMentionInbox(gcRecord, result.Seq, accepted, principal.Id);
                 await inbox.WriteAsync(rows, cancellationToken).ConfigureAwait(false);
