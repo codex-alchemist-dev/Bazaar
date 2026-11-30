@@ -160,6 +160,8 @@ public sealed class PlannerAndRunnerTests
 
         public ValueTask<ReimportSession?> GetSessionAsync(Guid sessionId, CancellationToken ct) => ValueTask.FromResult<ReimportSession?>(null);
 
+        public ValueTask<IReadOnlyList<ReimportSession>> ListOpenAsync(Cdax.Core.Principal submittedBy, CancellationToken ct) => ValueTask.FromResult<IReadOnlyList<ReimportSession>>([]);
+
         public ValueTask<IReadOnlyList<ReimportConflict>> ListConflictsAsync(Guid sessionId, CancellationToken ct) => ValueTask.FromResult<IReadOnlyList<ReimportConflict>>([]);
 
         public ValueTask<ReimportConflict?> GetConflictAsync(Guid conflictId, CancellationToken ct) => ValueTask.FromResult<ReimportConflict?>(null);

@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />
+    <ProjectReference Include="..\..\external\Module.Identity\src\Module.Identity.Abstractions\Module.Identity.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.ModuleRebuild.Abstractions\Bazaar.ModuleRebuild.Abstractions.csproj" />
   </ItemGroup>
 </Project>

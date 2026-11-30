@@ -1,5 +1,5 @@
 using Bazaar.Server.Agents.LoopGuard;
-using Bazaar.Server.Host.Composition;
+using Bazaar.Server.Agents.Turns;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -9,7 +9,7 @@ namespace Bazaar.Server.Tests.Agents.LoopGuard;
 public sealed class LoopGuardConfigurationTests
 {
     [Fact]
-    public void Host_configuration_reaches_the_loop_guard()
+    public void Configuration_reaches_the_loop_guard()
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -24,7 +24,7 @@ public sealed class LoopGuardConfigurationTests
             .Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);
-        services.AddBazaarAgentSafety(configuration);
+        new AgentTurnsComponent().AddServices(services, configuration);
 
         using var provider = services.BuildServiceProvider();
         var guard = provider.GetRequiredService<ILoopGuard>();
@@ -51,7 +51,7 @@ public sealed class LoopGuardConfigurationTests
             .Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);
-        services.AddBazaarAgentSafety(configuration);
+        new AgentTurnsComponent().AddServices(services, configuration);
 
         using var provider = services.BuildServiceProvider();
         Assert.Throws<OptionsValidationException>(() => provider.GetRequiredService<ILoopGuard>());

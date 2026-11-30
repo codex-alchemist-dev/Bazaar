@@ -22,7 +22,7 @@ public sealed class IdentitySigningComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         Provides: ["identity:signing:snapshot-signers"],
-        SoftDependsOn: ["identity-kek", "status-incidents", "export-framework"],
+        SoftDependsOn: ["identity", "security", "identity-kek", "status-incidents", "export-framework"],
         EnabledByDefault: false,
         Description: "Binds Identity's signing keys to the status snapshot signer and the export round-trip token signer.",
         Tags: ["identity", "optional"]);
@@ -35,10 +35,19 @@ public sealed class IdentitySigningComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
+        services.AddSingleton(sp => new SigningServiceHolder(sp.GetService<ISigningKeyService>() ?? SigningServiceHolder.TryBuild(sp)));
         services.AddSingleton<Bazaar.Server.StatusIncidents.Abstractions.ISnapshotSigner>(sp =>
-            sp.GetService<ISigningKeyService>() is { } keys ? new StatusSnapshotSigner(keys) : new RefusingStatusSigner());
+            sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new StatusSnapshotSigner(keys) : new RefusingStatusSigner());
+        services.AddSingleton<Bazaar.UpdateFeed.IUpdateFeedSigner>(sp =>
+            sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new UpdateFeedSigner(keys) : new RefusingFeedSigner());
         services.AddSingleton<ISnapshotSigner>(sp =>
-            sp.GetService<ISigningKeyService>() is { } keys ? new ExportSnapshotSigner(keys) : NullSnapshotSigner.Instance);
+            sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new ExportSnapshotSigner(keys) : NullSnapshotSigner.Instance);
+    }
+
+    private sealed class RefusingFeedSigner : Bazaar.UpdateFeed.IUpdateFeedSigner
+    {
+        public Task<Bazaar.UpdateFeed.UpdateFeedSignature> SignAsync(ReadOnlyMemory<byte> digest, CancellationToken ct = default) =>
+            throw new Bazaar.UpdateFeed.UpdateFeedSigningException("No signing key service is registered.");
     }
 
     private sealed class RefusingStatusSigner : Bazaar.Server.StatusIncidents.Abstractions.ISnapshotSigner
