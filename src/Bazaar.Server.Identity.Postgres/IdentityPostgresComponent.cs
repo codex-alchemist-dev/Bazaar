@@ -4,6 +4,7 @@ using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Identity.Postgres;
 
@@ -35,5 +36,6 @@ public sealed class IdentityPostgresComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarPostgresCredentialDirectory();
+        services.TryAddSingleton<Cdax.Identity.Signing.ISigningKeyStore>(sp => new PostgresAsymmetricKeyStore(sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
     }
 }
