@@ -35,7 +35,7 @@ public class HttpSettingsClientTests
         Assert.Equal(HttpMethod.Get, handler.Method);
         Assert.Equal("/settings", handler.Path);
         Assert.Equal("Bearer tok", handler.Authorization);
-        Assert.Equal("abc", snapshot.Actor.Id);
+        Assert.Equal("abc", snapshot.Actor.Principal.Id);
         Assert.Equal(SettingRole.Owner | SettingRole.Operator, snapshot.Actor.Roles);
         Assert.Equal(["host.flag", "backup.days", "host.mode", "host.allowed"], snapshot.Entries.Select(e => e.Definition.Name).ToArray());
 

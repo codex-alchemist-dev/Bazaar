@@ -93,7 +93,7 @@ public static class SettingsRoutes
         }
 
         var roles = new JsonArray();
-        foreach (var role in new[] { SettingRole.Operator, SettingRole.Owner, SettingRole.Agent })
+        foreach (var role in new[] { SettingRole.Operator, SettingRole.Owner })
         {
             if ((definition.WhoMayChange & role) != SettingRole.None)
             {
@@ -104,7 +104,7 @@ public static class SettingsRoutes
         return new JsonObject
         {
             ["name"] = definition.Name,
-            ["scope"] = Name(definition.Scope),
+            ["scope"] = definition.Scope.Name,
             ["whoMayChange"] = roles,
             ["approvalTier"] = Name(definition.ApprovalTier),
             ["description"] = definition.Description,

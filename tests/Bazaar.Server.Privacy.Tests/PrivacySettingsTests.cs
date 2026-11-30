@@ -7,7 +7,7 @@ namespace Bazaar.Server.Privacy.Tests;
 /// <summary>privacy.profile and privacy.overlays (doc 32, Settings table) and the overlay presets (doc 32 section 9).</summary>
 public sealed class PrivacySettingsTests
 {
-    private static readonly SettingActor _owner = new("owner", SettingRole.Owner);
+    private static readonly SettingActor _owner = new(Cdax.Core.Principal.User("owner"), SettingRole.Owner);
 
     private static readonly SettingRegistry _known = BuiltInSettingRegistries.WithContributions([new PrivacySettingContribution()]);
 

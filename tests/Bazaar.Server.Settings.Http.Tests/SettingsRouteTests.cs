@@ -42,7 +42,7 @@ public sealed class SettingsRouteTests : IAsyncLifetime
             new SettingKey<int>("backup.days", 7, SettingScope.Install, SettingRole.Operator, "Days."),
             new SettingKey<Mode>("host.mode", Mode.Quiet, SettingScope.Install, SettingRole.Owner, "A mode.", ApprovalTier.Tier2),
             new SettingKey<IReadOnlyList<string>>("host.allowed", ["a"], SettingScope.Install, SettingRole.Operator, "Hosts."),
-            new SettingKey<string>("agent.limit", "x", SettingScope.Agent, SettingRole.Operator, "Agent scoped."),
+            new SettingKey<string>("agent.limit", "x", SettingScope.Parse("agent"), SettingRole.Operator, "Agent scoped."),
             new SettingKey<string>("mail.smtp_password", "hunter2-default", SettingScope.Install, SettingRole.Owner, "A password."),
             new SettingKey<string>("gateway.api_key", "k-default", SettingScope.Install, SettingRole.Owner, "A key."),
             new SettingKey<string>("github.app.token", "t-default", SettingScope.Install, SettingRole.Owner, "A token."),

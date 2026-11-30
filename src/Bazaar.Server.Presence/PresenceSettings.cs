@@ -8,9 +8,12 @@ namespace Bazaar.Server.Presence;
 /// </summary>
 public static class PresenceSettings
 {
+    // Bazaar registers the agent level in BazaarSettingScopes; scope equality is by name.
+    private static readonly SettingScope AgentScope = SettingScope.Parse("agent");
+
     /// <summary>The base label for an on-shift agent that is idle, waiting or drafting. The projector adds the <c>idle</c> overlay.</summary>
     public static readonly SettingKey<string> IdleLabel = new(
-        "presence.idle_label", "working", SettingScope.Agent, SettingRole.Owner,
+        "presence.idle_label", "working", AgentScope, SettingRole.Owner,
         "The presence label for an on-shift agent that is idle, waiting or drafting. The default is working, with an idle overlay.",
         validate: label => string.IsNullOrWhiteSpace(label) ? "must not be empty" : null);
 

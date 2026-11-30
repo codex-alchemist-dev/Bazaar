@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Bazaar.Client.Abstractions.Server;
@@ -65,7 +66,7 @@ public sealed class HttpSettingsClient(HttpClient http, Func<string?> credential
             roles |= ParseRole(role.GetString());
         }
 
-        var actor = new SettingActor(actorElement.GetProperty("id").GetString() ?? string.Empty, roles);
+        var actor = new SettingActor(Principal.User(actorElement.GetProperty("id").GetString() ?? "unknown"), roles);
         var entries = new List<SettingsEntry>();
         foreach (var item in root.GetProperty("settings").EnumerateArray())
         {
@@ -80,7 +81,6 @@ public sealed class HttpSettingsClient(HttpClient http, Func<string?> credential
     {
         "owner" => SettingRole.Owner,
         "operator" => SettingRole.Operator,
-        "agent" => SettingRole.Agent,
         _ => SettingRole.None,
     };
 }
@@ -122,14 +122,7 @@ internal sealed class RemoteSettingDefinition : SettingDefinition
             }
         }
 
-        var scope = item.GetProperty("scope").GetString() switch
-        {
-            "project" => SettingScope.Project,
-            "agent" => SettingScope.Agent,
-            "tenant" => SettingScope.Tenant,
-            "user" => SettingScope.User,
-            _ => SettingScope.Install,
-        };
+        var scope = SettingScope.TryParse(item.GetProperty("scope").GetString(), out var parsedScope) ? parsedScope : SettingScope.Install;
         var tier = item.GetProperty("approvalTier").GetString() == "tier2" ? ApprovalTier.Tier2 : ApprovalTier.None;
         var type = item.GetProperty("valueType").GetString() switch
         {

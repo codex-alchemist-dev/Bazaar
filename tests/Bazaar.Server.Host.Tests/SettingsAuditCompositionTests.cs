@@ -88,7 +88,7 @@ public sealed class SettingsAuditCompositionTests : IDisposable
             "host.example",
             SettingScope.Install,
             "",
-            "owner",
+            new Cdax.Core.PrincipalAction(Cdax.Core.Principal.User("owner")),
             SettingWriteOutcome.PendingApproval,
             OldValueJson: "1",
             NewValueJson: "not json",
