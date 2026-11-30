@@ -343,6 +343,8 @@
     <ProjectReference Include="..\Bazaar.Server.OutcomeLedger.Postgres\Bazaar.Server.OutcomeLedger.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reputation\Bazaar.Server.Reputation.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ProgramLogs\Bazaar.Server.ProgramLogs.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.IssueFiler\Bazaar.Server.IssueFiler.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.IssueFiler.Postgres\Bazaar.Server.IssueFiler.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reputation.Postgres\Bazaar.Server.Reputation.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ReviewLedger\Bazaar.Server.ReviewLedger.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ReviewLedger.Postgres\Bazaar.Server.ReviewLedger.Postgres.csproj" />
