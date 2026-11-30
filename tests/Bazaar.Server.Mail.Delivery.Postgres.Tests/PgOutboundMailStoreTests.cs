@@ -57,12 +57,12 @@ internal sealed class NoBazaarAddresses : IMailboxStore
 }
 
 /// <summary>
-/// The durable outbound store against PostgreSQL with the real mail migrations (mail/0021 to 0025): persist before send, retry after a crash,
+/// The durable outbound store against PostgreSQL with the real mail migrations (mail/0021 to 0026): persist before send, retry after a crash,
 /// once-only per key, the Sent copy through the IMAP read store, and sealing at rest. The server comes from <c>BAZAAR_TEST_PG</c>.
 /// </summary>
 public class PgOutboundMailStoreTests
 {
-    private static readonly string[] _allMigrations = ["0021_mail_core", "0022_mail_quarantine", "0023_mail_imap", "0024_mail_auth_sealed", "0025_mail_outbound_durable"];
+    private static readonly string[] _allMigrations = ["0021_mail_core", "0022_mail_quarantine", "0023_mail_imap", "0024_mail_auth_sealed", "0025_mail_triage_attempts", "0026_mail_outbound_durable"];
 
     private static readonly DateTimeOffset _start = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
 

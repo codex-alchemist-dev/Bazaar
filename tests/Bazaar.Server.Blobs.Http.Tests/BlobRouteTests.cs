@@ -37,7 +37,8 @@ public sealed class BlobRouteTests : IAsyncLifetime
     private async Task<(WebApplication App, HttpClient Client)> StartAsync(
         Action<Dictionary<string, string?>>? settings = null,
         Action<WireOptions>? wire = null,
-        Func<HttpContext, Func<HttpContext, PrincipalRef, Task<IResult>>, Task<IResult>>? guard = null)
+        Func<HttpContext, Func<HttpContext, PrincipalRef, Task<IResult>>, Task<IResult>>? guard = null,
+        Action<IServiceCollection>? services = null)
     {
         var values = new Dictionary<string, string?> { ["Bazaar:Http:BlobRoot"] = _root, ["Bazaar:Http:MaxBlobBytes"] = "1000", ["Bazaar:Http:MaxChunkBytes"] = "100" };
         settings?.Invoke(values);
@@ -53,6 +54,7 @@ public sealed class BlobRouteTests : IAsyncLifetime
         builder.Services.AddBazaarBlobHttp(builder.Configuration);
         builder.Services.AddBazaarHttpRateLimiting(builder.Configuration);
         builder.Services.AddSingleton<Bazaar.Server.Http.Auth.IHttpCallerAuthenticator, Bazaar.Server.Http.Auth.HttpCallerAuthenticator>();
+        services?.Invoke(builder.Services);
         var app = builder.Build();
         app.MapBazaarBlobRoutes(guard ?? HttpCallerGuard.Guarded);
         await app.StartAsync(TestContext.Current.CancellationToken);
@@ -98,6 +100,31 @@ public sealed class BlobRouteTests : IAsyncLifetime
             var bad = await client.SendAsync(Req(new HttpMethod(method), url, "wrong"), TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.Unauthorized, bad.StatusCode);
         }
+    }
+
+    [Fact]
+    public async Task A_registered_size_limit_replaces_the_option_and_a_failing_one_leaves_it()
+    {
+        var (app, client) = await StartAsync(services: s => s.AddSingleton<IBlobSizeLimit>(new FixedLimit(200)));
+        await using (app)
+        {
+            var over = await client.SendAsync(Req(HttpMethod.Post, "/blobs", "alice", null, ("Upload-Length", "201")), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, over.StatusCode);
+            var ok = await client.SendAsync(Req(HttpMethod.Post, "/blobs", "alice", null, ("Upload-Length", "200")), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Created, ok.StatusCode);
+        }
+
+        var (app2, client2) = await StartAsync(services: s => s.AddSingleton<IBlobSizeLimit>(new FixedLimit(null, fail: true)));
+        await using (app2)
+        {
+            var within = await client2.SendAsync(Req(HttpMethod.Post, "/blobs", "alice", null, ("Upload-Length", "1000")), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Created, within.StatusCode);
+        }
+    }
+
+    private sealed class FixedLimit(long? bytes, bool fail = false) : IBlobSizeLimit
+    {
+        public ValueTask<long?> GetMaxBytesAsync(CancellationToken ct) => fail ? throw new InvalidOperationException("no answer") : ValueTask.FromResult(bytes);
     }
 
     [Fact]

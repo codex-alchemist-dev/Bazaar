@@ -16,7 +16,7 @@ public static class ModuleHostCompositionExtensions
     /// and the activation host with its health poller. The install store comes from <c>AddBazaarModuleManagerPostgres</c>, which
     /// the host calls first. Call after
     /// <c>AddCdaxModules</c>, so the activation service starts after the component graph, and after the shared
-    /// <c>NpgsqlDataSource</c> and the audit log are registered.
+    /// shared database data source and the audit log are registered.
     /// <para>
     /// The trust store and the owner approval verifier below are fail-closed fallbacks (an empty store, a verifier that refuses
     /// everything). The host components <c>install-postgres</c> (durable publisher keys) and <c>install-owner-approval</c> (owner device

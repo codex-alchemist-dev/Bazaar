@@ -230,11 +230,16 @@ internal sealed class LinuxHead : IAsyncDisposable
         var visualSettings = new ClientSettingsStore(VisualSettings.Definitions, options.Paths.SettingsFile, log);
         var motion = new MotionSettings(MotionPlatform.Desktop);
         var materials = new LinuxMaterialEnvironmentSource();
+        // The window material follows the theme actually applied (flag, environment or setting), so Paper and Graphite have no Void edge.
+        VisualSettings.AppliedThemeName = () => LinuxTheme.Current;
+        var windowTheme = LinuxTheme.Current is { } applied ? BundledThemes.Load(applied) : VisualSettings.LoadTheme(visualSettings);
         // The chat (GC list and conversation) takes the left region and the pane tabs the right (doc 41 section 4.9, doc 93 postures);
         // a head showing one flagged pane (terminal, editor) keeps it full width.
         var visuals = chatView is null
-            ? ShellVisuals.Install(Window, Window.Content as Control, null, materials, new FlatPostureSource(), VisualSettings.LoadTheme(visualSettings), motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None)
-            : ShellVisuals.Install(Window, chatView, Window.Content as Control, materials, new FlatPostureSource(), VisualSettings.LoadTheme(visualSettings), motion);
+            ? ShellVisuals.Install(Window, Window.Content as Control, null, materials, new FlatPostureSource(), windowTheme, motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None)
+            : ShellVisuals.Install(Window, chatView, Window.Content as Control, materials, new FlatPostureSource(), windowTheme, motion);
+        // The chat region holds the rail and the conversation, so it takes half the window rather than the 40 percent default.
+        visuals.Posture.Panel.SplitRatio = 0.5;
         var reducedMotion = new LinuxReducedMotion();
         var binder = VisualSettingsBinder.Start(visualSettings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));
         _ = reducedMotion.RefreshAsync();

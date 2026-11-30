@@ -5,7 +5,7 @@ using Npgsql;
 namespace Bazaar.Server.Mail.Delivery.Postgres;
 
 /// <summary>
-/// Postgres <see cref="IMailDeliveryStore"/> over <c>mail_message</c> (migrations mail/0021 to mail/0024). The raw message and the
+/// Postgres <see cref="IMailDeliveryStore"/> over <c>mail_message</c> (migrations mail/0021 to mail/0025). The raw message and the
 /// authentication results are sealed through <see cref="IColumnSealer"/> with table <c>mail_message</c>, the column name (<c>body</c>
 /// or <c>auth</c>), the message id as row key and scope <see cref="BodyScope"/>: exactly the context the IMAP read store opens a body
 /// with (doc 22, "Inbound delivery, submission and mail sealing"). Without a sealer nothing is stored, so a body never lands in clear
@@ -40,6 +40,34 @@ public sealed class PgMailDeliveryStore(NpgsqlDataSource dataSource, IColumnSeal
         """;
 
     private const string _stateSql = "UPDATE mail_message SET state = $2, gc_message_id = COALESCE($3, gc_message_id) WHERE id = $1 AND direction = 'inbound' AND state IN ('held', 'received')";
+
+    // Held rows the sweeper may retry: old enough, attempts left, and past an exponential backoff from the last attempt ($3 base, $4 cap, in seconds).
+    private const string _listHeldSql = """
+        SELECT m.id, m.screen_codes, m.triage_attempts, COALESCE(m.received_at, m.created_at), x.id, x.soul_id, d.domain, x.local_part
+        FROM mail_message m
+        JOIN mail_mailbox x ON x.id = m.mailbox_id
+        JOIN mail_domain d ON d.id = x.domain_id
+        WHERE m.direction = 'inbound' AND m.state = 'held'
+          AND m.triage_attempts < $1
+          AND COALESCE(m.received_at, m.created_at) <= $2
+          AND (m.triage_last_attempt_at IS NULL
+               OR m.triage_last_attempt_at + LEAST($3::float8 * power(2, GREATEST(m.triage_attempts - 1, 0)), $4::float8) * interval '1 second' <= $5)
+        ORDER BY COALESCE(m.received_at, m.created_at), m.id
+        LIMIT $6
+        """;
+
+    private const string _rawSql = "SELECT body_key_id, body_ct, body_nonce FROM mail_message WHERE id = $1 AND direction = 'inbound'";
+
+    private const string _attemptSql = """
+        UPDATE mail_message SET triage_attempts = triage_attempts + 1, triage_last_attempt_at = $2
+        WHERE id = $1 AND direction = 'inbound' AND state = 'held'
+        RETURNING triage_attempts
+        """;
+
+    private const string _statsSql = """
+        SELECT count(*), count(*) FILTER (WHERE triage_attempts >= $1), min(COALESCE(received_at, created_at))
+        FROM mail_message WHERE direction = 'inbound' AND state = 'held'
+        """;
 
     /// <inheritdoc />
     public async Task<DeliveryMailbox?> FindMailboxAsync(MailboxRef address, CancellationToken ct)
@@ -111,6 +139,75 @@ public sealed class PgMailDeliveryStore(NpgsqlDataSource dataSource, IColumnSeal
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = StateText(state) });
         cmd.Parameters.Add(new NpgsqlParameter<Guid?> { TypedValue = gcMessageId });
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<HeldMail>> ListHeldAsync(HeldMailQuery query, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        await using var cmd = dataSource.CreateCommand(_listHeldSql);
+        cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = query.MaxAttempts });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = query.OlderThan });
+        cmd.Parameters.Add(new NpgsqlParameter<double> { TypedValue = query.BackoffBase.TotalSeconds });
+        cmd.Parameters.Add(new NpgsqlParameter<double> { TypedValue = query.BackoffMax.TotalSeconds });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = query.Now });
+        cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = query.Limit });
+        var rows = new List<HeldMail>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            var mailbox = new DeliveryMailbox(
+                reader.GetGuid(4), reader.IsDBNull(5) ? null : reader.GetGuid(5), new MailboxRef(reader.GetString(6).ToLowerInvariant(), reader.GetString(7).ToLowerInvariant()));
+            rows.Add(new HeldMail(reader.GetGuid(0), mailbox, reader.GetFieldValue<DateTimeOffset>(3), reader.GetFieldValue<string[]>(1), reader.GetInt32(2)));
+        }
+
+        return rows;
+    }
+
+    /// <inheritdoc />
+    public async Task<byte[]?> ReadRawAsync(Guid messageId, CancellationToken ct)
+    {
+        if (sealer is null)
+        {
+            return null;
+        }
+
+        await using var cmd = dataSource.CreateCommand(_rawSql);
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = messageId });
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        if (!await reader.ReadAsync(ct).ConfigureAwait(false) || reader.IsDBNull(0))
+        {
+            return null;
+        }
+
+        var sealedValue = new SealedColumnValue((byte[])reader.GetValue(1), (byte[])reader.GetValue(2), reader.GetGuid(0));
+        try
+        {
+            return await sealer.OpenAsync(sealedValue, new ColumnSealContext(_table, "body", messageId.ToString("D"), BodyScope), ct).ConfigureAwait(false);
+        }
+        catch (ColumnSealException)
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<int> RecordAttemptAsync(Guid messageId, DateTimeOffset at, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand(_attemptSql);
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = messageId });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = at });
+        return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is int attempts ? attempts : 0;
+    }
+
+    /// <inheritdoc />
+    public async Task<HeldMailStats> HeldStatsAsync(int maxAttempts, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand(_statsSql);
+        cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = maxAttempts });
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        await reader.ReadAsync(ct).ConfigureAwait(false);
+        return new HeldMailStats((int)reader.GetInt64(0), (int)reader.GetInt64(1), reader.IsDBNull(2) ? null : reader.GetFieldValue<DateTimeOffset>(2));
     }
 
     private async Task<Guid?> FindExistingAsync(InboundMailToStore mail, CancellationToken ct)
