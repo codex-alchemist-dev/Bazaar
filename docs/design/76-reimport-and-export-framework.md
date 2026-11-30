@@ -623,6 +623,7 @@ The rule (doc 01, owner 2026-10-24): GCs are append-only, never purged, edits ke
 ## 13. Security and privacy
 
 - Re-imported and exported content is untrusted until scanned: sandboxed parse, secret scan, `external` trust, as doc 44 (8.3, 8.5). Reader-session rules of doc 15 apply to agents that read imported text.
+- **Signature envelope [PROPOSED, 2026-11-30]:** the signature part of a round-trip token is an envelope, not bare bytes: one format byte (`0x01`), one algorithm byte (`1` = ECDSA P-256 with SHA-256, `2` = Ed25519), the key version as 4 bytes big-endian, then the signature. A verifier reads the algorithm from the envelope, so a later algorithm needs no token change. The signer is Identity's `export` key (doc 14).
 - A signed round-trip token prevents a submitter choosing their own base. The signing key stays in the Identity Service and never appears in an export.
 - Diff panes show personal field values only to a principal who could read the field. Audit entries for conflict decisions hold hashes of values for personal targets.
 - On-behalf-of decisions always record both principals.

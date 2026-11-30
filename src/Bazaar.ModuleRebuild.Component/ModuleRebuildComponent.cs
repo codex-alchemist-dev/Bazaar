@@ -68,6 +68,26 @@ public sealed class ModuleRebuildComponent : ICdaxModule
         }
 
         services.TryAddSingleton<IServerSlotApply, UnconfiguredServerSlotApply>();
+        if (configuration["ModuleRebuild:Clients:SourceRoot"] is { Length: > 0 } sourceRoot)
+        {
+            // Degrades: without the shipped catalogue, the company's identity or its output folder there is nothing to build, so the step stays the unconfigured one.
+            services.TryAddSingleton<IClientRebuild>(sp =>
+                sp.GetService<Bazaar.InstalledModules.ShippedModules>() is { } shipped
+                && sp.GetService<Bazaar.CompanyIdentity.CompanyServerIdentity>() is { } identity
+                && sp.GetService<Bazaar.Server.CompanyBuild.CompanyBuildOutputLayout>() is { } layout
+                    ? new CompanyBuildClientRebuild(
+                        shipped.Manifests,
+                        identity,
+                        layout,
+                        new ClientRebuildOptions(
+                            sourceRoot,
+                            configuration["ModuleRebuild:Clients:IdentitySourceDirectory"] is { Length: > 0 } identityDir ? identityDir : Path.Combine(sourceRoot, "src", "Bazaar.Client.Core"),
+                            ClientTargets(sourceRoot, configuration["ModuleRebuild:Clients:Targets"]),
+                            int.TryParse(configuration["ModuleRebuild:Clients:MaxAttempts"], out var attempts) && attempts >= 1 ? attempts : Bazaar.Server.CompanyBuild.CompanyBuildRunner.DefaultMaxAttempts),
+                        Bazaar.Server.CompanyBuild.CompanyBuildTargets.PublishStep())
+                    : new UnconfiguredClientRebuild());
+        }
+
         services.TryAddSingleton<IClientRebuild, UnconfiguredClientRebuild>();
         services.TryAddSingleton<IRebuildSource>(sp => sp.GetService<IRebuildJobs>() is { } jobs ? new RebuildJobsSource(jobs) : new NoJobsSource());
         services.TryAddSingleton(sp => new ModuleRebuildRunner(
@@ -78,6 +98,24 @@ public sealed class ModuleRebuildComponent : ICdaxModule
             sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>()));
         var seconds = int.TryParse(configuration["ModuleRebuild:PollSeconds"], out var s) && s >= 5 ? s : 30;
         services.AddSingleton<IHostedService>(sp => new ModuleRebuildWorker(sp.GetRequiredService<ModuleRebuildRunner>(), TimeSpan.FromSeconds(seconds)));
+    }
+
+    /// <summary>The client targets named by <c>ModuleRebuild:Clients:Targets</c> (comma list of <c>desktop</c> and <c>android</c>); desktop when unset.</summary>
+    private static List<Bazaar.Server.CompanyBuild.Abstractions.CompanyBuildTarget> ClientTargets(string sourceRoot, string? names)
+    {
+        var wanted = (names ?? "desktop").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var targets = new List<Bazaar.Server.CompanyBuild.Abstractions.CompanyBuildTarget>();
+        if (wanted.Contains("desktop", StringComparer.OrdinalIgnoreCase))
+        {
+            targets.AddRange(Bazaar.Server.CompanyBuild.CompanyBuildTargets.Desktop(sourceRoot));
+        }
+
+        if (wanted.Contains("android", StringComparer.OrdinalIgnoreCase))
+        {
+            targets.Add(Bazaar.Server.CompanyBuild.CompanyBuildTargets.Android(sourceRoot));
+        }
+
+        return targets;
     }
 }
 
