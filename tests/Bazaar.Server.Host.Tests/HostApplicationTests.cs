@@ -40,7 +40,7 @@ public sealed class HostApplicationTests
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
-            ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-test-" + Guid.NewGuid().ToString("N")),
+                ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-test-" + Guid.NewGuid().ToString("N")),
                 ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + dbEnv,
                 ["Bazaar:DevAuth:Enabled"] = "true",
                 ["Bazaar:DevAuth:TokenSecret"] = "env:" + tokenEnv,
@@ -108,7 +108,7 @@ public sealed class HostApplicationTests
             var values = new Dictionary<string, string?>
             {
                 ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
-            ["Bazaar:Host:DataRoot"] = Path.GetTempPath(),
+                ["Bazaar:Host:DataRoot"] = Path.GetTempPath(),
                 ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + dbEnv,
                 ["Bazaar:DevAuth:Enabled"] = "true",
                 ["Bazaar:DevAuth:TokenSecret"] = "env:" + tokenEnv,

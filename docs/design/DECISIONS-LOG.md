@@ -592,5 +592,5 @@ See doc 06 "Wake loop default" and doc 38.
 
 | Item | Decision | Docs |
 |---|---|---|
-| The data volume guard is on for every host start. No boot root means refusal, exit 78. The only exception is the development opt-out (`DOTNET_ENVIRONMENT=Development` plus `Bazaar:Host:DataVolume:DevOptOut=true`), which is audited at every start | DECIDED (follows owner 2026-11-19 hard install requirement; opt-out wording PROPOSED) | 63 sections 5, 8, 10 |
-| Stored module permission approvals are verified through `Bazaar.Install.OwnerApproval` over the owner device key registry; the publisher trust store is durable in `Bazaar.Install.Postgres` | DECIDED (D9); build detail PROPOSED | 42 D9, 48 section 1, 32 section 5a |
+| The data volume guard is on for every host start. No boot root means refusal, exit 78. The only exception is the development opt-out (`DOTNET_ENVIRONMENT=Development` plus `Bazaar:Host:DataVolume:DevOptOut=true`), which is audited at every start | PROPOSED (owner approval pending). It applies the DECIDED owner requirement of 2026-11-19 (hard install requirement, refuse to start); the opt-out is new | 63 sections 5, 8, 10 |
+| Stored module permission approvals are verified through `Bazaar.Install.OwnerApproval` over the owner device key registry; the publisher trust store is durable in `Bazaar.Install.Postgres` | PROPOSED (owner approval pending). It implements the DECIDED rule D9; the adapter and store layout are build detail | 42 D9, 48 section 1, 32 section 5a |

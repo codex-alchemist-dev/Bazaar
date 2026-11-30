@@ -210,7 +210,8 @@ public sealed class KeyringKekFileTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
-            ["Bazaar:Host:DataVolume:DevOptOut"] = "true", ["Bazaar:Host:DataRoot"] = _root,
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
+            ["Bazaar:Host:DataRoot"] = _root,
             [KekComponent.KekProviderKey] = "file",
             [KekComponent.KekKeyringKey] = "required",
         });
@@ -414,7 +415,8 @@ public sealed class KeyringKekFileTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
-            ["Bazaar:Host:DataVolume:DevOptOut"] = "true", ["Bazaar:Host:DataRoot"] = _root,
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
+            ["Bazaar:Host:DataRoot"] = _root,
             [KekComponent.KekProviderKey] = "openbao",
         });
         var services = new ServiceCollection();
@@ -437,7 +439,8 @@ public sealed class KeyringKekFileTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
-            ["Bazaar:Host:DataVolume:DevOptOut"] = "true", ["Bazaar:Host:DataRoot"] = _root,
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
+            ["Bazaar:Host:DataRoot"] = _root,
             [KekComponent.KekProviderKey] = "file",
             [KekComponent.OpenTimeoutSecondsKey] = "1",
         });
