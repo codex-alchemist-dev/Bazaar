@@ -64,6 +64,9 @@ public interface IIssueTemplate
     /// <summary>Version string recorded in the ledger.</summary>
     string TemplateVersion { get; }
 
+    /// <summary>The fact keys the template may print. The redaction gate drops every other key and counts it (doc 70 section 7).</summary>
+    IReadOnlySet<string> DeclaredFactKeys { get; }
+
     /// <summary>Renders the issue for <paramref name="signal"/>.</summary>
     /// <param name="signal">The (already redacted) signal.</param>
     /// <param name="group">The group's state.</param>
