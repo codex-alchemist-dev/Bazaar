@@ -1,6 +1,12 @@
+using System.Text.Json;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
+using Bazaar.Client.Council;
+using Bazaar.Client.Kodo;
 using Bazaar.Client.Linux;
 using Bazaar.Client.Linux.Updates;
+using Bazaar.Client.Presence;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Linux.Tests;
@@ -35,10 +41,12 @@ public sealed class LinuxHeadTests : IDisposable
 
         string[] expected =
         [
-            PaneKinds.Dashboard, PaneKinds.VaultSearch, PaneKinds.Org, PaneKinds.Calendar,
+            PaneKinds.Dashboard, PaneKinds.VaultSearch, PaneKinds.Org, PaneKinds.Council, PaneKinds.Calendar,
             PaneKinds.InterruptStack, PaneKinds.ColdArchive, PaneKinds.Terminal,
-            PaneKinds.AgentAnalytics, PaneKinds.Settings, PaneKinds.GitSolarSystem, "git.view", "git.prs", "git.pr", "git.diff",
+            PaneKinds.AgentAnalytics, PaneKinds.Presence, PaneKinds.KodoStatus, PaneKinds.KodoFleet,
+            PaneKinds.Settings, PaneKinds.GitSolarSystem, "git.view", "git.prs", "git.pr", "git.diff",
             PaneKinds.Health, PaneKinds.Twin, PaneKinds.Archive, PaneKinds.CompanyMemory, PaneKinds.Hive,
+            PaneKinds.TalentPool, PaneKinds.Souls, PaneKinds.PullRequests,
         ];
         foreach (var kind in expected)
         {
@@ -53,6 +61,58 @@ public sealed class LinuxHeadTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Kodo_council_and_presence_commands_open_their_panes_and_show_the_unavailable_state()
+    {
+        await using var head = Create();
+
+        (string CommandId, string Kind)[] panes =
+        [
+            (KodoMnemonics.StatusCommandId, PaneKinds.KodoStatus),
+            (KodoMnemonics.FleetCommandId, PaneKinds.KodoFleet),
+            (CouncilPaneModule.OpenCommandId, PaneKinds.Council),
+            (PresencePaneModule.OpenCommandId, PaneKinds.Presence),
+        ];
+        foreach (var (commandId, kind) in panes)
+        {
+            await head.RunCommandAsync(commandId);
+            Assert.Equal(kind, head.ShownKind);
+
+            var pane = head.Registry.Create(new PaneDescriptor(kind, kind, string.Empty, JsonSerializer.SerializeToElement(new { })));
+            Assert.True(head.Registry.TryBuildView(pane, out var view), kind);
+            Assert.IsAssignableFrom<StackPanel>(view);
+        }
+
+        Assert.IsType<KodoStatusPane>(head.Registry.Create(new PaneDescriptor(PaneKinds.KodoStatus, "Kodo status", string.Empty, JsonSerializer.SerializeToElement(new { }))));
+    }
+
+    [AvaloniaFact]
+    public async Task Kodo_council_and_presence_commands_are_in_the_palette_with_their_mnemonics()
+    {
+        await using var head = Create();
+
+        var commands = head.Loaded.Commands;
+        Assert.Contains(commands, c => c.Id == KodoMnemonics.StatusCommandId && c.Mnemonic == "kstat");
+        Assert.Contains(commands, c => c.Id == KodoMnemonics.FleetCommandId && c.Mnemonic == "kfleet");
+        Assert.Contains(commands, c => c.Id == CouncilPaneModule.OpenCommandId && c.Mnemonic == "council");
+        Assert.Contains(commands, c => c.Id == PresencePaneModule.OpenCommandId && c.Mnemonic == "presence");
+    }
+
+    [AvaloniaFact]
+    public async Task Talent_souls_and_pull_requests_open_from_their_palette_commands()
+    {
+        await using var head = Create();
+
+        await head.RunCommandAsync("nav.talent");
+        Assert.Equal(PaneKinds.TalentPool, head.ShownKind);
+
+        await head.RunCommandAsync("nav.souls");
+        Assert.Equal(PaneKinds.Souls, head.ShownKind);
+
+        await head.RunCommandAsync("nav.pulls");
+        Assert.Equal(PaneKinds.PullRequests, head.ShownKind);
+    }
+
+    [AvaloniaFact]
     public async Task Opens_on_the_dashboard_and_navigates_between_panes()
     {
         await using var head = Create();
@@ -63,6 +123,22 @@ public sealed class LinuxHeadTests : IDisposable
 
         await head.RunCommandAsync("nav.calendar");
         Assert.Equal(PaneKinds.Calendar, head.ShownKind);
+    }
+
+    [AvaloniaFact]
+    public async Task The_default_start_places_the_panes_through_the_layout()
+    {
+        await using var head = Create();
+
+        Assert.Single(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.TabControl>());
+    }
+
+    [AvaloniaFact]
+    public async Task A_pane_flag_keeps_the_pager_and_a_single_pane()
+    {
+        await using var head = Create("--cold-archive");
+
+        Assert.Empty(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.TabControl>());
     }
 
     [AvaloniaFact]

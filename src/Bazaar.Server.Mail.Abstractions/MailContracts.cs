@@ -42,4 +42,11 @@ public interface ISendLedger
 
     /// <summary>Records a successful send. The first record wins; a later duplicate keeps the original receipt.</summary>
     SendReceipt Record(SendReceipt receipt);
+
+    /// <summary>
+    /// Runs <paramref name="send"/> at most once per key, even when callers race. A concurrent caller with the same key waits for the
+    /// first send and gets its receipt with AlreadySent set; a key that already has a receipt returns it without sending. A send that
+    /// throws records nothing, so a later retry may send again. The send itself must call neither <see cref="Record"/> nor this method.
+    /// </summary>
+    Task<SendReceipt> SendOnceAsync(string key, Func<CancellationToken, Task<SendReceipt>> send, CancellationToken ct);
 }

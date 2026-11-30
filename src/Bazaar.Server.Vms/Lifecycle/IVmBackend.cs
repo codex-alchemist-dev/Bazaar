@@ -29,6 +29,15 @@ public interface IVmBackend
     /// True when the backend can save a running VM's state and resume it later (Hyper-V). A backend that cannot (Windows Sandbox)
     /// keeps the default, so a pause there is a power cut and a resume boots the VM fresh.
     /// </summary>
+    /// <summary>
+    /// Deletes a golden image's parent disk (doc 16, "Golden image and rebase"). The caller has already checked that the image is
+    /// retired and that no live child uses it; a backend only locates the disk by <paramref name="parent"/> and removes it. Deleting
+    /// a disk that is already gone succeeds. <paramref name="backend"/> is the image record's backend key, which the router uses.
+    /// A backend with no parent disks (a sandbox) leaves the default, which refuses.
+    /// </summary>
+    Task DeleteParentImageAsync(ImageVersionId parent, string? backend, CancellationToken ct) =>
+        throw new NotSupportedException("This VM backend cannot delete a golden image parent disk.");
+
     bool SupportsSaveState => false;
 
     /// <summary>

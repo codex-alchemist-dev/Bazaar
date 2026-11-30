@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <RootNamespace>Bazaar.Server.CodingRunner</RootNamespace>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <IsAotCompatible>true</IsAotCompatible>
@@ -9,6 +9,7 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingRunner.Abstractions\Bazaar.Server.CodingRunner.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingGit.Abstractions\Bazaar.Server.CodingGit.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Coding\Bazaar.Server.Coding.csproj" />
@@ -20,6 +21,13 @@
     <ProjectReference Include="..\Bazaar.Server.CodingReview\Bazaar.Server.CodingReview.csproj" />
     <ProjectReference Include="..\Bazaar.Server.RepoMap.Abstractions\Bazaar.Server.RepoMap.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Subagents.Abstractions\Bazaar.Server.Subagents.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Subagents\Bazaar.Server.Subagents.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Agents.Abstractions\Bazaar.Server.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Agents\Bazaar.Server.Agents.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CodingPermissions.Abstractions\Bazaar.Server.CodingPermissions.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CodingWorkspace.Abstractions\Bazaar.Server.CodingWorkspace.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CodingWorkspace\Bazaar.Server.CodingWorkspace.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />

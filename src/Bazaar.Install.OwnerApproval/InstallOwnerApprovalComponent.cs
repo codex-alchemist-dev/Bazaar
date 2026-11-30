@@ -1,5 +1,6 @@
 using Bazaar.Approvals;
 using Bazaar.Install.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -20,6 +21,7 @@ public sealed class InstallOwnerApprovalComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["approvals"],
         Provides: ["provider:install-owner-approval"],
         Description: "Verifies module install approvals against the owner's keys, replacing the host's deny-all fallback.",
         Tags: ["approvals", "provider"]);
@@ -29,6 +31,7 @@ public sealed class InstallOwnerApprovalComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton<IOwnerApprovalVerifier>(sp =>

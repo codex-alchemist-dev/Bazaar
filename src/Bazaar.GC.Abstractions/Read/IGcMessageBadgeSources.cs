@@ -26,8 +26,8 @@ public interface IGcAuthorBadgeSource
 public sealed record GcMessageCost(decimal Amount, string Unit);
 
 /// <summary>
-/// Where the Gc module learns what a message cost. Doc 23 joins <c>gw_usage</c> on <c>turn_id</c>, which needs a turn id on the
-/// message row; no such column exists yet, so nothing implements this and every cost is null.
+/// Where the Gc module learns what a message cost. Doc 23 joins <c>gw_usage</c> on <c>turn_id</c>, which the message row carries for a message written by an agent
+/// turn (doc 01 "Turn link on a message", PROPOSED). A message with no turn, or whose turn has no fully priced usage, is left out.
 /// </summary>
 public interface IGcMessageCostSource
 {

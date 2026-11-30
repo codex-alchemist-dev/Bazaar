@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.Vms.Lifecycle;
 using Cdax.Core;
@@ -31,6 +32,7 @@ public sealed class VmsWindowsSandboxComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         if (WindowsSandboxBackendFactory.TryCreate(configuration) is { } backend)

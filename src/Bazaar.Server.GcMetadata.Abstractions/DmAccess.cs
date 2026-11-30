@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Gc;
+using Bazaar.Server.Gc.Members;
 
 namespace Bazaar.Server.GcMetadata;
 
@@ -7,22 +8,6 @@ public readonly record struct DmActor(Guid Id, PrincipalKind Kind);
 
 /// <summary>A DM as the access flow sees it: its id and its active members (not the owner unless the owner is a member).</summary>
 public sealed record DmInfo(Guid GcId, IReadOnlyCollection<Guid> ActiveMembers);
-
-/// <summary>State of a DM access request.</summary>
-public enum DmAccessStatus
-{
-    /// <summary>Waiting for a decision.</summary>
-    Pending,
-
-    /// <summary>The requester may read the DM.</summary>
-    Approved,
-
-    /// <summary>Refused.</summary>
-    Denied,
-}
-
-/// <summary>A DM access request (<c>gc_access_request</c>).</summary>
-public sealed record DmAccessRequest(Guid Id, Guid GcId, Guid Requester, DmAccessStatus Status, Guid? DecidedBy, DateTimeOffset CreatedAt, long? DecidedSeq = null);
 
 /// <summary>Who may decide a request. Mirrors the setting <c>gc.dm_access_approvers</c>; the owner is always an approver.</summary>
 public enum DmApprovers
@@ -53,28 +38,6 @@ public sealed class StaticDmAccessOptionsSource(DmAccessOptions options) : IDmAc
     public ValueTask<DmAccessOptions> GetAsync(CancellationToken ct) => ValueTask.FromResult(options);
 }
 
-/// <summary>Storage of requests. The Postgres form sits over <c>gc_access_request</c>.</summary>
-public interface IDmAccessLedger
-{
-    /// <summary>Every request for one DM, oldest first, in any state.</summary>
-    Task<IReadOnlyList<DmAccessRequest>> ListAsync(Guid gcId, CancellationToken ct);
-
-    /// <summary>One request, or null.</summary>
-    Task<DmAccessRequest?> GetAsync(Guid requestId, CancellationToken ct);
-
-    /// <summary>Records a pending request and returns it.</summary>
-    Task<DmAccessRequest> CreateAsync(Guid gcId, Guid requester, DateTimeOffset at, CancellationToken ct);
-
-    /// <summary>Resolves a pending request once. Returns false when it is unknown or already resolved.</summary>
-    Task<bool> ResolveAsync(Guid requestId, DmAccessStatus decision, Guid decidedBy, DateTimeOffset at, CancellationToken ct);
-
-    /// <summary>
-    /// Records the seq of the grant's <c>system</c> event on a resolved request. A grant reads forward from this seq (doc 32), and an
-    /// approved request without one grants nothing, so the read fails closed until this call lands.
-    /// </summary>
-    Task SetDecidedSeqAsync(Guid requestId, long seq, CancellationToken ct);
-}
-
 /// <summary>Finds a DM. Returns null when the GC does not exist or is not a DM.</summary>
 public interface IDmDirectory
 {
@@ -85,7 +48,7 @@ public interface IDmDirectory
 /// <summary>Writes the <c>system</c> event in the DM's log for a request or a decision, so both members see it.</summary>
 public interface IDmAccessEvents
 {
-    /// <summary>Appends one system event and returns its seq. <paramref name="kind"/> is <c>access_requested</c>, <c>access_granted</c> or <c>access_denied</c>.</summary>
+    /// <summary>Appends one system event and returns its seq. <paramref name="kind"/> is <c>access_requested</c>, <c>access_granted</c>, <c>access_denied</c> or <c>access_revoked</c>.</summary>
     Task<long> AppendAsync(Guid gcId, string kind, Guid requestId, Guid requester, Guid actor, CancellationToken ct);
 }
 
@@ -107,6 +70,9 @@ public enum DmAccessOutcome
     /// <summary>The request was approved.</summary>
     Granted,
 
+    /// <summary>An approved request was revoked, so it grants no read.</summary>
+    Revoked,
+
     /// <summary>The request was denied.</summary>
     Denied,
 
@@ -118,7 +84,12 @@ public enum DmAccessOutcome
 }
 
 /// <summary>Result of a request or decision.</summary>
-public sealed record DmAccessResult(DmAccessOutcome Outcome, DmAccessRequest? Request);
+public sealed record DmAccessResult(DmAccessOutcome Outcome, GcAccessRequestRecord? Request);
+
+/// <summary>Result of listing the pending requests for a DM.</summary>
+/// <param name="Outcome"><see cref="DmAccessOutcome.Requested"/> carries the list; <see cref="DmAccessOutcome.NotADm"/> or <see cref="DmAccessOutcome.NotAllowed"/> carry none.</param>
+/// <param name="Requests">The pending requests, oldest first.</param>
+public sealed record DmAccessListResult(DmAccessOutcome Outcome, IReadOnlyList<GcAccessRequestRecord> Requests);
 
 /// <summary>Why a read of a DM was allowed.</summary>
 public enum DmReadBasis
@@ -157,4 +128,10 @@ public interface IDmAccessService
 
     /// <summary>The owner, or an allowed member, grants or denies a pending request.</summary>
     Task<DmAccessResult> DecideAsync(DmActor decider, Guid requestId, bool approve, CancellationToken ct);
+
+    /// <summary>The owner, or an allowed member, revokes an approved request so it no longer grants a read.</summary>
+    Task<DmAccessResult> RevokeAsync(DmActor decider, Guid requestId, CancellationToken ct);
+
+    /// <summary>The pending requests for a DM, for whoever may decide them. Anyone else gets <see cref="DmAccessOutcome.NotAllowed"/>.</summary>
+    Task<DmAccessListResult> ListPendingAsync(DmActor viewer, Guid gcId, CancellationToken ct);
 }

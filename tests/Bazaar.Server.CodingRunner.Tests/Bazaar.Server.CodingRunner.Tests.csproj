@@ -21,5 +21,16 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingGit.Abstractions\Bazaar.Server.CodingGit.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.RepoMap.Abstractions\Bazaar.Server.RepoMap.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Subagents.Abstractions\Bazaar.Server.Subagents.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingWorkspace\Bazaar.Server.CodingWorkspace.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingWorkspace.Abstractions\Bazaar.Server.CodingWorkspace.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingGit.GitHub\Bazaar.Server.CodingGit.GitHub.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Agents\Bazaar.Server.Agents.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Agents.Abstractions\Bazaar.Server.Agents.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingEdit\Bazaar.Server.CodingEdit.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Git.Abstractions\Bazaar.Server.Git.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Subagents\Bazaar.Server.Subagents.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingPermissions.Abstractions\Bazaar.Server.CodingPermissions.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingWorkspace.Abstractions\Bazaar.Server.CodingWorkspace.Abstractions.csproj" />
   </ItemGroup>
 </Project>

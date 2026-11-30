@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.Vms.Environments;
@@ -37,6 +38,10 @@ public sealed class VmsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<IVmProvisioningSettings>("provisioning-settings"),
+            ModuleProbe.Resolves<IAgentEnvironmentProvisioner>("environment-provisioner"),
+            ModuleProbe.Resolves<IVmDiskRetirer>("disk-retirer"));
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The vm.* settings keys, contributed to the registry the host composes.
@@ -56,6 +61,11 @@ public sealed class VmsComponent : ICdaxModule
                 sp.GetRequiredService<IVmProvisioningSettings>(),
                 sp.GetService<TimeProvider>() ?? TimeProvider.System)
             : new NoBackendEnvironmentProvisioner());
-        services.TryAddSingleton<IVmDiskRetirer>(sp => new VmDiskRetirer(sp.GetRequiredService<VmLifecycleService>()));
+        services.TryAddSingleton<IVmDiskRetirer>(sp => new VmDiskRetirer(
+            sp.GetRequiredService<VmLifecycleService>(),
+            sp.GetService<IVmBackend>(),
+            sp.GetService<IGoldenImageLookup>()));
+        // The agent's VMs for retirement (doc 07 "Retirement"): both VMs, with the facts the parent-delete gate needs.
+        services.TryAddSingleton<IRetirementVmSource>(sp => new VmRetirementSource(sp.GetRequiredService<IEnvironmentRepository>()));
     }
 }

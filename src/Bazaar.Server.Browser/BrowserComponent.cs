@@ -1,4 +1,5 @@
 using Bazaar.Server.Browser.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -22,6 +23,7 @@ public sealed class BrowserComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var d = new BrowserOptions();
         var section = configuration.GetSection(BrowserOptions.SectionName);
         var options = new BrowserOptions(
