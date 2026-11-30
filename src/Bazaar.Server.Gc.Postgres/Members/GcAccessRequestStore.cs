@@ -64,8 +64,21 @@ public sealed class GcAccessRequestStore(NpgsqlDataSource dataSource) : IGcAcces
         await using var cmd = dataSource.CreateCommand(_createSql);
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gcId });
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = requester });
-        var id = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
-        return id is Guid created ? created : throw new GcNotFoundException(gcId);
+        try
+        {
+            var id = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+            return id is Guid created ? created : throw new GcNotFoundException(gcId);
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            // A simultaneous request by the same principal won the race (index gc_access_request_one_pending): answer with that one.
+            await using var find = dataSource.CreateCommand("SELECT id FROM gc_access_request WHERE gc_id = $1 AND requester = $2 AND status = 'pending'");
+            find.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gcId });
+            find.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = requester });
+            if (await find.ExecuteScalarAsync(ct).ConfigureAwait(false) is Guid existing)
+                return existing;
+            throw;
+        }
     }
 
     /// <inheritdoc />
