@@ -36,4 +36,12 @@ public sealed class GcStartChoiceTests
     {
         Assert.Null(GcStartChoice.Pick(Reply(null), null));
     }
+
+    [Fact]
+    public void The_start_up_choice_is_the_remembered_chat_and_makes_no_server_call()
+    {
+        var remembered = Guid.NewGuid();
+        Assert.Equal(remembered, GcStartChoice.ChooseCached(remembered));
+        Assert.Null(GcStartChoice.ChooseCached(null));
+    }
 }
