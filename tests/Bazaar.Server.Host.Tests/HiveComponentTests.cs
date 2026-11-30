@@ -1,3 +1,7 @@
+using Bazaar.Server.Constellation;
+using Bazaar.Server.Constellation.Memory.GitVault;
+using Bazaar.Server.Constellation.Memory.Trust;
+using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Hive;
 using Bazaar.Server.Hive.Abstractions;
@@ -5,9 +9,6 @@ using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Hive.Settings;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Memory.GitVault;
-using Bazaar.Server.Memory.Trust;
-using Bazaar.Server.Memory.Write;
 using Bazaar.Server.Settings;
 using Cdax.Core;
 using Cdax.Database;
@@ -47,7 +48,7 @@ public sealed class HiveComponentTests
         Assert.Equal("hive", manifest.Id);
         Assert.Equal(ComponentKind.Feature, manifest.Kind);
         Assert.Empty(manifest.DependsOn);
-        Assert.Equal(["memory", "vault"], manifest.Soft);
+        Assert.Equal(["constellation", "vault"], manifest.Soft);
         Assert.Equal(HiveComponent.MigrationProvider, manifest.MigrationNamespace);
     }
 
@@ -58,7 +59,7 @@ public sealed class HiveComponentTests
 
         var order = ComponentGraph.Order(HostComponents.All.Select(c => c.Manifest)).Select(m => m.Id).ToList();
 
-        // Soft edges never fail the graph (BAZAAR-COMPONENTS.md section 4.1), whether or not "memory" is shipped.
+        // Soft edges never fail the graph (BAZAAR-COMPONENTS.md section 4.1), whether or not "constellation" is shipped.
         Assert.Contains("hive", order);
     }
 
@@ -208,15 +209,15 @@ public sealed class HiveComponentTests
     {
         var repo = Path.Combine(Path.GetTempPath(), "bazaar-hive-host-" + Guid.NewGuid().ToString("N"));
         var configuration = Config(
-            (MemoryComponent.RepoPathKey, repo),
-            (MemoryComponent.WorktreeRootKey, repo + ".worktrees"),
-            (MemoryComponent.WriterNameKey, "Test Writer"),
-            (MemoryComponent.WriterEmailKey, "writer@example.invalid"),
-            (MemoryComponent.AuthorEmailFormatKey, "{agent}@example.invalid"));
+            (ConstellationComponent.RepoPathKey, repo),
+            (ConstellationComponent.WorktreeRootKey, repo + ".worktrees"),
+            (ConstellationComponent.WriterNameKey, "Test Writer"),
+            (ConstellationComponent.WriterEmailKey, "writer@example.invalid"),
+            (ConstellationComponent.AuthorEmailFormatKey, "{agent}@example.invalid"));
         var services = new ServiceCollection();
         services.AddLogging();
         // The same component instances the host ships, in host order.
-        foreach (var component in HostComponents.All.Where(c => c is MemoryComponent or HiveComponent or Bazaar.Server.Vault.VaultComponent or Bazaar.Server.Vault.Git.VaultGitComponent))
+        foreach (var component in HostComponents.All.Where(c => c is ConstellationComponent or HiveComponent or Bazaar.Server.Vault.VaultComponent or Bazaar.Server.Vault.Git.VaultGitComponent))
         {
             component.AddServices(services, configuration);
         }

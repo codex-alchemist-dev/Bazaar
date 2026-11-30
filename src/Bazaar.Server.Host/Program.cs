@@ -7,6 +7,7 @@ using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Community.Drafts;
 using Bazaar.Server.Community.Observatory;
 using Bazaar.Server.CompanyMemory;
+using Bazaar.Server.Twin;
 using Bazaar.Server.Council.Http;
 using Bazaar.Server.DeviceEnrolment.Http;
 using Bazaar.Server.GitHub;
@@ -67,13 +68,8 @@ if (args.Length > 0 && args[0].Equals("memory-graph", StringComparison.OrdinalIg
 var builder = WebApplication.CreateBuilder(args);
 LegacyModuleSettings.Apply(builder.Configuration);
 
-// Doc 63 section 10: a setup plan named at start may ask for the data volume, and it must exist before PostgreSQL starts.
-var volumeSetup = await VolumeSetupOnStart.RunAsync(builder.Configuration, Console.Out);
-if (!volumeSetup.MayStart)
-{
-    return volumeSetup.ExitCode;
-}
-
+// Doc 63 sections 3 and 5: the host never creates a key, a volume or a cluster at start; it only mounts and verifies.
+// Creation is setup: `storage init` or `storage bootstrap --setup-plan <file>`, run before the host.
 builder.Configuration.AddVolumeHostConfig();
 builder.Configuration.AddKekHostConfig();
 
@@ -108,6 +104,7 @@ app.MapBazaarBlobRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarConstellationRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarOfflineSync();
 app.MapBazaarGeneticMemoryHost();
+app.MapTwin((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapCompanyMemory((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id.ToString("N"))));
 app.MapArchive((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapCouncilEscalations((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));

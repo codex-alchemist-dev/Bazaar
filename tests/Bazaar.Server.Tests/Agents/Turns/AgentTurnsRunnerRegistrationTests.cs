@@ -19,14 +19,15 @@ public class AgentTurnsRunnerRegistrationTests
     }
 
     [Fact]
-    public void Two_context_sources_are_registered_in_order_charter_then_gc()
+    public void The_charter_context_source_is_registered_and_the_gc_source_comes_from_the_gc_component()
     {
         var services = new ServiceCollection();
 
         new AgentTurnsComponent().AddServices(services, new ConfigurationBuilder().Build());
 
         var sources = services.Where(d => d.ServiceType == typeof(IContextSource)).ToList();
-        Assert.Equal(2, sources.Count);
+        // The GC backread source is added by the GC component, not here.
+        Assert.Single(sources);
         Assert.Equal(typeof(IContextSource), sources[0].ServiceType);
     }
 }
