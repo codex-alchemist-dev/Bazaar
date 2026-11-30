@@ -9,6 +9,7 @@ using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Jobs;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -44,6 +45,9 @@ public sealed class KanbanComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        // The kanban.* settings (doc 12, Settings). The host composes them into its registry; the task service reads its own defaults.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, KanbanSettingContribution>());
+
         services.AddModuleHealth(Manifest);
         // The task service needs an IKanbanTaskStore, which the storage provider registers (Bazaar.RyuseiFuda.Postgres).
         services.TryAddSingleton<TaskService>();

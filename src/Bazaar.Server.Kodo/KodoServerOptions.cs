@@ -27,6 +27,12 @@ public sealed record KodoServerOptions
     /// </summary>
     public string? SnapshotFile { get; init; }
 
+    /// <summary>
+    /// The recoveries the operator allowed to run unattended (<c>kodo.recover.unattended</c>, doc 46 sections 14.5 and 20). Only the host restart and
+    /// the slot switch can be named; a list with any other value is refused whole and this stays empty, so approval stays the default.
+    /// </summary>
+    public IReadOnlySet<Cdax.Kodo.Responder.UnattendedRecovery> UnattendedRecoveries { get; init; } = new HashSet<Cdax.Kodo.Responder.UnattendedRecovery>();
+
     /// <summary>The validated section 20 settings. Invalid or loosening operator values fall back to the defaults and are listed in <see cref="SettingErrors"/>.</summary>
     public KodoSettings Settings { get; init; } = KodoSettings.Defaults;
 

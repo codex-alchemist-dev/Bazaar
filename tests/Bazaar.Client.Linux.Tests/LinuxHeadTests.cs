@@ -3,9 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Bazaar.Client.Council;
+using Bazaar.Client.GeneticMemory.Avalonia;
 using Bazaar.Client.Kodo;
 using Bazaar.Client.Linux;
-using Bazaar.Client.GeneticMemory.Avalonia;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Portability.Avalonia;
 using Bazaar.Client.Presence;
@@ -83,7 +83,7 @@ public sealed class LinuxHeadTests : IDisposable
 
             var pane = head.Registry.Create(new PaneDescriptor(kind, kind, string.Empty, JsonSerializer.SerializeToElement(new { })));
             Assert.True(head.Registry.TryBuildView(pane, out var view), kind);
-            Assert.IsAssignableFrom<StackPanel>(view);
+            Assert.IsAssignableFrom<Avalonia.Controls.Control>(view);
         }
 
         Assert.IsType<KodoStatusPane>(head.Registry.Create(new PaneDescriptor(PaneKinds.KodoStatus, "Kodo status", string.Empty, JsonSerializer.SerializeToElement(new { }))));
@@ -149,7 +149,7 @@ public sealed class LinuxHeadTests : IDisposable
     {
         await using var head = Create();
 
-        Assert.Single(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.TabControl>());
+        Assert.Single(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.Grid>(), g => g.Name == Bazaar.Client.LayoutHost.LayoutRenderer.TabsName);
     }
 
     [AvaloniaFact]
@@ -157,7 +157,7 @@ public sealed class LinuxHeadTests : IDisposable
     {
         await using var head = Create("--cold-archive");
 
-        Assert.Empty(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.TabControl>());
+        Assert.DoesNotContain(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.Grid>(), g => g.Name == Bazaar.Client.LayoutHost.LayoutRenderer.TabsName);
     }
 
     [AvaloniaFact]

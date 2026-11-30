@@ -89,6 +89,9 @@ public static class PaneKinds
     /// <summary>Agent analytics: per-agent throughput, review pass rate and revert rate, framed as what would help the company, never a ranking (doc 25).</summary>
     public const string AgentAnalytics = "bazaar.agent-analytics";
 
+    /// <summary>Alerts: the live alerts by tier, with acknowledge, snooze and resolve (docs/design/96 section 7, WP-A6).</summary>
+    public const string Alerts = "bazaar.alerts";
+
     /// <summary>Settings: the registry-driven settings pane every head loads (doc 03 settings registry, doc 28).</summary>
     public const string Settings = "bazaar.settings";
 
@@ -106,4 +109,16 @@ public static class PaneKinds
 
     /// <summary>Pull requests: the server-proxied PR list and one PR's summary, with no merge on this pane (doc 21, Client PR wire; doc 29).</summary>
     public const string PullRequests = "bazaar.pull-requests";
+
+    /// <summary>Mail quarantine: the daily digest and held-message metadata, never a body (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailQuarantine = "bazaar.mail.quarantine";
+
+    /// <summary>Mail mailbox: the Bazaar-managed mailbox as plain text, no HTML and no remote content (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailMailbox = "bazaar.mail.mailbox";
+
+    /// <summary>Mail approval card: a hard-tainted outbound send waiting for the owner (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailApproval = "bazaar.mail.approval";
+
+    /// <summary>Mail DNS: the DNS checker report as rows with a status chip and fix hint (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailDns = "bazaar.mail.dns";
 }

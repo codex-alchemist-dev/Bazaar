@@ -34,4 +34,5 @@ public sealed record LineAnchoredEditRequest(
 /// <param name="Path">Worktree-relative path.</param>
 /// <param name="Search">The exact text to find. Must not be empty.</param>
 /// <param name="Replace">The text that replaces it.</param>
-public sealed record SearchReplaceEditRequest(string Path, string Search, string Replace) : EditRequest(Path);
+/// <param name="ReplaceAll">Replace every exact occurrence instead of requiring exactly one (a rename). Default false.</param>
+public sealed record SearchReplaceEditRequest(string Path, string Search, string Replace, bool ReplaceAll = false) : EditRequest(Path);

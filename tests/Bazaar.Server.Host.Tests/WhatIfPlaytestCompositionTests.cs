@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Playtest;
@@ -65,7 +66,7 @@ public sealed class WhatIfPlaytestCompositionTests
             Assert.IsType<PostgresPlaytestRunStore>(host.Services.GetRequiredService<IPlaytestRunStore>());
 
             // The engine and the runner are built only once their unbound ports are bound by a host; until then they refuse by name.
-            var engine = Assert.Throws<InvalidOperationException>(() => host.Services.GetRequiredService<WhatIfEngine>());
+            var engine = Assert.Throws<PartUnavailableException>(() => host.Services.GetRequiredService<WhatIfEngine>());
             Assert.Contains("ISandboxRunner", engine.Message, StringComparison.Ordinal);
             var runner = Assert.Throws<InvalidOperationException>(() => host.Services.GetRequiredService<IPlaytestRunner>());
             Assert.Contains("IEngineHeadlessHost", runner.Message, StringComparison.Ordinal);

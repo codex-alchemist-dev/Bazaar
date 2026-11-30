@@ -1,3 +1,4 @@
+using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.RyuseiFuda.Feeds;
@@ -16,10 +17,12 @@ public static class RyuseiFudaPaneFeeds
     /// <param name="endpoint">The company server the feeds read from.</param>
     /// <param name="deviceClass">The device class sent in <c>hello</c>: <c>windows</c>, <c>linux</c> or <c>android</c>.</param>
     /// <param name="projectId">The project whose board and schedule the pane shows, or null when none is chosen.</param>
-    public static PaneModelFeeds Add(PaneModelFeeds feeds, ServerEndpoint endpoint, string deviceClass, Guid? projectId)
+    /// <param name="createClient">Builds the wire client for one short read (the head installs its transport modules there).</param>
+    public static PaneModelFeeds Add(PaneModelFeeds feeds, ServerEndpoint endpoint, string deviceClass, Guid? projectId, Func<ServerEndpoint, ICursorStore, string, string, string, WireClient> createClient)
     {
         ArgumentNullException.ThrowIfNull(feeds);
         ArgumentNullException.ThrowIfNull(endpoint);
+        ArgumentNullException.ThrowIfNull(createClient);
         ArgumentException.ThrowIfNullOrWhiteSpace(deviceClass);
 
         if (projectId is not { } project)
@@ -27,7 +30,7 @@ public static class RyuseiFudaPaneFeeds
             return feeds;
         }
 
-        var session = new EndpointWireSession(endpoint, "pane-feeds-" + deviceClass, deviceClass, "bazaar-pane-feeds");
+        var session = new EndpointWireSession(endpoint, "pane-feeds-" + deviceClass, deviceClass, "bazaar-pane-feeds", createClient);
         return feeds
             .Add(new KanbanBoardPaneFeed(project, session))
             .Add(new TriggerSchedulePaneFeed(project, session));

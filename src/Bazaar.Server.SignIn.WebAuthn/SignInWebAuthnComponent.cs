@@ -55,6 +55,7 @@ public static class SignInWebAuthnServiceCollectionExtensions
         services.TryAddSingleton<RegistrationChallengeStore>();
         services.TryAddSingleton<BootstrapCodeService>();
         services.TryAddSingleton<IRegistrationPrincipalResolver, NoSignedInPrincipalResolver>();
+        services.TryAddSingleton<IRegistrationPrincipalDirectory, AnyRegistrationPrincipalDirectory>();
         services.TryAddSingleton<IBootstrapCodeSink, ConsoleBootstrapCodeSink>();
 
         // Replace, not TryAdd: the sign-in module registers its deny-all verifier first, and this component depends on it.

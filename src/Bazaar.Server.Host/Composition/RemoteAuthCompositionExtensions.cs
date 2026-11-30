@@ -1,5 +1,4 @@
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.Host.Auth;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Postgres;
@@ -7,6 +6,7 @@ using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.PrivacyAudit;
 using Bazaar.Server.Remote.Postgres;
 using Bazaar.Server.Remote.Wire;
+using Bazaar.Server.SignIn.Tokens;
 using Bazaar.Server.SignIn.WebAuthn.Session;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Http;

@@ -62,4 +62,47 @@ public sealed class InstalledModulesTests : IDisposable
         Assert.True((await svc.SetEnabledAsync("user:dom", "opt", false, 1, TestContext.Current.CancellationToken)).Committed);
         Assert.False(svc.List().Single().Explicit);
     }
+
+    [Fact]
+    public async Task Selection_writes_only_the_differences_and_refuses_a_missing_hard_dependency()
+    {
+        var svc = Service(M("core", ComponentKind.Kernel), M("a"), M("b", dep: ["a"]), M("opt", def: false));
+        var bad = await svc.ApplySelectionAsync("user:dom", ["core", "b"], TestContext.Current.CancellationToken);
+        Assert.False(bad.Committed);
+        Assert.Contains("b->a", bad.Preview.Blockers);
+
+        var ok = await svc.ApplySelectionAsync("user:dom", ["core", "a", "opt"], TestContext.Current.CancellationToken);
+        Assert.True(ok.Committed);
+        Assert.Equal(["b"], svc.List().Where(i => i.Explicit && !i.Enabled).Select(i => i.Id));
+        Assert.True(svc.List().Single(i => i.Id == "opt").Enabled);
+
+        var again = await svc.ApplySelectionAsync("user:dom", ["core", "a", "opt"], TestContext.Current.CancellationToken);
+        Assert.True(again.Committed);
+        Assert.False(again.RestartRequired);
+    }
+
+    private sealed class Gate(Func<string?> refusal) : IInstalledModulesGate
+    {
+        public string? Refusal() => refusal();
+    }
+
+    [Fact]
+    public async Task A_blocking_gate_commits_nothing_and_the_preview_says_why_then_changes_resume_when_it_opens()
+    {
+        string? reason = "kodo_incident_freeze";
+        var svc = new InstalledModulesService(
+            [M("core", ComponentKind.Kernel), M("lucky")],
+            new InstalledModulesFile(Path.Combine(_dir, InstalledModulesFile.FileName)),
+            gates: [new Gate(() => reason)]);
+
+        var held = await svc.SetEnabledAsync("user:dom", "lucky", false, 0, TestContext.Current.CancellationToken);
+        Assert.False(held.Committed);
+        Assert.Equal("kodo_incident_freeze", held.Preview.Reason);
+        Assert.False(svc.Preview("lucky", false).Allowed);
+        Assert.False((await svc.ApplySelectionAsync("user:dom", ["core"], TestContext.Current.CancellationToken)).Committed);
+        Assert.True(svc.List().Single(i => i.Id == "lucky").Enabled);
+
+        reason = null;
+        Assert.True((await svc.SetEnabledAsync("user:dom", "lucky", false, 0, TestContext.Current.CancellationToken)).Committed);
+    }
 }

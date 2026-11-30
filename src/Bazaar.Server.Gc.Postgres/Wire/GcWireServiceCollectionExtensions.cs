@@ -43,7 +43,8 @@ public static class GcWireServiceCollectionExtensions
         services.TryAddSingleton<Cdax.Settings.ISettingStore>(sp => new Bazaar.Server.Settings.Postgres.NpgsqlSettingStore(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>(),
             sp.GetService<Cdax.Settings.ISettingAuditSink>() ?? new Cdax.Settings.InMemorySettingAuditSink(),
-            sp.GetRequiredService<Cdax.Settings.SettingRegistry>()));
+            sp.GetRequiredService<Cdax.Settings.SettingRegistry>(),
+            sp.GetServices<Bazaar.Server.Settings.ISettingWriteGate>()));
 
         services.TryAddSingleton<Bazaar.Server.Gc.Mentions.IInboxRowWriter>(sp => new InboxRowWriter(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
