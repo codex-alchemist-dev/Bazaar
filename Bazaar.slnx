@@ -309,6 +309,8 @@
     <Project Path="src/Bazaar.Constellation.Http/Bazaar.Constellation.Http.csproj" />
     <Project Path="src/Bazaar.Vault.Abstractions/Bazaar.Vault.Abstractions.csproj" />
     <Project Path="src/Bazaar.Vault.Http/Bazaar.Vault.Http.csproj" />
+    <Project Path="src/Bazaar.Server.Layout.Abstractions/Bazaar.Server.Layout.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Layout/Bazaar.Server.Layout.csproj" />
     <Project Path="src/Bazaar.Server.Vault/Bazaar.Server.Vault.csproj" />
     <Project Path="src/Bazaar.Server.Vault.Postgres/Bazaar.Server.Vault.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.Abstractions/Bazaar.Server.Components.Backup.Abstractions.csproj" />
@@ -1196,6 +1198,7 @@
     <Project Path="tests/Bazaar.Server.VmDensity.Vms.Tests/Bazaar.Server.VmDensity.Vms.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Tests/Bazaar.Server.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.RateLimits.Tests/Bazaar.Server.RateLimits.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Layout.Tests/Bazaar.Server.Layout.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vault.Tests/Bazaar.Server.Vault.Tests.csproj" />
     <Project Path="tests/Bazaar.Vault.Http.Tests/Bazaar.Vault.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CompanyMemory.Tests/Bazaar.Server.CompanyMemory.Tests.csproj" />

@@ -75,6 +75,7 @@
     { "type": "Bazaar.Server.Components.Backup.Http.BackupHttpComponent", "assembly": "Bazaar.Server.Components.Backup.Http" },
     { "type": "Bazaar.Http.RateLimiting.HttpRateLimitingComponent", "assembly": "Bazaar.Http.RateLimiting" },
     { "type": "Bazaar.Resilience.ResilienceComponent", "assembly": "Bazaar.Resilience" },
+    { "type": "Bazaar.Server.Layout.LayoutComponent", "assembly": "Bazaar.Server.Layout" },
     { "type": "Bazaar.Server.Vault.VaultComponent", "assembly": "Bazaar.Server.Vault" },
     { "type": "Bazaar.Server.Vault.Git.VaultGitComponent", "assembly": "Bazaar.Server.Vault.Git" },
     { "type": "Bazaar.Server.Git.LibGit2.LibGit2RemoteComponent", "assembly": "Bazaar.Server.Git.LibGit2" },
