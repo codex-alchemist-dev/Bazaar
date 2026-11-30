@@ -103,6 +103,8 @@ internal sealed class LinuxHead : IAsyncDisposable
             log($"Bazaar: {ex.Message}");
         }
 
+        LinuxClientSessions.StartCredential(log);
+
         Directory.CreateDirectory(options.Paths.StateDirectory);
         // --athanor shows the editor pane (doc 57 section 2.2). The editor is composed only then, so a normal start pays nothing for it.
         var showAthanor = options.Args.Contains(_athanorFlag, StringComparer.Ordinal);
