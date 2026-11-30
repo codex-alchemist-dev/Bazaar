@@ -54,6 +54,12 @@ public sealed class ReimportPaneTests
             return ValueTask.FromResult(ReimportResult.Ok(View()));
         }
 
+        public ValueTask<ReimportResult<SessionView>> DecideGroupAsync(Guid sessionId, string groupKey, ConflictChoice choice, IReadOnlyCollection<Guid> reviewedConflictIds, CancellationToken cancellationToken)
+        {
+            Calls.Add($"group {groupKey} {choice}");
+            return ValueTask.FromResult(ReimportResult.Ok(View()));
+        }
+
         public ValueTask<ReimportResult<SessionView>> CommitAsync(Guid sessionId, CancellationToken cancellationToken)
         {
             Calls.Add("commit");
