@@ -112,6 +112,22 @@ public sealed class VaultWriterRollbackTests : IDisposable
             new DecisionDraft(Guid.NewGuid(), "next", "Next", "Body.", "agent-ana"), CancellationToken.None));
     }
 
+    [Fact]
+    public async Task A_provider_that_cannot_unstage_makes_a_failed_write_refuse_later_writes()
+    {
+        _git.FailNextCommits = 1;
+        _git.UnstageSupported = false;
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _writer.CreateDecisionAsync(
+            new DecisionDraft(Guid.NewGuid(), "ghost", "Ghost", "Never lands.", "agent-ana"), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _writer.CreateDecisionAsync(
+            new DecisionDraft(Guid.NewGuid(), "next", "Next", "Body.", "agent-ana"), CancellationToken.None));
+
+        // The files are restored; the writer refuses, so nothing further is committed.
+        Assert.False(File.Exists(Path.Combine(_repo.Checkout, "decisions", "0002-ghost.md")));
+        Assert.Single(Directory.GetFiles(Path.Combine(_repo.Checkout, "decisions")));
+    }
+
     /// <summary>Stages the whole checkout like the real commit does, then fails, so the index holds the write too.</summary>
     private sealed class FailingCommitGit(IGitProvider inner) : IGitProvider
     {
@@ -150,8 +166,10 @@ public sealed class VaultWriterRollbackTests : IDisposable
 
         public Task<string> HeadAsync(string checkoutPath, CancellationToken ct) => inner.HeadAsync(checkoutPath, ct);
 
+        public bool UnstageSupported { get; set; } = true;
+
         public Task UnstageAsync(string checkoutPath, IReadOnlyCollection<string> paths, CancellationToken ct) =>
-            inner.UnstageAsync(checkoutPath, paths, ct);
+            UnstageSupported ? inner.UnstageAsync(checkoutPath, paths, ct) : throw new NotSupportedException("No unstage.");
 
         public Task AbortMergeAsync(string checkoutPath, CancellationToken ct) => inner.AbortMergeAsync(checkoutPath, ct);
 
