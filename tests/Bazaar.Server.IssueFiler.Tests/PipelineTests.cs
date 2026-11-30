@@ -342,6 +342,83 @@ public class PipelineTests
         Assert.Empty(rig.Holds.Decided);
     }
 
+    [Fact]
+    public async Task After_ten_sink_failures_new_filings_wait_in_a_hold_and_do_not_reach_the_sink()
+    {
+        var rig = Make(o => { o.IssuesPerDay = 200; o.PerKindPerHour = 50; });
+        var ct = TestContext.Current.CancellationToken;
+        rig.Sink.CreateResult = SinkResult.Fail(new SinkFailure("server_error", "x", true, null));
+        for (var i = 0; i < 10; i++)
+        {
+            await rig.Pipeline.SubmitAsync(Signal("f" + i, minute: i), _by, ct);
+        }
+
+        rig.Sink.Calls.Clear();
+        var result = await rig.Pipeline.SubmitAsync(Signal("late", minute: 11), _by, ct);
+
+        Assert.Equal("held:sink_failed", result.ReasonCode);
+        Assert.Empty(rig.Sink.Calls);
+        Assert.Equal(HoldReasons.SinkFailed, rig.Holds.Items.Last().Reason);
+    }
+
+    [Fact]
+    public async Task The_poller_submits_what_sources_return_skips_a_throwing_source_and_does_nothing_when_disabled()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var intake = new CountingIntake();
+        var good = new ListSource(Signal("p1"), Signal("p2", minute: 1));
+        var bad = new ThrowingSource();
+        var on = new IssueSourcePoller([bad, good], intake, Options.Create(new IssueFilerOptions { Enabled = true }), new FixedClock(_t0));
+        var off = new IssueSourcePoller([good], intake, Options.Create(new IssueFilerOptions()), new FixedClock(_t0));
+
+        Assert.Equal(new PollReport(0, 0), await off.RunOnceAsync(ct));
+        Assert.Equal(new PollReport(2, 2), await on.RunOnceAsync(ct));
+        Assert.Equal(2, intake.Count);
+    }
+
+    private sealed class CountingIntake : IIssueSignalIntake
+    {
+        public int Count { get; private set; }
+
+        public ValueTask<IntakeResult> SubmitAsync(IssueSignal signal, Principal submittedBy, CancellationToken ct)
+        {
+            Count++;
+            return ValueTask.FromResult(new IntakeResult(IntakeOutcome.Accepted));
+        }
+    }
+
+    private sealed class ListSource(params IssueSignal[] signals) : IIssueSignalSource
+    {
+        public string SourceId => "list";
+
+        public string SignalKind => "kodo.incident";
+
+        public async IAsyncEnumerable<IssueSignal> PollAsync(DateTimeOffset since, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.CompletedTask;
+            foreach (var s in signals)
+            {
+                yield return s;
+            }
+        }
+    }
+
+    private sealed class ThrowingSource : IIssueSignalSource
+    {
+        public string SourceId => "bad";
+
+        public string SignalKind => "x";
+
+        public async IAsyncEnumerable<IssueSignal> PollAsync(DateTimeOffset since, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.CompletedTask;
+            throw new InvalidOperationException("boom");
+#pragma warning disable CS0162
+            yield break;
+#pragma warning restore CS0162
+        }
+    }
+
     private sealed class Rig
     {
         public Rig(IssueFilerOptions options)
