@@ -177,6 +177,7 @@ public static class HostApplicationExtensions
         services.AddBazaarDiagnosticsModule(configuration);
         services.AddBazaarDiagnosticsPostgres();
         services.AddBazaarIssueFilerPostgres();
+        services.TryAddSingleton<Bazaar.Server.IssueFiler.Sinks.GitHub.IIssueGitHubTokenSource, IssueFilerGitHubTokenSource>();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
         services.AddBazaarRetirementLedgerPostgres();

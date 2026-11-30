@@ -45,6 +45,12 @@ public sealed class IssueFilerOptions
     /// <summary>The sink destination (<c>issuefiler.sink.github.destination</c>), empty for none.</summary>
     public string Destination { get; set; } = string.Empty;
 
+    /// <summary>GitHub App installation that holds the destination repository (PROPOSED <c>issuefiler.sink.github.installation_id</c>, doc 70 section 8). Zero means not set.</summary>
+    public long GitHubInstallationId { get; set; }
+
+    /// <summary>The service principal id the sink acts as when it asks for a token (PROPOSED <c>issuefiler.sink.github.act_as</c>). Empty means not set.</summary>
+    public string GitHubActAs { get; set; } = string.Empty;
+
     /// <summary>Scope id of the install, for install-level consent rows.</summary>
     public string InstallScopeId { get; set; } = "self";
 
@@ -67,6 +73,8 @@ public sealed class IssueFilerOptions
         SinkId = section["SinkId"] is { Length: > 0 } sink ? sink : SinkId;
         Destination = section["Destination"] ?? Destination;
         InstallScopeId = section["InstallScopeId"] is { Length: > 0 } scope ? scope : InstallScopeId;
+        GitHubInstallationId = long.TryParse(section["GitHubInstallationId"], NumberStyles.Integer, CultureInfo.InvariantCulture, out var inst) ? inst : GitHubInstallationId;
+        GitHubActAs = section["GitHubActAs"] ?? GitHubActAs;
         FiledBy = section["FiledBy"] is { Length: > 0 } by ? by : FiledBy;
 
         static bool Bool(string? text, bool fallback) => bool.TryParse(text, out var v) ? v : fallback;
