@@ -88,7 +88,7 @@ public sealed class SettingsAuditCompositionTests : IDisposable
             "host.example",
             SettingScope.Install,
             "",
-            "owner",
+            new Cdax.Core.PrincipalAction(Cdax.Core.Principal.User("owner")),
             SettingWriteOutcome.PendingApproval,
             OldValueJson: "1",
             NewValueJson: "not json",
@@ -97,7 +97,7 @@ public sealed class SettingsAuditCompositionTests : IDisposable
 
         var entry = Assert.Single(log.Entries);
         Assert.Equal(clock.Now, entry.Ts);
-        Assert.Equal("owner", entry.Actor);
+        Assert.Equal("user:owner", entry.Actor);
         Assert.Equal("setting.change", entry.Kind);
 
         using var payload = JsonDocument.Parse(entry.Payload);

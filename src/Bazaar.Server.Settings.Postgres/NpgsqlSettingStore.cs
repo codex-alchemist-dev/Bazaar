@@ -68,7 +68,6 @@ public sealed class NpgsqlSettingStore(NpgsqlDataSource dataSource, ISettingAudi
     private async Task<SettingWriteResult> WriteAsync(SettingDefinition definition, JsonElement proposed, SettingActor actor, string scopeId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(actor);
-        ArgumentException.ThrowIfNullOrWhiteSpace(actor.Id);
         ArgumentNullException.ThrowIfNull(scopeId);
         if (!_registry.Contains(definition))
             return new SettingWriteResult(definition.Name, SettingWriteOutcome.Rejected, ApprovalTier.None, $"'{definition.Name}' is not a registered setting.");
@@ -94,7 +93,7 @@ public sealed class NpgsqlSettingStore(NpgsqlDataSource dataSource, ISettingAudi
                 definition.Name,
                 definition.Scope,
                 scopeId,
-                actor.Id,
+                actor.Action,
                 evaluation.Outcome,
                 OldValueJson: stored ?? definition.DefaultValueJson,
                 NewValueJson: evaluation.ValueJson,
@@ -102,7 +101,7 @@ public sealed class NpgsqlSettingStore(NpgsqlDataSource dataSource, ISettingAudi
             cancellationToken).ConfigureAwait(false);
 
         if (evaluation.Outcome == SettingWriteOutcome.Accepted)
-            await UpsertAsync(conn, tx, definition, scopeId, actor.Id, evaluation.ValueJson, cancellationToken).ConfigureAwait(false);
+            await UpsertAsync(conn, tx, definition, scopeId, actor.Principal.ToString(), evaluation.ValueJson, cancellationToken).ConfigureAwait(false);
 
         await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
         return result;
@@ -147,8 +146,8 @@ public sealed class NpgsqlSettingStore(NpgsqlDataSource dataSource, ISettingAudi
     /// <summary>Install settings take no scope id; project and agent settings must name one. Matches the table's CHECK.</summary>
     private static string? ScopeError(SettingDefinition definition, string scopeId) => definition.Scope switch
     {
-        SettingScope.Install when scopeId.Length > 0 => $"'{definition.Name}' is an install setting and takes no scope id.",
-        SettingScope.Install => null,
+        var scope when scope == SettingScope.Install && scopeId.Length > 0 => $"'{definition.Name}' is an install setting and takes no scope id.",
+        var scope when scope == SettingScope.Install => null,
         _ when scopeId.Length == 0 => $"'{definition.Name}' is a {ScopeName(definition.Scope)} setting and needs a scope id.",
         _ => null,
     };

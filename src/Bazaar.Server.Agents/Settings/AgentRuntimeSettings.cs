@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Agents.Settings;
@@ -32,27 +33,27 @@ public static class AgentRuntimeSettings
 
     /// <summary><c>runtime.budget.system_tokens</c>. Token budget for the system prompt, per agent.</summary>
     public static readonly SettingKey<int> BudgetSystemTokensKey = new(
-        "runtime.budget.system_tokens", 4000, SettingScope.Agent, SettingRole.Operator | SettingRole.Owner,
+        "runtime.budget.system_tokens", 4000, BazaarSettingScopes.Agent, SettingRole.Operator | SettingRole.Owner,
         "Token budget for an agent's system prompt (Haiku-class default).", validate: Positive);
 
     /// <summary><c>runtime.budget.memory_tokens</c>. Token budget for retrieved memory, per agent.</summary>
     public static readonly SettingKey<int> BudgetMemoryTokensKey = new(
-        "runtime.budget.memory_tokens", 4000, SettingScope.Agent, SettingRole.Operator | SettingRole.Owner,
+        "runtime.budget.memory_tokens", 4000, BazaarSettingScopes.Agent, SettingRole.Operator | SettingRole.Owner,
         "Token budget for memory an agent receives in a turn.", validate: Positive);
 
     /// <summary><c>runtime.budget.task_tokens</c>. Token budget for the current task, per agent.</summary>
     public static readonly SettingKey<int> BudgetTaskTokensKey = new(
-        "runtime.budget.task_tokens", 2000, SettingScope.Agent, SettingRole.Operator | SettingRole.Owner,
+        "runtime.budget.task_tokens", 2000, BazaarSettingScopes.Agent, SettingRole.Operator | SettingRole.Owner,
         "Token budget for the current task an agent receives in a turn.", validate: Positive);
 
     /// <summary><c>runtime.budget.vault_tokens</c>. Token budget for Vault content, per agent.</summary>
     public static readonly SettingKey<int> BudgetVaultTokensKey = new(
-        "runtime.budget.vault_tokens", 4000, SettingScope.Agent, SettingRole.Operator | SettingRole.Owner,
+        "runtime.budget.vault_tokens", 4000, BazaarSettingScopes.Agent, SettingRole.Operator | SettingRole.Owner,
         "Token budget for Vault content an agent receives in a turn.", validate: Positive);
 
     /// <summary><c>runtime.budget.backread_tokens</c>. Token budget for recent chat history, per agent.</summary>
     public static readonly SettingKey<int> BudgetBackreadTokensKey = new(
-        "runtime.budget.backread_tokens", 12000, SettingScope.Agent, SettingRole.Operator | SettingRole.Owner,
+        "runtime.budget.backread_tokens", 12000, BazaarSettingScopes.Agent, SettingRole.Operator | SettingRole.Owner,
         "Token budget for the recent chat history an agent reads in a turn.", validate: Positive);
 
     /// <summary><c>runtime.budget.sonnet_multiplier</c>. Budget multiplier used when a turn runs on a Sonnet-class model.</summary>

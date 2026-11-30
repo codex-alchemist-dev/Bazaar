@@ -22,7 +22,7 @@ public sealed class PostgresSettingAuditSink(IAuditLog log) : ISettingAuditSink
     public Task AppendAsync(SettingChangeAudit change, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(change);
-        var entry = new AuditEntry(DateTimeOffset.UtcNow, change.ActorId, KindFor(change.Outcome), PayloadFor(change));
+        var entry = new AuditEntry(DateTimeOffset.UtcNow, change.Actor.ToString(), KindFor(change.Outcome), PayloadFor(change));
         return log.AppendAsync(entry, cancellationToken);
     }
 
@@ -41,7 +41,7 @@ public sealed class PostgresSettingAuditSink(IAuditLog log) : ISettingAuditSink
             ["key"] = change.Key,
             ["scope"] = change.Scope.ToString().ToLowerInvariant(),
             ["scope_id"] = change.ScopeId,
-            ["actor"] = change.ActorId,
+            ["actor"] = change.Actor.ToString(),
             ["outcome"] = OutcomeName(change.Outcome),
             ["old"] = AsJson(change.OldValueJson),
             ["new"] = AsJson(change.NewValueJson),
