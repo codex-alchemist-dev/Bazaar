@@ -187,6 +187,7 @@
     <ProjectReference Include="..\Bazaar.Server.Mirror\Bazaar.Server.Mirror.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mirror.Postgres\Bazaar.Server.Mirror.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ExportFramework\Bazaar.Server.ExportFramework.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ExportFramework.Postgres\Bazaar.Server.ExportFramework.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Export.Jsonl\Bazaar.Server.Export.Jsonl.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Export.Csv\Bazaar.Server.Export.Csv.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Narrative\Bazaar.Server.Narrative.csproj" />
@@ -282,6 +283,10 @@
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Scheduler\Bazaar.Server.WorkLife.Scheduler.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditReader\Bazaar.Server.AuditReader.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditReader.Postgres\Bazaar.Server.AuditReader.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.AuditSinks\Bazaar.Server.AuditSinks.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.AuditSinks.Postgres\Bazaar.Server.AuditSinks.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.AuditView\Bazaar.Server.AuditView.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.AuditView.Postgres\Bazaar.Server.AuditView.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SignIn\Bazaar.Server.SignIn.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SignIn.WebAuthn\Bazaar.Server.SignIn.WebAuthn.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Athanor\Bazaar.Server.Athanor.csproj" />

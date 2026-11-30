@@ -23,10 +23,16 @@ public static class VisualSettings
     /// The theme named by <c>client.theme</c>. An imported theme file is loaded by the theme import feature, which this does not
     /// replace; until it is wired, <c>imported</c> and any unknown value give the default bundled theme.
     /// </summary>
+    /// <summary>
+    /// A head that applied a theme from a flag or an environment variable returns its name here, so the window material follows the
+    /// theme the controls use rather than the stored setting. Null, or a null result, means the setting decides.
+    /// </summary>
+    public static Func<string?>? AppliedThemeName { get; set; }
+
     public static ThemeDefinition LoadTheme(IClientSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        string? name = settings.GetValue(ClientThemeSettings.Key)?.Trim().ToLowerInvariant();
+        string? name = (AppliedThemeName?.Invoke() ?? settings.GetValue(ClientThemeSettings.Key))?.Trim().ToLowerInvariant();
         return BundledThemes.Load(name is not null && BundledThemes.Names.Contains(name) ? name : BundledThemes.Default);
     }
 }
