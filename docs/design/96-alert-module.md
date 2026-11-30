@@ -210,7 +210,7 @@ Rows follow the doc 03 format. Prefix `alerts.`. All are PROPOSED. "Audit" means
 ## 13. Work packages (nothing starts before approval)
 
 - **WP-A1 (docs, this PR):** this doc, README index row. No DECISIONS-LOG change: nothing is DECIDED.
-- **WP-A2 [built in the stacked code PR]:** `Bazaar.Server.Alerts.Abstractions`, the pure core (tiers, lifecycle, reminder fold, shipped policies), settings registration and the component. The component ships with `EnabledByDefault: false` until WP-A3 gives it a store, then it flips to the proposed default (installed). Per-tier `alerts.policy.*` keys are not registered yet; policies come from the shipped defaults.
+- **WP-A2 [built in the stacked code PR]:** `Bazaar.Server.Alerts.Abstractions`, the pure core (tiers, lifecycle, reminder fold, shipped policies), settings registration and the component. The component is on by default (owner approval, 2026-11-30) once WP-A3's store is composed, and is listed in the host distribution. Per-tier `alerts.policy.*` keys are not registered yet; policies come from the shipped defaults.
 - **WP-A3:** `Bazaar.Server.Alerts.Postgres` (migrations, idempotent publish), Jobs reminder wiring, Tabula audit.
 - **WP-A4:** GC event kinds registered in doc 01, GC line rendering and the fold rule, mention rule.
 - **WP-A5:** producer adapters, one PR each, none required for the others: Kodo (map plus publish), Council escalation, Ward, quota, backup RPO, setup warnings.

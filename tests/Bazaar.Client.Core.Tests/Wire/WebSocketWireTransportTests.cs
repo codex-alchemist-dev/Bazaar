@@ -10,24 +10,22 @@ namespace Bazaar.Client.Core.Tests.Wire;
 /// <summary>Real sockets against an in-test loopback WebSocket server (HttpListener).</summary>
 public sealed class WebSocketWireTransportTests
 {
-    private static CancellationToken Ct => TestContext.Current.CancellationToken;
-
     [Fact(Timeout = 120_000)]
     public async Task TextMessages_RoundTripBothWays_AsTextFrames()
     {
         using var server = new LoopbackWebSocketServer();
         var factory = new WebSocketWireTransportFactory(server.Endpoint);
 
-        var acceptTask = server.AcceptAsync(Ct);
+        var acceptTask = server.AcceptAsync(TestContext.Current.CancellationToken);
         await using var pair = await OpenAsync(factory, acceptTask);
 
-        await pair.Client.SendAsync("{\"t\":\"ping\"}"u8.ToArray(), Ct);
-        var (type, bytes) = await ReceiveMessageAsync(pair.Server, Ct);
+        await pair.Client.SendAsync("{\"t\":\"ping\"}"u8.ToArray(), TestContext.Current.CancellationToken);
+        var (type, bytes) = await ReceiveMessageAsync(pair.Server, TestContext.Current.CancellationToken);
         Assert.Equal(WebSocketMessageType.Text, type);
         Assert.Equal("{\"t\":\"ping\"}", System.Text.Encoding.UTF8.GetString(bytes));
 
         await SendTextAsync(pair.Server, "{\"t\":\"pong\"}");
-        WireReceive reply = await pair.Client.ReceiveAsync(Ct);
+        WireReceive reply = await pair.Client.ReceiveAsync(TestContext.Current.CancellationToken);
         Assert.False(reply.IsClosed);
         Assert.Equal("{\"t\":\"pong\"}", System.Text.Encoding.UTF8.GetString(reply.Frame.Span));
     }
@@ -38,11 +36,11 @@ public sealed class WebSocketWireTransportTests
         using var server = new LoopbackWebSocketServer();
         var factory = new WebSocketWireTransportFactory(server.Endpoint, binary: true);
 
-        var acceptTask = server.AcceptAsync(Ct);
+        var acceptTask = server.AcceptAsync(TestContext.Current.CancellationToken);
         await using var pair = await OpenAsync(factory, acceptTask);
 
-        await pair.Client.SendAsync(new byte[] { 1, 2, 3 }, Ct);
-        var (type, bytes) = await ReceiveMessageAsync(pair.Server, Ct);
+        await pair.Client.SendAsync(new byte[] { 1, 2, 3 }, TestContext.Current.CancellationToken);
+        var (type, bytes) = await ReceiveMessageAsync(pair.Server, TestContext.Current.CancellationToken);
         Assert.Equal(WebSocketMessageType.Binary, type);
         Assert.Equal(new byte[] { 1, 2, 3 }, bytes);
     }
@@ -58,15 +56,15 @@ public sealed class WebSocketWireTransportTests
         using var server = new RawFrameServer();
         var factory = new WebSocketWireTransportFactory(server.Endpoint);
 
-        Task<NetworkStream> acceptTask = server.AcceptAsync(Ct);
-        await using IWireConnection client = await Step(factory.ConnectAsync(Ct).AsTask(), "client connect");
+        Task<NetworkStream> acceptTask = server.AcceptAsync(TestContext.Current.CancellationToken);
+        await using IWireConnection client = await Step(factory.ConnectAsync(TestContext.Current.CancellationToken).AsTask(), "client connect");
         NetworkStream stream = await Step(acceptTask, "server handshake");
 
-        await Step(RawFrameServer.WriteFrameAsync(stream, opcode: 0x1, fin: false, [1, 2], Ct), "write fragment 1");
-        await Step(RawFrameServer.WriteFrameAsync(stream, opcode: 0x0, fin: false, [3, 4, 5], Ct), "write fragment 2");
-        await Step(RawFrameServer.WriteFrameAsync(stream, opcode: 0x0, fin: true, [6], Ct), "write fragment 3");
+        await Step(RawFrameServer.WriteFrameAsync(stream, opcode: 0x1, fin: false, [1, 2], TestContext.Current.CancellationToken), "write fragment 1");
+        await Step(RawFrameServer.WriteFrameAsync(stream, opcode: 0x0, fin: false, [3, 4, 5], TestContext.Current.CancellationToken), "write fragment 2");
+        await Step(RawFrameServer.WriteFrameAsync(stream, opcode: 0x0, fin: true, [6], TestContext.Current.CancellationToken), "write fragment 3");
 
-        WireReceive frame = await Step(client.ReceiveAsync(Ct).AsTask(), "client receive");
+        WireReceive frame = await Step(client.ReceiveAsync(TestContext.Current.CancellationToken).AsTask(), "client receive");
 
         Assert.False(frame.IsClosed);
         Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6 }, frame.Frame.ToArray());
@@ -76,7 +74,7 @@ public sealed class WebSocketWireTransportTests
     {
         try
         {
-            return await task.WaitAsync(TimeSpan.FromSeconds(60), Ct);
+            return await task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
         }
         catch (TimeoutException)
         {
@@ -88,7 +86,7 @@ public sealed class WebSocketWireTransportTests
     {
         try
         {
-            await task.WaitAsync(TimeSpan.FromSeconds(60), Ct);
+            await task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
         }
         catch (TimeoutException)
         {
@@ -102,13 +100,13 @@ public sealed class WebSocketWireTransportTests
         using var server = new LoopbackWebSocketServer();
         var factory = new WebSocketWireTransportFactory(server.Endpoint, maxFrameBytes: 1024);
 
-        var acceptTask = server.AcceptAsync(Ct);
+        var acceptTask = server.AcceptAsync(TestContext.Current.CancellationToken);
         await using var pair = await OpenAsync(factory, acceptTask);
 
         byte[] payload = Enumerable.Repeat((byte)7, 1024).ToArray();
-        await pair.Server.SendAsync(payload, WebSocketMessageType.Binary, true, Ct);
+        await pair.Server.SendAsync(payload, WebSocketMessageType.Binary, true, TestContext.Current.CancellationToken);
 
-        WireReceive frame = await pair.Client.ReceiveAsync(Ct);
+        WireReceive frame = await pair.Client.ReceiveAsync(TestContext.Current.CancellationToken);
         Assert.False(frame.IsClosed);
         Assert.Equal(payload, frame.Frame.ToArray());
     }
@@ -119,21 +117,21 @@ public sealed class WebSocketWireTransportTests
         using var server = new LoopbackWebSocketServer();
         var factory = new WebSocketWireTransportFactory(server.Endpoint, maxFrameBytes: 1024);
 
-        var acceptTask = server.AcceptAsync(Ct);
+        var acceptTask = server.AcceptAsync(TestContext.Current.CancellationToken);
         await using var pair = await OpenAsync(factory, acceptTask);
 
         // Three fragments of 600 bytes: the first fits, the total (1800) does not.
         byte[] part = Enumerable.Repeat((byte)1, 600).ToArray();
-        await pair.Server.SendAsync(part, WebSocketMessageType.Binary, false, Ct);
-        await pair.Server.SendAsync(part, WebSocketMessageType.Binary, false, Ct);
-        await pair.Server.SendAsync(part, WebSocketMessageType.Binary, true, Ct);
+        await pair.Server.SendAsync(part, WebSocketMessageType.Binary, false, TestContext.Current.CancellationToken);
+        await pair.Server.SendAsync(part, WebSocketMessageType.Binary, false, TestContext.Current.CancellationToken);
+        await pair.Server.SendAsync(part, WebSocketMessageType.Binary, true, TestContext.Current.CancellationToken);
 
-        WireReceive result = await pair.Client.ReceiveAsync(Ct);
+        WireReceive result = await pair.Client.ReceiveAsync(TestContext.Current.CancellationToken);
         Assert.True(result.IsClosed);
         Assert.Equal(WireCloseCodes.BadFrame, result.CloseCode);
 
         // The server sees the client's close frame carrying 4400.
-        var (type, _) = await ReceiveMessageAsync(pair.Server, Ct);
+        var (type, _) = await ReceiveMessageAsync(pair.Server, TestContext.Current.CancellationToken);
         Assert.Equal(WebSocketMessageType.Close, type);
         Assert.Equal((WebSocketCloseStatus)WireCloseCodes.BadFrame, pair.Server.CloseStatus);
     }
@@ -144,14 +142,14 @@ public sealed class WebSocketWireTransportTests
         using var server = new LoopbackWebSocketServer();
         var factory = new WebSocketWireTransportFactory(server.Endpoint);
 
-        var acceptTask = server.AcceptAsync(Ct);
+        var acceptTask = server.AcceptAsync(TestContext.Current.CancellationToken);
         await using var pair = await OpenAsync(factory, acceptTask);
 
         // Each step is bounded, so a stall fails at the step that stalled instead of running into the test timeout.
-        await pair.Server.CloseOutputAsync((WebSocketCloseStatus)WireCloseCodes.UpgradeRequired, "upgrade required", Ct)
-            .WaitAsync(TimeSpan.FromSeconds(60), Ct);
+        await pair.Server.CloseOutputAsync((WebSocketCloseStatus)WireCloseCodes.UpgradeRequired, "upgrade required", TestContext.Current.CancellationToken)
+            .WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
 
-        WireReceive result = await pair.Client.ReceiveAsync(Ct).AsTask().WaitAsync(TimeSpan.FromSeconds(60), Ct);
+        WireReceive result = await pair.Client.ReceiveAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
         Assert.True(result.IsClosed);
         Assert.Equal(4426, result.CloseCode);
     }
@@ -162,14 +160,14 @@ public sealed class WebSocketWireTransportTests
         using var server = new LoopbackWebSocketServer();
         var factory = new WebSocketWireTransportFactory(server.Endpoint);
 
-        var acceptTask = server.AcceptAsync(Ct);
+        var acceptTask = server.AcceptAsync(TestContext.Current.CancellationToken);
         await using var pair = await OpenAsync(factory, acceptTask);
 
         // Abort then dispose: the TCP connection closes without a close frame.
         pair.Server.Abort();
         pair.Server.Dispose();
 
-        WireReceive result = await pair.Client.ReceiveAsync(Ct);
+        WireReceive result = await pair.Client.ReceiveAsync(TestContext.Current.CancellationToken);
         Assert.True(result.IsClosed);
         Assert.Equal(0, result.CloseCode);
     }
@@ -179,7 +177,7 @@ public sealed class WebSocketWireTransportTests
     {
         var factory = new WebSocketWireTransportFactory(new Uri($"ws://127.0.0.1:{FreePort()}/ws/"));
 
-        await Assert.ThrowsAnyAsync<Exception>(() => factory.ConnectAsync(Ct).AsTask());
+        await Assert.ThrowsAnyAsync<Exception>(() => factory.ConnectAsync(TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact(Timeout = 120_000)]
@@ -188,7 +186,7 @@ public sealed class WebSocketWireTransportTests
         using var server = new LoopbackWebSocketServer();
         var factory = new WebSocketWireTransportFactory(server.Endpoint, o => o.SetRequestHeader("Authorization", "Bearer test-token"));
 
-        var acceptTask = server.AcceptAsync(Ct);
+        var acceptTask = server.AcceptAsync(TestContext.Current.CancellationToken);
         await using var pair = await OpenAsync(factory, acceptTask);
 
         Assert.Equal("Bearer test-token", pair.Request.Headers["Authorization"]);
@@ -200,13 +198,13 @@ public sealed class WebSocketWireTransportTests
         using var server = new LoopbackWebSocketServer();
         var factory = new WebSocketWireTransportFactory(server.Endpoint);
 
-        var acceptTask = server.AcceptAsync(Ct);
+        var acceptTask = server.AcceptAsync(TestContext.Current.CancellationToken);
         await using var pair = await OpenAsync(factory, acceptTask);
 
         const int count = 50;
-        var reads = ReadMessagesAsync(pair.Server, count, Ct);
+        var reads = ReadMessagesAsync(pair.Server, count, TestContext.Current.CancellationToken);
         var sends = Enumerable.Range(0, count)
-            .Select(i => pair.Client.SendAsync(Enumerable.Repeat((byte)i, 32 * 1024).ToArray(), Ct).AsTask())
+            .Select(i => pair.Client.SendAsync(Enumerable.Repeat((byte)i, 32 * 1024).ToArray(), TestContext.Current.CancellationToken).AsTask())
             .ToArray();
         await Task.WhenAll(sends);
 
@@ -226,12 +224,12 @@ public sealed class WebSocketWireTransportTests
         using var server = new LoopbackWebSocketServer();
         var factory = new WebSocketWireTransportFactory(server.Endpoint);
 
-        var acceptTask = server.AcceptAsync(Ct);
+        var acceptTask = server.AcceptAsync(TestContext.Current.CancellationToken);
         var pair = await OpenAsync(factory, acceptTask);
 
         await pair.Client.DisposeAsync();
 
-        var (type, _) = await ReceiveMessageAsync(pair.Server, Ct);
+        var (type, _) = await ReceiveMessageAsync(pair.Server, TestContext.Current.CancellationToken);
         Assert.Equal(WebSocketMessageType.Close, type);
         Assert.Equal(WebSocketCloseStatus.NormalClosure, pair.Server.CloseStatus);
         pair.Server.Dispose();

@@ -87,6 +87,10 @@ public class SectionFGuardTests
         "Bazaar.Server.Transport.QuicNative",
         "Bazaar.Server.Transport.WebSocket",
         "Bazaar.Server.Transport.WebTransport",
+        // Export providers (docs/design/76-reimport-and-export-framework.md section 5.1, <c>Bazaar.Server.Export.&lt;Format&gt;</c>): each
+        // implements IExportProvider from Bazaar.Server.ExportFramework.Abstractions, which is their one abstractions project. They own no contracts.
+        "Bazaar.Server.Export.Csv",
+        "Bazaar.Server.Export.Jsonl",
     ];
 
     /// <summary>True for a provider project: its last dot segment is a provider suffix, or it is a &lt;Neutral&gt;.Module.&lt;Provider&gt; project.</summary>
