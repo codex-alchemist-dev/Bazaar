@@ -16,7 +16,9 @@ public sealed class EmbeddingsFakeComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["embeddings"],
-        Provides: ["embeddings:provider:fake"]);
+        Provides: ["embeddings:provider:fake"],
+        Description: "Fake embedding provider for tests and development, which calls no external model.",
+        Tags: ["memory", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

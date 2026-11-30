@@ -9,6 +9,18 @@ namespace Bazaar.Client.Abstractions.Server;
 /// </summary>
 public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, string? KeyHashPin = null)
 {
+    private readonly string? _credential = Credential;
+
+    /// <summary>
+    /// The bearer credential sent with each request. An explicit value wins; otherwise it is the signed-in session's current access
+    /// token (<see cref="ClientCredential"/>), read at the moment of each request so a refreshed token reaches every client built earlier.
+    /// </summary>
+    public string? Credential
+    {
+        get => _credential ?? ClientCredential.Current;
+        init => _credential = value;
+    }
+
     /// <summary>
     /// Local debug default: a server on this machine over plaintext loopback, with no credential. Release builds never use it;
     /// they connect to the server they were built for (<see cref="ClientServer.ConnectToCompanyServer"/>).
@@ -87,6 +99,28 @@ public static class ClientHttpProfiles
         MaxRetries = 0,
         MaxConcurrency = 4,
     };
+}
+
+/// <summary>
+/// The access token of the person signed in on this device, shared by every client the head builds (doc 32 section 5, doc 45 section 2.6).
+/// A head registers one source after start-up; the source returns the current token (refreshed when near expiry), or null when signed out.
+/// </summary>
+public static class ClientCredential
+{
+    private static Func<string?>? _source;
+
+    /// <summary>The token in effect now, or null when signed out or no head registered a source.</summary>
+    public static string? Current => Volatile.Read(ref _source)?.Invoke();
+
+    /// <summary>Registers the source of the access token. A later call replaces the earlier one.</summary>
+    public static void Use(Func<string?> source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Volatile.Write(ref _source, source);
+    }
+
+    /// <summary>Forgets the source, so requests go out without a token (tests and sign-out of the whole process).</summary>
+    public static void Clear() => Volatile.Write(ref _source, null);
 }
 
 /// <summary>

@@ -17,7 +17,9 @@ public sealed class BiometricComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:biometric"]);
+        Provides: ["feature:biometric"],
+        Description: "Biometric assertion verifier for the owner-signed gate. Registers nothing until the relying-party id is set, so consumers fail closed.",
+        Tags: ["auth", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

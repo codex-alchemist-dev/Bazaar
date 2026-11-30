@@ -311,9 +311,9 @@ public sealed class RyuseiGuardTripTests
     }
 
     [Fact]
-    public async Task The_default_psych_ward_hook_admits_nobody_and_accepts_a_trip()
+    public async Task The_unbound_psych_ward_hook_admits_nobody_and_accepts_a_trip()
     {
-        NoOpPsychWardAdmission ward = new();
+        UnavailablePsychWardAdmission ward = new();
         var admission = new PsychWardAdmission(Guid.CreateVersion7(), RyuseiRefusal.ChainDepthExceeded, "ryusei_chain_depth", [_agent]);
 
         await ward.AdmitAsync(admission, TestContext.Current.CancellationToken);
