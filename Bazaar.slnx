@@ -470,6 +470,12 @@
     <Project Path="src/Bazaar.Server.Gc.Archive/Bazaar.Server.Gc.Archive.csproj" />
     <Project Path="src/Bazaar.Server.Mirror.Abstractions/Bazaar.Server.Mirror.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Mirror/Bazaar.Server.Mirror.csproj" />
+    <Project Path="src/Bazaar.Server.ExportFramework.Abstractions/Bazaar.Server.ExportFramework.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.ExportFramework/Bazaar.Server.ExportFramework.csproj" />
+    <Project Path="src/Bazaar.Server.Export.Jsonl/Bazaar.Server.Export.Jsonl.csproj" />
+    <Project Path="src/Bazaar.Server.Export.Csv/Bazaar.Server.Export.Csv.csproj" />
+    <Project Path="src/Bazaar.Server.Narrative.Abstractions/Bazaar.Server.Narrative.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Narrative/Bazaar.Server.Narrative.csproj" />
     <Project Path="src/Bazaar.Server.ReaderSessions/Bazaar.Server.ReaderSessions.csproj" />
     <Project Path="src/Bazaar.Server.ReaderSessions.Abstractions/Bazaar.Server.ReaderSessions.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ReaderSessions.Postgres/Bazaar.Server.ReaderSessions.Postgres.csproj" />
@@ -1044,6 +1050,11 @@
     <Project Path="tests/Bazaar.Archive.Http.Tests/Bazaar.Archive.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Council.Http.Tests/Bazaar.Server.Council.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mirror.Tests/Bazaar.Server.Mirror.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.ExportFramework.Testing/Bazaar.Server.ExportFramework.Testing.csproj" />
+    <Project Path="tests/Bazaar.Server.ExportFramework.Tests/Bazaar.Server.ExportFramework.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Export.Jsonl.Tests/Bazaar.Server.Export.Jsonl.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Export.Csv.Tests/Bazaar.Server.Export.Csv.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Narrative.Tests/Bazaar.Server.Narrative.Tests.csproj" />
     <Project Path="tests/Bazaar.Rubedo.Analysis.Tests/Bazaar.Rubedo.Analysis.Tests.csproj" />
     <Project Path="tests/Bazaar.Rubedo.Docs.Tests/Bazaar.Rubedo.Docs.Tests.csproj" />
     <Project Path="tests/Bazaar.Rubedo.LanguageServer.Tests/Bazaar.Rubedo.LanguageServer.Tests.csproj" />
