@@ -5,14 +5,14 @@ namespace Bazaar.Server.HardwareProbe.Tests;
 /// <summary>Facet merge (doc 74 section 5.1 and 14): highest confidence wins, no averaging, conflicts become notes.</summary>
 public sealed class FacetMergerTests
 {
-    private const string Gpu = "gpu:pci:10de:2684";
+    private const string _gpu = "gpu:pci:10de:2684";
 
     [Fact]
     public void Registry_vram_beats_the_capped_adapter_ram()
     {
         // Resibo's lesson: a 12 GB card reported about 2 GB through AdapterRAM, while the registry value is right.
-        var registry = Result(C(FacetKind.Gpu, Gpu, HardwareFacts.VramBytes, "13743895347", "windows.registry", ClaimConfidence.Authoritative));
-        var adapterRam = Result(C(FacetKind.Gpu, Gpu, HardwareFacts.VramBytes, "2147483648", "windows.wmi", ClaimConfidence.Heuristic));
+        var registry = Result(C(FacetKind.Gpu, _gpu, HardwareFacts.VramBytes, "13743895347", "windows.registry", ClaimConfidence.Authoritative));
+        var adapterRam = Result(C(FacetKind.Gpu, _gpu, HardwareFacts.VramBytes, "2147483648", "windows.wmi", ClaimConfidence.Heuristic));
 
         var merged = FacetMerger.Merge([("windows", adapterRam), ("windows2", registry)]);
 
@@ -24,8 +24,8 @@ public sealed class FacetMergerTests
     [Fact]
     public void The_outcome_does_not_depend_on_provider_order_and_values_are_never_averaged()
     {
-        var a = Result(C(FacetKind.Gpu, Gpu, HardwareFacts.VramBytes, "100", "a", ClaimConfidence.Reported));
-        var b = Result(C(FacetKind.Gpu, Gpu, HardwareFacts.VramBytes, "300", "b", ClaimConfidence.Reported));
+        var a = Result(C(FacetKind.Gpu, _gpu, HardwareFacts.VramBytes, "100", "a", ClaimConfidence.Reported));
+        var b = Result(C(FacetKind.Gpu, _gpu, HardwareFacts.VramBytes, "300", "b", ClaimConfidence.Reported));
 
         var one = FacetMerger.Merge([("p1", a), ("p2", b)]);
         var two = FacetMerger.Merge([("p2", b), ("p1", a)]);
@@ -39,8 +39,8 @@ public sealed class FacetMergerTests
     {
         var merged = FacetMerger.Merge(
         [
-            ("w", Result(C(FacetKind.Gpu, Gpu, HardwareFacts.VramBytes, "13743895347", "windows.registry", ClaimConfidence.Authoritative))),
-            ("v", Result(C(FacetKind.Gpu, Gpu, HardwareFacts.VramBytes, "999", "vulkan.heap", ClaimConfidence.Reported))),
+            ("w", Result(C(FacetKind.Gpu, _gpu, HardwareFacts.VramBytes, "13743895347", "windows.registry", ClaimConfidence.Authoritative))),
+            ("v", Result(C(FacetKind.Gpu, _gpu, HardwareFacts.VramBytes, "999", "vulkan.heap", ClaimConfidence.Reported))),
         ]);
 
         var note = Assert.Single(merged.Notes, n => n.Code == FacetMerger.ConflictCode);
@@ -84,7 +84,7 @@ public sealed class FacetMergerTests
     [Fact]
     public void A_report_import_winner_changes_the_source()
     {
-        var merged = FacetMerger.Merge([("report", Result(C(FacetKind.Gpu, Gpu, "shader_count", "5888", "report_import.cpuz", ClaimConfidence.Imported)))]);
+        var merged = FacetMerger.Merge([("report", Result(C(FacetKind.Gpu, _gpu, "shader_count", "5888", "report_import.cpuz", ClaimConfidence.Imported)))]);
 
         Assert.Equal(FacetMerger.WithReportSource, merged.Source);
     }
@@ -94,8 +94,8 @@ public sealed class FacetMergerTests
     {
         var merged = FacetMerger.Merge(
         [
-            ("w", Result(C(FacetKind.Gpu, Gpu, HardwareFacts.VramBytes, "1", "windows.registry", ClaimConfidence.Authoritative))),
-            ("r", Result(C(FacetKind.Gpu, Gpu, HardwareFacts.VramBytes, "2", "report_import.cpuz", ClaimConfidence.Imported))),
+            ("w", Result(C(FacetKind.Gpu, _gpu, HardwareFacts.VramBytes, "1", "windows.registry", ClaimConfidence.Authoritative))),
+            ("r", Result(C(FacetKind.Gpu, _gpu, HardwareFacts.VramBytes, "2", "report_import.cpuz", ClaimConfidence.Imported))),
         ]);
 
         Assert.Equal(FacetMerger.OsProbeSource, merged.Source);

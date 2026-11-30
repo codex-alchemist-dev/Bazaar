@@ -31,8 +31,11 @@ public interface IHardwareProfileStore
     Task SetOverrideAsync(string deviceId, HardwareAxis axis, HardwareTier? tier, CancellationToken ct);
 }
 
-/// <summary>An in-memory <see cref="IHardwareProfileStore"/>. Thread safe.</summary>
-public sealed class InMemoryHardwareProfileStore : IHardwareProfileStore
+/// <summary>
+/// A process-local <see cref="IHardwareProfileStore"/>: thread safe, not durable. A restart forgets the previous profile, so drift is
+/// seen only within one run until a Postgres store over <c>Sql/components/hardware_probe</c> exists (not built yet).
+/// </summary>
+public sealed class ProcessLocalHardwareProfileStore : IHardwareProfileStore
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<string, HardwareProfile> _latest = new(StringComparer.Ordinal);

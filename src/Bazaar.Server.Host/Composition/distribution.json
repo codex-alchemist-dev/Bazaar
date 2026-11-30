@@ -241,6 +241,14 @@
     { "type": "Bazaar.Server.DevSandbox.Windows.DevSandboxWindowsComponent", "assembly": "Bazaar.Server.DevSandbox.Windows" },
     { "type": "Bazaar.Server.VmDensity.Linux.VmDensityLinuxComponent", "assembly": "Bazaar.Server.VmDensity.Linux" },
     { "type": "Bazaar.Server.VmDensity.Windows.VmDensityWindowsComponent", "assembly": "Bazaar.Server.VmDensity.Windows" },
+    // Doc 74. The probe and its providers are off by default; the ledger hard-depends on the probe and registers no ledger of its own
+    // (a durable ledger is a follow-up), so it only runs the live diagnostic and the capability checks until one is registered.
+    { "type": "Bazaar.Server.HardwareProbe.HardwareProbeComponent", "assembly": "Bazaar.Server.HardwareProbe" },
+    { "type": "Bazaar.Server.HardwareProbe.Linux.HardwareProbeLinuxComponent", "assembly": "Bazaar.Server.HardwareProbe.Linux", "os": ["linux"] },
+    { "type": "Bazaar.Server.HardwareProbe.Windows.HardwareProbeWindowsComponent", "assembly": "Bazaar.Server.HardwareProbe.Windows", "os": ["windows"] },
+    { "type": "Bazaar.Server.HardwareProbe.Vulkan.HardwareProbeVulkanComponent", "assembly": "Bazaar.Server.HardwareProbe.Vulkan" },
+    { "type": "Bazaar.Server.HardwareProbe.ReportImport.HardwareProbeReportImportComponent", "assembly": "Bazaar.Server.HardwareProbe.ReportImport" },
+    { "type": "Bazaar.Server.ResourceLedger.ResourceLedgerComponent", "assembly": "Bazaar.Server.ResourceLedger" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },
     { "type": "Bazaar.Server.VmEgress.Approvals.VmEgressApprovalsComponent", "assembly": "Bazaar.Server.VmEgress.Approvals" },
     { "type": "Bazaar.Server.VmEgress.Approvals.Security.VmEgressApprovalsSecurityComponent", "assembly": "Bazaar.Server.VmEgress.Approvals.Security" },

@@ -46,7 +46,7 @@ internal sealed class FixedProfile(HardwareProfile? profile) : IHardwareProfileR
 /// <summary>CPU-Z and HWiNFO report import (doc 74 section 5.4 and 14): parsing, consent, confidence and path rules.</summary>
 public sealed class ReportImportTests
 {
-    private const string CpuZ = """
+    private const string _cpuZ = """
         CPU-Z TXT Report
         -------------------------------------------------------------------------
 
@@ -66,7 +66,7 @@ public sealed class ReportImportTests
         """;
 
     // Count before name: either order must work.
-    private const string CpuZReversed = """
+    private const string _cpuZReversed = """
         CPU-Z TXT Report
         Display adapter 0
         -------------------------------------------------------------------------
@@ -75,7 +75,7 @@ public sealed class ReportImportTests
         Name                          NVIDIA GeForce RTX 4070
         """;
 
-    private const string HwInfo = """
+    private const string _hwInfo = """
         HWiNFO64 report
         [GPU #0: AMD Radeon RX 7800 XT]
           Video Memory: 16 GB
@@ -87,18 +87,18 @@ public sealed class ReportImportTests
     [Fact]
     public void CpuZ_blocks_give_name_vram_and_shaders_and_the_cpu_name_is_not_a_gpu()
     {
-        var gpu = Assert.Single(ReportParser.ParseGpus(CpuZ));
+        var gpu = Assert.Single(ReportParser.ParseGpus(_cpuZ));
 
         Assert.Equal("NVIDIA GeForce RTX 4070", gpu.Name);
         Assert.Equal(12288L * 1024 * 1024, gpu.VramBytes);
         Assert.Equal(5888, gpu.ShaderCount);
-        Assert.Equal(ReportFormat.CpuZ, ReportParser.Detect(CpuZ));
+        Assert.Equal(ReportFormat.CpuZ, ReportParser.Detect(_cpuZ));
     }
 
     [Fact]
     public void Name_and_count_may_appear_in_either_order()
     {
-        var gpu = Assert.Single(ReportParser.ParseGpus(CpuZReversed));
+        var gpu = Assert.Single(ReportParser.ParseGpus(_cpuZReversed));
 
         Assert.Equal("NVIDIA GeForce RTX 4070", gpu.Name);
         Assert.Equal(5888, gpu.ShaderCount);
@@ -108,12 +108,12 @@ public sealed class ReportImportTests
     [Fact]
     public void HwInfo_blocks_are_parsed_and_a_following_section_is_not_read_as_a_gpu()
     {
-        var gpu = Assert.Single(ReportParser.ParseGpus(HwInfo));
+        var gpu = Assert.Single(ReportParser.ParseGpus(_hwInfo));
 
         Assert.Equal("AMD Radeon RX 7800 XT", gpu.Name);
         Assert.Equal(3840, gpu.ShaderCount);
         Assert.Equal(16L * 1024 * 1024 * 1024, gpu.VramBytes);
-        Assert.Equal(ReportFormat.HwInfo, ReportParser.Detect(HwInfo));
+        Assert.Equal(ReportFormat.HwInfo, ReportParser.Detect(_hwInfo));
     }
 
     [Theory]
@@ -145,7 +145,7 @@ public sealed class ReportImportTests
     [Fact]
     public async Task Without_consent_nothing_is_read_at_all()
     {
-        var files = new FakeFiles(CpuZ);
+        var files = new FakeFiles(_cpuZ);
 
         var off = await ProbeAsync(Provider(files, new FakeSettings().Set(HardwareSettings.ReportImportPaths, ["/reports"])));
         var noStore = await ProbeAsync(Provider(files, null));
@@ -158,7 +158,7 @@ public sealed class ReportImportTests
     [Fact]
     public async Task With_consent_but_no_listed_path_nothing_is_read()
     {
-        var files = new FakeFiles(CpuZ);
+        var files = new FakeFiles(_cpuZ);
 
         var result = await ProbeAsync(Provider(files, new FakeSettings().Set(HardwareSettings.ReportImportEnabled, true)));
 
@@ -169,7 +169,7 @@ public sealed class ReportImportTests
     [Fact]
     public async Task Consent_and_paths_yield_imported_claims_from_only_the_listed_directories()
     {
-        var files = new FakeFiles(CpuZ, HwInfo);
+        var files = new FakeFiles(_cpuZ, _hwInfo);
         var settings = new FakeSettings().Set(HardwareSettings.ReportImportEnabled, true).Set(HardwareSettings.ReportImportPaths, ["/home/me/reports"]);
 
         var result = await ProbeAsync(Provider(files, settings));
@@ -187,7 +187,7 @@ public sealed class ReportImportTests
             [new MergedFact(FacetKind.Gpu, "gpu:pci:10de:2786", HardwareFacts.Name, "nvidia geforce rtx 4070", "lspci", ClaimConfidence.Reported)], []);
         var settings = new FakeSettings().Set(HardwareSettings.ReportImportEnabled, true).Set(HardwareSettings.ReportImportPaths, ["/r"]);
 
-        var result = await ProbeAsync(Provider(new FakeFiles(CpuZ), settings, new FixedProfile(profile)));
+        var result = await ProbeAsync(Provider(new FakeFiles(_cpuZ), settings, new FixedProfile(profile)));
 
         Assert.All(result.Claims, c => Assert.Equal("gpu:pci:10de:2786", c.DeviceKey));
     }
@@ -196,7 +196,7 @@ public sealed class ReportImportTests
     public async Task An_os_fact_beats_the_imported_report_and_the_profile_says_it_used_a_report_only_when_it_won()
     {
         var settings = new FakeSettings().Set(HardwareSettings.ReportImportEnabled, true).Set(HardwareSettings.ReportImportPaths, ["/r"]);
-        var report = await ProbeAsync(Provider(new FakeFiles(CpuZ), settings));
+        var report = await ProbeAsync(Provider(new FakeFiles(_cpuZ), settings));
         var os = new FacetResult([new FacetClaim(FacetKind.Gpu, report.Claims[0].DeviceKey, HardwareFacts.Name, "OS name", "windows.wmi", ClaimConfidence.Authoritative)], []);
 
         var merged = FacetMerger.Merge([("windows", os), ("report-import", report)]);
@@ -211,7 +211,7 @@ public sealed class ReportImportTests
         var root = Directory.CreateTempSubdirectory("bazaar-report-import-").FullName;
         try
         {
-            await File.WriteAllTextAsync(Path.Combine(root, "a.txt"), CpuZ, TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(root, "a.txt"), _cpuZ, TestContext.Current.CancellationToken);
             await File.WriteAllTextAsync(Path.Combine(root, "b.log"), "ignored", TestContext.Current.CancellationToken);
             await File.WriteAllTextAsync(Path.Combine(root, "big.txt"), new string('x', DirectoryReportFileSource.MaxBytes + 1), TestContext.Current.CancellationToken);
             Directory.CreateDirectory(Path.Combine(root, "sub"));
@@ -219,7 +219,7 @@ public sealed class ReportImportTests
 
             var texts = await new DirectoryReportFileSource().ReadReportsAsync([root, Path.Combine(root, "missing")], TestContext.Current.CancellationToken);
 
-            Assert.Equal(CpuZ, Assert.Single(texts));
+            Assert.Equal(_cpuZ, Assert.Single(texts));
         }
         finally
         {

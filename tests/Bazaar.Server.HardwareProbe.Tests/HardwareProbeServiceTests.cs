@@ -11,7 +11,7 @@ public sealed class HardwareProbeServiceTests
 
     private readonly RecordingAuditLog _audit = new();
     private readonly RecordingPublisher _publisher = new();
-    private readonly InMemoryHardwareProfileStore _store = new();
+    private readonly ProcessLocalHardwareProfileStore _store = new();
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 11, 30, 8, 0, 0, TimeSpan.Zero));
 
     private HardwareProbeService Service(IEnumerable<IHardwareFacetProvider> providers, HardwareProbeOptions? options = null, IEnumerable<IDriftEventPublisher>? publishers = null) =>

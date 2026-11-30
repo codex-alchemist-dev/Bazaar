@@ -30,7 +30,7 @@ internal sealed class FakeRunner : IProcessRunner
 /// <summary>The Linux provider against fakes (doc 74 section 14): no real hardware, fixtures only.</summary>
 public sealed class LinuxProviderTests
 {
-    private const string Lspci = """
+    private const string _lspci = """
         01:00.0 VGA compatible controller [0300]: NVIDIA Corporation AD104 [GeForce RTX 4070] [10de:2786] (rev a1)
         00:02.0 VGA compatible controller [0300]: Intel Corporation Arrow Lake-U Graphics [8086:7d67] (rev 06)
         00:0b.0 Processing accelerators [1200]: Intel Corporation Meteor Lake NPU [8086:7e4c] (rev 04)
@@ -66,7 +66,7 @@ public sealed class LinuxProviderTests
     private static FakeRunner Runner()
     {
         var runner = new FakeRunner();
-        runner.Results["lspci"] = new ProcessOutput(true, false, 0, Lspci);
+        runner.Results["lspci"] = new ProcessOutput(true, false, 0, _lspci);
         runner.Results["nvidia-smi"] = new ProcessOutput(true, false, 0, "NVIDIA GeForce RTX 4070, 12282, 551.23, 0x278610DE\n");
         return runner;
     }

@@ -5,16 +5,16 @@ namespace Bazaar.Server.HardwareProbe.Tests;
 /// <summary>Hardware drift diff by device key (doc 74 section 8.1): every kind, and both directions.</summary>
 public sealed class DriftDifferTests
 {
-    private const string Gpu = "gpu:pci:10de:2684";
+    private const string _gpu = "gpu:pci:10de:2684";
 
     private static IReadOnlyList<DriftEvent> Diff(HardwareProfile? before, HardwareProfile after, DriftContext? context = null) =>
         DriftDiffer.Diff(before, after, context ?? new DriftContext(), DateTimeOffset.UnixEpoch);
 
     private static MergedFact[] Gpu12() =>
     [
-        F(FacetKind.Gpu, Gpu, HardwareFacts.VramBytes, (12 * Gib).ToString(System.Globalization.CultureInfo.InvariantCulture)),
-        F(FacetKind.Gpu, Gpu, HardwareFacts.Name, "RTX"),
-        F(FacetKind.Gpu, Gpu, HardwareFacts.DriverVersion, "551.1"),
+        F(FacetKind.Gpu, _gpu, HardwareFacts.VramBytes, (12 * Gib).ToString(System.Globalization.CultureInfo.InvariantCulture)),
+        F(FacetKind.Gpu, _gpu, HardwareFacts.Name, "RTX"),
+        F(FacetKind.Gpu, _gpu, HardwareFacts.DriverVersion, "551.1"),
     ];
 
     [Fact]
@@ -35,14 +35,14 @@ public sealed class DriftDifferTests
         var e = Assert.Single(Diff(Profile([]), Profile(Gpu12(), 2)), x => x.Kind == DriftKind.DeviceAdded);
 
         Assert.Equal(DriftSeverity.Info, e.Severity);
-        Assert.Equal(Gpu, e.Subject);
+        Assert.Equal(_gpu, e.Subject);
     }
 
     [Fact]
     public void A_removed_device_is_warn_and_error_when_a_pool_depends_on_it()
     {
         var warn = Assert.Single(Diff(Profile(Gpu12()), Profile([], 2)));
-        var error = Assert.Single(Diff(Profile(Gpu12()), Profile([], 2), new DriftContext { PooledDevices = new HashSet<string> { Gpu } }));
+        var error = Assert.Single(Diff(Profile(Gpu12()), Profile([], 2), new DriftContext { PooledDevices = new HashSet<string> { _gpu } }));
 
         Assert.Equal((DriftKind.DeviceRemoved, DriftSeverity.Warn), (warn.Kind, warn.Severity));
         Assert.Equal(DriftSeverity.Error, error.Severity);
@@ -75,7 +75,7 @@ public sealed class DriftDifferTests
     public void A_driver_change_is_info_and_warn_when_it_enters_a_refused_list()
     {
         var moved = Gpu12().Select(f => f.Attribute == HardwareFacts.DriverVersion ? f with { Value = "552.2" } : f);
-        var refused = new DriftContext { RefusedDrivers = new HashSet<string> { $"{Gpu}|552.2" } };
+        var refused = new DriftContext { RefusedDrivers = new HashSet<string> { $"{_gpu}|552.2" } };
 
         var plain = Assert.Single(Diff(Profile(Gpu12()), Profile(moved, 2)));
         var flagged = Assert.Single(Diff(Profile(Gpu12()), Profile(moved, 2), refused));

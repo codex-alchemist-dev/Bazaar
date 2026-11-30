@@ -63,7 +63,7 @@ public sealed class HardwareProbeComponent : ICdaxModule
         services.AddSingleton<ISettingContribution, HardwareProbeSettingContribution>();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new HardwareProbeOptions());
-        services.TryAddSingleton<IHardwareProfileStore, InMemoryHardwareProfileStore>();
+        services.TryAddSingleton<IHardwareProfileStore, ProcessLocalHardwareProfileStore>();
         services.TryAddSingleton<IHardwareTierSource>(_ => new TableTierSource(TierTable.LoadShipped()));
         services.TryAddSingleton<HardwareProbeService>();
         services.TryAddSingleton<IHardwareProfileReader>(sp => sp.GetRequiredService<HardwareProbeService>());

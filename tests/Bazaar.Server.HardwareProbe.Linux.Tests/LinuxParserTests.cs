@@ -4,7 +4,7 @@ namespace Bazaar.Server.HardwareProbe.Linux.Tests;
 public sealed class LinuxParserTests
 {
     // Two sockets, two cores each, hyper-threaded: 8 processors, 4 distinct (physical id, core id) pairs.
-    private const string CpuInfoWithIds = """
+    private const string _cpuInfoWithIds = """
         processor	: 0
         model name	: Intel(R) Xeon(R) Gold
         cpu MHz		: 2400.000
@@ -43,7 +43,7 @@ public sealed class LinuxParserTests
         """;
 
     // An ARM or virtualized host: no physical id or core id.
-    private const string CpuInfoWithoutIds = """
+    private const string _cpuInfoWithoutIds = """
         processor	: 0
         model name	: Neoverse-N1
         Features	: fp asimd
@@ -57,7 +57,7 @@ public sealed class LinuxParserTests
     [Fact]
     public void Cpuinfo_with_ids_counts_distinct_physical_and_core_pairs()
     {
-        var cpu = LinuxParsers.ParseCpuInfo(CpuInfoWithIds);
+        var cpu = LinuxParsers.ParseCpuInfo(_cpuInfoWithIds);
 
         Assert.Equal(8, cpu.LogicalThreads);
         Assert.Equal(4, cpu.PhysicalCores);
@@ -69,7 +69,7 @@ public sealed class LinuxParserTests
     [Fact]
     public void Cpuinfo_without_ids_has_no_physical_core_count_and_falls_back_to_threads()
     {
-        var cpu = LinuxParsers.ParseCpuInfo(CpuInfoWithoutIds);
+        var cpu = LinuxParsers.ParseCpuInfo(_cpuInfoWithoutIds);
 
         Assert.Equal(2, cpu.LogicalThreads);
         Assert.Null(cpu.PhysicalCores);

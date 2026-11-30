@@ -23,17 +23,17 @@ internal sealed class FakeRunner(ProcessOutput result) : IProcessRunner
 public sealed class WindowsProviderTests
 {
     // ConvertTo-Json unwraps a one-element array into a bare object; this is what one GPU looks like.
-    private const string OneGpuBareObject = """{"Name":"NVIDIA GeForce RTX 4070","AdapterRAM":2147483648,"DriverVersion":"31.0.15.5123","PNPDeviceID":"PCI\\VEN_10DE&DEV_2786&SUBSYS_12345678&REV_A1\\4&1"}""";
+    private const string _oneGpuBareObject = """{"Name":"NVIDIA GeForce RTX 4070","AdapterRAM":2147483648,"DriverVersion":"31.0.15.5123","PNPDeviceID":"PCI\\VEN_10DE&DEV_2786&SUBSYS_12345678&REV_A1\\4&1"}""";
 
-    private const string RegistryRow = """{"MatchingDeviceId":"pci\\ven_10de&dev_2786&subsys_12345678","MemorySize":13743895347}""";
+    private const string _registryRow = """{"MatchingDeviceId":"pci\\ven_10de&dev_2786&subsys_12345678","MemorySize":13743895347}""";
 
     private static FakeSource Source()
     {
         var s = new FakeSource();
         s.Answers[WindowsQuery.Processor] = """{"Name":"Intel(R) Core(TM) Ultra 7","NumberOfCores":16,"NumberOfLogicalProcessors":22,"MaxClockSpeed":2200,"VirtualizationFirmwareEnabled":true}""";
         s.Answers[WindowsQuery.ComputerSystem] = """{"TotalPhysicalMemory":34359738368,"HypervisorPresent":true}""";
-        s.Answers[WindowsQuery.VideoController] = OneGpuBareObject;
-        s.Answers[WindowsQuery.VideoRegistry] = RegistryRow;
+        s.Answers[WindowsQuery.VideoController] = _oneGpuBareObject;
+        s.Answers[WindowsQuery.VideoRegistry] = _registryRow;
         s.Answers[WindowsQuery.PhysicalDisk] = """[{"FriendlyName":"Samsung SSD 990","Size":1000204886016,"MediaType":"SSD","BusType":"NVMe"},{"FriendlyName":"WD Blue","Size":2000398934016,"MediaType":"HDD","BusType":"SATA"}]""";
         s.Answers[WindowsQuery.NetAdapter] = """{"Name":"Ethernet","Mbps":2500}""";
         s.Answers[WindowsQuery.HyperV] = """{"State":"Enabled"}""";
