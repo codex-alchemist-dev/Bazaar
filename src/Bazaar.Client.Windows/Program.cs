@@ -96,6 +96,9 @@ internal static class Program
             Console.Error.WriteLine("Bazaar: the running instance did not answer; this launch will not be forwarded.");
         }
 
+        // Crash capture (doc 43 section 4.2) runs in the primary instance only, so a forwarded launch never touches the sentinel.
+        // The shipped consent is ask: reports are redacted and queued locally, nothing is sent (section 7.3). A clean exit removes the sentinel.
+        using var crashCapture = isPrimary ? WindowsCrashCapture.Start(ClientDataPaths.DataDir()) : null;
         using var launcher = isPrimary ? LauncherHost.Start(pipeName, Console.Error.WriteLine) : null;
 
         var chatSettings = ChatSettings(args);
