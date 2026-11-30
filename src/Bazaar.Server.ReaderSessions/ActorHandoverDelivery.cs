@@ -37,6 +37,11 @@ public sealed class ActorHandoverDelivery : IActorHandoverDelivery
             return new ActorHandoverDeliveryResult.Refused(handoverId, HandoverDeliveryRefusal.NotFound);
         }
 
+        if (!string.Equals(row.ReaderAgentId, actorAgentId, StringComparison.Ordinal))
+        {
+            return await RefuseAsync(row, actorAgentId, HandoverDeliveryRefusal.WrongRecipient, ct);
+        }
+
         if (row.Status != HandoverStatus.Accepted)
         {
             return await RefuseAsync(row, actorAgentId, HandoverDeliveryRefusal.NotAccepted, ct);
@@ -64,8 +69,26 @@ public sealed class ActorHandoverDelivery : IActorHandoverDelivery
 
         var accepted = ((HandoverResult.Accepted)result).Handover.WithLineage(row.SourceRefs.IsDefaultOrEmpty ? [row.ReaderSessionId] : row.SourceRefs);
         var text = ActorInputBuilder.Build(accepted);
+        await _store.MarkDeliveredAsync(row.HandoverId, _time.GetUtcNow(), ct);
         await AuditAsync("reader.handover.delivered", row, actorAgentId, null, ct);
         return new ActorHandoverDeliveryResult.Delivered(row.HandoverId, row.SchemaId, text, accepted.DerivedFrom, SessionTaint.Clean);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ActorHandoverDeliveryResult.Delivered>> DeliverPendingAsync(string actorAgentId, int limit, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actorAgentId);
+        var rows = await _store.ListUndeliveredAsync(actorAgentId, limit, ct);
+        var delivered = new List<ActorHandoverDeliveryResult.Delivered>();
+        foreach (var row in rows)
+        {
+            if (await DeliverAsync(row.HandoverId, actorAgentId, ct) is ActorHandoverDeliveryResult.Delivered ok)
+            {
+                delivered.Add(ok);
+            }
+        }
+
+        return delivered;
     }
 
     private async Task<ActorHandoverDeliveryResult> RefuseAsync(HandoverRecord row, string actor, HandoverDeliveryRefusal reason, CancellationToken ct)

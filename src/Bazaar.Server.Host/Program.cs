@@ -2,6 +2,7 @@ using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
+using Bazaar.Server.Dashboard;
 using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Community.Drafts;
@@ -124,11 +125,12 @@ app.MapBazaarTalentLibrary(route => route.RequireBazaarAuth());
 app.MapCommunityDraftDecision();
 app.MapCommunityDraftReads();
 app.MapBazaarAnalytics(AnalyticsHostAuth.ResolveAsync);
+app.MapBazaarDashboard((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, new DashboardViewer(principal.Id, principal.Kind))));
 app.MapBazaarSetup();
 app.MapBazaarWalkthrough();
 app.MapBazaarSoulProfile();
 app.MapBazaarAuthSignOut();
-app.UseBazaarWire();
+app.MapBazaarWireTransports();
 if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.Id))
 {
     app.MapBazaarWireDiscovery();

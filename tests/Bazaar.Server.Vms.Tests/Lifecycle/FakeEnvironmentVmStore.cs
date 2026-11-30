@@ -4,8 +4,20 @@ using Bazaar.Server.Vms.Lifecycle;
 namespace Bazaar.Server.Vms.Tests.Lifecycle;
 
 /// <summary>A dictionary-backed <see cref="IEnvironmentVmStore"/> with the same compare-and-set semantics as the repository.</summary>
-internal sealed class FakeEnvironmentVmStore : IEnvironmentVmStore
+internal sealed class FakeEnvironmentVmStore : IEnvironmentVmStore, IEnvironmentVmReader
 {
+    public Task<IReadOnlyList<EnvironmentVmRecord>> ListVmsForAgentAsync(Guid agentId, CancellationToken ct = default)
+    {
+        lock (_gate)
+            return Task.FromResult<IReadOnlyList<EnvironmentVmRecord>>(_rows.Values.Where(r => r.AgentId == agentId).OrderBy(r => r.CreatedAt).ToList());
+    }
+
+    public Task<IReadOnlyList<EnvironmentVmRecord>> ListRunningVmsAsync(CancellationToken ct = default)
+    {
+        lock (_gate)
+            return Task.FromResult<IReadOnlyList<EnvironmentVmRecord>>(_rows.Values.Where(r => r.State == VmState.Running).ToList());
+    }
+
     private readonly object _gate = new();
     private readonly Dictionary<Guid, EnvironmentVmRecord> _rows = new();
 

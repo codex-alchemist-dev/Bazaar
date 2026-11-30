@@ -29,20 +29,13 @@ vm.exec.default_timeout_min
 vm.exec.max_concurrent
 vm.exec.max_timeout_h
 vm.exec.output_cap_mb
-vm.headed_vm
 vm.idle_save_minutes.linux
 vm.idle_save_minutes.windows
 vm.kvm.ksm
 vm.linux.desktop_profile
-vm.linux.disk_cap_gb
-vm.linux.memory_mb
-vm.linux.vcpu
 vm.memory.mode
 vm.pair.start_policy
 vm.rebase_canary_agents
-vm.windows.disk_cap_gb
-vm.windows.memory_mb
-vm.windows.vcpu
 # Section C: the rest of the documented settings backlog, not yet registered.
 access_grants.approvers
 access_grants.dm.standing_allowed
