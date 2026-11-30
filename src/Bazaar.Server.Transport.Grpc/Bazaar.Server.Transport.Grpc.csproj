@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>gRPC and gRPC-Web wire transport, server half (doc 90 section 9). Service bazaar.wire.v1.Session; gRPC-Web ships off by default.</Description>
   </PropertyGroup>
   <ItemGroup>
