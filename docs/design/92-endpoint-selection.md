@@ -36,6 +36,10 @@ The gateway reports each call's outcome (success, error class, latency, tokens) 
 
 `balanced` (default), `latency`, `reliability`, `cost`, `quality`. A profile is a set of weights plus a strategy; an operator may add more. The first agent defaults to `balanced` over every Claude endpoint the gateway lists (doc 45 section 1.15).
 
+## Outbound resilience [PROPOSED, 2026-11-30]
+
+Every model call leaves through the gateway client (`gateway`): a time-to-first-byte deadline, an idle timeout between chunks, a retry before the first byte only for a call the upstream never processed, a breaker per upstream host and a concurrency cap. These guard one host. Endpoint and route selection, health state and fallback stay as above. Details: doc 05 "Outbound resilience".
+
 ## Per-agent selection
 
 An agent's policy lists the endpoints it may use (doc 05); the wizard and admin panel let the operator tick several and pick a profile. The selector ranks within that set per call, so the choice is dynamic while the allow-list stays the owner's.

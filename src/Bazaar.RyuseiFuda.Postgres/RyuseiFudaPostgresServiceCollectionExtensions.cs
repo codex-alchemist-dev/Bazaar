@@ -1,4 +1,5 @@
 using Bazaar.RyuseiFuda.Kanban;
+using Bazaar.Server.Constellation.Tiles;
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.RyuseiFuda.Roadmap;
@@ -31,6 +32,9 @@ public static class RyuseiFudaPostgresServiceCollectionExtensions
         services.TryAddSingleton<IKanbanDeadlineStore>(sp => new PgKanbanDeadlineStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<BoardDirectoryRepository>(sp => new BoardDirectoryRepository(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IBoardDirectoryReader>(sp => sp.GetRequiredService<BoardDirectoryRepository>());
+
+        // Kanban's part of the Constellation graph (doc 19): task and pr nodes, depends_on and implements edges.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConstellationGraphContributor>(sp => new KanbanGraphContributor(sp.GetRequiredService<NpgsqlDataSource>())));
 
         // The card a turn woken by an assignment shows the model (doc 12, Assignment wake). Without it that turn has no context.
         services.AddSingleton<IContextSource>(sp => new AssignmentContextSource(sp.GetRequiredService<NpgsqlDataSource>()));
