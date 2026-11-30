@@ -23,7 +23,9 @@ public sealed class BrowserPoolLinuxHostComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["browser-pool"],
-        Provides: ["browser-pool:linux-host"]);
+        Provides: ["browser-pool:linux-host"],
+        Description: "Linux pool VM host. Runs browser sessions in Linux VMs in place of the pool's fail-closed default.",
+        Tags: ["browser", "vm"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
