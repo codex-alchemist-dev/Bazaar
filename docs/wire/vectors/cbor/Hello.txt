@@ -1,7 +1,7 @@
 Golden frame: Hello
 Codec: cbor (binary)
 Protocol: 1.0
-Schema hash: sha256:1b3ed49d8ee3c9ae36a6b0f2e4a7f968975decd0fff7abad67027cb2fce096bf
+Schema hash: sha256:1f8be066285dec814908f061c4f08d9d3dd06b2323a9eceec713ff81f31b584e
 Payload record: Bazaar.Contracts.Wire.Hello
 Envelope: v=1 t=hello k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 315 bytes

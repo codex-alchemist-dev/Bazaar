@@ -38,7 +38,7 @@ public sealed class GcComponent : ICdaxModule
         // The GC backread for turn context (doc 06 "Context assembly"). It runs after the soul charter, by ContextSourceOrder.
         services.TryAddSingleton(new GcContextOptions());
         services.AddSingleton<IContextSource>(sp => new GcContextSource(
-            sp.GetRequiredService<IGcStreamSource>(),
+            sp.GetRequiredService<IGcAgentContextReader>(),
             sp.GetRequiredService<IGcReadAccess>(),
             sp.GetRequiredService<GcContextOptions>()));
 

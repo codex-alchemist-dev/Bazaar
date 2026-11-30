@@ -28,7 +28,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Bazaar Kernel | The component runtime: discovery, graph validation, ordering and lifecycle. | Partial (`Components/ComponentGraph.cs`, `IBazaarComponent.cs`) | `docs/design/BAZAAR-COMPONENTS.md` §9 |
 | Bazaar.Server | The headless, OS-agnostic .NET 11 server that does all the compute. | Shipped | `docs/deep-dives/Bazaar.Server.md`, `src/Bazaar.Server` |
 | Bazaar.Server.Host | The host executable: service host, options, status listener. | Shipped | `src/Bazaar.Server.Host` |
-| Bazaar SDK (`Bazaar.Sdk`) | One shared API every subsystem uses. AGPL-3.0 (owner card, 2026-11-13). | Partial (project exists) | `src/Bazaar.Sdk`, `Bazaar.Server.md` |
+| Bazaar SDK (`Bazaar.Sdk`) | Thin typed .NET client over the wire contracts (doc 95, PROPOSED). AGPL-3.0 (owner card, 2026-11-13). | Built (thin client) | `src/Bazaar.Sdk`, `Bazaar.Server.md` |
 | Bazaar.Contracts | Shared wire and contract types for client and server. AGPL-3.0 (owner card, 2026-11-13). | Shipped | `src/Bazaar.Contracts` |
 | Company Constitution | The `/company` docs: culture, principles, mission and decision records that every Soul onboards with. | Partial (`src/Bazaar.Server.Constitution` and its setup seed step, composed by the Host). No text drafted yet. | `docs/design/24` §1 |
 | Org Chart | Relationship structure for the company, not a rigid hierarchy. | Partial (`src/Bazaar.Server.Org`, `Bazaar.Server.Org.Postgres`, composed by the Host) | `docs/design/24` §2 |
@@ -106,10 +106,22 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 
 | Name | What it is | Status | Owning doc or code |
 |---|---|---|---|
-| What If Engine | Alternate-timeline sandboxes for comparing decisions. | Partial (`src/Bazaar.Server.WhatIf` with Postgres store; not composed by the Host; needs Hyper-V sandbox VM) | `docs/design/26` §3 |
+| What If Engine | Alternate-timeline sandboxes for comparing decisions. | Partial (component and Postgres run store composed; ports below fail closed) | `docs/design/26` §3 |
 | Time Machine (Historical Replay) | Replay or fork a project's full history. | Partial (`src/Bazaar.Server.TimeMachine` with Postgres store, composed by the Host; replay adapters in `src/Bazaar.Server.Host/Wire/ReplayWireAdapters.cs`) | `docs/design/26` §4 |
 | I'm Feeling Lucky | A chaotic all-hands brainstorm mode. | Partial (`Fun/Lucky`). Run override blocked on an owner question. | `docs/design/26` §6 |
-| Playtest Mode | AI personas play games and give UX feedback. More plausible human-assisted on the Windows client. | Partial (`src/Bazaar.Server.Playtest` with Postgres store; not composed by the Host) | `docs/design/26` §7 |
+| Playtest Mode | AI personas play games and give UX feedback. More plausible human-assisted on the Windows client. | Partial (component and Postgres run store composed; ports below fail closed) | `docs/design/26` §7 |
+
+**Fail-closed ports (What If and Playtest).** The host composes both features, and each port below resolves to an `InvalidOperationException` that names it until a host binds a real implementation. Nothing is faked in production; test projects bind their own fakes.
+
+| Module | Port | State |
+|---|---|---|
+| What If | `IWhatIfRunStore` | Real: Postgres store (`what-if-postgres`). |
+| What If | `ISandboxRunner` | Fail closed. The real runner is `VmSandboxRunner`, bound only by `AddBazaarWhatIfVmRunner`. No existing DevSandbox runner fits: `Bazaar.Server.DevSandbox` verifies a module under test and returns a verdict, not a branch measurement. |
+| What If | `ISandboxVmHost`, `ISandboxPushGate`, `ISandboxQuota` | Fail closed. No host VM adapter, push gate or quota ledger exists yet (docs 16, 17, 09). |
+| What If | `IWhatIfForkSource` | Fail closed. Time Machine has no fork operation bound to What If yet. |
+| What If | `IWhatIfReportSink` | Fail closed. A GC system-entry writer for the report is not wired yet. |
+| Playtest | `IPlaytestRunStore` | Real: Postgres store (`playtest-postgres`). |
+| Playtest | `IEngineHeadlessHost`, `IProjectHasher`, `IPlaytestNoteWriter` | Fail closed. The headless Godot host, project hasher and reader-session note writer are separate work packages. |
 
 ## 6. Clients
 

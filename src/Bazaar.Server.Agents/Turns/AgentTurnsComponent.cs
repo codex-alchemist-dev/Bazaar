@@ -57,7 +57,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:agent-turns"]);
+        Provides: ["feature:agent-turns"],
+        Description: "The agent turn loop: context assembly, tool dispatch, turn runner and wake scheduler.",
+        SingleOwnerSeams: ["ITurnRunner", "TurnRunner"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -113,7 +115,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         // come from the Postgres provider (AddBazaarAgentsPostgres).
 
         // Context (doc 06 "Context assembly"). Sources run in this order: the charter, then the GC backread and trigger.
-        // The GC source needs the GC component (IGcStreamSource, IGcReadAccess) and resolves only when a turn is assembled.
+        // The GC source needs the GC component (IGcAgentContextReader, IGcReadAccess) and resolves only when a turn is assembled.
         // The charter source comes from the Souls component (VaultSoulCharterSource); there is no null default, so a host without Souls fails at resolve.
         services.AddSingleton<IContextSource>(sp => new SoulContextSource(sp.GetRequiredService<ISoulCharterSource>()));
         services.TryAddSingleton(ContextBudget.Defaults);

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <Description>Server-side registration of the optional wire codec modules (doc 90 section 2): one component per installed codec, each offered to clients and to the discovery route.</Description>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+    <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Wire.Discovery.Abstractions\Bazaar.Server.Wire.Discovery.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Wire.Codec.Cbor\Bazaar.Wire.Codec.Cbor.csproj" />
+    <ProjectReference Include="..\Bazaar.Wire.Codec.MessagePack\Bazaar.Wire.Codec.MessagePack.csproj" />
+    <ProjectReference Include="..\Bazaar.Wire.Codec.MemoryPack\Bazaar.Wire.Codec.MemoryPack.csproj" />
+    <ProjectReference Include="..\Bazaar.Wire.Codec.Protobuf\Bazaar.Wire.Codec.Protobuf.csproj" />
+  </ItemGroup>
+</Project>

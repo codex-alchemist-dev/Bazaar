@@ -144,6 +144,8 @@
     <Project Path="src/Bazaar.Client.Windowing/Bazaar.Client.Windowing.csproj" />
     <Project Path="src/Bazaar.Client.Terminal/Bazaar.Client.Terminal.csproj" />
     <Project Path="src/Bazaar.Client.Terminal.Avalonia/Bazaar.Client.Terminal.Avalonia.csproj" />
+    <Project Path="src/Bazaar.Client.Terminal.Wire/Bazaar.Client.Terminal.Wire.csproj" />
+    <Project Path="src/Bazaar.Client.Terminal.Wire.Abstractions/Bazaar.Client.Terminal.Wire.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Windows/Bazaar.Client.Windows.csproj" />
     <Project Path="src/Bazaar.Components.ManagedPostgres.Abstractions/Bazaar.Components.ManagedPostgres.Abstractions.csproj" />
     <Project Path="src/Bazaar.Components.ManagedPostgres/Bazaar.Components.ManagedPostgres.csproj" />
@@ -185,6 +187,8 @@
     <Project Path="src/Bazaar.Client.Transport.AndroidHttp3.Android/Bazaar.Client.Transport.AndroidHttp3.Android.csproj" />
     <Project Path="src/Bazaar.Client.Transport.AndroidHttp3.Android.Head/Bazaar.Client.Transport.AndroidHttp3.Android.Head.csproj" />
     <Project Path="src/Bazaar.Server.Transport.QuicNative/Bazaar.Server.Transport.QuicNative.csproj" />
+    <Project Path="src/Bazaar.Server.Transport.WebSocket/Bazaar.Server.Transport.WebSocket.csproj" />
+    <Project Path="src/Bazaar.Server.Wire.Codecs/Bazaar.Server.Wire.Codecs.csproj" />
     <Project Path="src/Bazaar.Client.Transport.QuicNative/Bazaar.Client.Transport.QuicNative.csproj" />
     <Project Path="src/Bazaar.Server.Transport.WebTransport/Bazaar.Server.Transport.WebTransport.csproj" />
     <Project Path="src/Bazaar.Server.Athanor.Abstractions/Bazaar.Server.Athanor.Abstractions.csproj" />
@@ -429,6 +433,7 @@
     <Project Path="src/Bazaar.Server.Mirror/Bazaar.Server.Mirror.csproj" />
     <Project Path="src/Bazaar.Server.ReaderSessions/Bazaar.Server.ReaderSessions.csproj" />
     <Project Path="src/Bazaar.Server.ReaderSessions.Abstractions/Bazaar.Server.ReaderSessions.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.ReaderSessions.Postgres/Bazaar.Server.ReaderSessions.Postgres.csproj" />
     <Project Path="src/Bazaar.Roles.Biometric/Bazaar.Roles.Biometric.csproj" />
     <Project Path="src/Bazaar.Server.ThinkingGc.Abstractions/Bazaar.Server.ThinkingGc.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ThinkingGc/Bazaar.Server.ThinkingGc.csproj" />
@@ -533,6 +538,13 @@
     <Project Path="tests/Bazaar.Client.GitGui.Github.Tests/Bazaar.Client.GitGui.Github.Tests.csproj" />
     <Project Path="src/Bazaar.Client.GitGui.Gitlab/Bazaar.Client.GitGui.Gitlab.csproj" />
     <Project Path="tests/Bazaar.Client.GitGui.Gitlab.Tests/Bazaar.Client.GitGui.Gitlab.Tests.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Abstractions/Bazaar.Server.Portability.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Importer.Docx/Bazaar.Server.Portability.Importer.Docx.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Importer.Milanote/Bazaar.Server.Portability.Importer.Milanote.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Importer.Miro/Bazaar.Server.Portability.Importer.Miro.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Importer.Obsidian/Bazaar.Server.Portability.Importer.Obsidian.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Importer.Trello/Bazaar.Server.Portability.Importer.Trello.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.Importer.ChatLog/Bazaar.Server.Portability.Importer.ChatLog.csproj" />
     <Project Path="src/Bazaar.Server.Portability/Bazaar.Server.Portability.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Postgres/Bazaar.Server.Portability.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Portability.Verifier/Bazaar.Server.Portability.Verifier.csproj" />
@@ -544,6 +556,7 @@
     <Project Path="src/Bazaar.Server.Portability.Sandbox.Windows/Bazaar.Server.Portability.Sandbox.Windows.csproj" />
     <Project Path="src/Bazaar.Server.Portability.ParserHost/Bazaar.Server.Portability.ParserHost.csproj" />
     <Project Path="src/Bazaar.Server.Portability.KanbanTarget/Bazaar.Server.Portability.KanbanTarget.csproj" />
+    <Project Path="src/Bazaar.Server.Portability.KanbanTarget.RyuseiFuda/Bazaar.Server.Portability.KanbanTarget.RyuseiFuda.csproj" />
     <Project Path="src/Bazaar.Client.Portability/Bazaar.Client.Portability.csproj" />
     <Project Path="src/Bazaar.Client.Portability.Avalonia/Bazaar.Client.Portability.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.GeneticMemory/Bazaar.Client.GeneticMemory.csproj" />
@@ -1003,6 +1016,7 @@
     <Project Path="tests/Bazaar.Client.LocalInference.Tests/Bazaar.Client.LocalInference.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Windowing.Tests/Bazaar.Client.Windowing.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Terminal.Tests/Bazaar.Client.Terminal.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Terminal.Wire.Tests/Bazaar.Client.Terminal.Wire.Tests.csproj" />
     <Project Path="tests/Bazaar.Wire.Abstractions.Tests/Bazaar.Wire.Abstractions.Tests.csproj" />
     <Project Path="tests/Bazaar.Wire.Generators.Tests/Bazaar.Wire.Generators.Tests.csproj" />
     <Project Path="tests/Bazaar.Wire.Codec.Cbor.Tests/Bazaar.Wire.Codec.Cbor.Tests.csproj" />
@@ -1019,6 +1033,7 @@
     <Project Path="tests/Bazaar.Wire.Transport.QuicNative.Tests/Bazaar.Wire.Transport.QuicNative.Tests.csproj" />
     <Project Path="tests/Bazaar.Wire.Transport.WebTransport.Tests/Bazaar.Wire.Transport.WebTransport.Tests.csproj" />
     <Project Path="tests/Bazaar.Contracts.Tests/Bazaar.Contracts.Tests.csproj" />
+    <Project Path="tests/Bazaar.Sdk.Tests/Bazaar.Sdk.Tests.csproj" />
     <Project Path="tests/Bazaar.Diagnostics.Tests/Bazaar.Diagnostics.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Diagnostics.Tests/Bazaar.Server.Diagnostics.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Engines.Tests/Bazaar.Server.Engines.Tests.csproj" />
@@ -1034,6 +1049,7 @@
     <Project Path="tests/Bazaar.Server.AgentSafety.Tests/Bazaar.Server.AgentSafety.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Security.Tests/Bazaar.Server.Security.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ReaderSessions.Tests/Bazaar.Server.ReaderSessions.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.ReaderSessions.Postgres.Tests/Bazaar.Server.ReaderSessions.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.OfflineSync.Abstractions.Tests/Bazaar.OfflineSync.Abstractions.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OfflineSync.Tests/Bazaar.Server.OfflineSync.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OfflineSync.Postgres.Tests/Bazaar.Server.OfflineSync.Postgres.Tests.csproj" />
