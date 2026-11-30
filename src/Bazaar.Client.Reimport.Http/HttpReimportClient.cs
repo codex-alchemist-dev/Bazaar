@@ -58,6 +58,20 @@ public sealed class HttpReimportClient(HttpClient http, Func<string?> credential
         return Result(reply, View);
     }
 
+    public async ValueTask<ReimportResult<SessionView>> DecideGroupAsync(Guid sessionId, string groupKey, ConflictChoice choice, IReadOnlyCollection<Guid> reviewedConflictIds, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(groupKey);
+        ArgumentNullException.ThrowIfNull(reviewedConflictIds);
+        if (choice == ConflictChoice.ManualValue)
+        {
+            return ReimportResult.Of<SessionView>(ReimportOutcome.Refused);
+        }
+
+        var content = JsonContent.Create(new GroupDecideRequestDto(groupKey, groupKey, ChoiceToken(choice), [.. reviewedConflictIds]), _json.GroupDecideRequestDto);
+        var reply = await SendAsync(HttpMethod.Post, ReimportRoutes.DecideGroup(sessionId), content, cancellationToken).ConfigureAwait(false);
+        return Result(reply, View);
+    }
+
     public async ValueTask<ReimportResult<SessionView>> CommitAsync(Guid sessionId, CancellationToken cancellationToken)
     {
         var reply = await SendAsync(HttpMethod.Post, ReimportRoutes.Commit(sessionId), null, cancellationToken).ConfigureAwait(false);
