@@ -54,7 +54,7 @@ internal sealed class TestSealer : IColumnSealer
 }
 
 /// <summary>
-/// The delivery store and the whole inbound sink against PostgreSQL with the real mail migrations (mail/0021 to 0025), read back
+/// The delivery store and the whole inbound sink against PostgreSQL with the real mail migrations (mail/0021 to 0026), read back
 /// through the IMAP read store. The server comes from <c>BAZAAR_TEST_PG</c>, or a Testcontainers container when it is unset.
 /// </summary>
 public class PgMailDeliveryStoreTests
