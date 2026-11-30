@@ -12,5 +12,6 @@
     <ProjectReference Include="..\Bazaar.RyuseiFuda\Bazaar.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Abstractions\Bazaar.RyuseiFuda.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Agents.Postgres\Bazaar.Server.Agents.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Constellation.Abstractions\Bazaar.Constellation.Abstractions.csproj" />
   </ItemGroup>
 </Project>

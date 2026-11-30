@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text;
+using Bazaar.Resilience;
 using Cdax.Notifications;
 
 namespace Bazaar.Server.Notifications.UnifiedPush;
@@ -108,7 +109,7 @@ public sealed class UnifiedPushWakeChannel : IWakeChannel, IDisposable
     internal static HttpClient CreateOwnedClient(UnifiedPushOptions options, HostResolver resolve)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return new HttpClient(CreateHandler(resolve), disposeHandler: true);
+        return ResilientHttpClient.Create("notifications-unifiedpush", HttpResilienceProfile.Push(), CreateHandler(resolve));
     }
 
     /// <summary>The handler with redirects off, the proxy off, and a connect step that checks every address.</summary>

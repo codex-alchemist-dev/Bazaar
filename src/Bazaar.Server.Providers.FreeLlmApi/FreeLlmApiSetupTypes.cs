@@ -50,21 +50,30 @@ public sealed record FreeLlmApiWarning(string Id, string Text);
 
 public static class FreeLlmApiWarnings
 {
+    /// <summary>The id of the free-tier training warning. The setup wizard shows its text before it accepts a free-tier source.</summary>
+    public const string FreeTierTrainingId = "free-tier-training";
+
+    /// <summary>The id of the provider-terms warning.</summary>
+    public const string ProviderTermsId = "provider-terms";
+
+    /// <summary>The id of the warning that subscription logins are refused.</summary>
+    public const string NoSubscriptionCredentialsId = "no-subscription-credentials";
+
     public static IReadOnlyList<FreeLlmApiWarning> All { get; } =
     [
         new("single-user-scope", "FreeLLMAPI is for a single user on a trusted network, for personal experimentation. Its README and SECURITY.md say it is not for production."),
-        new("free-tier-training", "Some free tiers train on prompts. Anything sent through a free tier may be used by that provider for training."),
-        new("provider-terms", "Each upstream provider's terms are the operator's duty. Check them before you send data through a provider."),
+        new(FreeTierTrainingId, "Some free tiers train on prompts. Anything sent through a free tier may be used by that provider for training."),
+        new(ProviderTermsId, "Each upstream provider's terms are the operator's duty. Check them before you send data through a provider."),
         new("pin-version", "Pin the FreeLLMAPI version. Each upgrade is an operator action, and releases move quickly."),
         new("loopback-bind", "Keep FreeLLMAPI bound to 127.0.0.1 so that only this host can reach it."),
         new("backup-key", "Back up the FreeLLMAPI database and its ENCRYPTION_KEY together. Losing the key makes the stored provider keys unreadable."),
-        new("no-subscription-credentials", "Do not route subscription logins (Claude Pro or Max, ChatGPT, Gemini CLI, Copilot) through FreeLLMAPI. Bazaar refuses them on every route."),
+        new(NoSubscriptionCredentialsId, "Do not route subscription logins (Claude Pro or Max, ChatGPT, Gemini CLI, Copilot) through FreeLLMAPI. Bazaar refuses them on every route."),
     ];
 }
 
 /// <summary>
-/// Records warning acknowledgements with their timestamp. The first timestamp for an id is kept. TODO(component): the durable
-/// implementation waits for the component model (PR #125, not merged); only <see cref="InMemoryWarningAcknowledgementStore"/> exists now.
+/// Records warning acknowledgements with their timestamp. The first timestamp for an id is kept. The durable implementation is
+/// <see cref="SettingsWarningAcknowledgementStore"/>; <see cref="InMemoryWarningAcknowledgementStore"/> is for tests and hosts with no settings store.
 /// </summary>
 public interface IWarningAcknowledgementStore
 {

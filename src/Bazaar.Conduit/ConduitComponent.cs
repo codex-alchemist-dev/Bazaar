@@ -2,6 +2,7 @@ using System.Net;
 using Bazaar.Conduit.Limits;
 using Bazaar.Conduit.Settings;
 using Bazaar.Conduit.Setup;
+using Bazaar.Resilience;
 using Cdax.Conduit;
 using Cdax.Conduit.Security;
 using Cdax.Core;
@@ -68,7 +69,7 @@ public sealed class ConduitComponent : ICdaxModule
             sp.GetService<IConduitLimitCounter>()));
     }
 
-    private static readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private static readonly HttpClient _http = ResilientHttpClient.Create("conduit-status", HttpResilienceProfile.Probe());
 
     private static async Task<HttpStatusCode?> FetchStatusAsync(Uri uri, CancellationToken cancellationToken)
     {

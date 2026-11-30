@@ -21,3 +21,4 @@ single-owner-seam-baseline 3
 fake-in-production-baseline 46
 duplicate-provides-baseline 1
 manifest-metadata-baseline 0
+library-target-frameworks-baseline 793

@@ -20,7 +20,7 @@ public sealed class HttpCalendarSource(HttpClient http, Func<string?> credential
     public static HttpCalendarSource Create(ServerEndpoint endpoint, HttpMessageHandler? handler = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        var http = handler is null ? endpoint.CreateHttpClient() : new HttpClient(handler) { BaseAddress = endpoint.BaseAddress };
+        var http = endpoint.CreateHttpClient(handler);
         return new HttpCalendarSource(http, () => endpoint.Credential);
     }
 

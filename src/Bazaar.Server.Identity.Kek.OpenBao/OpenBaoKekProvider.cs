@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Bazaar.Resilience;
 
 namespace Bazaar.Server.Identity.Kek.OpenBao;
 
@@ -34,8 +35,17 @@ public sealed class OpenBaoKekProvider : IKekProvider, IDisposable
         _options = options;
         _token = token;
         _ownsHttp = handler is null;
-        _http = handler is null ? new HttpClient() : new HttpClient(handler, disposeHandler: false);
-        _http.Timeout = options.Timeout;
+        _http = ResilientHttpClient.Create(
+            "kek-openbao",
+            new HttpResilienceProfile
+            {
+                TotalTimeout = options.Timeout,
+                AttemptTimeout = options.Timeout,
+                MaxRetries = 2,
+                MaxConcurrency = 16,
+            },
+            handler,
+            disposeHandler: handler is null);
         KekId = $"openbao-transit-v1:{options.Mount}/{options.KeyName}";
     }
 
@@ -161,6 +171,8 @@ public sealed class OpenBaoKekProvider : IKekProvider, IDisposable
     {
         var uri = new Uri(_options.Address, $"/v1/{_options.Mount}/{path}");
         using var request = new HttpRequestMessage(method, uri);
+        // Transit wrap, unwrap and key reads change nothing on the server, so a repeat is safe.
+        request.Options.Set(HttpResilienceRequestOptions.Repeatable, true);
         request.Headers.Add("X-Vault-Token", _token());
         if (_options.Namespace is not null)
             request.Headers.Add("X-Vault-Namespace", _options.Namespace);

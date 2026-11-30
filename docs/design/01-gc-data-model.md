@@ -156,7 +156,7 @@ gc_event(gc_id, seq, event_id, kind, author_kind, author_id, session_id,
          payload jsonb, payload_ct bytea NULL, key_id NULL,        -- personal values in payload_ct
          client_msg_id, created_at,
          soul_id NULL, soul_version NULL)   -- pk (gc_id, seq); unique (gc_id, author_id, client_msg_id)
-gc_message(gc_id, message_id, first_seq, author_id)               -- pk (gc_id, message_id)
+gc_message(gc_id, message_id, first_seq, author_id, turn_id NULL)  -- pk (gc_id, message_id)
 gc_message_version(gc_id, message_id, version, body_ct bytea, key_id, editor_id, created_at, soul_id NULL, soul_version NULL)
 gc_mention(gc_id, seq, target_principal_id)
 entry_ref(gc_id, seq, ref_kind, ref_id, snapshot jsonb)
@@ -165,6 +165,8 @@ read_state(principal_id, gc_id, last_read_seq)
 consumer_cursor(consumer, gc_id, last_seq)
 ```
 **Soul stamp (doc 07 "Versioning", migration `gc/0001`).** An agent-authored event carries the Soul version it was produced under in two typed, indexed columns, `soul_id` and `soul_version`, on `gc_event` and on `gc_message_version` (the version that carried the text). Both are set or both are null, and only an agent author may set them (CHECK constraints). The server sets them from `ISoulBindings` (`Bazaar.Souls.Abstractions`), never from client input. There is no foreign key to Souls, because GC and Souls are separate modules (owner, 2026-11-16): the writer validates each stamp through `ISoulBindings.IsValidStampAsync` before it writes, a repeat of an idempotency key returns the original event with its original stamp, and the Souls reconciliation (`SoulStampReconciler`, reported to Kodo through the module health contract) finds a stamp whose version no longer exists. Human, system and bridge events carry no stamp.
+
+**Turn link on a message [PROPOSED, 2026-11-30, owner pending] (migration `gc/0005`).** `gc_message.turn_id uuid NULL` names the agent turn (doc 06) whose final text this message is, so the GC cost chip can join `gw_usage.turn_id` (doc 23, "the GC cost chip joins `gw_usage` on `turn_id`") and the wire's `costAmount` and `costUnit` (doc 02, badges) have a source. Rules: only a message first written by an agent turn carries one (the agent post sink passes it on `AppendRequest.TurnId`); human, owner, system and bridge messages leave it null, and the writer refuses a turn id on any other author kind or event kind. The column is set once, at insert, by the server (never client input); an edit adds a `gc_message_version` and never touches it. It is nullable with no backfill: rows written before the migration stay null and show no cost, which is "unknown", never zero. No foreign key to the turn tables, because GC and the agent runtime are separate modules (the same reason as the Soul stamp); a turn id with no usage rows also shows no cost. The cost is display data computed when the server reads the log (doc 02), through `IGcMessageCostSource`, using the same read-time pricing as the Observatory chip, so a read of a GC the caller cannot see never reaches it (the read access check runs first). The unit is the usage record's price currency (`usd`); the usage record's source label (Anthropic API key, FreeLLMAPI, Claude Code CLI, doc 05) stays in `gw_usage.source` and is not on the message row.
 
 `gc_event`, `gc_message`, `gc_message_version`, `gc_mention`, `entry_ref` are hash-partitioned by `gc_id`. Every key includes `gc_id`. `gc.head_seq` is locked per GC, which keeps seq gap-free.
 
