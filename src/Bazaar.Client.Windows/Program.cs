@@ -47,6 +47,7 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
+using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Vault;
 using Bazaar.Client.Views;
@@ -106,6 +107,8 @@ internal static class Program
 
         // Panes come from the first-party registry; the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
         ClientServer.ConnectToCompanyServer();
+        // Every pane client sends the saved session's access token, refreshed before it expires (doc 32 section 5).
+        ClientSessions.StartCredential(Console.Error.WriteLine);
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
         var athanorModule = new AthanorPaneModule();
         var modules = WindowsModules.Create(athanorModule);
@@ -116,7 +119,11 @@ internal static class Program
             modules.OfType<IPreferenceDeclarer>().SelectMany(m => m.Preferences),
             new FilePreferenceStorage(PreferencesPath(), Console.Error.WriteLine));
         var viewActions = ViewActionRouter.ForServices(new PaneNavigator(paneSurface), new CommandRunner(), preferences);
-        var terminals = CalcinatoTerminalPanes.CreateSessions();
+        // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
+        var terminalWire = chatSettings is null
+            ? null
+            : ServerTerminalConnection.Create(new TerminalWireEndpoint(chatSettings.Server, chatSettings.Token, "windows", "bazaar-windows"));
+        var terminals = CalcinatoTerminalPanes.CreateSessions(terminalWire?.Hub);
         // The Git Solar System feed has no Client.Core type, so the head hands it over through PaneModuleContext.With.
         var router = new CommandRouter();
         var navigator = new LatePaneNavigator();
@@ -257,6 +264,7 @@ internal static class Program
             athanor?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             studio?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminals.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            terminalWire?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
 

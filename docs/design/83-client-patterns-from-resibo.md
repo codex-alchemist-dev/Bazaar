@@ -403,7 +403,7 @@ Tour progress, mute and skip are preferences, not audit events.
 
 ### 10.2 Kodo health contract
 
-Each server module implements `IModuleHealthContract` (`LivenessAsync`, `ReadinessAsync`, `SelfTestAsync(scope)`, doc 42 and `Bazaar.Server.Modules.Abstractions`), with Kodo ids `<module>.<check>`:
+Each server module implements `IModuleHealth` (`LivenessAsync`, `ReadinessAsync`, `Dependencies`, `SelfTestAsync(scope)`, doc 46 section 10.1 and `Cdax.Kodo.Contracts`), with Kodo ids `<module>.<check>`:
 
 | Module | Liveness | Readiness | Self-test |
 |---|---|---|---|
@@ -427,7 +427,7 @@ Client modules have no Kodo contract of their own. The data layer's `ConnectionS
 | `KodoStatusFeed` | `Bazaar.Client.Kodo` | TUI Monitor |
 | `IAuditLog`, `AuditEntry` | `Bazaar.Audit.Abstractions` | Section 10.1 |
 | Theme file and validator | `Bazaar.Client.Core/Theme` | Moved to `Bazaar.Theme` (P1), not forked |
-| `IModuleHealthContract` | `Bazaar.Server.Modules.Abstractions` | Section 10.2 |
+| `IModuleHealth` | `Cdax.Kodo.Contracts` (namespace `Cdax.Kodo.Modules`) | Section 10.2 |
 | Local inference module | `Bazaar.Client.LocalInference` (doc 31) | The NPU help provider |
 
 ## 11. What is taken from Resibo, and what is changed
