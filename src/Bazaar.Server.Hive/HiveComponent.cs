@@ -1,11 +1,11 @@
 using Bazaar.Contracts.Wire;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Trust;
+using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Hive.Settings;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Tools;
-using Bazaar.Server.Memory.Trust;
-using Bazaar.Server.Memory.Write;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -41,7 +41,7 @@ public sealed class HiveComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:hive"],
-        SoftDependsOn: ["memory", "vault"]);
+        SoftDependsOn: ["constellation", "vault"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

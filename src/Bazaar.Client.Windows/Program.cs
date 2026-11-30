@@ -39,6 +39,7 @@ using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.Navigation;
 using Bazaar.Client.Org;
 using Bazaar.Client.PaneFeeds;
+using Bazaar.Client.Projects;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.Posture;
@@ -49,9 +50,11 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
+using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Vault;
 using Bazaar.Client.Views;
+using Bazaar.Client.Windows.Constellation;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 using Bazaar.Ex.Head;
@@ -123,7 +126,12 @@ internal static class Program
         var gcList = new GcListViewModel(gcChats.Open, gc => GcListViewModel.LastReadFrom(cursors, gc));
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
-        var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current);
+        // The project the Kanban board and the Schedule pane show is chosen before the window opens, off the UI thread, within 3 s (doc 93 section 8).
+        var projectId = new ProjectSelection(OrgDirectoryProjectSource.Create(ClientServer.Current), new FileProjectSelectionStore(ProjectSelectionPath()))
+            .ResolveWithinAsync(TimeSpan.FromSeconds(3), Console.Error.WriteLine)
+            .GetAwaiter()
+            .GetResult();
+        var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current, "windows", projectId);
         var athanorModule = new AthanorPaneModule();
         var modules = WindowsModules.Create(athanorModule);
         // The four view actions (doc 41c section 6) go to the navigator, the command runner and the preference store. The surface is bound
@@ -133,7 +141,11 @@ internal static class Program
             modules.OfType<IPreferenceDeclarer>().SelectMany(m => m.Preferences),
             new FilePreferenceStorage(PreferencesPath(), Console.Error.WriteLine));
         var viewActions = ViewActionRouter.ForServices(new PaneNavigator(paneSurface), new CommandRunner(), preferences);
-        var terminals = CalcinatoTerminalPanes.CreateSessions();
+        // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
+        var terminalWire = chatSettings is null
+            ? null
+            : ServerTerminalConnection.Create(new TerminalWireEndpoint(chatSettings.Server, chatSettings.Token, "windows", "bazaar-windows"));
+        var terminals = CalcinatoTerminalPanes.CreateSessions(terminalWire?.Hub);
         // The Git Solar System feed has no Client.Core type, so the head hands it over through PaneModuleContext.With.
         var router = new CommandRouter();
         var navigator = new LatePaneNavigator();
@@ -142,6 +154,7 @@ internal static class Program
                 .With<ICommandRouter>(router)
                 .With<IPaneNavigator>(navigator)
                 .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
+                .With(WindowsConstellationGpu.Create())
                 .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
                 .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
                 .WithGitGui(ClientServer.Current)
@@ -244,7 +257,7 @@ internal static class Program
             async Task OpenKindAsync(string kind, CancellationToken cancellationToken)
             {
                 var descriptor = await Task.Run(
-                    () => paneFeeds.ResolveOrFallbackAsync(kind, kind, JsonElement.Parse("{}"), message => Console.Error.WriteLine($"Bazaar: {message}"), cancellationToken),
+                    () => paneFeeds.ResolveOrFallbackAsync(kind, kind, PaneEmptyModels.For(kind), message => Console.Error.WriteLine($"Bazaar: {message}"), cancellationToken),
                     cancellationToken);
                 await Dispatcher.UIThread.InvokeAsync(() => window.ShowPanes([descriptor], registry));
             }
@@ -302,6 +315,7 @@ internal static class Program
             athanor?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             studio?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminals.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            terminalWire?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
 
@@ -348,6 +362,7 @@ internal static class Program
     {
         // The Git Solar System feed has no Client.Core type, so the head hands it over through PaneModuleContext.With.
         var context = WithEditor(new PaneModuleContext(), athanor)
+            .With(WindowsConstellationGpu.Create())
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current);
         return tiles is null ? context : context.With(tiles);
@@ -394,6 +409,9 @@ internal static class Program
 
     private static string PreferencesPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "preferences.json");
+
+    private static string ProjectSelectionPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "project-selection.json");
 
     private static string CursorPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "cursors.json");

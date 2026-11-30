@@ -1,10 +1,11 @@
+using Bazaar.Server.Souls;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
+using Bazaar.Server.Agents.Settings;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Agents.Turns.Posting;
-using Bazaar.Server.Agents.Turns.Runner;
 using Bazaar.Server.Agents.Turns.Start;
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
@@ -14,8 +15,10 @@ using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Wire.Sync;
+using Bazaar.Server.WorkLife;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -54,7 +57,10 @@ public sealed class AgentTurnsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:agent-turns"]);
+        Provides: ["feature:agent-turns"],
+        Description: "The agent turn loop: context assembly, tool dispatch, turn runner and wake scheduler.",
+        SingleOwnerSeams: ["ITurnRunner", "TurnRunner"],
+        Tags: ["agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -65,6 +71,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, AgentRuntimeSettingContribution>());
         services.TryAddSingleton(new TurnRunnerOptions());
         services.TryAddSingleton(new SubagentOptions());
 
@@ -109,8 +116,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
         // come from the Postgres provider (AddBazaarAgentsPostgres).
 
         // Context (doc 06 "Context assembly"). Sources run in this order: the charter, then the GC backread and trigger.
-        // The GC source needs the GC component (IGcStreamSource, IGcReadAccess) and resolves only when a turn is assembled.
-        services.TryAddSingleton<ISoulCharterSource, NullSoulCharterSource>();
+        // The GC source needs the GC component (IGcAgentContextReader, IGcReadAccess) and resolves only when a turn is assembled.
+        // The charter source comes from the Souls component (VaultSoulCharterSource); there is no null default, so a host without Souls fails at resolve.
         services.AddSingleton<IContextSource>(sp => new SoulContextSource(sp.GetRequiredService<ISoulCharterSource>()));
         services.TryAddSingleton(ContextBudget.Defaults);
         services.TryAddSingleton<ITurnContextAssembler>(sp => new TurnContextAssembler(
@@ -123,26 +130,30 @@ public sealed class AgentTurnsComponent : ICdaxModule
         // Tool calls the model makes go through the same dispatcher as every other tool call (grants, taint, audit).
         services.TryAddSingleton(sp => new TurnRunner(
             sp.GetRequiredService<ILeaseStore>(),
+            sp.GetRequiredService<IInboxStore>(),
             sp.GetRequiredService<ITurnStore>(),
             sp.GetRequiredService<ITurnStepStore>(),
-            sp.GetRequiredService<IInboxStore>(),
             sp.GetRequiredService<IModelGateway>(),
+            sp.GetRequiredService<ITurnContextAssembler>(),
             sp.GetRequiredService<IToolDispatcher>(),
-            sp.GetRequiredService<TurnRunnerOptions>(),
+            // Every reply goes through the GC post sink, so mention parsing and loop guards apply (doc 06, "Turn loop" step 5).
+            sp.GetRequiredService<IAgentPostSink>(),
+            sp.GetService<TimeProvider>() ?? TimeProvider.System,
+            sp.GetRequiredService<TurnRunnerOptions>() with
+            {
+                // Every tool definition a component added. A turn is offered only the ones its allowlist names.
+                ToolCatalogue = ToolCatalogue.Build(sp.GetServices<ModelToolDefinition>(), sp.GetRequiredService<IToolRegistry>()),
+            },
+            sp.GetService<IRunningTurnRegistrar>(),
+            ActivityReporter(sp),
             // Optional: with the Thinking GC module loaded, reasoning and steps go to the agent's Thinking GC (doc 01).
             sp.GetService<Bazaar.Server.ThinkingGc.IThinkingRecorder>(),
-            ActivityReporter(sp)));
-        // Every run, a subagent child included, is registered in the agent session directory for as long as it runs.
+            // A wake with no trigger GC (a card assignment) is answered where the component that owns it says.
+            sp.GetServices<ITurnReplyTarget>()));
+        // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
+        // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
         services.TryAddSingleton<ITurnRunner>(sp => new SessionRegisteringTurnRunner(
-            new TurnRunAdapter(
-                sp.GetRequiredService<TurnRunner>(),
-                sp.GetRequiredService<ITurnContextAssembler>(),
-                // Every tool definition a component added. A turn is offered only the ones its allowlist names.
-                ToolCatalogue.Build(sp.GetServices<ModelToolDefinition>(), sp.GetRequiredService<IToolRegistry>()),
-                // A reply to a wake with no trigger GC (a card assignment) is posted through the GC post sink when the Gc component is present.
-                sp.GetService<IAgentPostSink>(),
-                sp.GetServices<ITurnReplyTarget>(),
-                ActivityReporter(sp)),
+            sp.GetRequiredService<TurnRunner>(),
             sp.GetRequiredService<IAgentSessionRegistrar>()));
 
         AddScheduler(services, configuration);
@@ -216,7 +227,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<AgentSchedulerOptions>(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<ILogger<InboxAgentScheduler>>(),
-            sp.GetRequiredService<IAgentWakeGate>());
+            sp.GetRequiredService<IAgentWakeGate>(),
+            // Present only when the work-life Postgres provider is composed; without it every agent counts as available (doc 09).
+            sp.GetService<IAgentAvailabilityReader>());
     }
 
     /// <summary>The gate used when no kill switch is composed: nothing wakes.</summary>

@@ -83,6 +83,17 @@ Dependency modules (doc 42, tagged `Deps`) and written modules (first-party and 
 - Kodo readiness gates (doc 46 §10) follow hard edges. A failed hard target opens the readiness gate of every node that hard-depends on it. Soft targets raise an amber state, not a red one.
 - Built: `ComponentGraph.Order` (start order from hard edges, cycles refused) and `ComponentGraph.Impact` (for one failed node, the transitive hard dependents to block and the soft dependents to mark amber). Not built: the `dependency` kind (doc 42 Q8 is open), `requires`, version ranges, and wiring `Impact` to the Kodo gates.
 
+### 4.1a Mutual hard dependencies (PROPOSED, 2026-11-30, owner acceptance pending)
+
+Status: PROPOSED. Written by a thread on the owner's module principle of 2026-11-30 ("modules can depend on each other both ways; the dependency graphs can be as tangled as needed; every module still works to the extent it can without its dependencies"). Nothing here is DECIDED. If the owner accepts it, it supersedes the sentence "Hard edges form a directed acyclic graph" in section 4.1 and the matching lines in doc 40 section 6.2 and doc 42; those lines are left as they are until then.
+
+- Hard edges may form cycles. A cycle is a strongly connected component of the hard graph (two or more modules that reach each other). A module that lists itself in `dependsOn` is still a malformed manifest, not a cycle.
+- Registration is order-free. The host registers the services of every enabled module before any module starts, so no module needs another to be started first in order to register.
+- Start order comes from the condensation of the hard graph: acyclic parts start in dependency order as before, ties broken by id, so the order is the same on every start. A cycle is one start group. Its members start together, each with a bounded timeout (`ContainmentPolicy.CycleStartTimeout`), and a member can wait for a peer with `ModuleSupervisor.WhenReadyAsync`.
+- A cycle member that throws or never becomes ready is failed (and restarted by the normal policy). The other members of the cycle keep running as `Degraded`: a hard edge between members of the same cycle degrades, it does not block. A hard edge from outside the cycle to a failed member still blocks.
+- Kodo readiness gates (doc 46 section 10) follow hard edges as before, except that edges inside a cycle raise amber, not red.
+- Tests: two- and three-member hard cycles start; a cycle with a failing member degrades the rest; order is identical across runs and input arrangements.
+
 ### 4.2 Principal: who did it (owner, 2026-11-19)
 
 Every record of who acted uses one type, `Principal`, defined in `Cdax.Core` (the standalone Core, with no package references) (it carries no feature): a `kind` and an `id`. Kinds are `agent`, `user`, `service` and `system`. Its canonical text form is `kind:id` (for example `user:dom`, `agent:charles`, `service:kek`, `system:setup`). Audit entries, setting changes, module and install decisions, secret scopes and callers, approvals and telemetry consent all carry a `Principal`, so a person's change is recorded the same way as an agent's. An agent-only field remains only where the thing really is per-agent (for example an agent's own model usage or Kanban assignee). The audit log keeps its single `actor` text column and its hash chain, now written as the canonical `kind:id`, so no migration is needed. Existing bare values (`kek`, `setup:plan`) are read as `service:` or `system:` by a one-time mapping.

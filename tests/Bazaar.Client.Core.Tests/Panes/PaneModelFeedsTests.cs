@@ -79,7 +79,7 @@ public sealed class PaneModelFeedsTests : IDisposable
             Answer = path => FakeServer.Json(path == "analytics" ? """{"kind":"bazaar.agent-analytics","model":{"agents":[]}}""" : """{"ok":true}"""),
         };
         var endpoint = new ServerEndpoint(new Uri("http://127.0.0.1:8080/"));
-        var feeds = ServerPaneFeeds.Create(endpoint);
+        var feeds = ServerPaneFeeds.Create(endpoint, "linux");
         foreach (var kind in new[] { PaneKinds.Org, PaneKinds.Calendar, PaneKinds.InterruptStack, PaneKinds.AgentAnalytics, PaneKinds.Dashboard })
         {
             Assert.True(feeds.Has(kind), kind);

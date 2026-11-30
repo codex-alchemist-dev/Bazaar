@@ -38,6 +38,7 @@ using Bazaar.Client.Preferences.Abstractions;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Shell;
+using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Views;
 using Bazaar.Contracts.Modules;
@@ -56,6 +57,7 @@ namespace Bazaar.Client.Linux;
 /// <param name="DataDir">The client data directory the support bundle reads and writes.</param>
 /// <param name="ClientBuild">Build label sent in the chat <c>hello</c>.</param>
 /// <param name="Log">Receives one line per problem.</param>
+/// <param name="ProjectId">The project the Kanban board and Schedule pane show, chosen before the window opens (doc 93 section 8). Null when none is chosen.</param>
 internal sealed record LinuxHeadOptions(
     ChatConnectionSettings? Settings,
     LinuxPaths Paths,
@@ -63,7 +65,8 @@ internal sealed record LinuxHeadOptions(
     UpdateHost Updates,
     string DataDir,
     string ClientBuild,
-    Action<string> Log);
+    Action<string> Log,
+    Guid? ProjectId = null);
 
 /// <summary>
 /// The Linux head's pane host (doc 30 section 1, doc 28): composes the pane modules into a registry, shows one pane at a time in
@@ -73,14 +76,14 @@ internal sealed record LinuxHeadOptions(
 /// </summary>
 internal sealed class LinuxHead : IAsyncDisposable
 {
-    private static readonly JsonElement _emptyModel = JsonElement.Parse("{}");
 
     private const string _athanorFlag = "--athanor";
 
     private readonly ContentControl _slot = new();
     private readonly CommandRunner _commands = new();
     private readonly LatePaneSurface _surface = new();
-    private readonly TerminalSessionManager _terminals = CalcinatoTerminalPanes.CreateSessions();
+    private readonly TerminalSessionManager _terminals;
+    private readonly ServerTerminalConnection? _terminalWire;
     private readonly GcChatSwitch _gcChats;
     private readonly GcListViewModel _gcList;
     private readonly LinuxHeadOptions _options;
@@ -107,11 +110,16 @@ internal sealed class LinuxHead : IAsyncDisposable
             log($"Bazaar: {ex.Message}");
         }
 
-        LinuxClientSessions.StartCredential(log);
+        // The saved session was loaded by Program.Main before the window (LinuxClientSessions.StartCredential), so the pane feeds carry it.
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
-        _feeds = ServerPaneFeeds.Create(ClientServer.Current);
+        _feeds = ServerPaneFeeds.Create(ClientServer.Current, "linux", options.ProjectId);
 
         Directory.CreateDirectory(options.Paths.StateDirectory);
+        // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
+        _terminalWire = options.Settings is { } server
+            ? ServerTerminalConnection.Create(new TerminalWireEndpoint(server.Server, server.Token, "linux", options.ClientBuild))
+            : null;
+        _terminals = CalcinatoTerminalPanes.CreateSessions(_terminalWire?.Hub);
         // --athanor shows the editor pane (doc 57 section 2.2). The editor is composed only then, so a normal start pays nothing for it.
         var showAthanor = options.Args.Contains(_athanorFlag, StringComparer.Ordinal);
         _athanorModule = showAthanor ? new AthanorPaneModule() : null;
@@ -290,6 +298,10 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
 
         await _terminals.DisposeAsync().ConfigureAwait(false);
+        if (_terminalWire is not null)
+        {
+            await _terminalWire.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     // With dev chat settings the window opens on the GC pane; otherwise on the Dashboard (doc 28). --terminal opens the terminal.
@@ -314,7 +326,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         var fallback = paneKind == PaneKinds.Kanban
             ? RyuseiFudaPanes.WindowPane
-            : new PaneDescriptor(paneKind, paneKind, string.Empty, _emptyModel);
+            : new PaneDescriptor(paneKind, paneKind, string.Empty, PaneEmptyModels.For(paneKind));
         if (_feeds.Has(paneKind))
         {
             _slot.Content = new TextBlock { Text = "Loading…", Margin = new Thickness(16) };

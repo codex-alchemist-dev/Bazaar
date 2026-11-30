@@ -1,6 +1,6 @@
 using Bazaar.Server.Athanor;
 using Bazaar.Server.Git;
-using Bazaar.Server.Memory.Access;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Writes;
 using Microsoft.Extensions.DependencyInjection;

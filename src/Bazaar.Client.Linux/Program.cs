@@ -12,6 +12,7 @@ using Bazaar.Client.Launcher;
 using Bazaar.Client.Linux.Display;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Preload;
+using Bazaar.Client.Projects;
 using Bazaar.Client.Shell;
 using Bazaar.Ex.Head;
 using Bazaar.Localisation;
@@ -78,7 +79,15 @@ internal static class Program
             using var updates = UpdateHost.Start(Environment.GetEnvironmentVariable, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), Console.Error.WriteLine);
             args = [.. LinuxClientSessions.WithAutoSignIn(args, settings is null, preloadStart)];
             var backend = DisplayBackendSelector.Select(Environment.GetEnvironmentVariable);
-            exitCode = BuildAvaloniaApp(() => { LinuxTheme.ApplyAtStart(args, Environment.GetEnvironmentVariable, Console.Error.WriteLine); return LauncherHost.HideWhenPreloading(CreateMainWindow(settings, paths, args, updates), preloadStart); }, backend).StartWithClassicDesktopLifetime(args);
+            // The saved session is loaded first, then the project is chosen, both before the window opens and off the UI thread (doc 93 section 8).
+            // CurrentEndpoint connects the build's company server, so the credential and the project list read the right server.
+            CurrentEndpoint();
+            LinuxClientSessions.StartCredential(Console.Error.WriteLine);
+            var projectId = new ProjectSelection(OrgDirectoryProjectSource.Create(Bazaar.Client.Abstractions.Server.ClientServer.Current), new FileProjectSelectionStore(paths.ProjectSelectionFile))
+                .ResolveWithinAsync(TimeSpan.FromSeconds(3), Console.Error.WriteLine)
+                .GetAwaiter()
+                .GetResult();
+            exitCode = BuildAvaloniaApp(() => { LinuxTheme.ApplyAtStart(args, Environment.GetEnvironmentVariable, Console.Error.WriteLine); return LauncherHost.HideWhenPreloading(CreateMainWindow(settings, paths, args, updates, projectId), preloadStart); }, backend).StartWithClassicDesktopLifetime(args);
         }
 
         // "Restart to apply" (doc 30 section 7): the launcher pipe is released above, so the new process starts as the primary instance.
@@ -145,7 +154,7 @@ internal static class Program
     /// which the GC pane shows; with none, the window opens on the Dashboard. <c>--terminal</c>, <c>--sign-in</c>,
     /// <c>--create-company</c> and <c>--first-run</c> keep working.
     /// </summary>
-    private static MainWindow CreateMainWindow(ChatConnectionSettings? settings, LinuxPaths paths, IReadOnlyList<string> args, UpdateHost updates)
+    private static MainWindow CreateMainWindow(ChatConnectionSettings? settings, LinuxPaths paths, IReadOnlyList<string> args, UpdateHost updates, Guid? projectId)
     {
         if (settings is null)
         {
@@ -153,7 +162,7 @@ internal static class Program
         }
 
         var dataDir = ClientDataPaths.DataDir(Environment.GetEnvironmentVariable);
-        return LinuxHead.Create(new LinuxHeadOptions(settings, paths, args, updates, dataDir, _clientBuild, Console.Error.WriteLine)).Window;
+        return LinuxHead.Create(new LinuxHeadOptions(settings, paths, args, updates, dataDir, _clientBuild, Console.Error.WriteLine, projectId)).Window;
     }
 
     // --sign-in, --create-company and --first-run replace the window content with the first-run screens (doc 45 section 2.6).

@@ -14,7 +14,9 @@ public sealed class SearchHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["search:provider:http"]);
+        Provides: ["search:provider:http"],
+        Description: "HTTP provider for search, exposing search over the server's authenticated HTTP surface.",
+        Tags: ["search", "wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

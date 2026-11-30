@@ -21,7 +21,9 @@ public sealed class OrgComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
-        Provides: ["feature:company-org"]);
+        Provides: ["feature:company-org"],
+        Description: "Company org chart: loans agents between teams and keeps the agent directory, with relation storage from a Postgres provider.",
+        Tags: ["company", "agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
