@@ -1,6 +1,6 @@
 {
-  "protocol": { "major": 1, "minor": 2 },
-  "hash": "sha256:fbeef628178842fc9d164d28420e8f9e4958ed70461dabcabff1ffbddf36fdb6",
+  "protocol": { "major": 1, "minor": 3 },
+  "hash": "sha256:763edd5926a04b475e529a0d66c146bba5c27bdd9582164db34a7f0ac2773b20",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },

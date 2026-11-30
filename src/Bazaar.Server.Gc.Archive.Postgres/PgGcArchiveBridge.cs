@@ -10,8 +10,8 @@ namespace Bazaar.Server.Gc.Archive.Postgres;
 
 /// <summary>
 /// What the cold-storage module needs from the GC log (doc 25 "Archive cold storage", doc 40 section 5a). It reads message text
-/// through the body codec (so an erased author reads as null), reports Thinking GCs so their text is never archived, and sets
-/// <c>archived_at</c> after writing an <c>archived</c> system event. Nothing is deleted.
+/// through the body codec (so an erased author reads as null), reports Thinking GCs so their text is never archived, and archives a GC with one
+/// <c>archived</c> system event whose append also sets <c>archived_at</c>. Nothing is deleted.
 /// </summary>
 public sealed class PgGcArchiveBridge(NpgsqlDataSource dataSource, IGcLogWriter writer, IGcBodyCodec codec, TimeProvider? time = null) : IGcArchiveBridge, IGcMessageTextSource
 {
@@ -62,8 +62,10 @@ public sealed class PgGcArchiveBridge(NpgsqlDataSource dataSource, IGcLogWriter 
 
     /// <inheritdoc />
     /// <remarks>
-    /// Two steps, each safe to repeat: the system event first (the writer refuses new events once the GC is archived), then the
-    /// <c>archived_at</c> stamp. A GC the owner already archived is left as it is.
+    /// One atomic append: the <c>archived</c> system event carries <see cref="GcArchiveChange.Archive"/>, so the writer stamps
+    /// <c>archived_at</c> in the same transaction (the same path as <c>gc.archive</c>) and no window leaves a stamped GC writable. A
+    /// repeat with the same root hash is answered from the idempotency key; if that earlier event was written by the old two-step
+    /// path and the stamp never landed, the repeat repairs it. A GC the owner already archived is left as it is.
     /// </remarks>
     public async Task MarkGcArchivedAsync(Guid gcId, string rootHash, CancellationToken ct)
     {
@@ -73,17 +75,23 @@ public sealed class PgGcArchiveBridge(NpgsqlDataSource dataSource, IGcLogWriter 
         var request = new AppendRequest(gcId, GcEventKinds.System, AuthorKind.System, ArchiverId, SourceTrust.System, "archive:" + rootHash)
         {
             PayloadJson = payload.ToJsonString(),
+            Archive = GcArchiveChange.Archive,
         };
 
+        AppendResult result;
         try
         {
-            await writer.AppendAsync(request, ct).ConfigureAwait(false);
+            result = await writer.AppendAsync(request, ct).ConfigureAwait(false);
         }
         catch (GcArchivedException)
         {
             return;
         }
 
+        if (!result.Duplicate)
+            return;
+
+        // A repeat adds no event and no stamp; the guarded update only matters for an event the old two-step path left unstamped.
         await using var cmd = dataSource.CreateCommand(_markSql);
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gcId });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = _time.GetUtcNow() });

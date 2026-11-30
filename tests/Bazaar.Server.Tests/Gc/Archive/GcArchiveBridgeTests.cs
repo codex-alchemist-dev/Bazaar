@@ -96,6 +96,30 @@ public sealed class GcArchiveBridgeTests(GcDb db) : IClassFixture<GcDb>
     }
 
     [Fact]
+    public async Task A_repeat_stamps_a_gc_whose_archive_event_was_written_without_the_stamp()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var gc = await NewGcAsync("general", "Plans", ct);
+        var bridge = new PgGcArchiveBridge(db.DataSource, Writer(), new PlaintextGcBodyCodec());
+        await bridge.MarkGcArchivedAsync(gc, "abc123", ct);
+        await using (var clear = db.DataSource.CreateCommand("UPDATE gc SET archived_at = NULL WHERE gc_id = $1"))
+        {
+            clear.Parameters.AddWithValue(gc); // the state the old two-step path could leave behind
+            await clear.ExecuteNonQueryAsync(ct);
+        }
+
+        await bridge.MarkGcArchivedAsync(gc, "abc123", ct);
+
+        await using var cmd = db.DataSource.CreateCommand("SELECT archived_at IS NOT NULL, (SELECT count(*) FROM gc_event WHERE gc_id = $1 AND kind = 'system') FROM gc WHERE gc_id = $1");
+        cmd.Parameters.AddWithValue(gc);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        Assert.True(await r.ReadAsync(ct));
+        Assert.True(r.GetBoolean(0));
+        Assert.Equal(1L, r.GetInt64(1));
+    }
+
+    [Fact]
     public async Task A_project_lists_its_gcs_project_first_and_leaves_out_thinking_gcs()
     {
         GcTestSkip.WithoutDatabase();
