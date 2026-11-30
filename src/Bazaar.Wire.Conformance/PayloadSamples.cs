@@ -145,7 +145,7 @@ public static class PayloadSamples
         Of(null, new GcReactResult(13, true)),
         Of(null, new GcReactionsRequest(_gc, 10), WireTypes.GcReactions),
         Of(null, new WireReactionGroup(12, "\U0001F44D", [_author, _other])),
-        Of(null, new GcReactionsReply([new WireReactionGroup(12, "\U0001F44D", [_author])])),
+        Of(null, new GcReactionsReply([new WireReactionGroup(12, "\U0001F44D", [_author])], 12)),
         Of(null, new WireGcReaction(_gc, 12, "\U0001F44D", _author, true, _at), WireTypes.GcReaction),
         Of(null, new GcTyping(_gc, true), WireTypes.GcTyping),
         Of(null, new GcTypingResult(true)),

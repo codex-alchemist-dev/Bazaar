@@ -1,7 +1,7 @@
 Golden frame: ErasureEraseReply
 Codec: json (text)
 Protocol: 1.2
-Schema hash: sha256:8c067db7860e5b87cfd2e845d4ddf888a4e5494695e6ec38901252ef3934dd1b
+Schema hash: sha256:7daee849d7535b87c8f591f94bc0ff0288478c92c5f28ff8278ef48d0423b0d7
 Payload record: Bazaar.Contracts.Wire.ErasureEraseReply
 Envelope: v=1 t=sample k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 261 bytes

@@ -1,6 +1,6 @@
 {
   "protocol": { "major": 1, "minor": 2 },
-  "hash": "sha256:8c067db7860e5b87cfd2e845d4ddf888a4e5494695e6ec38901252ef3934dd1b",
+  "hash": "sha256:7daee849d7535b87c8f591f94bc0ff0288478c92c5f28ff8278ef48d0423b0d7",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -1111,7 +1111,8 @@
       "kind": "record",
       "payload": true,
       "fields": [
-        { "n": 1, "name": "items", "type": "list<ref:Bazaar.Contracts.Wire.WireReactionGroup>", "nullable": false, "default": false }
+        { "n": 1, "name": "items", "type": "list<ref:Bazaar.Contracts.Wire.WireReactionGroup>", "nullable": false, "default": false },
+        { "n": 2, "name": "nextAfterN", "type": "int64", "nullable": true, "default": true }
       ]
     },
     {

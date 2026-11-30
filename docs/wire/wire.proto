@@ -312,6 +312,7 @@ message GcReactResult {
 
 message GcReactionsReply {
   repeated WireReactionGroup items = 1;
+  optional int64 next_after_n = 2;
 }
 
 message GcReactionsRequest {
