@@ -8,6 +8,7 @@ public enum GateCheckKind
     TestCount,
     TestEdits,
     Skips,
+    RuntimeSkips,
     Timeouts,
     UiChange,
     BehaviourChange,
@@ -43,6 +44,8 @@ public sealed record GateRequest(
 /// <param name="Commands">Every command the gate ran, with the exit code it observed.</param>
 /// <param name="BaseTestCount">Tests found at the base commit.</param>
 /// <param name="HeadTestCount">Tests found at the head commit.</param>
+/// <param name="BaseSkipCount">Skip sites found at the base commit.</param>
+/// <param name="HeadSkipCount">Skip sites found at the head commit.</param>
 /// <param name="BaseCommit">The base commit the refs resolved to. Empty when the report was built by hand.</param>
 /// <param name="HeadCommit">The head commit that was built. Empty when the report was built by hand.</param>
 /// <param name="Flags">The rule findings (fake success, test-file changes) behind the failed or warned checks, as flag codes for <c>check_runs</c>.</param>
@@ -51,6 +54,8 @@ public sealed record GateReport(
     IReadOnlyList<CommandRecord> Commands,
     int BaseTestCount,
     int HeadTestCount,
+    int BaseSkipCount = 0,
+    int HeadSkipCount = 0,
     string BaseCommit = "",
     string HeadCommit = "",
     IReadOnlyList<FlagFinding>? Flags = null)

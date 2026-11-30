@@ -37,11 +37,12 @@ public sealed partial class VerificationGate(IProcessRunner runner, IChangeRules
         var flags = new List<FlagFinding>();
         CheckTestEdits(request, files, findings, flags);
         CheckFakeSuccess(files, findings, flags);
+        var (baseSkips, headSkips) = await CheckRuntimeSkipsAsync(clone, baseSha, headSha, findings);
         CheckTimeouts(request, added, commands, findings);
         CheckUiChange(changed, findings);
         CheckBehaviourChange(changed, findings);
 
-        return new GateReport(findings, commands, baseCount, headCount, baseSha, headSha, flags);
+        return new GateReport(findings, commands, baseCount, headCount, baseSkips, headSkips, baseSha, headSha, flags);
     }
 
     private async Task CheckBuildAsync(GateRequest request, string cloneDir, List<GateFinding> findings, List<CommandRecord> commands, CancellationToken ct)
@@ -72,6 +73,27 @@ public sealed partial class VerificationGate(IProcessRunner runner, IChangeRules
             ? new GateFinding(GateCheckKind.TestCount, GateSeverity.Fail, $"Test count dropped from {baseCount} to {headCount}.")
             : new GateFinding(GateCheckKind.TestCount, GateSeverity.Pass, $"Test count {baseCount} -> {headCount}."));
         return (baseCount, headCount);
+    }
+
+    private static async Task<(int Base, int Head)> CheckRuntimeSkipsAsync(GitRepo clone, string baseSha, string headSha, List<GateFinding> findings)
+    {
+        var baseSkips = await CountSkipsAtAsync(clone, baseSha);
+        var headSkips = await CountSkipsAtAsync(clone, headSha);
+        findings.Add(headSkips > baseSkips
+            ? new GateFinding(GateCheckKind.RuntimeSkips, GateSeverity.Fail, $"Skip sites rose from {baseSkips} to {headSkips}. A skipped test passes without proving anything (doc 34: no skip).")
+            : new GateFinding(GateCheckKind.RuntimeSkips, GateSeverity.Pass, $"Skip sites {baseSkips} -> {headSkips}."));
+        return (baseSkips, headSkips);
+    }
+
+    private static async Task<int> CountSkipsAtAsync(GitRepo repo, string gitRef)
+    {
+        var total = 0;
+        foreach (var file in (await repo.ListFilesAsync(gitRef)).Where(PathRules.IsTestFile))
+        {
+            total += TestCounter.CountSkips(await repo.ShowAsync(gitRef, file));
+        }
+
+        return total;
     }
 
     private static async Task<int> CountAtAsync(GitRepo repo, string gitRef)

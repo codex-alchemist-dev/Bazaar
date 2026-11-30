@@ -27,8 +27,6 @@ Bazaar.Server.Portability.KanbanTarget
 Bazaar.Server.Portability.Verifier
 Bazaar.Server.Portability.Withdrawal
 Bazaar.Server.ProgramLogs
-Bazaar.Server.ReviewLedger
-Bazaar.Server.ReviewLedger.Postgres
 Bazaar.Server.SchemaIdentity
 Bazaar.Server.SchemaIdentity.Postgres
 Bazaar.Server.Setup.IdentityKek

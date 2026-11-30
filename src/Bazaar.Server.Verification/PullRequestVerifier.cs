@@ -45,7 +45,7 @@ public sealed class PullRequestVerifier(
             // The clone, the checkout or the build could not even run: that is an error, not a fail and never a pass.
             report = new GateReport(
                 [new GateFinding(GateCheckKind.CleanBuild, GateSeverity.Fail, $"The gate could not run: {ex.GetType().Name}")],
-                [], 0, 0, string.Empty, string.Empty);
+                [], 0, 0, 0, 0, string.Empty, string.Empty);
             verdict = CheckVerdict.Error;
         }
         finally
