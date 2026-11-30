@@ -9,7 +9,7 @@ namespace Bazaar.Server.Verification;
 /// </summary>
 public sealed class ProcessRunner : IProcessRunner
 {
-    public async Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken ct = default)
+    public async Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, IReadOnlyDictionary<string, string>? environment = null, CancellationToken ct = default)
     {
         var info = new ProcessStartInfo(executable)
         {
@@ -18,6 +18,11 @@ public sealed class ProcessRunner : IProcessRunner
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+        foreach (var (key, value) in environment ?? new Dictionary<string, string>())
+        {
+            info.Environment[key] = value;
+        }
+
         foreach (var arg in arguments)
         {
             info.ArgumentList.Add(arg);
