@@ -39,6 +39,7 @@ public sealed class LinuxHeadTests : IDisposable
             PaneKinds.Dashboard, PaneKinds.VaultSearch, PaneKinds.Org, PaneKinds.Calendar,
             PaneKinds.InterruptStack, PaneKinds.ColdArchive, PaneKinds.Terminal,
             PaneKinds.AgentAnalytics, PaneKinds.Settings, PaneKinds.GitSolarSystem, "git.view", "git.prs", "git.pr", "git.diff",
+            PaneKinds.TalentPool, PaneKinds.Souls, PaneKinds.PullRequests,
         ];
         foreach (var kind in expected)
         {
@@ -46,6 +47,21 @@ public sealed class LinuxHeadTests : IDisposable
         }
 
         Assert.Equal(head.Registry.Kinds.Count, head.Registry.Kinds.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [AvaloniaFact]
+    public async Task Talent_souls_and_pull_requests_open_from_their_palette_commands()
+    {
+        await using var head = Create();
+
+        await head.RunCommandAsync("nav.talent");
+        Assert.Equal(PaneKinds.TalentPool, head.ShownKind);
+
+        await head.RunCommandAsync("nav.souls");
+        Assert.Equal(PaneKinds.Souls, head.ShownKind);
+
+        await head.RunCommandAsync("nav.pulls");
+        Assert.Equal(PaneKinds.PullRequests, head.ShownKind);
     }
 
     [AvaloniaFact]
