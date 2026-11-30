@@ -46,7 +46,8 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         Id: "setup",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["audit", "settings"],
+        // The bootstrap code and owner stores are the setup-postgres provider's, which this component registers and resolves.
+        DependsOn: ["audit", "settings", "setup-postgres"],
         Provides: ["feature:setup"]);
 
     /// <summary>The apply steps passed to the constructor. Empty means the component registers its default steps.</summary>

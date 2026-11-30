@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Data;
 using Cdax.Core;
@@ -21,7 +22,9 @@ public sealed class OrgComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
-        Provides: ["feature:company-org"]);
+        Provides: ["feature:company-org"],
+        // The names come from the agents module; without it the directory lists no agents and the Org pane still works.
+        SoftDependsOn: ["agent-turns"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -31,7 +34,11 @@ public sealed class OrgComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton<OrgLoanService>();
-        services.TryAddSingleton<IOrgDirectory>(sp =>
-            new AgentOrgDirectory(sp.GetRequiredService<IAgentDirectoryReader>(), sp.GetService<IBoardDirectoryReader>()));
+        // OrgReadRoute reads the directory optionally (GetService), so a missing agents module means no directory: the view lists none.
+        services.TryAddSingletonOrNull<IOrgDirectory>(
+            "org",
+            "directory",
+            [typeof(IAgentDirectoryReader)],
+            sp => new AgentOrgDirectory(sp.GetRequiredService<IAgentDirectoryReader>(), sp.GetService<IBoardDirectoryReader>()));
     }
 }

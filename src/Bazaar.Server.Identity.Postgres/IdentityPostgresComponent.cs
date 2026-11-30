@@ -18,7 +18,8 @@ public sealed class IdentityPostgresComponent : ICdaxModule
         Id: "identity-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        // The GitHub App key store seals its keys with the KEK (IKekProvider, ISoulDekStore), so this provider needs identity-kek.
+        DependsOn: ["identity-kek"],
         Provides: ["provider:identity-postgres"]);
 
     /// <inheritdoc />

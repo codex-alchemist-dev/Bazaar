@@ -27,7 +27,8 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         Id: "freellmapi",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        // The provider's wrapper resolves the gateway's OpenAI chat factory, which the openai_chat adapter registers, so it needs both.
+        DependsOn: ["gateway", "adapter-openai-chat"],
         Provides: ["gateway:provider:freellmapi"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

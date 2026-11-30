@@ -13,7 +13,8 @@ public sealed class ProjectsPostgresComponent : ICdaxModule
         Id: "projects-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        // The project store writes its audit rows in the same transaction (ITransactionalAuditLog), so it needs audit.
+        DependsOn: ["audit"],
         Provides: ["projects:provider:postgres"]);
 
     /// <inheritdoc />

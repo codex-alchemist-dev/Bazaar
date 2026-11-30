@@ -13,7 +13,8 @@ public sealed class SetupFirstRunPostgresComponent : ICdaxModule
         Id: "setup-firstrun-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        // The first-run audit adapter writes through the audit log (IAuditLog), so this provider needs audit.
+        DependsOn: ["audit"],
         Provides: ["setup-firstrun:provider:postgres"]);
 
     /// <inheritdoc />

@@ -18,7 +18,8 @@ public sealed class PortabilityKanbanTargetRyuseiFudaComponent : ICdaxModule
         Id: "portability-kanban-target-ryusei-fuda",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
+        // The import store is an adapter over the Kanban task service, so it needs kanban.
+        DependsOn: ["kanban"],
         Provides: ["portability-kanban-target:ryusei-fuda"]);
 
     /// <inheritdoc />

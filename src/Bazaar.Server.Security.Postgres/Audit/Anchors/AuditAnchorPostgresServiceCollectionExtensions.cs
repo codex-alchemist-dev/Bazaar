@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Security.Audit.Db;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,10 +35,23 @@ public static class AuditAnchorPostgresServiceCollectionExtensions
         services.TryAddSingleton<IAuditAnchorFailureLog>(sp => sp.GetRequiredService<PostgresAuditAnchorFailureLog>());
         services.TryAddSingleton<PostgresAuditAnchorStore>();
         services.TryAddSingleton<PostgresAuditAnchorFailureLog>();
-        services.TryAddSingleton<IAuditAnchorAtomicWriter>(sp => new PostgresAuditAnchorAtomicWriter(
-            sp.GetRequiredService<NpgsqlDataSource>(),
-            sp.GetRequiredService<IAuditLog>() as ITransactionalAuditLog
-                ?? throw new InvalidOperationException("Audit anchoring needs a transactional audit log (ITransactionalAuditLog).")));
+        // The atomic writer needs the transactional audit log (the audit module). Without it, a checkpoint cannot be anchored.
+        services.TryAddSingletonOrUnavailable<IAuditAnchorAtomicWriter>(
+            "security",
+            "audit-anchor",
+            [typeof(IAuditLog)],
+            sp => new PostgresAuditAnchorAtomicWriter(
+                sp.GetRequiredService<NpgsqlDataSource>(),
+                sp.GetRequiredService<IAuditLog>() as ITransactionalAuditLog
+                    ?? throw new InvalidOperationException("Audit anchoring needs a transactional audit log (ITransactionalAuditLog).")),
+            part => new UnavailableAuditAnchorAtomicWriter(part));
         return services;
+    }
+
+    /// <summary>The atomic writer when the audit log is not installed: every scope fails with <see cref="PartUnavailableException"/>.</summary>
+    private sealed class UnavailableAuditAnchorAtomicWriter(DegradedPart part) : IAuditAnchorAtomicWriter
+    {
+        public Task<IAuditAnchorAtomicScope> BeginAsync(CancellationToken ct = default) =>
+            Task.FromException<IAuditAnchorAtomicScope>(new PartUnavailableException(part));
     }
 }
