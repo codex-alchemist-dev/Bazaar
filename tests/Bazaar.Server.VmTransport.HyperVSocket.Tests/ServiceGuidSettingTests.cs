@@ -3,6 +3,7 @@ using System.Text.Json;
 using Bazaar.Server.VmTransport;
 using Bazaar.Server.VmTransport.HyperVSocket;
 using Bazaar.Vms.Sockets;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.VmTransport.HyperVSocket.Tests;

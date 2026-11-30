@@ -58,7 +58,8 @@ builder.Services.AddHostedService(sp => new SentinelCommandWatcher(
     launcher,
     sp.GetRequiredService<ISentinelJournal>(),
     TimeProvider.System,
-    sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SentinelCommandWatcher>>()));
+    sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SentinelCommandWatcher>>(),
+    sp.GetRequiredService<SlotSwitcher>().PromoteAsync));
 if (options.LoopbackPort != 0)
 {
     builder.Services.AddHostedService(_ => new LoopbackStatusServer(options.DataRoot, options.LoopbackPort));

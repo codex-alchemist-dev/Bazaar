@@ -173,6 +173,7 @@ internal static class Program
                 .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
                 .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
                 .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
+                .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))
                 .WithGitGui(ClientServer.Current)
                 .WithCommunity(ClientServer.Current)
                 .WithHiveGrants(sharedWire.Requester)

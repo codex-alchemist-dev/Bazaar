@@ -19,7 +19,8 @@ public sealed partial class SentinelCommandWatcher(
     IKodoStopper stopper,
     ISentinelJournal journal,
     TimeProvider time,
-    ILogger<SentinelCommandWatcher> logger) : BackgroundService
+    ILogger<SentinelCommandWatcher> logger,
+    Func<byte[], CancellationToken, Task<PromotionOutcome>>? promote = null) : BackgroundService
 {
     /// <summary>The command folder inside the data root. Matches the server's <c>FileSentinelCommandChannel</c>.</summary>
     public const string FolderName = "kodo.sentinel.commands";
@@ -27,7 +28,7 @@ public sealed partial class SentinelCommandWatcher(
     /// <summary>The journal kind of every command line.</summary>
     public const string JournalKind = "sentinel.command";
 
-    private const int MaxFileBytes = 1024;
+    private const int MaxFileBytes = 4096;
     private static readonly TimeSpan _poll = TimeSpan.FromSeconds(1);
 
     [GeneratedRegex("^[0-9a-f]{32}\\.json$", RegexOptions.CultureInvariant)]
@@ -92,6 +93,7 @@ public sealed partial class SentinelCommandWatcher(
         }
 
         string? control;
+        byte[]? pointer = null;
         try
         {
             var info = new FileInfo(path);
@@ -104,6 +106,17 @@ public sealed partial class SentinelCommandWatcher(
             control = doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("control", out JsonElement c) && c.ValueKind == JsonValueKind.String
                 ? c.GetString()
                 : null;
+            if (control == "promote" && doc.RootElement.TryGetProperty("pointer", out JsonElement p) && p.ValueKind == JsonValueKind.String)
+            {
+                try
+                {
+                    pointer = Convert.FromBase64String(p.GetString() ?? "");
+                }
+                catch (FormatException)
+                {
+                    pointer = null;
+                }
+            }
         }
         catch (JsonException)
         {
@@ -125,6 +138,20 @@ public sealed partial class SentinelCommandWatcher(
                 }
 
                 return ("rollback_rejected", outcome == PromotionOutcome.RollbackBlocked ? "the pointer could not be written" : "no verified previous slot");
+            case "promote":
+                if (promote is null || pointer is null)
+                {
+                    return ("command_rejected", promote is null ? "promotion is not enabled" : "no candidate pointer");
+                }
+
+                // The switcher verifies the pointer, swaps, runs probation and rolls back on failure (doc 46 6.3 and 7.8).
+                PromotionOutcome promoted = await promote(pointer, cancellationToken).ConfigureAwait(false);
+                if (promoted == PromotionOutcome.Promoted)
+                {
+                    stopper.StopCurrent();
+                }
+
+                return ("promotion_" + promoted.ToString().ToLowerInvariant(), "an owner-approved update was applied through the sentinel");
             default:
                 return ("command_rejected", "unknown control");
         }

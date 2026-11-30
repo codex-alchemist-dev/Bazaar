@@ -61,7 +61,7 @@ public sealed class StorageVolumeBootstrapTests : IDisposable
     [InlineData(InstanceClass.Development, false)]
     public async Task The_host_file_enables_the_sealed_vault_on_production_installs_only(InstanceClass instanceClass, bool expected)
     {
-        await VolumeHostConfigFile.WriteAsync(BootRoot, Path.Combine(_root, "data"), Descriptor(instanceClass), null, Ct);
+        await VolumeHostConfigFile.WriteAsync(BootRoot, Path.Combine(_root, "data"), Descriptor(instanceClass), null, null, Ct);
 
         using var document = JsonDocument.Parse(File.ReadAllText(VolumeHostConfigFile.PathFor(BootRoot)));
         var found = document.RootElement.GetProperty("Bazaar").TryGetProperty("SealedVault", out var sealedVault);
@@ -83,6 +83,20 @@ public sealed class StorageVolumeBootstrapTests : IDisposable
             Assert.False(document.RootElement.GetProperty("Bazaar").TryGetProperty("SealedGit", out _));
             Assert.False(document.RootElement.TryGetProperty("signin", out _));
         }
+    }
+
+    [Fact]
+    public async Task The_host_file_writes_the_plans_sign_in_section_on_production_installs()
+    {
+        var signIn = new SetupSignInSection { RpId = "bazaar.example", Origins = ["https://app.bazaar.example", "https://bazaar.example"] };
+
+        await VolumeHostConfigFile.WriteAsync(BootRoot, Path.Combine(_root, "data"), Descriptor(InstanceClass.Production), null, signIn, Ct);
+
+        using var document = JsonDocument.Parse(File.ReadAllText(VolumeHostConfigFile.PathFor(BootRoot)));
+        var written = document.RootElement.GetProperty("signin");
+        Assert.True(written.GetProperty("enabled").GetBoolean());
+        Assert.Equal("bazaar.example", written.GetProperty("rpId").GetString());
+        Assert.Equal("https://app.bazaar.example,https://bazaar.example", written.GetProperty("webauthn").GetProperty("origins").GetString());
     }
 
     [Fact]
