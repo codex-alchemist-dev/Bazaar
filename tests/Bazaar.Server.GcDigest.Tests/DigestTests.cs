@@ -5,6 +5,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Gc.Model;
+using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Wire.Sync;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -130,6 +131,16 @@ public sealed class DigestTests
         Assert.Contains(inbox.Items, i => i.GcSeq == 7);
     }
 
+    [Fact]
+    public void The_producer_reads_through_the_agent_context_reader_so_quarantined_messages_never_make_a_row()
+    {
+        // #1890: the agent-context reader filters quarantined events in SQL, before the page limit, and keeps them out after edits.
+        var parameters = typeof(GcDigestProducer).GetConstructors().Single().GetParameters();
+
+        Assert.Contains(parameters, p => p.ParameterType == typeof(IGcAgentContextReader));
+        Assert.DoesNotContain(parameters, p => p.ParameterType == typeof(IGcStreamSource));
+    }
+
     private static GcDigestProducer Producer(RecordingInbox inbox, IReadOnlyList<WireGcMessage> messages) =>
         new(
             new NoNotifications(),
@@ -160,17 +171,13 @@ public sealed class DigestTests
         }
     }
 
-    private sealed class FixedStream(IReadOnlyList<WireGcMessage> messages) : IGcStreamSource
+    private sealed class FixedStream(IReadOnlyList<WireGcMessage> messages) : IGcAgentContextReader
     {
-        public ValueTask<GcHead?> GetHeadAsync(Guid gcId, CancellationToken ct) => ValueTask.FromResult<GcHead?>(null);
-
         public ValueTask<IReadOnlyList<WireGcMessage>> ReadAsync(Guid gcId, long after, long editAfter, long afterEv, int limit, CancellationToken ct) =>
             ValueTask.FromResult<IReadOnlyList<WireGcMessage>>(messages.Where(m => m.N > after).ToList());
 
         public ValueTask<IReadOnlyList<WireGcMessage>> ReadTailAsync(Guid gcId, int limit, CancellationToken ct) =>
             ValueTask.FromResult<IReadOnlyList<WireGcMessage>>(messages);
-
-        public ValueTask<int> CountUnreadAsync(Guid gcId, Guid viewerId, CancellationToken ct) => ValueTask.FromResult(0);
     }
 
     private sealed class RecordingInbox : IInboxStore

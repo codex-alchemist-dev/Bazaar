@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gc.Members;
+using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Wire.Sync;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -16,7 +17,7 @@ namespace Bazaar.Server.GcDigest;
 /// </summary>
 public sealed partial class GcDigestProducer(
     IGcNotificationSource notifications,
-    IGcStreamSource stream,
+    IGcAgentContextReader stream,
     IGcMembershipSource memberships,
     IInboxStore inbox,
     IDigestCadence cadence,

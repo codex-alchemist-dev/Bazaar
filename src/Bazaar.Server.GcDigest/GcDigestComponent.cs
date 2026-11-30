@@ -1,5 +1,6 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gc.Members;
+using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Wire.Sync;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -50,7 +51,7 @@ public sealed class GcDigestComponent : ICdaxModule
 
         services.AddHostedService(sp => new GcDigestProducer(
             sp.GetRequiredService<IGcNotificationSource>(),
-            sp.GetRequiredService<IGcStreamSource>(),
+            sp.GetRequiredService<IGcAgentContextReader>(),
             sp.GetRequiredService<IGcMembershipSource>(),
             sp.GetRequiredService<IInboxStore>(),
             sp.GetRequiredService<IDigestCadence>(),
