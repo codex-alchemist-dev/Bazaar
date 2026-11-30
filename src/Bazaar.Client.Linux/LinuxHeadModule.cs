@@ -1,11 +1,14 @@
 using Bazaar.Client.Calcinato.Mnemonics;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.Gc;
+using Bazaar.Client.GeneticMemory.Avalonia;
 using Bazaar.Client.GitGui;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Portability.Avalonia;
 using Bazaar.Client.RyuseiFuda.Panes;
 using Bazaar.Client.Settings;
+using Bazaar.Client.TimeMachine;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 
@@ -51,6 +54,10 @@ public sealed class LinuxHeadModule : IClientModule
         [GcPaneModule.FirstCommandId] = GcPaneViewModel.PaneKind,
         [GcPaneModule.TopCommandId] = GcPaneViewModel.PaneKind,
         [ConstellationPaneModule.OpenCommandId] = PaneKinds.Constellation,
+        // The three panes below own their palette commands (the module manifests); the head only maps each one to its pane.
+        [TimeMachineModule.OpenCommandId] = ReplayScrubberViewModel.PaneKind,
+        [GeneticMemoryReviewPaneModule.ReviewCommandId] = GeneticMemoryReviewPaneViewModel.PaneKind,
+        [PortabilityImportPaneModule.ImportCommandId] = PortabilityImportPaneViewModel.PaneKind,
         [SettingsPaneModule.OpenCommandId] = PaneKinds.Settings,
         // The Dashboard module owns its own command; the head only maps it to the pane (a second claim made the module-host skip this whole module).
         ["nav.dashboard"] = PaneKinds.Dashboard,

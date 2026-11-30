@@ -15,6 +15,9 @@ using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Vault;
+using Bazaar.Client.GeneticMemory.Avalonia;
+using Bazaar.Client.Portability.Avalonia;
+using Bazaar.Client.TimeMachine;
 
 namespace Bazaar.Client.Windows;
 
@@ -37,6 +40,9 @@ public static class WindowsModules
         .. CalendarPanes.Modules,
         .. InterruptPanes.Modules,
         .. ColdArchivePanes.Modules,
+        .. TimeMachinePanes.Modules,
+        .. GeneticMemoryPanes.Modules,
+        .. PortabilityPanes.Modules,
         new EnginePaneModule(),
         athanor,
         .. GitSolarSystemPanes.Modules,

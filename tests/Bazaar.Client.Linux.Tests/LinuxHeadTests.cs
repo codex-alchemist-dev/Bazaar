@@ -1,6 +1,9 @@
 using Avalonia.Headless.XUnit;
 using Bazaar.Client.Linux;
+using Bazaar.Client.GeneticMemory.Avalonia;
 using Bazaar.Client.Linux.Updates;
+using Bazaar.Client.Portability.Avalonia;
+using Bazaar.Client.TimeMachine;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Linux.Tests;
@@ -38,6 +41,7 @@ public sealed class LinuxHeadTests : IDisposable
             PaneKinds.Dashboard, PaneKinds.VaultSearch, PaneKinds.Org, PaneKinds.Calendar,
             PaneKinds.InterruptStack, PaneKinds.ColdArchive, PaneKinds.Terminal,
             PaneKinds.AgentAnalytics, PaneKinds.Settings, PaneKinds.GitSolarSystem, "git.view", "git.prs", "git.pr", "git.diff",
+            ReplayScrubberViewModel.PaneKind, GeneticMemoryReviewPaneViewModel.PaneKind, PortabilityImportPaneViewModel.PaneKind,
         ];
         foreach (var kind in expected)
         {
@@ -45,6 +49,21 @@ public sealed class LinuxHeadTests : IDisposable
         }
 
         Assert.Equal(head.Registry.Kinds.Count, head.Registry.Kinds.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [AvaloniaFact]
+    public async Task The_time_machine_genetic_memory_and_import_palette_commands_open_their_panes()
+    {
+        await using var head = Create();
+
+        await head.RunCommandAsync(TimeMachineModule.OpenCommandId);
+        Assert.Equal(ReplayScrubberViewModel.PaneKind, head.ShownKind);
+
+        await head.RunCommandAsync(GeneticMemoryReviewPaneModule.ReviewCommandId);
+        Assert.Equal(GeneticMemoryReviewPaneViewModel.PaneKind, head.ShownKind);
+
+        await head.RunCommandAsync(PortabilityImportPaneModule.ImportCommandId);
+        Assert.Equal(PortabilityImportPaneViewModel.PaneKind, head.ShownKind);
     }
 
     [AvaloniaFact]
