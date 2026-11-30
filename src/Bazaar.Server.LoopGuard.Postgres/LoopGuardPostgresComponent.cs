@@ -16,7 +16,10 @@ public sealed class LoopGuardPostgresComponent : ICdaxModule
         Id: "loop-guard-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["loop-guard"],
+        // Soft: an operator may switch the feature off, and the provider must then idle instead of failing the graph. Every registration here is a
+        // Replace or a TryAdd with no competing default, so the order against the feature does not matter.
+        DependsOn: [],
+        SoftDependsOn: ["loop-guard"],
         Provides: ["provider:loop-guard-postgres"],
         Description: "Postgres provider for the loop guard, storing guard events.",
         Tags: ["agents", "provider"]);

@@ -16,7 +16,10 @@ public sealed class PsychWardPostgresComponent : ICdaxModule
         Id: "psych-ward-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["psych-ward"],
+        // Soft: an operator may switch the feature off, and the provider must then idle instead of failing the graph. Every registration here is a
+        // Replace or a TryAdd with no competing default, so the order against the feature does not matter.
+        DependsOn: [],
+        SoftDependsOn: ["psych-ward"],
         Provides: ["provider:psych-ward-postgres"],
         Description: "Postgres provider for the Psych Ward, storing ward stays and vent posts.",
         Tags: ["agents", "provider"]);

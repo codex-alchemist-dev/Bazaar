@@ -16,7 +16,10 @@ public sealed class DiagnosticsPostgresComponent : ICdaxModule
         Id: "diagnostics-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["diagnostics-adapters"],
+        // Soft: an operator may switch the feature off, and the provider must then idle instead of failing the graph. Every registration here is a
+        // Replace or a TryAdd with no competing default, so the order against the feature does not matter.
+        DependsOn: [],
+        SoftDependsOn: ["diagnostics-adapters"],
         Provides: ["provider:diagnostics-postgres"],
         Description: "Postgres provider for crash diagnostics, storing crash reports, installs and diagnoses.",
         Tags: ["observability", "provider"]);

@@ -16,7 +16,10 @@ public sealed class AgentSafetyPostgresComponent : ICdaxModule
         Id: "agent-safety-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["agent-safety"],
+        // Soft: an operator may switch the feature off, and the provider must then idle instead of failing the graph. Every registration here is a
+        // Replace or a TryAdd with no competing default, so the order against the feature does not matter.
+        DependsOn: [],
+        SoftDependsOn: ["agent-safety"],
         Provides: ["provider:agent-safety-postgres"],
         Description: "Postgres provider for agent safety, storing the release nonces and the auto-containment records.",
         Tags: ["safety", "provider"]);

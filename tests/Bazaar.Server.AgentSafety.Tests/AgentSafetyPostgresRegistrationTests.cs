@@ -39,6 +39,6 @@ public sealed class AgentSafetyPostgresRegistrationTests
 
         Assert.IsType<PostgresNonceStore>(provider.GetRequiredService<INonceStore>());
         Assert.IsType<PostgresContainmentRecordStore>(provider.GetRequiredService<IContainmentRecordStore>());
-        Assert.Equal("agent-safety", AgentSafetyPostgresComponent.ManifestDefinition.DependsOn.Single());
+        Assert.Equal("agent-safety", AgentSafetyPostgresComponent.ManifestDefinition.SoftDependsOn!.Single());
     }
 }

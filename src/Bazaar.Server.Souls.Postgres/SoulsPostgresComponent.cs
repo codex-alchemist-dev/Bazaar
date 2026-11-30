@@ -17,7 +17,10 @@ public sealed class SoulsPostgresComponent : ICdaxModule
         Id: "souls-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["souls"],
+        // Soft: an operator may switch the feature off, and the provider must then idle instead of failing the graph. Every registration here is a
+        // Replace or a TryAdd with no competing default, so the order against the feature does not matter.
+        DependsOn: [],
+        SoftDependsOn: ["souls"],
         Provides: ["provider:souls-postgres"],
         Description: "Postgres provider for souls, storing soul bindings, versions and the retirement ledger.",
         Tags: ["agents", "provider"]);
