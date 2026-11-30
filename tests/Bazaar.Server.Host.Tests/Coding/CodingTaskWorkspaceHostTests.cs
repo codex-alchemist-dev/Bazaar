@@ -1,9 +1,12 @@
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingGit.Fakes;
+using Bazaar.Server.CodingGit.GitHub;
+using Bazaar.Server.CodingPermissions.Git;
+using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.CodingWorkspace.Fakes;
 using Bazaar.Server.GitHub.Workspace;
-using Bazaar.Server.Host.Coding;
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Vault.Git;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
