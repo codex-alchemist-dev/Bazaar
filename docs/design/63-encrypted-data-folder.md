@@ -120,6 +120,8 @@ The volume protects files. Columns are sealed so that a SQL session, a logical d
 
 `setting.value` stays plain (settings are not secrets; secrets are references, doc 14). The audit hash chain covers the stored bytes, so sealing audit payload fields does not break verification after erasure (doc 48 section 5.5).
 
+**Status (2026-11-30).** The column sealer is composed in the host (`ColumnSealComponent`, `AddBazaarColumnSealPostgres`, migration namespace `column_seal`). The first consumer is `soul_versions.preferences` (`souls/0003_soul_versions_seal.sql`): new rows are sealed, rows written before it stay plain, and sealing them needs a privileged backfill because the table is append-only for the runtime role (not built). Every other class A, B and C column in the table above is still plain.
+
 **Migration.** Each table gets a numbered migration in its own namespace adding the `_ct` and `_nonce` columns; a background job seals existing rows in batches and then the plain column is dropped in a later migration. `common/` is frozen, so its tables are altered from the `column_seal` namespace. A CI test fails when a new `text` or `jsonb` column is added without a class in the column-class registry (`docs/design/data/column-classes.json`, generated into the test).
 
 **Cost.** Sealed columns cannot be filtered, sorted or indexed in SQL. Class A columns are read by key today. Where a feature needs a lookup on a sealed value, it uses a blind index, not a plain copy.

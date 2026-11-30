@@ -4,8 +4,6 @@ Bazaar.Server.AgentSafety.Drill.Postgres
 Bazaar.Server.AuditAnomaly
 Bazaar.Server.Browser
 Bazaar.Server.CodingBench
-Bazaar.Server.ColumnSeal
-Bazaar.Server.ColumnSeal.Postgres
 Bazaar.Server.DevSandbox.Linux.Helper
 Bazaar.Server.DevSandbox.Vm
 Bazaar.Server.Embeddings.Fake

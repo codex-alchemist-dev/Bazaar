@@ -43,6 +43,7 @@
     { "type": "Bazaar.Secrets.Keyring.KeyringKekComponent", "assembly": "Bazaar.Server.Identity.Kek.Keyring" },
     { "type": "Bazaar.Server.Identity.Signing.IdentitySigningComponent", "assembly": "Bazaar.Server.Identity.Signing" },
     { "type": "Bazaar.Server.Identity.Kek.OpenBao.OpenBaoKekComponent", "assembly": "Bazaar.Server.Identity.Kek.OpenBao" },
+    { "type": "Bazaar.Server.ColumnSeal.ColumnSealComponent", "assembly": "Bazaar.Server.ColumnSeal" },
     { "type": "Bazaar.Server.Gc.GcComponent", "assembly": "Bazaar.Server.Gc" },
     { "type": "Bazaar.Server.GcMetadata.GcMetadataComponent", "assembly": "Bazaar.Server.GcMetadata" },
     { "type": "Bazaar.Server.ThinkingGc.ThinkingGcComponent", "assembly": "Bazaar.Server.ThinkingGc" },

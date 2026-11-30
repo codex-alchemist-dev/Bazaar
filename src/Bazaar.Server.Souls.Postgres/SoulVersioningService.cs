@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using System.Text;
 using Bazaar.Contracts.Soul;
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Souls;
 using Npgsql;
 
@@ -9,21 +11,24 @@ namespace Bazaar.Server.Souls.Postgres;
 /// Append-only version chain for a Soul over <c>soul_versions</c> (migration 0014, docs/design/07-soul-system.md).
 /// An append takes a per-Soul advisory lock, reads the head, and refuses unless the caller's expected version is still
 /// the head. The primary key is the backstop: a concurrent insert that gets past the lock still cannot fork the chain.
+/// New rows hold the preferences sealed under the Soul's column scope (doc 63 section 9, class A); a row written before the
+/// seal migration keeps its plain text and is read as is.
 /// </summary>
-public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource) : ISoulVersioning
+public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource, IColumnSealer sealer) : ISoulVersioning
 {
     private const string _lockSql = "SELECT pg_advisory_xact_lock(hashtextextended(@lock_key, 0))";
 
     private const string _headSql = "SELECT COALESCE(max(version), 0)::int FROM soul_versions WHERE soul_id = @soul_id";
 
     private const string _insertSql = """
-        INSERT INTO soul_versions (soul_id, version, parent_version, charter_sha256, preferences, content_sha256, author, reason, decision_ref)
-        VALUES (@soul_id, @version, @parent_version, @charter_sha256, @preferences, @content_sha256, @author, @reason, @decision_ref)
+        INSERT INTO soul_versions (soul_id, version, parent_version, charter_sha256, preferences_ct, preferences_nonce, preferences_key_id, content_sha256, author, reason, decision_ref)
+        VALUES (@soul_id, @version, @parent_version, @charter_sha256, @preferences_ct, @preferences_nonce, @preferences_key_id, @content_sha256, @author, @reason, @decision_ref)
         RETURNING created_at
         """;
 
     private const string _selectSql = """
-        SELECT soul_id, version, parent_version, charter_sha256, preferences, content_sha256, author, reason, decision_ref, created_at
+        SELECT soul_id, version, parent_version, charter_sha256, preferences, content_sha256, author, reason, decision_ref, created_at,
+               preferences_ct, preferences_nonce, preferences_key_id
         FROM soul_versions
         """;
 
@@ -64,7 +69,10 @@ public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource) :
             insert.Parameters.AddWithValue("version", version);
             insert.Parameters.AddWithValue("parent_version", version == 1 ? DBNull.Value : head);
             insert.Parameters.AddWithValue("charter_sha256", append.CharterSha256);
-            insert.Parameters.AddWithValue("preferences", preferences);
+            var sealedPreferences = await sealer.SealAsync(Encoding.UTF8.GetBytes(preferences), ContextFor(append.SoulId, version), cancellationToken).ConfigureAwait(false);
+            insert.Parameters.AddWithValue("preferences_ct", sealedPreferences.Ciphertext.ToArray());
+            insert.Parameters.AddWithValue("preferences_nonce", sealedPreferences.Nonce.ToArray());
+            insert.Parameters.AddWithValue("preferences_key_id", sealedPreferences.KeyId);
             insert.Parameters.AddWithValue("content_sha256", contentSha256);
             insert.Parameters.AddWithValue("author", author);
             insert.Parameters.AddWithValue("reason", reason);
@@ -105,7 +113,7 @@ public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource) :
         cmd.Parameters.AddWithValue("soul_id", soulId);
         cmd.Parameters.AddWithValue("version", version);
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? Map(reader) : null;
+        return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? await MapAsync(reader, cancellationToken).ConfigureAwait(false) : null;
     }
 
     /// <inheritdoc />
@@ -116,7 +124,7 @@ public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource) :
         await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         var versions = new List<SoulVersion>();
         while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            versions.Add(Map(reader));
+            versions.Add(await MapAsync(reader, cancellationToken).ConfigureAwait(false));
         return versions;
     }
 
@@ -129,17 +137,38 @@ public sealed partial class SoulVersioningService(NpgsqlDataSource dataSource) :
         return (int)(await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!;
     }
 
-    private static SoulVersion Map(NpgsqlDataReader reader) => new(
-        reader.GetGuid(0),
-        reader.GetInt32(1),
-        reader.IsDBNull(2) ? null : reader.GetInt32(2),
-        reader.GetString(3),
-        reader.GetString(4),
-        reader.GetString(5),
-        reader.GetString(6),
-        reader.GetString(7),
-        reader.IsDBNull(8) ? null : reader.GetString(8),
-        reader.GetFieldValue<DateTimeOffset>(9));
+    /// <summary>The column seal context of a version's preferences: bound to the table, column, row and the Soul's scope, so a value cannot be moved.</summary>
+    private static ColumnSealContext ContextFor(Guid soulId, int version) =>
+        new("soul_versions", "preferences", $"{soulId:D}:{version}", $"soul:{soulId:D}");
+
+    private async Task<SoulVersion> MapAsync(NpgsqlDataReader reader, CancellationToken cancellationToken)
+    {
+        var soulId = reader.GetGuid(0);
+        var version = reader.GetInt32(1);
+        string preferences;
+        if (!reader.IsDBNull(4))
+        {
+            // A row from before the seal migration.
+            preferences = reader.GetString(4);
+        }
+        else
+        {
+            var sealedValue = new SealedColumnValue(reader.GetFieldValue<byte[]>(10), reader.GetFieldValue<byte[]>(11), reader.GetGuid(12));
+            preferences = Encoding.UTF8.GetString(await sealer.OpenAsync(sealedValue, ContextFor(soulId, version), cancellationToken).ConfigureAwait(false));
+        }
+
+        return new SoulVersion(
+            soulId,
+            version,
+            reader.IsDBNull(2) ? null : reader.GetInt32(2),
+            reader.GetString(3),
+            preferences,
+            reader.GetString(5),
+            reader.GetString(6),
+            reader.GetString(7),
+            reader.IsDBNull(8) ? null : reader.GetString(8),
+            reader.GetFieldValue<DateTimeOffset>(9));
+    }
 
     private static void ValidateAppend(SoulVersionAppend append)
     {
