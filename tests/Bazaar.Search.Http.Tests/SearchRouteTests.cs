@@ -68,7 +68,7 @@ public sealed class SearchRouteTests : IAsyncLifetime
     // Six readable-or-not candidates, so the clamp decides how many come back.
     private static readonly SearchHit[] _manyHits = [.. Enumerable.Range(1, 6).Select(i => new SearchHit(i.ToString(CultureInfo.InvariantCulture), 1.0 / i)), new SearchHit("9", 0.1)];
 
-    // Stands in for HttpSurfaceEndpoints.Guarded: a bearer token names the principal, anything else is 401.
+    // Stands in for HttpCallerGuard.Guarded: a bearer token names the principal, anything else is 401.
     private static Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run)
     {
         var header = http.Request.Headers.Authorization.ToString();

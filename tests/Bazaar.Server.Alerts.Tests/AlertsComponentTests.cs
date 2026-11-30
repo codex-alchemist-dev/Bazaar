@@ -8,14 +8,14 @@ namespace Bazaar.Server.Alerts.Tests;
 public sealed class AlertsComponentTests
 {
     [Fact]
-    public void Manifest_is_optional_with_only_soft_dependencies()
+    public void Manifest_is_on_by_default_with_only_soft_dependencies()
     {
         var m = AlertsComponent.ManifestDefinition;
         Assert.Equal("alerts", m.Id);
         Assert.Empty(m.DependsOn);
         Assert.Contains("alerts.publish", m.Provides!);
         Assert.Contains("alerts.subscribe", m.Provides!);
-        Assert.False(m.EnabledByDefault);
+        Assert.True(m.EnabledByDefault);
     }
 
     [Fact]

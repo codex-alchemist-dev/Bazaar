@@ -72,3 +72,42 @@ public sealed class EngineRelayComponentTests
         public IReadOnlyCollection<IWireConnection> Connections { get; } = [];
     }
 }
+
+/// <summary>The relay without the wire module (docs/design/BAZAAR-COMPONENTS.md section 4.3): it starts, finds no target and refuses to publish.</summary>
+public sealed class DegradedEngineRelayTests
+{
+    private static ServiceProvider ProviderWithoutWire()
+    {
+        var services = new ServiceCollection();
+        new EngineRelayComponent().AddServices(services, new ConfigurationBuilder().Build());
+        return services.BuildServiceProvider();
+    }
+
+    [Fact]
+    public void Wire_is_a_soft_dependency()
+    {
+        var manifest = EngineRelayComponent.ManifestDefinition;
+
+        Assert.Empty(manifest.DependsOn);
+        Assert.Contains("wire", manifest.Soft);
+    }
+
+    [Fact]
+    public async Task Without_wire_there_is_no_relay_target()
+    {
+        using var provider = ProviderWithoutWire();
+
+        Assert.Null(await provider.GetRequiredService<IRelayTargetDirectory>().FindTargetDeviceAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Without_wire_publishing_fails_and_the_broker_still_resolves()
+    {
+        using var provider = ProviderWithoutWire();
+
+        Assert.NotNull(provider.GetRequiredService<EngineRelayBroker>());
+        var publisher = provider.GetRequiredService<IRelayPublisher>();
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(async () =>
+            await publisher.PublishAsync("device-1", default!, TestContext.Current.CancellationToken));
+    }
+}

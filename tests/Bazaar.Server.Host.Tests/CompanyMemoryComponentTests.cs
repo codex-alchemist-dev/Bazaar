@@ -13,7 +13,7 @@ public sealed class CompanyMemoryComponentTests
     {
         Assert.Contains(HostComponents.All, c => c.Manifest.Id == "company-memory");
         Assert.Empty(CompanyMemoryComponent.ManifestDefinition.DependsOn);
-        Assert.Equal(["vault", "constellation"], CompanyMemoryComponent.ManifestDefinition.Soft);
+        Assert.Equal(["vault", "constellation", "git", "identity"], CompanyMemoryComponent.ManifestDefinition.Soft);
 
         var order = ComponentGraph.Order(HostComponents.All.Select(c => c.Manifest)).Select(m => m.Id).ToList();
         Assert.Contains("company-memory", order);
