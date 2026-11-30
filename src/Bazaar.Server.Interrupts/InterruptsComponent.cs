@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Health;
@@ -29,7 +30,9 @@ public sealed class InterruptsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc", "setup"],
+        SoftDependsOn: ["agent-turns", "presence"],
         Provides: ["feature:interrupt-stack"],
+        // The inbox store (IInboxStore) is the agent runtime's; the wake sink is absent without it.
         Description: "Interrupt System: a stack of pending interrupts with sealed reasons, and system pushes to the company owner.",
         Tags: ["company", "safety"]);
 
@@ -46,7 +49,12 @@ public sealed class InterruptsComponent : ICdaxModule
         // The stack store is the Postgres provider's job (AddBazaarInterruptsPostgres, Bazaar.Server.Interrupts.Postgres); this component must not build it.
 
         // A pushed frame wakes the agent through its inbox (doc 06 wake reason "interrupt"). Needs the Agents inbox store.
-        services.TryAddSingleton<IInterruptWakeSink>(sp => new InboxInterruptWakeSink(sp.GetRequiredService<IInboxStore>()));
+        // Without the agent inbox a pushed frame wakes nobody; the frame itself is still stored. The sink is absent in that case.
+        services.TryAddSingletonOrNull<IInterruptWakeSink>(
+            "interrupts",
+            "wake",
+            [typeof(IInboxStore)],
+            sp => new InboxInterruptWakeSink(sp.GetRequiredService<IInboxStore>()));
 
         // System producer (doc 24 section 3): one listener for the Health and Security seams, off until interrupt.system_targets says otherwise.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, InterruptSettingContribution>());

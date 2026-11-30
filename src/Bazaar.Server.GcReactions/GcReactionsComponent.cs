@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.GcReactions.Abstractions;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Connection;
@@ -27,6 +28,7 @@ public sealed class GcReactionsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
+        SoftDependsOn: ["wire"],
         Provides: ["feature:gc-reactions", "feature:gc-typing"],
         Description: "GC reactions and typing signals, with wire handlers for adding reactions and reporting typing.",
         Tags: ["chat"]);
@@ -39,12 +41,14 @@ public sealed class GcReactionsComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Cdax.Settings.ISettingContribution, GcReactionSettingContribution>());
         services.TryAddSingleton(GcReactionsOptionsReader.Read(configuration.GetSection(GcReactionsOptions.SectionName)));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(sp => new SlidingRateLimiter(sp.GetRequiredService<TimeProvider>(), TimeSpan.FromMinutes(1)));
         services.TryAddSingleton(sp => new TypingTracker(sp.GetRequiredService<TimeProvider>()));
+        // The live fan-out needs the wire. Without it only the push is skipped; the reaction and typing handlers still answer.
         services.TryAddSingleton(sp => new GcLiveBroadcaster(
-            sp.GetRequiredService<IWireConnectionDirectory>(),
+            sp.GetOptional<IWireConnectionDirectory>("gc-reactions", "live"),
             sp.GetService<SyncOptions>() ?? new SyncOptions(),
             sp.GetRequiredService<TimeProvider>()));
 

@@ -16,6 +16,7 @@ public sealed class DashboardGcComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["gc"],
         Provides: ["dashboard:section:unread-mentions"],
         Description: "Adds the unread GCs and mentions section to the start-screen dashboard.",
         Tags: ["dashboard", "gc"]);

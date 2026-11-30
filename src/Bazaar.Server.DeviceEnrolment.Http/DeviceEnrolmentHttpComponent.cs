@@ -17,6 +17,7 @@ public sealed class DeviceEnrolmentHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["device-enrolment"],
+        SoftDependsOn: ["wire"],
         Provides: ["feature:device-enrolment-http"],
         Description: "HTTP adapter for device enrolment. The host maps its routes, which answer 503 until the ceremony is composed.",
         Tags: ["identity", "integration"]);

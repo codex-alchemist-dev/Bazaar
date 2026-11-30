@@ -132,7 +132,7 @@ public sealed class BaseBackupJob(
         var tool = Path.Combine(pgBinDirectory, OperatingSystem.IsWindows() ? "pg_archivecleanup.exe" : "pg_archivecleanup");
         var result = await processes.RunAsync(tool, [archiveDirectory, walKeepFrom], null, ct).ConfigureAwait(false);
         if (result.ExitCode != 0)
-            throw new ProcessFailedException("pg_archivecleanup", result.ExitCode, result.StandardError);
+            throw ProcessFailedException.From("pg_archivecleanup", result);
     }
 
     private BackupRun Record(Guid runId, BackupKind kind, BackupState state, DateTimeOffset started, DateTimeOffset? finished, long bytes, string? setId, string? detail)

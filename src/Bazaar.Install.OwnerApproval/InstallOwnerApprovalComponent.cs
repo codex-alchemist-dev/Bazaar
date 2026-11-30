@@ -1,4 +1,5 @@
 using Bazaar.Approvals;
+using Bazaar.Degradation;
 using Bazaar.Install.Abstractions;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
@@ -21,7 +22,9 @@ public sealed class InstallOwnerApprovalComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["approvals"],
         Provides: ["provider:install-owner-approval"],
+        // Soft: without the owner key registry no approval verifies, so the install and start gates refuse (docs/design/BAZAAR-COMPONENTS.md section 4.3).
         Description: "Verifies module install approvals against the owner's keys, replacing the host's deny-all fallback.",
         Tags: ["approvals", "provider"]);
 
@@ -34,6 +37,15 @@ public sealed class InstallOwnerApprovalComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton<IOwnerApprovalVerifier>(sp =>
-            new OwnerKeyApprovalVerifier(sp.GetRequiredService<IOwnerKeyRegistry>()));
+            sp.GetOptional<IOwnerKeyRegistry>("install-owner-approval", "owner-approval") is { } keys
+                ? new OwnerKeyApprovalVerifier(keys)
+                : new UnverifiedOwnerApproval());
+    }
+
+    /// <summary>The stand-in when the owner key registry is not installed. No signature verifies, so every approval is refused.</summary>
+    private sealed class UnverifiedOwnerApproval : IOwnerApprovalVerifier
+    {
+        /// <inheritdoc />
+        public bool Verify(ReadOnlySpan<byte> approvalForm, OwnerApprovalSignature signature) => false;
     }
 }

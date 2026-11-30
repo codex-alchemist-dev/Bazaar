@@ -21,6 +21,7 @@ public sealed class AnalyticsComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["analytics:agent-metrics"],
+        SoftDependsOn: ["http-rate-limiting", "wire"],
         Description: "Company analytics: per-agent metrics framed as helping the company. Reads work events only and cannot change reputation.",
         Tags: ["observability", "company"]);
 

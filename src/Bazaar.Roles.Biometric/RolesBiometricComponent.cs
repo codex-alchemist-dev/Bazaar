@@ -13,7 +13,7 @@ public sealed class RolesBiometricComponent : ICdaxModule
         Id: "roles-biometric",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["roles"],
+        DependsOn: ["roles", "biometric"],
         Provides: ["feature:roles-biometric"],
         Description: "Adds a device biometric check on top of the owner-signed gate that widens a role's grants.",
         Tags: ["auth", "security"]);

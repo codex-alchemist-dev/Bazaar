@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Modules.Health;
@@ -24,7 +25,9 @@ public sealed class HandoverInboxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["agent-turns", "reader-sessions"],
         Provides: ["feature:handover-inbox"],
+        // The inbox store (IInboxStore) is the agent runtime's; without it the notifier is absent and nothing is woken.
         Description: "Delivers hand-over notes into an actor's inbox and turn context.",
         Tags: ["agents", "chat"]);
 
@@ -36,7 +39,12 @@ public sealed class HandoverInboxComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.TryAddSingleton<IHandoverInbox>(sp => new InboxHandoverNotifier(sp.GetRequiredService<IInboxStore>()));
+        // Without the agent inbox there is nothing to wake the actor with, so the notifier is absent and a hand-over is not queued.
+        services.TryAddSingletonOrNull<IHandoverInbox>(
+            "handover-inbox",
+            "notifier",
+            [typeof(IInboxStore)],
+            sp => new InboxHandoverNotifier(sp.GetRequiredService<IInboxStore>()));
         services.AddSingleton<IContextSource>(sp => new HandoverContextSource(sp.GetService<IActorHandoverDelivery>()));
     }
 }

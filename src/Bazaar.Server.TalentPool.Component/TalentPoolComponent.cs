@@ -1,3 +1,5 @@
+using Bazaar.Contracts.Soul;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Council.Hiring;
 using Bazaar.Server.Gateway.Postgres;
@@ -28,7 +30,9 @@ public sealed class TalentPoolComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:talent-pool"],
-        SoftDependsOn: [],
+        // Soft: the Soul and gateway services only matter when a talent is instantiated. Without them the library and grants still work,
+        // and instantiating a talent answers "unavailable" (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+        SoftDependsOn: ["souls", "gateway", "agent-turns"],
         Description: "Talent Pool feature that stores agent templates for hiring, with hire and retirement run as Council motions.",
         Tags: ["agents", "company"]);
 
@@ -39,12 +43,44 @@ public sealed class TalentPoolComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         services.TryAddSingleton<ITalentModelWhitelist, GatewayTalentModelWhitelist>();
-        services.TryAddSingleton<IAgentCreator>(sp => new AgentRepositoryCreator(sp.GetRequiredService<IAgentStore>()));
-        services.TryAddSingleton<ISoulVersionAppender>(sp => new SoulVersionAppender(sp.GetRequiredService<ISoulVersioning>()));
-        services.TryAddSingleton<IAgentModelPolicyWriter>(sp => new GatewayModelPolicyWriter(sp.GetRequiredService<AgentModelPolicyRepository>()));
+        services.TryAddSingletonOrUnavailable<IAgentCreator>(
+            ManifestDefinition.Id,
+            "instantiate",
+            [typeof(IAgentStore)],
+            sp => new AgentRepositoryCreator(sp.GetRequiredService<IAgentStore>()),
+            part => new UnavailableTalentPorts(part));
+        services.TryAddSingletonOrUnavailable<ISoulVersionAppender>(
+            ManifestDefinition.Id,
+            "instantiate",
+            [typeof(ISoulVersioning)],
+            sp => new SoulVersionAppender(sp.GetRequiredService<ISoulVersioning>()),
+            part => new UnavailableTalentPorts(part));
+        services.TryAddSingletonOrUnavailable<IAgentModelPolicyWriter>(
+            ManifestDefinition.Id,
+            "instantiate",
+            [typeof(AgentModelPolicyRepository)],
+            sp => new GatewayModelPolicyWriter(sp.GetRequiredService<AgentModelPolicyRepository>()),
+            part => new UnavailableTalentPorts(part));
         services.TryAddSingleton<ITalentInstantiator, SoulTalentInstantiator>();
         services.TryAddSingleton<TalentToolGrantApprover>();
         services.AddBazaarCouncilHiring();
         services.AddBazaarTalentPool();
     }
+}
+
+/// <summary>
+/// The stand-in for the instantiation ports when the Soul or agent-store services are missing. Each call fails with
+/// <see cref="PartUnavailableException"/>, so a talent cannot be instantiated and nothing else is affected.
+/// </summary>
+internal sealed class UnavailableTalentPorts(DegradedPart part) : IAgentCreator, ISoulVersionAppender, IAgentModelPolicyWriter
+{
+    /// <inheritdoc />
+    public Task<Guid> CreateAsync(string name, CancellationToken ct) => Task.FromException<Guid>(new PartUnavailableException(part));
+
+    /// <inheritdoc />
+    public Task AppendAsync(SoulVersionAppend append, CancellationToken ct) => Task.FromException(new PartUnavailableException(part));
+
+    /// <inheritdoc />
+    public Task SaveAsync(Guid agentId, IReadOnlyList<string> models, string changedBy, CancellationToken ct) =>
+        Task.FromException(new PartUnavailableException(part));
 }

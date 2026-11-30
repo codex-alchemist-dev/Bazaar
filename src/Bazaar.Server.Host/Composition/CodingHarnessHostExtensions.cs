@@ -1,0 +1,123 @@
+using Bazaar.Server.Agents.Turns.Subagents;
+using Bazaar.Server.CodingEdit;
+using Bazaar.Server.CodingGit;
+using Bazaar.Server.CodingGit.GitHub;
+using Bazaar.Server.CodingPermissions;
+using Bazaar.Server.CodingPermissions.Git;
+using Bazaar.Server.CodingPermissions.Postgres;
+using Bazaar.Server.CodingReview;
+using Bazaar.Server.CodingRunner;
+using Bazaar.Server.CodingStore.Postgres;
+using Bazaar.Server.CodingWorkspace.GitHub;
+using Bazaar.Server.GitHub.Adapter;
+using Bazaar.Server.GitHub.Auth;
+using Bazaar.Server.RepoMap;
+using Bazaar.Server.RepoMap.Roslyn;
+using Bazaar.Server.Security.KillSwitch;
+using Bazaar.Server.Security.Policy;
+using Bazaar.Server.Subagents;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace Bazaar.Server.Host.Composition;
+
+/// <summary>Host settings for the coding harness adapters.</summary>
+public sealed class CodingHarnessHostOptions
+{
+    /// <summary>
+    /// The root the host <see cref="GitWorkspace"/> was configured with (<see cref="GitWorkspaceOptions.RootPath"/>).
+    /// Required before the git adapters resolve.
+    /// </summary>
+    public string? WorkspaceRoot { get; set; }
+
+    /// <summary>The GitHub web address used to build pull request URLs.</summary>
+    public string GitHubWebBase { get; set; } = "https://github.com";
+}
+
+/// <summary>
+/// Composes the coding harness (doc 17, "Module layout") in the host. The feature code lives in the coding modules and their
+/// provider projects; this class only calls their registration extensions, in the order the harness has always bound them. The
+/// harness is off unless <c>Coding:Harness:Enabled</c> is true; when off it registers nothing. When on, every adapter dependency
+/// that has no default must come from the host. Ports with no production source yet are checked at host start
+/// (<see cref="CodingHarnessPorts"/>), so a missing one stops the host with the port's name. Adapters are registered with TryAdd
+/// and lazily, so a host registration made first always wins, and a dependency that is still unbound fails only when that service
+/// is first resolved, never opening a gate.
+/// </summary>
+public static class CodingHarnessHostExtensions
+{
+    /// <summary>Registers the coding modules and the host adapters, when <c>Coding:Harness:Enabled</c> is true.</summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configuration">Host configuration; the harness reads <c>Coding:Harness:Enabled</c> from it. Null means off.</param>
+    /// <param name="configure">Host settings, applied only when the harness is on.</param>
+    public static IServiceCollection AddBazaarCodingHarness(
+        this IServiceCollection services,
+        IConfiguration? configuration = null,
+        Action<CodingHarnessHostOptions>? configure = null)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        if (!IsEnabled(configuration))
+        {
+            return services;
+        }
+
+        var options = new CodingHarnessHostOptions();
+        configure?.Invoke(options);
+        services.TryAddSingleton(options);
+        services.TryAddSingleton(TimeProvider.System);
+
+        services.AddRunningTurnParentDirectory();
+        services.AddBazaarCodingHarnessAgentPorts(configuration!);
+        // The GitHub workspace binds the git ports: the repository directory and sources, the workspace, the git engine and the push port.
+        services.AddBazaarCodingGitHub(configuration!, WorkspaceRootOf, options.GitHubWebBase);
+        // The forge provider for owner and name rules, composed by the host (plain Add, so it wins over the neutral default).
+        services.AddBazaarCodingWorkspaceGitHub();
+        services.AddBazaarCodingTaskWorkspace(configuration);
+        services.AddBazaarCodingPermissions();
+        services.AddBazaarCodingEdit();
+        services.AddBazaarRepoMap();
+        services.AddBazaarRepoMapRoslyn();
+        services.AddBazaarCodingGit();
+        services.AddBazaarCodingReview();
+        services.AddBazaarSubagents();
+        services.AddBazaarCodingToolDispatch();
+        services.AddBazaarCodingRuntimeSubagentPort();
+
+        // Durable traces over tool_calls when a Postgres data source is bound, in-process otherwise (see the Postgres provider).
+        services.AddBazaarCodingStorePostgres();
+
+        // Push approvals: the approval-backed candidates, the push gate with approval filing, and the generic policy adapter.
+        services.AddBazaarCodingPermissionsPostgres();
+        services.AddBazaarCodingPushGate();
+        services.AddBazaarCodingToolPolicy();
+
+        // Server-owned concretes. Each is a no-op when its owner already registered the service (TryAdd); otherwise it resolves
+        // through its own constructor, so an unbound dependency of it fails at first resolution.
+        services.TryAddSingleton<KillSwitchEngine>();
+        services.TryAddSingleton<SubagentRunner>();
+        services.TryAddSingleton<IToolPolicyEngine, ToolPolicyEngine>();
+
+        // GitHub side (doc 21). The token provider and the adapter are the concretes in Bazaar.Server.GitHub; their own dependencies
+        // (the identity token client, the HTTP client) are the host's to bind.
+        services.TryAddSingleton(sp => Bazaar.Server.GitHub.GitHubRegistration.CreateTokenProvider(sp));
+        // The fetch and push credential seam (doc 52): a short-lived token narrowed to the one repository being fetched or pushed.
+        services.AddBazaarGitHubCredentialSource();
+        services.TryAddSingleton<IGitHubRateState, InMemoryGitHubRateState>();
+        // The adapter's options come from the same section the GitHub module reads (Bazaar:GitHub:Adapter), so the API base address
+        // (GitHub Enterprise Server, or a test double) is one setting. The adapter refuses a base address that is not https.
+        services.TryAddSingleton(configuration?.GetSection("Bazaar:GitHub:Adapter").Get<GitHubAdapterOptions>() ?? new GitHubAdapterOptions());
+        services.TryAddSingleton<IGitHubAdapter, GitHubAdapter>();
+
+        // Fail closed at host start if a port with no production source is unbound.
+        services.AddSingleton<IHostedService>(_ => new CodingHarnessStartupCheck(services));
+
+        return services;
+    }
+
+    private static bool IsEnabled(IConfiguration? configuration) =>
+        bool.TryParse(configuration?["Coding:Harness:Enabled"], out var enabled) && enabled;
+
+    private static string WorkspaceRootOf(IServiceProvider sp) =>
+        sp.GetRequiredService<CodingHarnessHostOptions>().WorkspaceRoot
+            ?? throw new InvalidOperationException("CodingHarnessHostOptions.WorkspaceRoot must match the host GitWorkspace root.");
+}

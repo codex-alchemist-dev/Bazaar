@@ -21,12 +21,27 @@ public sealed class PathJailTests
     [InlineData("trailing-dot.")]
     [InlineData("trailing-space ")]
     [InlineData("bad<name>.txt")]
+    [InlineData(".git/config")]
+    [InlineData("src/.GIT/HEAD")]
+    [InlineData(" leading-space.txt")]
+    [InlineData("CONIN$")]
+    [InlineData("src/CONOUT$.txt")]
+    [InlineData("bell\u0007.txt")]
+    [InlineData("del\u007f.txt")]
     public void LexicalRefusesEscapesAndDeviceMarkers(string path)
     {
         var decision = PathJail.Lexical(path);
 
         Assert.False(decision.Allowed);
         Assert.Equal(EditRejectReason.PathEscape, decision.Reason);
+    }
+
+    [Fact]
+    public void LexicalRefusesAPathOverTheLengthCap()
+    {
+        var decision = PathJail.Lexical(new string('a', 4097));
+        Assert.False(decision.Allowed);
+        Assert.Equal(EditRejectReason.Malformed, decision.Reason);
     }
 
     [Theory]

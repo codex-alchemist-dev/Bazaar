@@ -15,6 +15,9 @@ public sealed class KodoStreamSession(TimeProvider time, KodoObservationBudgets?
     private readonly TimeProvider _time = time ?? throw new ArgumentNullException(nameof(time));
     private readonly KodoStreamTracker _tracker = new(budgets);
 
+    /// <summary>The controls the server offered in the last snapshot applied. Empty before the first one.</summary>
+    public IReadOnlyList<KodoControlRow> Controls { get; private set; } = [];
+
     /// <summary>Raised after every frame or reconnect that reached the session, whatever the result, so a view can refresh.</summary>
     public event EventHandler? Changed;
 
@@ -96,6 +99,7 @@ public sealed class KodoStreamSession(TimeProvider time, KodoObservationBudgets?
         {
             LastEventAt = now;
             LastKnownScore = snapshot!.Score;
+            Controls = snapshot.Controls ?? [];
             JournalHead = snapshot.JournalHead;
             NeedsSnapshot = false;
         }

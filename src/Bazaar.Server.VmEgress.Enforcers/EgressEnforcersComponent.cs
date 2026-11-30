@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -19,7 +20,9 @@ public sealed class EgressEnforcersComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vm-egress"],
+        SoftDependsOn: ["vm-transport"],
         Provides: ["vm-egress:enforcer-ports"],
+        // The agent-to-VM lookup (IAgentVmLookup) is the VM transport's; without it the target resolver is absent and egress stays off.
         Description: "Shared host-command runner and agent-to-VM target resolver for the egress enforcer providers.",
         Tags: ["vm", "security"]);
 
@@ -49,7 +52,12 @@ public static class EgressEnforcersRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         EgressEnforcerPorts.AddSharedRunners(services);
-        services.TryAddSingleton<IEgressTargetResolver>(sp => new LookupEgressTargetResolver(sp.GetRequiredService<VmTransport.IAgentVmLookup>()));
+        // Built only when the VM lookup (vm-transport, a soft dependency) is registered. Without it the resolver is null and the enforcers stay off.
+        services.TryAddSingletonOrNull<IEgressTargetResolver>(
+            "vm-egress-enforcers",
+            "target-resolver",
+            [typeof(VmTransport.IAgentVmLookup)],
+            sp => new LookupEgressTargetResolver(sp.GetRequiredService<VmTransport.IAgentVmLookup>()));
         return services;
     }
 }

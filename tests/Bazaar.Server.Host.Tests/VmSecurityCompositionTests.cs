@@ -7,7 +7,9 @@ using Bazaar.Server.VmEgress;
 using Bazaar.Server.VmGuestNonce;
 using Bazaar.Server.VmEgress.Approvals;
 using Bazaar.Server.VmMounts.Abstractions;
-using Bazaar.Server.Vms.Abstractions;
+using IVmStartGuard = Bazaar.Server.Vms.Abstractions.IVmStartGuard;
+using VmStartContext = Bazaar.Server.Vms.Abstractions.VmStartContext;
+using VmGuestOs = Bazaar.Server.Vms.Abstractions.VmGuestOs;
 using Bazaar.Server.VmMounts.Providers.Canaries;
 using Bazaar.Server.VmMounts.Providers.Guest;
 using Bazaar.Server.VmMounts.Providers.Local;
@@ -108,7 +110,7 @@ public sealed class VmSecurityCompositionTests : IDisposable
         }
     }
 
-    private sealed class FakeVmDirectory(params EnvironmentVmRecord[] records) : IAgentVmDirectory
+    private sealed class FakeVmDirectory(params EnvironmentVmRecord[] records) : Bazaar.Server.AgentSafety.Containment.IAgentVmDirectory
     {
         public Task<IReadOnlyList<EnvironmentVmRecord>> ListAsync(Guid agentId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<EnvironmentVmRecord>>(records);

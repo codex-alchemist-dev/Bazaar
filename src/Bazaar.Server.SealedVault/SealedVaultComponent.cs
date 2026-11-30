@@ -56,7 +56,7 @@ public sealed class SealedVaultComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         // Hard edges set start order: the vault component registers the engine provider this one decorates (the memory component
         // no longer does), and the memory component supplies the repo settings.
-        DependsOn: ["sealed-git", "constellation", "vault", "vault.git.libgit2"],
+        DependsOn: ["sealed-git", "sealed-storage", "constellation", "vault", "vault.git.libgit2"],
         Provides: ["security:sealed-vault"],
         Description: "Seals the Vault git repository at rest by wrapping its git provider in a sealed decorator; off until enabled.",
         Tags: ["vault", "security", "provider"]);

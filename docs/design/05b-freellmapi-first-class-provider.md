@@ -57,4 +57,4 @@ Evidence labels used below: **V** = primary page or file read (summarised by the
 
 - Evaluation note: [freellmapi_evaluation.md](../research/notes/FreeLLMAPI%20gateway%20evaluation/freellmapi_evaluation.md)
 - Gateway design: [05-model-gateway.md](05-model-gateway.md); decisions: [DECISIONS-LOG.md](DECISIONS-LOG.md) (C14, C05, S17)
-- Code: `src/Bazaar.Server.Gateway/FreeLlmApi/` (auditor, routing, usage, health probe, catalogue) and `src/Bazaar.Server.Gateway/Adapters/OpenAi/` (`OpenAiChatAdapter.cs`, `OpenAiChatWire.cs`)
+- Code: `src/Bazaar.Server.Providers.FreeLlmApi/` (module project `Bazaar.Server.Providers.FreeLlmApi`, namespace `Bazaar.Server.Gateway.FreeLlmApi`: auditor, routing, usage, health probe, catalogue, and the managed sidecar `FreeLlmApiSidecarComponent.cs` and `FreeLlmApiSidecarService.cs`, moved here from the host) and `src/Bazaar.Server.Gateway/Adapters/OpenAi/` (`OpenAiChatAdapter.cs`, `OpenAiChatWire.cs`). The host only calls `AddBazaarFreeLlmApiSidecar()` from its composition.

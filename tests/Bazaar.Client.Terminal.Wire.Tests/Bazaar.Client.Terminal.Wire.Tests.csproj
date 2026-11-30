@@ -12,5 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Terminal.Wire\Bazaar.Client.Terminal.Wire.csproj" />
+    <!-- The loopback test runs the real server handler behind the client's socket; no socket or host is involved. -->
+    <ProjectReference Include="..\..\src\Bazaar.Server.Terminal.Wire\Bazaar.Server.Terminal.Wire.csproj" />
   </ItemGroup>
 </Project>

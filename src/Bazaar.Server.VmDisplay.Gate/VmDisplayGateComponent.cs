@@ -24,6 +24,7 @@ public sealed class VmDisplayGateComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["vm-display"],
+        SoftDependsOn: ["security"],
         Provides: ["vm-display:gate"],
         Description: "Replaces the display refusal default with a gate that checks Security policy before any VM screen access.",
         Tags: ["vm", "security"]);

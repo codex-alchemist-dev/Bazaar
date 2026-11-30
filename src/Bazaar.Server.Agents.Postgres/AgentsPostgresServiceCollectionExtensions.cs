@@ -2,6 +2,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Recovery;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.Gc.Edit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
@@ -31,6 +32,10 @@ public static class AgentsPostgresServiceCollectionExtensions
         services.TryAddSingleton<IInboxStore>(sp => sp.GetRequiredService<InboxRepository>());
         services.TryAddSingleton<ITurnStore>(sp => sp.GetRequiredService<TurnRepository>());
         services.TryAddSingleton<ITurnStepStore>(sp => sp.GetRequiredService<TurnStepRepository>());
+
+        // A concrete implementation type, not a factory: TryAddEnumerable skips a second registration of the same type, while a factory
+        // registration made twice (the host and a component both call this) throws "indistinguishable" at host start.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IGcMessageUseSource, InboxMessageUseSource>());
 
         services.TryAddSingleton<AgentLeaseRecovery>();
         services.TryAddSingleton<IAgentLeaseRecovery>(sp => sp.GetRequiredService<AgentLeaseRecovery>());

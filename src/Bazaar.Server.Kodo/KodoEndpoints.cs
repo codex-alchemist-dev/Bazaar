@@ -133,6 +133,8 @@ public static class KodoEndpoints
             return Json(new KodoAnchorsResponse(1, checkpoints), KodoJsonContext.Default.KodoAnchorsResponse);
         }));
 
+        KodoControlEndpoints.Map(app, guard);
+
         return app;
     }
 

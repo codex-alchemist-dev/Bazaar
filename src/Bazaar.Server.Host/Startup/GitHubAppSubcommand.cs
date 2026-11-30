@@ -4,11 +4,9 @@ using Bazaar.Server.Hosting;
 using Bazaar.Server.Identity;
 using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Secrets;
-using Bazaar.Server.Secrets.Postgres;
-using Bazaar.Server.Security.Audit.Db;
 using Microsoft.Extensions.Configuration;
-using Npgsql;
 
 namespace Bazaar.Server.Host.Startup;
 
@@ -55,16 +53,7 @@ public static class GitHubAppSubcommand
             var kek = KekProviderFactory.Create(configuration[KekComponent.KekProviderKey], host.DataRoot, KekOpenMode.OpenExisting, HostKekProviders.All);
             try
             {
-                await using var dataSource = NpgsqlDataSource.Create(connectionString);
-                var audit = new PostgresAuditLog(dataSource);
-                var store = new SecretStore(
-                    kek,
-                    new PostgresSecretRecordRepository(dataSource),
-                    new PostgresAgentRegistry(dataSource, audit, TimeProvider.System),
-                    new IdentitySecretPolicy(StaticSecretPolicy.DenyAll),
-                    new AuditLogSecretSink(audit),
-                    TimeProvider.System);
-                await new SecretStoreGitHubAppKeyStore(store).SetAppAsync(agent, credentials, ct);
+                await PostgresGitHubAppKeyImport.ImportAsync(connectionString, kek, agent, credentials, ct);
             }
             finally
             {

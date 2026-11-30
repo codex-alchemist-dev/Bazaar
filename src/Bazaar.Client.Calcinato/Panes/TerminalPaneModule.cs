@@ -1,5 +1,6 @@
 using Bazaar.Client.Calcinato.Session;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Calcinato.Panes;
@@ -14,10 +15,21 @@ namespace Bazaar.Client.Calcinato.Panes;
 /// the Avalonia control belongs to the head adapter (doc 55, section 5.4). Heads register it with
 /// <c>TerminalPaneViews.Register</c> from Bazaar.Client.Calcinato.Avalonia after composing the registry.
 /// </remarks>
-public sealed class TerminalPaneModule : IPaneModule
+public sealed class TerminalPaneModule : IPaneModule, IClientModule
 {
     /// <inheritdoc />
     public string Id => PaneKinds.Terminal;
+
+    public ModuleManifest Manifest { get; } = FirstPartyManifest.Create(typeof(TerminalPaneModule), PaneKinds.Terminal, [PaneKinds.Terminal], ["ui:pane"]);
+
+    public void Register(ClientModuleBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        foreach (var kind in builder.Manifest.PaneKinds)
+        {
+            builder.AddPaneKind(kind);
+        }
+    }
 
     /// <inheritdoc />
     public void Register(PaneRegistry registry, PaneModuleContext context)

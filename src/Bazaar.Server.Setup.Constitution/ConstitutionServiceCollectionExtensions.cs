@@ -19,9 +19,11 @@ public static class ConstitutionServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
 
         // The Vault catch-up is registered by the host (AddVaultIndexCatchUp) before this step, so the step depends on the Vault contract only.
-        services.TryAddSingleton<IConstitutionVault>(sp => options is null
-            ? new UnconfiguredConstitutionVault()
-            : new GitConstitutionVault(options, sp.GetRequiredService<IGitProvider>(), sp.GetRequiredService<IVaultCatchUp>()));
+        // Without the git or vault module the constitution vault is "unconfigured", exactly as when no options are set.
+        services.TryAddSingleton<IConstitutionVault>(sp =>
+            options is not null && sp.GetService<IGitProvider>() is { } git && sp.GetService<IVaultCatchUp>() is { } catchUp
+                ? new GitConstitutionVault(options, git, catchUp)
+                : new UnconfiguredConstitutionVault());
         services.AddSingleton<ConstitutionSeedStep>();
         services.AddSingleton<ISetupStep>(sp => sp.GetRequiredService<ConstitutionSeedStep>());
         return services;
