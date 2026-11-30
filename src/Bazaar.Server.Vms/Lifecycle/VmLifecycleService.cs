@@ -19,20 +19,28 @@ public sealed class VmLifecycleService(
     /// moved to Provisioning, and ends in Stopped. If the backend fails, the row goes back to Absent and the exception propagates.
     /// The environment id stays the store's id; the backend's own id is kept only as <c>backend_ref</c>.
     /// </summary>
-    public async Task<VmOperationResult> CreateAsync(EnvironmentVmRecord vm, CancellationToken ct)
+    public Task<VmOperationResult> CreateAsync(EnvironmentVmRecord vm, CancellationToken ct) => CreateAsync(vm, headed: false, ct);
+
+    /// <summary>
+    /// As <see cref="CreateAsync(EnvironmentVmRecord, CancellationToken)"/>, passing <paramref name="headed"/> to the backend in
+    /// <see cref="VmSpec.Headed"/>. The flag is not stored.
+    /// </summary>
+    public async Task<VmOperationResult> CreateAsync(EnvironmentVmRecord vm, bool headed, CancellationToken ct)
     {
         if (vm.State != VmState.Absent)
             return Refuse(VmRefusalReason.ForbiddenTransition, vm.State, VmState.Provisioning);
 
         using var lease = await locks.AcquireAsync(vm.Id, ct).ConfigureAwait(false);
-        await store.InsertAsync(vm, ct).ConfigureAwait(false);
+        // A row left Absent by an earlier failed create already holds the agent's slot for this OS (unique index), so a retry reuses it.
+        if (await store.GetAsync(vm.Id, ct).ConfigureAwait(false) is not { State: VmState.Absent })
+            await store.InsertAsync(vm, ct).ConfigureAwait(false);
         if (!await store.TryUpdateStateAsync(vm.Id, VmState.Absent, VmState.Provisioning, clock.GetUtcNow(), ct).ConfigureAwait(false))
             return await StateChangedAsync(vm.Id, VmState.Provisioning, ct).ConfigureAwait(false);
 
         VmHandle handle;
         try
         {
-            var spec = new VmSpec(vm.Os, vm.Vcpu, vm.MemoryMb, vm.DiskCapGb, vm.Backend);
+            var spec = new VmSpec(vm.Os, vm.Vcpu, vm.MemoryMb, vm.DiskCapGb, vm.Backend, headed);
             handle = await backend.CreateChildAsync(new ImageVersionId(vm.ParentImageId), spec, ct).ConfigureAwait(false);
         }
         catch
