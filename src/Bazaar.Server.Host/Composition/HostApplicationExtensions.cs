@@ -230,6 +230,8 @@ public static class HostApplicationExtensions
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReaderPostgres();
+        // The built-in person key eraser for the erasure coordinator, which the erasure component registers (doc 01 C01).
+        services.AddBazaarErasurePostgres();
         services.AddBazaarStatusProvidersPostgres();
 
         // The sealed-storage components (doc 61) need an audit sink from the host; there is no silent default.
