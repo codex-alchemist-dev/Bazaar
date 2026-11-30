@@ -16,8 +16,9 @@ namespace Bazaar.Client.Constellation;
 /// <summary>
 /// Avalonia view of the Constellation 2D pane: the drawn graph (the Skia fallback path) beside the accessible
 /// node list. Pan by dragging, zoom with the wheel, focus by clicking a node or pressing a keymap key.
-/// Positions are interpolated between server frames. The Vulkan backend (<c>IConstellationRenderer</c>) is not
-/// attached here yet, because its swapchain is not implemented.
+/// Positions are interpolated between server frames. When the head supplies <see cref="ConstellationGpuOptions"/> and a
+/// Vulkan device can draw into the native child window, the Vulkan backend (<c>IConstellationRenderer</c>, doc 19) draws the
+/// graph; otherwise the Skia path stays (owner, 2026-11-01).
 /// </summary>
 public sealed class ConstellationPaneView : Grid
 {
@@ -38,10 +39,19 @@ public sealed class ConstellationPaneView : Grid
     private Point _lastPointer;
     private bool _dragging;
     private float[] _sampled = [];
+    private readonly ConstellationGpuOptions? _gpu;
+    private NativeControlHost? _gpuHost;
+    private ConstellationRenderLoop? _gpuLoop;
 
     public ConstellationPaneView(ConstellationPaneViewModel pane)
+        : this(pane, null)
+    {
+    }
+
+    public ConstellationPaneView(ConstellationPaneViewModel pane, ConstellationGpuOptions? gpu)
     {
         _pane = pane ?? throw new ArgumentNullException(nameof(pane));
+        _gpu = gpu;
         ColumnDefinitions = new ColumnDefinitions("*,220");
         MinHeight = 320;
         Focusable = true;
@@ -69,11 +79,22 @@ public sealed class ConstellationPaneView : Grid
 
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => Tick());
         _pane.PropertyChanged += (_, _) => Refresh();
-        SizeChanged += (_, _) => RequestVisibleTiles();
+        SizeChanged += (_, _) =>
+        {
+            RequestVisibleTiles();
+            double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+            Resize((int)(Bounds.Width * scale), (int)(Bounds.Height * scale));
+        };
         _placeholder.IsVisible = !_pane.HasData;
     }
 
     public ConstellationPaneViewModel Pane => _pane;
+
+    /// <summary>The drawing path in use. Skia until a GPU backend attaches to the native window.</summary>
+    public ConstellationBackend ActiveBackend { get; private set; } = ConstellationBackend.Skia;
+
+    /// <summary>Why <see cref="ActiveBackend"/> is what it is, for the pane's diagnostics.</summary>
+    public string BackendReason { get; private set; } = "No GPU backend was offered, so the Skia path is used.";
 
     /// <summary>True while the pane shows its no-data placeholder instead of a graph.</summary>
     public bool ShowsPlaceholder => _placeholder.IsVisible;
@@ -82,13 +103,103 @@ public sealed class ConstellationPaneView : Grid
     {
         base.OnAttachedToVisualTree(e);
         _timer.Start();
+        StartGpu();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         _timer.Stop();
+        StopGpu();
         base.OnDetachedFromVisualTree(e);
     }
+
+    /// <summary>
+    /// Creates the native child window and attaches the GPU backend once the window exists. Any refusal keeps the Skia canvas
+    /// and records the reason.
+    /// </summary>
+    private void StartGpu()
+    {
+        if (_gpu is null || _gpuHost is not null)
+        {
+            return;
+        }
+
+        var host = _gpu.CreateHost();
+        if (host is not IConstellationNativeSurface surface)
+        {
+            BackendReason = "The head's native host does not expose a window handle, so the Skia path is used.";
+            return;
+        }
+
+        _gpuHost = host;
+        surface.WindowCreated += (_, _) => TryAttachGpu(surface);
+        Children.Add(host);
+    }
+
+    private void TryAttachGpu(IConstellationNativeSurface surface)
+    {
+        if (_gpuLoop is not null || _gpu is null)
+        {
+            return;
+        }
+
+        var renderer = _gpu.CreateRenderer();
+        bool deviceAvailable = renderer.Capabilities.Devices.Count > 0;
+        var choice = ConstellationBackendSelection.Choose(deviceAvailable, surface.Window != 0, _gpu.UserPrefersSkia);
+        if (choice.Backend != ConstellationBackend.Vulkan)
+        {
+            renderer.Dispose();
+            FallBackToSkia(choice.Reason);
+            return;
+        }
+
+        double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+        int width = Math.Max(1, (int)(Bounds.Width * scale));
+        int height = Math.Max(1, (int)(Bounds.Height * scale));
+        var loop = new ConstellationRenderLoop(renderer, ownsRenderer: true);
+        var attach = loop.Attach(new RenderSurface(surface.Kind, surface.Display, surface.Window, width, height));
+        if (!attach.Attached)
+        {
+            loop.Dispose();
+            FallBackToSkia($"Vulkan could not attach: {attach.Reason}");
+            return;
+        }
+
+        _gpuLoop = loop;
+        loop.SetScene(_pane.Scene);
+        ActiveBackend = ConstellationBackend.Vulkan;
+        BackendReason = choice.Reason;
+        _canvas.IsVisible = false;
+        Resize(width, height);
+    }
+
+    private void FallBackToSkia(string reason)
+    {
+        ActiveBackend = ConstellationBackend.Skia;
+        BackendReason = reason;
+        _canvas.IsVisible = true;
+        if (_gpuHost is not null)
+        {
+            Children.Remove(_gpuHost);
+            _gpuHost = null;
+        }
+    }
+
+    private void StopGpu()
+    {
+        _gpuLoop?.Dispose();
+        _gpuLoop = null;
+        if (_gpuHost is not null)
+        {
+            Children.Remove(_gpuHost);
+            _gpuHost = null;
+        }
+
+        ActiveBackend = ConstellationBackend.Skia;
+        _canvas.IsVisible = true;
+    }
+
+    private void Resize(int widthPixels, int heightPixels) => _gpuLoop?.Resize(widthPixels, heightPixels);
 
     /// <summary>Pushes a server frame into the pane and schedules a redraw.</summary>
     public bool ApplyFrame(RenderFrame frame)
@@ -97,6 +208,7 @@ public sealed class ConstellationPaneView : Grid
         if (applied)
         {
             _canvas.InvalidateVisual();
+            _gpuLoop?.Submit(frame);
         }
 
         return applied;
@@ -106,6 +218,7 @@ public sealed class ConstellationPaneView : Grid
 
     private void Tick()
     {
+        _gpuLoop?.Tick();
         if (_pane.IsAnimating(Now()))
         {
             _canvas.InvalidateVisual();
