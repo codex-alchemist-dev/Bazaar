@@ -33,6 +33,10 @@
     <Project Path="src/Bazaar.Client.Constellation.Abstractions/Bazaar.Client.Constellation.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Analytics/Bazaar.Client.Analytics.csproj" />
     <Project Path="src/Bazaar.Client.Analytics.Avalonia/Bazaar.Client.Analytics.Avalonia.csproj" />
+    <Project Path="src/Bazaar.Client.Alerts/Bazaar.Client.Alerts.csproj" />
+    <Project Path="src/Bazaar.Client.Alerts.Avalonia/Bazaar.Client.Alerts.Avalonia.csproj" />
+    <Project Path="tests/Bazaar.Client.Alerts.Tests/Bazaar.Client.Alerts.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Alerts.Avalonia.Tests/Bazaar.Client.Alerts.Avalonia.Tests.csproj" />
     <Project Path="src/Bazaar.Client.Settings.Abstractions/Bazaar.Client.Settings.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Settings/Bazaar.Client.Settings.csproj" />
     <Project Path="src/Bazaar.Client.Settings.Avalonia/Bazaar.Client.Settings.Avalonia.csproj" />
@@ -230,6 +234,8 @@
     <Project Path="src/Bazaar.Server.Alerts.Abstractions/Bazaar.Server.Alerts.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Alerts/Bazaar.Server.Alerts.csproj" />
     <Project Path="src/Bazaar.Server.Alerts.Postgres/Bazaar.Server.Alerts.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Alerts.Http/Bazaar.Server.Alerts.Http.csproj" />
+    <Project Path="tests/Bazaar.Server.Alerts.Http.Tests/Bazaar.Server.Alerts.Http.Tests.csproj" />
     <Project Path="src/Bazaar.Server.Interrupts.Abstractions/Bazaar.Server.Interrupts.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.GcDigest.Abstractions/Bazaar.Server.GcDigest.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.GcDigest/Bazaar.Server.GcDigest.csproj" />
@@ -1025,6 +1031,7 @@
     <Project Path="tests/Bazaar.Server.Identity.Kek.OpenBao.Tests/Bazaar.Server.Identity.Kek.OpenBao.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ColumnSeal.Tests/Bazaar.Server.ColumnSeal.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Abstractions.Tests/Bazaar.Server.IssueFiler.Abstractions.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.IssueFiler.Tests/Bazaar.Server.IssueFiler.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Postgres.Tests/Bazaar.Server.IssueFiler.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ProgramLogs.Tests/Bazaar.Server.ProgramLogs.Tests.csproj" />
     <Project Path="tests/Bazaar.Secrets.Tests/Bazaar.Secrets.Tests.csproj" />
