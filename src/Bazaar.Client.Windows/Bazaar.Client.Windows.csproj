@@ -64,6 +64,7 @@
     <ProjectReference Include="..\Bazaar.Client.Materials\Bazaar.Client.Materials.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Posture\Bazaar.Client.Posture.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.LayoutHost\Bazaar.Client.LayoutHost.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Motion.Avalonia\Bazaar.Client.Motion.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics\Bazaar.Client.Analytics.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics.Avalonia\Bazaar.Client.Analytics.Avalonia.csproj" />

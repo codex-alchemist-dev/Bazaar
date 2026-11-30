@@ -1,16 +1,17 @@
 using Bazaar.Contracts;
-using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Providers;
+using Bazaar.Server.Status;
 using Bazaar.Server.WebAdmin;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace Bazaar.Server.Host.Status;
+namespace Bazaar.Server.Status.Http;
 
 /// <summary>
 /// The doc 51 status port: the same facts <c>GET /status</c> reports (version, codename, start time, uptime, one line per provider),
 /// read from the host's own state. The host owns these facts, so the port lives here and the panel and the resident TUI both read it.
 /// </summary>
-public sealed class HostAdminStatusSource(HostState state, ProviderCapabilityReport providers) : IAdminStatusSource
+public sealed class HostAdminStatusSource(IHostStartState state, ProviderCapabilityReport providers) : IAdminStatusSource
 {
     public const string DisplayName = "Bazaar server";
 

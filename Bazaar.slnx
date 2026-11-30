@@ -318,6 +318,7 @@
     <Project Path="src/Bazaar.Server.Components.Backup.Restic/Bazaar.Server.Components.Backup.Restic.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.PgBasebackup/Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.DirectoryTarget/Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
+    <Project Path="src/Bazaar.Server.Tls.Abstractions/Bazaar.Server.Tls.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.Http/Bazaar.Server.Components.Backup.Http.csproj" />
     <Project Path="src/Bazaar.Server.Tls/Bazaar.Server.Tls.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume.Abstractions/Bazaar.Server.DataVolume.Abstractions.csproj" />
@@ -479,6 +480,8 @@
     <Project Path="src/Bazaar.StatusTui/Bazaar.StatusTui.csproj" />
     <Project Path="src/Bazaar.Server.StatusProviders/Bazaar.Server.StatusProviders.csproj" />
     <Project Path="src/Bazaar.Server.StatusProviders.Abstractions/Bazaar.Server.StatusProviders.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Status.Abstractions/Bazaar.Server.Status.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Status.Http/Bazaar.Server.Status.Http.csproj" />
     <Project Path="src/Bazaar.Souls.Abstractions/Bazaar.Souls.Abstractions.csproj" />
     <Project Path="src/Bazaar.LoopGuard.Abstractions/Bazaar.LoopGuard.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.LoopGuard/Bazaar.Server.LoopGuard.csproj" />

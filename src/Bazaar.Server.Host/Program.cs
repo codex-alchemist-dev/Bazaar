@@ -15,13 +15,11 @@ using Bazaar.Server.Gc.Edit;
 using Bazaar.Server.DeviceEnrolment.Http;
 using Bazaar.Server.GcMetadata;
 using Bazaar.Server.GitHub;
-using Bazaar.Server.Host.Analytics;
 using Bazaar.Server.Host.Auth;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.GeneticMemory;
 using Bazaar.Server.Host.Http;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.OfflineSync;
@@ -30,6 +28,7 @@ using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Bazaar.Server.SoulProfile;
+using Bazaar.Server.Status.Http;
 using Bazaar.Server.TalentPool.Http;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
@@ -98,7 +97,7 @@ builder.Services.AddWindowsService(options => options.ServiceName = "Bazaar.Serv
 builder.Services.AddSystemd();
 
 var status = builder.Configuration.GetSection(BazaarStatusOptions.SectionName).Get<BazaarStatusOptions>() ?? new BazaarStatusOptions();
-builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(status.Address, status.Port));
+builder.WebHost.ConfigureKestrel(kestrel => HostTlsListener.Listen(kestrel, status.Address, status.Port));
 
 var app = builder.Build();
 app.UseBazaarGetOnly();
@@ -116,6 +115,27 @@ app.MapBazaarConstellationRoutes(HttpSurfaceEndpoints.Guarded);
 Bazaar.Server.GitSolarSystem.GitSolarRoutes.Map(app, HttpSurfaceEndpoints.GuardAsync);
 app.MapBazaarOfflineSync();
 app.MapBazaarGeneticMemoryHost();
+// The Kodo API (doc 46 section 15): HTTP authentication first, then the Kodo access check (the owner by default); the authenticated
+// principal, never anything from the request, is what the control route hands to the Responder.
+Bazaar.Server.Kodo.KodoEndpoints.MapBazaarKodo(app, route => route.AddEndpointFilter(async (context, next) =>
+{
+    var (principal, failure) = await HttpSurfaceEndpoints.AuthenticateAsync(context.HttpContext);
+    if (failure is not null)
+    {
+        return failure;
+    }
+
+    var access = context.HttpContext.RequestServices.GetService<Bazaar.Server.Kodo.IKodoStreamAccess>();
+    if (access is null
+        || !Enum.TryParse(principal!.Kind, ignoreCase: true, out Bazaar.Contracts.Gc.PrincipalKind kind)
+        || !await access.CanViewAsync(principal.Id, kind, context.HttpContext.RequestAborted))
+    {
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
+    }
+
+    context.HttpContext.Items[Bazaar.Server.Kodo.KodoControlEndpoints.CallerItem] = new Bazaar.Server.Kodo.KodoCaller(principal.Id, principal.Kind);
+    return await next(context);
+}));
 app.MapTwin((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapCompanyMemory((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id.ToString("N"))));
 app.MapArchive((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
@@ -131,7 +151,7 @@ app.MapBazaarTalentToolGrants(route => route.RequireBazaarAuth());
 app.MapBazaarTalentLibrary(route => route.RequireBazaarAuth());
 app.MapCommunityDraftDecision();
 app.MapCommunityDraftReads();
-app.MapBazaarAnalytics(AnalyticsHostAuth.ResolveAsync);
+app.MapBazaarAnalytics(AnalyticsAuthentication.ResolveAsync);
 app.MapGcMessageHistory((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapBazaarDashboard((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, new DashboardViewer(principal.Id, principal.Kind))));
 if (CdaxModuleRegistration.IsEnabled(app.Configuration, BackupHttpComponent.ManifestDefinition.Id))

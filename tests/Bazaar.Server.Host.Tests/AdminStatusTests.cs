@@ -1,7 +1,8 @@
 using Bazaar.Contracts;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Providers;
+using Bazaar.Server.Status;
+using Bazaar.Server.Status.Http;
 using Bazaar.Server.WebAdmin;
 using Microsoft.Extensions.Logging.Abstractions;
 

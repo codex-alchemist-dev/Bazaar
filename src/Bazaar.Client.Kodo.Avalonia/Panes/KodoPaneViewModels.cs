@@ -12,6 +12,14 @@ public sealed class KodoStatusPane(KodoStatusPaneViewModel model) : IPaneViewMod
 
     /// <summary>The view model the Status view draws.</summary>
     public KodoStatusPaneViewModel Model { get; } = model ?? throw new ArgumentNullException(nameof(model));
+
+    /// <summary>The server's last answer to a control the viewer asked for, in plain words, or null before any.</summary>
+    public string? ControlOutcome { get; set; }
+
+    /// <summary>Raised on the UI thread when <see cref="ControlOutcome"/> changes.</summary>
+    public event EventHandler? OutcomeChanged;
+
+    internal void RaiseOutcomeChanged() => OutcomeChanged?.Invoke(this, EventArgs.Empty);
 }
 
 /// <summary>The Kodo Fleet pane (<see cref="PaneKinds.KodoFleet"/>): hosts the Fleet view model so the pager can show it.</summary>

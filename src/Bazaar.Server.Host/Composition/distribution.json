@@ -2,6 +2,7 @@
   "program": "bazaar-server",
   "entries": [
     { "type": "Bazaar.Server.Host.Components.Audit.AuditComponent", "assembly": "Bazaar.Server.Host" },
+    { "type": "Bazaar.Server.Tls.TlsComponent", "assembly": "Bazaar.Server.Tls" },
     { "type": "Bazaar.Server.Security.SecurityComponent", "assembly": "Bazaar.Server.Security" },
     { "type": "Bazaar.Server.Host.Components.ReadAudit.ReadAuditComponent", "assembly": "Bazaar.Server.Host" },
     { "type": "Bazaar.Server.ReadAudit.Npgsql.ReadAuditNpgsqlComponent", "assembly": "Bazaar.Server.ReadAudit.Npgsql" },
@@ -61,6 +62,7 @@
     { "type": "Bazaar.Server.Community.GitHub.Bridge.CommunityGitHubBridgeComponent", "assembly": "Bazaar.Server.Community.GitHub.Bridge" },
     { "type": "Bazaar.Server.MemberRoster.MemberRosterComponent", "assembly": "Bazaar.Server.MemberRoster" },
     { "type": "Bazaar.Server.StatusProviders.StatusProvidersComponent", "assembly": "Bazaar.Server.StatusProviders" },
+    { "type": "Bazaar.Server.Status.Http.StatusHttpComponent", "assembly": "Bazaar.Server.Status.Http" },
     { "type": "Bazaar.Server.Constellation.ConstellationComponent", "assembly": "Bazaar.Server.Constellation" },
     { "type": "Bazaar.Server.GitSolarSystem.GitSolarSystemComponent", "assembly": "Bazaar.Server.GitSolarSystem" },
     { "type": "Bazaar.Server.Git.LibGit2.LibGit2HistoryComponent", "assembly": "Bazaar.Server.Git.LibGit2" },
