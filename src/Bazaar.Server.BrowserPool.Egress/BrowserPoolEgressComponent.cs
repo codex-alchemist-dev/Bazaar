@@ -1,4 +1,5 @@
 using Bazaar.Server.BrowserPool.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmEgress;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -33,6 +34,7 @@ public sealed class BrowserPoolEgressComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton(PoolEgressOptions.Bind(configuration));

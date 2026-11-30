@@ -7,6 +7,7 @@
   <ItemGroup>
     <!-- An adapter between two ports: the display module's IDisplayGuestExec over the transport's channel directory. Core and the two
          Abstractions projects only: no Bazaar.Server, no Bazaar.Server.VmTransport. -->
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmDisplay.Abstractions\Bazaar.Server.VmDisplay.Abstractions.csproj" />

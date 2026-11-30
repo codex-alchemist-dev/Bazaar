@@ -4,6 +4,7 @@ using Bazaar.Server.Git.Merge;
 using Bazaar.Server.Git.Reads;
 using Bazaar.Server.Git.RepositoryDirectory;
 using Bazaar.Server.Health;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -34,7 +35,11 @@ public sealed class GitServerComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarGit(configuration);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarGit(configuration);
+    }
 }
 
 /// <summary>Composition for Bazaar.Server.Git (doc 52).</summary>

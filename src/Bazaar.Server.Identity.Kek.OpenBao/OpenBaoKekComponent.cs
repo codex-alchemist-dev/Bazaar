@@ -1,4 +1,5 @@
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -23,8 +24,11 @@ public sealed class OpenBaoKekComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IKekProviderRegistration>(new OpenBaoKekRegistration(configuration));
+    }
 }
 
 /// <summary>The <c>openbao</c> value of <c>identity.kek_provider</c>. It reads its settings from the container's configuration.</summary>
