@@ -217,6 +217,8 @@ public static class HostComponents
         new Bazaar.Server.Company.CompanyComponent(),
         new CompanyBuildComponent(),
         new CodingWorkspaceGitHubComponent(),
+        // Server-side PR verification (doc 17). Runs nothing until a confined command runner is supplied or Bazaar:Verification:AllowUnconfinedRunner is set.
+        new Bazaar.Server.Verification.VerificationComponent(),
         new Bazaar.Server.Company.Postgres.CompanyPostgresComponent(),
         new FunComponent(),
         new LuckyComponent(),

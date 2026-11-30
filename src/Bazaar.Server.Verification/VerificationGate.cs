@@ -1,13 +1,16 @@
 using System.Text.RegularExpressions;
+using Bazaar.Server.Coding.Checks;
 
 namespace Bazaar.Server.Verification;
 
 /// <summary>
 /// Server-run verification gate (doc 34). Clones the head ref fresh, builds it, and compares it with base.
-/// Agent self-reports never count: the only exit codes trusted are the ones this class observes.
+/// Agent self-reports never count: the only exit codes trusted are the ones this class observes. The skip, removed-test, test-file and
+/// test-count rules come from <see cref="IChangeRules"/>, the same rules the agent-invoked <c>run_checks</c> tool uses.
 /// </summary>
-public sealed partial class VerificationGate(IProcessRunner runner)
+public sealed partial class VerificationGate(IProcessRunner runner, IChangeRules rules) : IVerificationGate
 {
+    /// <inheritdoc />
     public async Task<GateReport> RunAsync(GateRequest request, CancellationToken ct = default)
     {
         var findings = new List<GateFinding>();
@@ -18,6 +21,7 @@ public sealed partial class VerificationGate(IProcessRunner runner)
         var work = new GitRepo(runner, request.WorkDirectory);
         await work.RunAsync("clone", "--quiet", "--no-hardlinks", request.RepoPath, cloneDir);
         var clone = new GitRepo(runner, cloneDir);
+        await clone.TryFetchAsync(request.HeadRef);
         await clone.RunAsync("checkout", "--quiet", "--detach", request.HeadRef);
 
         // Resolve to commits so refs from the submitter cannot shift under us.
@@ -26,16 +30,18 @@ public sealed partial class VerificationGate(IProcessRunner runner)
 
         var changed = await clone.ChangedFilesAsync(baseSha, headSha);
         var added = await clone.AddedLinesAsync(baseSha, headSha);
+        var files = await clone.ReadChangedFilesAsync(changed, baseSha, headSha);
 
         await CheckBuildAsync(request, cloneDir, findings, commands, ct);
         var (baseCount, headCount) = await CheckTestCountAsync(clone, baseSha, headSha, findings);
-        CheckTestEdits(request, changed, findings);
-        CheckSkips(added, findings);
+        var flags = new List<FlagFinding>();
+        CheckTestEdits(request, files, findings, flags);
+        CheckFakeSuccess(files, findings, flags);
         CheckTimeouts(request, added, commands, findings);
         CheckUiChange(changed, findings);
         CheckBehaviourChange(changed, findings);
 
-        return new GateReport(findings, commands, baseCount, headCount);
+        return new GateReport(findings, commands, baseCount, headCount, baseSha, headSha, flags);
     }
 
     private async Task CheckBuildAsync(GateRequest request, string cloneDir, List<GateFinding> findings, List<CommandRecord> commands, CancellationToken ct)
@@ -58,11 +64,11 @@ public sealed partial class VerificationGate(IProcessRunner runner)
         }
     }
 
-    private static async Task<(int Base, int Head)> CheckTestCountAsync(GitRepo clone, string baseSha, string headSha, List<GateFinding> findings)
+    private async Task<(int Base, int Head)> CheckTestCountAsync(GitRepo clone, string baseSha, string headSha, List<GateFinding> findings)
     {
         var baseCount = await CountAtAsync(clone, baseSha);
         var headCount = await CountAtAsync(clone, headSha);
-        findings.Add(headCount < baseCount
+        findings.Add(rules.EvaluateTestCount(baseCount, headCount, tolerance: 0) is not null
             ? new GateFinding(GateCheckKind.TestCount, GateSeverity.Fail, $"Test count dropped from {baseCount} to {headCount}.")
             : new GateFinding(GateCheckKind.TestCount, GateSeverity.Pass, $"Test count {baseCount} -> {headCount}."));
         return (baseCount, headCount);
@@ -79,13 +85,14 @@ public sealed partial class VerificationGate(IProcessRunner runner)
         return total;
     }
 
-    private static void CheckTestEdits(GateRequest request, IReadOnlyList<ChangedFile> changed, List<GateFinding> findings)
+    private void CheckTestEdits(GateRequest request, IReadOnlyList<ChangedFile> files, List<GateFinding> findings, List<FlagFinding> flags)
     {
         // Adding a test file is fine; changing or deleting an existing one needs a reviewer flag.
-        var edited = changed.Where(c => c.Status != 'A' && PathRules.IsTestFile(c.Path)).Select(c => c.Path).ToList();
+        var edited = rules.FlagTestFileChanges(files.Where(f => f.Kind != ChangeKind.Added).ToList());
         if (edited.Count > 0 && !request.ReviewerApprovedTestEdits)
         {
-            findings.Add(new GateFinding(GateCheckKind.TestEdits, GateSeverity.Fail, $"Existing test files changed without a reviewer flag: {string.Join(", ", edited)}"));
+            flags.AddRange(edited);
+            findings.Add(new GateFinding(GateCheckKind.TestEdits, GateSeverity.Fail, $"Existing test files changed without a reviewer flag: {string.Join(", ", edited.Select(e => e.Path))}"));
         }
         else
         {
@@ -93,12 +100,18 @@ public sealed partial class VerificationGate(IProcessRunner runner)
         }
     }
 
-    private static void CheckSkips(IReadOnlyList<AddedLine> added, List<GateFinding> findings)
+    private void CheckFakeSuccess(IReadOnlyList<ChangedFile> files, List<GateFinding> findings, List<FlagFinding> flags)
     {
-        var hits = added.Where(l => l.Path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && SkipOrExplicit().IsMatch(l.Text)).ToList();
-        findings.Add(hits.Count > 0
-            ? new GateFinding(GateCheckKind.Skips, GateSeverity.Fail, $"New Skip or Explicit: {string.Join("; ", hits.Select(h => $"{h.Path}: {h.Text.Trim()}"))}")
+        var scan = rules.ScanForFakeSuccess(files);
+        flags.AddRange(scan);
+        var skips = scan.Where(f => f.Code is FlagCodes.SkipAdded or FlagCodes.IfFalseAdded).ToList();
+        var removed = scan.Where(f => f.Code is FlagCodes.TestRemoved or FlagCodes.AssertionRemoved).ToList();
+        findings.Add(skips.Count > 0
+            ? new GateFinding(GateCheckKind.Skips, GateSeverity.Fail, $"New Skip, Ignore, Explicit or #if false: {string.Join("; ", skips.Select(h => $"{h.Path}: {h.Detail}"))}")
             : new GateFinding(GateCheckKind.Skips, GateSeverity.Pass, "No new Skip or Explicit."));
+        findings.Add(removed.Count > 0
+            ? new GateFinding(GateCheckKind.FakeSuccess, GateSeverity.Fail, $"Tests or assertions removed: {string.Join("; ", removed.Select(h => $"{h.Path}: {h.Detail}"))}")
+            : new GateFinding(GateCheckKind.FakeSuccess, GateSeverity.Pass, "No test or assertion removed."));
     }
 
     private static void CheckTimeouts(GateRequest request, IReadOnlyList<AddedLine> added, IReadOnlyList<CommandRecord> commands, List<GateFinding> findings)
@@ -122,7 +135,7 @@ public sealed partial class VerificationGate(IProcessRunner runner)
             : new GateFinding(GateCheckKind.Timeouts, GateSeverity.Pass, "No timeout recorded or masked as success."));
     }
 
-    private static void CheckUiChange(IReadOnlyList<ChangedFile> changed, List<GateFinding> findings)
+    private static void CheckUiChange(IReadOnlyList<GitChange> changed, List<GateFinding> findings)
     {
         var ui = changed.Where(c => PathRules.IsUiFile(c.Path)).Select(c => c.Path).ToList();
         var hasHeadless = changed.Any(c => c.Status != 'D' && PathRules.IsHeadlessTestFile(c.Path));
@@ -131,7 +144,7 @@ public sealed partial class VerificationGate(IProcessRunner runner)
             : new GateFinding(GateCheckKind.UiChange, GateSeverity.Pass, "No UI change without a Headless test."));
     }
 
-    private static void CheckBehaviourChange(IReadOnlyList<ChangedFile> changed, List<GateFinding> findings)
+    private static void CheckBehaviourChange(IReadOnlyList<GitChange> changed, List<GateFinding> findings)
     {
         var source = changed.Any(c => PathRules.IsSourceFile(c.Path));
         var tests = changed.Any(c => PathRules.IsTestFile(c.Path));
@@ -139,9 +152,6 @@ public sealed partial class VerificationGate(IProcessRunner runner)
             ? new GateFinding(GateCheckKind.BehaviourChange, GateSeverity.Warning, "Source changed with no test change (warning, not a gate).")
             : new GateFinding(GateCheckKind.BehaviourChange, GateSeverity.Pass, "Source and test changes are consistent."));
     }
-
-    [GeneratedRegex(@"\bSkip\s*=|\bExplicit\b")]
-    private static partial Regex SkipOrExplicit();
 
     [GeneratedRegex(@"\|\|\s*true\b|continue-on-error:\s*true|;\s*exit\s+0\b|-ErrorAction\s+SilentlyContinue|\|\|\s*exit\s+0\b")]
     private static partial Regex MaskedFailure();

@@ -221,7 +221,7 @@ public sealed class VerificationGateTests : IDisposable
 
     private Task<GateReport> RunGateAsync(bool reviewerFlag = false, IReadOnlyList<CommandRecord>? submittedLog = null, bool requireArtifact = false)
     {
-        var gate = new VerificationGate(new FakeBuildRunner(_git, requireArtifact));
+        var gate = new VerificationGate(new FakeBuildRunner(_git, requireArtifact), new Bazaar.Server.Verification.Rules.ChangeRules());
         var request = new GateRequest(_repo, "main~1", "main", Path.Combine(_root, "work"), "fake-build", [], TimeSpan.FromSeconds(30), reviewerFlag, submittedLog);
         return gate.RunAsync(request);
     }

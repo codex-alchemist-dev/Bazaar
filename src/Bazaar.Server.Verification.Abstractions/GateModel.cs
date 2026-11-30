@@ -1,3 +1,5 @@
+using Bazaar.Server.Coding.Checks;
+
 namespace Bazaar.Server.Verification;
 
 public enum GateCheckKind
@@ -9,6 +11,9 @@ public enum GateCheckKind
     Timeouts,
     UiChange,
     BehaviourChange,
+
+    /// <summary>A test or assertion was removed (doc 17 step 4).</summary>
+    FakeSuccess,
 }
 
 public enum GateSeverity
@@ -34,7 +39,21 @@ public sealed record GateRequest(
     bool ReviewerApprovedTestEdits = false,
     IReadOnlyList<CommandRecord>? SubmittedCommandLog = null);
 
-public sealed record GateReport(IReadOnlyList<GateFinding> Findings, IReadOnlyList<CommandRecord> Commands, int BaseTestCount, int HeadTestCount)
+/// <param name="Findings">One finding per check, pass or not.</param>
+/// <param name="Commands">Every command the gate ran, with the exit code it observed.</param>
+/// <param name="BaseTestCount">Tests found at the base commit.</param>
+/// <param name="HeadTestCount">Tests found at the head commit.</param>
+/// <param name="BaseCommit">The base commit the refs resolved to. Empty when the report was built by hand.</param>
+/// <param name="HeadCommit">The head commit that was built. Empty when the report was built by hand.</param>
+/// <param name="Flags">The rule findings (fake success, test-file changes) behind the failed or warned checks, as flag codes for <c>check_runs</c>.</param>
+public sealed record GateReport(
+    IReadOnlyList<GateFinding> Findings,
+    IReadOnlyList<CommandRecord> Commands,
+    int BaseTestCount,
+    int HeadTestCount,
+    string BaseCommit = "",
+    string HeadCommit = "",
+    IReadOnlyList<FlagFinding>? Flags = null)
 {
     /// <summary>The gate passes only when no finding is a Fail. Warnings do not gate.</summary>
     public bool Passed => Findings.All(f => f.Severity != GateSeverity.Fail);

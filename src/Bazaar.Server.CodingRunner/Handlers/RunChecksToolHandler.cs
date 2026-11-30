@@ -4,6 +4,7 @@ using Bazaar.Server.Coding.Checks;
 using Bazaar.Server.Coding.Workspace;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingStore;
+using Bazaar.Server.Verification;
 
 namespace Bazaar.Server.CodingRunner.Handlers;
 
@@ -49,6 +50,7 @@ public sealed partial class RunChecksToolHandler : ICodingToolHandler
     private readonly ICheckSubjectSource _subjects;
     private readonly IGuestWorktreeSource _guests;
     private readonly ICheckRunStore _store;
+    private readonly IChangeRules _rules;
     private readonly RunChecksToolOptions _options;
     private readonly TimeProvider _time;
 
@@ -57,15 +59,18 @@ public sealed partial class RunChecksToolHandler : ICodingToolHandler
         ICheckSubjectSource subjects,
         IGuestWorktreeSource guests,
         ICheckRunStore store,
+        IChangeRules rules,
         RunChecksToolOptions? options = null,
         TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(subjects);
         ArgumentNullException.ThrowIfNull(guests);
         ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(rules);
         _subjects = subjects;
         _guests = guests;
         _store = store;
+        _rules = rules;
         _options = options ?? new RunChecksToolOptions();
         _options.Validate();
         _time = time ?? TimeProvider.System;
@@ -291,8 +296,8 @@ public sealed partial class RunChecksToolHandler : ICodingToolHandler
         var buildExit = exitCodes[buildCommand.Tool];
 
         var findings = new List<FlagFinding>();
-        findings.AddRange(FakeSuccessScanner.Scan(files));
-        findings.AddRange(TestFileChangeFlagger.Flag(files));
+        findings.AddRange(_rules.ScanForFakeSuccess(files));
+        findings.AddRange(_rules.FlagTestFileChanges(files));
 
         int? passed = null, failed = null, skipped = null;
         var testCommands = subject.Commands.Where(c => c.Kind == CheckToolKind.Test).ToList();
@@ -308,7 +313,7 @@ public sealed partial class RunChecksToolHandler : ICodingToolHandler
         FlagFinding? countFinding = null;
         if (subject.BaseTestCount is { } baseCount && passed is not null)
         {
-            countFinding = TestCountGate.Evaluate(baseCount, passed.Value + failed!.Value + skipped!.Value, subject.TestCountTolerance);
+            countFinding = _rules.EvaluateTestCount(baseCount, passed.Value + failed!.Value + skipped!.Value, subject.TestCountTolerance);
             if (countFinding is not null)
             {
                 findings.Add(countFinding);
@@ -330,7 +335,7 @@ public sealed partial class RunChecksToolHandler : ICodingToolHandler
         else
         {
             var allowed = subject.AllowedFlagCodes ?? _defaultAllowed;
-            var summaryPass = CheckSummary.Summarize(buildExit, findings.Where(f => f.Code != FlagCodes.TestCountDropped).ToList(), countFinding, allowed);
+            var summaryPass = _rules.Summarize(buildExit, findings.Where(f => f.Code != FlagCodes.TestCountDropped).ToList(), countFinding, allowed);
             var allZero = exitCodes.Values.All(c => c == 0);
             verdict = summaryPass && allZero ? CheckVerdict.Pass : CheckVerdict.Fail;
         }
