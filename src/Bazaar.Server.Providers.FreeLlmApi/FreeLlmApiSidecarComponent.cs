@@ -1,8 +1,10 @@
-using Bazaar.Server.Gateway.FreeLlmApi;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Components.FreeLlmApi;
+namespace Bazaar.Server.Gateway.FreeLlmApi;
 
 /// <summary>
 /// The FreeLLMAPI sidecar as a Bazaar Component. Its one public registration is <see cref="AddBazaarFreeLlmApiSidecar"/>, which only
@@ -11,7 +13,6 @@ namespace Bazaar.Server.Host.Components.FreeLlmApi;
 public static class FreeLlmApiSidecarComponent
 {
     /// <summary>Binds <c>Bazaar:Gateway:FreeLlmApi:Sidecar</c>, validates it at start and runs the managed process when enabled.</summary>
-    // TODO(component): move this folder to its own project once the component model PR merges.
     public static IServiceCollection AddBazaarFreeLlmApiSidecar(this IServiceCollection services)
     {
         services.AddOptions<FreeLlmApiSidecarOptions>()

@@ -41,8 +41,6 @@ src/Bazaar.Server.Host/Coding/WorkShareLayoutRootResolver.cs
 src/Bazaar.Server.Host/Coding/WorktreeFilesSource.cs
 src/Bazaar.Server.Host/Components/Audit/AuditComponent.cs
 src/Bazaar.Server.Host/Components/Embeddings/SettingStoreEmbeddingSettingSource.cs
-src/Bazaar.Server.Host/Components/FreeLlmApi/FreeLlmApiSidecarComponent.cs
-src/Bazaar.Server.Host/Components/FreeLlmApi/FreeLlmApiSidecarService.cs
 src/Bazaar.Server.Host/Components/GcMetadata/SettingsDmAccessOptionsSource.cs
 src/Bazaar.Server.Host/Components/OfflineSync/HostOfflineSyncAuthenticator.cs
 src/Bazaar.Server.Host/Components/ReadAudit/ReadAuditComponent.cs
