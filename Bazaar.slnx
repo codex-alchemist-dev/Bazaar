@@ -288,6 +288,7 @@
     <Project Path="src/Bazaar.Server.Components.Backup.Restic/Bazaar.Server.Components.Backup.Restic.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.PgBasebackup/Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
     <Project Path="src/Bazaar.Server.Components.Backup.DirectoryTarget/Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
+    <Project Path="src/Bazaar.Server.Components.Backup.Http/Bazaar.Server.Components.Backup.Http.csproj" />
     <Project Path="src/Bazaar.Server.Tls/Bazaar.Server.Tls.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume.Abstractions/Bazaar.Server.DataVolume.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume/Bazaar.Server.DataVolume.csproj" />
@@ -734,6 +735,8 @@
     <Project Path="tests/Bazaar.Client.Gestures.Avalonia.Tests/Bazaar.Client.Gestures.Avalonia.Tests.csproj" />
     <Project Path="src/Bazaar.Client.Approvals.Desktop/Bazaar.Client.Approvals.Desktop.csproj" />
     <Project Path="src/Bazaar.Client.Approvals.Http/Bazaar.Client.Approvals.Http.csproj" />
+    <Project Path="src/Bazaar.Client.Backup.Abstractions/Bazaar.Client.Backup.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Client.Backup.Http/Bazaar.Client.Backup.Http.csproj" />
     <Project Path="src/Bazaar.Client.Approvals.Phone/Bazaar.Client.Approvals.Phone.csproj" />
     <Project Path="src/Bazaar.Client.Approvals.Phone.Avalonia/Bazaar.Client.Approvals.Phone.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Posture/Bazaar.Client.Posture.csproj" />
@@ -835,6 +838,8 @@
     <Project Path="tests/Bazaar.Client.Constellation.Tests/Bazaar.Client.Constellation.Tests.csproj" />
     <Project Path="tests/Bazaar.Ex.Tests/Bazaar.Ex.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Components.Backup.Tests/Bazaar.Server.Components.Backup.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Components.Backup.Http.Tests/Bazaar.Server.Components.Backup.Http.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Backup.Http.Tests/Bazaar.Client.Backup.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Tls.Tests/Bazaar.Server.Tls.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Providers.ClaudeCode.Tests/Bazaar.Server.Providers.ClaudeCode.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Providers.ClaudeCode.FakeCli/Bazaar.Server.Providers.ClaudeCode.FakeCli.csproj" />

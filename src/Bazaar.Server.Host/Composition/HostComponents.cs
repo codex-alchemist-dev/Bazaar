@@ -46,6 +46,7 @@ using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.DirectoryTarget;
+using Bazaar.Server.Components.Backup.Http;
 using Bazaar.Server.Components.Backup.PgBasebackup;
 using Bazaar.Server.Components.Backup.Restic;
 using Bazaar.Server.Components.Remote;
@@ -244,6 +245,7 @@ public static class HostComponents
         new ResticBackupComponent(),
         new DirectoryBackupComponent(),
         new PgBasebackupComponent(),
+        new BackupHttpComponent(),
         new HttpRateLimitingComponent(),
         new VaultComponent(),
         new VaultGitComponent(),
