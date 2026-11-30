@@ -17,7 +17,9 @@ public sealed class SettingsCompositionComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["settings:composition"]);
+        Provides: ["settings:composition"],
+        Description: "Settings composition feature that supplies the settings-backed browser placement source.",
+        Tags: ["settings", "browser"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

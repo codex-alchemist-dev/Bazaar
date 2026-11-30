@@ -27,7 +27,9 @@ public sealed class GcMetadataComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc", "audit"],
-        Provides: ["feature:gc-metadata", "feature:dm-access"]);
+        Provides: ["feature:gc-metadata", "feature:dm-access"],
+        Description: "GC metadata and the DM owner-read flow, which lets the owner read direct messages under configured approvers.",
+        Tags: ["chat", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

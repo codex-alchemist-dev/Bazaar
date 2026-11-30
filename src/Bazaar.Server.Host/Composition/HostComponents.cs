@@ -46,9 +46,9 @@ using Bazaar.Server.Company.Constitution;
 using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
-using Bazaar.Server.Twin;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.DirectoryTarget;
+using Bazaar.Server.Components.Backup.Http;
 using Bazaar.Server.Components.Backup.PgBasebackup;
 using Bazaar.Server.Components.Backup.Restic;
 using Bazaar.Server.Components.Remote;
@@ -73,6 +73,7 @@ using Bazaar.Server.Gateway.Catalogue;
 using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Selection;
+using Bazaar.Server.Gateway.DefaultRoutes;
 using Bazaar.Server.Gateway.SystemPolicy;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Archive;
@@ -102,6 +103,7 @@ using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
+using Bazaar.Server.MailDns;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
 using Bazaar.Server.Mentions;
@@ -114,27 +116,25 @@ using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Org;
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Postgres;
-using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Playtest;
 using Bazaar.Server.Playtest.Postgres;
+using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
-using Bazaar.Server.ReaderSessions;
-using Bazaar.Server.Reputation;
-using Bazaar.Server.Terminal;
-using Bazaar.Server.Terminal.Vms;
-using Bazaar.Server.Reputation.Postgres;
-using Bazaar.Server.ReviewLedger;
-using Bazaar.Server.ReviewLedger.Postgres;
 using Bazaar.Server.Providers.ClaudeLane;
 using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
+using Bazaar.Server.ReaderSessions;
+using Bazaar.Server.Reputation;
+using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.Retention;
 using Bazaar.Server.Retention.Gateway;
+using Bazaar.Server.ReviewLedger;
+using Bazaar.Server.ReviewLedger.Postgres;
+using Bazaar.Server.SealedBootstrap;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedGit.Linux;
 using Bazaar.Server.SealedGit.Windows;
-using Bazaar.Server.SealedBootstrap;
 using Bazaar.Server.SealedPassport;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.SealedVault;
@@ -148,8 +148,11 @@ using Bazaar.Server.Skimmer;
 using Bazaar.Server.SoulProfile;
 using Bazaar.Server.StatusProviders;
 using Bazaar.Server.TalentPool.Component;
+using Bazaar.Server.Terminal;
+using Bazaar.Server.Terminal.Vms;
 using Bazaar.Server.ThinkingGc;
 using Bazaar.Server.TimeMachine;
+using Bazaar.Server.Twin;
 using Bazaar.Server.Valkey;
 using Bazaar.Server.Vault;
 using Bazaar.Server.Vault.Git;
@@ -257,6 +260,7 @@ public static class HostComponents
         new ConstellationComponent(),
         new Bazaar.Server.GitSolarSystem.GitSolarSystemComponent(),
         new LibGit2HistoryComponent(),
+        new Bazaar.Server.Constellation.GraphRetrieval.GraphRetrievalCpuComponent(),
         new BackupComponent(),
         new SearchComponent(),
         new PgFtsSearchComponent(),
@@ -264,7 +268,9 @@ public static class HostComponents
         new ResticBackupComponent(),
         new DirectoryBackupComponent(),
         new PgBasebackupComponent(),
+        new BackupHttpComponent(),
         new HttpRateLimitingComponent(),
+        new Bazaar.Resilience.ResilienceComponent(),
         new VaultComponent(),
         new VaultGitComponent(),
         new LibGit2RemoteComponent(),
@@ -355,6 +361,7 @@ public static class HostComponents
         new Bazaar.ModulePermissions.Audit.ModulePermissionsAuditComponent(),
         new BackupPolicyComponent(),
         new MailPolicyComponent(),
+        new MailDnsComponent(),
         new Bazaar.Server.Privacy.PrivacyComponent(),
         new ConduitComponent(),
         new WireDiscoveryComponent(),
@@ -383,6 +390,7 @@ public static class HostComponents
         new ValkeyComponent(),
         new GarnetComponent(),
         new SystemPolicyComponent(),
+        new DefaultRoutesComponent(),
         // The one host IRateLimiter, counted in the cache provider above and falling back to an in-process limiter (doc 15, PROPOSED). It
         // replaces the limiters other components register with TryAdd, so it wins whatever the order.
         new Bazaar.RateLimits.Cache.RateLimitsCacheComponent(),

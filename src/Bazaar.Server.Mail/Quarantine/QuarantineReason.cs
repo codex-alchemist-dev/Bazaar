@@ -25,4 +25,10 @@ public enum QuarantineReason
 
     /// <summary>The message has more attachments than the configured limit.</summary>
     TooManyAttachments,
+
+    /// <summary>
+    /// The scam-mail heuristics matched (advance-fee, lottery or inheritance phrasing, or credential and money requests).
+    /// Always on: no setting, and not the optional scam-baiting protocol, switches it off (doc 22, doc 45 section 1.11).
+    /// </summary>
+    ScamSuspected,
 }
