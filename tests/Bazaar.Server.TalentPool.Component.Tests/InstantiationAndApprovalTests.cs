@@ -1,6 +1,9 @@
 using Bazaar.Approvals;
 using Bazaar.Contracts.Soul;
+using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Souls.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.TalentPool.Component.Tests;
 
@@ -47,6 +50,103 @@ public class InstantiationTests
 
         Assert.Empty(bindings.Bound);
         Assert.Empty(policy.Saved);
+    }
+
+    [Fact]
+    public async Task Hire_provisions_the_vm_pair_once_after_the_policy_is_saved()
+    {
+        var log = new List<string>();
+        var agentId = Guid.NewGuid();
+        var vms = new FakeProvisioner(log);
+        var sut = new SoulTalentInstantiator(new FakeAgents(log, agentId), new FakeSouls(log), new FakeBindings(log), new FakePolicy(log), vms);
+
+        var id = await sut.CreateAgentAsync(Template(), "owner", TestContext.Current.CancellationToken);
+
+        Assert.Equal(agentId.ToString(), id);
+        Assert.Equal([agentId], vms.Provisioned);
+        Assert.Equal(["agent", "soul", "bind", "policy", "vms"], log);
+    }
+
+    [Fact]
+    public async Task Hire_still_works_when_no_provisioner_is_registered()
+    {
+        var log = new List<string>();
+        var agentId = Guid.NewGuid();
+        var services = new ServiceCollection();
+        services.AddSingleton<IAgentCreator>(new FakeAgents(log, agentId));
+        services.AddSingleton<ISoulVersionAppender>(new FakeSouls(log));
+        services.AddSingleton<ISoulBindingAdmin>(new FakeBindings(log));
+        services.AddSingleton<IAgentModelPolicyWriter>(new FakePolicy(log));
+        services.AddSingleton<SoulTalentInstantiator>();
+        using var provider = services.BuildServiceProvider();
+
+        var id = await provider.GetRequiredService<SoulTalentInstantiator>().CreateAgentAsync(Template(), "owner", TestContext.Current.CancellationToken);
+
+        Assert.Equal(agentId.ToString(), id);
+        Assert.Equal(["agent", "soul", "bind", "policy"], log);
+    }
+
+    [Fact]
+    public async Task A_provisioning_failure_is_logged_and_does_not_undo_the_hire()
+    {
+        var log = new List<string>();
+        var logger = new CapturingLogger();
+        var vms = new FakeProvisioner(log) { Throw = true };
+        var sut = new SoulTalentInstantiator(new FakeAgents(log, Guid.NewGuid()), new FakeSouls(log), new FakeBindings(log), new FakePolicy(log), vms, logger);
+
+        var id = await sut.CreateAgentAsync(Template(), "owner", TestContext.Current.CancellationToken);
+
+        Assert.NotEmpty(id);
+        Assert.Contains(logger.Errors, e => e.Contains("VM provisioning threw", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_reported_vm_failure_is_logged_per_os()
+    {
+        var log = new List<string>();
+        var logger = new CapturingLogger();
+        var vms = new FakeProvisioner(log)
+        {
+            Failures = [new VmProvisionFailure(VmGuestOs.Linux, VmProvisionFailureReason.NoGoldenImage, "No Ready Linux golden image exists.")],
+        };
+        var sut = new SoulTalentInstantiator(new FakeAgents(log, Guid.NewGuid()), new FakeSouls(log), new FakeBindings(log), new FakePolicy(log), vms, logger);
+
+        await sut.CreateAgentAsync(Template(), "owner", TestContext.Current.CancellationToken);
+
+        var error = Assert.Single(logger.Errors);
+        Assert.Contains("Linux", error, StringComparison.Ordinal);
+        Assert.Contains("NoGoldenImage", error, StringComparison.Ordinal);
+    }
+
+    private sealed class FakeProvisioner(List<string> log) : IAgentEnvironmentProvisioner
+    {
+        public bool Throw { get; init; }
+        public IReadOnlyList<VmProvisionFailure> Failures { get; init; } = [];
+        public List<Guid> Provisioned { get; } = [];
+
+        public Task<AgentEnvironmentProvisioningResult> ProvisionPairAsync(Guid agentId, CancellationToken ct)
+        {
+            log.Add("vms");
+            Provisioned.Add(agentId);
+            if (Throw)
+                throw new InvalidOperationException("backend down");
+            return Task.FromResult(new AgentEnvironmentProvisioningResult([], Failures));
+        }
+    }
+
+    private sealed class CapturingLogger : ILogger<SoulTalentInstantiator>
+    {
+        public List<string> Errors { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel == LogLevel.Error)
+                Errors.Add(formatter(state, exception));
+        }
     }
 
     private sealed class FakeAgents(List<string> log, Guid id) : IAgentCreator

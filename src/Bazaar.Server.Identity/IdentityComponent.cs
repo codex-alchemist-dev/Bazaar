@@ -15,8 +15,10 @@ namespace Bazaar.Server.Identity;
 /// service and the identity options. The Postgres stores and the KEK providers are separate provider components.
 /// </summary>
 /// <remarks>
-/// The host registered none of these before this component existed, so nothing moved out of the host. The host still supplies
-/// <c>IAgentStateReader</c>, <c>ICredentialDirectory</c> and <c>IIdentityAudit</c>; resolving <c>IIdentityService</c> fails until it does.
+/// The component binds the audit sink (the shared audit log) and the owner approval queue (Tier 2 requests are filed through
+/// <c>IOwnerApprovalEnqueuer</c>). The credential directory comes from the Identity Postgres provider. The host still supplies
+/// <c>IAgentStateReader</c>; resolving <c>IIdentityService</c> fails until the directory, the audit log and the state reader exist, and a
+/// Tier 2 request is denied while no approval store is wired.
 /// </remarks>
 public sealed class IdentityComponent : ICdaxModule
 {
@@ -25,7 +27,9 @@ public sealed class IdentityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:identity"]);
+        Provides: ["feature:identity"],
+        Description: "Identity Service: the credential lease store, lease service and identity options, with KEK and Postgres providers kept separate.",
+        Tags: ["identity", "secrets"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -40,5 +44,6 @@ public sealed class IdentityComponent : ICdaxModule
         services.TryAddSingleton<IPassportRevoker>(sp => new PassportRevoker(sp.GetRequiredService<ICredentialLeaseStore>()));
         services.TryAddSingleton<ITokenRevoker>(sp => new TokenRevoker(sp.GetRequiredService<IIdentityService>()));
         services.AddBazaarGitHubAppTokens();
+        services.AddIdentitySecretGrant();
     }
 }

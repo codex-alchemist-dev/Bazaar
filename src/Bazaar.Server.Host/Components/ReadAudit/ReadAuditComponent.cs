@@ -23,7 +23,9 @@ public sealed class ReadAuditComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
-        Provides: ["feature:read-audit"]);
+        Provides: ["feature:read-audit"],
+        Description: "Read audit that records reads of personal data through an audited data source. On by default.",
+        Tags: ["audit", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

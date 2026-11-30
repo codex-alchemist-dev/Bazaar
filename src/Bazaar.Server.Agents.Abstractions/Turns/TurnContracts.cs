@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Gateway;
+using Bazaar.Server.Agents.Inbox;
 
 namespace Bazaar.Server.Agents.Turns;
 
@@ -14,7 +15,8 @@ public sealed record TurnContextRequest(
     string WakeReason,
     IReadOnlyList<Guid> InboxItemIds,
     string? TriggerGcId = null,
-    long? TriggerGcSeq = null);
+    long? TriggerGcSeq = null,
+    IReadOnlyList<InboxItemRef>? InboxRefs = null);
 
 /// <summary>
 /// The assembled context. <see cref="Messages"/> is the text the model sees. <see cref="ManifestJson"/> records ids,
@@ -125,7 +127,8 @@ public sealed record TurnRunRequest(
     string? TriggerGcId = null,
     long? TriggerGcSeq = null,
     int? StepCapOverride = null,
-    int ChainDepth = 0);
+    int ChainDepth = 0,
+    IReadOnlyList<InboxItemRef>? InboxRefs = null);
 
 /// <summary>Runs one turn loop for an agent: claim, assemble, call the model, dispatch, post, commit (doc 06 "Turn loop").</summary>
 public interface ITurnRunner
