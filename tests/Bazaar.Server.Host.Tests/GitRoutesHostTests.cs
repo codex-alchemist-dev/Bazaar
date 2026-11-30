@@ -1,11 +1,15 @@
 using System.Net;
 using System.Net.Http.Headers;
+using Bazaar.Contracts.Git;
 using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Git;
 using Bazaar.Server.Git.Merge;
+using Bazaar.Server.Git.Reads;
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Remote;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -30,10 +34,11 @@ public sealed class GitRoutesHostTests : IAsyncLifetime
         builder.Services.AddSingleton<IHttpRateLimiter>(new AllowEverything());
         builder.Services.AddSingleton<IGitRepositoryDirectory>(new EmptyDirectory());
         builder.Services.AddSingleton<IOwnerSignedMergeGate>(new RefusingMergeGate());
+        builder.Services.AddSingleton<IGitReadService>(new UnusedReadService());
 
         _app = builder.Build();
-        _app.MapBazaarGitReads(HttpSurfaceEndpoints.Guarded);
-        _app.MapBazaarGitMerge(HttpSurfaceEndpoints.Guarded);
+        _app.MapBazaarGitReads(GitRouteGuard.Guard);
+        _app.MapBazaarGitMerge(GitRouteGuard.Guard);
         await _app.StartAsync(TestContext.Current.CancellationToken);
         _client = _app.GetTestClient();
     }
@@ -107,6 +112,18 @@ public sealed class GitRoutesHostTests : IAsyncLifetime
 
         public Task<IReadOnlyList<GitRepositoryInfo>> ListAsync(CancellationToken cancellationToken) =>
             Task.FromResult<IReadOnlyList<GitRepositoryInfo>>([]);
+    }
+
+    /// <summary>The read routes resolve this service before the guard runs, so it must be registered; the guard tests never reach it.</summary>
+    private sealed class UnusedReadService : IGitReadService
+    {
+        public Task<GitPrPageDto> ListPrsAsync(RepoRef repo, PrState? state, int page, int? pageSize, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<GitPrDetailDto> GetPrAsync(PrRef pr, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<GitPrFileDto>> GetFilesAsync(PrRef pr, string headSha, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<GitCheckDto>> GetChecksAsync(PrRef pr, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class RefusingMergeGate : IOwnerSignedMergeGate

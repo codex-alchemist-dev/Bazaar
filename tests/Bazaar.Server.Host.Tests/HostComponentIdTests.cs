@@ -1,3 +1,4 @@
+using Bazaar.Server.Host.Composition;
 using Cdax.Core;
 
 namespace Bazaar.Server.Host.Tests;

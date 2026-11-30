@@ -4,14 +4,14 @@ using Bazaar.Server.Security.KillSwitch;
 using Bazaar.Server.Security.Quarantine;
 using Bazaar.Server.Settings;
 using Bazaar.Server.VmEgress;
-using Bazaar.Server.VmGuestNonce;
 using Bazaar.Server.VmEgress.Approvals;
+using Bazaar.Server.VmGuestNonce;
 using Bazaar.Server.VmMounts.Abstractions;
-using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.VmMounts.Providers.Canaries;
 using Bazaar.Server.VmMounts.Providers.Guest;
 using Bazaar.Server.VmMounts.Providers.Local;
 using Bazaar.Server.VmMounts.Providers.Smb;
+using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.VmTransport;
@@ -108,7 +108,7 @@ public sealed class VmSecurityCompositionTests : IDisposable
         }
     }
 
-    private sealed class FakeVmDirectory(params EnvironmentVmRecord[] records) : IAgentVmDirectory
+    private sealed class FakeVmDirectory(params EnvironmentVmRecord[] records) : Bazaar.Server.AgentSafety.Containment.IAgentVmDirectory
     {
         public Task<IReadOnlyList<EnvironmentVmRecord>> ListAsync(Guid agentId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<EnvironmentVmRecord>>(records);
