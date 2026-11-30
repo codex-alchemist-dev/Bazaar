@@ -1,5 +1,5 @@
 using Bazaar.Server.Council.Service;
-using Bazaar.Server.Knowledge;
+using Bazaar.Server.Council;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Council.Hosting;
@@ -13,5 +13,5 @@ public sealed class SettingsCouncilDissentShareSource(ISettingStore settings) : 
 {
     /// <inheritdoc />
     public Task<decimal> GetFollowupDissentShareAsync(CancellationToken ct) =>
-        settings.GetAsync(KnowledgeSettings.CouncilFollowupDissentShareKey, cancellationToken: ct);
+        settings.GetAsync(CouncilSharedSettings.FollowupDissentShareKey, cancellationToken: ct);
 }

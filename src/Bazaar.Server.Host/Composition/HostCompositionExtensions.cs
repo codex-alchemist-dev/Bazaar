@@ -3,6 +3,7 @@ using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Search;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Recovery;
+using Bazaar.Server.BackupPolicy;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Gateway.Usage;
@@ -236,7 +237,8 @@ internal sealed class SettingsBackupOffsiteOptions(ISettingStore settings) : IBa
         await settings.GetAsync(BackupSettings.OffsiteRepository, cancellationToken: ct).ConfigureAwait(false),
         await settings.GetAsync(BackupSettings.OffsiteCredentialsRef, cancellationToken: ct).ConfigureAwait(false),
         await settings.GetAsync(_includeCookieProfiles, cancellationToken: ct).ConfigureAwait(false),
-        await settings.GetAsync(BackupSettings.OffsiteDirectory, cancellationToken: ct).ConfigureAwait(false));
+        await settings.GetAsync(BackupSettings.OffsiteDirectory, cancellationToken: ct).ConfigureAwait(false),
+        await settings.GetAsync(BackupPolicySettings.Target, cancellationToken: ct).ConfigureAwait(false));
 }
 
 /// <summary>

@@ -1,7 +1,7 @@
 using System.Globalization;
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
 
-namespace Bazaar.Server.Knowledge.Health;
+namespace Bazaar.Server.Health;
 
 /// <summary>
 /// Health rules over metric samples (doc 25 Health and Analytics, WP2). Pure: the same samples and thresholds always give the

@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\external\Module.Kodo\src\Kodo\Kodo.csproj" />
     <!-- The sentinel audit relay appends through the audit abstraction (doc 46 section 18.3): no chain of its own. -->
     <ProjectReference Include="..\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Wire.Abstractions\Bazaar.Server.Wire.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Kodo.Abstractions\Bazaar.Server.Kodo.Abstractions.csproj" />
     <!-- IAdminKodoSource (doc 51 section 5): Kodo owns the data, so it implements the port. Abstractions only. -->

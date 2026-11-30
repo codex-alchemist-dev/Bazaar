@@ -1,7 +1,7 @@
 using Bazaar.Server.Council.Pilot;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;
-using Bazaar.Server.Knowledge;
+using Bazaar.Server.Council;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Council.Hosting;
@@ -29,7 +29,7 @@ public sealed class SettingsCouncilOptionsProvider(ISettingStore settings)
             ExcludeMembershipSubject = await settings.GetAsync(CouncilSettings.ExcludeMembershipSubject, cancellationToken: ct).ConfigureAwait(false),
             OwnerVotes = await settings.GetAsync(CouncilSettings.OwnerVotes, cancellationToken: ct).ConfigureAwait(false),
             FollowupEnabled = await settings.GetAsync(CouncilSettings.FollowupEnabled, cancellationToken: ct).ConfigureAwait(false),
-            FollowupDissentShare = await settings.GetAsync(KnowledgeSettings.CouncilFollowupDissentShareKey, cancellationToken: ct).ConfigureAwait(false),
+            FollowupDissentShare = await settings.GetAsync(CouncilSharedSettings.FollowupDissentShareKey, cancellationToken: ct).ConfigureAwait(false),
             ReasonMinSentences = await settings.GetAsync(CouncilSettings.ReasonMinSentences, cancellationToken: ct).ConfigureAwait(false),
             ReasonMaxChars = await settings.GetAsync(CouncilSettings.ReasonMaxChars, cancellationToken: ct).ConfigureAwait(false),
             ReasonOrder = await settings.GetAsync(CouncilSettings.ReasonOrderKey, cancellationToken: ct).ConfigureAwait(false),

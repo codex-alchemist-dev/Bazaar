@@ -11,7 +11,7 @@ namespace Bazaar.Server.Council.Settings;
 /// </summary>
 /// <remarks>
 /// Two keys of the table are not declared here because another module already registers them and the registry rejects a name twice:
-/// <c>council.bigger_change_classes</c> and <c>council.followup_dissent_share</c> are in <c>KnowledgeSettings</c> (Bazaar.Server).
+/// <c>council.bigger_change_classes</c> and <c>council.followup_dissent_share</c> are in <c>CouncilSharedSettings</c> (Council.Abstractions).
 /// <see cref="Names"/> lists all 23 so a test can prove none is missing from the combined registry.
 /// </remarks>
 public static class CouncilSettings
@@ -19,7 +19,7 @@ public static class CouncilSettings
     private const string _bigger = "council.bigger_change_classes";
     private const string _dissent = "council.followup_dissent_share";
 
-    /// <summary>Doc 10 keys declared elsewhere (<c>KnowledgeSettings</c>), so this module does not register them again.</summary>
+    /// <summary>Doc 10 keys declared elsewhere (<c>CouncilSharedSettings</c>), so this module does not register them again.</summary>
     public static IReadOnlyList<string> RegisteredElsewhere { get; } = [_bigger, _dissent];
 
     public static readonly SettingKey<decimal> ReputationWeight = new(
