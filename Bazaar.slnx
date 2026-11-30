@@ -243,6 +243,8 @@
     <Project Path="src/Bazaar.Server.Modules.Postgres/Bazaar.Server.Modules.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.OpsPorts.Postgres/Bazaar.Server.OpsPorts.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.VmMounts.Postgres/Bazaar.Server.VmMounts.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.VmGuestNonce.Abstractions/Bazaar.Server.VmGuestNonce.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.VmGuestNonce.Postgres/Bazaar.Server.VmGuestNonce.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.StatusProviders.Postgres/Bazaar.Server.StatusProviders.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.SchemaIdentity.Postgres/Bazaar.Server.SchemaIdentity.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.TimeMachine.Postgres/Bazaar.Server.TimeMachine.Postgres.csproj" />
@@ -634,6 +636,7 @@
     <Project Path="src/Bazaar.Server.VmEgress.HyperV/Bazaar.Server.VmEgress.HyperV.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Nftables/Bazaar.Server.VmEgress.Nftables.csproj" />
     <Project Path="src/Bazaar.Server.VmMounts.Providers/Bazaar.Server.VmMounts.Providers.csproj" />
+    <Project Path="src/Bazaar.Server.VmGuestNonce/Bazaar.Server.VmGuestNonce.csproj" />
     <Project Path="src/Bazaar.Server.Vms.WindowsSandbox/Bazaar.Server.Vms.WindowsSandbox.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport/Bazaar.Server.VmTransport.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.Abstractions/Bazaar.Server.VmTransport.Abstractions.csproj" />
@@ -1206,6 +1209,7 @@
     <Project Path="tests/Bazaar.Server.VmEgress.HyperV.Tests/Bazaar.Server.VmEgress.HyperV.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmEgress.Nftables.Tests/Bazaar.Server.VmEgress.Nftables.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmMounts.Tests/Bazaar.Server.VmMounts.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmGuestNonce.Postgres.Tests/Bazaar.Server.VmGuestNonce.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vms.WindowsSandbox.Tests/Bazaar.Server.Vms.WindowsSandbox.Tests.csproj" />
     <Project Path="tests/Bazaar.Guest.Pointer.Tests/Bazaar.Guest.Pointer.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmDisplay.Tests/Bazaar.Server.VmDisplay.Tests.csproj" />
@@ -1216,6 +1220,8 @@
     <Project Path="tests/Bazaar.Server.VmDisplay.Audit.Tests/Bazaar.Server.VmDisplay.Audit.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmDisplay.Gate.Tests/Bazaar.Server.VmDisplay.Gate.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmDisplay.GuestChannel.Tests/Bazaar.Server.VmDisplay.GuestChannel.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmGuestNonce.Tests/Bazaar.Server.VmGuestNonce.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.VmGuestLink.Tests/Bazaar.Server.VmGuestLink.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Tests/Bazaar.Server.VmTransport.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.HyperVSocket.Tests/Bazaar.Server.VmTransport.HyperVSocket.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmTransport.Vsock.Tests/Bazaar.Server.VmTransport.Vsock.Tests.csproj" />

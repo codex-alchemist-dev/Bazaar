@@ -1,8 +1,11 @@
 using Bazaar.Server.Vms.Lifecycle;
+using Bazaar.Server.VmGuestNonce;
+using Bazaar.Server.VmTransport;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Vms.HyperV;
 
@@ -32,6 +35,12 @@ public sealed class VmsHyperVComponent : ICdaxModule
         if (HyperVBackendFactory.TryCreate(configuration) is { } backend)
         {
             services.AddVmBackend(VmBackendKeys.HyperV, _ => backend);
+
+            // The guest link (doc 16 "Guest nonce"): the peer id the transport uses for a Hyper-V guest (the hypervisor's VM GUID) and the nonce
+            // delivery. The delivery refuses unless the operator allows a transient Guest Service Interface (see HyperVGuestNonceDelivery).
+            var allow = bool.TryParse(configuration.GetSection(HyperVBackendFactory.SectionName)["AllowGuestServiceForNonce"], out var flag) && flag;
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackendGuestPeerIds>(new HyperVGuestPeerIds(backend.Host)));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IGuestNonceDelivery>(new HyperVNonceDeliveryAdapter(new HyperVGuestNonceDelivery(backend.Host, allow))));
         }
     }
 }
