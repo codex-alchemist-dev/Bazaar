@@ -113,10 +113,10 @@ public static class StartupFailure
             case Cdax.Database.MigrationException migration:
                 reason = migration.Message;
                 return true;
-            case Npgsql.PostgresException pg:
-                reason = $"the database refused the request (SQLSTATE {pg.SqlState})";
+            case System.Data.Common.DbException { SqlState: { Length: > 0 } sqlState }:
+                reason = $"the database refused the request (SQLSTATE {sqlState})";
                 return true;
-            case Npgsql.NpgsqlException or System.IO.IOException or TimeoutException or System.Net.Sockets.SocketException:
+            case System.Data.Common.DbException or System.IO.IOException or TimeoutException or System.Net.Sockets.SocketException:
                 reason = $"the database is unreachable ({ex.GetType().Name})";
                 return true;
             default:
