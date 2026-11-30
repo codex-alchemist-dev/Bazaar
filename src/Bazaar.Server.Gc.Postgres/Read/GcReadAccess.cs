@@ -17,7 +17,7 @@ namespace Bazaar.Server.Gc.Postgres;
 /// Thinking GC ownership working for the agent reading its own GC. For other agents the owner is not found, so
 /// Thinking GC reads fail closed until doc 14 supplies kinds.
 /// </remarks>
-public sealed class GcReadAccess(NpgsqlDataSource dataSource) : IGcReadAccess, IGcWriteAccess
+public sealed class GcReadAccess(NpgsqlDataSource dataSource, IGcOwnerReadAudit? ownerReadAudit = null) : IGcReadAccess, IGcWriteAccess
 {
     private const string _gcSql = "SELECT parent_gc_id, type_key, archived_at FROM gc WHERE gc_id = $1";
 
@@ -47,6 +47,15 @@ public sealed class GcReadAccess(NpgsqlDataSource dataSource) : IGcReadAccess, I
         var approved = await LoadApprovedAsync(gcId, viewer, ct).ConfigureAwait(false);
 
         var window = GcAccessPolicy.ReadableWindow(gc, members, new GcViewer(viewer.Id, viewer.Kind), approved);
+
+        // The owner reads every DM without a request, and each such read is audited before the grant leaves (doc 01, DM owner-read flow).
+        // An owner who is an active member of the DM is reading as a member, which is not an owner read.
+        if (window is not null && ownerReadAudit is not null && viewer.Kind == PrincipalKind.Owner && GcTypeKeys.IsDm(gc)
+            && !GcAccessPolicy.IsActive(GcAccessPolicy.CurrentRow(gc, members, viewer.Id)))
+        {
+            await ownerReadAudit.RecordOwnerReadAsync(gcId, viewer, ct).ConfigureAwait(false);
+        }
+
         return window switch
         {
             null => GcReadGrant.Denied,
