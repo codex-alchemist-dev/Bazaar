@@ -1,6 +1,6 @@
 using Bazaar.Server.Security.Readers;
 
-namespace Bazaar.Server.Security.Tests.Readers;
+namespace Bazaar.Server.ReaderSessions.Tests;
 
 /// <summary>
 /// Pins the exact rendered block. The expected text was captured from the reflection-based string encoder before the
