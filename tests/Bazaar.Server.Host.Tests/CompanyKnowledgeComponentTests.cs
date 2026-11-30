@@ -1,5 +1,5 @@
-using Bazaar.Server.CompanyKnowledge;
-using Bazaar.Server.CompanyKnowledge.Abstractions;
+using Bazaar.Server.CompanyMemory;
+using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Constellation.Memory.Tools;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Vault.Access;

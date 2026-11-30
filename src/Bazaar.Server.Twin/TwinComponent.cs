@@ -46,6 +46,8 @@ public sealed class TwinComponent : ICdaxModule
             string.IsNullOrWhiteSpace(repoPath) ? new NoTwinPageReader() : new VaultTwinPageReader(repoPath));
         services.TryAddSingleton<ITwinProjectTitles>(sp =>
             sp.GetService<IProjectStore>() is { } projects ? new ProjectStoreTitles(projects) : new NoTwinProjectTitles());
+        services.TryAddSingleton(sp => new TwinFactExtractor(sp.GetService<TimeProvider>()));
+        services.TryAddSingleton(sp => new TwinFactRebuilder(sp.GetRequiredService<TwinFactExtractor>(), sp.GetRequiredService<ITwinFactStore>()));
         services.TryAddSingleton<ITwinFactSource>(sp => new StoreTwinFactSource(sp.GetRequiredService<ITwinFactStore>()));
         services.TryAddSingleton<ITwinPane>(sp => new TwinPaneService(
             sp.GetRequiredService<ITwinFactStore>(),

@@ -42,7 +42,7 @@ using Bazaar.Server.Community.GitHub.Bridge;
 using Bazaar.Server.Company;
 using Bazaar.Server.Company.Constitution;
 using Bazaar.Server.CompanyBuild;
-using Bazaar.Server.CompanyKnowledge;
+using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Twin;
 using Bazaar.Server.Components.Backup;

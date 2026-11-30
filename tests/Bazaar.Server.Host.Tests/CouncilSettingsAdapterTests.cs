@@ -1,8 +1,8 @@
+using Bazaar.Server.Council;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.CouncilAdapters;
-using Bazaar.Server.Knowledge;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,7 +40,7 @@ public sealed class CouncilSettingsAdapterTests
         store.Values[CouncilSettings.QuorumMin.Name] = 5;
         store.Values[CouncilSettings.OwnerVotes.Name] = true;
         store.Values[CouncilSettings.ReasonOrderKey.Name] = ReasonOrder.Fixed;
-        store.Values[KnowledgeSettings.CouncilFollowupDissentShareKey.Name] = 0.5m;
+        store.Values[CouncilSharedSettings.FollowupDissentShareKey.Name] = 0.5m;
         store.Values[CouncilSettings.PilotTargetVotes.Name] = 30;
         var provider = new SettingsCouncilOptionsProvider(store);
 
@@ -61,7 +61,7 @@ public sealed class CouncilSettingsAdapterTests
         var source = new SettingsCouncilDissentShareSource(store);
 
         Assert.Equal(0.33m, await source.GetFollowupDissentShareAsync(TestContext.Current.CancellationToken));
-        store.Values[KnowledgeSettings.CouncilFollowupDissentShareKey.Name] = 0.6m;
+        store.Values[CouncilSharedSettings.FollowupDissentShareKey.Name] = 0.6m;
         Assert.Equal(0.6m, await source.GetFollowupDissentShareAsync(TestContext.Current.CancellationToken));
     }
 

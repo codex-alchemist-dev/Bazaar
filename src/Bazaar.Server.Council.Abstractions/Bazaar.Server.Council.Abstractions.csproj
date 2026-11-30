@@ -5,4 +5,7 @@
     <RootNamespace>Bazaar.Server.Council</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Module.Settings\src\Cdax.Settings\Cdax.Settings.csproj" />
+  </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Jobs;
