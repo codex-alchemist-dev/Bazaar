@@ -1,6 +1,6 @@
 using System.Data.Common;
 using System.Net.Sockets;
-using Bazaar.Server.Memory.Access;
+using Bazaar.Server.Vault.Access;
 using Npgsql;
 
 namespace Bazaar.Server.Projects;

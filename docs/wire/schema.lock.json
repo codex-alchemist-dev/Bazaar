@@ -1,6 +1,6 @@
 {
   "protocol": { "major": 1, "minor": 0 },
-  "hash": "sha256:1b3ed49d8ee3c9ae36a6b0f2e4a7f968975decd0fff7abad67027cb2fce096bf",
+  "hash": "sha256:ab286b2ffd52b3ecd04e74a9f3a99fdf42b09bec0b790a2ca7bbe407e929949d",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -11,6 +11,7 @@
     { "type": "engine.grant.verify", "payload": "Bazaar.Contracts.Engines.EngineGrantVerifyRequest" },
     { "type": "engine.relay.request", "payload": "Bazaar.Contracts.Engines.EngineRelayRequestFrame" },
     { "type": "engine.relay.result", "payload": "Bazaar.Contracts.Engines.EngineRelayResultFrame" },
+    { "type": "erasure.erase", "payload": "Bazaar.Contracts.Wire.ErasureEraseRequest" },
     { "type": "gc.edit", "payload": "Bazaar.Contracts.Wire.GcEdit" },
     { "type": "gc.history", "payload": "Bazaar.Contracts.Wire.GcHistory" },
     { "type": "gc.list", "payload": "Bazaar.Contracts.Wire.GcListRequest" },
@@ -449,7 +450,11 @@
         { "name": "unspecified", "value": 0 },
         { "name": "dependsOn", "value": 1 },
         { "name": "phaseMembership", "value": 2 },
-        { "name": "wikiLink", "value": 3 }
+        { "name": "wikiLink", "value": 3 },
+        { "name": "mentions", "value": 4 },
+        { "name": "implements", "value": 5 },
+        { "name": "parent", "value": 6 },
+        { "name": "merges", "value": 7 }
       ]
     },
     {
@@ -508,7 +513,13 @@
         { "name": "unspecified", "value": 0 },
         { "name": "objective", "value": 1 },
         { "name": "phase", "value": 2 },
-        { "name": "vault", "value": 3 }
+        { "name": "vault", "value": 3 },
+        { "name": "gc", "value": 4 },
+        { "name": "task", "value": 5 },
+        { "name": "pr", "value": 6 },
+        { "name": "commit", "value": 7 },
+        { "name": "branch", "value": 8 },
+        { "name": "screenshot", "value": 9 }
       ]
     },
     {
@@ -965,6 +976,31 @@
       "kind": "record",
       "fields": [
         { "n": 1, "name": "commit", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.ErasureEraseReply",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "status", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "complete", "type": "bool", "nullable": false, "default": false },
+        { "n": 3, "name": "tombstonedGcs", "type": "int32", "nullable": false, "default": false },
+        { "n": 4, "name": "failures", "type": "list<string>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.ErasureEraseRequest",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "personId", "type": "guid", "nullable": false, "default": false },
+        { "n": 2, "name": "approvalId", "type": "guid", "nullable": false, "default": false },
+        { "n": 3, "name": "deviceId", "type": "string", "nullable": false, "default": false },
+        { "n": 4, "name": "issuedAt", "type": "datetime", "nullable": false, "default": false },
+        { "n": 5, "name": "expiresAt", "type": "datetime", "nullable": false, "default": false },
+        { "n": 6, "name": "nonce", "type": "list<uint8>", "nullable": false, "default": false },
+        { "n": 7, "name": "signature", "type": "list<uint8>", "nullable": false, "default": false }
       ]
     },
     {

@@ -20,7 +20,7 @@ Treat [PROPOSED] items as a backlog to explicitly accept or cut, not as settled.
 ### Five principles (top level)
 
 - **[DECIDED 2026-10-25, owner]** These five principles come from Codex Alchemist and rank above every other item in this document, the design docs and the code. When two choices conflict, the one that serves more of them wins, and the owner breaks any tie.
-  1. **Open Source.** The platform is public (AGPL-3.0 everywhere, including `Bazaar.Sdk` and `Bazaar.Contracts`; owner card 2026-11-13 supersedes the earlier Apache-2.0 choice for those two). Each install's private data stays private.
+  1. **Open Source.** The platform is public (AGPL-3.0 throughout, including `Bazaar.Sdk` and `Bazaar.Contracts`, owner decision 2026-11-13). Each install's private data stays private.
   2. **Modern.** Current, supported APIs and standards. No obsolete or deprecated APIs, and no code paths kept for older runtimes.
   3. **Novel.** Work that goes past the usual AI-agent pattern: agents with persistent identity, GCs as the coordination system, and no master orchestrator.
   4. **Performant.** The server does the compute, clients stay light, and performance budgets are measured on real hardware, not assumed.
@@ -113,7 +113,7 @@ Systems with their own dedicated doc are marked; read there for full detail.
 | **Company Memory** | PROPOSED (5★) | Institutional memory, decision chains. Vault-backed decision chain; no free-standing company facts (DECISIONS-LOG round 11, C38). |
 | **Health System** | PROPOSED (5★) | Per-project tech debt/morale/coverage metrics. |
 | **Company Analytics** | PROPOSED (4★) | Per-agent metrics, "improve the company" framing. |
-| **Bazaar SDK** | PROPOSED | Every subsystem uses one shared API. Detail in **Bazaar.Server**. |
+| **Bazaar SDK** | PROPOSED | Owner's shape (2026-11-30): a thin typed .NET client over the wire contracts only; no authoring kit or templates for now. Detail in doc 95. |
 | **Observatory** | PROPOSED (expected as given) | Live dashboard of every agent's current activity. |
 | **Digital Twin** | PROPOSED | Continuously updated per-project self-understanding. |
 | **Engine Integration API** | DECIDED (direction) | Formal plugin architecture for Godot/Roblox/etc. Roblox Studio explicitly first-class. |
@@ -139,4 +139,4 @@ Systems with their own dedicated doc are marked; read there for full detail.
 
 1. **Company Constitution — who writes v1** — heavily agreed to be essential, still not drafted.
 2. ~~Resource Economy / budgets~~ — rejected 2026-10-24.
-3. **Bazaar SDK — actual shape** — agreed in principle, no concrete API surface; see also Bazaar.Server.
+3. **Bazaar SDK — beyond the thin client** — the shape is a thin typed client over the wire contracts (PROPOSED, doc 95). Reconnecting sessions, a module authoring kit and templates stay open.

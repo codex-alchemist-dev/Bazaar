@@ -58,7 +58,7 @@ Status legend: **[DECIDED]** / **[PROPOSED]** / **[REJECTED/CHANGED]** / **[RESE
 ## Open Questions (Server)
 
 1. **Wire contracts** — **[DECIDED]** shared C# JSON contracts (Section 3), spike S6 / DECISIONS-LOG round 15; do not add Protobuf tooling.
-2. **Bazaar SDK — actual shape** — agreed in principle, no concrete API surface designed.
+2. **Bazaar SDK — beyond the thin client** — the shape is a thin typed client over the wire contracts (PROPOSED, doc 95). Reconnecting sessions, a module authoring kit and templates stay open.
 3. **CI/CD actual engine** — concept is clear (build+test on every push/PR, auto-ship on pass) but no implementation chosen: self-built minimal task-runner vs. an existing tool like Woodpecker.
 4. **Repo internal folder structure** — the two-repo split (public/private) is decided; detailed internal layout of each, including the shared-UI project from Bazaar.Windows, is not finalized.
 5. **Provider interfaces** — DECIDED direction (2026-10-24): define cache/pub-sub, search, VM-backend and service-host interfaces so one build runs on Windows and Linux. The interface shapes are OPEN. Garnet's StackExchange.Redis compatibility and Windows persistence still need a spike.
