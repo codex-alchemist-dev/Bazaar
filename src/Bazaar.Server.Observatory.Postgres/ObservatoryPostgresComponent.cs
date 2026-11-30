@@ -7,7 +7,7 @@ namespace Bazaar.Server.Observatory.Postgres;
 
 /// <summary>
 /// Registers the Postgres usage and lane readers for the Observatory (doc 23). Needs an <c>NpgsqlDataSource</c> from the host.
-/// The price calculator is supplied by the host, because the price table lives with the gateway.
+/// The price calculator comes from the Observatory module, which prices from the gateway catalogue price table.
 /// </summary>
 public sealed class ObservatoryPostgresComponent : ICdaxModule
 {
@@ -16,8 +16,8 @@ public sealed class ObservatoryPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["observatory"],
-        Provides: ["observatory:usage-reader", "observatory:lane-reader"],
-        Description: "Postgres readers for the Observatory usage and lane data, with the price calculator supplied by the host.",
+        Provides: ["observatory:usage-reader", "observatory:lane-reader", "observatory:usage-hour-store"],
+        Description: "Postgres readers for the Observatory usage and lane data, and the usage_hour rollup store.",
         Tags: ["observability", "data", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
@@ -26,5 +26,8 @@ public sealed class ObservatoryPostgresComponent : ICdaxModule
     {
         services.AddSingleton<IUsageReader, PostgresUsageReader>();
         services.AddSingleton<ILaneReader, PostgresLaneReader>();
+        services.AddSingleton<PostgresUsageHourStore>();
+        services.AddSingleton<IUsageHourStore>(sp => sp.GetRequiredService<PostgresUsageHourStore>());
+        services.AddSingleton<IUsageHourReader>(sp => sp.GetRequiredService<PostgresUsageHourStore>());
     }
 }

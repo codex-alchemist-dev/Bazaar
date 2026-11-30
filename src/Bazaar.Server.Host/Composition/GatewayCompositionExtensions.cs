@@ -160,7 +160,7 @@ public static class GatewayCompositionExtensions
             sp.GetRequiredService<IProviderSecretSource>(),
             sp.GetRequiredService<HealthTracker>(),
             sp.GetRequiredService<UsageRecorder>(),
-            prices: LoadPriceTable(sp),
+            prices: sp.GetService<PriceTable>(),
             quota: new RetryAfterQuotaTracker(sp.GetRequiredService<TimeProvider>()),
             time: sp.GetRequiredService<TimeProvider>(),
             onInternalError: ex => GatewayProviderRowSync.LogInternalError(sp.GetRequiredService<ILoggerFactory>().CreateLogger<ModelGateway>(), ex),
@@ -192,16 +192,6 @@ public static class GatewayCompositionExtensions
                     GatewayEventSinkLog.SinkFailed(log, ex);
                 }
             });
-
-    /// <summary>
-    /// The dated price table from the file named by <c>Bazaar:Gateway:PriceTable:Path</c>, or null when none is set. Used for
-    /// usage cost and as a ranking hint for endpoint selection (docs/design/92). A set but unreadable file fails the start.
-    /// </summary>
-    private static PriceTable? LoadPriceTable(IServiceProvider sp)
-    {
-        var path = sp.GetService<IConfiguration>()?["Bazaar:Gateway:PriceTable:Path"];
-        return string.IsNullOrWhiteSpace(path) ? null : PriceTableLoader.Parse(File.ReadAllText(path));
-    }
 
     /// <summary>
     /// The FreeLLMAPI options when <see cref="FreeLlmApiComponent"/> is registered, otherwise the disabled defaults. A disabled

@@ -28,6 +28,8 @@ public sealed class CatalogueComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddBazaarCatalogue();
+        // The dated price table (doc 23). The gateway and the Observatory both take it from here.
+        services.TryAddSingleton(sp => PriceTables.Resolve(sp.GetService<IConfiguration>(), sp.GetService<IPriceTableStore>()));
     }
 }
 

@@ -211,7 +211,6 @@ public static class HostComponents
         new Bazaar.Erasure.ErasureComponent(),
         new ObservatoryComponent(),
         new ObservatoryPostgresComponent(),
-        new ObservatoryBridgeComponent(),
         new ArchiveComponent(),
         new SkimmerComponent(),
         new GcSkimmerComponent(),

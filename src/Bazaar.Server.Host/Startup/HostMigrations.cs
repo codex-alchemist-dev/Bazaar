@@ -45,6 +45,8 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly),
         new EmbeddedMigrationSource(typeof(ModuleManagerRepository).Assembly),
         new EmbeddedMigrationSource(typeof(UsageRepository).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Gateway.Catalogue.Postgres.PostgresPriceTableStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Observatory.Postgres.PostgresUsageHourStore).Assembly),
         new ComponentMigrationSource(typeof(EnvironmentRepository).Assembly),
         new ComponentMigrationSource(typeof(CouncilStore).Assembly),
         new ComponentMigrationSource(typeof(PgHiveGrantStore).Assembly),
