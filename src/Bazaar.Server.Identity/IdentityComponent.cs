@@ -38,7 +38,9 @@ public sealed class IdentityComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<IPassportRevoker>("passport-revoker"),
+            ModuleProbe.Resolves<ITokenRevoker>("token-revoker"));
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarIdentityLeases();
 

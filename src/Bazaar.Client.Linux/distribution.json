@@ -16,6 +16,9 @@
     { "type": "Bazaar.Client.Engines.EnginePaneModule", "assembly": "Bazaar.Client.Engines.Avalonia" },
     { "type": "Bazaar.Client.GitSolarSystem.Panes.GitSolarSystemPanes", "assembly": "Bazaar.Client.GitSolarSystem.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.GitGui.GitGuiPanes", "assembly": "Bazaar.Client.GitGui.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.TalentPool.Avalonia.TalentPoolPaneModule", "assembly": "Bazaar.Client.TalentPool.Avalonia" },
+    { "type": "Bazaar.Client.Souls.SoulsPaneModule", "assembly": "Bazaar.Client.Souls.Avalonia" },
+    { "type": "Bazaar.Client.PullRequests.PullRequestsPaneModule", "assembly": "Bazaar.Client.PullRequests.Avalonia" },
     { "type": "Bazaar.Client.Analytics.AgentAnalyticsPaneModule", "assembly": "Bazaar.Client.Analytics.Avalonia" },
     { "type": "Bazaar.Client.Settings.SettingsPaneModule", "assembly": "Bazaar.Client.Settings.Avalonia" },
     // Panes of the v1.0 company systems. They open with the feeds the head supplies and say so when a feed is missing.

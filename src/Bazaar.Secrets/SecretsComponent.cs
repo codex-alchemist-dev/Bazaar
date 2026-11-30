@@ -34,7 +34,9 @@ public sealed class SecretsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<ISecretResolver>("secret-resolver"),
+            ModuleProbe.Resolves<IProviderKeyReferences>("provider-key-references"));
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddDegradationNeed("secrets", "platform-resolver", typeof(IPlatformSecretResolver));

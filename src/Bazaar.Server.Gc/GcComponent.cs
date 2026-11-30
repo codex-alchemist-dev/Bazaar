@@ -39,7 +39,9 @@ public sealed class GcComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<IContextSource>("context-source"),
+            ModuleProbe.Resolves<GcContextOptions>("context-options"));
         // The GC backread for turn context (doc 06 "Context assembly"). It runs after the soul charter, by ContextSourceOrder.
         services.TryAddSingleton(new GcContextOptions());
         services.AddSingleton<IContextSource>(sp => new GcContextSource(

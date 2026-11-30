@@ -18,5 +18,13 @@ public static class MailPolicySettings
         MailPolicySettingNames.Backend, MailBackendKind.None, SettingScope.Install, SettingRole.Operator,
         "The mail back end: bazaar_client, imap_smtp, cloudflare or builtin_server. None while mail is off.");
 
-    public static IReadOnlyList<SettingDefinition> All { get; } = [Enabled, Backend];
+    /// <summary>The 25 MiB hard cap (the Cloudflare ceiling, doc 22 settings table). A value may be lower, never higher.</summary>
+    public const int MaxMessageBytesCap = 25 * 1024 * 1024;
+
+    public static readonly SettingKey<int> MaxMessageBytes = new(
+        "mail.max_message_bytes", 10 * 1024 * 1024, SettingScope.Install, SettingRole.Operator,
+        "The largest accepted message in bytes. Default 10 MiB; never above 25 MiB, the back end's hard cap.",
+        validate: value => value is >= 1 and <= MaxMessageBytesCap ? null : $"must be 1 to {MaxMessageBytesCap} (25 MiB).");
+
+    public static IReadOnlyList<SettingDefinition> All { get; } = [Enabled, Backend, MaxMessageBytes];
 }
