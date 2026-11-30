@@ -5,4 +5,4 @@
 -- show no cost. No foreign key to the turn tables, because GC and the agent runtime are separate modules. Rows are not updated:
 -- the column is set once at insert by the server, and gc_message stays insert-only.
 
-ALTER TABLE gc_message ADD COLUMN turn_id uuid;
+ALTER TABLE gc_message ADD COLUMN IF NOT EXISTS turn_id uuid;
