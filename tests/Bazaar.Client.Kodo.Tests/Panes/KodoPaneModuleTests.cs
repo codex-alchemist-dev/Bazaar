@@ -38,7 +38,7 @@ public class KodoPaneModuleTests
     [AvaloniaFact]
     public void A_status_pane_with_no_stream_says_unobserved_and_never_healthy()
     {
-        var registry = PaneRegistry.Compose([new KodoPaneModule()]);
+        var registry = PaneRegistry.Compose([new KodoPaneModule(new KodoStreamSession(TimeProvider.System), new KodoViewOnlyPermissions(), TimeProvider.System)]);
         var pane = registry.Create(Descriptor(PaneKinds.KodoStatus));
 
         Assert.True(registry.TryBuildView(pane, out var built));
@@ -55,7 +55,7 @@ public class KodoPaneModuleTests
     [AvaloniaFact]
     public void A_fleet_pane_builds_a_view_with_no_devices()
     {
-        var registry = PaneRegistry.Compose([new KodoPaneModule()]);
+        var registry = PaneRegistry.Compose([new KodoPaneModule(new KodoStreamSession(TimeProvider.System), new KodoViewOnlyPermissions(), TimeProvider.System)]);
         var pane = registry.Create(Descriptor(PaneKinds.KodoFleet));
 
         Assert.True(registry.TryBuildView(pane, out var built));
