@@ -1,3 +1,4 @@
+using Bazaar.Server.Souls;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
@@ -110,7 +111,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
 
         // Context (doc 06 "Context assembly"). Sources run in this order: the charter, then the GC backread and trigger.
         // The GC source needs the GC component (IGcStreamSource, IGcReadAccess) and resolves only when a turn is assembled.
-        services.TryAddSingleton<ISoulCharterSource, NullSoulCharterSource>();
+        // The charter source comes from the Souls component (VaultSoulCharterSource); there is no null default, so a host without Souls fails at resolve.
         services.AddSingleton<IContextSource>(sp => new SoulContextSource(sp.GetRequiredService<ISoulCharterSource>()));
         services.TryAddSingleton(ContextBudget.Defaults);
         services.TryAddSingleton<ITurnContextAssembler>(sp => new TurnContextAssembler(
