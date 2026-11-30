@@ -18,3 +18,4 @@ settings-doc-baseline 735
 unloaded-modules-baseline 40
 single-owner-seam-baseline 8
 fake-in-production-baseline 55
+duplicate-provides-baseline 1
