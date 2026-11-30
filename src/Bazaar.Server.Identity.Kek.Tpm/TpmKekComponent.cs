@@ -13,7 +13,9 @@ public sealed class TpmKekComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["identity-kek"],
-        Provides: ["identity:kek:kind:tpm"]);
+        Provides: ["identity:kek:kind:tpm"],
+        Description: "TPM KEK provider that seals the key in a TPM. It is Linux only.",
+        Tags: ["identity", "secrets", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -23,6 +23,9 @@ public sealed class HyperVBackend : IVmBackend, IVmProvider
         _facts = facts ?? throw new ArgumentNullException(nameof(facts));
     }
 
+    /// <summary>The host adapter this backend drives. The guest-side services (nonce delivery, peer ids) share it.</summary>
+    internal IHyperVHost Host => _host;
+
     /// <inheritdoc />
     public string Kind => HyperVModule.Kind;
 

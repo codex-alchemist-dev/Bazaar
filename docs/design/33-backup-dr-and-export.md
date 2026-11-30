@@ -222,6 +222,12 @@ Status: [PROPOSED] (agent decision, 2026-11-18, implementation detail under the 
 7. **Second Soul mount** (`16` Q2). C02 keeps it as an explicit exception; snapshot scope depends on the answer.
 8. **Offsite retention vs erasure window** (new, from the owner's recommended restic default of 14 daily and 8 weekly, about 56 days). That exceeds the 35-day placeholder in `04`. This pass caps the default at 4 weekly; counsel must confirm the window before any longer setting is allowed.
 
+### PostgreSQL major upgrade, 18 to 19 [PROPOSED]
+
+Status: PROPOSED, owner name pending. PostgreSQL 19.0 is GA (2026-11-19); 18 and 19 are both supported and both tested in CI (doc 04, doc 42 "PG 18 and PG 19 are two versions of one module"). New installs default to 19 where the platform bundle exists (Compose on Linux today; the Windows bundle follows once EDB publishes a 19 zip, watched by `pg19-edb-watch.yml`). Otherwise the operator sets the major.
+
+Upgrading an existing install is never silent. Order: (1) take a full backup and run the restore drill from this doc; (2) stop the server; (3) either dump and restore into a new 19 data directory (`pg_dump` on 18, `pg_restore` on 19; this is the path `bazaar db upgrade` and `scripts/ci/pg-upgrade-dump-restore.sh` test), or run `pg_upgrade` with both binary sets (faster for large databases; reindex pgvector HNSW indexes if the tool asks); (4) start the server on 19 and run the migrations (a no-op on an already migrated schema); (5) keep the 18 data directory until the first backup on 19 verifies. Rollback is the untouched 18 directory. Open: whether `bazaar db upgrade` should wrap `pg_upgrade` too, and the shipped default for the Windows bundle.
+
 ## Questions for the owner
 1. KEK portability (Conflict 1). The sealed export is a second copy of the master key, so this is a key-custody call. Recommended: passphrase-sealed export for migration only; DPAPI stays the everyday provider.
 2. KEK holders. Key custody. Recommended: one sealed copy held by you; optional second holder named by you.
