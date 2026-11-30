@@ -19,9 +19,6 @@ internal static class LinuxChatSettings
     /// <summary>Build label sent in the chat <c>hello</c>.</summary>
     public const string ClientBuild = "bazaar-linux";
 
-    /// <summary>Waits for the server's GC list at start-up, so the window is not held longer than this.</summary>
-    public static readonly TimeSpan StartupChoiceBudget = TimeSpan.FromSeconds(3);
-
     /// <exception cref="ArgumentException">The environment or <c>--dev-gc</c> holds an invalid value.</exception>
     public static ChatConnectionSettings? Resolve(
         IReadOnlyList<string> args,
@@ -41,7 +38,7 @@ internal static class LinuxChatSettings
         return ChatSettingsResolver.Resolve(args, env, paths.LastGcFile, store, endpoint, time, refresh, chooseServerGc);
     }
 
-    /// <summary>The start-up choice for this head: the GC from the server's list, within <see cref="StartupChoiceBudget"/>.</summary>
+    /// <summary>The start-up group chat: the remembered one, with no server call, so the window opens at once.</summary>
     public static Guid? ChooseServerGc(Uri server, string token, Guid? remembered) =>
-        GcStartChoice.ChooseOnServer(server, token, remembered, "linux", ClientBuild, StartupChoiceBudget);
+        GcStartChoice.ChooseCached(remembered);
 }

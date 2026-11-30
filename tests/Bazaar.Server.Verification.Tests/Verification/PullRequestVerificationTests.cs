@@ -137,18 +137,73 @@ public sealed class PullRequestVerificationTests : IDisposable
     }
 
     [Fact]
+    public async Task The_clone_credential_reaches_git_only_through_its_environment()
+    {
+        Write("src/Bazaar.Server/Thing.cs", "namespace X; public class Thing { public int N => 4; }\n");
+        var head = Commit("feature");
+        var worker = Worker(buildExit: 0, new FixedAuth(CloneCredentialResult.Available(new CloneCredential("https://example.test/", "x-access-token", "SECRET-TOKEN"))));
+
+        await worker.TriggerAsync(Event(head), TestContext.Current.CancellationToken);
+        await worker.DrainAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(CheckVerdict.Pass, Assert.Single(_store.Rows).Verdict);
+        var gitCalls = _lastRunner!.Calls.Where(c => c.Arguments.Count > 0 && c.Environment is not null).ToList();
+        Assert.NotEmpty(gitCalls);
+        Assert.All(_lastRunner.Calls, c => Assert.DoesNotContain(c.Arguments, a => a.Contains("SECRET-TOKEN", StringComparison.Ordinal)));
+        Assert.All(gitCalls, c => Assert.Equal("http.https://example.test/.extraheader", c.Environment!["GIT_CONFIG_KEY_0"]));
+        Assert.Contains("basic ", gitCalls[0].Environment!["GIT_CONFIG_VALUE_0"], StringComparison.Ordinal);
+        Assert.Equal("x-access-token:SECRET-TOKEN", System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(gitCalls[0].Environment!["GIT_CONFIG_VALUE_0"][(gitCalls[0].Environment!["GIT_CONFIG_VALUE_0"].IndexOf("basic ", StringComparison.Ordinal) + 6)..])));
+        Assert.DoesNotContain("SECRET-TOKEN", new CloneCredential("https://example.test/", "u", "SECRET-TOKEN").ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task With_no_clone_credential_the_run_is_an_error_and_nothing_is_cloned()
+    {
+        Write("src/Bazaar.Server/Thing.cs", "namespace X; public class Thing { public int N => 5; }\n");
+        var head = Commit("feature");
+        var worker = Worker(buildExit: 0, new FixedAuth(CloneCredentialResult.Unavailable("no verifier principal is configured")));
+
+        await worker.TriggerAsync(Event(head), TestContext.Current.CancellationToken);
+        await worker.DrainAsync(TestContext.Current.CancellationToken);
+
+        var row = Assert.Single(_store.Rows);
+        Assert.Equal(CheckVerdict.Error, row.Verdict);
+        Assert.Empty(_lastRunner!.Calls);
+    }
+
+    [Fact]
+    public async Task Extra_fetch_refs_are_fetched_so_a_head_outside_the_base_branches_can_be_checked_out()
+    {
+        Write("src/Bazaar.Server/Thing.cs", "namespace X; public class Thing { public int N => 6; }\n");
+        var head = Commit("pr head");
+        Git("update-ref", "refs/pull/7/head", head);
+        Git("checkout", "--quiet", "main");
+        Git("branch", "-D", "feature");
+        var worker = Worker(buildExit: 0);
+
+        await worker.TriggerAsync(Event(head) with { ExtraFetchRefs = ["refs/pull/7/head"] }, TestContext.Current.CancellationToken);
+        await worker.DrainAsync(TestContext.Current.CancellationToken);
+
+        var row = Assert.Single(_store.Rows);
+        Assert.Equal(CheckVerdict.Pass, row.Verdict);
+        Assert.Equal(head, row.Commit);
+    }
+
+    [Fact]
     public void The_component_has_a_manifest()
     {
         Assert.Equal("verification", VerificationComponent.ManifestDefinition.Id);
         Assert.Equal(ComponentKind.Feature, VerificationComponent.ManifestDefinition.Kind);
     }
 
-    private PullRequestVerificationWorker Worker(int buildExit)
+    private GitPlusFakeBuild? _lastRunner;
+
+    private PullRequestVerificationWorker Worker(int buildExit, IVerificationCloneAuth? auth = null)
     {
         var options = new VerificationOptions { WorkRoot = Path.Combine(_root, "work"), BuildExecutable = "fake-build", BuildArguments = [], BuildTimeout = TimeSpan.FromSeconds(30), AllowUnconfinedRunner = true };
-        var runner = new GitPlusFakeBuild(_git, buildExit);
+        var runner = _lastRunner = new GitPlusFakeBuild(_git, buildExit);
         var verifier = new PullRequestVerifier(new VerificationGate(runner, new ChangeRules()), _store, options, TimeProvider.System);
-        return new PullRequestVerificationWorker(verifier, _store, options, NullLogger<PullRequestVerificationWorker>.Instance);
+        return new PullRequestVerificationWorker(verifier, _store, options, NullLogger<PullRequestVerificationWorker>.Instance, auth);
     }
 
     private PullRequestEvent Event(string headSha) => new("example/repo", _repo, 7, "main", headSha);
@@ -177,10 +232,20 @@ public sealed class PullRequestVerificationTests : IDisposable
     /// <summary>Real git, fake build with a fixed exit code.</summary>
     private sealed class GitPlusFakeBuild(IProcessRunner git, int buildExit) : IProcessRunner
     {
-        public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken ct = default) =>
-            executable == "git"
-                ? git.RunAsync(executable, arguments, workingDirectory, timeout, ct)
+        public List<(IReadOnlyList<string> Arguments, IReadOnlyDictionary<string, string>? Environment)> Calls { get; } = [];
+
+        public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, IReadOnlyDictionary<string, string>? environment = null, CancellationToken ct = default)
+        {
+            Calls.Add((arguments, environment));
+            return executable == "git"
+                ? git.RunAsync(executable, arguments, workingDirectory, timeout, environment, ct)
                 : Task.FromResult(new ProcessResult(buildExit, false, "fake build"));
+        }
+    }
+
+    private sealed class FixedAuth(CloneCredentialResult result) : IVerificationCloneAuth
+    {
+        public ValueTask<CloneCredentialResult> AcquireAsync(string repoFullName, CancellationToken ct = default) => ValueTask.FromResult(result);
     }
 
     private sealed class MemoryCheckRunStore : ICheckRunStore
