@@ -1,6 +1,7 @@
 using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
 using Bazaar.InstalledModules;
+using Bazaar.UpdateFeed;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Alerts;
@@ -115,6 +116,7 @@ app.UseBazaarGetOnly();
 app.UseBazaarAuthenticatedCaller();
 app.MapBazaarStatus();
 app.MapBazaarWebAdmin();
+app.MapBazaarUpdateFeed();
 app.MapBazaarSignIn();
 app.MapBazaarSignInWebAuthn();
 app.MapBazaarSearchRoutes(HttpCallerGuard.Guarded);
