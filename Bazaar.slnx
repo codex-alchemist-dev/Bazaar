@@ -286,6 +286,7 @@
     <Project Path="src/Bazaar.Server.Kodo.Incidents.Abstractions/Bazaar.Server.Kodo.Incidents.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Kodo.Incidents/Bazaar.Server.Kodo.Incidents.csproj" />
     <Project Path="src/Bazaar.Server.Kodo.Incidents.Postgres/Bazaar.Server.Kodo.Incidents.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Agents.IncidentFreeze/Bazaar.Server.Agents.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf.Postgres/Bazaar.Server.WhatIf.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Walkthrough.Postgres/Bazaar.Server.Walkthrough.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Playtest.Postgres/Bazaar.Server.Playtest.Postgres.csproj" />
@@ -956,6 +957,7 @@
     <Project Path="tests/Bazaar.Server.Kodo.Tests/Bazaar.Server.Kodo.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Kodo.Postgres.Tests/Bazaar.Server.Kodo.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Kodo.Incidents.Tests/Bazaar.Server.Kodo.Incidents.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Agents.IncidentFreeze.Tests/Bazaar.Server.Agents.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BackupPolicy.Tests/Bazaar.Server.BackupPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailPolicy.Tests/Bazaar.Server.MailPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailDns.Tests/Bazaar.Server.MailDns.Tests.csproj" />
