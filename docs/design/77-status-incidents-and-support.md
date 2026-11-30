@@ -609,3 +609,10 @@ Built in `src/` (PRs #2169, the doc 77 Postgres PR and the optional-modules PR):
 - `Support.Sla` is not built: section 9.9 names no fields, targets or rules. The `/public-status/*` route is not built (needs an Abstractions port and a Host edit). `support.agent.cooldown_minutes` defaults to 5.
 - `StatusIncidents.IdentitySigner` is not built: Identity has no asymmetric key kind or sign-bytes and public-key-export port (only HMAC bearer tokens), and section 7 needs a detached Ed25519 signature.
 - `PeerToPeer` exposure is treated as `Public` (the protective reading) until question 5 is answered. The Kodo bridge derives its single incident from the `frozen` state with ref `incident-mode`, because Kodo's snapshot has no incident id.
+
+### Owner doc gaps found while building the follow-ups (2026-11-30, PROPOSED)
+
+- Section 9.9 (`Support.Sla`): names "priorities and response targets" only. Needed before any code: fields, targets, clocks, pause rules.
+- Section 16 and section 4.3 (`Subscribers`): no subscriber table, so no store exists. Needed: list, consent note, delivered keys; the audit kinds and the capability that manages the list.
+- Section 7.5: the `/public-status/*` route needs a port in `StatusIncidents.Abstractions` that exposes the latest bundle, plus a Host route mapping.
+- Sections 9.2 and 11 (client panes): the wire records and routes for tickets, status publishing, Reimport and hardware upload are specified nowhere; the route modules named in the wire-route PRs follow the pane ports. Pane mnemonics beyond `sup`, `supn`, `supq`, `stat` and `statp` (for example `reim`, `hw`, `kwatch`, `ksleep`) are picks, not doc names.

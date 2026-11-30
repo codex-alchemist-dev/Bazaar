@@ -198,6 +198,8 @@
     <ProjectReference Include="..\Bazaar.Server.ExportFramework.Postgres\Bazaar.Server.ExportFramework.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Export.Jsonl\Bazaar.Server.Export.Jsonl.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Export.Csv\Bazaar.Server.Export.Csv.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Export.Xlsx\Bazaar.Server.Export.Xlsx.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Export.Markdown\Bazaar.Server.Export.Markdown.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Narrative\Bazaar.Server.Narrative.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Narrative.Postgres\Bazaar.Server.Narrative.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TalentPool.Http\Bazaar.Server.TalentPool.Http.csproj" />
@@ -232,6 +234,11 @@
     <ProjectReference Include="..\Bazaar.Server.ArchiveSync.Postgres\Bazaar.Server.ArchiveSync.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport\Bazaar.Server.Reimport.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.Postgres\Bazaar.Server.Reimport.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget\Bazaar.Server.Reimport.KanbanTarget.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Reimport.SettingsTarget\Bazaar.Server.Reimport.SettingsTarget.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Reimport.VaultTarget\Bazaar.Server.Reimport.VaultTarget.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Backup.RestoreVerification\Bazaar.Server.Backup.RestoreVerification.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Privacy\Bazaar.Server.Privacy.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MailPolicy\Bazaar.Server.MailPolicy.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MailDns\Bazaar.Server.MailDns.csproj" />

@@ -15,7 +15,8 @@ public sealed class ReviewLedgerPostgresComponent : ICdaxModule
         Id: "review-ledger-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["review-ledger"],
+        DependsOn: [],
+        SoftDependsOn: ["review-ledger"],
         Provides: ["feature:review-ledger-postgres"],
         Description: "Postgres provider for the review ledger.",
         Tags: ["agents", "provider"]);
