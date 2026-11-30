@@ -43,7 +43,8 @@ internal static class Program
                 LinuxClientSessions.Store,
                 CurrentEndpoint,
                 TimeProvider.System,
-                LinuxClientSessions.RefreshStore);
+                LinuxClientSessions.RefreshStore,
+                LinuxChatSettings.ChooseServerGc);
         }
         catch (ArgumentException ex)
         {
