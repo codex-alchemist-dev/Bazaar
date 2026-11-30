@@ -1,5 +1,6 @@
 using Bazaar.Erasure.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Erasure;
 
@@ -13,8 +14,7 @@ public static class ErasureServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddBazaarErasure(this IServiceCollection services)
     {
-        services.AddSingleton<ErasureCoordinator>();
-        // TODO(component): register from host composition when the component model (PR #125) merges.
+        services.TryAddSingleton<ErasureCoordinator>();
         return services;
     }
 }

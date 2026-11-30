@@ -10,6 +10,7 @@ using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.AgentSafety;
 using Bazaar.Server.AgentSafety.Postgres;
 using Bazaar.Server.AuditReader.Postgres;
+using Bazaar.Server.ReaderSessions.Postgres;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Calendar.Postgres;
@@ -218,6 +219,7 @@ public static class HostApplicationExtensions
         services.AddBazaarInterruptsPostgres();
         services.AddBazaarMentionsPostgres();
         services.AddBazaarAuditReaderPostgres();
+        services.AddBazaarReaderSessionsPostgres();
         services.AddBazaarCompanyMemoryPostgres();
         services.AddBazaarTwinPostgres();
         services.AddBazaarOrgPostgres();
@@ -230,6 +232,8 @@ public static class HostApplicationExtensions
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
         services.AddBazaarLegalHoldReaderPostgres();
+        // The built-in person key eraser for the erasure coordinator, which the erasure component registers (doc 01 C01).
+        services.AddBazaarErasurePostgres();
         services.AddBazaarStatusProvidersPostgres();
 
         // The sealed-storage components (doc 61) need an audit sink from the host; there is no silent default.
