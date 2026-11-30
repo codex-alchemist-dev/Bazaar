@@ -49,11 +49,16 @@ internal sealed class FakeCliRunner(string script, string dump, IClaudeCodeProce
     }
 }
 
+internal sealed class FixedHumans(int count) : IClaudeCodeHumanSource
+{
+    public Task<int> CountHumansAsync(CancellationToken ct) => Task.FromResult(count);
+}
+
 internal sealed class Harness : IDisposable
 {
     private readonly string _dir = Directory.CreateTempSubdirectory("bazaar-claude-test-").FullName;
 
-    public Harness(Action<ClaudeCodeOptions>? configure = null, ISecretResolverFake? secrets = null)
+    public Harness(Action<ClaudeCodeOptions>? configure = null, ISecretResolverFake? secrets = null, IClaudeCodeHumanSource? humans = null, bool noHumanSource = false)
     {
         Options = new ClaudeCodeOptions
         {
@@ -73,7 +78,7 @@ internal sealed class Harness : IDisposable
         Time = new FakeTimeProvider(DateTimeOffset.Parse("2026-11-20T12:00:00Z", System.Globalization.CultureInfo.InvariantCulture));
         State = new ClaudeCodeLaneState(Time);
         Runner = new FakeCliRunner(Script, Dump, new ClaudeCodeProcessRunner(Options.MaxLineChars));
-        Adapter = new ClaudeCodeAdapter(Options, Runner, State, secrets?.Resolver, Time);
+        Adapter = new ClaudeCodeAdapter(Options, Runner, State, secrets?.Resolver, Time, noHumanSource ? null : humans ?? new FixedHumans(1));
     }
 
     public ClaudeCodeOptions Options { get; }

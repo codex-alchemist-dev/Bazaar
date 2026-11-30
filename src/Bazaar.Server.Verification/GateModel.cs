@@ -6,6 +6,7 @@ public enum GateCheckKind
     TestCount,
     TestEdits,
     Skips,
+    RuntimeSkips,
     Timeouts,
     UiChange,
     BehaviourChange,
@@ -34,7 +35,7 @@ public sealed record GateRequest(
     bool ReviewerApprovedTestEdits = false,
     IReadOnlyList<CommandRecord>? SubmittedCommandLog = null);
 
-public sealed record GateReport(IReadOnlyList<GateFinding> Findings, IReadOnlyList<CommandRecord> Commands, int BaseTestCount, int HeadTestCount)
+public sealed record GateReport(IReadOnlyList<GateFinding> Findings, IReadOnlyList<CommandRecord> Commands, int BaseTestCount, int HeadTestCount, int BaseSkipCount = 0, int HeadSkipCount = 0)
 {
     /// <summary>The gate passes only when no finding is a Fail. Warnings do not gate.</summary>
     public bool Passed => Findings.All(f => f.Severity != GateSeverity.Fail);

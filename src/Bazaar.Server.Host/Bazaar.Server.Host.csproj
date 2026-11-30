@@ -23,6 +23,7 @@
     <ProjectReference Include="..\Bazaar.Server.Mentions.Postgres\Bazaar.Server.Mentions.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Remote\Bazaar.Server.Remote.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Remote.Postgres\Bazaar.Server.Remote.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Remote.Wire\Bazaar.Server.Remote.Wire.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Sanitization\Bazaar.Server.Sanitization.csproj" />
     <ProjectReference Include="..\..\external\Module.Status\src\Cdax.Status\Cdax.Status.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Wire\Bazaar.Server.Wire.csproj" />
@@ -97,6 +98,11 @@
     <ProjectReference Include="..\Bazaar.Server.Council\Bazaar.Server.Council.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.Postgres\Bazaar.Server.Council.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.DeviceEnrolment.Postgres\Bazaar.Server.DeviceEnrolment.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.DeviceEnrolment\Bazaar.Server.DeviceEnrolment.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.DeviceEnrolment.Http\Bazaar.Server.DeviceEnrolment.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Biometric\Bazaar.Server.Biometric.csproj" />
+    <ProjectReference Include="..\Bazaar.Install.OwnerApproval\Bazaar.Install.OwnerApproval.csproj" />
+    <ProjectReference Include="..\Bazaar.Install.Postgres\Bazaar.Install.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail\Bazaar.Server.Mail.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.MimeKit\Bazaar.Server.Mail.MimeKit.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.Generic\Bazaar.Server.Mail.Generic.csproj" />
@@ -241,6 +247,8 @@
     <ProjectReference Include="..\Bazaar.Server.SealedGit\Bazaar.Server.SealedGit.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedGit.Linux\Bazaar.Server.SealedGit.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedGit.Windows\Bazaar.Server.SealedGit.Windows.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SealedPassport\Bazaar.Server.SealedPassport.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SealedBootstrap\Bazaar.Server.SealedBootstrap.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedPassport.Linux\Bazaar.Server.SealedPassport.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedPassport.Windows\Bazaar.Server.SealedPassport.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedBootstrap.Linux\Bazaar.Server.SealedBootstrap.Linux.csproj" />
@@ -265,6 +273,8 @@
     <ProjectReference Include="..\Bazaar.Server.OutcomeLedger.Postgres\Bazaar.Server.OutcomeLedger.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reputation\Bazaar.Server.Reputation.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reputation.Postgres\Bazaar.Server.Reputation.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ReviewLedger\Bazaar.Server.ReviewLedger.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ReviewLedger.Postgres\Bazaar.Server.ReviewLedger.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.Windows\Bazaar.Server.Providers.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Providers.Linux\Bazaar.Server.Providers.Linux.csproj" />
     <!-- Parser confinement: the neutral runner and fallback, and one provider per OS, composed in ParserConfinementComposition. -->
@@ -300,6 +310,7 @@
     <ProjectReference Include="..\Bazaar.Archive.Gc\Bazaar.Archive.Gc.csproj" />
     <ProjectReference Include="..\Bazaar.Archive.Http\Bazaar.Archive.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Council.Http\Bazaar.Server.Council.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Council.AgentTools\Bazaar.Server.Council.AgentTools.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc.Archive\Bazaar.Server.Gc.Archive.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc.Archive.Postgres\Bazaar.Server.Gc.Archive.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Skimmer\Bazaar.Server.Skimmer.csproj" />
