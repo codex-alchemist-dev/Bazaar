@@ -34,7 +34,7 @@ public sealed class AgentTaintReaderAndModuleTests
     {
         var reader = new AgentTaintReader(null);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(async () => await reader.IsHardTaintedAsync("agent-1", Ct));
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(async () => await reader.IsHardTaintedAsync("agent-1", Ct));
     }
 
     [Fact]
@@ -77,6 +77,25 @@ public sealed class AgentTaintReaderAndModuleTests
         var state = await sp.GetRequiredService<IEgressApprovalGate>().RequestGrowthAsync("agent-1", ["a.example"], 2, Ct);
 
         Assert.Equal(EgressApprovalState.Denied, state);
+    }
+
+    [Fact]
+    public async Task Without_security_the_port_throws_part_unavailable_for_request_and_consume_and_the_manifest_is_soft()
+    {
+        Assert.Empty(VmEgressApprovalsSecurityComponent.ManifestDefinition.DependsOn);
+        Assert.Equal(["security"], VmEgressApprovalsSecurityComponent.ManifestDefinition.SoftDependsOn);
+
+        var services = new ServiceCollection();
+        services.AddBazaarVmEgressApprovalsSecurity();
+        await using var sp = services.BuildServiceProvider();
+
+        // The port and the taint reader resolve (the host starts); using them is refused.
+        var port = sp.GetRequiredService<IEgressApprovalPort>();
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(() =>
+            port.RequestOrGetAsync(new EgressApprovalRequest("agent-1", ["a.example"], "key", 2), Ct));
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(() => port.ConsumeAsync(Guid.NewGuid(), Ct));
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(async () =>
+            await sp.GetRequiredService<IEgressTaintReader>().IsHardTaintedAsync("agent-1", Ct));
     }
 
     private sealed class FixedLookup(TaintState state) : IAgentSessionTaintReader
