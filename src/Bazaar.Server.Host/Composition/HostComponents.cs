@@ -89,6 +89,8 @@ using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Kek.OpenBao;
 using Bazaar.Server.Identity.Postgres;
+using Bazaar.Server.GcDigest;
+using Bazaar.Server.HandoverInbox;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Kodo;
 using Bazaar.Server.Kodo.Postgres;
@@ -110,6 +112,8 @@ using Bazaar.Server.Org;
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Postgres;
 using Bazaar.Server.Portability.Postgres;
+using Bazaar.Server.Playtest;
+using Bazaar.Server.Playtest.Postgres;
 using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
 using Bazaar.Server.ReaderSessions;
@@ -169,6 +173,8 @@ using Bazaar.Server.Vms.WindowsSandbox;
 using Bazaar.Server.VmTransport;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
+using Bazaar.Server.WhatIf;
+using Bazaar.Server.WhatIf.Postgres;
 using Bazaar.Server.Wire.Discovery;
 using Bazaar.Vault.Http;
 using Cdax.Core;
@@ -220,10 +226,14 @@ public static class HostComponents
         new GcReactionsComponent(),
         new CalendarComponent(),
         new InterruptsComponent(),
+        new GcDigestComponent(),
+        new HandoverInboxComponent(),
         new OrgComponent(),
         new Bazaar.Server.Company.CompanyComponent(),
         new CompanyBuildComponent(),
         new CodingWorkspaceGitHubComponent(),
+        // Server-side PR verification (doc 17). Runs nothing until a confined command runner is supplied or Bazaar:Verification:AllowUnconfinedRunner is set.
+        new Bazaar.Server.Verification.VerificationComponent(),
         new Bazaar.Server.Company.Postgres.CompanyPostgresComponent(),
         new FunComponent(),
         new LuckyComponent(),
@@ -259,6 +269,11 @@ public static class HostComponents
         new Bazaar.Server.Git.GitLab.GitLabComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),
+        // What If and Playtest (docs/design/26 sections 3 and 7). Their ports with no production binding fail closed at resolve time (docs/FEATURES.md).
+        new WhatIfComponent(),
+        new WhatIfPostgresComponent(),
+        new PlaytestComponent(),
+        new PlaytestPostgresComponent(),
         new EmbeddingsComponent(),
         new EmbeddingsRemoteComponent(),
         new EmbeddingsGatewayComponent(),
@@ -332,6 +347,17 @@ public static class HostComponents
         new MailPolicyComponent(),
         new ConduitComponent(),
         new WireDiscoveryComponent(),
+        // Doc 90: every transport and codec is its own optional module; the connection layer offers whatever is installed.
+        new Bazaar.Server.Transport.WebSocket.WebSocketTransportComponent(),
+        new Bazaar.Server.Transport.Grpc.GrpcTransportComponent(),
+        new Bazaar.Server.Transport.QuicNative.QuicTransportComponent(),
+#pragma warning disable CA2252 // WebTransport is preview-gated in .NET 11 and ships off (doc 90 section 9).
+        new Bazaar.Server.Transport.WebTransport.WebTransportComponent(),
+#pragma warning restore CA2252
+        new Bazaar.Server.Wire.Codecs.CborCodecComponent(),
+        new Bazaar.Server.Wire.Codecs.MessagePackCodecComponent(),
+        new Bazaar.Server.Wire.Codecs.MemoryPackCodecComponent(),
+        new Bazaar.Server.Wire.Codecs.ProtobufCodecComponent(),
         new RemoteComponent(),
         new OfflineSyncComponent(),
         new Bazaar.Server.OfflineSync.Postgres.OfflineSyncPostgresComponent(),
