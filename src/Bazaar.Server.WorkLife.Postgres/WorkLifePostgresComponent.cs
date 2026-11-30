@@ -20,7 +20,9 @@ public sealed class WorkLifePostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["work-life:provider:postgres"]);
+        Provides: ["work-life:provider:postgres"],
+        Description: "Postgres provider for the Work-Life Simulation that stores agent schedules and availability.",
+        Tags: ["work-life", "data", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

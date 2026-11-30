@@ -24,7 +24,9 @@ public sealed class WorkLifeSchedulerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["presence-sources"],
-        Provides: ["feature:work-life-scheduler"]);
+        Provides: ["feature:work-life-scheduler"],
+        Description: "Shift scheduler that moves each agent between availability states from its schedule and reports them to presence.",
+        Tags: ["work-life", "agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -14,7 +14,9 @@ public sealed class CodingEditComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["coding-edit:tools"]);
+        Provides: ["coding-edit:tools"],
+        Description: "Edit tools for agent coding: whole-file and search-and-replace edits, confined to a path jail.",
+        Tags: ["coding"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

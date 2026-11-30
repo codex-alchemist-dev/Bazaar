@@ -22,8 +22,8 @@ public sealed class ConstitutionComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:constitution"],
-        Description: "The company Constitution: per-Soul acknowledgement, the activation check and the wake gate.",
-        Tags: ["company", "agents", "governance"]);
+        Description: "Company constitution gate that records each Soul's acknowledgement and blocks activation until the constitution is accepted.",
+        Tags: ["company", "safety"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
