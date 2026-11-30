@@ -3,7 +3,7 @@
 # The base image is pinned by digest in the Compose file; bump both together.
 ARG PG_MAJOR=18
 # The base image defaults to the official tag for the major. A release candidate uses its own tag
-# (for example postgres:19rc1-bookworm) through PG_BASE, so the same Dockerfile builds 18 and 19.
+# (for example a release candidate or beta tag such as postgres:20beta1-bookworm) through PG_BASE, so the same Dockerfile builds any supported major.
 ARG PG_BASE=postgres:${PG_MAJOR}-bookworm
 FROM ${PG_BASE}
 ARG PG_MAJOR=18

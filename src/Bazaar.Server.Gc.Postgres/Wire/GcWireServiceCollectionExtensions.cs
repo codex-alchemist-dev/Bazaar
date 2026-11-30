@@ -48,9 +48,14 @@ public static class GcWireServiceCollectionExtensions
         services.TryAddSingleton<Bazaar.Server.Gc.Mentions.IInboxRowWriter>(sp => new InboxRowWriter(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
 
+        // Wire 1.1 badge text (doc 02). The role and model come from the agent store; the cost has no source yet (no turn id on the
+        // message row), so nothing registers IGcMessageCostSource and the cost fields stay null.
+        services.TryAddSingleton<IGcAuthorBadgeSource>(sp => new AgentGcAuthorBadgeSource(sp.GetService<Bazaar.Server.Agents.Data.IAgentStore>()));
         services.TryAddSingleton<PgGcStreamSource>();
         services.TryAddSingleton<IGcStreamSource>(sp => sp.GetRequiredService<PgGcStreamSource>());
         services.TryAddSingleton<IGcHistorySource>(sp => sp.GetRequiredService<PgGcStreamSource>());
+        services.TryAddSingleton<IGcMessageVersionSource>(sp => new PgGcMessageVersionSource(
+            sp.GetRequiredService<Npgsql.NpgsqlDataSource>(), sp.GetRequiredService<IGcBodyCodec>()));
         services.TryAddSingleton<Bazaar.Erasure.Abstractions.IErasureTombstoneWriter>(sp => new PgGcErasureTombstoneWriter(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>(),
             sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>()));

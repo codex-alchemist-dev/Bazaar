@@ -911,6 +911,10 @@ message WireGcMessage {
   repeated bytes mentions = 9;
   optional int64 reply_to_n = 10;
   bool withdrawn = 11;
+  optional string author_role = 12;
+  optional string author_model = 13;
+  optional string cost_amount = 14;
+  optional string cost_unit = 15;
 }
 
 message WireGcReaction {

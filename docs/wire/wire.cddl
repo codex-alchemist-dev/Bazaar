@@ -1,5 +1,5 @@
-; Bazaar wire payloads for the CBOR codec, protocol 1.0 (RFC 8610).
-; Schema hash sha256:999c4351acf6df1563edafc0f8442ecc3790092dde45894fa721f258358dc780.
+; Bazaar wire payloads for the CBOR codec, protocol 1.1 (RFC 8610).
+; Schema hash sha256:108de9b4b17232a04a9f155016d29cb7f565c4e05fe97a3c1530312e3f29a804.
 ; Map keys are text. Absent keys mean null or the default. Readers ignore unknown keys. Generated; do not edit.
 
 envelope = {
@@ -847,6 +847,10 @@ wire-gc-message = {
   mentions: [* uuid-text],  ; 9
   ? replyToN: int,  ; 10
   ? withdrawn: bool,  ; 11
+  ? authorRole: tstr,  ; 12
+  ? authorModel: tstr,  ; 13
+  ? costAmount: decimal-fraction,  ; 14
+  ? costUnit: tstr,  ; 15
   * tstr => any
 }
 wire-gc-reaction = {
