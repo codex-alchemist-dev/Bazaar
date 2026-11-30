@@ -36,6 +36,7 @@ using Bazaar.Client.Preferences.Abstractions;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Shell;
+using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Views;
 using Bazaar.Contracts.Modules;
@@ -78,7 +79,8 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly ContentControl _slot = new();
     private readonly CommandRunner _commands = new();
     private readonly LatePaneSurface _surface = new();
-    private readonly TerminalSessionManager _terminals = CalcinatoTerminalPanes.CreateSessions();
+    private readonly TerminalSessionManager _terminals;
+    private readonly ServerTerminalConnection? _terminalWire;
     private readonly ChatHost? _chat;
     private readonly LinuxHeadOptions _options;
     private readonly UpdateNoticeBanner _banner;
@@ -104,6 +106,11 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
 
         Directory.CreateDirectory(options.Paths.StateDirectory);
+        // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
+        _terminalWire = options.Settings is { } server
+            ? ServerTerminalConnection.Create(new TerminalWireEndpoint(server.Server, server.Token, "linux", options.ClientBuild))
+            : null;
+        _terminals = CalcinatoTerminalPanes.CreateSessions(_terminalWire?.Hub);
         // --athanor shows the editor pane (doc 57 section 2.2). The editor is composed only then, so a normal start pays nothing for it.
         var showAthanor = options.Args.Contains(_athanorFlag, StringComparer.Ordinal);
         _athanorModule = showAthanor ? new AthanorPaneModule() : null;
@@ -254,6 +261,10 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
 
         await _terminals.DisposeAsync().ConfigureAwait(false);
+        if (_terminalWire is not null)
+        {
+            await _terminalWire.DisposeAsync().ConfigureAwait(false);
+        }
     }
 
     // With dev chat settings the window opens on the GC pane; otherwise on the Dashboard (doc 28). --terminal opens the terminal.

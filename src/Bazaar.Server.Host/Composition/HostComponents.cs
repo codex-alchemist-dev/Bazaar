@@ -110,10 +110,14 @@ using Bazaar.Server.Org;
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Postgres;
 using Bazaar.Server.Portability.Postgres;
+using Bazaar.Server.Playtest;
+using Bazaar.Server.Playtest.Postgres;
 using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
 using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Reputation;
+using Bazaar.Server.Terminal;
+using Bazaar.Server.Terminal.Vms;
 using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.ReviewLedger;
 using Bazaar.Server.ReviewLedger.Postgres;
@@ -167,6 +171,8 @@ using Bazaar.Server.Vms.WindowsSandbox;
 using Bazaar.Server.VmTransport;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
+using Bazaar.Server.WhatIf;
+using Bazaar.Server.WhatIf.Postgres;
 using Bazaar.Server.Wire.Discovery;
 using Bazaar.Vault.Http;
 using Cdax.Core;
@@ -257,6 +263,11 @@ public static class HostComponents
         new Bazaar.Server.Git.GitLab.GitLabComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),
+        // What If and Playtest (docs/design/26 sections 3 and 7). Their ports with no production binding fail closed at resolve time (docs/FEATURES.md).
+        new WhatIfComponent(),
+        new WhatIfPostgresComponent(),
+        new PlaytestComponent(),
+        new PlaytestPostgresComponent(),
         new EmbeddingsComponent(),
         new EmbeddingsRemoteComponent(),
         new EmbeddingsGatewayComponent(),
@@ -393,6 +404,10 @@ public static class HostComponents
         new VmsHyperVComponent(),
         new VmsKvmComponent(),
         new VmsWindowsSandboxComponent(),
+        // Server terminals (doc 55, section 4; doc 16, C31): the broker, then the adapter that gives it the guest PTY channel. Without a VM
+        // backend that provides the channel the broker keeps failing closed.
+        new TerminalModule(),
+        new TerminalVmsComponent(),
         new BrowserPoolComponent(),
         new BrowserPoolDisplayComponent(),
         new BrowserPoolLinuxHostComponent(),
