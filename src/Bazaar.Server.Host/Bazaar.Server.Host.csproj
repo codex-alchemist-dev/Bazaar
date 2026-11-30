@@ -284,6 +284,9 @@
     <ProjectReference Include="..\Bazaar.Server.HandoverInbox\Bazaar.Server.HandoverInbox.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Interrupts\Bazaar.Server.Interrupts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Interrupts.Postgres\Bazaar.Server.Interrupts.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Alerts\Bazaar.Server.Alerts.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Alerts.Abstractions\Bazaar.Server.Alerts.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Alerts.Postgres\Bazaar.Server.Alerts.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Org.Abstractions\Bazaar.Server.Org.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Org\Bazaar.Server.Org.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Org.Postgres\Bazaar.Server.Org.Postgres.csproj" />

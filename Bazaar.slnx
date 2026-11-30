@@ -228,6 +228,7 @@
     <Project Path="src/Bazaar.Server.Org/Bazaar.Server.Org.csproj" />
     <Project Path="src/Bazaar.Server.Alerts.Abstractions/Bazaar.Server.Alerts.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Alerts/Bazaar.Server.Alerts.csproj" />
+    <Project Path="src/Bazaar.Server.Alerts.Postgres/Bazaar.Server.Alerts.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Interrupts.Abstractions/Bazaar.Server.Interrupts.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.GcDigest.Abstractions/Bazaar.Server.GcDigest.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.GcDigest/Bazaar.Server.GcDigest.csproj" />
