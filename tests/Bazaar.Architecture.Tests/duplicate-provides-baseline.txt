@@ -1,0 +1,4 @@
+# Shrink-only ratchet: contract names in ComponentManifest Provides that more than one src project declares, one name per line.
+# Remove a line once the contract has one owner again. Do not add a line to admit a new duplicate.
+# Sealed git has one provider per OS (Linux and Windows); both declare the platform contract and only one is loaded per host.
+security:sealed-git:platform

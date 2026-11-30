@@ -18,13 +18,6 @@ public sealed class TuiHostCommandLineTests : IDisposable
         }
     }
 
-    // The answers of the plain wizard's default-heavy path (the same list bazaar-admin's wizard tests use); the last "" declines to apply.
-    private static readonly string[] _wizardAnswers =
-    [
-        "Example Studio", "", "Owner", "", "dpapi", "dpapi:C:\\ProgramData\\Bazaar\\kek.bin", "", "",
-        "https://anchor.example.invalid/bazaar-audit", "file:/mnt/backup/bazaar", "", "", "", "", "", "", "", "",
-    ];
-
     private string CrashFile => Path.Combine(_dir, "crash.jsonl");
 
     private static TerminalEnvironment KeyTerminal(params string[] arguments) => new(false, false, null, "xterm", arguments);
@@ -37,7 +30,7 @@ public sealed class TuiHostCommandLineTests : IDisposable
         StringWriter error,
         string input = "",
         Func<TimeSpan, CancellationToken, Task>? delay = null) =>
-        new(terminal, new StringReader(input), output, error, environment, _noVariables, wiring, Secrets: null, Clock: new FixedClock(FakeWiring.Now), Delay: delay);
+        new(terminal, new StringReader(input), output, error, environment, _noVariables, wiring, Clock: new FixedClock(FakeWiring.Now), Delay: delay);
 
     [Theory]
     [InlineData("--help")]
@@ -51,8 +44,8 @@ public sealed class TuiHostCommandLineTests : IDisposable
         var code = await TuiHostCommandLine.RunAsync([argument], Host(new ScriptedTerminal(), wiring, KeyTerminal(), output, new StringWriter()));
 
         Assert.Equal(TuiHostCommandLine.Ok, code);
-        Assert.Contains("bazaar-tui [install | ops]", output.ToString(), StringComparison.Ordinal);
-        Assert.Equal(0, wiring.OpsOpened + wiring.InstallOpened);
+        Assert.Contains("bazaar-tui [--plain", output.ToString(), StringComparison.Ordinal);
+        Assert.Equal(0, wiring.OpsOpened);
     }
 
     [Theory]
@@ -66,18 +59,22 @@ public sealed class TuiHostCommandLineTests : IDisposable
 
         Assert.Equal(TuiHostCommandLine.UsageOrUnreachable, code);
         Assert.Contains($"Unknown argument '{argument}'", error.ToString(), StringComparison.Ordinal);
-        Assert.Contains("bazaar-tui [install | ops]", error.ToString(), StringComparison.Ordinal);
+        Assert.Contains("bazaar-tui [--plain", error.ToString(), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task Naming_both_modes_is_a_usage_error()
+    [Theory]
+    [InlineData("install")]
+    [InlineData("ops")]
+    public async Task The_mode_words_are_gone_so_naming_one_is_a_usage_error(string word)
     {
         var error = new StringWriter();
+        var wiring = new FakeWiring();
 
-        var code = await TuiHostCommandLine.RunAsync(["install", "ops"], Host(new ScriptedTerminal(), new FakeWiring(), KeyTerminal(), new StringWriter(), error));
+        var code = await TuiHostCommandLine.RunAsync([word], Host(new ScriptedTerminal(), wiring, KeyTerminal(), new StringWriter(), error));
 
         Assert.Equal(TuiHostCommandLine.UsageOrUnreachable, code);
-        Assert.Contains("not both", error.ToString(), StringComparison.Ordinal);
+        Assert.Contains($"Unknown argument '{word}'", error.ToString(), StringComparison.Ordinal);
+        Assert.Equal(0, wiring.OpsOpened);
     }
 
     [Fact]
@@ -85,7 +82,7 @@ public sealed class TuiHostCommandLineTests : IDisposable
     {
         var wiring = new FakeWiring();
 
-        var code = await TuiHostCommandLine.RunAsync(["ops", "--plain", "--screen-reader"], Host(new ScriptedTerminal(), wiring, KeyTerminal("--plain"), new StringWriter(), new StringWriter()));
+        var code = await TuiHostCommandLine.RunAsync(["--plain", "--screen-reader"], Host(new ScriptedTerminal(), wiring, KeyTerminal("--plain"), new StringWriter(), new StringWriter()));
 
         // No database: ops reports it cannot reach it, which proves the arguments were not rejected.
         Assert.Equal(TuiHostCommandLine.UsageOrUnreachable, code);
@@ -97,24 +94,38 @@ public sealed class TuiHostCommandLineTests : IDisposable
     {
         var error = new StringWriter();
 
-        var code = await TuiHostCommandLine.RunAsync(["ops"], Host(new ScriptedTerminal(), new FakeWiring { Ops = null }, KeyTerminal(), new StringWriter(), error));
+        var code = await TuiHostCommandLine.RunAsync([], Host(new ScriptedTerminal(), new FakeWiring { Ops = null }, KeyTerminal(), new StringWriter(), error));
 
         Assert.Equal(TuiHostCommandLine.UsageOrUnreachable, code);
         Assert.Contains("database cannot be reached", error.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task With_no_mode_named_it_installs_when_there_is_no_database_and_when_there_is_no_owner()
+    public async Task Without_an_owner_it_says_setup_is_not_done_exits_two_and_opens_no_dashboard()
     {
-        var noDatabase = new FakeWiring { Ops = null };
-        var (opsNoOwner, _, _, _) = FakeWiring.OpsOver(FakeWiring.Owner, CrashFile, ownerExists: false);
+        var (opsNoOwner, audit, _, _) = FakeWiring.OpsOver(FakeWiring.Owner, CrashFile, ownerExists: false);
         var noOwner = new FakeWiring { Ops = opsNoOwner };
+        var terminal = new ScriptedTerminal();
+        var error = new StringWriter();
 
-        await TuiHostCommandLine.RunAsync([], Host(new ScriptedTerminal(), noDatabase, KeyTerminal("--plain"), new StringWriter(), new StringWriter()));
-        await TuiHostCommandLine.RunAsync([], Host(new ScriptedTerminal(), noOwner, KeyTerminal("--plain"), new StringWriter(), new StringWriter()));
+        var code = await TuiHostCommandLine.RunAsync(["--plain"], Host(terminal, noOwner, KeyTerminal("--plain"), new StringWriter(), error));
 
-        Assert.Equal(1, noDatabase.InstallOpened);
-        Assert.Equal(1, noOwner.InstallOpened);
+        Assert.Equal(TuiHostCommandLine.UsageOrUnreachable, code);
+        Assert.Contains("Setup is not done", error.ToString(), StringComparison.Ordinal);
+        Assert.Contains("bazaar-tui-installer", error.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Test Studio", terminal.Output, StringComparison.Ordinal);
+        Assert.Empty(audit.Entries);
+    }
+
+    [Fact]
+    public async Task Without_a_reachable_database_it_exits_two_and_never_offers_the_installer()
+    {
+        var error = new StringWriter();
+
+        var code = await TuiHostCommandLine.RunAsync(["--plain"], Host(new ScriptedTerminal(), new FakeWiring { Ops = null }, KeyTerminal("--plain"), new StringWriter(), error));
+
+        Assert.Equal(TuiHostCommandLine.UsageOrUnreachable, code);
+        Assert.DoesNotContain("bazaar-tui-installer", error.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -127,7 +138,6 @@ public sealed class TuiHostCommandLineTests : IDisposable
         var code = await TuiHostCommandLine.RunAsync(["--plain"], Host(terminal, wiring, KeyTerminal("--plain"), new StringWriter(), new StringWriter()));
 
         Assert.Equal(TuiHostCommandLine.Ok, code);
-        Assert.Equal(0, wiring.InstallOpened);
         Assert.Contains("Test Studio", terminal.Output, StringComparison.Ordinal);
         Assert.Equal([AdminAuditKinds.SignIn, AdminAuditKinds.SignOut], audit.Entries.Select(e => e.Kind));
     }
@@ -138,7 +148,7 @@ public sealed class TuiHostCommandLineTests : IDisposable
         var (ops, audit, _, sessions) = FakeWiring.OpsOver(FakeWiring.Owner, CrashFile, ownerExists: true, new FakeStatus());
         var terminal = new ScriptedTerminal();
 
-        var code = await TuiHostCommandLine.RunAsync(["ops", "--plain"], Host(terminal, new FakeWiring { Ops = ops }, KeyTerminal("--plain"), new StringWriter(), new StringWriter()));
+        var code = await TuiHostCommandLine.RunAsync(["--plain"], Host(terminal, new FakeWiring { Ops = ops }, KeyTerminal("--plain"), new StringWriter(), new StringWriter()));
 
         Assert.Equal(TuiHostCommandLine.Ok, code);
         Assert.DoesNotContain('\u001b', terminal.Output);
@@ -159,7 +169,7 @@ public sealed class TuiHostCommandLineTests : IDisposable
         var terminal = new ScriptedTerminal();
         var environment = new TerminalEnvironment(inputRedirected, outputRedirected, noColor, term, []);
 
-        var code = await TuiHostCommandLine.RunAsync(["ops"], Host(terminal, new FakeWiring { Ops = ops }, environment, new StringWriter(), new StringWriter()));
+        var code = await TuiHostCommandLine.RunAsync([], Host(terminal, new FakeWiring { Ops = ops }, environment, new StringWriter(), new StringWriter()));
 
         Assert.Equal(TuiHostCommandLine.Ok, code);
         Assert.DoesNotContain('\u001b', terminal.Output);
@@ -172,7 +182,7 @@ public sealed class TuiHostCommandLineTests : IDisposable
         var (ops, audit, _, _) = FakeWiring.OpsOver(owner: null, CrashFile, ownerExists: true);
         var error = new StringWriter();
 
-        var code = await TuiHostCommandLine.RunAsync(["ops", "--plain"], Host(new ScriptedTerminal(), new FakeWiring { Ops = ops }, KeyTerminal("--plain"), new StringWriter(), error));
+        var code = await TuiHostCommandLine.RunAsync(["--plain"], Host(new ScriptedTerminal(), new FakeWiring { Ops = ops }, KeyTerminal("--plain"), new StringWriter(), error));
 
         Assert.Equal(TuiHostCommandLine.SignInRefused, code);
         Assert.Contains("Sign-in refused", error.ToString(), StringComparison.Ordinal);
@@ -187,7 +197,7 @@ public sealed class TuiHostCommandLineTests : IDisposable
             new TerminalKey(TerminalKeyKind.Enter), // "Owner on this box" is the default pick
             new TerminalKey(TerminalKeyKind.Cancel));
 
-        var code = await TuiHostCommandLine.RunAsync(["ops"], Host(terminal, new FakeWiring { Ops = ops }, KeyTerminal(), new StringWriter(), new StringWriter()));
+        var code = await TuiHostCommandLine.RunAsync([], Host(terminal, new FakeWiring { Ops = ops }, KeyTerminal(), new StringWriter(), new StringWriter()));
 
         Assert.Equal(TuiHostCommandLine.Ok, code);
         Assert.Contains("Test Studio", terminal.Output, StringComparison.Ordinal);
@@ -206,7 +216,7 @@ public sealed class TuiHostCommandLineTests : IDisposable
             return Task.CompletedTask;
         }
 
-        var code = await TuiHostCommandLine.RunAsync(["ops"], Host(new ExplodingTerminal(), new FakeWiring { Ops = ops }, KeyTerminal(), new StringWriter(), error, delay: Delay));
+        var code = await TuiHostCommandLine.RunAsync([], Host(new ExplodingTerminal(), new FakeWiring { Ops = ops }, KeyTerminal(), new StringWriter(), error, delay: Delay));
 
         Assert.Equal(TuiHostCommandLine.Crashed, code);
         var note = Assert.Single(await crashes.ReadRecentAsync(10));
@@ -229,28 +239,10 @@ public sealed class TuiHostCommandLineTests : IDisposable
         for (var run = 0; run < 4; run++)
         {
             var (ops, _, _, _) = FakeWiring.OpsOver(FakeWiring.Owner, CrashFile, ownerExists: true, new FakeStatus());
-            await TuiHostCommandLine.RunAsync(["ops"], Host(new ExplodingTerminal(), new FakeWiring { Ops = ops }, KeyTerminal(), new StringWriter(), new StringWriter(), delay: Delay));
+            await TuiHostCommandLine.RunAsync([], Host(new ExplodingTerminal(), new FakeWiring { Ops = ops }, KeyTerminal(), new StringWriter(), new StringWriter(), delay: Delay));
         }
 
         Assert.Equal([1, 1, 5, 5], delays.Select(d => (int)d.TotalMinutes));
-    }
-
-    [Fact]
-    public async Task The_installer_runs_the_real_wizard_on_the_plain_path_and_closes_the_database()
-    {
-        var wiring = new FakeWiring();
-        var terminal = new ScriptedTerminal();
-        // The same answers the installer tests use for the real wizard: the plain prompter reads them line by line.
-        var answers = string.Join('\n', _wizardAnswers) + "\n";
-        var output = new StringWriter();
-
-        var code = await TuiHostCommandLine.RunAsync(["install", "--plain"], Host(terminal, wiring, KeyTerminal("--plain"), output, new StringWriter(), answers));
-
-        Assert.Equal(1, wiring.InstallOpened);
-        Assert.True(wiring.InstallDisposed);
-        Assert.Equal(0, wiring.OpsOpened);
-        Assert.True((output.ToString() + terminal.Output).Contains("Plan hash", StringComparison.Ordinal), output.ToString().Replace("\n", " ¶ "));
-        Assert.Equal(0, code);
     }
 
     [Fact]
