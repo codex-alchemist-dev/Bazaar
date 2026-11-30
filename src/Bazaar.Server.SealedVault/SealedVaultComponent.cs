@@ -1,4 +1,5 @@
 using Bazaar.Server.Git;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Vault.Git;
@@ -66,6 +67,7 @@ public sealed class SealedVaultComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         if (!bool.TryParse(configuration[EnabledKey], out var enabled) || !enabled)
         {

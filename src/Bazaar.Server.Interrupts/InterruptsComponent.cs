@@ -1,6 +1,7 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Health;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Presence.Abstractions;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Setup.FirstRun;
@@ -38,6 +39,7 @@ public sealed class InterruptsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton<IInterruptReasonCipher>(sp => new GcBodyInterruptReasonCipher(sp.GetRequiredService<IGcBodyCodec>()));

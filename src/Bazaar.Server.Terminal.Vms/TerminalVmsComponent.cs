@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Terminal.Abstractions;
 using Bazaar.Server.VmTransport;
 using Cdax.Core;
@@ -37,6 +38,7 @@ public sealed class TerminalVmsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // Replace, not TryAdd: the terminal module's "no backend" default is already registered by the time this runs.

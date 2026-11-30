@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WebAdmin;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -22,7 +23,11 @@ public sealed class StatusProvidersComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarStatusProviders();
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarStatusProviders();
+    }
 }
 
 public static class StatusProvidersRegistration

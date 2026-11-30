@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Presence.Abstractions;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Cdax.Core;
@@ -28,8 +29,11 @@ public sealed class PresenceSourcesComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarPresenceSources();
+    }
 }
 
 /// <summary>Registers the presence sources.</summary>

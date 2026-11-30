@@ -1,4 +1,5 @@
 using Bazaar.Server.Gateway;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Skimmer.Data;
 using Bazaar.Server.Skimmer.Rules;
 using Bazaar.Server.Skimmer.Scoring;
@@ -41,6 +42,7 @@ public sealed class SkimmerComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection("Bazaar:Skimmer");
         var model = section["ScorerModel"] is { Length: > 0 } m ? m : "anthropic-direct:claude-haiku-5-5";
         var mode = Enum.TryParse<SkimmerMode>(section["Mode"], ignoreCase: true, out var parsed) ? parsed : SkimmerMode.Shadow;

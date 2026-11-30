@@ -4,6 +4,7 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.PsychWard.Abstractions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
@@ -62,6 +63,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var limits = ResolveLimits(configuration);
         services.TryAddSingleton(limits);
 

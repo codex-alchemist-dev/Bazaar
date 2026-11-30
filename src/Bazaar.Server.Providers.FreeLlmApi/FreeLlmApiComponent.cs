@@ -1,5 +1,6 @@
 using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Gateway.DefaultRoutes;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Secrets;
 using Cdax.Settings;
 using Cdax.Core;
@@ -41,6 +42,7 @@ public sealed class FreeLlmApiComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         if (!IsEnabled(configuration))

@@ -1,5 +1,6 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.ReaderSessions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -33,6 +34,7 @@ public sealed class HandoverInboxComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton<IHandoverInbox>(sp => new InboxHandoverNotifier(sp.GetRequiredService<IInboxStore>()));
