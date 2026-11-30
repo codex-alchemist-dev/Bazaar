@@ -11,7 +11,7 @@ namespace Bazaar.Server.Mail.Delivery.Postgres;
 
 /// <summary>
 /// The Postgres provider of the mail delivery store (Provider). It owns no migrations: the tables it writes are the mail core's
-/// (mail/0021 to mail/0024).
+/// (mail/0021 to mail/0025).
 /// </summary>
 public sealed class MailDeliveryPostgresComponent : ICdaxModule
 {
@@ -65,5 +65,13 @@ public static class MailDeliveryPostgresServiceCollectionExtensions
         public Task<StoredMail> StoreInboundAsync(InboundMailToStore mail, CancellationToken ct) => Task.FromException<StoredMail>(Unavailable());
 
         public Task SetStateAsync(Guid messageId, StoredMailState state, Guid? gcMessageId, CancellationToken ct) => Task.FromException(Unavailable());
+
+        public Task<IReadOnlyList<HeldMail>> ListHeldAsync(HeldMailQuery query, CancellationToken ct) => Task.FromException<IReadOnlyList<HeldMail>>(Unavailable());
+
+        public Task<byte[]?> ReadRawAsync(Guid messageId, CancellationToken ct) => Task.FromException<byte[]?>(Unavailable());
+
+        public Task<int> RecordAttemptAsync(Guid messageId, DateTimeOffset at, CancellationToken ct) => Task.FromException<int>(Unavailable());
+
+        public Task<HeldMailStats> HeldStatsAsync(int maxAttempts, CancellationToken ct) => Task.FromException<HeldMailStats>(Unavailable());
     }
 }

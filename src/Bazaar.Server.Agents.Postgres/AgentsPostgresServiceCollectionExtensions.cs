@@ -3,6 +3,7 @@ using Bazaar.Server.Agents.Recovery;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gc.Edit;
+using Bazaar.Server.SoulProfile;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
@@ -43,6 +44,17 @@ public static class AgentsPostgresServiceCollectionExtensions
         services.TryAddSingleton<ISessionTaintStore>(sp => new PostgresSessionTaintStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IInFlightCallStore, PostgresInFlightCallStore>();
         services.TryAddSingleton<IAgentToolGrants>(sp => new PostgresAgentToolGrants(sp.GetRequiredService<NpgsqlDataSource>()));
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the agent identity reader (display name, role and model label) that the profile route reads, over the agent store (TryAdd).
+    /// Needs an <see cref="NpgsqlDataSource"/> in the container, resolved on first use.
+    /// </summary>
+    public static IServiceCollection AddBazaarAgentIdentityReaderPostgres(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton<IAgentIdentityReader>(sp => new AgentRepositoryIdentityReader(sp.GetRequiredService<NpgsqlDataSource>()));
         return services;
     }
 }

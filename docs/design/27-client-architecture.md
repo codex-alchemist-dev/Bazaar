@@ -47,6 +47,12 @@ Core never references a head or `Bazaar.Server`. Platform services are interface
 - Connection state shows as one chip: connecting, live, offline (with cache age), or update required (close 4426).
 - Tests drive the connection through a fake transport. No socket in view-model tests.
 
+**Server address [PROPOSED, coordinator decision 2026-11-30, reversible; owner name pending].** A client head learns which server to talk to from device-local configuration, not from a server setting, because it must know the server before it can read one.
+- **Where.** `server.url` and, for https, `server.keyHashPin` (the existing `ServerEndpoint` fields), in the head's local settings file under the platform user-config folder (Linux `$XDG_CONFIG_HOME/bazaar/client.json`, Windows `%APPDATA%\Bazaar\client.json`), with the environment variables `BAZAAR_SERVER_URL` and `BAZAAR_SERVER_PIN` winning over the file. The file holds no credential; the sign-in session credential stays in `ClientCredential` and its platform store (doc 32 section 5).
+- **Rules.** The `ServerEndpoint` refusal rules are unchanged: https needs a well-formed key-hash pin, plain http is allowed only on loopback. An unusable value is refused and the head shows the reason and the settings pane; it does not fall back silently. With nothing set, a debug build uses `ServerEndpoint.Development` (`http://localhost:8080/`) and a release build uses the server it was built for (`ClientServer.ConnectToCompanyServer`).
+- **Surface.** A Server address row in the head's settings pane (Linux and Windows heads first; Android keeps its build-time server) edits the file and applies on the next connect. Changing the server signs the device out of the old one.
+- **Owner.** The reader and writer are one small module, `Bazaar.Client.ServerAddress` (with `.Abstractions`), composed by the heads. `Bazaar.Client.Core` gains no feature code.
+
 ### Offline cold start and built-in shell [PROPOSED]
 This doc owns the cached offline profile and the minimal built-in shell (DECISIONS-LOG round 5, C27).
 1. Read the cached `UiProfile` (with revision and age) and paint the shell at once.
