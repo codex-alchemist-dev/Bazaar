@@ -1,5 +1,5 @@
 ; Bazaar wire payloads for the CBOR codec, protocol 1.4 (RFC 8610).
-; Schema hash sha256:80f81911618b7c2ea886292ad507ecedc4f776c84bb0b6533b80b759dcbeffe2.
+; Schema hash sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133.
 ; Map keys are text. Absent keys mean null or the default. Readers ignore unknown keys. Generated; do not edit.
 
 envelope = {
@@ -322,6 +322,7 @@ graph-lod-tile = {
 graph-node = {
   id: tstr,  ; 1
   ? kind: graph-node-kind,  ; 2
+  ? label: tstr,  ; 3
   * tstr => any
 }
 graph-node-kind = "unspecified" / "objective" / "phase" / "vault" / "gc" / "task" / "pr" / "commit" / "branch" / "screenshot"

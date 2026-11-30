@@ -116,6 +116,19 @@ public sealed class ConstellationPaneViewModel : IPaneViewModel, INotifyProperty
         Scene = new ConstellationScene(nodes.Count, pairs.ToArray(), ReadOnlyMemory<int>.Empty);
     }
 
+    /// <summary>The model node with this id (its title and kind), or false when the id is not in the model.</summary>
+    public bool TryGetNode(string id, out ConstellationNode node)
+    {
+        if (id is not null && _indexById.TryGetValue(id, out int index))
+        {
+            node = Nodes[index];
+            return true;
+        }
+
+        node = null!;
+        return false;
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public string Kind { get; }

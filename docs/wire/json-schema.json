@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:80f81911618b7c2ea886292ad507ecedc4f776c84bb0b6533b80b759dcbeffe2. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
   "x-protocol": { "major": 1, "minor": 4 },
-  "x-schemaHash": "sha256:80f81911618b7c2ea886292ad507ecedc4f776c84bb0b6533b80b759dcbeffe2",
+  "x-schemaHash": "sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.card.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -439,7 +439,8 @@
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "kind": { "$ref": "#/$defs/Bazaar.Contracts.Graph.GraphNodeKind" }
+        "kind": { "$ref": "#/$defs/Bazaar.Contracts.Graph.GraphNodeKind" },
+        "label": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
       },
       "required": ["id"],
       "additionalProperties": true

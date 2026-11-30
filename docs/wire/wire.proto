@@ -399,6 +399,7 @@ message GraphLodTile {
 message GraphNode {
   string id = 1;
   GraphNodeKind kind = 2;
+  optional string label = 3;
 }
 
 message GraphSnapshot {

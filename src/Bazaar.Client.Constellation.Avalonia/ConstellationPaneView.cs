@@ -32,7 +32,11 @@ public sealed class ConstellationPaneView : Grid
     private static readonly IBrush _focusBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
     private static readonly Pen _edgePen = new(_edgeBrush, 1);
     private static readonly Pen _focusRingPen = new(new SolidColorBrush(Color.FromRgb(255, 214, 120)), 1.5);
-    private const double _coreRadiusPixels = 3.2;
+    private const double _coreRadiusPixels = 5;
+    private const double _tileCoreRadiusPixels = 6;
+    private const double _labelMaxWidthPixels = 150;
+    private static readonly Typeface _labelTypeface = new(FontFamily.Default);
+    private static readonly IBrush _labelBrush = new SolidColorBrush(Color.FromRgb(214, 224, 244));
     private const double _glowScale = 4.5;
 
     private static Color ToColor(float r, float g, float b, byte alpha = 255) => Color.FromArgb(
@@ -124,7 +128,7 @@ public sealed class ConstellationPaneView : Grid
     {
         _pane = pane ?? throw new ArgumentNullException(nameof(pane));
         _gpu = gpu;
-        ColumnDefinitions = new ColumnDefinitions("*,220");
+        ColumnDefinitions = new ColumnDefinitions("*,260");
         Background = _backgroundBrush;
         MinHeight = 320;
         Focusable = true;
@@ -148,7 +152,10 @@ public sealed class ConstellationPaneView : Grid
             Background = Brushes.Transparent,
             Foreground = new SolidColorBrush(Color.FromRgb(200, 210, 230)),
             ItemsSource = AccessibleRows(),
+            // A long title wraps inside the column instead of being cut off at its edge.
+            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((text, _) => new TextBlock { Text = text, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(200, 210, 230)) }),
         };
+        ScrollViewer.SetHorizontalScrollBarVisibility(_list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         var itemStyle = new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.OfType<ListBoxItem>(x));
         itemStyle.Setters.Add(new Avalonia.Styling.Setter(ListBoxItem.ForegroundProperty, new SolidColorBrush(Color.FromRgb(200, 210, 230))));
         _list.Styles.Add(itemStyle);
@@ -163,6 +170,7 @@ public sealed class ConstellationPaneView : Grid
         _pane.PropertyChanged += (_, _) => Refresh();
         SizeChanged += (_, _) =>
         {
+            FitToTiles();
             RequestVisibleTiles();
             double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
             Resize((int)(Bounds.Width * scale), (int)(Bounds.Height * scale));
@@ -308,8 +316,58 @@ public sealed class ConstellationPaneView : Grid
         }
     }
 
+    private bool _userMoved;
+
+    // Layout positions are in the server's own small units (a four-node graph spans about half a unit), but the camera zooms to at most
+    // 64 pixels per unit. The view draws tile nodes at this many camera units per layout unit, set when the camera frames them, so
+    // the graph fills the pane at any size. The request box is divided by it, so the server still sees layout units.
+    private float _tileScale = 1f;
+    private const float _fitSpanUnits = 100f;
+    private long _fittedVersion = -1;
+    private int _fittedCount = -1;
+
+    // Frames the tile nodes in the pane once per graph and node count, until the person pans or zooms: the layout's world units are
+    // arbitrary, so without this the stars sit bunched in a corner at the default zoom.
+    private void FitToTiles()
+    {
+        var nodes = _pane.TileNodes;
+        if (_userMoved || nodes.Count == 0 || Bounds.Width < 1 || Bounds.Height < 1) return;
+        long version = _pane.GraphVersion ?? -1;
+        if (version == _fittedVersion && nodes.Count == _fittedCount) return;
+
+        float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
+        foreach (var node in nodes)
+        {
+            minX = Math.Min(minX, node.X);
+            maxX = Math.Max(maxX, node.X);
+            minY = Math.Min(minY, node.Y);
+            maxY = Math.Max(maxY, node.Y);
+        }
+
+        int width = (int)Bounds.Width;
+        int height = (int)Bounds.Height;
+        // Room for the label beside each star; a single node (zero extent) keeps the current zoom.
+        float extentX = Math.Max(maxX - minX, 1e-3f);
+        float extentY = Math.Max(maxY - minY, 1e-3f);
+        _fittedVersion = version;
+        _fittedCount = nodes.Count;
+        _tileScale = nodes.Count > 1 ? _fitSpanUnits / Math.Max(extentX, extentY) : 1f;
+        _pane.Camera.CenterOn((minX + maxX) / 2 * _tileScale, (minY + maxY) / 2 * _tileScale);
+        if (nodes.Count > 1)
+        {
+            float target = Math.Min((float)((width - _labelMaxWidthPixels - 40) / (extentX * _tileScale)), (float)((height - 60) / (extentY * _tileScale)));
+            if (target > 0)
+            {
+                _pane.Camera.ZoomAt(width / 2f, height / 2f, width, height, target / _pane.Camera.Zoom);
+            }
+        }
+
+        RequestVisibleTiles();
+    }
+
     private void Refresh()
     {
+        FitToTiles();
         _list.ItemsSource = AccessibleRows();
         _placeholder.IsVisible = !_pane.HasData;
         _list.IsVisible = _pane.HasData;
@@ -326,7 +384,8 @@ public sealed class ConstellationPaneView : Grid
 
         try
         {
-            await _pane.SetViewportAsync(_pane.VisibleBox((int)Bounds.Width, (int)Bounds.Height));
+            var box = _pane.VisibleBox((int)Bounds.Width, (int)Bounds.Height);
+            await _pane.SetViewportAsync(new ConstellationBox(box.MinX / _tileScale, box.MinY / _tileScale, box.MaxX / _tileScale, box.MaxY / _tileScale));
         }
         catch (OperationCanceledException)
         {
@@ -367,10 +426,39 @@ public sealed class ConstellationPaneView : Grid
             // Tile nodes come from the viewport request and are drawn as they are; they skip the layout interpolator.
             if (pane.TileNodes.Count > 0)
             {
+                var at = new Dictionary<string, Point>(pane.TileNodes.Count, StringComparer.Ordinal);
                 foreach (var node in pane.TileNodes)
                 {
-                    var (tx, ty) = pane.Camera.WorldToScreen(node.X, node.Y, width, height);
-                    DrawStar(context, new Point(tx, ty), StarColor(StableHash(node.Id)), 2.2);
+                    var (tx, ty) = pane.Camera.WorldToScreen(node.X * _owner._tileScale, node.Y * _owner._tileScale, width, height);
+                    at[node.Id] = new Point(tx, ty);
+                }
+
+                // Edges first so the stars sit on top of them.
+                var pairs = pane.Scene.EdgePairs.Span;
+                for (int e = 0; e + 1 < pairs.Length; e += 2)
+                {
+                    if (at.TryGetValue(pane.Nodes[pairs[e]].Id, out var from) && at.TryGetValue(pane.Nodes[pairs[e + 1]].Id, out var to))
+                    {
+                        context.DrawLine(_edgePen, from, to);
+                    }
+                }
+
+                bool labelled = pane.TileNodes.Count <= 80;
+                foreach (var node in pane.TileNodes)
+                {
+                    var point = at[node.Id];
+                    bool known = pane.TryGetNode(node.Id, out var model);
+                    DrawStar(context, point, StarColor(known ? KindSlot(model.Kind) : StableHash(node.Id)), _tileCoreRadiusPixels);
+                    if (labelled && known)
+                    {
+                        var text = new FormattedText(model.Label, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, _labelTypeface, 12, _labelBrush)
+                        {
+                            MaxTextWidth = _labelMaxWidthPixels,
+                            MaxTextHeight = 16,
+                            Trimming = TextTrimming.CharacterEllipsis,
+                        };
+                        context.DrawText(text, new Point(point.X + _tileCoreRadiusPixels + 5, point.Y - 8));
+                    }
                 }
 
                 return;
@@ -445,6 +533,7 @@ public sealed class ConstellationPaneView : Grid
 
             if (_owner._dragging)
             {
+                _owner._userMoved = true;
                 _owner._pane.Camera.PanPixels((float)(point.X - _owner._lastPointer.X), (float)(point.Y - _owner._lastPointer.Y));
                 _owner._lastPointer = point;
                 InvalidateVisual();
@@ -474,6 +563,7 @@ public sealed class ConstellationPaneView : Grid
         {
             base.OnPointerWheelChanged(e);
             var point = e.GetPosition(this);
+            _owner._userMoved = true;
             _owner._pane.Camera.ZoomAt((float)point.X, (float)point.Y, (int)Bounds.Width, (int)Bounds.Height,
                 e.Delta.Y > 0 ? 1.1f : 1f / 1.1f);
             InvalidateVisual();

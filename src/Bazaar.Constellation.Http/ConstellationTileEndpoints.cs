@@ -98,7 +98,7 @@ public static class ConstellationTileEndpoints
             read.GraphVersion,
             read.ClustersOnly,
             read.NodeCount,
-            [.. read.Nodes.Select(n => new ConstellationGraphNodeDto(n.Id, n.Id, n.Kind.ToString()))],
+            [.. read.Nodes.Select(n => new ConstellationGraphNodeDto(n.Id, string.IsNullOrWhiteSpace(n.Label) ? n.Id : n.Label, n.Kind.ToString()))],
             [.. read.Edges.Select(e => new ConstellationGraphEdgeDto(e.From, e.To, e.Kind.ToString()))]);
         return Results.Json(response, ConstellationTileJsonContext.Default.ConstellationGraphResponse);
     }
