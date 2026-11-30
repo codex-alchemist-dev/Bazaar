@@ -212,6 +212,7 @@
     // replaces the limiters other components register with TryAdd, so it wins whatever the order.
     { "type": "Bazaar.RateLimits.Cache.RateLimitsCacheComponent", "assembly": "Bazaar.RateLimits.Cache" },
     { "type": "Bazaar.Server.Kodo.KodoServerComponent", "assembly": "Bazaar.Server.Kodo" },
+    { "type": "Bazaar.Server.Kodo.Incidents.KodoIncidentsComponent", "assembly": "Bazaar.Server.Kodo.Incidents" },
     { "type": "Bazaar.Server.Presence.PresenceComponent", "assembly": "Bazaar.Server.Presence" },
     { "type": "Bazaar.Server.Engines.EnginesComponent", "assembly": "Bazaar.Server.Engines" },
     { "type": "Bazaar.Server.Luau.LuauComponent", "assembly": "Bazaar.Server.Luau" },
@@ -291,6 +292,7 @@
     { "type": "Bazaar.Server.Gateway.Selection.GatewaySelectionComponent", "assembly": "Bazaar.Server.Gateway.Selection" },
     { "type": "Bazaar.Server.Gc.Archive.GcArchiveComponent", "assembly": "Bazaar.Server.Gc.Archive" },
     { "type": "Bazaar.Server.Kodo.Postgres.KodoPostgresComponent", "assembly": "Bazaar.Server.Kodo.Postgres" },
+    { "type": "Bazaar.Server.Kodo.Incidents.Postgres.KodoIncidentsPostgresComponent", "assembly": "Bazaar.Server.Kodo.Incidents.Postgres" },
     { "type": "Bazaar.Server.Mail.BuiltIn.MailBuiltInComponent", "assembly": "Bazaar.Server.Mail.BuiltIn" },
     { "type": "Bazaar.Server.Mail.BuiltIn.MailBuiltInPostgresComponent", "assembly": "Bazaar.Server.Mail.BuiltIn.Postgres" },
     { "type": "Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent", "assembly": "Bazaar.Server.Mail.BuiltIn.Identity" },
