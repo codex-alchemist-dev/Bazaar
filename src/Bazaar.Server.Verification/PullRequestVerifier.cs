@@ -29,8 +29,15 @@ public sealed class PullRequestVerifier(
         string verdict;
         try
         {
+            if (request.PreflightFailure is not null)
+            {
+                // Nothing was cloned or built; the run is an error and the reason is the operator's to read in the log.
+                throw new InvalidOperationException(request.PreflightFailure);
+            }
+
             report = await gate.RunAsync(
-                new GateRequest(request.RepoPath, request.BaseRef, request.HeadRef, work, settings.BuildExecutable, [.. settings.BuildArguments], settings.BuildTimeout),
+                new GateRequest(request.RepoPath, request.BaseRef, request.HeadRef, work, settings.BuildExecutable, [.. settings.BuildArguments], settings.BuildTimeout,
+                    Credential: request.Credential, ExtraFetchRefs: request.ExtraFetchRefs),
                 ct).ConfigureAwait(false);
             verdict = report.Passed
                 ? CheckVerdict.Pass

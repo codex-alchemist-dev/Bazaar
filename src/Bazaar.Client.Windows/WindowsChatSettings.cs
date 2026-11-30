@@ -19,9 +19,6 @@ internal static class WindowsChatSettings
     /// <summary>Build label sent in the chat <c>hello</c>.</summary>
     public const string ClientBuild = "bazaar-windows";
 
-    /// <summary>Waits for the server's GC list at start-up, so the window is not held longer than this.</summary>
-    public static readonly TimeSpan StartupChoiceBudget = TimeSpan.FromSeconds(3);
-
     /// <summary>Resolves the chat settings for this launch. Null means no chat; <see cref="ArgumentException"/> means a bad environment or <c>--dev-gc</c> value.</summary>
     /// <exception cref="ArgumentException">The environment or <c>--dev-gc</c> holds an invalid value.</exception>
     public static ChatConnectionSettings? Resolve(
@@ -34,9 +31,9 @@ internal static class WindowsChatSettings
         Func<Uri, string, Guid?, Guid?>? chooseServerGc = null) =>
         ChatSettingsResolver.Resolve(args, env, lastGcPath, store, endpoint, time, RefreshAsync, chooseServerGc ?? ChooseServerGc);
 
-    /// <summary>The start-up group chat choice from the server's GC list, within <see cref="StartupChoiceBudget"/>. Null when none can be chosen.</summary>
+    /// <summary>The start-up group chat: the remembered one, with no server call, so the window opens at once.</summary>
     public static Guid? ChooseServerGc(Uri server, string token, Guid? remembered) =>
-        GcStartChoice.ChooseOnServer(server, token, remembered, DeviceClass, ClientBuild, StartupChoiceBudget);
+        GcStartChoice.ChooseCached(remembered);
 
     /// <summary>Refreshes the saved session against the company server. False when it could not be refreshed.</summary>
     public static async Task<bool> RefreshAsync(ISessionStore store)
