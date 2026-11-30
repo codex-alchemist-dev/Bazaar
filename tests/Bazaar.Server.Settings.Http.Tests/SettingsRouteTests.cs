@@ -28,7 +28,16 @@ public sealed class SettingsRouteTests : IAsyncLifetime
     }
 
     // Every key except agent.limit and backup.days is declared; the secret-named ones must still be hidden.
-    private static readonly string[] Declared =
+    private static readonly SettingScopeCatalogue _scopes = CreateScopes();
+
+    private static SettingScopeCatalogue CreateScopes()
+    {
+        var scopes = new SettingScopeCatalogue();
+        scopes.Register("agent", SettingScope.Tenant);
+        return scopes;
+    }
+
+    private static readonly string[] _declared =
         ["host.flag", "host.mode", "host.allowed", "identity.app_id_ref", "mail.smtp_password", "gateway.api_key", "github.app.token"];
 
     private WebApplication _app = null!;
@@ -59,9 +68,9 @@ public sealed class SettingsRouteTests : IAsyncLifetime
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
         builder.Services.AddRouting();
-        builder.Services.AddSingleton(new SettingRegistry(keys));
+        builder.Services.AddSingleton(new SettingRegistry(keys, _scopes));
         builder.Services.AddSingleton<IInstallSettingValues>(new FakeValues(stored));
-        builder.Services.AddClientVisibleSettings(Declared);
+        builder.Services.AddClientVisibleSettings(_declared);
         _app = builder.Build();
         _app.MapBazaarSettingsRoutes(GuardAsync);
         await _app.StartAsync(Ct);
