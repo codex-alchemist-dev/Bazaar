@@ -77,6 +77,12 @@ public enum PoolFailure
 
     /// <summary>A readiness check found the pool VM image incomplete (a missing program, directory or AppArmor profile).</summary>
     ImageNotReady,
+
+    /// <summary><c>browser.placement.anonymous</c> is <c>agent_vm</c> (or could not be read), so the shared pool opens no browser.</summary>
+    WrongPlacement,
+
+    /// <summary>The launching process is not attested to run in the pool VM, so a browser would run on the host (doc 59 section 7 refuses that).</summary>
+    HostPlacementRefused,
 }
 
 /// <summary>Thrown by <see cref="IBrowserPool.OpenAsync"/> when the open is refused or fails. The message never contains page content.</summary>

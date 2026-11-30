@@ -25,6 +25,7 @@ public sealed class BrowserPoolService : IBrowserPool, IDisposable
     private readonly TimeProvider _time;
     private readonly IPoolReadinessCheck[] _readiness;
     private readonly IPoolLaunchWrapper? _launchWrapper;
+    private readonly IBrowserPlacementSource? _placement;
 
     private readonly Lock _lock = new();
     private readonly SemaphoreSlim _firewallLock = new(1, 1);
@@ -42,7 +43,8 @@ public sealed class BrowserPoolService : IBrowserPool, IDisposable
         TimeProvider time,
         IEnumerable<IPoolReadinessCheck>? readiness = null,
         IAsyncPoolGate? asyncGate = null,
-        IPoolLaunchWrapper? launchWrapper = null)
+        IPoolLaunchWrapper? launchWrapper = null,
+        IBrowserPlacementSource? placement = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         _options = options.Value;
@@ -60,6 +62,7 @@ public sealed class BrowserPoolService : IBrowserPool, IDisposable
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _readiness = readiness?.ToArray() ?? [];
         _launchWrapper = launchWrapper;
+        _placement = placement;
         _slots = new SessionState?[_options.MaxSessions];
     }
 
@@ -80,6 +83,12 @@ public sealed class BrowserPoolService : IBrowserPool, IDisposable
         if (requestError is not null)
         {
             throw Refuse(agentForAudit, PoolFailure.InvalidRequest, requestError);
+        }
+
+        var placementProblem = await CheckPlacementAsync(ct).ConfigureAwait(false);
+        if (placementProblem is not null)
+        {
+            throw Refuse(request!.AgentId, PoolFailure.WrongPlacement, placementProblem);
         }
 
         if (await IsBlockedAsync(request!.AgentId, ct).ConfigureAwait(false))
@@ -276,6 +285,30 @@ public sealed class BrowserPoolService : IBrowserPool, IDisposable
     /// Asks the gate: the asynchronous one when the host registered it, otherwise the synchronous one. A gate that throws (other than
     /// by cancellation) counts as blocked, so a broken gate refuses and never lets a session through.
     /// </summary>
+    /// <summary>Doc 59 section 7: only <c>pool_vm</c> opens browsers here. A source that throws refuses (fail closed).</summary>
+    private async ValueTask<string?> CheckPlacementAsync(CancellationToken ct)
+    {
+        if (_placement is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await _placement.GetAnonymousAsync(ct).ConfigureAwait(false) == BrowserPlacement.PoolVm
+                ? null
+                : "browser.placement.anonymous is agent_vm, so anonymous browsers run in the agent's own VM, not the pool.";
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            return "browser.placement.anonymous could not be read (" + ex.GetType().Name + ").";
+        }
+    }
+
     private async ValueTask<bool> IsBlockedAsync(string agentId, CancellationToken ct)
     {
         try

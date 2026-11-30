@@ -53,3 +53,13 @@ public sealed class PoolFirewallException : PoolHostException
     {
     }
 }
+
+/// <summary>The launching process is not attested to run in the pool VM, so a browser would run on the host (doc 59 section 7).</summary>
+public sealed class PoolHostPlacementException : PoolHostException
+{
+    /// <summary>Creates the exception.</summary>
+    public PoolHostPlacementException(string message)
+        : base(message)
+    {
+    }
+}

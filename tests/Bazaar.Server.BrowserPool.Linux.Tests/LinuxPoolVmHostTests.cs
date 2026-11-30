@@ -279,3 +279,91 @@ public sealed class LinuxPoolVmHostTests
         public IRunningProcess Start(ProcessRequest request) => throw _exception;
     }
 }
+
+/// <summary>Doc 59 section 7 (DECIDED): host placement is not offered. A process not attested to run in the pool VM starts nothing.</summary>
+public sealed class PoolVmAttestationTests
+{
+    private sealed class Deny : IPoolVmAttestation
+    {
+        public string? Problem() => "not in the pool VM";
+    }
+
+    private static PoolLaunchSpec Spec() =>
+        new("s1", "agent-a", 1, 10001, [], ["/usr/bin/chromium"], [], new PoolFirewallRule(10001, "10.0.0.2", 3128));
+
+    [Fact]
+    public async Task Start_on_a_host_without_attestation_is_refused_before_anything_runs()
+    {
+        var runner = new FakeProcessRunner(_ => FakeProcessRunner.Ok());
+        var host = new LinuxPoolVmHost(runner, _ => "table inet bazaar_pool\n", new LinuxPoolHostOptions { ProbeEnabled = false }, requireLinux: false, attestation: new Deny());
+
+        await Assert.ThrowsAsync<PoolHostPlacementException>(() => host.StartAsync(Spec(), TestContext.Current.CancellationToken));
+
+        Assert.Empty(runner.Runs);
+        Assert.Empty(runner.Started);
+    }
+
+    [Fact]
+    public async Task The_public_constructor_checks_the_marker_file_and_a_missing_marker_refuses()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "The public constructor needs Linux.");
+        var options = new LinuxPoolHostOptions { ProbeEnabled = false, PoolVmMarkerPath = "/nonexistent/bazaar/pool-vm" };
+        var host = new LinuxPoolVmHost(_ => "table inet bazaar_pool\n", options);
+
+        await Assert.ThrowsAsync<PoolHostPlacementException>(() => host.StartAsync(Spec(), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Marker_missing_is_a_problem()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Linux only.");
+        Assert.NotNull(new PoolVmMarkerAttestation("/nonexistent/bazaar/pool-vm").Problem());
+    }
+
+    [Fact]
+    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
+    public void Marker_present_and_not_group_or_other_writable_attests()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Linux only.");
+        var path = Path.Combine(Path.GetTempPath(), "pool-vm-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            File.WriteAllText(path, "pool");
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+            Assert.Null(new PoolVmMarkerAttestation(path).Problem());
+
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.OtherWrite);
+            Assert.NotNull(new PoolVmMarkerAttestation(path).Problem());
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    [System.Runtime.Versioning.SupportedOSPlatform("linux")]
+    public void Marker_that_is_a_link_is_refused()
+    {
+        Assert.SkipUnless(OperatingSystem.IsLinux(), "Linux only.");
+        var target = Path.Combine(Path.GetTempPath(), "pool-vm-t-" + Guid.NewGuid().ToString("N"));
+        var link = target + "-link";
+        try
+        {
+            File.WriteAllText(target, "pool");
+            File.CreateSymbolicLink(link, target);
+            Assert.NotNull(new PoolVmMarkerAttestation(link).Problem());
+        }
+        finally
+        {
+            File.Delete(link);
+            File.Delete(target);
+        }
+    }
+
+    [Fact]
+    public void A_marker_path_that_is_not_absolute_is_invalid()
+    {
+        Assert.NotEmpty(new LinuxPoolHostOptions { PoolVmMarkerPath = "pool-vm" }.Validate());
+    }
+}

@@ -279,7 +279,8 @@ public sealed partial class RealChromiumTests : IDisposable
                 PipeDirectory = _pipeDir,
                 ProbeEnabled = probeOn,
                 ProbeToolPath = probeOn ? probeTool : null,
-            });
+            },
+            new AllowAttestation());
         _touchedTable = true;
         var sessionId = "display" + _unique;
         var spec = PoolCommandLine.Build(_pool, sessionId, _slot, new PoolSessionRequest("real-agent", StartUrl: "http://page.test/"), new PoolEgressEndpoint("127.0.0.1", port));
@@ -331,4 +332,10 @@ public sealed partial class RealChromiumTests : IDisposable
         Assert.Equal("IHDR", Encoding.ASCII.GetString(png, 12, 4));
         return (BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4)), BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4)));
     }
+}
+
+/// <summary>Stands in for the pool VM marker: this test really runs Chromium on the test machine.</summary>
+file sealed class AllowAttestation : Bazaar.Server.BrowserPool.Abstractions.IPoolVmAttestation
+{
+    public string? Problem() => null;
 }
