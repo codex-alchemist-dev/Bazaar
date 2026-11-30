@@ -32,8 +32,6 @@ server: Bazaar.Server.Presence.Postgres.PresencePostgresComponent
 server: Bazaar.Server.Projects.Postgres.ProjectsPostgresComponent
 server: Bazaar.Server.RepoMap.RepoMapComponent
 server: Bazaar.Server.RepoMap.Roslyn.RepoMapRoslynComponent
-server: Bazaar.Server.SealedStorage.Linux.SealedStorageLinuxComponent
-server: Bazaar.Server.SealedStorage.Windows.SealedStorageWindowsComponent
 server: Bazaar.Server.Settings.SettingsCompositionComponent
 server: Bazaar.Server.Setup.FirstRun.Gateway.SetupFirstRunGatewayComponent
 server: Bazaar.Server.Setup.FirstRun.Postgres.SetupFirstRunPostgresComponent
