@@ -12,6 +12,13 @@ public enum CloudflaredMode
     Quick,
 }
 
+/// <summary>One route class of the rate-limit keys (doc 49 section 5): its name in the key, the pair of keys, and the floor ceiling.</summary>
+/// <param name="Route">Route class name as it appears in the key: <c>sign-in</c>, <c>read</c>, <c>write</c>, <c>webhook-ingress</c>, <c>streaming</c> or <c>file-upload</c>.</param>
+/// <param name="Limit"><c>conduit.rate.&lt;route&gt;.limit</c>: requests per window, per source.</param>
+/// <param name="Window"><c>conduit.rate.&lt;route&gt;.window</c>: window in seconds.</param>
+/// <param name="MaxPerSecond">Floor: the highest per-source rate (limit divided by window) an operator may set.</param>
+public sealed record ConduitRateRouteSettings(string Route, SettingKey<int> Limit, SettingKey<int> Window, double MaxPerSecond);
+
 /// <summary>
 /// The Conduit keys of docs/design/39-conduit-remote-connectivity.md (settings table). All are install scope and changed by the owner.
 /// Anything that opens exposure (a tunnel, a port, a relay, a changed binary) needs Tier 2 approval, because opening a port or starting a
@@ -102,6 +109,53 @@ public static class ConduitSettings
         _refreshName, 60, SettingScope.Install, _ownerOrOperator, "Seconds between offer refreshes.",
         validate: value => value is >= 5 and <= 3600 ? null : "must be 5 to 3600.");
 
+    /// <summary>Floor (doc 49 section 5): most failed sign-ins before a lockout.</summary>
+    public const int MaxLockoutThreshold = 10;
+
+    /// <summary>Floor (doc 49 section 5): longest lockout, in seconds (24 hours).</summary>
+    public const int MaxLockoutCapSeconds = 24 * 60 * 60;
+
+    /// <summary>Longest window any limit or lockout key may take, in seconds.</summary>
+    public const int MaxWindowSeconds = 24 * 60 * 60;
+
+    /// <summary>Longest rate-limit window, in seconds. A longer window would make the burst a token bucket allows unbounded.</summary>
+    public const int MaxRateWindowSeconds = 3600;
+
+    /// <summary><c>conduit.lockout.threshold</c>: failed sign-ins inside the window that start a lockout. Floor: at most 10.</summary>
+    public static readonly SettingKey<int> LockoutThreshold = new(
+        "conduit.lockout.threshold", 5, SettingScope.Install, _ownerOrOperator,
+        "Failed sign-ins inside the window that lock an account or address. At most 10; lower is stricter.",
+        validate: value => value is >= 1 and <= MaxLockoutThreshold ? null : $"must be 1 to {MaxLockoutThreshold} (the floor).");
+
+    /// <summary><c>conduit.lockout.window</c>: seconds in which failed sign-ins are counted.</summary>
+    public static readonly SettingKey<int> LockoutWindow = new(
+        "conduit.lockout.window", 900, SettingScope.Install, _ownerOrOperator,
+        "Seconds in which failed sign-ins are counted.",
+        validate: value => value is >= 1 and <= MaxWindowSeconds ? null : $"must be 1 to {MaxWindowSeconds}.");
+
+    /// <summary><c>conduit.lockout.base</c>: seconds of the first lockout. It must exist (at least 1) and doubles on each repeat.</summary>
+    public static readonly SettingKey<int> LockoutBase = new(
+        "conduit.lockout.base", 900, SettingScope.Install, _ownerOrOperator,
+        "Seconds of the first lockout. Each repeat lockout doubles it up to the cap. The backoff must exist, so zero is refused.",
+        validate: value => value is >= 1 and <= MaxLockoutCapSeconds ? null : $"must be 1 to {MaxLockoutCapSeconds}; the backoff must exist.");
+
+    /// <summary><c>conduit.lockout.cap</c>: longest lockout in seconds. Floor: at most 24 hours.</summary>
+    public static readonly SettingKey<int> LockoutCap = new(
+        "conduit.lockout.cap", MaxLockoutCapSeconds, SettingScope.Install, _ownerOrOperator,
+        "Longest lockout in seconds, reached by doubling. At most 24 hours (86400); lower is stricter.",
+        validate: value => value is >= 1 and <= MaxLockoutCapSeconds ? null : $"must be 1 to {MaxLockoutCapSeconds} (the floor).");
+
+    /// <summary>Rate-limit keys, one pair per route class (doc 49 section 5). Defaults are the shipped PLANNED values; ceilings are the floor.</summary>
+    public static IReadOnlyList<ConduitRateRouteSettings> RateRoutes { get; } =
+    [
+        RateRoute("sign-in", 10, 60, 1),
+        RateRoute("read", 20, 1, 20),
+        RateRoute("write", 10, 1, 10),
+        RateRoute("webhook-ingress", 30, 1, 50),
+        RateRoute("streaming", 2, 1, 5),
+        RateRoute("file-upload", 1, 1, 2),
+    ];
+
     /// <summary>Every Conduit key.</summary>
     public static IReadOnlyList<SettingDefinition> All { get; } =
     [
@@ -109,7 +163,37 @@ public static class ConduitSettings
         CloudflaredEnabled, CloudflaredModeKey, CloudflaredHostname, CloudflaredBinaryPath, AllowUnpinnedTlsTermination,
         OverlayTailscaleEnabled, RelayEnabled, RelayUrl, P2pEnabled, P2pStunServers, TorEnabled,
         ConnectTimeoutMs, OfferRefreshSeconds,
+        LockoutThreshold, LockoutWindow, LockoutBase, LockoutCap,
+        .. RateRoutes.SelectMany(route => new SettingDefinition[] { route.Limit, route.Window }),
     ];
+
+    /// <summary>
+    /// Checks one route's limit and window together against the floor. A key alone cannot know its partner, so the validators only bound each
+    /// value on its own and this check refuses a pair whose rate is above the route's ceiling. Returns null when the pair is within the floor.
+    /// </summary>
+    public static string? CheckRateFloor(ConduitRateRouteSettings route, int limit, int windowSeconds)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        if (limit <= 0 || windowSeconds <= 0)
+            return "limit and window must be positive.";
+        return (double)limit / windowSeconds > route.MaxPerSecond
+            ? $"{route.Route} may not exceed {route.MaxPerSecond} requests per second."
+            : null;
+    }
+
+    private static ConduitRateRouteSettings RateRoute(string route, int limit, int windowSeconds, double maxPerSecond)
+    {
+        var maxLimit = (int)(maxPerSecond * MaxRateWindowSeconds);
+        var limitKey = new SettingKey<int>(
+            $"conduit.rate.{route}.limit", limit, SettingScope.Install, _ownerOrOperator,
+            $"Requests allowed per window for {route}, per principal and per client address. At most {maxPerSecond} per second with the window; lower is stricter.",
+            validate: value => value >= 1 && value <= maxLimit ? null : $"must be 1 to {maxLimit} (the floor).");
+        var windowKey = new SettingKey<int>(
+            $"conduit.rate.{route}.window", windowSeconds, SettingScope.Install, _ownerOrOperator,
+            $"Window in seconds for the {route} limit.",
+            validate: value => value is >= 1 and <= MaxRateWindowSeconds ? null : $"must be 1 to {MaxRateWindowSeconds}.");
+        return new ConduitRateRouteSettings(route, limitKey, windowKey, maxPerSecond);
+    }
 
     /// <summary>A switch. Turning it on needs Tier 2 approval when <paramref name="exposes"/>; turning it off never waits.</summary>
     private static SettingKey<bool> Flag(string name, bool defaultValue, bool exposes, string description) =>
