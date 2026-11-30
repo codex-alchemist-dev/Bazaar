@@ -1,3 +1,4 @@
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Identity.Leases;
 using Bazaar.Server.Identity.Retirement;
 using Bazaar.Server.Souls.Retirement;
@@ -38,5 +39,6 @@ public sealed class IdentityComponent : ICdaxModule
         // first use, so a missing dependency fails loudly instead of resolving to a stand-in.
         services.TryAddSingleton<IPassportRevoker>(sp => new PassportRevoker(sp.GetRequiredService<ICredentialLeaseStore>()));
         services.TryAddSingleton<ITokenRevoker>(sp => new TokenRevoker(sp.GetRequiredService<IIdentityService>()));
+        services.AddBazaarGitHubAppTokens();
     }
 }
