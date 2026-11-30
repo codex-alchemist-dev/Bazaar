@@ -5,6 +5,7 @@ using Bazaar.Server.Components.Backup.Recovery;
 using Bazaar.Server.Components.Backup.Restore;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Checkpoints;
+using Cdax.Kodo.Anchoring;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -35,7 +36,7 @@ public sealed class InboxFixture : IDisposable
         }
 
         After = rows.Skip(3).ToList();
-        var root = new MerkleTree(After.Select(r => r.Hash)).Root;
+        var root = new MerkleTree(After.Select(r => r.Hash)).Root();
         Anchor = new AuditCheckpoint(1, 3, 3, rows[2].Hash, root, _start);
         var payload = new RecoveryBundlePayload(
             RecoveryBundlePayload.CurrentVersion,
