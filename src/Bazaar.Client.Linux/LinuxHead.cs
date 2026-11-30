@@ -109,11 +109,17 @@ internal sealed class LinuxHead : IAsyncDisposable
         // Panes and the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
         try
         {
-            ClientServer.ConnectToCompanyServer();
+            Bazaar.Client.ServerAddress.ServerAddressStartup.Connect(Bazaar.SupportBundle.ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), Environment.GetEnvironmentVariable);
         }
         catch (InvalidOperationException ex)
         {
             log($"Bazaar: {ex.Message}");
+        }
+
+        // The dev environment (BAZAAR_TOKEN) is a signed-in token for the panes too, so the pane routes and the chat agree on who is connected.
+        if (options.Settings is { Token: { Length: > 0 } devToken } && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(ChatConnectionSettings.TokenVariable)))
+        {
+            ClientCredential.Use(() => devToken);
         }
 
         // The saved session was loaded by Program.Main before the window (LinuxClientSessions.StartCredential), so the pane feeds carry it.
@@ -160,6 +166,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
             .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
             .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
+            .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(Bazaar.SupportBundle.ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
             .WithCommunity(ClientServer.Current)
@@ -207,7 +214,13 @@ internal sealed class LinuxHead : IAsyncDisposable
         options.Updates.Coordinator.NoticeChanged += _banner.Show;
         // No flag asked for a pane: the layout document places them (doc 41 section 4.12). With no layout the pager opens the initial pane, as before.
         Control? chatView = null;
-        if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, options.Settings is not null, message => log($"Bazaar: {message}")) is { View: { } layoutView } layout)
+        // The Terminal tab opens on a shell: a tab has no other moment to start one (the pager does it in Show).
+        if (!HasPaneFlag(options) && Registry.Contains(PaneKinds.Terminal) && _terminals.Sessions.Count == 0)
+        {
+            _terminals.OpenLocal();
+        }
+
+        if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, _feeds, message => log($"Bazaar: {message}")) is { View: { } layoutView } layout)
         {
             _slot.Content = layoutView;
             ShownKind = layout.FirstKind;
@@ -267,14 +280,15 @@ internal sealed class LinuxHead : IAsyncDisposable
     /// <summary>Fills the GC list from the server, off the UI thread. Without a signed-in session the list says so.</summary>
     private void LoadGcList(string clientBuild)
     {
-        var token = ClientCredential.Current;
-        if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
+        // The dev environment (BAZAAR_SERVER, BAZAAR_TOKEN) connects the chat without a saved session; the list uses the same server and token.
+        var token = _options.Settings?.Token is { Length: > 0 } devToken ? devToken : ClientCredential.Current;
+        if (string.IsNullOrWhiteSpace(token) || (_options.Settings is null && ClientServer.Current.RefusalReason() is not null))
         {
             _gcList.ShowSignedOut();
             return;
         }
 
-        var server = EndpointWireClient.SocketUri(ClientServer.Current);
+        var server = _options.Settings?.Server ?? EndpointWireClient.SocketUri(ClientServer.Current);
         _ = _gcList.LoadAsync(
             ct => GcStartChoice.FetchAsync(server, token, "linux", clientBuild, TimeProvider.System, ct),
             action => Dispatcher.UIThread.Post(action));

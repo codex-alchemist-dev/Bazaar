@@ -12,9 +12,11 @@ using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.AgentSafety;
 using Bazaar.Server.AgentSafety.Postgres;
+using Bazaar.Server.ArchiveSync.Postgres;
 using Bazaar.Server.Alerts.Postgres;
 using Bazaar.Server.AuditReader.Postgres;
 using Bazaar.Server.AuditSinks.Postgres;
+using Bazaar.Server.Quarantine.Postgres;
 using Bazaar.Server.AuditView.Postgres;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
@@ -61,7 +63,6 @@ using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Kek;
@@ -77,6 +78,7 @@ using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.Postgres;
+using Bazaar.Server.Narrative.Postgres;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MemberRoster.Postgres;
 using Bazaar.Server.Mentions.Postgres;
@@ -87,6 +89,7 @@ using Bazaar.Server.Org.Postgres;
 using Bazaar.Server.Portability;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Portability.Sandbox;
+using Bazaar.Server.Reimport.Postgres;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects.Postgres;
 using Bazaar.Server.ReaderSessions.Postgres;
@@ -168,6 +171,8 @@ public static class HostApplicationExtensions
         services.AddBazaarInstallPostgres();
         services.AddBazaarAgentsPostgres();
         services.AddBazaarGitHubPostgres();
+        // The durable quarantine store (doc 15), bound before the coding harness ports so the fail-closed stand-in is not the one used.
+        services.AddBazaarQuarantinePostgres();
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.AddBazaarIssueFilerPostgres();
@@ -180,6 +185,10 @@ public static class HostApplicationExtensions
         // The job queue is a Cdax module (Module.Jobs repository); its Bazaar component owns the Postgres store, the poller and the health contract (doc 82, doc 46 section 10).
         new Bazaar.Server.Jobs.JobsComponent().AddServices(services, configuration);
         services.AddBazaarPortabilityPostgres();
+        // Doc 76: the durable stores of the optional re-import, offsite-sync and narrative modules. TryAdd, so they win over those modules' fail-closed or in-process defaults.
+        services.AddBazaarReimportPostgres();
+        services.AddBazaarArchiveSyncPostgres();
+        services.AddBazaarNarrativePostgres();
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
@@ -244,6 +253,27 @@ public static class HostApplicationExtensions
         // The built-in person key eraser for the erasure coordinator, which the erasure component registers (doc 01 C01).
         services.AddBazaarErasurePostgres();
         services.AddBazaarStatusProvidersPostgres();
+        // The durable stores of the hardware probe, the resource ledger, the watchdog and sleep/wake (docs 74 and 75). Each is registered only when its
+        // provider component is on, so a host that leaves them off keeps the process-local stores and no ledger (the ledger then fails closed).
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.HardwareProbe.Postgres.HardwareProbePostgresComponent.ManifestDefinition))
+        {
+            Bazaar.Server.HardwareProbe.Postgres.HardwareProbePostgresServiceCollectionExtensions.AddBazaarHardwareProbePostgres(services);
+        }
+
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.ResourceLedger.Postgres.ResourceLedgerPostgresComponent.ManifestDefinition))
+        {
+            Bazaar.Server.ResourceLedger.Postgres.ResourceLedgerPostgresServiceCollectionExtensions.AddBazaarResourceLedgerPostgres(services);
+        }
+
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Watchdog.Postgres.WatchdogPostgresComponent.ManifestDefinition))
+        {
+            Bazaar.Server.Watchdog.Postgres.WatchdogPostgresServiceCollectionExtensions.AddBazaarWatchdogPostgres(services);
+        }
+
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.SleepWake.Postgres.SleepWakePostgresComponent.ManifestDefinition))
+        {
+            Bazaar.Server.SleepWake.Postgres.SleepWakePostgresServiceCollectionExtensions.AddBazaarSleepWakePostgres(services);
+        }
 
         // The sealed-storage components (doc 61) need an audit sink from the host; there is no silent default.
         services.TryAddSingleton<ISealAuditSink, HostSealAuditSink>();
@@ -294,7 +324,6 @@ public static class HostApplicationExtensions
         services.AddBazaarEmbeddingsPostgres();
         services.AddBazaarEmbeddingsHost(configuration);
         services.AddBazaarGcForkTarget();
-        services.AddBazaarReplayWire();
 
         // The memory graph (Bazaar.Server.Constellation) is wired here, not in a component: the Constellation component cannot
         // reference its own module project, and the graph sink depends on the Memory module. Only when Constellation is enabled.

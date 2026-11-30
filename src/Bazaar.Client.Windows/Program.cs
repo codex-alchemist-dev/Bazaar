@@ -120,7 +120,7 @@ internal static class Program
         IAsyncDisposable? studio = null;
 
         // Panes come from the first-party registry; the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
-        ClientServer.ConnectToCompanyServer();
+        Bazaar.Client.ServerAddress.ServerAddressStartup.Connect(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), Environment.GetEnvironmentVariable);
         // Every pane client sends the saved session's access token, refreshed before it expires (doc 32 section 5).
         ClientSessions.StartCredential(Console.Error.WriteLine);
         // The chat settings come after the endpoint and the saved session are known: the stored session supplies the token (doc 30).
@@ -173,6 +173,7 @@ internal static class Program
                 .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
                 .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
                 .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
+                .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))
                 .WithGitGui(ClientServer.Current)
                 .WithCommunity(ClientServer.Current)
                 .WithHiveGrants(sharedWire.Requester)
@@ -262,7 +263,13 @@ internal static class Program
             {
                 // No flag and no first-run screen chose the panes: the layout document places them (doc 41 section 4.12).
                 // With no layout the window keeps its plain start content, as before.
-                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, message => Console.Error.WriteLine($"Bazaar: {message}")).View is { } layoutView)
+                // The Terminal tab opens on a shell: a tab has no other moment to start one.
+                if (registry.Contains(PaneKinds.Terminal) && terminals.Sessions.Count == 0)
+                {
+                    terminals.OpenLocal();
+                }
+
+                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, paneFeeds, message => Console.Error.WriteLine($"Bazaar: {message}")).View is { } layoutView)
                 {
                     window.Content = layoutView;
                     paneView = layoutView;
