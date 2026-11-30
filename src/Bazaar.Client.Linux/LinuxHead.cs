@@ -20,6 +20,7 @@ using Bazaar.Client.Constellation.Abstractions;
 using Bazaar.Client.Core;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Panes.Avalonia;
+using Bazaar.Client.DefaultApp;
 using Bazaar.Client.DefaultApp.Linux;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitSolarSystem.Abstractions;

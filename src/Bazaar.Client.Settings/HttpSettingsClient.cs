@@ -7,15 +7,16 @@ using Cdax.Settings;
 namespace Bazaar.Client.Settings;
 
 /// <summary>
-/// Reads the settings registry from <c>GET /settings</c> on the Bazaar server (docs/design/02, Settings read route, PROPOSED).
-/// The surface is read-only: <see cref="SetAsync"/> sends nothing and answers a refusal that says changes are not available yet,
-/// until the owner signs off on a write route. A non-200 answer throws <see cref="HttpRequestException"/>; the pane turns any
-/// exception into its status line.
+/// Reads the settings registry from <c>GET /settings</c> and writes one value with <c>PUT /settings/{key}</c> on the Bazaar server
+/// (docs/design/02, Settings read and write routes, PROPOSED). <see cref="SetAsync"/> is the PUT: the server decides, and its 200, 202
+/// and 422 answers map to Accepted, PendingApproval and Rejected; a key the server does not let this client write (404) is Rejected
+/// with a plain reason. A non-200 answer to a list throws <see cref="HttpRequestException"/>; the pane turns any exception into its
+/// status line.
 /// </summary>
 public sealed class HttpSettingsClient(HttpClient http, Func<string?> credential) : ISettingsClient
 {
-    /// <summary>The refusal text for every change attempt.</summary>
-    public const string ChangesUnavailableText = "Changes are not available yet. The server serves settings read-only.";
+    /// <summary>The refusal text for a key the server does not accept changes to from this client.</summary>
+    public const string ChangesUnavailableText = "This setting cannot be changed from here. The server serves it read-only.";
 
     private readonly HttpClient _http = http ?? throw new ArgumentNullException(nameof(http));
     private readonly Func<string?> _credential = credential ?? throw new ArgumentNullException(nameof(credential));
@@ -53,9 +54,49 @@ public sealed class HttpSettingsClient(HttpClient http, Func<string?> credential
         return snapshot.Entries.FirstOrDefault(e => string.Equals(e.Definition.Name, name, StringComparison.Ordinal));
     }
 
-    /// <summary>Always refused: no write route exists. Nothing is sent.</summary>
-    public Task<SettingsChangeResult> SetAsync(string name, string valueJson, CancellationToken cancellationToken = default) =>
-        Task.FromResult(new SettingsChangeResult(SettingWriteOutcome.Rejected, ChangesUnavailableText));
+    /// <inheritdoc />
+    public async Task<SettingsChangeResult> SetAsync(string name, string valueJson, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(valueJson);
+        using var value = JsonDocument.Parse(valueJson);
+        var body = JsonSerializer.Serialize(new Dictionary<string, JsonElement> { ["value"] = value.RootElement.Clone() });
+        using var message = new HttpRequestMessage(HttpMethod.Put, "settings/" + Uri.EscapeDataString(name))
+        {
+            Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json"),
+        };
+        var token = _credential();
+        if (!string.IsNullOrEmpty(token))
+        {
+            message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        }
+
+        using var response = await _http.SendAsync(message, cancellationToken).ConfigureAwait(false);
+        switch (response.StatusCode)
+        {
+            case System.Net.HttpStatusCode.NotFound:
+            case System.Net.HttpStatusCode.Forbidden:
+                return new SettingsChangeResult(SettingWriteOutcome.Rejected, ChangesUnavailableText);
+            case System.Net.HttpStatusCode.OK:
+            case System.Net.HttpStatusCode.Accepted:
+            case System.Net.HttpStatusCode.UnprocessableEntity:
+                break;
+            default:
+                response.EnsureSuccessStatusCode();
+                return new SettingsChangeResult(SettingWriteOutcome.Rejected, "The server answered an unexpected status.");
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var reason = document.RootElement.TryGetProperty("reason", out var r) && r.ValueKind == JsonValueKind.String ? r.GetString() : null;
+        var outcome = document.RootElement.TryGetProperty("outcome", out var o) ? o.GetString() : null;
+        return outcome switch
+        {
+            "accepted" => new SettingsChangeResult(SettingWriteOutcome.Accepted, null),
+            "pending_approval" => new SettingsChangeResult(SettingWriteOutcome.PendingApproval, reason),
+            _ => new SettingsChangeResult(SettingWriteOutcome.Rejected, reason ?? "The server refused the change."),
+        };
+    }
 
     private static SettingsSnapshot Read(JsonElement root)
     {
@@ -87,27 +128,46 @@ public sealed class HttpSettingsClient(HttpClient http, Func<string?> credential
 
 /// <summary>
 /// A registry key as the server described it. The client has no copy of the server's typed keys, so the definition carries the
-/// description and the default only; it never accepts a change (<see cref="Evaluate"/> refuses), because writes are not available.
-/// Enum keys appear as text and lists as a read-only value.
+/// description and the default only. <see cref="Evaluate"/> accepts a change only for a key the server marked <c>clientWritable</c>,
+/// and only checks the role and the approval tier; the server stays the authority on type, range and floors. Enum keys appear as
+/// text and lists as a read-only value.
 /// </summary>
 internal sealed class RemoteSettingDefinition : SettingDefinition
 {
     private readonly Type _valueType;
     private readonly string _defaultJson;
+    private readonly bool _writable;
 
-    private RemoteSettingDefinition(string name, SettingScope scope, SettingRole who, ApprovalTier tier, string description, Type valueType, string defaultJson)
+    private RemoteSettingDefinition(string name, SettingScope scope, SettingRole who, ApprovalTier tier, string description, Type valueType, string defaultJson, bool writable)
         : base(name, scope, who, tier, description)
     {
         _valueType = valueType;
         _defaultJson = defaultJson;
+        _writable = writable;
     }
 
     public override Type ValueType => _valueType;
 
     public override string DefaultValueJson => _defaultJson;
 
-    public override SettingEvaluation Evaluate(SettingActor actor, JsonElement proposed) =>
-        new(SettingWriteOutcome.Rejected, ApprovalTier.None, HttpSettingsClient.ChangesUnavailableText, proposed.GetRawText());
+    public override SettingEvaluation Evaluate(SettingActor actor, JsonElement proposed)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        var raw = proposed.GetRawText();
+        if (!_writable)
+        {
+            return new SettingEvaluation(SettingWriteOutcome.Rejected, ApprovalTier.None, HttpSettingsClient.ChangesUnavailableText, raw);
+        }
+
+        if (!actor.Has(WhoMayChange))
+        {
+            return new SettingEvaluation(SettingWriteOutcome.Rejected, ApprovalTier.None, $"'{Name}' may be changed only by {WhoMayChange}.", raw);
+        }
+
+        return ApprovalTier == ApprovalTier.None
+            ? new SettingEvaluation(SettingWriteOutcome.Accepted, ApprovalTier.None, null, raw)
+            : new SettingEvaluation(SettingWriteOutcome.PendingApproval, ApprovalTier, $"'{Name}' needs {ApprovalTier} approval; the change is held.", raw);
+    }
 
     public override string? CheckValue(JsonElement value) => null;
 
@@ -139,6 +199,7 @@ internal sealed class RemoteSettingDefinition : SettingDefinition
             tier,
             item.TryGetProperty("description", out var description) ? description.GetString() ?? string.Empty : string.Empty,
             type,
-            item.TryGetProperty("defaultJson", out var def) && def.ValueKind == JsonValueKind.String ? def.GetString() ?? "null" : "null");
+            item.TryGetProperty("defaultJson", out var def) && def.ValueKind == JsonValueKind.String ? def.GetString() ?? "null" : "null",
+            item.TryGetProperty("clientWritable", out var writable) && writable.ValueKind == JsonValueKind.True);
     }
 }

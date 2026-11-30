@@ -14,4 +14,7 @@ public interface IConsumerCursorStore
     /// it is larger than <paramref name="seq"/> when the cursor was already ahead, and then nothing changed.
     /// </summary>
     Task<long> AdvanceAsync(string consumer, Guid gcId, long seq, CancellationToken ct);
+
+    /// <summary>The GCs in which the consumer has a stored cursor, for a consumer that resumes every GC it knows on start.</summary>
+    Task<IReadOnlyList<Guid>> ListGcIdsAsync(string consumer, CancellationToken ct);
 }

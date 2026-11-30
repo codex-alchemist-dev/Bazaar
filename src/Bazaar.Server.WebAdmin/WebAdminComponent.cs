@@ -1,4 +1,5 @@
 using System.Globalization;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.WebAdmin.Http;
 using Bazaar.Server.WebAdmin.Security;
@@ -30,6 +31,7 @@ public sealed class WebAdminComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(TimeProvider.System);

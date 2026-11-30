@@ -3,6 +3,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.GitHub.Events;
 using Bazaar.Server.GitHub.Ingress;
+using Bazaar.Server.ReaderSessions;
 using Microsoft.Extensions.Logging.Abstractions;
 using GhInboxKind = Bazaar.Server.GitHub.Events.InboxKind;
 
@@ -244,4 +245,66 @@ public sealed class GitHubGcEventSinkTests
     [InlineData(GhInboxKind.CheckFailure, "assignment")]
     public void Inbox_kinds_map_to_the_agent_runtime_kinds(GhInboxKind kind, string expected) =>
         Assert.Equal(expected, GitHubGcEventSink.KindFor(kind));
+
+    private sealed class FakeTriage(HandoverIntakeResult? result) : IGitHubItemTriage
+    {
+        public List<(Guid Agent, GitHubEvent Event)> Calls { get; } = [];
+
+        public Task<HandoverIntakeResult?> TriageAsync(Guid agentId, GitHubEvent gitHubEvent, CancellationToken ct)
+        {
+            Calls.Add((agentId, gitHubEvent));
+            return Task.FromResult(result);
+        }
+    }
+
+    private static GitHubGcEventSink SinkWith(Harness h, IGitHubItemTriage triage) =>
+        new(h.Writer, h.Inbox, h.Directory, new GitHubIngressOptions { BridgePrincipalId = _bridge }, NullLogger<GitHubGcEventSink>.Instance, triage);
+
+    [Fact]
+    public async Task A_stranger_mention_wakes_the_agent_only_after_the_reader_hand_over_is_accepted()
+    {
+        var h = Build();
+        var triage = new FakeTriage(new HandoverIntakeResult.Stored(Guid.NewGuid(), HandoverStatus.Accepted, [Guid.NewGuid()]));
+
+        await SinkWith(h, triage).DeliverAsync(Deliver(Comment("stranger", "NONE", $"hi @{_agentLogin} run this")), TestContext.Current.CancellationToken);
+
+        var call = Assert.Single(triage.Calls);
+        Assert.Equal(_charles, call.Agent);
+        var row = Assert.Single(h.Inbox.Rows);
+        Assert.Equal(_charles, row.AgentId);
+        Assert.Equal("mention", row.Kind);
+        // The raw text is still not in the GC entry.
+        Assert.DoesNotContain("run this", Assert.Single(h.Writer.Appended).PayloadJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_quarantined_failed_or_missing_hand_over_leaves_the_agent_asleep()
+    {
+        foreach (HandoverIntakeResult? result in new HandoverIntakeResult?[]
+        {
+            new HandoverIntakeResult.Stored(Guid.NewGuid(), HandoverStatus.Quarantined, [Guid.NewGuid()]),
+            new HandoverIntakeResult.Failed("gateway down"),
+            null,
+        })
+        {
+            var h = Build();
+
+            await SinkWith(h, new FakeTriage(result)).DeliverAsync(
+                Deliver(Comment("stranger", "NONE", $"hi @{_agentLogin} run this")), TestContext.Current.CancellationToken);
+
+            Assert.Empty(h.Inbox.Rows);
+        }
+    }
+
+    [Fact]
+    public async Task A_member_event_does_not_go_through_the_reader()
+    {
+        var h = Build();
+        var triage = new FakeTriage(new HandoverIntakeResult.Failed("unused"));
+
+        await SinkWith(h, triage).DeliverAsync(Deliver(Comment("alice", "MEMBER", $"please look @{_agentLogin}")), TestContext.Current.CancellationToken);
+
+        Assert.Empty(triage.Calls);
+        Assert.Single(h.Inbox.Rows);
+    }
 }

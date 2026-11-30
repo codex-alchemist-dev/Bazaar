@@ -17,9 +17,9 @@ public class HttpSettingsClientTests
 
     private const string _body = """
         {"actor":{"id":"abc","roles":["owner","operator"]},"settings":[
-          {"name":"host.flag","scope":"install","whoMayChange":["operator"],"approvalTier":"none","description":"A switch.","valueType":"bool","choices":null,"defaultJson":"false","valueJson":"true"},
+          {"name":"host.flag","scope":"install","whoMayChange":["operator"],"approvalTier":"none","description":"A switch.","valueType":"bool","choices":null,"defaultJson":"false","valueJson":"true","clientWritable":true},
           {"name":"backup.days","scope":"install","whoMayChange":["operator"],"approvalTier":"none","description":"Days.","valueType":"int","choices":null,"defaultJson":"7","valueJson":null},
-          {"name":"host.mode","scope":"install","whoMayChange":["owner"],"approvalTier":"tier2","description":"A mode.","valueType":"enum","choices":["quiet","loud_mode"],"defaultJson":"\"quiet\"","valueJson":null},
+          {"name":"host.mode","scope":"install","whoMayChange":["owner"],"approvalTier":"tier2","description":"A mode.","valueType":"enum","choices":["quiet","loud_mode"],"defaultJson":"\"quiet\"","valueJson":null,"clientWritable":true},
           {"name":"host.allowed","scope":"install","whoMayChange":["operator"],"approvalTier":"none","description":"Hosts.","valueType":"list","choices":null,"defaultJson":"[\"a\"]","valueJson":null}
         ]}
         """;
@@ -59,27 +59,55 @@ public class HttpSettingsClientTests
     }
 
     [Fact]
-    public async Task A_change_is_refused_and_nothing_is_sent()
+    public async Task A_change_is_sent_as_a_put_with_the_bearer_and_the_answer_is_mapped()
     {
-        var handler = new StubHandler(HttpStatusCode.OK, _body);
+        var handler = new StubHandler(HttpStatusCode.OK, "{\"key\":\"host.flag\",\"outcome\":\"accepted\",\"reason\":null}");
         var client = HttpSettingsClient.Create(_endpoint, handler);
 
         var result = await client.SetAsync("host.flag", "false", TestContext.Current.CancellationToken);
 
-        Assert.Equal(SettingWriteOutcome.Rejected, result.Outcome);
-        Assert.Contains("not available yet", result.Reason, StringComparison.Ordinal);
-        Assert.Equal(0, handler.Calls);
+        Assert.Equal(SettingWriteOutcome.Accepted, result.Outcome);
+        Assert.Equal(HttpMethod.Put, handler.Method);
+        Assert.Equal("/settings/host.flag", handler.Path);
+        Assert.Equal("Bearer tok", handler.Authorization);
+        Assert.Equal("{\"value\":false}", handler.RequestBody);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.Accepted, "{\"outcome\":\"pending_approval\",\"reason\":\"held\"}", SettingWriteOutcome.PendingApproval, "held")]
+    [InlineData(HttpStatusCode.UnprocessableEntity, "{\"outcome\":\"rejected\",\"reason\":\"too big\"}", SettingWriteOutcome.Rejected, "too big")]
+    [InlineData(HttpStatusCode.NotFound, "", SettingWriteOutcome.Rejected, HttpSettingsClient.ChangesUnavailableText)]
+    [InlineData(HttpStatusCode.Forbidden, "", SettingWriteOutcome.Rejected, HttpSettingsClient.ChangesUnavailableText)]
+    public async Task Server_answers_map_to_outcomes(HttpStatusCode status, string body, SettingWriteOutcome outcome, string reason)
+    {
+        var client = HttpSettingsClient.Create(_endpoint, new StubHandler(status, body));
+
+        var result = await client.SetAsync("host.flag", "false", TestContext.Current.CancellationToken);
+
+        Assert.Equal(outcome, result.Outcome);
+        Assert.Equal(reason, result.Reason);
     }
 
     [Fact]
-    public async Task The_registry_definition_refuses_every_proposed_change()
+    public async Task A_server_error_on_a_change_throws()
+    {
+        var client = HttpSettingsClient.Create(_endpoint, new StubHandler(HttpStatusCode.InternalServerError, "{}"));
+
+        await Assert.ThrowsAsync<HttpRequestException>(async () => await client.SetAsync("host.flag", "false", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task The_registry_definition_accepts_a_change_only_for_a_client_writable_key_the_actor_may_change()
     {
         var client = HttpSettingsClient.Create(_endpoint, new StubHandler(HttpStatusCode.OK, _body));
         var snapshot = await client.ListAsync(TestContext.Current.CancellationToken);
 
-        var evaluation = snapshot.Entries[0].Definition.Evaluate(snapshot.Actor, JsonElement.Parse("false"));
-
-        Assert.Equal(SettingWriteOutcome.Rejected, evaluation.Outcome);
+        // host.flag is marked clientWritable; backup.days is not (no flag means read-only); host.mode is writable and Tier 2.
+        Assert.Equal(SettingWriteOutcome.Accepted, snapshot.Entries[0].Definition.Evaluate(snapshot.Actor, JsonElement.Parse("false")).Outcome);
+        Assert.Equal(SettingWriteOutcome.Rejected, snapshot.Entries[1].Definition.Evaluate(snapshot.Actor, JsonElement.Parse("3")).Outcome);
+        Assert.Equal(SettingWriteOutcome.PendingApproval, snapshot.Entries[2].Definition.Evaluate(snapshot.Actor, JsonElement.Parse("\"loud_mode\"")).Outcome);
+        var agent = new SettingActor(Cdax.Core.Principal.Agent("a"), SettingRole.None);
+        Assert.Equal(SettingWriteOutcome.Rejected, snapshot.Entries[0].Definition.Evaluate(agent, JsonElement.Parse("false")).Outcome);
     }
 
     [Theory]
@@ -93,7 +121,7 @@ public class HttpSettingsClientTests
     }
 
     [Fact]
-    public async Task The_pane_lists_the_items_and_shows_a_refusal_on_save()
+    public async Task The_pane_lists_the_items_and_shows_a_refusal_for_a_read_only_key()
     {
         var client = HttpSettingsClient.Create(_endpoint, new StubHandler(HttpStatusCode.OK, _body));
         var pane = new SettingsPaneViewModel(new PaneDescriptor(PaneKinds.Settings, "Settings", string.Empty, JsonElement.Parse("{}")), client);
@@ -102,11 +130,14 @@ public class HttpSettingsClientTests
 
         Assert.True(pane.IsConnected);
         Assert.Equal(4, pane.Rows.Count);
+        var days = pane.Rows.Single(r => r.Name == "backup.days");
+        days.Draft = "3";
+        Assert.False(days.CanSave);
+        Assert.Contains("cannot be changed from here", days.Error, StringComparison.Ordinal);
         var flag = pane.Rows.Single(r => r.Name == "host.flag");
         Assert.Equal("true", flag.CurrentText);
         flag.Draft = "false";
-        Assert.False(flag.CanSave);
-        Assert.Contains("not available yet", flag.Error, StringComparison.Ordinal);
+        Assert.True(flag.CanSave);
     }
 
     [AvaloniaFact]
@@ -135,12 +166,15 @@ public class HttpSettingsClientTests
 
         public int Calls { get; private set; }
 
+        public string? RequestBody { get; private set; }
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Calls++;
             Method = request.Method;
             Path = request.RequestUri?.AbsolutePath;
             Authorization = request.Headers.Authorization?.ToString();
+            RequestBody = request.Content is null ? null : request.Content.ReadAsStringAsync(cancellationToken).GetAwaiter().GetResult();
             return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
         }
     }
