@@ -5,6 +5,7 @@ using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Athanor;
+using Bazaar.Server.Athanor.Wire;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
@@ -52,7 +53,9 @@ public sealed class AthanorCompositionTests : IDisposable
         services.AddSingleton<ISettingStore>(_settings);
         services.AddSingleton<IPermissionChecker>(_checker);
         services.AddSingleton<IAuditLog>(_audit);
-        services.AddBazaarHostAthanor(configuration);
+        new Bazaar.Server.Athanor.AthanorComponent().AddServices(services, configuration);
+        new Bazaar.Server.Athanor.Wire.AthanorWireComponent().AddServices(services, configuration);
+        new Bazaar.Server.Athanor.Vault.AthanorVaultComponent().AddServices(services, configuration);
         return services.BuildServiceProvider(validateScopes: true);
     }
 
@@ -99,7 +102,9 @@ public sealed class AthanorCompositionTests : IDisposable
         services.AddSingleton<Bazaar.Server.Git.IGitProvider, Bazaar.Server.Vault.Git.LibGit2GitProvider>();
         services.AddSingleton<Bazaar.Server.Vault.Writes.IVaultWriter>(sp => new Bazaar.Server.Vault.Writes.VaultWriter(
             sp.GetRequiredService<Bazaar.Server.Git.IGitProvider>(), repo, new Bazaar.Server.Git.GitIdentity("Vault", "vault@example.test")));
-        services.AddBazaarHostAthanor(configuration);
+        new Bazaar.Server.Athanor.AthanorComponent().AddServices(services, configuration);
+        new Bazaar.Server.Athanor.Wire.AthanorWireComponent().AddServices(services, configuration);
+        new Bazaar.Server.Athanor.Vault.AthanorVaultComponent().AddServices(services, configuration);
         using var sp = services.BuildServiceProvider(validateScopes: true);
 
         var store = sp.GetRequiredService<IEditorWorkspaceStore>();

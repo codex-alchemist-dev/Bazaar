@@ -334,7 +334,6 @@ public static class HostApplicationExtensions
             .Bind(configuration.GetSection(DevAgentSeedOptions.SectionName))
             .Validate(options => options.Agents.TrueForAll(agent => agent.AgentId != Guid.Empty), "A dev agent needs an agent id.")
             .ValidateOnStart();
-        services.AddBazaarHostAthanor(configuration);
         // Pairing and refresh services (doc 32). Their routes are mapped by MapBazaarHttpSurface in Program.cs.
         services.AddBazaarRemoteAuth(configuration);
         services.AddBazaarBlobs();

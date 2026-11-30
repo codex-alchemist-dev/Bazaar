@@ -69,3 +69,31 @@ public sealed class ForgeTwinChangeObserverTests
         Assert.True(TwinProjectRepos.From(new ConfigurationBuilder().Build()).IsEmpty);
     }
 }
+
+public sealed class TwinGitComponentTests
+{
+    [Fact]
+    public void The_component_registers_the_observer_and_the_three_twin_source_ports()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        new TwinGitComponent().AddServices(services, new ConfigurationBuilder().Build());
+
+        foreach (var port in new[] { typeof(IForgeChangeObserver), typeof(ITwinRepoFileSource), typeof(ITwinPullRequestEventSource), typeof(ITwinCiRunSource) })
+        {
+            Assert.Contains(services, d => d.ServiceType == port);
+        }
+    }
+
+    [Fact]
+    public async Task Without_the_git_module_the_sources_resolve_and_answer_nothing()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        new TwinGitComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var provider = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+
+        var files = (ITwinRepoFileSource)provider.GetService(typeof(ITwinRepoFileSource))!;
+        var prs = (ITwinPullRequestEventSource)provider.GetService(typeof(ITwinPullRequestEventSource))!;
+        Assert.Null(await files.ReadAsync("alpha", "x", TestContext.Current.CancellationToken));
+        Assert.Empty(await prs.ListAsync("alpha", TestContext.Current.CancellationToken));
+    }
+}

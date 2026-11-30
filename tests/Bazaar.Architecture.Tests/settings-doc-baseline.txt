@@ -187,11 +187,6 @@ engine.roblox.exec_owner_approval
 engine.roblox.require_counsel_review
 engine.roblox.write_approval
 erasure.backup_window_days
-export.allow_plaintext_personal
-export.max_run_bytes
-export.outbound_max_expansion_ratio
-export.retention_hours
-export.round_trip_token_ttl_days
 gc.partition_count
 git.diff_context_lines
 git.max_diff_bytes
