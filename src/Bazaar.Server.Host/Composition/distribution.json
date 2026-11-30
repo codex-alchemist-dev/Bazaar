@@ -327,6 +327,7 @@
     { "type": "Bazaar.Server.Settings.SettingsCompositionComponent", "assembly": "Bazaar.Settings.Composition" },
     { "type": "Bazaar.Server.AgentSafety.AgentSafetyComponent", "assembly": "Bazaar.Server.AgentSafety" },
     { "type": "Bazaar.Server.Athanor.AthanorComponent", "assembly": "Bazaar.Server.Athanor" },
+    { "type": "Bazaar.Server.Athanor.Wire.AthanorWireComponent", "assembly": "Bazaar.Server.Athanor.Wire" },
     { "type": "Bazaar.Server.Portability.KanbanTarget.RyuseiFuda.PortabilityKanbanTargetRyuseiFudaComponent", "assembly": "Bazaar.Server.Portability.KanbanTarget.RyuseiFuda" },
     { "type": "Bazaar.Server.Portability.PortabilityImporterChatLogComponent", "assembly": "Bazaar.Server.Portability.Importer.ChatLog" },
     { "type": "Bazaar.Server.Portability.PortabilityImporterDocxComponent", "assembly": "Bazaar.Server.Portability.Importer.Docx" },

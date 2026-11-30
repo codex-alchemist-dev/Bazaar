@@ -222,6 +222,7 @@
     <Project Path="tests/Bazaar.Server.Dashboard.Tests/Bazaar.Server.Dashboard.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Analytics.Tests/Bazaar.Client.Analytics.Tests.csproj" />
     <Project Path="src/Bazaar.Server.Athanor.Vault/Bazaar.Server.Athanor.Vault.csproj" />
+    <Project Path="src/Bazaar.Server.Athanor.Wire/Bazaar.Server.Athanor.Wire.csproj" />
     <Project Path="src/Bazaar.Server.Calendar.Abstractions/Bazaar.Server.Calendar.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Calendar/Bazaar.Server.Calendar.csproj" />
     <Project Path="src/Bazaar.Server.Org.Abstractions/Bazaar.Server.Org.Abstractions.csproj" />
