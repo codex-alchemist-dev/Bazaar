@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Bazaar.Server.Security.Readers;
+namespace Bazaar.Server.ReaderSessions;
 
 /// <summary>
 /// Renders an accepted hand-over for an actor's context. The only input is an <see cref="AcceptedHandover"/>, so raw

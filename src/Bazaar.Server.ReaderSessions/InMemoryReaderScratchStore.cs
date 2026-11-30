@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace Bazaar.Server.Security.Readers;
+namespace Bazaar.Server.ReaderSessions;
 
 /// <summary>
 /// In-memory scratch store. Per-session dictionaries are removed whole on purge, and purged session ids are remembered so a

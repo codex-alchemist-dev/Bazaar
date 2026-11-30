@@ -1,6 +1,6 @@
 # 58. Server TUI: install wizard and live ops
 
-Status: DECIDED for scope (owner decision card, 2026-11-19 02:13 Manila, option "Install wizard + live ops"). PLANNED for mechanics. Module names `Bazaar.Client.Tui` and `Bazaar.Client.Tui.Abstractions` are provisional under the naming rule in DECISIONS-LOG.
+Status: DECIDED for scope (owner decision card, 2026-11-19 02:13 Manila, option "Install wizard + live ops"). PARTLY BUILT for mechanics: the `Bazaar.Client.Tui*` projects exist (installer, dashboard, host wiring, Terminal.Gui head; checked 2026-11-30). The real-terminal check is not done. Module names `Bazaar.Client.Tui` and `Bazaar.Client.Tui.Abstractions` are provisional under the naming rule in DECISIONS-LOG.
 Depends on: 03 (host, `bazaar-admin`), 45 (setup wizard, sections 1.1, 1.9, 1.12), 46 (Kodo, section 14), 51 (web admin ports), 32 (roles, sign-in), 15 (approvals, audit), 41 and 55 (mnemonics, Calcinato) · Used by: CLAUDE.md, 03, 45, Bazaar.Server.md
 
 ## Purpose
