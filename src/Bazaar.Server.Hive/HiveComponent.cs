@@ -95,6 +95,40 @@ public sealed class HiveComponent : ICdaxModule
             sp.GetRequiredService<HiveCopyOptions>(),
             sp.GetService<TimeProvider>(),
             sp.GetRequiredService<IHiveKindSource>()));
+
+        // Nightly batch (doc 25, Hive Mind): submits new eligible lessons, then runs the release sweep. The candidate source is the seam
+        // for the lesson enumerator; the shipped one returns none, so the job only releases. Resolved on each pass, like the copy service.
+        services.TryAddSingleton(ReadBatchOptions(configuration.GetSection(SectionName)));
+        services.TryAddSingleton<IHiveCandidateSource>(_ => new NoHiveCandidateSource());
+        services.TryAddSingleton(sp => new HiveBatchRunner(
+            sp.GetRequiredService<HiveCopyService>(),
+            sp.GetRequiredService<IHiveCandidateSource>()));
+        services.AddHostedService(sp => new HiveBatchService(
+            () => sp.GetRequiredService<HiveBatchRunner>(),
+            sp.GetRequiredService<HiveBatchOptions>(),
+            sp.GetService<TimeProvider>(),
+            sp.GetService<Microsoft.Extensions.Logging.ILogger<HiveBatchService>>()));
+    }
+
+    /// <summary>
+    /// Reads the batch schedule. <c>Bazaar:Hive:BatchInterval</c> is a time span from 00:01:00 to 7 days; absent means nightly (24 hours).
+    /// A value that does not parse, or falls outside that range, fails at start.
+    /// </summary>
+    internal static HiveBatchOptions ReadBatchOptions(IConfigurationSection section)
+    {
+        if (section["BatchInterval"] is not { Length: > 0 } text)
+        {
+            return HiveBatchOptions.Default;
+        }
+
+        if (!TimeSpan.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out var interval)
+            || interval < HiveBatchOptions.MinInterval
+            || interval > HiveBatchOptions.MaxInterval)
+        {
+            throw new InvalidOperationException($"{SectionName}:BatchInterval must be a time span from 00:01:00 to 7.00:00:00.");
+        }
+
+        return new HiveBatchOptions(interval);
     }
 
     /// <summary>
