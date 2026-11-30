@@ -13,9 +13,20 @@ public sealed class AlertReminderSweep(
     AlertService service,
     Func<DateTimeOffset, bool>? inQuietWindow = null,
     TimeProvider? time = null,
-    ILogger<AlertReminderSweep>? logger = null)
+    ILogger<AlertReminderSweep>? logger = null,
+    IEnumerable<IAlertReminderSink>? sinks = null,
+    AlertTierRegistry? tiers = null)
 {
     public const int MaxPerPass = 1000;
+
+    /// <summary>Single lines one target gets per pass before the rest fold into a summary (normal tiers, top tier).</summary>
+    public const int NormalBudget = 3;
+    public const int TopBudget = 8;
+
+    /// <summary>The producer's own GC id in <see cref="AlertRecord.PayloadIds"/>.</summary>
+    public const string GcPayloadKey = "gc";
+
+    private readonly IAlertReminderSink[] _sinks = sinks?.ToArray() ?? [];
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
@@ -25,12 +36,17 @@ public sealed class AlertReminderSweep(
         var now = _time.GetUtcNow();
         var quiet = inQuietWindow?.Invoke(now) ?? false;
         var sent = 0;
+        var reminded = new List<(AlertRecord Alert, string Target)>();
         foreach (var alert in await store.ListLiveAsync(MaxPerPass, ct).ConfigureAwait(false))
         {
             ct.ThrowIfCancellationRequested();
             try
             {
-                sent += await StepAsync(alert, now, quiet, ct).ConfigureAwait(false);
+                if (await StepAsync(alert, now, quiet, ct).ConfigureAwait(false) is { } r)
+                {
+                    sent++;
+                    reminded.Add((r, r.PayloadIds.GetValueOrDefault(GcPayloadKey) ?? string.Empty));
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -38,10 +54,36 @@ public sealed class AlertReminderSweep(
             }
         }
 
+        await DeliverAsync(reminded, ct).ConfigureAwait(false);
         return sent;
     }
 
-    private async ValueTask<int> StepAsync(AlertRecord alert, DateTimeOffset now, bool quiet, CancellationToken ct)
+    private async ValueTask DeliverAsync(List<(AlertRecord Alert, string Target)> reminded, CancellationToken ct)
+    {
+        if (reminded.Count == 0 || _sinks.Length == 0)
+        {
+            return;
+        }
+
+        var byId = reminded.ToDictionary(r => r.Alert.AlertId, r => r.Alert);
+        foreach (var line in AlertReminderFolder.Fold(reminded, NormalBudget, TopBudget, tiers ?? lifecycle.Tiers))
+        {
+            var alerts = line.AlertIds.Select(id => byId[id]).ToList();
+            foreach (var sink in _sinks)
+            {
+                try
+                {
+                    await sink.DeliverAsync(line, alerts, ct).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    if (logger is not null) AlertLog.SinkFailed(logger, ex, line.Target);
+                }
+            }
+        }
+    }
+
+    private async ValueTask<AlertRecord?> StepAsync(AlertRecord alert, DateTimeOffset now, bool quiet, CancellationToken ct)
     {
         var current = alert;
 
@@ -55,7 +97,7 @@ public sealed class AlertReminderSweep(
         if (!ReferenceEquals(expired, current))
         {
             await service.SaveAndNotifyAsync(expired, "expired", AlertActorKind.System, "alerts", null, ct).ConfigureAwait(false);
-            return 0;
+            return null;
         }
 
         var raised = lifecycle.ApplyEscalation(current, now);
@@ -66,10 +108,9 @@ public sealed class AlertReminderSweep(
 
         if (!lifecycle.ReminderDue(current, now, quiet))
         {
-            return 0;
+            return null;
         }
 
-        await service.SaveAndNotifyAsync(lifecycle.MarkReminded(current, now), "reminder", AlertActorKind.System, "alerts", null, ct).ConfigureAwait(false);
-        return 1;
+        return await service.SaveAndNotifyAsync(lifecycle.MarkReminded(current, now), "reminder", AlertActorKind.System, "alerts", null, ct).ConfigureAwait(false);
     }
 }

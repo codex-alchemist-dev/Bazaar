@@ -148,6 +148,18 @@ public interface IAlertStore
     ValueTask<IReadOnlyList<AlertEvent>> ListEventsAsync(Guid alertId, CancellationToken ct = default);
 }
 
+/// <summary>
+/// Receives the reminders due in one sweep, already folded per target (doc 96 sections 6 and 7). A GC sink posts one line per GC; a
+/// notification sink sends one summary per recipient. <see cref="AlertReminderLine.Target"/> is the producer's <c>gc</c> id or empty.
+/// </summary>
+public interface IAlertReminderSink
+{
+    ValueTask DeliverAsync(AlertReminderLine line, IReadOnlyList<AlertRecord> alerts, CancellationToken ct = default);
+}
+
+/// <summary>One line to post: a single alert, or a fold of several alerts reminded for the same target in one pass.</summary>
+public sealed record AlertReminderLine(string Target, IReadOnlyList<Guid> AlertIds, IReadOnlyDictionary<string, int> CountByTier, bool IsSummary);
+
 /// <summary>Acknowledge, snooze and resolve by a person (doc 96 section 5). Rules are the life cycle's; this seam adds storage and fan-out.</summary>
 public interface IAlertActions
 {
