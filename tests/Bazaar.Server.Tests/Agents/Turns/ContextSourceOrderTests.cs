@@ -1,3 +1,4 @@
+using Bazaar.Server.Tests.Agents.Turns.Context;
 using System.Reflection;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Gc.Read;
@@ -22,7 +23,7 @@ public class ContextSourceOrderTests
     [Fact]
     public void The_soul_charter_source_and_the_gc_backread_source_carry_their_order()
     {
-        var soul = new SoulContextSource(new NullSoulCharterSource());
+        var soul = new SoulContextSource(new EmptyCharterSource());
         var gc = new GcContextSource(new UnusedGcStreamSource(), new UnusedGcReadAccess(), new GcContextOptions());
 
         Assert.Equal(ContextSourceOrder.Charter, soul.Order);
@@ -34,7 +35,7 @@ public class ContextSourceOrderTests
     public void The_assembler_sorts_sources_by_order_whatever_the_registration_order()
     {
         var gc = new GcContextSource(new UnusedGcStreamSource(), new UnusedGcReadAccess(), new GcContextOptions());
-        var soul = new SoulContextSource(new NullSoulCharterSource());
+        var soul = new SoulContextSource(new EmptyCharterSource());
 
         var assembler = new TurnContextAssembler([gc, soul], ContextBudget.Defaults);
         var sources = (IReadOnlyList<IContextSource>)typeof(TurnContextAssembler)
