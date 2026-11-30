@@ -3,19 +3,6 @@ using Microsoft.Extensions.Configuration;
 
 namespace Bazaar.Server.Gateway.Catalogue;
 
-/// <summary>
-/// Persists the dated price table (doc 23, table <c>price_table</c>; Usage accounting). The Postgres provider implements it.
-/// Without a store the catalogue module still prices from the shipped default table, so cost never depends on a database.
-/// </summary>
-public interface IPriceTableStore
-{
-    /// <summary>The stored table, or null when none has been saved yet.</summary>
-    ValueTask<PriceTable?> LoadAsync(CancellationToken ct);
-
-    /// <summary>Replaces the stored table. Repricing adds dated entries; old entries are kept by the caller passing them again.</summary>
-    ValueTask SaveAsync(PriceTable table, CancellationToken ct);
-}
-
 /// <summary>The price table the gateway and the Observatory price usage with (doc 23, "Cost is computed at read time from a dated price_table").</summary>
 public static class PriceTables
 {
