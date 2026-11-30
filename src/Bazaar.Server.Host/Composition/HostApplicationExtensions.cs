@@ -17,6 +17,7 @@ using Bazaar.Server.Calendar.Postgres;
 using Bazaar.Server.Community.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
+using Bazaar.Server.Twin.Postgres;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Constellation.Memory.Context;
@@ -221,6 +222,7 @@ public static class HostApplicationExtensions
         services.AddBazaarMentionsPostgres();
         services.AddBazaarAuditReaderPostgres();
         services.AddBazaarCompanyMemoryPostgres();
+        services.AddBazaarTwinPostgres();
         services.AddBazaarOrgPostgres();
         services.AddBazaarWalkthroughPostgres();
         services.AddBazaarWhatIfPostgres();
