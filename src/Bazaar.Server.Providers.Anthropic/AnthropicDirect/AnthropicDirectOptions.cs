@@ -1,11 +1,12 @@
 using Bazaar.Server.Gateway.Policy;
+using Bazaar.Server.Secrets;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Gateway.AnthropicDirect;
 
 /// <summary>
 /// Operator settings for the owner's own Anthropic API key as a model source (docs/design/05-model-gateway.md, "Claude lane").
-/// Off by default. <c>ApiKey</c> is a bootstrap secret reference (<c>env:NAME</c> or <c>file:PATH</c>), never the key itself.
+/// Off by default. <c>ApiKey</c> is a secret store reference (<c>secret://bazaar/providers/anthropic/key</c>, doc 14), never the key itself. A legacy <c>env:NAME</c> or <c>file:PATH</c> is imported into the store once.
 /// Only an API key is accepted: a subscription or OAuth token is refused when it is read.
 /// </summary>
 public sealed class AnthropicDirectOptions
@@ -21,8 +22,8 @@ public sealed class AnthropicDirectOptions
     /// <summary>The Anthropic API base URL, without <c>/v1</c>. The adapter adds <c>/v1/messages</c>.</summary>
     public string BaseUrl { get; set; } = "https://api.anthropic.com";
 
-    /// <summary>Secret reference for the API key: <c>env:NAME</c> or <c>file:PATH</c>. Required when enabled.</summary>
-    public string ApiKey { get; set; } = "";
+    /// <summary>Secret store reference for the API key. A legacy <c>env:NAME</c> or <c>file:PATH</c> is imported once. Required when enabled.</summary>
+    public string ApiKey { get; set; } = ProviderKeyReference.For("anthropic");
 
     /// <summary>
     /// The model ids this source serves. Each one gets a route with the same name as the model id and that model as its only
@@ -71,11 +72,11 @@ public sealed class AnthropicDirectOptionsValidator : IValidateOptions<Anthropic
 
         if (string.IsNullOrWhiteSpace(options.ApiKey))
         {
-            failures.Add($"{section}:ApiKey is required; use a secret reference such as env:NAME or file:PATH.");
+            failures.Add($"{section}:ApiKey is required; use a secret reference such as {ProviderKeyReference.For("anthropic")}.");
         }
         else if (!IsSecretReference(options.ApiKey))
         {
-            failures.Add($"{section}:ApiKey must be a secret reference (env:NAME or file:PATH); a literal key is refused and not shown.");
+            failures.Add($"{section}:ApiKey must be a secret reference (secret://bazaar/providers/anthropic/key, or a legacy env:NAME or file:PATH that is imported into the store once); a literal key is refused and not shown.");
         }
 
         foreach (var model in options.EffectiveModels())
@@ -93,6 +94,6 @@ public sealed class AnthropicDirectOptionsValidator : IValidateOptions<Anthropic
     // Mirrors FreeLlmApiOptionsValidator.IsSecretReference. It is copied here so neutral code does not depend on the FreeLLMAPI
     // provider. Remove this copy when AnthropicDirect moves to its own provider project, and call the shared check there.
     private static bool IsSecretReference(string text) =>
-        (text.StartsWith("env:", StringComparison.Ordinal) && text.Length > "env:".Length)
-        || (text.StartsWith("file:", StringComparison.Ordinal) && text.Length > "file:".Length);
+        text.StartsWith("secret://bazaar/", StringComparison.Ordinal)
+        || ProviderKeyReference.IsLegacyReference(text);
 }

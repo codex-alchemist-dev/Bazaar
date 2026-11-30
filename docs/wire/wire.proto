@@ -59,11 +59,19 @@ message StreamCursorList {
   repeated StreamCursor items = 1;
 }
 
+message WireOfferList {
+  repeated WireOffer items = 1;
+}
+
 enum GraphEdgeKind {
   GRAPH_EDGE_KIND_UNSPECIFIED = 0; // unspecified
   GRAPH_EDGE_KIND_DEPENDS_ON = 1; // dependsOn
   GRAPH_EDGE_KIND_PHASE_MEMBERSHIP = 2; // phaseMembership
   GRAPH_EDGE_KIND_WIKI_LINK = 3; // wikiLink
+  GRAPH_EDGE_KIND_MENTIONS = 4; // mentions
+  GRAPH_EDGE_KIND_IMPLEMENTS = 5; // implements
+  GRAPH_EDGE_KIND_PARENT = 6; // parent
+  GRAPH_EDGE_KIND_MERGES = 7; // merges
 }
 
 enum GraphNodeKind {
@@ -71,6 +79,12 @@ enum GraphNodeKind {
   GRAPH_NODE_KIND_OBJECTIVE = 1; // objective
   GRAPH_NODE_KIND_PHASE = 2; // phase
   GRAPH_NODE_KIND_VAULT = 3; // vault
+  GRAPH_NODE_KIND_GC = 4; // gc
+  GRAPH_NODE_KIND_TASK = 5; // task
+  GRAPH_NODE_KIND_PR = 6; // pr
+  GRAPH_NODE_KIND_COMMIT = 7; // commit
+  GRAPH_NODE_KIND_BRANCH = 8; // branch
+  GRAPH_NODE_KIND_SCREENSHOT = 9; // screenshot
 }
 
 enum PrAuthorKind {
@@ -870,6 +884,7 @@ message Welcome {
   optional string minimum_build = 12;
   optional string schema_version = 13;
   optional bool previous_major_supported = 14;
+  WireOfferList offers = 15;
 }
 
 message WireError {
@@ -905,6 +920,13 @@ message WireLimits {
   int32 max_frame_bytes = 1;
   int32 inflight_requests_max = 2;
   int32 replay_page_size = 3;
+}
+
+message WireOffer {
+  string transport = 1;
+  string endpoint = 2;
+  optional string alpn = 3;
+  repeated string codecs = 4;
 }
 
 message WirePresenceRow {
