@@ -149,6 +149,8 @@ public static class PayloadSamples
         Of(null, new WireGcReaction(_gc, 12, "\U0001F44D", _author, true, _at), WireTypes.GcReaction),
         Of(null, new GcTyping(_gc, true), WireTypes.GcTyping),
         Of(null, new GcTypingResult(true)),
+        Of(null, new ErasureEraseRequest(_author, _other, "device-1", new DateTimeOffset(2026, 11, 22, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 22, 8, 5, 0, TimeSpan.Zero), [4, 5, 6], [7, 8, 9]), WireTypes.ErasureErase),
+        Of(null, new ErasureEraseReply(ErasureStatuses.Incomplete, false, 2, ["participant 'crash-reports' failed: x"])),
         Of(null, new EditorOpenRequest("ws-1", "src/a.cs"), WireTypes.EditorOpen),
         Of(null, new EditorOpenReply("class A { }", "rev-1", "csharp", false, 11)),
         Of(null, new EditorSaveRequest("ws-1", "src/a.cs", "rev-1", "class B { }"), WireTypes.EditorSave),

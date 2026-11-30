@@ -34,11 +34,21 @@ public sealed record ErasureReport(
     string? KeyError,
     IReadOnlyList<ParticipantOutcome> Participants)
 {
+    /// <summary>
+    /// What the tombstone step did, or null when it did not run (key not destroyed, or no tombstone writer registered). Set by the
+    /// coordinator.
+    /// </summary>
+    public ErasureTombstoneResult? Tombstones { get; init; }
+
+    /// <summary>The tombstone step threw; the exception type is here and the erasure is incomplete. Set by the coordinator.</summary>
+    public string? TombstoneError { get; init; }
+
     /// <summary>True when the person's key is destroyed now or was destroyed by an earlier run.</summary>
     public bool KeyDestroyed => KeyOutcome is PersonKeyOutcome.Destroyed or PersonKeyOutcome.AlreadyDestroyed;
 
     /// <summary>True only when the key is destroyed and no participant failed. Mechanical result; not a legal finding.</summary>
-    public bool IsComplete => KeyDestroyed && Participants.All(p => p.Result.Status != ErasureParticipantStatus.Failed);
+    public bool IsComplete =>
+        KeyDestroyed && TombstoneError is null && Participants.All(p => p.Result.Status != ErasureParticipantStatus.Failed);
 
     /// <summary>Human-readable reasons the erasure is incomplete. Empty when <see cref="IsComplete"/> is true.</summary>
     public IReadOnlyList<string> Failures
@@ -58,6 +68,9 @@ public sealed record ErasureReport(
                     reasons.Add("legal hold active; erasure queued");
                     break;
             }
+
+            if (TombstoneError is not null)
+                reasons.Add($"tombstone failed: {TombstoneError}");
 
             foreach (var p in Participants.Where(p => p.Result.Status == ErasureParticipantStatus.Failed))
                 reasons.Add($"participant '{p.Name}' failed: {p.Result.Error}");

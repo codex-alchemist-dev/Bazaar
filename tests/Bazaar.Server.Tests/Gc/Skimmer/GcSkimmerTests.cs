@@ -106,6 +106,25 @@ public sealed class GcSkimmerTests(GcDb db) : IClassFixture<GcDb>
     }
 
     [Fact]
+    public async Task A_quarantined_message_is_never_read_for_scoring_or_promotion()
+    {
+        // Doc 01, "Provenance and trust": quarantined events are never delivered, and the digest path must not promote them.
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var agent = new GcPrincipal(Guid.NewGuid(), PrincipalKind.Agent, "Charles");
+        var gc = await NewGcAsync("general", ct, agent);
+        var kept = await PostAsync(gc, _owner, "fine", [], ct);
+        var bad = await PostAsync(gc, _owner, "poisoned", [], ct);
+        await Writer().AppendAsync(
+            new AppendRequest(gc, GcEventKinds.Quarantine, AuthorKind.System, Guid.Empty, SourceTrust.System, "q1") { TargetSeq = bad }, ct);
+        var entry = Agent(agent.Id, "charles");
+
+        var messages = await new PgShadowMessageSource(db.DataSource, Texts(), new Directory(entry)).ReadAfterAsync(gc, entry.Agent, 0, 10, ct);
+
+        Assert.Equal([kept], messages.Select(m => m.Message.Seq));
+    }
+
+    [Fact]
     public async Task A_general_gc_is_not_a_dm()
     {
         GcTestSkip.WithoutDatabase();

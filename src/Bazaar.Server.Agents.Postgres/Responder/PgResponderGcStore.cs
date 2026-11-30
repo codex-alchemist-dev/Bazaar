@@ -35,6 +35,9 @@ public sealed class PgResponderGcStore(NpgsqlDataSource dataSource, IGcBodyCodec
             ORDER BY version DESC
             LIMIT 1) v
         WHERE v.body_ct IS NOT NULL AND e.source_trust <> 'quarantined'
+          AND NOT EXISTS (SELECT 1 FROM gc_event qv WHERE qv.gc_id = m.gc_id AND qv.message_id = m.message_id AND qv.source_trust = 'quarantined')
+          AND NOT EXISTS (SELECT 1 FROM gc_event qe JOIN gc_event qt ON qt.gc_id = qe.gc_id AND qt.seq = qe.target_seq
+                          WHERE qe.gc_id = m.gc_id AND qe.kind = 'quarantine' AND qt.message_id = m.message_id)
         ORDER BY m.first_seq
         """;
 
@@ -51,6 +54,9 @@ public sealed class PgResponderGcStore(NpgsqlDataSource dataSource, IGcBodyCodec
             ORDER BY version DESC
             LIMIT 1) v
         WHERE v.body_ct IS NOT NULL AND e.source_trust <> 'quarantined'
+          AND NOT EXISTS (SELECT 1 FROM gc_event qv WHERE qv.gc_id = m.gc_id AND qv.message_id = m.message_id AND qv.source_trust = 'quarantined')
+          AND NOT EXISTS (SELECT 1 FROM gc_event qe JOIN gc_event qt ON qt.gc_id = qe.gc_id AND qt.seq = qe.target_seq
+                          WHERE qe.gc_id = m.gc_id AND qe.kind = 'quarantine' AND qt.message_id = m.message_id)
         ORDER BY m.first_seq DESC
         """;
 
