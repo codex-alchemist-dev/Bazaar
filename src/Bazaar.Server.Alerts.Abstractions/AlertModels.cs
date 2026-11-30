@@ -104,6 +104,8 @@ public sealed record AlertEvent(Guid AlertId, string Kind, AlertActorKind ActorK
 /// <param name="EscalateAfter">Raise to <see cref="EscalateToTierKey"/> after this long unacknowledged. Null is off.</param>
 /// <param name="EscalateToTierKey">Target tier of a raise.</param>
 /// <param name="QuietApplies">Whether the quiet window holds this tier back. Ignored (forced false) for the top tier.</param>
+/// <param name="Channels">Delivery channel ids for this tier (doc 96 section 11, <c>alerts.policy.&lt;tier&gt;.channels</c>): the reserved tokens <c>in_client</c> and <c>gc</c>, and doc 94 registry channel ids. Null means every channel.</param>
+/// <param name="ChainEscalateAfter">How long an unacknowledged alert waits before the owner escalation chain steps up (<c>alerts.policy.&lt;tier&gt;.escalation_min</c>). Null is off. Carried for the chain; the reminder sweep does not read it.</param>
 public sealed record AlertTierPolicy(
     TimeSpan? OpenInterval,
     int OpenMax,
@@ -112,7 +114,22 @@ public sealed record AlertTierPolicy(
     int? AcknowledgedMax,
     TimeSpan? EscalateAfter,
     string? EscalateToTierKey,
-    bool QuietApplies);
+    bool QuietApplies,
+    IReadOnlyList<string>? Channels = null,
+    TimeSpan? ChainEscalateAfter = null);
+
+/// <summary>
+/// Where the reminder policy comes from (doc 96 sections 6 and 11): one policy per tier, and the recipients of the notification
+/// channels. The Alerts module implements it over the settings store; a consumer reads the latest snapshot and never blocks.
+/// </summary>
+public interface IAlertPolicyProvider
+{
+    /// <summary>The policy of a tier. A tier key the provider does not know gets the shipped default for its rank.</summary>
+    AlertTierPolicy PolicyFor(string tierKey);
+
+    /// <summary>Recipient tokens an operator configured for a registry channel id (an address, a device token). Empty when none.</summary>
+    IReadOnlyList<string> RecipientsFor(string channelId);
+}
 
 /// <summary>Result of a publish.</summary>
 public sealed record AlertPublishResult(AlertRecord Alert, bool Created, bool TierRaised);

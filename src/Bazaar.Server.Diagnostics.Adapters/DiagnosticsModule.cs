@@ -96,7 +96,9 @@ public static class DiagnosticsModule
         services.TryAddSingleton<CrashIntakeFactory>();
         services.AddBazaarHttpClient(CrashFilerClientName, HttpResilienceProfile.Api());
         services.TryAddSingleton<ICrashIssueFiler>(sp =>
-            sp.GetService<ICrashGitHubTokenSource>() is { } tokens
+            sp.GetService<IExternalCrashIssueFiler>() is { Active: true } external
+                ? external
+                : sp.GetService<ICrashGitHubTokenSource>() is { } tokens
                 ? new GitHubCrashIssueFiler(
                     CreateGitHubClient(sp), tokens, sp.GetRequiredService<CrashFilingOptions>())
                 : new UnavailableCrashIssueFiler());

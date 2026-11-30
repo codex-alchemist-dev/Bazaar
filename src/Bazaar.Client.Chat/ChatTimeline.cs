@@ -62,6 +62,19 @@ public sealed class ChatTimeline(IReadOnlyDictionary<Guid, ChatMember> members, 
         else author = message.AuthorId.ToString("N", CultureInfo.InvariantCulture)[..8];
 
         string time = TimeZoneInfo.ConvertTime(message.Ts, _zone).ToString("HH:mm", CultureInfo.InvariantCulture);
-        return new ChatLine(message.N, message.AuthorId, author, time, message.Text, message.Edited, own);
+        return new ChatLine(message.N, message.AuthorId, author, time, message.Text, message.Edited, own)
+        {
+            Role = string.IsNullOrWhiteSpace(message.AuthorRole) ? null : message.AuthorRole,
+            Model = string.IsNullOrWhiteSpace(message.AuthorModel) ? null : message.AuthorModel,
+            Cost = FormatCost(message.CostAmount, message.CostUnit),
+        };
+    }
+
+    /// <summary>Display-only cost chip text (docs/design/23); null while the cost is unknown, never a zero for unknown.</summary>
+    private static string? FormatCost(decimal? amount, string? unit)
+    {
+        if (amount is null || string.IsNullOrWhiteSpace(unit)) return null;
+        string number = amount.Value.ToString(amount.Value < 0.01m ? "0.0000" : "0.00", CultureInfo.InvariantCulture);
+        return string.Equals(unit, "usd", StringComparison.OrdinalIgnoreCase) ? "$" + number : number + " " + unit;
     }
 }
