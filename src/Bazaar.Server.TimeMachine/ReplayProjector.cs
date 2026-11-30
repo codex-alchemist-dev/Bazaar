@@ -25,6 +25,16 @@ public sealed class ReplayProjector(
 {
     private const int _pageSize = 1_000;
 
+    // Fold checkpoints (docs/design/26 section 4, scaling): scrubbing forward continues from the nearest earlier fold instead of
+    // reading the log from seq 0 on every frame. A checkpoint is keyed by GC, viewer and the viewer's grant, so a narrowed or
+    // revoked grant never reuses what a wider one saw, and it holds only this viewer's filtered view. The cache is bounded.
+    private const int _maxCachedViews = 32;
+    private const int _checkpointsPerView = 4;
+
+    private readonly Lock _cacheLock = new();
+    private readonly Dictionary<(Guid Gc, Guid Viewer, PrincipalKind Kind, GcReadGrant Grant), List<FoldState>> _checkpoints = [];
+    private readonly Queue<(Guid Gc, Guid Viewer, PrincipalKind Kind, GcReadGrant Grant)> _viewOrder = new();
+
     /// <inheritdoc />
     public async Task<ReplayFrame> ProjectAsync(ReplayCursor cursor, GcPrincipal viewer, CancellationToken ct)
     {
@@ -39,7 +49,7 @@ public sealed class ReplayProjector(
         if (grant.ThroughSeq is { } through)
             effective = Math.Min(effective, Math.Max(0, through));
 
-        var messages = await FoldAsync(cursor.GcId, effective, viewer, ct).ConfigureAwait(false);
+        var messages = await FoldAsync(cursor.GcId, effective, viewer, grant, ct).ConfigureAwait(false);
 
         return new ReplayFrame(
             cursor,
@@ -52,14 +62,11 @@ public sealed class ReplayProjector(
             await LoadAsync(reputation, "Reputation not installed", cursor.GcId, effective, viewer, ct).ConfigureAwait(false));
     }
 
-    private async Task<List<ReplayMessage>> FoldAsync(Guid gcId, long effective, GcPrincipal viewer, CancellationToken ct)
+    private async Task<List<ReplayMessage>> FoldAsync(Guid gcId, long effective, GcPrincipal viewer, GcReadGrant grant, CancellationToken ct)
     {
-        var latest = new Dictionary<Guid, (GcEvent Event, long FirstSeq)>();
-
-        // Quarantine is by message identity (doc 01, "Provenance and trust"): it sticks across edits, whichever version it targeted.
-        var quarantined = new HashSet<Guid>();
-        var messageOfSeq = new Dictionary<long, Guid>();
-        var after = 0L;
+        var key = (gcId, viewer.Id, viewer.Kind, grant);
+        var state = TakeCheckpoint(key, effective) ?? new FoldState();
+        var after = state.Covered;
 
         var stop = false;
         while (!stop && after < effective)
@@ -81,17 +88,17 @@ public sealed class ReplayProjector(
                 if (e.Kind == GcEventKinds.Quarantine && e.TargetSeq is { } target)
                 {
                     // The target is an event seq already read (a quarantine event follows its target in the log).
-                    if (messageOfSeq.TryGetValue(target, out var targetMessage))
-                        quarantined.Add(targetMessage);
+                    if (state.MessageOfSeq.TryGetValue(target, out var targetMessage))
+                        state.Quarantined.Add(targetMessage);
                 }
                 else if ((e.Kind == GcEventKinds.Message || e.Kind == GcEventKinds.MessageEdit) && e.MessageId is { } id)
                 {
-                    messageOfSeq[e.Seq] = id;
+                    state.MessageOfSeq[e.Seq] = id;
                     if (e.SourceTrust == SourceTrust.Quarantined)
-                        quarantined.Add(id);
-                    var first = latest.TryGetValue(id, out var prior) ? prior.FirstSeq : e.Seq;
-                    if (!latest.TryGetValue(id, out prior) || (e.Version ?? 1) >= (prior.Event.Version ?? 1))
-                        latest[id] = (e, first);
+                        state.Quarantined.Add(id);
+                    var first = state.Latest.TryGetValue(id, out var prior) ? prior.FirstSeq : e.Seq;
+                    if (!state.Latest.TryGetValue(id, out prior) || (e.Version ?? 1) >= (prior.Event.Version ?? 1))
+                        state.Latest[id] = (e, first);
                 }
             }
 
@@ -99,10 +106,22 @@ public sealed class ReplayProjector(
                 break;
         }
 
-        var result = new List<ReplayMessage>(latest.Count);
-        foreach (var (id, (e, firstSeq)) in latest.OrderBy(kv => kv.Value.FirstSeq))
+        // Only a fold that read every event up to the effective seq is a checkpoint; a stopped fold is not.
+        if (!stop)
         {
-            var isQuarantined = quarantined.Contains(id);
+            state.Covered = effective;
+            StoreCheckpoint(key, state);
+        }
+
+        return Project(state, viewer);
+    }
+
+    private static List<ReplayMessage> Project(FoldState state, GcPrincipal viewer)
+    {
+        var result = new List<ReplayMessage>(state.Latest.Count);
+        foreach (var (id, (e, firstSeq)) in state.Latest.OrderBy(kv => kv.Value.FirstSeq))
+        {
+            var isQuarantined = state.Quarantined.Contains(id);
             if (isQuarantined && viewer.Kind == PrincipalKind.Agent)
                 continue;
             var version = e.Version ?? 1;
@@ -110,6 +129,65 @@ public sealed class ReplayProjector(
         }
 
         return result;
+    }
+
+    /// <summary>A private copy of the nearest checkpoint at or before <paramref name="effective"/>, or null.</summary>
+    private FoldState? TakeCheckpoint((Guid, Guid, PrincipalKind, GcReadGrant) key, long effective)
+    {
+        lock (_cacheLock)
+        {
+            if (!_checkpoints.TryGetValue(key, out var list))
+                return null;
+            FoldState? best = null;
+            foreach (var c in list)
+            {
+                if (c.Covered <= effective && (best is null || c.Covered > best.Covered))
+                    best = c;
+            }
+
+            return best?.Clone();
+        }
+    }
+
+    private void StoreCheckpoint((Guid Gc, Guid Viewer, PrincipalKind Kind, GcReadGrant Grant) key, FoldState state)
+    {
+        var copy = state.Clone();
+        lock (_cacheLock)
+        {
+            if (!_checkpoints.TryGetValue(key, out var list))
+            {
+                while (_checkpoints.Count >= _maxCachedViews && _viewOrder.TryDequeue(out var oldest))
+                    _checkpoints.Remove(oldest);
+                list = [];
+                _checkpoints[key] = list;
+                _viewOrder.Enqueue(key);
+            }
+
+            list.RemoveAll(c => c.Covered == copy.Covered);
+            list.Add(copy);
+            if (list.Count > _checkpointsPerView)
+                list.Remove(list.MinBy(c => c.Covered)!);
+        }
+    }
+
+    /// <summary>The running fold of a log prefix: the newest version of each message, quarantine by message, and how far it read.</summary>
+    private sealed class FoldState
+    {
+        public Dictionary<Guid, (GcEvent Event, long FirstSeq)> Latest { get; private init; } = [];
+
+        public HashSet<Guid> Quarantined { get; private init; } = [];
+
+        public Dictionary<long, Guid> MessageOfSeq { get; private init; } = [];
+
+        public long Covered { get; set; }
+
+        public FoldState Clone() => new()
+        {
+            Latest = new Dictionary<Guid, (GcEvent, long)>(Latest),
+            Quarantined = [.. Quarantined],
+            MessageOfSeq = new Dictionary<long, Guid>(MessageOfSeq),
+            Covered = Covered,
+        };
     }
 
     private static async Task<ReplayPart<T>> LoadAsync<T>(
