@@ -67,13 +67,8 @@ if (args.Length > 0 && args[0].Equals("memory-graph", StringComparison.OrdinalIg
 var builder = WebApplication.CreateBuilder(args);
 LegacyModuleSettings.Apply(builder.Configuration);
 
-// Doc 63 section 10: a setup plan named at start may ask for the data volume, and it must exist before PostgreSQL starts.
-var volumeSetup = await VolumeSetupOnStart.RunAsync(builder.Configuration, Console.Out);
-if (!volumeSetup.MayStart)
-{
-    return volumeSetup.ExitCode;
-}
-
+// Doc 63 sections 3 and 5: the host never creates a key, a volume or a cluster at start; it only mounts and verifies.
+// Creation is setup: `storage init` or `storage bootstrap --setup-plan <file>`, run before the host.
 builder.Configuration.AddVolumeHostConfig();
 builder.Configuration.AddKekHostConfig();
 

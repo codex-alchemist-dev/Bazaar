@@ -1,6 +1,6 @@
 # Sealed storage: encryption and tamper detection for on-disk data
 
-Status: DECIDED for the requirement (owner, 2026-11-19, message `cmsg_01MC1BkUhiVHzqr38uyxWzeHKwHGpbCxbmcQVzZBXGVhhR`); the mechanics below are DECIDED unless tagged otherwise.
+Status: DECIDED for the requirement (owner, 2026-11-19, message `cmsg_01MC1BkUhiVHzqr38uyxWzeHKwHGpbCxbmcQVzZBXGVhhR`); the mechanics below are DECIDED unless tagged otherwise. **Enforcement (corrected 2026-11-30, design audit): DECIDED, not yet enforced for Soul data and agent memory.** The sealed store exists, but Soul data and memory notes are still written in plaintext by their modules; routing them through the sealed ports is in progress and this line changes when it lands.
 Depends on: `14-identity-service-and-passport.md` (KEK, DEKs), `48-gap-decisions-security-identity.md` (sections 5, 6, 10), `07-soul-system.md`, `08-memory-system.md`, `18-vault.md`, `16-agent-vms-and-environments.md`
 Module: `Bazaar.Server.SealedStorage` and `Bazaar.Server.SealedStorage.Abstractions` (component id `sealed-storage`)
 
@@ -105,7 +105,7 @@ Implements Q1 (DECIDED) for the company Vault. The Vault engine (`IGitProvider`,
 | `Bazaar:SealedVault:MountRootAttested` | `false` | The operator attests the mount root is the encrypted volume. Without it only a detected tmpfs is accepted. |
 | `Bazaar:SealedVault:ImportFrom` | unset | A plaintext checkout to import once (verify, then wipe); ignored once the folder is gone. |
 | `Bazaar:SealedVault:AdoptStaleMount` | `false` | Recovery switch: reseal a crashed mount whose refs are not sealed instead of refusing it. Set only after inspecting the mount. |
-| `Bazaar:SealedGit:TempRoot` | system temp folder, with a `sealgit.temp_root_default` audit warning | Where short-lived plaintext working copies are made; point it at tmpfs or the encrypted volume. |
+| `Bazaar:SealedGit:TempRoot` | none; required | Where short-lived plaintext working copies are made; point it at tmpfs or the encrypted volume. When unset, sealed git operations that need a working copy fail closed; the system temp folder is never used. |
 | `Bazaar:SealedGit:GitPath` | `git` on PATH | Absolute path of the git executable the mount, import and checkout use. |
 | `Bazaar:SealedGit:LeaseTimeout` | `00:02:00` | How long a git operation waits for the scope lease; a positive time span, else the start fails. |
 

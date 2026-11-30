@@ -115,6 +115,8 @@ using Bazaar.Server.Projects;
 using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Reputation;
 using Bazaar.Server.Reputation.Postgres;
+using Bazaar.Server.ReviewLedger;
+using Bazaar.Server.ReviewLedger.Postgres;
 using Bazaar.Server.Providers.ClaudeLane;
 using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
@@ -318,6 +320,8 @@ public static class HostComponents
         new PortabilityPostgresComponent(),
         new ReputationComponent(),
         new ReputationPostgresComponent(),
+        new ReviewLedgerComponent(),
+        new ReviewLedgerPostgresComponent(),
         new AgentTurnsComponent(),
         new MailComponent(),
         new ReaderSessionsComponent(),
