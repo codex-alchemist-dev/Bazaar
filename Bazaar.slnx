@@ -144,6 +144,8 @@
     <Project Path="src/Bazaar.Client.Windowing/Bazaar.Client.Windowing.csproj" />
     <Project Path="src/Bazaar.Client.Terminal/Bazaar.Client.Terminal.csproj" />
     <Project Path="src/Bazaar.Client.Terminal.Avalonia/Bazaar.Client.Terminal.Avalonia.csproj" />
+    <Project Path="src/Bazaar.Client.Terminal.Wire/Bazaar.Client.Terminal.Wire.csproj" />
+    <Project Path="src/Bazaar.Client.Terminal.Wire.Abstractions/Bazaar.Client.Terminal.Wire.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Windows/Bazaar.Client.Windows.csproj" />
     <Project Path="src/Bazaar.Components.ManagedPostgres.Abstractions/Bazaar.Components.ManagedPostgres.Abstractions.csproj" />
     <Project Path="src/Bazaar.Components.ManagedPostgres/Bazaar.Components.ManagedPostgres.csproj" />
@@ -1002,6 +1004,7 @@
     <Project Path="tests/Bazaar.Client.LocalInference.Tests/Bazaar.Client.LocalInference.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Windowing.Tests/Bazaar.Client.Windowing.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Terminal.Tests/Bazaar.Client.Terminal.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Terminal.Wire.Tests/Bazaar.Client.Terminal.Wire.Tests.csproj" />
     <Project Path="tests/Bazaar.Wire.Abstractions.Tests/Bazaar.Wire.Abstractions.Tests.csproj" />
     <Project Path="tests/Bazaar.Wire.Generators.Tests/Bazaar.Wire.Generators.Tests.csproj" />
     <Project Path="tests/Bazaar.Wire.Codec.Cbor.Tests/Bazaar.Wire.Codec.Cbor.Tests.csproj" />
