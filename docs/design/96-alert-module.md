@@ -1,6 +1,6 @@
 # 96. Alert module: named tiers, one alert lifecycle, reminders in the right GCs
 
-Status: PROPOSED (2026-11-30). Owner idea (2026-11-30): "red alert, yellow alert, green alert ... an ALERT module ... a lot of different alert tiers and they're somehow reminded in some GCs as appropriate." Nothing here is DECIDED and nothing is built. Owner approval of this doc is pending (card posted with the PR). Where a DECIDED item in doc 02, doc 06, doc 15, doc 24, doc 29 or the DECISIONS-LOG disagrees, that item wins.
+Status: PROPOSED (2026-11-30). Owner idea (2026-11-30): "red alert, yellow alert, green alert ... an ALERT module ... a lot of different alert tiers and they're somehow reminded in some GCs as appropriate." Nothing here is DECIDED and nothing is built. The owner approved building to this design with the proposed defaults (decision card, 2026-11-30); the doc stays PROPOSED until the owner marks items DECIDED. Where a DECIDED item in doc 02, doc 06, doc 15, doc 24, doc 29 or the DECISIONS-LOG disagrees, that item wins.
 Depends on: 94-notifications-channel-registry.md (channels, receipts), 46-kodo-health-module.md (sections 13.4, 16.1, 16.4: the alert model that exists today), 01-gc-data-model.md (GC events), 02-wire-protocol-and-sync.md (streams, content-free wake), 15-security-taint-and-approvals.md (taint, approvals), 24-company-systems-core.md (interrupt stack), BAZAAR-COMPONENTS.md (`ComponentManifest`).
 Used by: Kodo, Psych Ward, Council, Gateway and quota, Status incidents, Hardware probe, Dependency watcher, Backup, Setup, the client start screen and the Android quota alerts. All of them stay usable without it.
 
@@ -210,7 +210,7 @@ Rows follow the doc 03 format. Prefix `alerts.`. All are PROPOSED. "Audit" means
 ## 13. Work packages (nothing starts before approval)
 
 - **WP-A1 (docs, this PR):** this doc, README index row. No DECISIONS-LOG change: nothing is DECIDED.
-- **WP-A2:** `Bazaar.Server.Alerts.Abstractions` and the pure core with the lifecycle and policy tests. Depends on A1 merged and owner approval.
+- **WP-A2 [built in the stacked code PR]:** `Bazaar.Server.Alerts.Abstractions`, the pure core (tiers, lifecycle, reminder fold, shipped policies), settings registration and the component. The component ships with `EnabledByDefault: false` until WP-A3 gives it a store, then it flips to the proposed default (installed). Per-tier `alerts.policy.*` keys are not registered yet; policies come from the shipped defaults.
 - **WP-A3:** `Bazaar.Server.Alerts.Postgres` (migrations, idempotent publish), Jobs reminder wiring, Tabula audit.
 - **WP-A4:** GC event kinds registered in doc 01, GC line rendering and the fold rule, mention rule.
 - **WP-A5:** producer adapters, one PR each, none required for the others: Kodo (map plus publish), Council escalation, Ward, quota, backup RPO, setup warnings.
