@@ -21,7 +21,9 @@ public sealed class BrowserPoolImageComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["browser-pool", "browser-pool-linux-host"],
-        Provides: ["browser-pool:image-readiness"]);
+        Provides: ["browser-pool:image-readiness"],
+        Description: "Checks the Linux pool VM image before each browser session and refuses sessions on an image that is not ready.",
+        Tags: ["browser", "vm"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
