@@ -254,7 +254,7 @@ public sealed class VerificationGateTests : IDisposable
 
     private Task<GateReport> RunGateAsync(bool reviewerFlag = false, IReadOnlyList<CommandRecord>? submittedLog = null, bool requireArtifact = false)
     {
-        var gate = new VerificationGate(new FakeBuildRunner(_git, requireArtifact));
+        var gate = new VerificationGate(new FakeBuildRunner(_git, requireArtifact), new Bazaar.Server.Verification.Rules.ChangeRules());
         var request = new GateRequest(_repo, "main~1", "main", Path.Combine(_root, "work"), "fake-build", [], TimeSpan.FromSeconds(30), reviewerFlag, submittedLog);
         return gate.RunAsync(request);
     }
@@ -282,11 +282,11 @@ public sealed class VerificationGateTests : IDisposable
     /// <summary>Real git, fake build: the build "fails" on a marker in any source, "hangs" on another, and needs obj/ when asked.</summary>
     private sealed class FakeBuildRunner(IProcessRunner git, bool requireArtifact) : IProcessRunner
     {
-        public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken ct = default)
+        public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, IReadOnlyDictionary<string, string>? environment = null, CancellationToken ct = default)
         {
             if (executable == "git")
             {
-                return git.RunAsync(executable, arguments, workingDirectory, timeout, ct);
+                return git.RunAsync(executable, arguments, workingDirectory, timeout, environment, ct);
             }
 
             var text = string.Concat(Directory.EnumerateFiles(workingDirectory, "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));

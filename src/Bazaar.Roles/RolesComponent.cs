@@ -15,7 +15,9 @@ public sealed class RolesComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
-        Provides: ["feature:roles"]);
+        Provides: ["feature:roles"],
+        Description: "Roles with floors. Assigns role grants and answers permission checks, keeping each role within its fixed floors.",
+        Tags: ["auth", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

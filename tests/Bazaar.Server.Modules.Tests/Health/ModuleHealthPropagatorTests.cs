@@ -92,10 +92,24 @@ public sealed class ModuleHealthPropagatorTests
     }
 
     [Fact]
-    public void A_hard_cycle_is_refused()
+    public void A_failing_cycle_partner_only_degrades_the_other_member_while_outside_dependents_fail()
     {
-        Assert.Throws<ComponentGraphException>(() =>
-            ModuleHealthPropagator.Propagate([M("a", ["b"]), M("b", ["a"])], [R("a", ModuleHealthStatus.Healthy)]));
+        var result = Run(
+            [M("a", ["b"]), M("b", ["a"]), M("c", ["a"])],
+            R("a", ModuleHealthStatus.Failing), R("b", ModuleHealthStatus.Healthy), R("c", ModuleHealthStatus.Healthy));
+
+        Assert.Equal(ModuleHealthStatus.Failing, result["a"]);
+        Assert.Equal(ModuleHealthStatus.Degraded, result["b"]);
+        Assert.Equal(ModuleHealthStatus.Failing, result["c"]);
+    }
+
+    [Fact]
+    public void A_healthy_hard_cycle_stays_healthy()
+    {
+        var result = Run([M("a", ["b"]), M("b", ["a"])], R("a", ModuleHealthStatus.Healthy), R("b", ModuleHealthStatus.Healthy));
+
+        Assert.Equal(ModuleHealthStatus.Healthy, result["a"]);
+        Assert.Equal(ModuleHealthStatus.Healthy, result["b"]);
     }
 
     [Fact]
