@@ -4,7 +4,7 @@ namespace Bazaar.Architecture.Tests;
 
 /// <summary>
 /// Guards doc 48 section 5.5a (PROPOSED), doc 81 and doc 85: audit hash chains live in Cdax.Tabula and its Bazaar providers
-/// (<c>Bazaar.Server.Audit</c>, <c>Bazaar.Server.Audit.Postgres</c>). A feature appends through <c>IAuditLog</c> and never hashes
+/// (<c>Bazaar.Audit.Abstractions</c>, <c>Bazaar.Server.Audit.Postgres</c>). A feature appends through <c>IAuditLog</c> and never hashes
 /// rows, links previous hashes or takes the audit append lock itself. The test finds any other source file that both computes
 /// a SHA-256 digest and names a previous-hash link, which is what a hand-written chain looks like.
 /// </summary>
@@ -13,7 +13,7 @@ public sealed class AuditHashChainGuardTests
     /// <summary>Folders that may hold chain code: the Tabula provider projects.</summary>
     private static readonly string[] _allowedFolders =
     [
-        "src/Bazaar.Server.Audit/",
+        "src/Bazaar.Audit.Abstractions/",
         "src/Bazaar.Server.Audit.Postgres/",
     ];
 
@@ -58,7 +58,7 @@ public sealed class AuditHashChainGuardTests
 
         Assert.True(
             offenders.Count == 0,
-            "Audit hash chains belong in Cdax.Tabula and Bazaar.Server.Audit[.Postgres]; append through IAuditLog instead: " + string.Join(", ", offenders));
+            "Audit hash chains belong in Cdax.Tabula and Bazaar.Audit.Abstractions and Bazaar.Server.Audit.Postgres; append through IAuditLog instead: " + string.Join(", ", offenders));
     }
 
     [Fact]
@@ -67,7 +67,7 @@ public sealed class AuditHashChainGuardTests
         const string chain = "var h = SHA256.HashData(prevHash.Concat(payload).ToArray()); row.PrevHash = prev;";
 
         Assert.Equal(["src/Bazaar.Server.Foo/Chain.cs"], Offenders([("src/Bazaar.Server.Foo/Chain.cs", chain)]));
-        Assert.Empty(Offenders([("src/Bazaar.Server.Audit/Chain.cs", chain)]));
+        Assert.Empty(Offenders([("src/Bazaar.Audit.Abstractions/Chain.cs", chain)]));
         Assert.Empty(Offenders([("src/Bazaar.Server.Foo/Plain.cs", "var d = SHA256.HashData(bytes);")]));
     }
 
