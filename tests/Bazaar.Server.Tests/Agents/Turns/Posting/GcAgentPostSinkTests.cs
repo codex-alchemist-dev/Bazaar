@@ -40,6 +40,17 @@ public sealed class GcAgentPostSinkTests
     }
 
     [Fact]
+    public async Task A_post_carries_the_turn_id_so_the_message_row_links_to_the_turn()
+    {
+        var log = new RecordingGcLogWriter();
+        var sink = new GcAgentPostSink(log, new PlaintextGcBodyCodec(), new ScriptedLoopGuard(), Souls);
+
+        await sink.PostAsync(_agentId, _turnId, _gcId.ToString("D"), "Linked.", TestContext.Current.CancellationToken);
+
+        Assert.Equal(_turnId, Assert.Single(log.Requests).TurnId);
+    }
+
+    [Fact]
     public async Task An_unbound_agent_is_refused_and_the_guard_does_not_count_the_refused_post()
     {
         var log = new RecordingGcLogWriter();

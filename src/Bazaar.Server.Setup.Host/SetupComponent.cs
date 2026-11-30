@@ -1,6 +1,7 @@
 using Bazaar.Server.Company;
 using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.Gateway.Postgres;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Modules.Postgres;
 using Bazaar.Server.RateLimits;
 using Bazaar.Server.Settings;
@@ -58,6 +59,7 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         // Presence of the marker is what MapBazaarSetup checks: no component, no routes (404).
         services.TryAddSingleton<SetupComponentMarker>();
 

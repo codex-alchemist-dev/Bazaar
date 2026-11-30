@@ -12,6 +12,7 @@
     <InternalsVisibleTo Include="Bazaar.Server.SealedPassport.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedPassport.Abstractions\Bazaar.Server.SealedPassport.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>

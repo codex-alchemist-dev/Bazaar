@@ -1,5 +1,6 @@
 using Bazaar.Server.CompanyBuild.Abstractions;
 using Bazaar.Server.CompanyBuild.Settings;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
@@ -25,6 +26,7 @@ public sealed class CompanyBuildComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         // The composer and runner are stateless statics. Only the operator settings are registered.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, CompanyBuildSettingContribution>());
 
