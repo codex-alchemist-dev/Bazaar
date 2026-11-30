@@ -5,16 +5,17 @@ using Npgsql;
 namespace Bazaar.Server.Security.Audit.Db;
 
 /// <summary>
-/// Writes and reads the <c>audit_log</c> table (migration 0004, doc 15). Hashing is <see cref="AuditChain"/>; this class
+/// The one writer of the <c>audit_log</c> table (migration common/0004, columns added by audit/0003; doc 15, doc 48 section 5.5a).
+/// Hashing is <see cref="AuditChain"/> (Cdax.Tabula); this class
 /// only persists the records and reads them back. Works under the runtime role (<c>bazaar_app</c>): it needs INSERT and
 /// SELECT, never UPDATE or DELETE.
 /// </summary>
 public sealed class PostgresAuditLog(NpgsqlDataSource dataSource) : ITransactionalAuditLog
 {
     /// <summary>Advisory-lock key that serialises appends. Distinct from the migration lock and the GC locks ("BAUDITLG").</summary>
-    internal const long AppendLockKey = 0x4241554449544C47;
+    public const long AppendLockKey = 0x4241554449544C47;
 
-    private const string _columns = "seq, ts, actor, kind, payload::text, prev_hash, hash";
+    private const string _columns = "seq, ts, actor, kind, payload::text, prev_hash, hash, on_behalf_of, hash_format";
 
     /// <summary>
     /// Appends one entry. The transaction takes a transaction-scoped advisory lock first, so concurrent appenders queue;
@@ -61,10 +62,10 @@ public sealed class PostgresAuditLog(NpgsqlDataSource dataSource) : ITransaction
 
         var head = await ReadHeadAsync(conn, tx, ct).ConfigureAwait(false);
         var canonical = await CanonicalPayloadAsync(conn, tx, e.Payload, ct).ConfigureAwait(false);
-        var record = AuditChain.Append(head, TruncateToMicroseconds(e.Ts), e.Actor, e.Kind, canonical);
+        var record = AuditChain.Append(head, TruncateToMicroseconds(e.Ts), e.Actor, e.Kind, canonical, e.OnBehalfOf);
 
         await using (var insert = new NpgsqlCommand(
-            "INSERT INTO audit_log (seq, ts, actor, kind, payload, prev_hash, hash) VALUES ($1, $2, $3, $4, CAST($5 AS jsonb), $6, $7)", conn, tx))
+            "INSERT INTO audit_log (seq, ts, actor, kind, payload, prev_hash, hash, on_behalf_of, hash_format) VALUES ($1, $2, $3, $4, CAST($5 AS jsonb), $6, $7, $8, $9)", conn, tx))
         {
             insert.Parameters.Add(new NpgsqlParameter<long> { TypedValue = record.Seq });
             insert.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = record.Ts });
@@ -73,6 +74,8 @@ public sealed class PostgresAuditLog(NpgsqlDataSource dataSource) : ITransaction
             insert.Parameters.Add(new NpgsqlParameter<string> { TypedValue = record.Payload });
             insert.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = record.PrevHash });
             insert.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = record.Hash });
+            insert.Parameters.Add(new NpgsqlParameter<string?> { TypedValue = record.OnBehalfOf });
+            insert.Parameters.Add(new NpgsqlParameter<short> { TypedValue = (short)record.HashFormat });
             await insert.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
     }
@@ -139,7 +142,9 @@ public sealed class PostgresAuditLog(NpgsqlDataSource dataSource) : ITransaction
         reader.GetString(3),
         reader.GetString(4),
         reader.GetFieldValue<byte[]>(5),
-        reader.GetFieldValue<byte[]>(6));
+        reader.GetFieldValue<byte[]>(6),
+        reader.IsDBNull(7) ? null : reader.GetString(7),
+        reader.GetInt16(8));
 
     /// <summary>
     /// Converts to UTC (Npgsql writes only UTC offsets to timestamptz) and drops sub-microsecond ticks, so the hashed

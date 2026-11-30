@@ -45,7 +45,9 @@ public static class AuditExport
         record.Kind,
         record.Payload,
         Convert.ToBase64String(record.PrevHash),
-        Convert.ToBase64String(record.Hash));
+        Convert.ToBase64String(record.Hash),
+        record.OnBehalfOf,
+        record.HashFormat);
 
     private static AuditRecord FromDto(AuditRecordDto dto) => new(
         dto.Seq,
@@ -54,7 +56,9 @@ public static class AuditExport
         dto.Kind,
         dto.Payload,
         Convert.FromBase64String(dto.PrevHash),
-        Convert.FromBase64String(dto.Hash));
+        Convert.FromBase64String(dto.Hash),
+        dto.OnBehalfOf,
+        dto.HashFormat ?? AuditHashFormat.Legacy);
 
     internal sealed record AuditRecordDto(
         long Seq,
@@ -63,7 +67,9 @@ public static class AuditExport
         string Kind,
         string Payload,
         string PrevHash,
-        string Hash);
+        string Hash,
+        string? OnBehalfOf = null,
+        int? HashFormat = null);
 }
 
 /// <summary>Source-generated serializer for the export lines. Same wire format as the JsonSerializerDefaults.Web reflection path.</summary>

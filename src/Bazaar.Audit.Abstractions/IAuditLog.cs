@@ -7,5 +7,5 @@ public interface IAuditLog
     Task AppendAsync(AuditEntry e, CancellationToken ct = default);
 }
 
-/// <summary>Input to <see cref="IAuditLog.AppendAsync"/>. <see cref="Payload"/> is a JSON document as text; the log stores its canonical form.</summary>
-public sealed record AuditEntry(DateTimeOffset Ts, string Actor, string Kind, string Payload);
+/// <summary>Input to <see cref="IAuditLog.AppendAsync"/>. <see cref="Payload"/> is a JSON document as text; the log stores its canonical form. <see cref="OnBehalfOf"/> is the principal text the actor acted for, or null.</summary>
+public sealed record AuditEntry(DateTimeOffset Ts, string Actor, string Kind, string Payload, string? OnBehalfOf = null);

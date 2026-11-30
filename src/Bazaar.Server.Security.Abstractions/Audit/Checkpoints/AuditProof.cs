@@ -16,7 +16,7 @@ public sealed record AuditProofDocument(
     AuditProofCheckpoint Checkpoint,
     byte[] Signature);
 
-/// <summary>The audit row being proved (the fields that <see cref="AuditChain.ComputeHash"/> covers, plus the hash).</summary>
+/// <summary>The audit row being proved (the fields that <see cref="AuditChain.ComputeHash(AuditRecord)"/> covers, plus the hash; a proof written before Tabula has no format and reads as legacy).</summary>
 public sealed record AuditProofRow(
     long Seq,
     DateTimeOffset Ts,
@@ -24,7 +24,9 @@ public sealed record AuditProofRow(
     string Kind,
     string Payload,
     byte[] PrevHash,
-    byte[] Hash);
+    byte[] Hash,
+    string? OnBehalfOf = null,
+    int HashFormat = AuditHashFormat.Legacy);
 
 /// <summary>The checkpoint fields, as stored in <c>audit_checkpoint</c>, plus the id of the key that signed it.</summary>
 public sealed record AuditProofCheckpoint(
@@ -120,7 +122,7 @@ public static class AuditProofBuilder
 
         return new AuditProofDocument(
             AuditProofFile.FormatId,
-            new AuditProofRow(row.Seq, row.Ts, row.Actor, row.Kind, row.Payload, row.PrevHash, row.Hash),
+            new AuditProofRow(row.Seq, row.Ts, row.Actor, row.Kind, row.Payload, row.PrevHash, row.Hash, row.OnBehalfOf, row.HashFormat),
             path.Path,
             new AuditProofCheckpoint(
                 checkpoint.FirstSeq, checkpoint.LastSeq, checkpoint.RowCount, checkpoint.ChainHeadHash,
@@ -193,7 +195,7 @@ public static class AuditProofVerifier
             return AuditProofResult.Invalid("Row seq is outside the checkpoint range.");
         }
 
-        var recomputed = AuditChain.ComputeHash(row.Seq, row.Ts, row.Actor, row.Kind, row.Payload, row.PrevHash);
+        var recomputed = AuditChain.ComputeHash(new AuditRecord(row.Seq, row.Ts, row.Actor, row.Kind, row.Payload, row.PrevHash, row.Hash, row.OnBehalfOf, row.HashFormat));
         if (!recomputed.AsSpan().SequenceEqual(row.Hash))
         {
             return AuditProofResult.Invalid("Row hash does not match its fields.");
