@@ -55,7 +55,7 @@ public static class CodingToolHandlerRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<ICodingToolHandler>(sp => new ShellToolHandler(sp.GetRequiredService<IGuestWorktreeSource>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new RunChecksToolHandler(sp.GetRequiredService<ICheckSubjectSource>(), sp.GetRequiredService<IGuestWorktreeSource>(), sp.GetRequiredService<Bazaar.Server.CodingStore.ICheckRunStore>()));
+        services.AddSingleton<ICodingToolHandler>(sp => new RunChecksToolHandler(sp.GetRequiredService<ICheckSubjectSource>(), sp.GetRequiredService<IGuestWorktreeSource>(), sp.GetRequiredService<Bazaar.Server.CodingStore.ICheckRunStore>(), sp.GetRequiredService<Bazaar.Server.Verification.IChangeRules>()));
         return services;
     }
 }

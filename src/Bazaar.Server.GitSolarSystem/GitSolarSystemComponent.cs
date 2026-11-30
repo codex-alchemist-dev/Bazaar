@@ -17,6 +17,8 @@ public sealed class GitSolarSystemComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:git-solar-system"],
+        // The layout comes from the Constellation and the history from the git module's reader; the module loads without them.
+        SoftDependsOn: ["constellation", "git"],
         Description: "Git Solar System feed that turns repository activity into the solar-system view of projects.",
         Tags: ["git", "constellation"]);
 

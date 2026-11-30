@@ -18,7 +18,9 @@ public sealed class PortabilityImporterTrelloComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["portability-importers:trello"]);
+        Provides: ["portability-importers:trello"],
+        Description: "Imports Trello board exports into Bazaar, running only inside the parser sandbox.",
+        Tags: ["portability", "integration"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

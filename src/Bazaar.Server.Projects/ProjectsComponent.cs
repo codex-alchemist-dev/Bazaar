@@ -22,7 +22,9 @@ public sealed class ProjectsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
-        Provides: ["feature:projects"]);
+        Provides: ["feature:projects"],
+        Description: "Projects and membership: which agents and humans belong to each project, with settings bound from the Projects options.",
+        Tags: ["company", "platform"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
