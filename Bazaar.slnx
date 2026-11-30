@@ -715,6 +715,9 @@
     <Project Path="src/Bazaar.Server.Audit.Postgres/Bazaar.Server.Audit.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.PrivacyAudit/Bazaar.Server.PrivacyAudit.csproj" />
     <Project Path="src/Bazaar.Server.Http.Auth.Abstractions/Bazaar.Server.Http.Auth.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Http.Auth/Bazaar.Server.Http.Auth.csproj" />
+    <Project Path="src/Bazaar.Server.Company.Http/Bazaar.Server.Company.Http.csproj" />
+    <Project Path="tests/Bazaar.Server.Http.Auth.Tests/Bazaar.Server.Http.Auth.Tests.csproj" />
     <Project Path="src/Bazaar.Server.Data.Migrations.Abstractions/Bazaar.Server.Data.Migrations.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Data.Migrations/Bazaar.Server.Data.Migrations.csproj" />
     <Project Path="src/Bazaar.Server.Providers.Abstractions/Bazaar.Server.Providers.Abstractions.csproj" />

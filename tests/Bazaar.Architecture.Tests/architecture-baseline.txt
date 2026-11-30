@@ -3,4 +3,3 @@ src/Bazaar.Server/Hosting/BazaarHostOptions.cs
 src/Bazaar.Server/Hosting/BazaarHostOptionsLogger.cs
 src/Bazaar.Server/Hosting/BazaarHostOptionsValidator.cs
 src/Bazaar.Server/Hosting/BazaarHostServiceCollectionExtensions.cs
-src/Bazaar.Server/Http/HttpSurfaceEndpoints.cs

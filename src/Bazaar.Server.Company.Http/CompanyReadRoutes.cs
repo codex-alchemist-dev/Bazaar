@@ -1,12 +1,10 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;
 using Bazaar.Server.Health;
-using Bazaar.Server.Host.Composition;
-using Bazaar.Server.Http;
+using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Org;
 using Bazaar.Server.Settings;
-using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -14,13 +12,13 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Bazaar.Server.Host.Http;
+namespace Bazaar.Server.Company.Http;
 
 /// <summary>
 /// Maps the Company pane read routes (doc 24 section 5) behind the HTTP surface guard (bearer, rate bucket).
 /// The Org directory lists agent names from the Agents module; no project registry exists yet, so no project names are listed.
 /// </summary>
-internal static class CompanyReadRoutes
+public static class CompanyReadRoutes
 {
     private const string _timezoneItem = "bazaar.calendar.display_timezone";
     private const string _viewerItem = "bazaar.calendar.viewer";
@@ -28,9 +26,9 @@ internal static class CompanyReadRoutes
 
     public static IEndpointRouteBuilder MapBazaarCompanyReadRoutes(this IEndpointRouteBuilder routes)
     {
-        routes.MapCompanyOrg(HttpSurfaceEndpoints.GuardAsync);
+        routes.MapCompanyOrg(HttpCallerGuard.GuardAsync);
         routes.MapCompanyCalendar(GuardCalendarAsync);
-        routes.MapBazaarProjectHealth(HttpSurfaceEndpoints.GuardAsync);
+        routes.MapBazaarProjectHealth(HttpCallerGuard.GuardAsync);
         // Pushing raw reports changes the numbers the panel shows, so only the company owner's token may do it.
         routes.MapBazaarProjectHealthReports(GuardOwnerAsync);
         routes.MapCompanyInterrupts(GuardInterruptsAsync);
@@ -47,7 +45,8 @@ internal static class CompanyReadRoutes
         services.AddSingleton<IRawRetentionSource>(sp => sp.GetService<ISettingStore>() is { } store
             ? new SettingRawRetentionSource(store)
             : new FixedRawRetentionSource(RawRetention.DefaultDays));
-        services.TryAddSingleton<IAgentDirectoryReader>(sp => sp.GetRequiredService<IAgentStore>());
+        // Without the Agents module the org directory lists nobody instead of failing.
+        services.TryAddSingleton<IAgentDirectoryReader>(sp => sp.GetService<IAgentStore>() is { } store ? store : new EmptyAgentDirectory());
         services.AddScoped(sp =>
             sp.GetRequiredService<IHttpContextAccessor>().HttpContext?.Items[_timezoneItem] as CalendarReadOptions ?? new CalendarReadOptions());
         services.AddScoped(sp =>
@@ -59,61 +58,48 @@ internal static class CompanyReadRoutes
 
     private static async ValueTask<IResult?> GuardOwnerAsync(HttpContext http)
     {
-        var refused = await HttpSurfaceEndpoints.GuardAsync(http);
-        if (refused is not null)
+        var (principal, failure) = await HttpCallerGuard.AuthenticateAsync(http);
+        if (failure is not null)
         {
-            return refused;
+            return failure;
         }
 
-        return await PrincipalAsync(http) is { Kind: "owner" }
+        return principal is { Kind: "owner" }
             ? null
             : Results.Json(new { error = "owner_only" }, statusCode: StatusCodes.Status403Forbidden);
     }
 
     private static async ValueTask<IResult?> GuardInterruptsAsync(HttpContext http)
     {
-        var refused = await HttpSurfaceEndpoints.GuardAsync(http);
-        if (refused is not null)
+        var (principal, failure) = await HttpCallerGuard.AuthenticateAsync(http);
+        if (failure is not null)
         {
-            return refused;
+            return failure;
         }
 
-        var principal = await PrincipalAsync(http);
         http.Items[_interruptViewerItem] = principal is { } p ? new InterruptViewer(p.Id, p.Kind == "owner") : InterruptViewer.Anonymous;
         return null;
     }
 
     private static async ValueTask<IResult?> GuardCalendarAsync(HttpContext http)
     {
-        var refused = await HttpSurfaceEndpoints.GuardAsync(http);
-        if (refused is not null)
+        var (principal, failure) = await HttpCallerGuard.AuthenticateAsync(http);
+        if (failure is not null)
         {
-            return refused;
+            return failure;
         }
 
         var mode = await http.RequestServices.GetRequiredService<ISettingStore>()
             .GetAsync(CalendarSettings.DisplayTimezoneKey, cancellationToken: http.RequestAborted);
         http.Items[_timezoneItem] = new CalendarReadOptions(mode);
-        http.Items[_viewerItem] = await ViewerAsync(http);
+        // The calendar viewer comes from the authenticated principal; anything else is the anonymous viewer, which sees public titles only.
+        http.Items[_viewerItem] = principal is { } p ? new CalendarViewer(p.Id, p.Kind == "owner") : CalendarViewer.Anonymous;
         return null;
     }
 
-    /// <summary>
-    /// The calendar viewer for a request that passed the guard. The guard does not hand the principal over, so the bearer is
-    /// resolved again here; anything that does not resolve is the anonymous viewer, which sees public titles only.
-    /// </summary>
-    private static async Task<CalendarViewer> ViewerAsync(HttpContext http) =>
-        await PrincipalAsync(http) is { } principal ? new CalendarViewer(principal.Id, principal.Kind == "owner") : CalendarViewer.Anonymous;
-
-    private static async Task<PrincipalRef?> PrincipalAsync(HttpContext http)
+    private sealed class EmptyAgentDirectory : IAgentDirectoryReader
     {
-        var header = http.Request.Headers.Authorization.ToString();
-        var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header[7..].Trim() : null;
-        if (string.IsNullOrEmpty(token))
-            return null;
-
-        var auth = await http.RequestServices.GetRequiredService<IConnectionAuthenticator>()
-            .AuthenticateAsync(new HelloCredential(token), new DeviceInfo("http", "http", string.Empty), http.RequestAborted);
-        return auth is { Ok: true, Principal: { } principal } ? principal : null;
+        public Task<IReadOnlyList<AgentListing>> ListActiveAgentsAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<AgentListing>>([]);
     }
 }

@@ -1,9 +1,10 @@
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;
 using Cdax.Identity.Http;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 
-namespace Bazaar.Server.Host.Auth;
+namespace Bazaar.Server.SignIn;
 
 /// <summary>
 /// Reads <c>Authorization: Bearer</c>, verifies the access token, and records the device and human on the request when the device is

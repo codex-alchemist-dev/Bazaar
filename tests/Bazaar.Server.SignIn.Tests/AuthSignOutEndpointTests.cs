@@ -2,7 +2,8 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.Host.Auth;
+using Bazaar.Server.SignIn;
+using Bazaar.Server.SignIn.Tokens;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.Wire.Connection;
@@ -11,7 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Tests;
+namespace Bazaar.Server.SignIn.Tests;
 
 /// <summary><c>POST /auth/signout</c> (doc 32 section 5): revokes the calling device only; one 401 for every bad token, 403 for plaintext off the machine, 503 without services.</summary>
 public sealed class AuthSignOutEndpointTests

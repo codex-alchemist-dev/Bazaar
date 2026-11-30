@@ -3,12 +3,14 @@ using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Identity.Http;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Auth;
+namespace Bazaar.Server.SignIn;
 
 /// <summary>
 /// <c>POST /auth/signout</c> (doc 32 section 5): a signed-in client sends its access token and its device is revoked at once, so its
@@ -17,15 +19,18 @@ namespace Bazaar.Server.Host.Auth;
 /// </summary>
 public static class AuthSignOutEndpoint
 {
-    private const string _logCategory = "Bazaar.Server.Host.Auth.SignOut";
+    private const string _logCategory = "Bazaar.Server.SignIn.SignOut";
 
     /// <summary>Maps <c>POST /auth/signout</c>. Services are looked up per request, so the route answers 503 until they are registered.</summary>
     public static IEndpointRouteBuilder MapBazaarAuthSignOut(this IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        routes.MapPost("/auth/signout", (Func<HttpContext, Task<IResult>>)HandleAsync);
+        routes.MapPost("/auth/signout", ExecuteAsync);
         return routes;
     }
+
+    // A RequestDelegate keeps the route trim and AOT safe (no delegate reflection).
+    private static async Task ExecuteAsync(HttpContext http) => await (await HandleAsync(http)).ExecuteAsync(http);
 
     internal static async Task<IResult> HandleAsync(HttpContext http)
     {

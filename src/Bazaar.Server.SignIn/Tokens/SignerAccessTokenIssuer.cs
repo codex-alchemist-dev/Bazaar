@@ -1,7 +1,7 @@
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Identity.Signing;
 
-namespace Bazaar.Server.Host.Auth;
+namespace Bazaar.Server.SignIn.Tokens;
 
 /// <summary>Bridges the synchronous <see cref="IAccessTokenIssuer"/> to the identity signer. Signing throws when the key cannot be unwrapped.</summary>
 public sealed class SignerAccessTokenIssuer(IAccessTokenSigner signer) : IAccessTokenIssuer

@@ -3,12 +3,14 @@ using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Identity.Http;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Auth;
+namespace Bazaar.Server.SignIn;
 
 /// <summary>
 /// <c>GET /auth/whoami</c> (doc 32 section 5): a signed-in client sends its access token and reads who it is signed in as. Every refusal
@@ -17,15 +19,18 @@ namespace Bazaar.Server.Host.Auth;
 /// </summary>
 public static class AuthWhoAmIEndpoint
 {
-    private const string _logCategory = "Bazaar.Server.Host.Auth.WhoAmI";
+    private const string _logCategory = "Bazaar.Server.SignIn.WhoAmI";
 
     /// <summary>Maps <c>GET /auth/whoami</c>. The verifier is looked up per request, so the route answers 503 until one is registered.</summary>
     public static IEndpointRouteBuilder MapBazaarAuthWhoAmI(this IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
-        routes.MapGet("/auth/whoami", (Func<HttpContext, Task<IResult>>)HandleAsync);
+        routes.MapGet("/auth/whoami", ExecuteAsync);
         return routes;
     }
+
+    // A RequestDelegate keeps the route trim and AOT safe (no delegate reflection).
+    private static async Task ExecuteAsync(HttpContext http) => await (await HandleAsync(http)).ExecuteAsync(http);
 
     internal static async Task<IResult> HandleAsync(HttpContext http)
     {

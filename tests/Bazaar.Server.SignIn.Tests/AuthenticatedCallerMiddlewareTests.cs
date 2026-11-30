@@ -1,12 +1,13 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.Host.Auth;
+using Bazaar.Server.SignIn;
+using Bazaar.Server.SignIn.Tokens;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Signing;
 using Cdax.Identity.Http;
 using Microsoft.AspNetCore.Http;
 
-namespace Bazaar.Server.Host.Tests;
+namespace Bazaar.Server.SignIn.Tests;
 
 /// <summary>The caller middleware: a verified, unrevoked device with a matching human sets the caller; every other case leaves none (doc 32 section 5).</summary>
 public sealed class AuthenticatedCallerMiddlewareTests
