@@ -478,6 +478,8 @@
     <Project Path="src/Bazaar.StatusTui/Bazaar.StatusTui.csproj" />
     <Project Path="src/Bazaar.Server.StatusProviders/Bazaar.Server.StatusProviders.csproj" />
     <Project Path="src/Bazaar.Server.StatusProviders.Abstractions/Bazaar.Server.StatusProviders.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Status.Abstractions/Bazaar.Server.Status.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Status.Http/Bazaar.Server.Status.Http.csproj" />
     <Project Path="src/Bazaar.Souls.Abstractions/Bazaar.Souls.Abstractions.csproj" />
     <Project Path="src/Bazaar.LoopGuard.Abstractions/Bazaar.LoopGuard.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.LoopGuard/Bazaar.Server.LoopGuard.csproj" />
@@ -535,6 +537,9 @@
     <Project Path="src/Bazaar.Server.CodingWorkspace.Abstractions/Bazaar.Server.CodingWorkspace.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.CodingWorkspace/Bazaar.Server.CodingWorkspace.csproj" />
     <Project Path="src/Bazaar.Server.CodingWorkspace.GitHub/Bazaar.Server.CodingWorkspace.GitHub.csproj" />
+    <Project Path="src/Bazaar.Server.CodingGit.GitHub/Bazaar.Server.CodingGit.GitHub.csproj" />
+    <Project Path="src/Bazaar.Server.CodingPermissions.Git/Bazaar.Server.CodingPermissions.Git.csproj" />
+    <Project Path="src/Bazaar.Server.CodingPermissions.Postgres/Bazaar.Server.CodingPermissions.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.CodingReview.Abstractions/Bazaar.Server.CodingReview.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.CodingReview/Bazaar.Server.CodingReview.csproj" />
     <Project Path="src/Bazaar.Server.CodingRunner.Abstractions/Bazaar.Server.CodingRunner.Abstractions.csproj" />
@@ -1128,6 +1133,8 @@
     <Project Path="tests/Bazaar.Server.CodingGit.Tests/Bazaar.Server.CodingGit.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CodingWorkspace.Tests/Bazaar.Server.CodingWorkspace.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CodingWorkspace.GitHub.Tests/Bazaar.Server.CodingWorkspace.GitHub.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CodingGit.GitHub.Tests/Bazaar.Server.CodingGit.GitHub.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.CodingPermissions.Git.Tests/Bazaar.Server.CodingPermissions.Git.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CodingReview.Tests/Bazaar.Server.CodingReview.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CodingRunner.Tests/Bazaar.Server.CodingRunner.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Subagents.Tests/Bazaar.Server.Subagents.Tests.csproj" />

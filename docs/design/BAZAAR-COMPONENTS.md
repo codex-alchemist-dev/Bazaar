@@ -166,7 +166,7 @@ The kernel is the only code the host hard-codes. It contains:
 - Component discovery, graph validation, ordering, lifecycle and the enable/disable setting.
 - Configuration binding (`Bazaar:` sections), options validation and the safe-defaults rule.
 - The shared `NpgsqlDataSource`, the instance lock, the schema gate and the migration runner.
-- The wire transport and codec (`IWireCodec`), and the status listener.
+- The wire transport and codec (`IWireCodec`), and the status listener's bind and host wiring. The status endpoints, their options and the readiness port are the `status-http` component (`Bazaar.Server.Status.Http`, `Bazaar.Server.Status.Abstractions`).
 - Secrets resolution and the taint/approval policy, because every component depends on them (doc 15).
 - The Windows service and systemd hooks.
 

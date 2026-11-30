@@ -1,5 +1,6 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Souls.Charter;
 using Bazaar.Server.Souls.Judgments;
 using Bazaar.Server.Souls.Retirement;
@@ -8,6 +9,7 @@ using Bazaar.Server.Vault.Writes;
 using Bazaar.Souls.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Jobs;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +34,7 @@ public sealed class SoulsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["security"],
         Provides: ["feature:souls"],
         Description: "Soul charter source and writer, judgment writer and retirement coordinator.",
         SingleOwnerSeams: ["ISoulCharterSource"],
@@ -75,10 +78,22 @@ public sealed class SoulsComponent : ICdaxModule
             sp.GetService<IRetirementVmSource>(),
             sp.GetRequiredService<IVmRetentionPolicy>(),
             sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        // The follow-up for held disks (doc 07): an owner confirmation card and a job that releases day-window disks. Both need
+        // other modules (Security approvals, Jobs) and degrade without them: no card, no job, the owner confirms by command.
+        services.TryAddSingleton(sp => new VmRetentionFollowUp(sp.GetService<IJobStore>(), sp.GetService<TimeProvider>() ?? TimeProvider.System));
         services.TryAddSingleton<SoulRetirementObserver>(sp => new SoulRetirementObserver(
             sp.GetRequiredService<ISoulBindings>(),
             sp.GetRequiredService<RetirementCoordinator>(),
-            sp.GetRequiredService<RetirementRequestFactory>()));
+            sp.GetRequiredService<RetirementRequestFactory>(),
+            sp.GetRequiredService<VmRetentionFollowUp>(),
+            sp.GetService<TimeProvider>()));
+        services.TryAddSingleton(sp => new VmRetentionSweepJobHandler(
+            sp.GetRequiredService<SoulRetirementObserver>(),
+            sp.GetRequiredService<VmRetentionFollowUp>(),
+            sp.GetService<TimeProvider>() ?? TimeProvider.System,
+            sp.GetService<IOwnerApprovalEnqueuer>(),
+            sp.GetService<IApprovalStore>()));
+        services.AddSingleton<IJobHandler>(sp => sp.GetRequiredService<VmRetentionSweepJobHandler>());
         services.TryAddSingleton<IAgentLifecycleObserver>(sp => sp.GetRequiredService<SoulRetirementObserver>());
     }
 }

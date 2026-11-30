@@ -13,6 +13,9 @@
     <ProjectReference Include="..\Bazaar.Server.Identity.Abstractions\Bazaar.Server.Identity.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity\Bazaar.Server.Identity.csproj" />
     <ProjectReference Include="..\Bazaar.Secrets.Abstractions\Bazaar.Secrets.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Secrets\Bazaar.Secrets.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Secrets.Postgres\Bazaar.Server.Secrets.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Security.Postgres\Bazaar.Server.Security.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek\Bazaar.Server.Identity.Kek.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Kek.Postgres\Bazaar.Server.Identity.Kek.Postgres.csproj" />
   </ItemGroup>

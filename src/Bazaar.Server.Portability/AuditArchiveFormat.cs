@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Bazaar.Server.Security.Audit;
 
 namespace Bazaar.Server.Portability;
 
@@ -9,7 +10,9 @@ public sealed class AuditExportException(string message) : Exception(message);
 
 /// <summary>
 /// File layout of the audit export (doc 44 section 4.6): <c>audit/entries.jsonl</c>, <c>audit/checkpoints.jsonl</c> and
-/// <c>audit/archive.json</c>. UTF-8, LF, one JSON object per line, byte fields in Base64, snake_case names.
+/// <c>audit/archive.json</c>. UTF-8, LF, one JSON object per line, byte fields in Base64, snake_case names. A row line also
+/// carries <c>hash_format</c> and, when set, <c>on_behalf_of</c>; a line without <c>hash_format</c> is a legacy row (format 1),
+/// so archives exported before the audit log moved onto Cdax.Tabula still read and verify under the same format id.
 /// </summary>
 public static class AuditArchiveFormat
 {
@@ -53,7 +56,7 @@ public static class AuditArchiveFormat
                 return null;
             }
 
-            rows.Add(new AuditRow(line.Seq, line.Ts, line.Actor, line.Kind, line.Payload, line.PrevHash, line.Hash));
+            rows.Add(ToRow(line));
         }
 
         return rows;
@@ -111,7 +114,7 @@ public static class AuditArchiveFormat
                 yield break;
             }
 
-            yield return new AuditRow(parsed.Seq, parsed.Ts, parsed.Actor, parsed.Kind, parsed.Payload, parsed.PrevHash, parsed.Hash);
+            yield return ToRow(parsed);
         }
     }
 
@@ -153,7 +156,11 @@ public static class AuditArchiveFormat
     }
 
     private static RowLine ToLine(AuditRow row) =>
-        new(row.Seq, row.Ts.ToUniversalTime(), row.Actor, row.Kind, row.Payload, row.PrevHash, row.Hash);
+        new(row.Seq, row.Ts.ToUniversalTime(), row.Actor, row.Kind, row.Payload, row.PrevHash, row.Hash, row.OnBehalfOf, row.HashFormat);
+
+    // A line written before the audit log moved onto Cdax.Tabula has no hash_format: it reads as the legacy encoding.
+    private static AuditRow ToRow(RowLine line) =>
+        new(line.Seq, line.Ts, line.Actor!, line.Kind!, line.Payload!, line.PrevHash!, line.Hash!, line.OnBehalfOf, line.HashFormat ?? AuditHashFormat.Legacy);
 
     private static CheckpointLine ToLine(AuditCheckpointRecord c) =>
         new(c.FirstSeq, c.LastSeq, c.RowCount, c.ChainHeadHash, c.MerkleRoot, c.CreatedAt.ToUniversalTime(), c.KeyId, c.Signature);
@@ -210,7 +217,16 @@ public static class AuditArchiveFormat
     }
 }
 
-internal sealed record RowLine(long Seq, DateTimeOffset Ts, string? Actor, string? Kind, string? Payload, byte[]? PrevHash, byte[]? Hash);
+internal sealed record RowLine(
+    long Seq,
+    DateTimeOffset Ts,
+    string? Actor,
+    string? Kind,
+    string? Payload,
+    byte[]? PrevHash,
+    byte[]? Hash,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? OnBehalfOf = null,
+    int? HashFormat = null);
 
 internal sealed record CheckpointLine(
     long FirstSeq,

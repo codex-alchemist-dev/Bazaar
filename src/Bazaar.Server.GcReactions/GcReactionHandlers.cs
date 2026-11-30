@@ -39,7 +39,8 @@ public sealed class GcReactHandler(
     IGcReactionStore store,
     GcLiveBroadcaster broadcaster,
     SlidingRateLimiter limiter,
-    GcReactionsOptions options) : IWireRequestHandler
+    GcReactionsOptions options,
+    Cdax.Settings.ISettingStore? settings = null) : IWireRequestHandler
 {
     /// <inheritdoc />
     public string Type => WireTypes.GcReact;
@@ -47,7 +48,8 @@ public sealed class GcReactHandler(
     /// <inheritdoc />
     public async ValueTask<WireReply> HandleAsync(WireRequestContext context, CancellationToken cancellationToken)
     {
-        var limits = options;
+        // The settings registry owns these limits (gc.reaction_*); the configuration section is the fallback with no store.
+        var limits = await GcReactionSettings.EffectiveAsync(settings, options, cancellationToken).ConfigureAwait(false);
         var request = context.Payload<GcReact>();
         var principal = context.Connection.Principal;
         var clientMsgId = context.Request.Id;
