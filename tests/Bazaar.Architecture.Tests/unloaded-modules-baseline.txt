@@ -12,7 +12,6 @@ Bazaar.Server.ColumnSeal.Postgres
 Bazaar.Server.DevSandbox.Linux.Helper
 Bazaar.Server.DevSandbox.Vm
 Bazaar.Server.Embeddings.Fake
-Bazaar.Server.GitSolarSystem
 Bazaar.Server.Godot
 Bazaar.Server.GraphRetrieval
 Bazaar.Server.GraphRetrieval.Cpu
