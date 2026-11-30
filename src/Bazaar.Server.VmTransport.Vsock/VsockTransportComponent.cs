@@ -18,7 +18,9 @@ public sealed class VsockTransportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vm-transport"],
-        Provides: ["vm-transport:vsock"]);
+        Provides: ["vm-transport:vsock"],
+        Description: "AF_VSOCK transport for reaching guest VMs over vsock.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

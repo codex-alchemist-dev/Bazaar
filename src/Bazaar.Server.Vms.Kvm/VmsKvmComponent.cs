@@ -18,7 +18,9 @@ public sealed class VmsKvmComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["vms"],
-        Provides: ["feature:vms-kvm"]);
+        Provides: ["feature:vms-kvm"],
+        Description: "KVM backend for agent VMs, registered when its configuration section is set.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

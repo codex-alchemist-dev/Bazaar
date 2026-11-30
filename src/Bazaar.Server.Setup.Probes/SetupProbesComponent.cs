@@ -14,7 +14,9 @@ public sealed class SetupProbesComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["setup:probes"]);
+        Provides: ["setup:probes"],
+        Description: "Probe slot for the server setup feature; registers no services yet.",
+        Tags: ["observability", "needs-review"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

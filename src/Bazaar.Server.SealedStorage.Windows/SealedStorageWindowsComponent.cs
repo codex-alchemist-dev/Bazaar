@@ -14,7 +14,9 @@ public sealed class SealedStorageWindowsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["sealed-storage:provider:windows"]);
+        Provides: ["sealed-storage:provider:windows"],
+        Description: "Windows provider for sealed storage that seals and opens protected data on Windows hosts.",
+        Tags: ["storage", "security", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
