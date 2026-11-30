@@ -13,7 +13,8 @@ public sealed record ProcessResult(int ExitCode, bool TimedOut, string Output);
 public interface IProcessRunner
 {
     /// <summary>Runs <paramref name="executable"/> with <paramref name="arguments"/> and waits at most <paramref name="timeout"/>.</summary>
-    Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken ct = default);
+    /// <param name="environment">Extra environment variables for this one process, or null. The gate uses it to hand git a clone credential without putting it on the command line or in the clone's config.</param>
+    Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, IReadOnlyDictionary<string, string>? environment = null, CancellationToken ct = default);
 }
 
 /// <summary>The server-run verification gate of doc 17 (Verification) and doc 34 (Verification gate): clean clone, build, then the rule checks.</summary>
@@ -47,7 +48,17 @@ public interface IChangeRules
 /// <param name="BaseRef">The base branch or commit the head is compared with.</param>
 /// <param name="HeadRef">The head ref or commit to check out.</param>
 /// <param name="Number">The pull request number, for the log only.</param>
-public sealed record PullRequestVerificationRequest(string RepoPath, string BaseRef, string HeadRef, int? Number = null);
+/// <param name="Credential">Read-only clone credential for <paramref name="RepoPath"/>, or null for a location that needs none.</param>
+/// <param name="ExtraFetchRefs">Refs to fetch before checkout, for a head that no branch of the base repository names (a forge's pull request ref).</param>
+/// <param name="PreflightFailure">Set when the request cannot run at all (for example no clone credential is available). The verifier then records an <c>error</c> run without cloning.</param>
+public sealed record PullRequestVerificationRequest(
+    string RepoPath,
+    string BaseRef,
+    string HeadRef,
+    int? Number = null,
+    CloneCredential? Credential = null,
+    IReadOnlyList<string>? ExtraFetchRefs = null,
+    string? PreflightFailure = null);
 
 /// <summary>The recorded outcome of verifying a pull request.</summary>
 /// <param name="CheckRunId">The id of the row written to <c>check_runs</c>.</param>
@@ -69,7 +80,8 @@ public interface IPullRequestVerifier
 /// <param name="Number">The pull request number.</param>
 /// <param name="BaseRef">The base branch name.</param>
 /// <param name="HeadSha">The exact head commit to verify.</param>
-public sealed record PullRequestEvent(string RepoFullName, string CloneLocation, int Number, string BaseRef, string HeadSha);
+/// <param name="ExtraFetchRefs">Refs to fetch so the head is present when no branch of the base repository names it, such as <c>refs/pull/N/head</c>.</param>
+public sealed record PullRequestEvent(string RepoFullName, string CloneLocation, int Number, string BaseRef, string HeadSha, IReadOnlyList<string>? ExtraFetchRefs = null);
 
 /// <summary>
 /// Inbound port for forge adapters: tell verification that a pull request needs checking. It returns as soon as the work is queued; the
@@ -79,4 +91,39 @@ public interface IPullRequestVerificationTrigger
 {
     /// <summary>Queues verification of the event's head commit unless a check run for it already exists or is already queued.</summary>
     Task TriggerAsync(PullRequestEvent pullRequest, CancellationToken ct = default);
+}
+
+/// <summary>A read-only credential for cloning over HTTPS. The token is never logged, never put on a command line and never stored in the clone.</summary>
+/// <param name="UrlPrefix">The URL prefix git sends the credential to, such as <c>https://github.com/</c>.</param>
+/// <param name="Username">The user name the forge expects with an installation token.</param>
+/// <param name="Token">The short-lived token.</param>
+public sealed record CloneCredential(string UrlPrefix, string Username, string Token)
+{
+    /// <summary>Hides the token from logs and debugger output.</summary>
+    public override string ToString() => $"CloneCredential({UrlPrefix}, {Username}, ***)";
+}
+
+/// <summary>The outcome of asking for a clone credential: a credential, or the reason none is available.</summary>
+/// <param name="Credential">The credential, or null when unavailable.</param>
+/// <param name="UnavailableReason">A short operator-facing reason when <paramref name="Credential"/> is null. It never carries a token.</param>
+public sealed record CloneCredentialResult(CloneCredential? Credential, string? UnavailableReason = null)
+{
+    /// <summary>True when a credential is present.</summary>
+    public bool IsAvailable => Credential is not null;
+
+    /// <summary>A credential.</summary>
+    public static CloneCredentialResult Available(CloneCredential credential) => new(credential);
+
+    /// <summary>No credential, with the reason.</summary>
+    public static CloneCredentialResult Unavailable(string reason) => new(null, reason);
+}
+
+/// <summary>
+/// Supplies the clone credential for server-side verification (doc 17, Verification; credential rule PROPOSED). The forge adapter implements it.
+/// A dedicated verifier principal holds the lease, never the pull request author's agent, so verification borrows no author authority.
+/// </summary>
+public interface IVerificationCloneAuth
+{
+    /// <summary>Returns a read-only credential for <paramref name="repoFullName"/>, or says why none is available. Never throws for a missing configuration.</summary>
+    ValueTask<CloneCredentialResult> AcquireAsync(string repoFullName, CancellationToken ct = default);
 }

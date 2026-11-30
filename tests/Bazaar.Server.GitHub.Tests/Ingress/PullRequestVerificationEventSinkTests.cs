@@ -19,7 +19,10 @@ public sealed class PullRequestVerificationEventSinkTests
         await sink.DeliverAsync(Delivery(Event(action)), TestContext.Current.CancellationToken);
 
         var queued = Assert.Single(trigger.Events);
-        Assert.Equal(new PullRequestEvent("codex-alchemist-dev/Bazaar", "https://github.com/codex-alchemist-dev/Bazaar.git", 42, "main", "abc123"), queued);
+        Assert.Equal("codex-alchemist-dev/Bazaar", queued.RepoFullName);
+        Assert.Equal("https://github.com/codex-alchemist-dev/Bazaar.git", queued.CloneLocation);
+        Assert.Equal((42, "main", "abc123"), (queued.Number, queued.BaseRef, queued.HeadSha));
+        Assert.Equal(["refs/pull/42/head"], queued.ExtraFetchRefs);
         Assert.Equal(1, inner.Delivered);
     }
 

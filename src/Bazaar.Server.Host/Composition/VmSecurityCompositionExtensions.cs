@@ -4,6 +4,7 @@ using Bazaar.Server.Settings;
 using Bazaar.Server.VmEgress;
 using Bazaar.Server.VmEgress.Approvals;
 using Bazaar.Server.VmEgress.Approvals.Security;
+using Bazaar.Server.VmEgress.Enforcers;
 using Bazaar.Server.VmEgress.HyperV;
 using Bazaar.Server.VmEgress.Nftables;
 using Bazaar.Server.VmGuestNonce;
@@ -33,8 +34,10 @@ namespace Bazaar.Server.Host.Composition;
 /// that could allow anything. Gaps left in force today:
 /// </para>
 /// <list type="bullet">
-/// <item><description><b>Egress enforcer</b>: no Hyper-V or nftables executor exists, so <see cref="IEgressEnforcer"/> stays
-/// <c>UnavailableEgressEnforcer</c>, which throws; the egress policy reports it instead of claiming default-deny.</description></item>
+/// <item><description><b>Egress enforcer and start guard</b>: the Hyper-V and nftables enforcers replace the unavailable one, and the host supplies their
+/// target resolver over the VM store. <c>EgressStartGuard</c> refuses to start a VM until egress is in force for it, unless the backend says its
+/// VMs have no network path by construction (KVM always; Windows Sandbox when its networking is disabled). With no <c>Bazaar:VmEgress:ProxyAddress</c>
+/// every other VM is refused. The nftables enforcer still refuses while the VM store records no guest interface.</description></item>
 /// <item><description><b>Egress allowlist store</b>: only the in-memory store exists; allowlist growth is lost on restart. A durable store is unbuilt.</description></item>
 /// <item><description><b>Egress allowlist settings</b>: <c>security.egress.default_allowlist</c> and <c>vm.egress.allowlist_change_approval</c> have no
 /// setting contribution yet, so the options keep their shipped values (empty allowlist, approval tier floor).</description></item>
@@ -55,8 +58,7 @@ namespace Bazaar.Server.Host.Composition;
 /// need a Hello nonce per VM. Remaining gaps: <b>no nonce source exists</b> (the VM store has no nonce, no backend issues one at create or delivers it to the
 /// guest, except the Windows Sandbox connector, which makes its own), so the opener is off and the directory is empty; no <c>IGuestPeerIdResolver</c> maps
 /// a backend ref name to the Hyper-V VM GUID or vsock CID the listener reports, so the peer id would be the backend ref and a real listener would refuse it.
-/// The egress target resolver is built from the same lookup inside <c>AddBazaarVmEgressEnforcers</c>, which this host does not call yet; the
-/// lookup has no guest interface, so the nftables enforcer would refuse.</description></item>
+/// The egress target resolver is built from the same lookup (above).</description></item>
 /// <item><description><b>Guest scrubber</b>: the real <c>VmGuestScrubber</c> needs a VM lifecycle service, which exists only when a VM backend is configured
 /// (<c>Bazaar:Vms:WindowsSandbox</c>). Without one the scrubber stays unavailable and refuses.</description></item>
 /// <item><description><b>Approvals</b>: the egress port uses the approvals service from agent safety; the owner-approval verifier is the unbuilt
@@ -75,10 +77,20 @@ public static class VmSecurityCompositionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.AddBazaarVmEgress();
+        // The proxy a guest reaches comes from Bazaar:VmEgress (ProxyAddress, ProxyPort). With no address the start guard refuses every VM that is
+        // not isolated by construction, so an unconfigured host runs no VM with an open network (doc 16 WP9, fail closed).
+        var egressSection = configuration.GetSection(VmEgressConfigurationSection);
+        services.AddBazaarVmEgress(builder =>
+        {
+            builder.ProxyAddress = string.IsNullOrWhiteSpace(egressSection["ProxyAddress"]) ? null : egressSection["ProxyAddress"];
+            builder.ProxyPort = int.TryParse(egressSection["ProxyPort"], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var port) ? port : 0;
+        });
         AddVmEgressProvider(services, configuration);
         services.AddBazaarVmEgressApprovals();
         services.AddBazaarVmEgressApprovalsSecurity();
+
+        // The enforcers act only when the host supplies the agent-to-VM port, and this is that decision: targets come from the VM store.
+        services.AddBazaarVmEgressTargetResolver();
 
         // The three ports first, so the guard below passes when the module is enabled and has a root. TryAdd: a host override registered
         // earlier wins. Without a root or with the component off, nothing is registered and the manager stays absent.
@@ -129,6 +141,9 @@ public static class VmSecurityCompositionExtensions
         services.AddBazaarVmGuestOpener();
         return services;
     }
+
+    /// <summary>The configuration section of the egress proxy (<c>ProxyAddress</c>, <c>ProxyPort</c>).</summary>
+    public const string VmEgressConfigurationSection = "Bazaar:VmEgress";
 
     /// <summary>The module id of the VM egress policy, as the module list and the settings name it.</summary>
     public const string VmEgressModuleId = "vm-egress";

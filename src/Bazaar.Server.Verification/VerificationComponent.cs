@@ -1,4 +1,5 @@
 using Bazaar.Server.CodingStore;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Verification.Rules;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -24,6 +25,7 @@ public sealed class VerificationComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["coding-store"],
         Provides: ["feature:verification"],
         Description: "Server-run verification of pull requests: clean clone, build, rule checks, recorded as check runs.",
         Tags: ["coding", "verification"]);
@@ -35,6 +37,7 @@ public sealed class VerificationComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var options = ReadOptions(configuration.GetSection(VerificationOptions.SectionName));
@@ -65,7 +68,8 @@ public sealed class VerificationComponent : ICdaxModule
             sp.GetRequiredService<IPullRequestVerifier>(),
             sp.GetRequiredService<ICheckRunStore>(),
             sp.GetRequiredService<VerificationOptions>(),
-            sp.GetRequiredService<ILogger<PullRequestVerificationWorker>>()));
+            sp.GetRequiredService<ILogger<PullRequestVerificationWorker>>(),
+            sp.GetService<IVerificationCloneAuth>()));
         services.TryAddSingleton<IPullRequestVerificationTrigger>(sp => sp.GetService<ICheckRunStore>() is null
             ? new IdleVerification()
             : sp.GetRequiredService<PullRequestVerificationWorker>());
@@ -106,7 +110,7 @@ public sealed class VerificationComponent : ICdaxModule
 /// <summary>Registered when no confined runner exists: every command is refused, so the gate throws and the run is recorded as an error.</summary>
 internal sealed class UnavailableProcessRunner : IProcessRunner
 {
-    public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken ct = default) =>
+    public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, IReadOnlyDictionary<string, string>? environment = null, CancellationToken ct = default) =>
         throw new InvalidOperationException("No confined command runner is registered for verification and Bazaar:Verification:AllowUnconfinedRunner is off.");
 }
 

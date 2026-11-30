@@ -38,7 +38,9 @@ public sealed record GateRequest(
     IReadOnlyList<string> BuildArguments,
     TimeSpan BuildTimeout,
     bool ReviewerApprovedTestEdits = false,
-    IReadOnlyList<CommandRecord>? SubmittedCommandLog = null);
+    IReadOnlyList<CommandRecord>? SubmittedCommandLog = null,
+    CloneCredential? Credential = null,
+    IReadOnlyList<string>? ExtraFetchRefs = null);
 
 /// <param name="Findings">One finding per check, pass or not.</param>
 /// <param name="Commands">Every command the gate ran, with the exit code it observed.</param>

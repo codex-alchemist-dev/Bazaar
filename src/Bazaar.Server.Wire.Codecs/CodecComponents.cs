@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Discovery;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,7 +29,9 @@ public sealed class CborCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:cbor"]);
+        Provides: ["wire:codec:cbor"],
+        Description: "Optional wire codec that encodes Bazaar frames as CBOR.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -36,6 +39,7 @@ public sealed class CborCodecComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireCodec, Bazaar.Wire.Codec.Cbor.CborWireCodec>());
         services.AddSingleton<IWireDiscoveryContribution>(new CodecDiscoveryContribution("cbor"));
     }
@@ -53,7 +57,9 @@ public sealed class MessagePackCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:msgpack"]);
+        Provides: ["wire:codec:msgpack"],
+        Description: "Optional wire codec that encodes Bazaar frames as MessagePack.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -61,6 +67,7 @@ public sealed class MessagePackCodecComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireCodec, Bazaar.Wire.Codec.MessagePack.MsgPackWireCodec>());
         services.AddSingleton<IWireDiscoveryContribution>(new CodecDiscoveryContribution("msgpack"));
     }
@@ -78,7 +85,9 @@ public sealed class MemoryPackCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:memorypack"]);
+        Provides: ["wire:codec:memorypack"],
+        Description: "Optional wire codec that encodes Bazaar frames as MemoryPack.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -86,6 +95,7 @@ public sealed class MemoryPackCodecComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireCodec, Bazaar.Wire.Codec.MemoryPack.MemoryPackWireCodec>());
         services.AddSingleton<IWireDiscoveryContribution>(new CodecDiscoveryContribution("memorypack"));
     }
@@ -103,7 +113,9 @@ public sealed class ProtobufCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:protobuf"]);
+        Provides: ["wire:codec:protobuf"],
+        Description: "Optional wire codec that encodes Bazaar frames as Protobuf.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -111,6 +123,7 @@ public sealed class ProtobufCodecComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireCodec, Bazaar.Wire.Codec.Protobuf.ProtobufWireCodec>());
         services.AddSingleton<IWireDiscoveryContribution>(new CodecDiscoveryContribution("protobuf"));
     }

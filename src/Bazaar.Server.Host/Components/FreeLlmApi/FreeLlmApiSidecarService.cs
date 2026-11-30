@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Bazaar.Resilience;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Microsoft.Extensions.Options;
 
@@ -20,7 +21,7 @@ public sealed partial class FreeLlmApiSidecarService(
     private static readonly TimeSpan _maxBackoff = TimeSpan.FromMinutes(1);
 
     private readonly FreeLlmApiOptions _options = options.Value;
-    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private readonly HttpClient _http = ResilientHttpClient.Create("freellmapi-sidecar", HttpResilienceProfile.Probe());
     private FreeLlmApiSidecarPlan? _plan;
     private Process? _process;
 

@@ -1,3 +1,4 @@
+using Bazaar.Resilience;
 using Bazaar.Server.Git;
 using Bazaar.Server.Git.GitHub;
 using Bazaar.Server.GitHub.Adapter;
@@ -19,6 +20,9 @@ namespace Bazaar.Server.GitHub;
 
 public static class GitHubRegistration
 {
+    /// <summary>The resilience client name of the GitHub adapter (doc 52, doc 05 "Outbound resilience").</summary>
+    public const string AdapterClientName = "github-adapter";
+
     /// <summary>Configuration section for the adapter options and the Identity Service token source.</summary>
     public const string ConfigurationSection = "Bazaar:GitHub";
 
@@ -73,6 +77,12 @@ public static class GitHubRegistration
                 ? new PullRequestVerificationEventSink(sink, verification)
                 : sink;
         });
+        // Clone credential for server-side verification: a dedicated verifier principal, fail closed when unconfigured (PROPOSED, doc 17).
+        services.TryAddSingleton(new GitHubVerificationOptions { VerifierPrincipalId = section["Verification:VerifierPrincipalId"] ?? string.Empty });
+        services.TryAddSingleton<Bazaar.Server.Verification.IVerificationCloneAuth>(sp => new GitHubVerificationCloneAuth(
+            sp.GetService<Bazaar.Server.Identity.GitHubApp.IGitHubAppTokenPort>(),
+            sp.GetRequiredService<GitHubVerificationOptions>(),
+            sp.GetRequiredService<GitHubIngressOptions>()));
         services.AddBazaarGitHubPrGc(configuration);
         // No-op defaults; the Postgres provider replaces them when a database exists.
         services.TryAddSingleton<IGitHubPrLookup, NoGitHubPrLookup>();
@@ -111,8 +121,9 @@ public static class GitHubRegistration
         services.TryAddSingleton(sp => CreateTokenProvider(sp));
 
         // One adapter serves the public IGitHubAdapter and the internal merge executor.
+        services.AddBazaarHttpClient(AdapterClientName, HttpResilienceProfile.Api());
         services.TryAddSingleton(sp => new GitHubAdapter(
-            new HttpClient(),
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(AdapterClientName),
             sp.GetRequiredService<IGitHubTokenProvider>(),
             sp.GetRequiredService<IGitHubRateState>(),
             sp.GetRequiredService<GitHubAdapterOptions>(),

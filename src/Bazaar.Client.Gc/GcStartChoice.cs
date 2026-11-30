@@ -6,8 +6,7 @@ namespace Bazaar.Client.Gc;
 
 /// <summary>
 /// Chooses the group chat a desktop head opens when no <c>--dev-gc</c> or <c>BAZAAR_GC</c> names one, and fetches the GC list over a short wire
-/// connection (docs/design/02, GC list [PROPOSED]; docs/design/01, <c>gc.default_gc_rule</c>). A remembered GC is kept while the person is still a
-/// member; otherwise the server's <c>defaultGcId</c> is used.
+/// connection (docs/design/02, GC list [PROPOSED]; docs/design/01, <c>gc.default_gc_rule</c>). The start-up choice itself is cached (<see cref="ChooseCached"/>); <see cref="Pick"/> is for the list once it has loaded.
 /// </summary>
 public static class GcStartChoice
 {
@@ -67,21 +66,9 @@ public static class GcStartChoice
     }
 
     /// <summary>
-    /// The start-up choice for a head, run before its window exists: the GC from <see cref="Pick"/>, or null when the server cannot be asked
-    /// within <paramref name="budget"/> or refuses. Nothing throws.
+    /// The start-up choice for a head, made without a server call so the window paints at once: the group chat remembered for this server, or
+    /// null (the window opens on the Dashboard). Whether the person is still a member is settled afterwards by the GC list, which loads in the
+    /// background and offers the server's default chat (docs/design/28, first paint from cache).
     /// </summary>
-    public static Guid? ChooseOnServer(Uri server, string token, Guid? remembered, string deviceClass, string clientBuild, TimeSpan budget)
-    {
-        try
-        {
-            using var cancellation = new CancellationTokenSource(budget);
-            var reply = FetchAsync(server, token, deviceClass, clientBuild, TimeProvider.System, cancellation.Token).GetAwaiter().GetResult();
-            return Pick(reply, remembered);
-        }
-        catch (Exception)
-        {
-            // An unreachable or refusing server means no chat at start-up; the GC pane shows the list once it can be reached.
-            return null;
-        }
-    }
+    public static Guid? ChooseCached(Guid? remembered) => remembered;
 }

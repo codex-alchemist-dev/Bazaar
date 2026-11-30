@@ -206,18 +206,32 @@ public class ClientModuleHostTests
     }
 
     [Fact]
-    public void A_hard_dependency_cycle_skips_the_modules_in_it_and_the_rest_still_load()
+    public void A_hard_dependency_cycle_loads_together_and_the_modules_behind_it_load_after_it()
     {
         var a = new FakeModule(Manifest("bazaar.a") with { DependsOn = ["bazaar.b"] });
         var b = new FakeModule(Manifest("bazaar.b") with { DependsOn = ["bazaar.a"] });
         var behind = new FakeModule(Manifest("bazaar.behind") with { DependsOn = ["bazaar.a"] });
         var fine = new FakeModule(Manifest("bazaar.fine"));
 
-        var result = ClientModuleHost.Load([a, b, behind, fine], _host);
+        var result = ClientModuleHost.Load([behind, a, b, fine], _host);
 
-        Assert.Equal(["bazaar.fine"], result.Loaded.Select(m => m.Id).ToArray());
-        Assert.Equal(3, result.Skipped.Count(skip => skip.Code == "dependency-cycle"));
-        Assert.Equal(0, a.RegisterCalls);
+        Assert.Empty(result.Skipped);
+        Assert.Equal(["bazaar.fine", "bazaar.a", "bazaar.b", "bazaar.behind"], result.Loaded.Select(m => m.Id).ToArray());
+        Assert.Equal(1, a.RegisterCalls);
+        Assert.Equal(1, b.RegisterCalls);
+    }
+
+    [Fact]
+    public void A_cycle_member_that_cannot_load_does_not_take_its_partner_down()
+    {
+        var a = new FakeModule(Manifest("bazaar.a") with { DependsOn = ["bazaar.b"] }, _ => throw new InvalidOperationException("boom"));
+        var b = new FakeModule(Manifest("bazaar.b") with { DependsOn = ["bazaar.a"] });
+        var c = new FakeModule(Manifest("bazaar.c") with { DependsOn = ["bazaar.b"] });
+
+        var result = ClientModuleHost.Load([a, b, c], _host);
+
+        Assert.Equal(["bazaar.b", "bazaar.c"], result.Loaded.Select(m => m.Id).ToArray());
+        Assert.Equal(["bazaar.a"], result.Skipped.Select(skip => skip.ModuleId).ToArray());
     }
 
     [Fact]
