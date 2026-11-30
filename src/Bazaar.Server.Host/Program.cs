@@ -4,12 +4,14 @@ using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Dashboard;
 using Bazaar.Server.Approvals.Http;
+using Bazaar.Server.Components.Backup.Http;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Community.Drafts;
 using Bazaar.Server.Community.Observatory;
 using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Twin;
 using Bazaar.Server.Council.Http;
+using Bazaar.Server.Gc.Edit;
 using Bazaar.Server.DeviceEnrolment.Http;
 using Bazaar.Server.GitHub;
 using Bazaar.Server.Host.Analytics;
@@ -22,6 +24,7 @@ using Bazaar.Server.Host.Status;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.OfflineSync;
+using Bazaar.Server.Settings.Http;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
@@ -119,6 +122,7 @@ app.MapBazaarAuthWhoAmI();
 app.MapBazaarGitHubRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarCompanyReadRoutes();
 app.MapBazaarApprovalRoutes(HttpSurfaceEndpoints.Guarded);
+app.MapBazaarSettingsRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarDeviceEnrolmentRoutes();
 app.MapCommunityLog();
 app.MapBazaarTalentToolGrants(route => route.RequireBazaarAuth());
@@ -126,7 +130,13 @@ app.MapBazaarTalentLibrary(route => route.RequireBazaarAuth());
 app.MapCommunityDraftDecision();
 app.MapCommunityDraftReads();
 app.MapBazaarAnalytics(AnalyticsHostAuth.ResolveAsync);
+app.MapGcMessageHistory((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapBazaarDashboard((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, new DashboardViewer(principal.Id, principal.Kind))));
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, BackupHttpComponent.ManifestDefinition.Id))
+{
+    app.MapBazaarRestoreRoutes();
+}
+
 app.MapBazaarSetup();
 app.MapBazaarWalkthrough();
 app.MapBazaarSoulProfile();

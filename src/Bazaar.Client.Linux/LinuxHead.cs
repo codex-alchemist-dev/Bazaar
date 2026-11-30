@@ -84,7 +84,8 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly LatePaneSurface _surface = new();
     private readonly TerminalSessionManager _terminals;
     private readonly ServerTerminalConnection? _terminalWire;
-    private readonly ChatHost? _chat;
+    private readonly GcChatSwitch _gcChats;
+    private readonly GcListViewModel _gcList;
     private readonly LinuxHeadOptions _options;
     private readonly UpdateNoticeBanner _banner;
     private readonly UpdateRestart _restart;
@@ -128,20 +129,35 @@ internal sealed class LinuxHead : IAsyncDisposable
             new FilePreferenceStorage(options.Paths.PreferencesFile, log));
         var viewActions = ViewActionRouter.ForServices(new PaneNavigator(_surface), _commands, Preferences);
 
+        // The chat the person runs, and the GC list that fills the pane while no chat is open (docs/design/28, GC pane).
+        var cursors = new FileCursorStore(options.Paths.CursorFile);
+        _gcChats = new GcChatSwitch(
+            gc => ChatSettingsResolver.ForGroupChat(gc, ClientServer.Current, ClientCredential.Current, Environment.GetEnvironmentVariable(ChatConnectionSettings.NameVariable)),
+            cursors,
+            "linux",
+            options.ClientBuild,
+            action => Dispatcher.UIThread.Post(action),
+            log,
+            remember: s => ChatSettingsResolver.Remember(options.Paths.LastGcFile, s),
+            onWelcome: options.Updates.OnWelcome);
         if (options.Settings is { } settings)
         {
-            _chat = ChatHost.Start(settings, new FileCursorStore(options.Paths.CursorFile), "linux", options.ClientBuild, action => Dispatcher.UIThread.Post(action), log, options.Updates.OnWelcome);
+            _gcChats.Start(settings);
         }
+
+        _gcList = new GcListViewModel(_gcChats.Open, gc => GcListViewModel.LastReadFrom(cursors, gc), _gcChats.Current?.Model);
 
         var context = new PaneModuleContext(Report: message => log($"Bazaar: {message}"))
             .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
             .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
+            .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
-        if (_chat is not null)
+        context = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(_gcList);
+        if (_gcChats.Current is { } running)
         {
-            context = context.With<IChatViewModel>(_chat.Model).With<IChatViewFactory>(ChatViewFactory.Instance);
+            context = context.With<IChatViewModel>(running.Model);
         }
 
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
@@ -167,6 +183,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         RegisterCommands();
         _surface.Bind(Registry.Contains, ShowAsync);
+        LoadGcList(options.ClientBuild);
 
         // The update notice strip sits above the pane slot, inside the shell chrome (doc 30 section 7).
         var restart = options.Updates.CreateRestart(options.Args, () => _ = QuitAfterDisposeAsync());
@@ -199,6 +216,22 @@ internal sealed class LinuxHead : IAsyncDisposable
         ShellHost.Install(Window, new SystemLocaleSource(), new AnnouncementGate(TimeProvider.System));
         Window.Opened += async (_, _) => await AttachPaletteAsync();
         Window.Closed += async (_, _) => await DisposeAsync();
+    }
+
+    /// <summary>Fills the GC list from the server, off the UI thread. Without a signed-in session the list says so.</summary>
+    private void LoadGcList(string clientBuild)
+    {
+        var token = ClientCredential.Current;
+        if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
+        {
+            _gcList.ShowStatus(GcListViewModel.StatusSignedOut);
+            return;
+        }
+
+        var server = EndpointWireClient.SocketUri(ClientServer.Current);
+        _ = _gcList.LoadAsync(
+            ct => GcStartChoice.FetchAsync(server, token, "linux", clientBuild, TimeProvider.System, ct),
+            action => Dispatcher.UIThread.Post(action));
     }
 
     /// <summary>The main window. Its content is the pane slot, wrapped by the shell chrome.</summary>
@@ -258,10 +291,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
-        if (_chat is not null)
-        {
-            await _chat.DisposeAsync().ConfigureAwait(false);
-        }
+        await _gcChats.DisposeAsync().ConfigureAwait(false);
 
         if (_athanor is not null)
         {

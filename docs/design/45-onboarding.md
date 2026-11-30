@@ -305,6 +305,7 @@ The brief names this step "Nigerian Prince Protocol". Doc 22 calls the same opti
 - **To enable.** The owner gives a dated acknowledgement, which is written to `audit_log`. The bait identity is a fictional persona with its own mailbox. It never uses an agent's address, a real person's name, Passport access, real payment data or real personal data. Every reply is owner-approved with a written reason.
 - **Automatic stop.** Any sign of a real third party, any threat, any request for credentials or money stops the protocol and disables it.
 - **Setting.** `security.scam_mail.protocol_enabled` (doc 15), false by default, changed only through the risk wizard, which is an owner-tier change.
+- **Wizard step (BUILT 2026-11-30, implementation status).** `SetupWizardSteps` now has an `email` step (`email.enabled`, default no; `email.backend` only when on) and a `scamMail` step. The scam-mail questions are skipped unless `email.enabled` was answered yes (`SetupWizardSteps.IsShown`, applied by the engine). `scamMail.consider` (default no) leads to `scamMail.acknowledge`, which shows the plain-words risk text and, on yes, writes `scamMailProtocol.enabled=true`; the plan then holds the change for owner approval. Declining anywhere writes nothing and scam mail stays quarantined. Writing the dated acknowledgement row to `audit_log` is not built yet.
 
 ## 1.12 Kodo verifies the finished setup [PLANNED; doc 46]
 

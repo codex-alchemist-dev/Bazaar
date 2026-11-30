@@ -66,6 +66,12 @@ public static class GitHubRegistration
                 ? new PullRequestVerificationEventSink(sink, verification)
                 : sink;
         });
+        // Clone credential for server-side verification: a dedicated verifier principal, fail closed when unconfigured (PROPOSED, doc 17).
+        services.TryAddSingleton(new GitHubVerificationOptions { VerifierPrincipalId = section["Verification:VerifierPrincipalId"] ?? string.Empty });
+        services.TryAddSingleton<Bazaar.Server.Verification.IVerificationCloneAuth>(sp => new GitHubVerificationCloneAuth(
+            sp.GetService<Bazaar.Server.Identity.GitHubApp.IGitHubAppTokenPort>(),
+            sp.GetRequiredService<GitHubVerificationOptions>(),
+            sp.GetRequiredService<GitHubIngressOptions>()));
         services.AddBazaarGitHubPrGc(configuration);
         // No-op defaults; the Postgres provider replaces them when a database exists.
         services.TryAddSingleton<IGitHubPrLookup, NoGitHubPrLookup>();

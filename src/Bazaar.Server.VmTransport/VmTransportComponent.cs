@@ -18,7 +18,9 @@ public sealed class VmTransportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:vm-transport"]);
+        Provides: ["feature:vm-transport"],
+        Description: "Guest transport layer for agent VMs; each hypervisor's transport plugs in beneath it.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

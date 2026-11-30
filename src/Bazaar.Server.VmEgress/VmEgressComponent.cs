@@ -18,7 +18,9 @@ public sealed class VmEgressComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:vm-egress"]);
+        Provides: ["feature:vm-egress"],
+        Description: "Controls outbound network egress from agent VMs, with the enforcer chosen per host platform.",
+        Tags: ["vm", "security"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

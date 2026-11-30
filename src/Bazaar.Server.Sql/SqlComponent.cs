@@ -14,7 +14,9 @@ public sealed class SqlComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:sql"]);
+        Provides: ["feature:sql"],
+        Description: "Embedded core Postgres migrations for the server schema; the component declares its manifest and registers nothing else.",
+        Tags: ["data", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

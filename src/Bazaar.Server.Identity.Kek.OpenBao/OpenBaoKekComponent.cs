@@ -17,7 +17,9 @@ public sealed class OpenBaoKekComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["identity-kek"],
-        Provides: ["identity:kek:kind:openbao"]);
+        Provides: ["identity:kek:kind:openbao"],
+        Description: "OpenBao KEK provider, which keeps the key on an OpenBao server when the identity KEK setting selects it.",
+        Tags: ["identity", "secrets", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

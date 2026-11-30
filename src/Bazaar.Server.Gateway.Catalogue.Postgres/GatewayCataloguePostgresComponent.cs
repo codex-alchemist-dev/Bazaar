@@ -14,7 +14,9 @@ public sealed class GatewayCataloguePostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["gateway:provider:catalogue-postgres"]);
+        Provides: ["gateway:provider:catalogue-postgres"],
+        Description: "Postgres provider that stores the model gateway catalogue.",
+        Tags: ["ai-gateway", "provider", "data"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

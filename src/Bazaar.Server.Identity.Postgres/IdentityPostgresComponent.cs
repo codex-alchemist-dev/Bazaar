@@ -19,7 +19,9 @@ public sealed class IdentityPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:identity-postgres"]);
+        Provides: ["provider:identity-postgres"],
+        Description: "Postgres identity provider with the read-only credential directory that the identity service looks people up in.",
+        Tags: ["identity", "provider", "data"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

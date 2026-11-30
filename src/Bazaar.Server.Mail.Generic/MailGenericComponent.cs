@@ -14,7 +14,9 @@ public sealed class MailGenericComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["mail:provider:generic"]);
+        Provides: ["mail:provider:generic"],
+        Description: "Generic IMAP and SMTP mail provider for any operator-configured mail domain.",
+        Tags: ["mail", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
