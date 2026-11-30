@@ -1,4 +1,5 @@
 using Bazaar.Resilience;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -27,7 +28,11 @@ public sealed class CommunityGitHubComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarCommunityGitHub();
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarCommunityGitHub();
+    }
 }
 
 /// <summary>Registration for the GitHub community adapter.</summary>

@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Usage;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Observatory;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -38,6 +39,9 @@ public sealed class ObservatoryBridgeComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IUsageCostCalculator>(sp => new PriceTableCostCalculator(sp.GetService<PriceTable>()));
+    }
 }

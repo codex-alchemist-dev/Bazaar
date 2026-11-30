@@ -1,4 +1,5 @@
 using Bazaar.Server.Gateway.Adapters;
+using Bazaar.Server.Modules.Health;
 using Cdax.Kodo.Modules;
 using Bazaar.Server.Secrets;
 using Cdax.Core;
@@ -31,6 +32,7 @@ public sealed class ClaudeCodeComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // Guided setup is how an operator turns the provider on, so it is available while the provider is off.
