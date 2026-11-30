@@ -22,7 +22,9 @@ public sealed class KekComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["identity:kek:provider", "identity:dek:service", "secrets:kek"]);
+        Provides: ["identity:kek:provider", "identity:dek:service", "secrets:kek"],
+        Description: "Key encryption key (KEK) module: the provider interface that seals the data encryption keys for identity and secrets.",
+        Tags: ["identity", "secrets"]);
 
     /// <summary>The configuration key holding <c>identity.kek_provider</c>.</summary>
     public const string KekProviderKey = "Bazaar:Identity:KekProvider";

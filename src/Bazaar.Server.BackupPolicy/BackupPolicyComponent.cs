@@ -17,7 +17,9 @@ public sealed class BackupPolicyComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:backup-policy"]);
+        Provides: ["feature:backup-policy"],
+        Description: "Backup policy settings. Contributes the backup target keys that setup writes and the Backup feature reads.",
+        Tags: ["backup", "settings"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

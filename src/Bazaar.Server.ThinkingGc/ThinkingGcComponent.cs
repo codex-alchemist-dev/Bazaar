@@ -19,7 +19,9 @@ public sealed class ThinkingGcComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
-        Provides: ["feature:thinking-gc"]);
+        Provides: ["feature:thinking-gc"],
+        Description: "Gives each agent a Thinking GC nested under every GC it works in, and writes its reasoning and turn steps there.",
+        Tags: ["chat", "agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

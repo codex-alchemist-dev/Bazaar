@@ -15,7 +15,9 @@ public sealed class CommunityGitHubBridgeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["community-github", "github"],
-        Provides: ["feature:community-github-bridge"]);
+        Provides: ["feature:community-github-bridge"],
+        Description: "Bridges the community module to the GitHub module, supplying tokens and opening pull requests.",
+        Tags: ["community", "git"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

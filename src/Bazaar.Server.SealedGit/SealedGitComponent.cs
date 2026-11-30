@@ -19,7 +19,9 @@ public sealed class SealedGitComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-storage"],
-        Provides: ["security:sealed-git"]);
+        Provides: ["security:sealed-git"],
+        Description: "Bare git repositories whose files live in sealed storage; folder creation fails closed without an OS platform provider.",
+        Tags: ["git", "security", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
