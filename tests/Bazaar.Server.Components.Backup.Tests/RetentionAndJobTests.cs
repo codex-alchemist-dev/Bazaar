@@ -58,6 +58,29 @@ public sealed class RetentionAndJobTests
     }
 
     [Fact]
+    public void A_torn_sidecar_is_ignored_and_its_directory_is_kept()
+    {
+        using var dir = new TempDir();
+        var torn = Directory.CreateDirectory(Path.Combine(dir.Path, "set-torn")).FullName;
+        File.WriteAllText(Path.Combine(torn, BaseBackupJob.SidecarName), "{\"SetId\":\"a\",\"Tak");
+
+        Assert.Empty(BaseBackupJob.DiscoverSets(dir.Path));
+        Assert.True(Directory.Exists(torn));
+    }
+
+    [Fact]
+    public async Task The_sidecar_is_written_whole_and_leaves_no_temp_file()
+    {
+        using var dir = new TempDir();
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 10, 30, 0, 0, 0, TimeSpan.Zero));
+        var run = await new BaseBackupJob(new FakeEngine(time), dir.Path, 2, time, new InMemoryBackupRunLog()).RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(BackupState.Succeeded, run.State);
+        var set = Assert.Single(BaseBackupJob.DiscoverSets(dir.Path));
+        Assert.Empty(Directory.EnumerateFiles(set.Path, ".*.tmp"));
+    }
+
+    [Fact]
     public async Task Failed_engine_run_is_recorded_and_deletes_nothing()
     {
         using var dir = new TempDir();

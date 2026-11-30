@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Components.Backup.Processes;
+using Bazaar.Server.Components.Backup.Restore;
 using Cdax.Backup;
 using Cdax.Backup.Retention;
 
@@ -38,7 +39,10 @@ public sealed class BaseBackupJob(
             Directory.CreateDirectory(setsRoot);
             var destination = Path.Combine(setsRoot, "set-" + runId.ToString("N"));
             var set = await engine.TakeBaseBackupAsync(destination, ct).ConfigureAwait(false);
-            await File.WriteAllTextAsync(Path.Combine(set.Path, SidecarName), JsonSerializer.Serialize(new SidecarV1(set.SetId, set.TakenAt, set.Bytes, set.StartWal)), ct).ConfigureAwait(false);
+            // Temp file, flush, rename: a crash leaves either no sidecar or a whole one, never a torn half that retention would trip over.
+            DurableFile.WriteAtomically(
+                Path.Combine(set.Path, SidecarName),
+                JsonSerializer.SerializeToUtf8Bytes(new SidecarV1(set.SetId, set.TakenAt, set.Bytes, set.StartWal)));
 
             var existing = DiscoverSets(setsRoot).ToList();
             var plan = RetentionPlanner.Plan(existing, baseSetsKept);
@@ -108,7 +112,7 @@ public sealed class BaseBackupJob(
         }
     }
 
-    /// <summary>Base sets on disk, read from their sidecars. Directories without a valid sidecar are ignored, never deleted.</summary>
+    /// <summary>Base sets on disk, read from their sidecars. Directories without a valid sidecar (missing, torn or unreadable) are ignored, never deleted.</summary>
     public static IEnumerable<BackupSet> DiscoverSets(string setsRoot)
     {
         if (!Directory.Exists(setsRoot))
@@ -118,7 +122,17 @@ public sealed class BaseBackupJob(
             var sidecar = Path.Combine(dir, SidecarName);
             if (!File.Exists(sidecar))
                 continue;
-            var v = JsonSerializer.Deserialize<SidecarV1>(File.ReadAllText(sidecar));
+            SidecarV1? v;
+            try
+            {
+                v = JsonSerializer.Deserialize<SidecarV1>(File.ReadAllText(sidecar));
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+            {
+                // A torn or unreadable sidecar (a crash while it was written) means no valid set here: ignored, never deleted.
+                continue;
+            }
+
             if (v is null)
                 continue;
             yield return new BackupSet(v.SetId, dir, v.TakenAt, v.Bytes, v.StartWal);
