@@ -50,6 +50,7 @@ public sealed class KodoIncidentsComponent : ICdaxModule
         services.TryAddSingleton<IIncidentFreezeSink>(sp => new FanOutFreezeSink(
             sp.GetServices<Bazaar.Server.Kodo.Incidents.IKodoFreezeListener>(),
             sp.GetRequiredService<ILogger<FanOutFreezeSink>>()));
+        services.AddHostedService<IncidentRecoveryService>();
         // The controller needs a store; with none registered it is not built and the exit control stays unsupported.
         services.TryAddSingleton<IncidentController>(sp => new IncidentController(
             sp.GetRequiredService<IIncidentStore>(),

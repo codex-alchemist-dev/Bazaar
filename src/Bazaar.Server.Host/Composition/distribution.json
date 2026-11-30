@@ -217,6 +217,7 @@
     { "type": "Bazaar.RateLimits.Cache.RateLimitsCacheComponent", "assembly": "Bazaar.RateLimits.Cache" },
     { "type": "Bazaar.Server.Kodo.KodoServerComponent", "assembly": "Bazaar.Server.Kodo" },
     { "type": "Bazaar.Server.Kodo.Incidents.KodoIncidentsComponent", "assembly": "Bazaar.Server.Kodo.Incidents" },
+    { "type": "Bazaar.Server.Agents.IncidentFreeze.AgentsIncidentFreezeComponent", "assembly": "Bazaar.Server.Agents.IncidentFreeze" },
     { "type": "Bazaar.Server.Presence.PresenceComponent", "assembly": "Bazaar.Server.Presence" },
     { "type": "Bazaar.Server.Engines.EnginesComponent", "assembly": "Bazaar.Server.Engines" },
     { "type": "Bazaar.Server.Luau.LuauComponent", "assembly": "Bazaar.Server.Luau" },
