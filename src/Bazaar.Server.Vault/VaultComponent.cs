@@ -97,4 +97,21 @@ public sealed class VaultComponent : ICdaxModule
             vaultId,
             repoPath));
     }
+
+    // The index's wiring: the indexer and IVaultCatchUp (TryAdd, so a host that registered them first keeps its own), the commit
+    // observer the writer calls after each commit, and a startup catch-up to HEAD. The stores come from AddBazaarVaultPostgres,
+    // which the host composes; they are resolved only when the observer or the catch-up runs.
+    private static void AddIndexing(IServiceCollection services, Guid vaultId, string repoPath)
+    {
+        services.AddVaultIndexCatchUp();
+        services.TryAddSingleton<IVaultCommitObserver>(sp => new VaultIndexCommitObserver(
+            sp.GetRequiredService<VaultIndexer>(),
+            vaultId,
+            repoPath));
+        services.AddSingleton<IHostedService>(sp => new VaultIndexStartupCatchUp(
+            sp.GetRequiredService<IVaultCatchUp>(),
+            sp.GetRequiredService<IGitProvider>(),
+            vaultId,
+            repoPath));
+    }
 }
