@@ -1,3 +1,4 @@
+using Bazaar.Client.PullRequests;
 using Bazaar.Client.GitGui.Merge;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.SignIn;
@@ -167,5 +168,29 @@ public sealed class MergeApprovalCompositionTests
         Assert.Null(new PaneModuleContext().WithOwnerMergeApprover(platform, identity, null).Get<IOwnerMergeApprover>());
         Assert.Null(new PaneModuleContext().WithOwnerMergeApprover(platform, identity, Guid.Empty).Get<IOwnerMergeApprover>());
         Assert.NotNull(new PaneModuleContext().WithOwnerMergeApprover(platform, identity, _device).Get<IOwnerMergeApprover>());
+    }
+
+    [Fact]
+    public void The_owner_action_gate_for_the_pull_requests_pane_needs_identity_and_a_device_id()
+    {
+        var platform = new FakePlatform(true);
+        var identity = SessionOwnerMergeIdentity.TryCreate(new MergePrincipal(_human, "Ada", "a@example.org"));
+
+        Assert.Null(new PaneModuleContext().WithOwnerActionGate(platform, null, _device).Get<IOwnerActionGate>());
+        Assert.Null(new PaneModuleContext().WithOwnerActionGate(platform, identity, Guid.Empty).Get<IOwnerActionGate>());
+        Assert.IsType<OwnerMergeGate>(new PaneModuleContext().WithOwnerActionGate(platform, identity, _device).Get<IOwnerActionGate>());
+    }
+
+    [Fact]
+    public async Task The_pane_gate_refuses_a_merge_while_the_pane_keeps_its_desktop_policy()
+    {
+        var platform = new FakePlatform(true);
+        var identity = SessionOwnerMergeIdentity.TryCreate(new MergePrincipal(_human, "Ada", "a@example.org"));
+        var gate = new PaneModuleContext().WithOwnerActionGate(platform, identity, _device).Get<IOwnerActionGate>()!;
+
+        var intent = new OwnerMergeIntent(OwnerActionSource.Button, new PrIdentity(1, "owner", "repo", 1), new string('a', 40), "Title", "Body");
+        var result = await gate.AuthorizeMergeAsync(intent, TestContext.Current.CancellationToken);
+
+        Assert.Equal(OwnerActionRefusal.MergeDisabled, result.Refusal);
     }
 }

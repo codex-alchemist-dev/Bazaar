@@ -2,7 +2,7 @@ using Bazaar.Server.Athanor;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Athanor.Wire;
 
 /// <summary>
 /// <see cref="IAthanorLimits"/> backed by the settings registry (<c>athanor.max_open_bytes</c>, <c>athanor.max_save_bytes</c>,
