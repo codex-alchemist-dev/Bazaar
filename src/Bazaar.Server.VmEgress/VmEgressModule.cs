@@ -1,4 +1,5 @@
 using Bazaar.Server.Security.Audit;
+using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.VmEgress.Proxy;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -37,6 +38,8 @@ public static class VmEgressModule
             sp.GetRequiredService<IEgressApprovalGate>(),
             sp.GetRequiredService<EgressAuditor>(),
             sp.GetRequiredService<VmEgressOptions>()));
+        // Type-based on purpose: TryAddEnumerable rejects factory descriptors, and the guard's dependencies resolve by constructor.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IVmStartGuard, EgressStartGuard>());
         return services;
     }
 }
@@ -50,6 +53,12 @@ public sealed class VmEgressOptionsBuilder
     /// <summary><c>vm.egress.allowlist_change_approval</c> tier. Values below 2 act as 2.</summary>
     public int AllowlistChangeApprovalTier { get; set; } = VmEgressOptions.ApprovalTierFloor;
 
+    /// <summary><c>ProxyAddress</c> in <see cref="VmEgressOptions"/>: the proxy address the guest reaches. Null means none is configured.</summary>
+    public string? ProxyAddress { get; set; }
+
+    /// <summary><c>ProxyPort</c> in <see cref="VmEgressOptions"/>: 0 asks for a free port, otherwise 0 to 65535.</summary>
+    public int ProxyPort { get; set; }
+
     /// <summary>Other limits start from the shipped defaults; set them with a <c>with</c> expression on the built options through <see cref="Tune"/>.</summary>
     public Func<VmEgressOptions, VmEgressOptions>? Tune { get; set; }
 
@@ -59,6 +68,8 @@ public sealed class VmEgressOptionsBuilder
         {
             DefaultAllowlist = [.. DefaultAllowlist],
             AllowlistChangeApprovalTier = AllowlistChangeApprovalTier,
+            ProxyAddress = ProxyAddress,
+            ProxyPort = ProxyPort,
         };
         return Tune?.Invoke(options) ?? options;
     }
