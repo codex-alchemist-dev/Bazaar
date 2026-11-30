@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,6 +18,7 @@ public sealed class LuckyPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["lucky"],
+        SoftDependsOn: ["agent-turns"],
         Provides: ["feature:lucky-postgres"],
         Description: "Postgres stores and the run sink for Lucky runs.",
         Tags: ["lucky", "postgres", "provider"]);
@@ -27,5 +29,6 @@ public sealed class LuckyPostgresComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddModuleHealth(Manifest);
     }
 }
