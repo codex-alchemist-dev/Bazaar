@@ -11,8 +11,11 @@ using Bazaar.Client.GitSolarSystem.Panes;
 using Bazaar.Client.Interrupts;
 using Bazaar.Client.Org;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.PullRequests;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
+using Bazaar.Client.Souls;
+using Bazaar.Client.TalentPool.Avalonia;
 using Bazaar.Client.Vault;
 
 namespace Bazaar.Client.Linux;
@@ -39,6 +42,9 @@ public static class LinuxModules
         new EnginePaneModule(),
         .. GitSolarSystemPanes.Modules,
         .. GitGuiPanes.Modules,
+        new TalentPoolPaneModule(),
+        new SoulsPaneModule(),
+        new PullRequestsPaneModule(),
         new AgentAnalyticsPaneModule(),
         new SettingsPaneModule(),
         // The terminal pane comes last in pager order (doc 55, section 7).

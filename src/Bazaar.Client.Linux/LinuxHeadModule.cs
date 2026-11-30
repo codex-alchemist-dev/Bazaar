@@ -4,8 +4,11 @@ using Bazaar.Client.Gc;
 using Bazaar.Client.GitGui;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.PullRequests;
 using Bazaar.Client.RyuseiFuda.Panes;
 using Bazaar.Client.Settings;
+using Bazaar.Client.Souls;
+using Bazaar.Client.TalentPool.Avalonia;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 
@@ -52,6 +55,10 @@ public sealed class LinuxHeadModule : IClientModule
         [GcPaneModule.TopCommandId] = GcPaneViewModel.PaneKind,
         [ConstellationPaneModule.OpenCommandId] = PaneKinds.Constellation,
         [SettingsPaneModule.OpenCommandId] = PaneKinds.Settings,
+        // The three client panes with no navigation of their own here: the Linux context has no command router, so the head maps their commands.
+        [TalentPoolPaneModule.OpenCommandId] = PaneKinds.TalentPool,
+        [SoulsPaneModule.OpenCommandId] = PaneKinds.Souls,
+        [PullRequestsPaneModule.OpenCommandId] = PaneKinds.PullRequests,
         // The Dashboard module owns its own command; the head only maps it to the pane (a second claim made the module-host skip this whole module).
         ["nav.dashboard"] = PaneKinds.Dashboard,
         [KanbanPaneModule.OpenCommandId] = PaneKinds.Kanban,
