@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.AgentSafety;
 
-/// <summary>The agent safety component manifest. The host composes this project through AgentSafetyModule; this class declares the manifest and registers nothing.</summary>
+/// <summary>The agent safety component. It registers the module (AgentSafetyModule: kill switch stores, containment, the startup gate, the wake gate); the durable nonce and containment record stores come from the agent-safety-postgres provider.</summary>
 public sealed class AgentSafetyComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
@@ -31,5 +31,6 @@ public sealed class AgentSafetyComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddBazaarAgentSafetyModule(configuration);
     }
 }

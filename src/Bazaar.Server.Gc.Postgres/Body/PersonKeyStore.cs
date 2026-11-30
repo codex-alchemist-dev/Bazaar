@@ -12,11 +12,16 @@ namespace Bazaar.Server.Gc.Postgres;
 /// </summary>
 /// <remarks>
 /// Creation takes a transaction-scoped advisory lock per person, so two first writes for one person create one key. There is no
-/// in-memory cache: a destroyed key must stop opening bodies at once, and a cache would keep it in memory after erasure.
+/// in-memory cache by default: a destroyed key must stop opening bodies at once. A host may pass a <see cref="PersonDataKeyCache"/>
+/// (the GC body codec does) to cut the per-message lookup; it is short-lived and bounded, never stores a destroyed key, and is
+/// cleared through <see cref="IDataKeyInvalidator"/> when a shred runs in this process. Only <see cref="UnwrapAsync"/> uses it;
+/// <see cref="GetOrCreateActiveAsync"/> always reads the database, so a new body is never sealed under a destroyed key.
 /// </remarks>
-public sealed class PersonKeyStore(NpgsqlDataSource dataSource, IKekProvider kek)
+public sealed class PersonKeyStore(NpgsqlDataSource dataSource, IKekProvider kek, PersonDataKeyCache? cache = null)
 {
     private const int _keySize = 32;
+
+    private readonly CachedDataKeyResolver _resolver = new(cache, (keyId, ct) => UnwrapFromDatabaseAsync(dataSource, kek, keyId, ct));
 
     // Serialises first-key creation for one person; the lock is released at commit or rollback.
     private const string _lockSql = "SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))";
@@ -83,7 +88,9 @@ public sealed class PersonKeyStore(NpgsqlDataSource dataSource, IKekProvider kek
     /// Returns the data key for a stored key id, or <c>null</c> when the key was destroyed by erasure. Throws when the key id is
     /// unknown (the row is missing, which is not an erasure) or the wrap does not verify.
     /// </summary>
-    public async ValueTask<byte[]?> UnwrapAsync(Guid keyId, CancellationToken ct)
+    public ValueTask<byte[]?> UnwrapAsync(Guid keyId, CancellationToken ct) => _resolver.ResolveAsync(keyId, ct);
+
+    private static async ValueTask<byte[]?> UnwrapFromDatabaseAsync(NpgsqlDataSource dataSource, IKekProvider kek, Guid keyId, CancellationToken ct)
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var cmd = new NpgsqlCommand(_keySql, conn);

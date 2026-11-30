@@ -19,4 +19,10 @@ public interface IGcReactionStore
     /// messages with <c>n</c> above it. Both null reads every reaction of the GC.
     /// </summary>
     Task<IReadOnlyList<ReactionEventRow>> ReadAsync(Guid gcId, long? targetN, long? afterN, CancellationToken ct);
+
+    /// <summary>
+    /// [PROPOSED] At most <paramref name="maxRows"/> reaction events of messages with <c>n</c> above <paramref name="afterN"/> (null for
+    /// all), ordered by <c>(target n, seq)</c> so a message's events are contiguous and the cut falls at the end.
+    /// </summary>
+    Task<IReadOnlyList<ReactionEventRow>> ReadPageAsync(Guid gcId, long? afterN, int maxRows, CancellationToken ct);
 }

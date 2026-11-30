@@ -1,4 +1,6 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Audit;
 using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmMounts.Containment;
 using Bazaar.Server.VmMounts.Paths;
@@ -18,10 +20,11 @@ namespace Bazaar.Server.VmMounts;
 /// <c>Sql/components/vm_mounts/0001_canary.sql</c> (namespace <c>vm_mounts</c>), embedded in <c>Bazaar.Server.VmMounts.Postgres</c>.
 /// </summary>
 /// <remarks>
-/// The host must also register: the stores (<c>AddBazaarVmMountsPostgres</c>, which needs the database connection), <c>IAuditLog</c>,
-/// <see cref="IMountProvider"/> (the OS provider),
-/// <see cref="IMountGuestChannel"/> (an adapter over the transport module) and <see cref="ICanarySink"/> (agent safety). Without
-/// them the manager cannot be resolved, which is the safe failure. <see cref="IGuestScrubber"/> must be wired to the Vms lifecycle
+/// The component registers nothing until <c>VmMounts:AgentsRoot</c> is set, so a host with no mount root has no mount manager (agent safety's
+/// containment then reports the mount leg as not composed). The manager is built only when its ports are registered: the stores
+/// (<c>vm-mounts-postgres</c>), <c>IAuditLog</c>, <see cref="IMountProvider"/> and <see cref="IMountGuestChannel"/> and <see cref="ICanarySink"/>
+/// (<c>vm-mounts-providers</c>, which replaces agent safety's canary sink when it is composed). Without them <seecref="IMountManager"/> resolves to
+/// null, never to a partly built manager. <see cref="IGuestScrubber"/> must be wired to the Vms lifecycle
 /// (pause, then revert the disk); the default refuses, so a containment detach reports the failure. <see cref="IMountContentPolicy"/> defaults to
 /// <see cref="DefaultMountContentPolicy"/> until the Identity mount allow-list is adapted to it.
 /// </remarks>
@@ -32,6 +35,8 @@ public sealed class VmMountsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vms", "audit"],
+        // The mount ports come from the providers adapter and the stores from the Postgres provider; without them the manager is not built.
+        SoftDependsOn: ["vm-mounts-providers", "vm-mounts-postgres"],
         Provides: ["feature:vm-mounts"],
         Description: "Scoped mounts that give an agent VM access to chosen folders under the rules of the vms module.",
         Tags: ["vm", "storage"]);
@@ -41,13 +46,27 @@ public sealed class VmMountsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddModuleHealth(Manifest);
-        services.AddBazaarVmMounts(configuration);
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (VmMountsRegistration.IsConfigured(configuration))
+        {
+            services.AddBazaarVmMounts(configuration);
+        }
     }
 }
 
 /// <summary>Registration helper for the scoped-mount module.</summary>
 public static class VmMountsRegistration
 {
+    /// <summary>True when <c>VmMounts:AgentsRoot</c> is set, which is what makes the module wanted.</summary>
+    public static bool IsConfigured(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        return !string.IsNullOrWhiteSpace(configuration.GetSection(SectionName)["AgentsRoot"]);
+    }
+
+    /// <summary>The configuration section of the mount module.</summary>
+    public const string SectionName = "VmMounts";
+
     /// <summary>
     /// Registers the manager and its default parts. Settings come from the <c>VmMounts</c> section: <c>AgentsRoot</c> (required),
     /// <c>DenyPaths</c> (list) and <c>CaseInsensitive</c>. Everything else keeps the shipped defaults.
@@ -73,8 +92,18 @@ public static class VmMountsRegistration
         services.TryAddSingleton<IGuestMountLayoutProvider>(sp => sp.GetRequiredService<VmMountOptions>());
         services.TryAddSingleton<IWorkShareLayout>(sp => sp.GetRequiredService<VmMountOptions>());
         services.TryAddSingleton<IProfileTransfer, GuestProfileTransfer>();
-        services.TryAddSingleton<IMountManager, MountManager>();
-        services.AddHostedService<MountWatchRearmService>();
+        // Built only when the ports other modules supply are registered; null (never a partly built manager) otherwise. Order-free: checked at resolve time.
+        Type[] managerNeeds = [typeof(IScopedMountStore), typeof(ICanaryStore), typeof(IMountProvider), typeof(IMountGuestChannel), typeof(ICanarySink), typeof(IAuditLog)];
+        services.TryAddSingletonOrNull<IMountManager>(
+            "vm-mounts",
+            "manager",
+            managerNeeds,
+            sp => ActivatorUtilities.CreateInstance<MountManager>(sp));
+        services.AddHostedServiceOrIdle(
+            "vm-mounts",
+            "watch-rearm",
+            managerNeeds,
+            sp => new MountWatchRearmService(sp.GetRequiredService<IMountManager>()));
         return services;
     }
 }

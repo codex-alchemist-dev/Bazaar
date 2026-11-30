@@ -26,6 +26,17 @@ public sealed class SleepStateMachineTests
     }
 
     [Fact]
+    public async Task A_manual_sleep_records_the_callers_reason_on_the_slept_event()
+    {
+        var f = One();
+
+        await f.Coordinator.SleepNowAsync("llama", SleepFixture.Operator, "free the GPU", CancellationToken.None);
+
+        var slept = Assert.Single(f.Sink.Of(SleepWakeEventKinds.Slept));
+        Assert.Equal(("manual", "free the GPU", SleepFixture.Operator), (slept.Trigger, slept.Reason, slept.Actor));
+    }
+
+    [Fact]
     public async Task A_service_that_has_not_been_idle_long_enough_keeps_running()
     {
         var f = One();
