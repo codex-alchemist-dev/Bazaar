@@ -1,3 +1,4 @@
+using Bazaar.Setup.Naming;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
@@ -133,13 +134,13 @@ public sealed class ModelSourcesStepTests
 
         public SetupWizardReview DryRun(IReadOnlyList<string> setArguments)
         {
-            var merged = SetupDoorOverlay.Merge(null, setArguments, _noEnvironment, _catalog);
+            var merged = SetupDoorOverlay.Merge(null, setArguments, _noEnvironment, _catalog, BazaarSetupNaming.Options);
             if (merged.MergedJson is null)
             {
                 return new SetupWizardReview((int)SetupExitCode.InvalidInput, null, ["Error"]);
             }
 
-            var load = SetupPlanLoader.Load(merged.MergedJson, _catalog);
+            var load = SetupPlanLoader.Load(merged.MergedJson, _catalog, BazaarSetupNaming.Options);
             return new SetupWizardReview((int)load.ExitCode, load.Plan is null ? null : load.PlanHash, [$"Plan hash: {load.PlanHash}"]);
         }
 

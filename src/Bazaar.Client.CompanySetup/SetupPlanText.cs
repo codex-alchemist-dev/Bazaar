@@ -47,10 +47,13 @@ public static class SetupPlanText
             json.WriteBoolean("acknowledgeNoTarget", request.AcknowledgeNoBackupTarget);
             json.WriteEndObject();
 
+            // Bazaar's first-run section is a plan extension: Module.Setup knows no first-run vocabulary.
+            json.WriteStartObject("extensions");
             json.WriteStartObject("firstRun");
             json.WriteString("defaultAgentName", request.AgentName);
             json.WriteString("defaultAgentPurpose", request.AgentPurpose);
             json.WriteBoolean("acceptConstitution", request.AcceptConstitution);
+            json.WriteEndObject();
             json.WriteEndObject();
 
             json.WriteStartObject("company");
