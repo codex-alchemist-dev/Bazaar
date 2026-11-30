@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The server rig (real routes and wizard over fake ports) is shared so the client runs against the route in-process. -->
+    <Compile Include="..\Bazaar.Server.Components.Backup.Http.Tests\RestoreRig.cs" Link="Shared\RestoreRig.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Client.Backup.Http\Bazaar.Client.Backup.Http.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Components.Backup.Http\Bazaar.Server.Components.Backup.Http.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Components.Backup\Bazaar.Server.Components.Backup.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

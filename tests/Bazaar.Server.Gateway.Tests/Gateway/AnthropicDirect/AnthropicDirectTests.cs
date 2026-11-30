@@ -79,10 +79,19 @@ public sealed class AnthropicDirectTests
     [Fact]
     public void Enabled_without_a_key_reference_fails_and_names_the_setting()
     {
-        var result = Validate(new AnthropicDirectOptions { Enabled = true });
+        var result = Validate(new AnthropicDirectOptions { Enabled = true, ApiKey = "" });
 
         Assert.True(result.Failed);
         Assert.Contains(result.Failures!, f => f.Contains("Bazaar:Gateway:AnthropicDirect:ApiKey is required", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_default_key_reference_is_the_secret_store_entry_for_the_provider()
+    {
+        var options = new AnthropicDirectOptions { Enabled = true };
+
+        Assert.Equal("secret://bazaar/providers/anthropic/key", options.ApiKey);
+        Assert.False(Validate(options).Failed);
     }
 
     [Fact]

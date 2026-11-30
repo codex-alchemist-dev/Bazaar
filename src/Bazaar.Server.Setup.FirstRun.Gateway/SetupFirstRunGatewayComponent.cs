@@ -14,7 +14,9 @@ public sealed class SetupFirstRunGatewayComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["setup-firstrun:provider:gateway"]);
+        Provides: ["setup-firstrun:provider:gateway"],
+        Description: "Provider slot for the first-run setup wizard's gateway step; registers no services yet.",
+        Tags: ["ai-gateway", "provider", "needs-review"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

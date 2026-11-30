@@ -1,6 +1,6 @@
 using Bazaar.Server.Constellation.Memory;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Retrieval;
+using Bazaar.Server.Constellation.Memory.Retrieval;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

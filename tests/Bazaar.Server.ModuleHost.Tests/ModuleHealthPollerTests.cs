@@ -1,6 +1,6 @@
 using Bazaar.ModulePermissions;
 using Bazaar.Server.ModuleHost;
-using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,28 +9,12 @@ namespace Bazaar.Server.ModuleHost.Tests;
 
 public sealed class ModuleHealthPollerTests
 {
-    private sealed class Contract(string id, ModuleHealthStatus live, ModuleHealthStatus ready, bool throws = false) : IModuleHealthContract
-    {
-        public string ModuleId => id;
-
-        public ValueTask<ModuleHealthCheck> LivenessAsync(CancellationToken cancellationToken) =>
-            throws ? throw new InvalidOperationException("boom") : ValueTask.FromResult(new ModuleHealthCheck(live, "live", DateTimeOffset.UnixEpoch));
-
-        public ValueTask<ModuleHealthCheck> ReadinessAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult(new ModuleHealthCheck(ready, "ready", DateTimeOffset.UnixEpoch));
-
-        public ValueTask<IReadOnlyList<ModuleDependencyHealth>> DependenciesAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ModuleDependencyHealth>>([]);
-
-        public ValueTask<ModuleHealthCheck> SelfTestAsync(ModuleSelfTestScope scope, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(new ModuleHealthCheck(ModuleHealthStatus.Healthy, "self", DateTimeOffset.UnixEpoch));
-    }
-
     private static async Task<(ModuleActivationHost Host, ModulePermissionGate Gate)> Started()
     {
         var gate = new ModulePermissionGate(new ModuleActivationHostTests.NullSink(), TimeProvider.System);
         var host = new ModuleActivationHost(
             [new ComponentManifest("weather", "1.0.0", ComponentKind.Feature, [], [])],
+            [new TestModuleHealth("weather")],
             new ModuleActivationHostTests.Packages(ModuleActivationHostTests.Package("weather", "gc.post")),
             new ModuleActivationHostTests.Store(ModuleActivationHostTests.Approval("weather", "gc.post")),
             new ModuleActivationHostTests.Signatures(),
@@ -42,7 +26,7 @@ public sealed class ModuleHealthPollerTests
         return (host, gate);
     }
 
-    private static ModuleHealthPoller Poller(ModuleActivationHost host, params IModuleHealthContract[] contracts) =>
+    private static ModuleHealthPoller Poller(ModuleActivationHost host, params IModuleHealth[] contracts) =>
         new(contracts, host, new ConfigurationBuilder().Build(), TimeProvider.System, NullLogger<ModuleHealthPoller>.Instance);
 
     [Fact]
@@ -50,7 +34,7 @@ public sealed class ModuleHealthPollerTests
     {
         var (host, gate) = await Started();
 
-        var changed = await Poller(host, new Contract("weather", ModuleHealthStatus.Healthy, ModuleHealthStatus.Failing)).PollOnceAsync(TestContext.Current.CancellationToken);
+        var changed = await Poller(host, new TestModuleHealth("weather", HealthStatus.Pass, HealthStatus.Fail)).PollOnceAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("weather", Assert.Single(changed).ModuleId);
         Assert.Equal(ModuleAccessDecision.DeniedModuleNotRunning, gate.Check("weather", new ModuleAccess("gc.post")));
@@ -61,7 +45,7 @@ public sealed class ModuleHealthPollerTests
     {
         var (host, _) = await Started();
 
-        var changed = await Poller(host, new Contract("weather", ModuleHealthStatus.Healthy, ModuleHealthStatus.Healthy, throws: true)).PollOnceAsync(TestContext.Current.CancellationToken);
+        var changed = await Poller(host, new TestModuleHealth("weather", HealthStatus.Pass, HealthStatus.Pass, throws: true)).PollOnceAsync(TestContext.Current.CancellationToken);
 
         Assert.Single(changed);
     }
@@ -73,8 +57,8 @@ public sealed class ModuleHealthPollerTests
 
         var changed = await Poller(
             host,
-            new Contract("weather", ModuleHealthStatus.Healthy, ModuleHealthStatus.Healthy),
-            new Contract("not-a-component", ModuleHealthStatus.Failing, ModuleHealthStatus.Failing)).PollOnceAsync(TestContext.Current.CancellationToken);
+            new TestModuleHealth("weather", HealthStatus.Pass, HealthStatus.Pass),
+            new TestModuleHealth("not-a-component", HealthStatus.Fail, HealthStatus.Fail)).PollOnceAsync(TestContext.Current.CancellationToken);
 
         Assert.Empty(changed);
         Assert.Equal(ModuleAccessDecision.Allowed, gate.Check("weather", new ModuleAccess("gc.post")));
@@ -86,5 +70,19 @@ public sealed class ModuleHealthPollerTests
         var (host, _) = await Started();
 
         Assert.Empty(await Poller(host).PollOnceAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_modules_own_contract_wins_over_its_manifest_derived_one()
+    {
+        var (host, gate) = await Started();
+        var manifest = new ComponentManifest("weather", "1.0.0", ComponentKind.Feature, [], []);
+
+        // The manifest-derived contract is registered first, as a component does, and the module's own contract fails.
+        var changed = await Poller(host, new Bazaar.Server.Modules.Health.ManifestModuleHealth(manifest), new TestModuleHealth("weather", ready: HealthStatus.Fail))
+            .PollOnceAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("weather", Assert.Single(changed).ModuleId);
+        Assert.Equal(ModuleAccessDecision.DeniedModuleNotRunning, gate.Check("weather", new ModuleAccess("gc.post")));
     }
 }

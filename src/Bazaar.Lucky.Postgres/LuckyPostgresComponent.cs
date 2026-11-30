@@ -17,7 +17,9 @@ public sealed class LuckyPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["lucky"],
-        Provides: ["feature:lucky-postgres"]);
+        Provides: ["feature:lucky-postgres"],
+        Description: "Postgres stores and the run sink for Lucky runs.",
+        Tags: ["lucky", "postgres", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

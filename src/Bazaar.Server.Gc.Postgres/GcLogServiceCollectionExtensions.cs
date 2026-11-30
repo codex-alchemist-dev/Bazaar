@@ -1,4 +1,5 @@
 using Bazaar.Server.Agents.Turns.Posting;
+using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Gc.Consumers;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Provenance;
@@ -27,6 +28,9 @@ public static class GcLogServiceCollectionExtensions
         services.AddGcReadAccess();
         services.AddBazaarGcWire();
         services.AddGcAgentPostSink();
+        // The GC's part of the Constellation graph (doc 19): gc nodes and parent edges, members and owner only.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConstellationGraphContributor>(sp => new GcGraphContributor(sp.GetRequiredService<NpgsqlDataSource>())));
+        services.TryAddSingleton<GcCatchUpReader>();
         services.TryAddSingleton<GcCreateService>();
         services.TryAddSingleton<IGcProvisioner>(sp => sp.GetRequiredService<GcCreateService>());
         services.TryAddSingleton<IGcEnsurer>(sp => sp.GetRequiredService<GcCreateService>());
@@ -64,6 +68,8 @@ public static class GcLogServiceCollectionExtensions
     public static IServiceCollection AddGcReadAccess(this IServiceCollection services)
     {
         services.AddSingleton<IGcReadAccess, GcReadAccess>();
+        // Fail closed: without the GC metadata module (which replaces this) an owner read of a DM is refused, never granted unaudited.
+        services.TryAddSingleton<IGcOwnerReadAudit, UnavailableOwnerReadAudit>();
         return services;
     }
 }

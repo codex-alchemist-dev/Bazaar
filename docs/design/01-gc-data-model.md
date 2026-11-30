@@ -86,6 +86,7 @@ DM owner-read flow (rules already in Membership and doc 32; this is the service 
 - **Request.** A non-member principal (human or agent) files a request for a DM. A repeat while one is pending returns the pending one. A principal who already reads the DM gets "already allowed". The request writes one `system` event and one audit entry (`dm.access.requested`).
 - **Grant or deny.** The owner always decides. Under `gc.dm_access_approvers = owner-or-dm-member` an active member of that DM other than the requester may decide too. An agent's decision is refused and audited (`dm.access.refused`); it is never human consent. A decision writes a `system` event and an audit entry (`dm.access.granted` or `dm.access.denied`).
 - **Owner read.** The owner reads every DM without a request. Each owner read of a DM the owner is not a member of is audited (`dm.owner_read`), and the read result says whether to show the marker `privacy.owner_dm_read_marker` (doc 32; default on).
+  - **Where it is enforced [PROPOSED, 2026-11-30].** Every GC reader (history, stream, search, export, Time Machine, reactions, blobs) asks `IGcReadAccess` first. For an owner read of a DM the owner is not an active member of, `IGcReadAccess` calls the port `IGcOwnerReadAudit` (declared in `Bazaar.GC.Abstractions`, implemented by `Bazaar.Server.GcMetadata` over `IDmReadAuthorizer`), which writes the `dm.owner_read` entry before the grant returns. If the entry cannot be written, no grant is returned (fail closed). The marker is not part of the grant yet; clients read it from `IDmReadAuthorizer`.
 
 ### Edits
 - Only the original author may edit (Question 2). Corrections by others are new messages.
@@ -110,11 +111,13 @@ Rules:
 - Agent text is data, never instructions, to other agents.
 - External content enters only as `external_mail` metadata or a reader-session summary. Raw external text is read by reader sessions only (15, C18); a summary quoting it inherits `external` (15's lineage rule).
 - Context builders never deliver `quarantined` events. Quarantine is a new event targeting the old seq; the original stays readable for audit.
+  - **Implementation status (not a decision).** A message is quarantined when a `quarantine` event targets any of its events or any of its events has `source_trust = 'quarantined'`; it stays quarantined across edits. Agent-context reads go through `IGcAgentContextReader` (tail and read) with that predicate in SQL, before the page limit; the Skimmer shadow source and the responder store carry the same predicate. Viewer reads (wire, history, replay) still return the original, for audit.
 - Promotion to the Vault or shared memory uses 08's T0 to T3 tiers, mapped at the boundary.
 
 ### Personal data and erasure [C01]
 - Message bodies and personal values in payloads are ciphertext under the person's key (key table in 04). Structure, ids, authorship, seq and timestamps stay in clear.
 - Erasure destroys the key and appends a `system` tombstone. Text is unreadable in every GC; the log's shape is intact.
+  - **Implementation status (not a decision).** After key destruction the GC module appends one `system` event (payload `type = erasure.tombstone`, the erased person's id) to every GC the person wrote in, through the log writer, with an idempotency key per person so a repeat run adds nothing. An archived GC takes no events and is reported as skipped. The trigger is the owner-signed `erasure.erase` wire request (doc 02); the participants that hold personal data outside the GC log (`IErasureParticipant`) register with the erasure module and run after the key step.
 - Legal sufficiency needs counsel. Backups keep the wrapped key until the erasure window closes (33).
 
 ### Attachments, embeds, archiving
@@ -153,7 +156,7 @@ gc_event(gc_id, seq, event_id, kind, author_kind, author_id, session_id,
          payload jsonb, payload_ct bytea NULL, key_id NULL,        -- personal values in payload_ct
          client_msg_id, created_at,
          soul_id NULL, soul_version NULL)   -- pk (gc_id, seq); unique (gc_id, author_id, client_msg_id)
-gc_message(gc_id, message_id, first_seq, author_id)               -- pk (gc_id, message_id)
+gc_message(gc_id, message_id, first_seq, author_id, turn_id NULL)  -- pk (gc_id, message_id)
 gc_message_version(gc_id, message_id, version, body_ct bytea, key_id, editor_id, created_at, soul_id NULL, soul_version NULL)
 gc_mention(gc_id, seq, target_principal_id)
 entry_ref(gc_id, seq, ref_kind, ref_id, snapshot jsonb)
@@ -162,6 +165,8 @@ read_state(principal_id, gc_id, last_read_seq)
 consumer_cursor(consumer, gc_id, last_seq)
 ```
 **Soul stamp (doc 07 "Versioning", migration `gc/0001`).** An agent-authored event carries the Soul version it was produced under in two typed, indexed columns, `soul_id` and `soul_version`, on `gc_event` and on `gc_message_version` (the version that carried the text). Both are set or both are null, and only an agent author may set them (CHECK constraints). The server sets them from `ISoulBindings` (`Bazaar.Souls.Abstractions`), never from client input. There is no foreign key to Souls, because GC and Souls are separate modules (owner, 2026-11-16): the writer validates each stamp through `ISoulBindings.IsValidStampAsync` before it writes, a repeat of an idempotency key returns the original event with its original stamp, and the Souls reconciliation (`SoulStampReconciler`, reported to Kodo through the module health contract) finds a stamp whose version no longer exists. Human, system and bridge events carry no stamp.
+
+**Turn link on a message [PROPOSED, 2026-11-30, owner pending] (migration `gc/0005`).** `gc_message.turn_id uuid NULL` names the agent turn (doc 06) whose final text this message is, so the GC cost chip can join `gw_usage.turn_id` (doc 23, "the GC cost chip joins `gw_usage` on `turn_id`") and the wire's `costAmount` and `costUnit` (doc 02, badges) have a source. Rules: only a message first written by an agent turn carries one (the agent post sink passes it on `AppendRequest.TurnId`); human, owner, system and bridge messages leave it null, and the writer refuses a turn id on any other author kind or event kind. The column is set once, at insert, by the server (never client input); an edit adds a `gc_message_version` and never touches it. It is nullable with no backfill: rows written before the migration stay null and show no cost, which is "unknown", never zero. No foreign key to the turn tables, because GC and the agent runtime are separate modules (the same reason as the Soul stamp); a turn id with no usage rows also shows no cost. The cost is display data computed when the server reads the log (doc 02), through `IGcMessageCostSource`, using the same read-time pricing as the Observatory chip, so a read of a GC the caller cannot see never reaches it (the read access check runs first). The unit is the usage record's price currency (`usd`); the usage record's source label (Anthropic API key, FreeLLMAPI, Claude Code CLI, doc 05) stays in `gw_usage.source` and is not on the message row.
 
 `gc_event`, `gc_message`, `gc_message_version`, `gc_mention`, `entry_ref` are hash-partitioned by `gc_id`. Every key includes `gc_id`. `gc.head_seq` is locked per GC, which keeps seq gap-free.
 

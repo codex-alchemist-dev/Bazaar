@@ -134,8 +134,10 @@ public sealed class HostProcess : IAsyncDisposable
         info.ArgumentList.Add(HostDll());
         foreach (var a in arguments) info.ArgumentList.Add(a);
         foreach (var (k, v) in env) info.Environment[k] = v;
-        info.Environment["DOTNET_ENVIRONMENT"] = "Production";
-        info.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        // Production unless the caller names an environment. A host with no boot root needs Development plus the audited opt-out (doc 63 section 8).
+        var environment = env.TryGetValue("DOTNET_ENVIRONMENT", out var named) ? named : "Production";
+        info.Environment["DOTNET_ENVIRONMENT"] = environment;
+        info.Environment["ASPNETCORE_ENVIRONMENT"] = environment;
         return new Process { StartInfo = info };
     }
 

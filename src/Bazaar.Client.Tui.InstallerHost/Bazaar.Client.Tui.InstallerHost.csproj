@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <!-- Working name of the program (doc 58, names provisional). It runs the setup wizard once and is not the resident dashboard. -->
+    <AssemblyName>bazaar-tui-installer</AssemblyName>
+    <RootNamespace>Bazaar.Client.Tui.InstallerHost</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bazaar.Client.Tui.InstallerHost.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Tui.Abstractions\Bazaar.Client.Tui.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Tui\Bazaar.Client.Tui.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Tui.Installer\Bazaar.Client.Tui.Installer.csproj" />
+    <!-- The owner check and the database connection reference come from the same composition root as the resident program. -->
+    <ProjectReference Include="..\Bazaar.Client.Tui.Host.Wiring\Bazaar.Client.Tui.Host.Wiring.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Tui.Host.Postgres\Bazaar.Client.Tui.Host.Postgres.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />
+    <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
+    <!--
+      Remaining server references (doc 58 section 2a, listed in the PR): the apply gate and the plain console prompter live in
+      bazaar-admin (Bazaar.Admin), and the setup settings catalogue in the setup host. The program has no wizard logic of its own.
+    -->
+    <ProjectReference Include="..\Bazaar.Admin\Bazaar.Admin.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Setup.Host\Bazaar.Server.Setup.Host.csproj" />
+  </ItemGroup>
+</Project>

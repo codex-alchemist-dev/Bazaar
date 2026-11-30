@@ -15,8 +15,11 @@ public sealed class LuckyKanbanComponent : ICdaxModule
         Id: "lucky-kanban",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["lucky", "kanban"],
-        Provides: ["feature:lucky-kanban"]);
+        DependsOn: ["lucky"],
+        SoftDependsOn: ["kanban"],
+        Provides: ["feature:lucky-kanban"],
+        Description: "Creates Kanban cards for Lucky ideas when the board is installed; Lucky runs without it.",
+        Tags: ["lucky", "kanban", "bridge"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

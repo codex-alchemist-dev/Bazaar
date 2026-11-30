@@ -140,13 +140,13 @@ public sealed class VmSandboxRunner(ISandboxVmHost host, ISandboxPushGate pushGa
 public static class WhatIfVmRunnerRegistration
 {
     /// <summary>
-    /// Binds <see cref="VmSandboxRunner"/> as the sandbox runner. Opt in only after a host adapter has bound
+    /// Binds <see cref="VmSandboxRunner"/> as the sandbox runner, replacing the fail-closed default. Opt in only after a host adapter has bound
     /// <see cref="ISandboxVmHost"/>, <see cref="ISandboxPushGate"/> and <see cref="ISandboxQuota"/>; <c>AddBazaarWhatIf</c> never does this.
     /// </summary>
     public static IServiceCollection AddBazaarWhatIfVmRunner(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<ISandboxRunner, VmSandboxRunner>();
+        services.Replace(ServiceDescriptor.Singleton<ISandboxRunner, VmSandboxRunner>());
         return services;
     }
 }
