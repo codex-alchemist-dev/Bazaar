@@ -11,8 +11,9 @@ namespace Bazaar.Server.Settings.Http;
 
 /// <summary>
 /// <c>GET /settings</c> (docs/design/02, Settings read route, PROPOSED): the registry's keys with their stored values and the
-/// actor, for the settings pane. Owner only, read-only; no write route exists (deferred until the owner signs off). Keys whose
-/// name marks a secret are left out whole, so neither the definition nor any value of them leaves the server.
+/// actor, for the settings pane. Owner only, read-only; no write route exists (deferred until the owner signs off). Fails closed: only
+/// names a module declared client-visible (<see cref="IClientVisibleSettings"/>) are returned, definition and value. The
+/// secret-name filter stays as an extra net that can only remove more.
 /// </summary>
 public static class SettingsRoutes
 {
@@ -54,6 +55,8 @@ public static class SettingsRoutes
     {
         var registry = http.RequestServices.GetService<SettingRegistry>();
         var values = http.RequestServices.GetService<IInstallSettingValues>();
+        // Fail closed: with no declaration registry nothing is visible.
+        var visible = http.RequestServices.GetService<IClientVisibleSettings>();
         if (registry is null || values is null)
         {
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
@@ -61,7 +64,7 @@ public static class SettingsRoutes
 
         var stored = await values.ReadAllAsync(http.RequestAborted).ConfigureAwait(false);
         var settings = new JsonArray();
-        foreach (var definition in registry.Definitions.Where(d => !IsSecret(d.Name)).OrderBy(d => d.Name, StringComparer.Ordinal))
+        foreach (var definition in registry.Definitions.Where(d => visible is not null && visible.IsVisible(d.Name) && !IsSecret(d.Name)).OrderBy(d => d.Name, StringComparer.Ordinal))
         {
             settings.Add(Describe(definition, stored.TryGetValue(definition.Name, out var json) ? json : null));
         }

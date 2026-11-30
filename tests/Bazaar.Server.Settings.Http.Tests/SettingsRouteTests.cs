@@ -27,6 +27,10 @@ public sealed class SettingsRouteTests : IAsyncLifetime
             Task.FromResult<IReadOnlyDictionary<string, string>>(stored);
     }
 
+    // Every key except agent.limit and backup.days is declared; the secret-named ones must still be hidden.
+    private static readonly string[] Declared =
+        ["host.flag", "host.mode", "host.allowed", "identity.app_id_ref", "mail.smtp_password", "gateway.api_key", "github.app.token"];
+
     private WebApplication _app = null!;
     private HttpClient _client = null!;
 
@@ -57,6 +61,7 @@ public sealed class SettingsRouteTests : IAsyncLifetime
         builder.Services.AddRouting();
         builder.Services.AddSingleton(new SettingRegistry(keys));
         builder.Services.AddSingleton<IInstallSettingValues>(new FakeValues(stored));
+        builder.Services.AddClientVisibleSettings(Declared);
         _app = builder.Build();
         _app.MapBazaarSettingsRoutes(GuardAsync);
         await _app.StartAsync(Ct);
@@ -118,7 +123,7 @@ public sealed class SettingsRouteTests : IAsyncLifetime
         Assert.Equal(["owner", "operator"], root.GetProperty("actor").GetProperty("roles").EnumerateArray().Select(r => r.GetString()!).ToArray());
 
         var byName = root.GetProperty("settings").EnumerateArray().ToDictionary(e => e.GetProperty("name").GetString()!);
-        Assert.Equal(["agent.limit", "backup.days", "host.allowed", "host.flag", "host.mode", "identity.app_id_ref"], byName.Keys.Order(StringComparer.Ordinal).ToArray());
+        Assert.Equal(["host.allowed", "host.flag", "host.mode", "identity.app_id_ref"], byName.Keys.Order(StringComparer.Ordinal).ToArray());
 
         var flag = byName["host.flag"];
         Assert.Equal("bool", flag.GetProperty("valueType").GetString());
@@ -128,9 +133,6 @@ public sealed class SettingsRouteTests : IAsyncLifetime
         Assert.Equal(["operator"], flag.GetProperty("whoMayChange").EnumerateArray().Select(r => r.GetString()!).ToArray());
         Assert.Equal("none", flag.GetProperty("approvalTier").GetString());
 
-        Assert.Equal(JsonValueKind.Null, byName["backup.days"].GetProperty("valueJson").ValueKind);
-        Assert.Equal("7", byName["backup.days"].GetProperty("defaultJson").GetString());
-
         var mode = byName["host.mode"];
         Assert.Equal("enum", mode.GetProperty("valueType").GetString());
         Assert.Equal(["quiet", "loud_mode"], mode.GetProperty("choices").EnumerateArray().Select(c => c.GetString()!).ToArray());
@@ -138,7 +140,40 @@ public sealed class SettingsRouteTests : IAsyncLifetime
         Assert.Equal(["owner"], mode.GetProperty("whoMayChange").EnumerateArray().Select(r => r.GetString()!).ToArray());
 
         Assert.Equal("list", byName["host.allowed"].GetProperty("valueType").GetString());
-        Assert.Equal("agent", byName["agent.limit"].GetProperty("scope").GetString());
+    }
+
+    [Fact]
+    public async Task An_undeclared_setting_is_never_returned_definition_or_value()
+    {
+        using var response = await GetAsync("owner");
+        var text = await response.Content.ReadAsStringAsync(Ct);
+
+        Assert.DoesNotContain("backup.days", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("agent.limit", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"Days.\"", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task With_no_declaration_the_list_is_empty()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Logging.ClearProviders();
+        builder.Services.AddRouting();
+        builder.Services.AddSingleton(new SettingRegistry([new SettingKey<bool>("host.flag", false, SettingScope.Install, SettingRole.Operator, "A switch.")]));
+        builder.Services.AddSingleton<IInstallSettingValues>(new FakeValues(new Dictionary<string, string> { ["host.flag"] = "true" }));
+        await using var app = builder.Build();
+        app.MapBazaarSettingsRoutes(GuardAsync);
+        await app.StartAsync(Ct);
+        using var client = app.GetTestClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/settings");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "owner");
+
+        using var response = await client.SendAsync(request, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+        Assert.Empty(doc.RootElement.GetProperty("settings").EnumerateArray());
     }
 
     [Fact]
