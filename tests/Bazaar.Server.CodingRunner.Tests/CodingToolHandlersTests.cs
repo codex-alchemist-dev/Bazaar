@@ -196,6 +196,7 @@ public sealed class CodingToolHandlersTests
         {
             [ReadToolHandler.ToolName] = new ReadToolHandler(FilesSource, Host),
             [ListToolHandler.ToolName] = new ListToolHandler(FilesSource, Host),
+            [GlobToolHandler.ToolName] = new GlobToolHandler(FilesSource, Host),
             [SearchToolHandler.ToolName] = new SearchToolHandler(Search),
             [RepoMapToolHandler.ToolName] = new RepoMapToolHandler(RepoMap),
             [GitDiffToolHandler.ToolName] = new GitDiffToolHandler(Git, Host),
@@ -247,6 +248,7 @@ public sealed class CodingToolHandlersTests
     [
         (ReadToolHandler.ToolName, "Read", false),
         (ListToolHandler.ToolName, "Read", false),
+        (GlobToolHandler.ToolName, "Read", false),
         (SearchToolHandler.ToolName, "Read", false),
         (RepoMapToolHandler.ToolName, "Read", false),
         (GitDiffToolHandler.ToolName, "Read", false),
@@ -941,6 +943,58 @@ public sealed class CodingToolHandlersTests
         Assert.Equal(1, root.GetProperty("start_line").GetInt32());
         Assert.False(root.GetProperty("truncated").GetBoolean());
         Assert.True(root.GetProperty("content_is_untrusted").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("**/*.cs", "src/a.cs,src/deep/b.cs,top.cs")]
+    [InlineData("*.cs", "src/a.cs,src/deep/b.cs,top.cs")]
+    [InlineData("src/*.cs", "src/a.cs")]
+    [InlineData("src/**/*.{cs,md}", "src/a.cs,src/deep/b.cs,src/deep/c.md")]
+    [InlineData("top.?s", "top.cs")]
+    public async Task Glob_finds_files_by_pattern_and_never_lists_git(string pattern, string expected)
+    {
+        using var h = new Harness();
+        await using var worktree = await h.OpenWorktreeAsync();
+        foreach (var f in new[] { "src/a.cs", "src/deep/b.cs", "src/deep/c.md", "top.cs", ".git/x.cs", "README.txt" })
+        {
+            h.FilesSource.Files.SetText(f, "x");
+        }
+
+        var runner = h.Runner();
+        var args = System.Text.Json.JsonSerializer.Serialize(new { pattern });
+        var result = await runner.RunAsync(Call(GlobToolHandler.ToolName, args, _wt), CancellationToken.None);
+
+        Assert.True(result.IsOk, result.Output);
+        var files = Root(result.Output).GetProperty("files").EnumerateArray().Select(e => e.GetString()).ToArray();
+        Assert.Equal(expected.Split(','), files);
+    }
+
+    [Fact]
+    public async Task Search_passes_the_new_modes_to_the_search_tool_and_lists_counts()
+    {
+        using var h = new Harness(search: _ => Task.FromResult(new SearchResult([], false) { Files = [new SearchFileCount("a.cs", 3)] }));
+        var runner = h.Runner();
+
+        var result = await runner.RunAsync(Call(SearchToolHandler.ToolName, """{"pattern":"x","output_mode":"files","context":2,"offset":5,"literal":true}"""), CancellationToken.None);
+
+        Assert.True(result.IsOk, result.Output);
+        Assert.Equal(SearchOutputMode.Files, h.Search.Last!.Mode);
+        Assert.Equal(2, h.Search.Last.Context);
+        Assert.Equal(5, h.Search.Last.Offset);
+        Assert.True(h.Search.Last.Literal);
+        Assert.Equal(3, Root(result.Output).GetProperty("files")[0].GetProperty("count").GetInt32());
+    }
+
+    [Fact]
+    public async Task Search_relays_a_search_request_error_message_to_the_model()
+    {
+        using var h = new Harness(search: _ => throw new SearchRequestException("The pattern is not a valid regular expression."));
+        var runner = h.Runner();
+
+        var result = await runner.RunAsync(Call(SearchToolHandler.ToolName, """{"pattern":"("}"""), CancellationToken.None);
+
+        Assert.Equal("malformed_args", ErrorCode(result));
+        Assert.Contains("not a valid regular expression", result.Output, StringComparison.Ordinal);
     }
 
     [Fact]
