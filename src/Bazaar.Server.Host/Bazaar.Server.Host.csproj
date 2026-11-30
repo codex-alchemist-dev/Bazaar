@@ -215,6 +215,7 @@
     <ProjectReference Include="..\Bazaar.Server.SignIn.Passkeys.Fido2\Bazaar.Server.SignIn.Passkeys.Fido2.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SignIn.Passkeys.Postgres\Bazaar.Server.SignIn.Passkeys.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SignIn.WebAuthn.Postgres\Bazaar.Server.SignIn.WebAuthn.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SignIn.WebAuthn.Session\Bazaar.Server.SignIn.WebAuthn.Session.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MemberRoster\Bazaar.Server.MemberRoster.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MemberRoster.Postgres\Bazaar.Server.MemberRoster.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.StatusProviders\Bazaar.Server.StatusProviders.csproj" />
