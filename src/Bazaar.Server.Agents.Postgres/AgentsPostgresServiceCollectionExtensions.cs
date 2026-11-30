@@ -33,7 +33,9 @@ public static class AgentsPostgresServiceCollectionExtensions
         services.TryAddSingleton<ITurnStore>(sp => sp.GetRequiredService<TurnRepository>());
         services.TryAddSingleton<ITurnStepStore>(sp => sp.GetRequiredService<TurnStepRepository>());
 
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IGcMessageUseSource>(sp => new InboxMessageUseSource(sp.GetRequiredService<NpgsqlDataSource>())));
+        // A concrete implementation type, not a factory: TryAddEnumerable skips a second registration of the same type, while a factory
+        // registration made twice (the host and a component both call this) throws "indistinguishable" at host start.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IGcMessageUseSource, InboxMessageUseSource>());
 
         services.TryAddSingleton<AgentLeaseRecovery>();
         services.TryAddSingleton<IAgentLeaseRecovery>(sp => sp.GetRequiredService<AgentLeaseRecovery>());

@@ -1,8 +1,10 @@
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.Degradation;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Bazaar.Server.Tests.Components;
 
@@ -23,17 +25,18 @@ public sealed class RyuseiScheduleDependencyTests
     }
 
     [Fact]
-    public void Ryusei_declares_the_components_it_resolves_from()
+    public void Ryusei_hard_depends_on_kanban_and_audit_and_softly_on_gc()
     {
-        var depends = RyuseiScheduleComponent.ManifestDefinition.DependsOn;
+        var manifest = RyuseiScheduleComponent.ManifestDefinition;
 
-        Assert.Contains("kanban", depends);
-        Assert.Contains("gc", depends);
-        Assert.Contains("audit", depends);
+        Assert.Contains("kanban", manifest.DependsOn);
+        Assert.Contains("audit", manifest.DependsOn);
+        Assert.DoesNotContain("gc", manifest.DependsOn);
+        Assert.Contains("gc", manifest.Soft);
     }
 
     [Fact]
-    public void Ryusei_will_not_start_when_its_gc_component_is_disabled()
+    public void Ryusei_degrades_instead_of_refusing_to_start_when_its_gc_component_is_disabled()
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Cdax:Modules:gc:Enabled"] = "false" })
@@ -46,10 +49,12 @@ public sealed class RyuseiScheduleDependencyTests
             new RyuseiScheduleComponent(),
         };
 
-        var ex = Assert.Throws<ComponentGraphException>(() =>
-            new ServiceCollection().AddCdaxModules(configuration, components));
+        var services = new ServiceCollection();
+        services.AddCdaxModules(configuration, components);
 
-        Assert.Contains("ryusei", ex.Message, StringComparison.Ordinal);
-        Assert.Contains("gc", ex.Message, StringComparison.Ordinal);
+        // The event listener is an idle hosted service, not a crash, and the need is declared so health can show it.
+        using var provider = services.BuildServiceProvider();
+        Assert.Contains(provider.GetServices<DegradationNeed>(), n => n.Module == "ryusei" && n.Part == "event-listener");
+        Assert.All(provider.GetServices<IHostedService>(), h => Assert.NotNull(h));
     }
 }

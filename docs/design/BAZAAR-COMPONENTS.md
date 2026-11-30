@@ -125,6 +125,27 @@ Status: PROPOSED. Written by a thread on the owner's module principle of 2026-11
 - Kodo readiness gates (doc 46 section 10) follow hard edges as before, except that edges inside a cycle raise amber, not red.
 - Tests: two- and three-member hard cycles start; a cycle with a failing member degrades the rest; order is identical across runs and input arrangements.
 
+### 4.3 Degrade, do not fail (PROPOSED, owner principle 2026-11-30; pending owner approval)
+
+Owner module principle: every module works to the extent it can without its dependencies. This section is the one pattern for it. It changes no DECIDED item. Hard edges keep their meaning (the kernel refuses to start a module whose hard target is missing; they may be mutual, section 4.1a), so the pattern is about what a module uses from another module **without** declaring a hard edge.
+
+**Rule.** A module resolves a service type that another module owns in one of two ways only:
+
+1. The owner is in `DependsOn`. Then `GetRequiredService` is allowed, because the kernel guarantees the owner is present. Declare a hard edge only when the module has nothing useful to do without the owner (a provider such as `constellation-postgres` for `constellation`).
+2. Otherwise the owner is listed in `SoftDependsOn`, and the module uses the helpers in `Bazaar.Degradation.Abstractions`:
+   - `services.TryAddSingletonOrUnavailable<T>(module, part, needs, create, unavailable)` builds the part when every type in `needs` is registered and a stand-in that answers "unavailable" (an empty result or `PartUnavailableException`) when not;
+   - `services.TryAddSingletonOrNull<T>(...)` does the same where every consumer already treats `T` as optional (`GetService<T>() is null` means unavailable);
+   - `sp.GetOptional<T>(module, part)` replaces `GetRequiredService<T>` for a one-off lookup and reports a gap;
+   - `services.AddDegradationNeed(module, part, needs)` only declares a need, for health.
+
+The check runs when the service is first resolved, not at registration, because soft edges set no start order.
+
+**What a missing dependency does.** The module still registers, starts and stops. Hosted services, job handlers and wire handlers of an unavailable part are not built from the missing service: they are skipped or answer "unavailable". Nothing throws at start. A feature flag that the missing module owns reads as off.
+
+**Reporting.** The optional `degradation` module (`Bazaar.Degradation`) adds one admin health check per declared need: healthy when every needed service is registered, degraded (never failing) when not, named `module:part` with the missing type names. Without that module the helpers still work; they only skip the report.
+
+**Tests.** `ModuleAloneTests` composes each manifest with only its transitive hard dependencies, builds the provider, starts and stops every hosted service, and resolves every multi-registered service. `ModuleSubsetTests` removes one module at a time from the server distribution and repeats it. An architecture test (`ForeignRequiredServiceTests`, baseline empty) fails any `GetRequiredService<T>` for a type another module owns that is not a declared hard dependency.
+
 ### 4.2 Principal: who did it (owner, 2026-11-19)
 
 Every record of who acted uses one type, `Principal`, defined in `Cdax.Core` (the standalone Core, with no package references) (it carries no feature): a `kind` and an `id`. Kinds are `agent`, `user`, `service` and `system`. Its canonical text form is `kind:id` (for example `user:dom`, `agent:charles`, `service:kek`, `system:setup`). Audit entries, setting changes, module and install decisions, secret scopes and callers, approvals and telemetry consent all carry a `Principal`, so a person's change is recorded the same way as an agent's. An agent-only field remains only where the thing really is per-agent (for example an agent's own model usage or Kanban assignee). The audit log keeps its single `actor` text column and its hash chain, now written as the canonical `kind:id`, so no migration is needed. Existing bare values (`kek`, `setup:plan`) are read as `service:` or `system:` by a one-time mapping.

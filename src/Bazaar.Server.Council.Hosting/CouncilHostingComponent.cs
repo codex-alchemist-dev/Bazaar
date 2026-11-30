@@ -19,6 +19,7 @@ public sealed class CouncilHostingComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["council", "gc"],
         Provides: ["feature:council-hosting"],
+        // The owner queue (IOwnerApprovalEnqueuer) is the security module's port; the owner notifier degrades without it.
         SoftDependsOn: ["vault", "approvals", "security"],
         Description: "Adapters that connect the Council to GC events, the owner queue, settings and the vault.",
         Tags: ["council", "adapter"]);
