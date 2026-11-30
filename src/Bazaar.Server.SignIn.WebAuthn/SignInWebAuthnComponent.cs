@@ -1,8 +1,9 @@
-using Bazaar.Server.SignIn.WebAuthn.Credentials;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,11 +22,18 @@ public sealed class SignInWebAuthnComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["sign-in", "audit"],
-        Provides: ["feature:sign-in-webauthn"]);
+        Provides: ["feature:sign-in-webauthn"],
+        Description: "Real passkey verification and registration for the sign-in page.",
+        SingleOwnerSeams: ["IPasskeyAssertionVerifier"],
+        Tags: ["auth", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarSignInWebAuthn(configuration);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarSignInWebAuthn(configuration);
+    }
 }
 
 public static class SignInWebAuthnServiceCollectionExtensions

@@ -1,4 +1,5 @@
 using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 
 namespace Bazaar.Server.Portability;
 
@@ -60,15 +61,15 @@ public static class PortabilityJobAlerts
 
 /// <summary>
 /// The portability module's health contract (doc 44 sections 9 and 11, doc 46 section 10). Liveness does no I/O. Readiness
-/// reports job alerts as Degraded: import trouble does not stop the module taking work. Dependencies are the probes the host
-/// registers (the parser sandbox runner, for example). The self-test runs every importer's built-in fixture self-test; it
-/// reads nothing outside the process, so Quick and Full are the same and leave no residue.
+/// reports job alerts, and any dependency probe that is not healthy, as Warn: import trouble does not stop the module taking work.
+/// Dependencies are declared soft, one per probe the host registers (the parser sandbox runner, for example). The self-test runs
+/// every importer's built-in fixture self-test; it reads nothing outside the process, so Quick and Full are the same and leave no residue.
 /// </summary>
 public sealed class PortabilityHealth(
     IEnumerable<IMappingImporter> importers,
     IImportJobHealthSource? jobs = null,
     IEnumerable<IPortabilityDependencyProbe>? dependencies = null,
-    TimeProvider? time = null) : IModuleHealthContract
+    TimeProvider? time = null) : IModuleHealth
 {
     /// <summary>The module id Kodo reports under.</summary>
     public const string Id = "portability";
@@ -81,39 +82,23 @@ public sealed class PortabilityHealth(
     public string ModuleId => Id;
 
     /// <inheritdoc />
-    public ValueTask<ModuleHealthCheck> LivenessAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Check(ModuleHealthStatus.Healthy, "alive"));
+    public IReadOnlyList<DependencyDeclaration> Dependencies =>
+        [.. _dependencies.Select(d => new DependencyDeclaration(d.DependencyId, DependencyKind.Soft))];
 
     /// <inheritdoc />
-    public async ValueTask<ModuleHealthCheck> ReadinessAsync(CancellationToken cancellationToken)
-    {
-        if (jobs is null) return Check(ModuleHealthStatus.Healthy, "ready");
-        try
-        {
-            var alerts = PortabilityJobAlerts.Evaluate(await jobs.ReadAsync(cancellationToken).ConfigureAwait(false));
-            return alerts.Count == 0
-                ? Check(ModuleHealthStatus.Healthy, "ready")
-                : Check(ModuleHealthStatus.Degraded, string.Join("; ", alerts.Select(a => a.Reason)));
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception)
-        {
-            return Check(ModuleHealthStatus.Unknown, "import job status could not be read");
-        }
-    }
+    public ValueTask<HealthResult> LivenessAsync(CancellationToken ct) => ValueTask.FromResult(HealthResult.Pass());
 
     /// <inheritdoc />
-    public async ValueTask<IReadOnlyList<ModuleDependencyHealth>> DependenciesAsync(CancellationToken cancellationToken)
+    public async ValueTask<HealthResult> ReadinessAsync(CancellationToken ct)
     {
-        var result = new List<ModuleDependencyHealth>(_dependencies.Count);
-        foreach (var dependency in _dependencies)
+        var problems = new List<string>();
+        var unknown = false;
+
+        if (jobs is not null)
         {
             try
             {
-                result.Add(new(dependency.DependencyId, await dependency.ProbeAsync(cancellationToken).ConfigureAwait(false)));
+                problems.AddRange(PortabilityJobAlerts.Evaluate(await jobs.ReadAsync(ct).ConfigureAwait(false)).Select(a => a.Reason));
             }
             catch (OperationCanceledException)
             {
@@ -121,22 +106,55 @@ public sealed class PortabilityHealth(
             }
             catch (Exception)
             {
-                result.Add(new(dependency.DependencyId, Check(ModuleHealthStatus.Unknown, "the dependency probe failed")));
+                unknown = true;
+                problems.Add("import job status could not be read");
             }
         }
-        return result;
+
+        foreach (var dependency in _dependencies)
+        {
+            try
+            {
+                var check = await dependency.ProbeAsync(ct).ConfigureAwait(false);
+                if (check.Status != ModuleHealthStatus.Healthy)
+                {
+                    problems.Add($"dependency '{dependency.DependencyId}' is {check.Status.ToString().ToLowerInvariant()}");
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                unknown = true;
+                problems.Add($"dependency '{dependency.DependencyId}' could not be probed");
+            }
+        }
+
+        if (problems.Count == 0)
+        {
+            return HealthResult.Pass();
+        }
+
+        // Import trouble does not stop the module taking work, so it is a warning; an unreadable source is unknown, never pass.
+        return new HealthResult(unknown ? HealthStatus.Unknown : HealthStatus.Warn, string.Join("; ", problems));
     }
 
     /// <inheritdoc />
-    public ValueTask<ModuleHealthCheck> SelfTestAsync(ModuleSelfTestScope scope, CancellationToken cancellationToken)
+    public ValueTask<SelfTestResult> SelfTestAsync(SelfTestScope scope, CancellationToken ct)
     {
         // A self-test that runs nothing must not pass (doc 46 section 10.3 item 7).
-        if (_importers.Count == 0) return ValueTask.FromResult(Check(ModuleHealthStatus.Unknown, "no importer is registered to test"));
+        if (_importers.Count == 0)
+        {
+            return ValueTask.FromResult(SelfTestResult.NotImplemented("no importer is registered to test"));
+        }
 
+        var started = _time.GetTimestamp();
         var failed = new List<string>();
         foreach (var importer in _importers)
         {
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
             bool ok;
             try
             {
@@ -146,13 +164,16 @@ public sealed class PortabilityHealth(
             {
                 ok = false;
             }
-            if (!ok) failed.Add(importer.Id);
+
+            if (!ok)
+            {
+                failed.Add(importer.Id);
+            }
         }
 
+        var elapsed = _time.GetElapsedTime(started);
         return ValueTask.FromResult(failed.Count == 0
-            ? Check(ModuleHealthStatus.Healthy, $"{_importers.Count} importer fixture self-test(s) passed")
-            : Check(ModuleHealthStatus.Failing, "importer self-test failed for: " + string.Join(", ", failed)));
+            ? new SelfTestResult(HealthStatus.Pass, elapsed, true, $"{_importers.Count} importer fixture self-test(s) passed")
+            : new SelfTestResult(HealthStatus.Fail, elapsed, true, "importer self-test failed for: " + string.Join(", ", failed)));
     }
-
-    private ModuleHealthCheck Check(ModuleHealthStatus status, string reason) => new(status, reason, _time.GetUtcNow());
 }

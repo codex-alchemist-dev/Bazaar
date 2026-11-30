@@ -1,3 +1,4 @@
+using Bazaar.Server.Souls;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Agents;
@@ -93,7 +94,7 @@ public class GcContextSourceTests
     [Fact]
     public async Task Charter_source_returns_nothing_by_default()
     {
-        var items = await new SoulContextSource(new NullSoulCharterSource()).ReadAsync(Request(null), CancellationToken.None);
+        var items = await new SoulContextSource(new EmptyCharterSource()).ReadAsync(Request(null), CancellationToken.None);
 
         Assert.Empty(items);
     }
@@ -110,10 +111,21 @@ public class GcContextSourceTests
         Assert.Equal("You are the reviewer.", item.Text);
     }
 
+    [Fact]
+    public void The_backread_reads_through_the_quarantine_aware_reader_only()
+    {
+        // Doc 01, "Provenance and trust": context builders never deliver quarantined events. The wire's IGcStreamSource has no
+        // such filter (humans still see a quarantined message, for audit), so the context source must never be handed one.
+        var parameters = typeof(GcContextSource).GetConstructors().Single().GetParameters();
+
+        Assert.Contains(parameters, p => p.ParameterType == typeof(IGcAgentContextReader));
+        Assert.DoesNotContain(parameters, p => p.ParameterType == typeof(IGcStreamSource) || p.ParameterType == typeof(IGcHistorySource));
+    }
+
     private static TurnContextRequest Request(long? triggerSeq) =>
         new(_agent, Guid.NewGuid(), TurnRole.Actor, "wake", [], TriggerGcId: _gc.ToString("D"), TriggerGcSeq: triggerSeq);
 
-    private static GcContextSource Source(IGcStreamSource stream, IGcReadAccess access, GcContextOptions? options = null) =>
+    private static GcContextSource Source(IGcAgentContextReader stream, IGcReadAccess access, GcContextOptions? options = null) =>
         new(stream, access, options ?? new GcContextOptions());
 
     private static WireGcMessage Msg(long n, string text) => new(
@@ -128,7 +140,7 @@ public class GcContextSourceTests
         }
     }
 
-    private sealed class FakeStream(IReadOnlyList<WireGcMessage> messages) : IGcStreamSource
+    private sealed class FakeStream(IReadOnlyList<WireGcMessage> messages) : IGcAgentContextReader
     {
         public IReadOnlyList<WireGcMessage> Messages { get; } = messages;
 
@@ -137,12 +149,6 @@ public class GcContextSourceTests
 
         public ValueTask<IReadOnlyList<WireGcMessage>> ReadAsync(Guid gcId, long after, long editAfter, long afterEv, int limit, CancellationToken ct) =>
             ValueTask.FromResult<IReadOnlyList<WireGcMessage>>(Messages.Where(m => m.N > after).Take(limit).ToList());
-
-        public ValueTask<GcHead?> GetHeadAsync(Guid gcId, CancellationToken ct) => throw new NotSupportedException();
-
-        public ValueTask<int> CountUnreadAsync(Guid gcId, Guid viewerId, CancellationToken ct) => throw new NotSupportedException();
-
-        public ValueTask<bool> CanReadAsync(Guid principalId, PrincipalKind kind, Guid gcId, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class FixedCharter(string text) : ISoulCharterSource

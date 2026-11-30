@@ -265,8 +265,10 @@ public sealed class VmSandboxRunnerTests
         services.AddSingleton<IWhatIfReportSink, InMemoryWhatIfReportSink>();
         using var provider = services.BuildServiceProvider();
 
-        Assert.Null(provider.GetService<ISandboxRunner>());
-        Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<WhatIfEngine>());
+        var runner = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<ISandboxRunner>());
+        Assert.Contains("ISandboxRunner", runner.Message, StringComparison.Ordinal);
+        var engine = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<WhatIfEngine>());
+        Assert.Contains("ISandboxRunner", engine.Message, StringComparison.Ordinal);
     }
 
     [Fact]

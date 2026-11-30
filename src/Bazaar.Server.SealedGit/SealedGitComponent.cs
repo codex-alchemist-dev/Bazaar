@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SealedStorage;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -19,12 +20,15 @@ public sealed class SealedGitComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-storage"],
-        Provides: ["security:sealed-git"]);
+        Provides: ["security:sealed-git"],
+        Description: "Bare git repositories whose files live in sealed storage; folder creation fails closed without an OS platform provider.",
+        Tags: ["git", "security", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var leaseTimeout = configuration[LeaseTimeoutKey] is { Length: > 0 } text
             ? TimeSpan.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out var parsed) && parsed > TimeSpan.Zero
                 ? parsed

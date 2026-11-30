@@ -50,6 +50,28 @@ Before `codeql.yml` can run, the repository owner must:
 Until this switch is made, the `Analyze (csharp)` and `Analyze (actions)`
 checks will not report on pull requests.
 
+## Target frameworks (day-zero rule)
+
+CLAUDE.md, day-zero rule (owner, 2026-11-29): "Code and test against the current LTS, the current stable and the current
+beta/test branch at the same time, so we have day zero support when the beta becomes stable. For .NET that means .NET 10
+(LTS) + .NET 11 (current stable) + the .NET 12 preview, with the preview advisory where no SDK exists yet."
+
+Docs section this implements: docs/ci.md, "Target frameworks".
+
+- Every library project under `src/` sets `<TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>`. The property
+  lives in `Directory.Build.props` (`net10.0;net11.0`, plus `net12.0` when `-p:IncludeNet12=true`). Windows-only libraries use
+  `$(BazaarWindowsLibraryTargetFrameworks)`. This is the same pattern the Cdax module repos use with `$(CdaxTargetFrameworks)`.
+- Executables, hosts and heads (`OutputType` Exe or WinExe, `Sdk.Web`) stay on one framework, net11.0. Test projects use
+  `$(BazaarTestTargetFramework)` (net11.0 by default). `-p:BazaarTestTargetFramework=net10.0` runs the tests on the .NET 10
+  runtime, which is the LTS test lane.
+- API missing on net10 gets a supported path (a different API or a small polyfill type). No `#if` forks for dead runtimes. A
+  runtime-conditional code path is a last resort, isolated and commented with why.
+- Arch test `LibraryTargetFrameworkTests` asserts the rule. Named exceptions (with reasons) live in the test. Projects not
+  converted yet are in `tests/Bazaar.Architecture.Tests/library-target-frameworks-baseline.txt`, which only shrinks.
+- Lanes: `day-zero-lanes.yml` (weekly, on demand, non-required) runs the net10 LTS test lane and the net12.0 advisory build on
+  the newest preview SDK, skipped when no preview exists. CI stays off on purpose, so the real gate is a local full
+  `Bazaar.slnx` Release build and the arch tests for both target frameworks.
+
 ## Canary (not required)
 
 `canary.yml` builds and tests against the newest .NET 11 preview SDK, on

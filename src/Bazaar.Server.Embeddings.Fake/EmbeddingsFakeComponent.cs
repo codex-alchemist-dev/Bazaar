@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -16,7 +17,9 @@ public sealed class EmbeddingsFakeComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["embeddings"],
-        Provides: ["embeddings:provider:fake"]);
+        Provides: ["embeddings:provider:fake"],
+        Description: "Fake embedding provider for tests and development, which calls no external model.",
+        Tags: ["memory", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -25,6 +28,7 @@ public sealed class EmbeddingsFakeComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmbeddingProviderFactory, FakeEmbeddingProviderFactory>());
     }
 }

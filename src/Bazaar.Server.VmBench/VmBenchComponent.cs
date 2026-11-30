@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmBench.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -21,6 +22,7 @@ public sealed class VmBenchComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IVmBenchRunner, VmBenchRunner>();
         services.AddSingleton<IVmBenchReportWriter, VmBenchReportWriter>();
     }

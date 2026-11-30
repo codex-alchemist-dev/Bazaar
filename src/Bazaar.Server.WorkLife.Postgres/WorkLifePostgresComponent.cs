@@ -1,0 +1,59 @@
+using Bazaar.Server.Modules.Health;
+using Bazaar.Server.WorkLife.Scheduler.Abstractions;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Bazaar.Server.WorkLife.Postgres;
+
+/// <summary>
+/// The Work-Life Simulation's Postgres provider (docs/design/09, WP3): the durable <c>agent_schedule</c> and <c>availability</c> tables
+/// behind the scheduler's ports, the availability reader the wake loop asks, the hire-time schedule and the capacity block store.
+/// It replaces the scheduler's in-memory source and state store, which nothing populated.
+/// </summary>
+public sealed class WorkLifePostgresComponent : ICdaxModule
+{
+    /// <summary>The component manifest.</summary>
+    public static ComponentManifest ManifestDefinition { get; } = new(
+        Id: "work-life-postgres",
+        Version: "0.1.0",
+        Kind: ComponentKind.Provider,
+        DependsOn: [],
+        Provides: ["work-life:provider:postgres"],
+        Description: "Postgres provider for the Work-Life Simulation that stores agent schedules and availability.",
+        Tags: ["work-life", "data", "provider"]);
+
+    /// <inheritdoc />
+    public ComponentManifest Manifest => ManifestDefinition;
+
+    /// <inheritdoc />
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
+        ArgumentNullException.ThrowIfNull(configuration);
+        services.AddBazaarWorkLifePostgres();
+    }
+}
+
+/// <summary>Registers the durable work-life stores.</summary>
+public static class WorkLifePostgresServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the Postgres schedule source, availability state store, availability reader, schedule provisioner and capacity store.
+    /// The source and state store replace the scheduler's in-memory ones whichever registers first. Needs an <c>NpgsqlDataSource</c>.
+    /// </summary>
+    public static IServiceCollection AddBazaarWorkLifePostgres(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.Replace(ServiceDescriptor.Singleton<IAgentScheduleSource, PgAgentScheduleSource>());
+        services.Replace(ServiceDescriptor.Singleton<IAvailabilityStateStore, PgAvailabilityStateStore>());
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IAgentScheduleProvisioner, PgAgentScheduleProvisioner>();
+        services.TryAddSingleton<IAgentAvailabilityReader, PgAgentAvailabilityReader>();
+        services.TryAddSingleton<IAgentCapacityStore, PgAgentCapacityStore>();
+        return services;
+    }
+}

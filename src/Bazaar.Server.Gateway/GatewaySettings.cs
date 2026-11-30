@@ -74,6 +74,16 @@ public static class GatewaySettings
         validate: AtLeast(0),
         requiresApprovalFor: days => days != 0);
 
+    public static readonly SettingKey<int> FirstEventTimeoutSeconds = new(
+        "gateway.first_event_timeout_seconds", 120, SettingScope.Install, SettingRole.Operator,
+        "Seconds one model attempt may take to produce its first event before it fails with a retryable timeout. 1 to 3600.",
+        validate: Between(1, 3600));
+
+    public static readonly SettingKey<int> IdleTimeoutSeconds = new(
+        "gateway.idle_timeout_seconds", 60, SettingScope.Install, SettingRole.Operator,
+        "Seconds a model stream may stay silent between events before the attempt fails with a retryable timeout. 1 to 3600.",
+        validate: Between(1, 3600));
+
     public static readonly SettingKey<string> EmbeddingRoute = new(
         "gateway.embedding.route", "", SettingScope.Install, SettingRole.Operator,
         "The model id or route name the install's embeddings use when a caller names none. Empty means unset; embedding calls then fail with embedding_route_unset.",
@@ -87,6 +97,25 @@ public static class GatewaySettings
         "gateway.default_preset", "free-lane", SettingScope.Install, SettingRole.Operator,
         "Name of the default routing preset: a lower-case slug such as free-lane.",
         validate: CheckPresetName);
+
+    /// <summary>
+    /// True once the operator has acknowledged, in the setup wizard or the admin panel, that some free tiers train on prompts
+    /// (doc 05, "FreeLLMAPI guided setup" step 2; CLAUDE.md). The value and its timestamp are audited by the settings store.
+    /// Free-tier sources are not accepted by the wizard while this is false. It holds no secret.
+    /// </summary>
+    public static readonly SettingKey<bool> FreeTierTrainingAcknowledged = new(
+        "gateway.free_tier.training_acknowledged", false, SettingScope.Install, SettingRole.Operator,
+        "The operator has acknowledged that some free tiers train on prompts. Free-tier sources need it.");
+
+    /// <summary>
+    /// The FreeLLMAPI models the shipped <c>custom/*</c> route may serve, as provider-qualified ids. Empty means the whitelists of the
+    /// default roster presets that use a delegated route (Charles and the juniors, doc 07) are used. The list is a safe shipped
+    /// default, not an owner decision (doc 05b open question 1): the operator edits it, and an <c>auto</c> entry or wildcard is refused.
+    /// </summary>
+    public static readonly SettingKey<IReadOnlyList<string>> DelegatedRouteDefaultWhitelist = new(
+        "gateway.delegated_route.default_whitelist", [], SettingScope.Install, SettingRole.Operator,
+        "Provider-qualified models the default custom/* route may serve. Empty uses the default roster's whitelists. No auto entry, no wildcard.",
+        validate: CheckDelegatedWhitelist);
 
     /// <summary>Every gateway key, in doc 05 table order.</summary>
     public static IReadOnlyList<SettingDefinition> All { get; } =
@@ -104,8 +133,12 @@ public static class GatewaySettings
         LongPromptHardCapTokens,
         FreeLlmApiWarnOnVersionChange,
         UsageRetentionDays,
+        FirstEventTimeoutSeconds,
+        IdleTimeoutSeconds,
         EmbeddingRoute,
         DefaultPreset,
+        FreeTierTrainingAcknowledged,
+        DelegatedRouteDefaultWhitelist,
     ];
 
     // Empty is the safe default (unset). Anything else must be a model id or a route name; wildcards and auto routes never resolve.
@@ -114,12 +147,26 @@ public static class GatewaySettings
             ? null
             : "must be empty, a provider-qualified model id, or a route name (no wildcard, no auto).";
 
+    private static string? CheckDelegatedWhitelist(IReadOnlyList<string> entries)
+    {
+        foreach (var entry in entries)
+        {
+            if (!ModelRef.TryParse(entry, out var model) || model.ModelId.StartsWith("auto", StringComparison.OrdinalIgnoreCase) || model.ModelId.Contains('*', StringComparison.Ordinal))
+                return "each entry must be a provider-qualified model id (provider:model), with no auto entry and no wildcard.";
+        }
+
+        return null;
+    }
+
     private static string? CheckPresetName(string name)
     {
         if (name.Length is 0 or > 63 || !char.IsAsciiLetterOrDigit(name[0]) || name.Any(c => !(char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '-')))
             return "must be a lower-case slug: letters, digits and dashes, up to 63 characters.";
         return null;
     }
+
+    private static Func<int, string?> Between(int min, int max) =>
+        value => value >= min && value <= max ? null : $"must be {min} to {max}; got {value}.";
 
     private static Func<int, string?> AtLeast(int min) =>
         value => value >= min ? null : $"must be at least {min}; got {value}.";
