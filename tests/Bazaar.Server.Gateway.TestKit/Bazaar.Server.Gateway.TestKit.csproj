@@ -11,6 +11,7 @@
     <!-- The support types stay internal; only the gateway and agent test assemblies see them. -->
     <InternalsVisibleTo Include="Bazaar.Server.Gateway.Tests" />
     <InternalsVisibleTo Include="Bazaar.Server.Tests" />
+    <InternalsVisibleTo Include="Bazaar.Load.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Contracts\Bazaar.Contracts.csproj" />
