@@ -72,6 +72,11 @@ public static class IssueFilerSettings
         "issuefiler.source.crash.enabled", false, SettingScope.Install, _ownerOrOperator,
         "Route crash filing through the Issue Filer instead of the inline crash filer.");
 
+    /// <summary><c>issuefiler.source.agent.loop_guard.enabled</c>: report loop-guard trips outward, aggregated only. Needs owner approval to enable.</summary>
+    public static readonly SettingKey<bool> LoopGuardSourceEnabled = new(
+        "issuefiler.source.agent.loop_guard.enabled", false, SettingScope.Install, _ownerOrOperator,
+        "Report loop-guard trips as aggregated issues (no agent names, GCs or text).", ApprovalTier.Tier2, requiresApprovalFor: on => on);
+
     /// <summary><c>issuefiler.consent.show_in_dashboard</c>.</summary>
     public static readonly SettingKey<bool> ShowConsentInDashboard = new(
         "issuefiler.consent.show_in_dashboard", true, SettingScope.Install, _ownerOrOperator,
@@ -81,7 +86,7 @@ public static class IssueFilerSettings
     public static IReadOnlyList<SettingDefinition> All { get; } =
     [
         Enabled, DefaultMode, IssuesPerDay, PerKindPerHour, HoldRetentionDays, SyncIntervalMinutes, ReopenQuietMinutes, ReopenVersionless,
-        MaxBodyBytes, GitHubDestination, GitHubInstallationId, GitHubActAs, CrashSourceEnabled, ShowConsentInDashboard,
+        MaxBodyBytes, GitHubDestination, GitHubInstallationId, GitHubActAs, CrashSourceEnabled, LoopGuardSourceEnabled, ShowConsentInDashboard,
     ];
 
     private static Func<int, string?> InRange(int min, int max) =>
@@ -126,6 +131,7 @@ public sealed class IssueFilerSettingsRefresher(ISettingStore store, Microsoft.E
         o.MaxBodyBytes = await ReadAsync(IssueFilerSettings.MaxBodyBytes, o.MaxBodyBytes, ct).ConfigureAwait(false);
         o.Destination = await ReadAsync(IssueFilerSettings.GitHubDestination, o.Destination, ct).ConfigureAwait(false);
         o.CrashSourceEnabled = await ReadAsync(IssueFilerSettings.CrashSourceEnabled, o.CrashSourceEnabled, ct).ConfigureAwait(false);
+        o.LoopGuardSourceEnabled = await ReadAsync(IssueFilerSettings.LoopGuardSourceEnabled, o.LoopGuardSourceEnabled, ct).ConfigureAwait(false);
         var installation = await ReadAsync(IssueFilerSettings.GitHubInstallationId, string.Empty, ct).ConfigureAwait(false);
         o.GitHubInstallationId = long.TryParse(installation, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0;
         o.GitHubActAs = await ReadAsync(IssueFilerSettings.GitHubActAs, o.GitHubActAs, ct).ConfigureAwait(false);
