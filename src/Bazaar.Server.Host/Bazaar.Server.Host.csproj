@@ -16,10 +16,16 @@
     <PackageReference Include="Npgsql" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Distribution\Bazaar.Distribution.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Resilience.Abstractions\Bazaar.Resilience.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Settings.Composition\Bazaar.Settings.Composition.csproj" />
     <ProjectReference Include="..\Bazaar.Setup.Naming\Bazaar.Setup.Naming.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Status.Abstractions\Bazaar.Server.Status.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Status.Http\Bazaar.Server.Status.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Tls.Abstractions\Bazaar.Server.Tls.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Tls\Bazaar.Server.Tls.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc\Bazaar.Server.Gc.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mentions\Bazaar.Server.Mentions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mentions.Postgres\Bazaar.Server.Mentions.Postgres.csproj" />
@@ -270,6 +276,8 @@
     <ProjectReference Include="..\Bazaar.Server.OfflineSync\Bazaar.Server.OfflineSync.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OfflineSync.Postgres\Bazaar.Server.OfflineSync.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Lucky\Bazaar.Lucky.csproj" />
+    <ProjectReference Include="..\Bazaar.Lucky.Postgres\Bazaar.Lucky.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Lucky.Kanban\Bazaar.Lucky.Kanban.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedStorage\Bazaar.Server.SealedStorage.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedStorage.Linux\Bazaar.Server.SealedStorage.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedStorage.Windows\Bazaar.Server.SealedStorage.Windows.csproj" />
@@ -381,5 +389,9 @@
     <ProjectReference Include="..\Bazaar.Http.RateLimiting\Bazaar.Http.RateLimiting.csproj" />
     <ProjectReference Include="..\Bazaar.Resilience\Bazaar.Resilience.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The modules this host ships (docs/design/BAZAAR-COMPONENTS.md, "Distribution manifests"). -->
+    <EmbeddedResource Include="Composition\distribution.json" LogicalName="Bazaar.Server.Host.distribution.json" />
   </ItemGroup>
 </Project>

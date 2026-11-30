@@ -47,6 +47,21 @@ public class TurnContextAssemblerTests
     }
 
     [Fact]
+    public async Task An_inbox_item_two_sources_both_supply_shows_once_and_the_earlier_source_wins()
+    {
+        var assembler = new TurnContextAssembler(
+            [
+                new FixedContextSource(Item(ContextSection.Inbox, "handover-1", "targeted")),
+                new FixedContextSource(Item(ContextSection.Inbox, "handover-1", "swept"), Item(ContextSection.Inbox, "handover-2", "pending only")),
+            ],
+            ContextBudget.Defaults);
+
+        var plan = await assembler.BuildAsync(Request(), Ct);
+
+        Assert.Equal("targeted\n\npending only", Assert.Single(plan.Messages).Text);
+    }
+
+    [Fact]
     public async Task A_budgeted_section_keeps_the_earliest_items_and_stops_at_the_first_that_does_not_fit()
     {
         // Memory budget is 10 tokens. m1 (6) fits. m2 (5) would make 11, so the section stops there, even though m3 (1) would fit.

@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SignIn.Handoff;
 using Bazaar.Server.WebAdmin;
 using Cdax.Core;
@@ -21,7 +22,7 @@ public sealed class SignInComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:sign-in"],
-        SoftDependsOn: ["audit"],
+        SoftDependsOn: ["audit", "remote"],
         Description: "Interactive sign-in page and one-time handoff code store, with a deny-all passkey verifier until an adapter replaces it.",
         Tags: ["auth", "identity"]);
 
@@ -30,6 +31,7 @@ public sealed class SignInComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(TimeProvider.System);

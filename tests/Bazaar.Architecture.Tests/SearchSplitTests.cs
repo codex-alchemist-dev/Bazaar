@@ -44,8 +44,8 @@ public class SearchSplitTests
     [Fact]
     public void Host_composes_the_neutral_module_and_the_provider_module()
     {
-        var host = Read("src/Bazaar.Server.Host/Composition/HostComponents.cs");
-        Assert.Contains("new SearchComponent()", host, StringComparison.Ordinal);
-        Assert.Contains("new PgFtsSearchComponent()", host, StringComparison.Ordinal);
+        var host = Read("src/Bazaar.Server.Host/Composition/distribution.json");
+        Assert.Contains("\"Bazaar.Search.SearchComponent\"", host, StringComparison.Ordinal);
+        Assert.Contains("\"Bazaar.Search.PgFts.PgFtsSearchComponent\"", host, StringComparison.Ordinal);
     }
 }

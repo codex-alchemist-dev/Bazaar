@@ -44,7 +44,8 @@ public static class SearchEndpoints
         var services = http.RequestServices;
         var options = services.GetRequiredService<IOptions<SearchHttpOptions>>().Value;
         var query = http.Request.Query["q"].ToString();
-        if (!Guid.TryParse(http.Request.Query["gc"].ToString(), out var gcId) || query.Length is 0 or > _maxQueryLength)
+        // Postgres text cannot hold a NUL character, so a query with one is refused here rather than failing in the database.
+        if (!Guid.TryParse(http.Request.Query["gc"].ToString(), out var gcId) || query.Length is 0 or > _maxQueryLength || query.Contains('\0'))
             return Error(StatusCodes.Status400BadRequest, "bad_request");
         var limit = int.TryParse(http.Request.Query["limit"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var asked)
             ? Math.Clamp(asked, 1, options.SearchMaxResults)

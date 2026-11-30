@@ -1,5 +1,7 @@
+using Bazaar.Secrets;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
+using Bazaar.Server.Identity;
 using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Postgres;
@@ -10,7 +12,7 @@ namespace Bazaar.Server.Host.Startup;
 
 /// <summary>
 /// <c>Bazaar.Server.Host github-app import --agent &lt;id&gt; --app-id &lt;n&gt; --key-file &lt;path&gt;</c>: validates the App id and PEM key
-/// (<see cref="GitHubAppKeyValidation"/>) and stores them sealed (<see cref="PostgresGitHubAppKeyImport"/>). The host never creates App
+/// (<see cref="GitHubAppKeyValidation"/>) and stores them in the secret store (<see cref="SecretStoreGitHubAppKeyStore"/>, doc 14 "One secret store"). The host never creates App
 /// keys at start, and this never creates a KEK. Returns 0 on success and 1 when the input is refused. Nothing is written on refusal.
 /// </summary>
 public static class GitHubAppSubcommand
@@ -51,14 +53,14 @@ public static class GitHubAppSubcommand
             var kek = KekProviderFactory.Create(configuration[KekComponent.KekProviderKey], host.DataRoot, KekOpenMode.OpenExisting, HostKekProviders.All);
             try
             {
-                await PostgresGitHubAppKeyImport.SetAppAsync(connectionString, kek, agent, credentials, ct);
+                await PostgresGitHubAppKeyImport.ImportAsync(connectionString, kek, agent, credentials, ct);
             }
             finally
             {
                 (kek as IDisposable)?.Dispose();
             }
 
-            await output.WriteLineAsync($"GitHub App {appId} stored sealed for agent {agent}. The key file is unchanged; delete it when you no longer need it.", ct);
+            await output.WriteLineAsync($"GitHub App {appId} stored in the secret store for agent {agent}. The key file is unchanged; delete it when you no longer need it.", ct);
             return 0;
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or KekMissingException or NotSupportedException or PlatformNotSupportedException or InvalidDataException)

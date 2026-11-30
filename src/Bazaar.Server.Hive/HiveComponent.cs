@@ -4,6 +4,7 @@ using Bazaar.Server.Constellation.Memory.Trust;
 using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Hive.Settings;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Wire.Connection;
@@ -50,6 +51,7 @@ public sealed class HiveComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(ReadOptions(configuration.GetSection(SectionName)));
