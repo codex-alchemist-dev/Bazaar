@@ -121,7 +121,7 @@ public sealed class SettingsRouteTests : IAsyncLifetime
         await _app.DisposeAsync();
     }
 
-    // Stands in for HttpSurfaceEndpoints.Guarded: bearer is the principal kind; none or unknown is 401.
+    // Stands in for HttpCallerGuard.Guarded: bearer is the principal kind; none or unknown is 401.
     private static Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run)
     {
         var header = http.Request.Headers.Authorization.ToString();

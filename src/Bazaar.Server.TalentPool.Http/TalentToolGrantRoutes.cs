@@ -64,11 +64,12 @@ public static class TalentToolGrantRoutes
     {
         // Reads the store and the hire state directly. Without the Council hiring store nothing can be released, so the list answers
         // "unavailable" instead of guessing (docs/design/BAZAAR-COMPONENTS.md section 4.3).
-        var templates = http.RequestServices.GetRequiredService<ITalentTemplateStore>();
-        var hires = http.RequestServices.GetOptional<IHireDecisionStore>(TalentPoolHttpComponent.ManifestDefinition.Id, "tool-grants");
-        var approvals = http.RequestServices.GetRequiredService<ITalentToolGrantApproval>();
+        var module = TalentPoolHttpComponent.ManifestDefinition.Id;
+        var templates = http.RequestServices.GetOptional<ITalentTemplateStore>(module, "tool-grants");
+        var hires = http.RequestServices.GetOptional<IHireDecisionStore>(module, "tool-grants");
+        var approvals = http.RequestServices.GetOptional<ITalentToolGrantApproval>(module, "tool-grants");
         var ct = http.RequestAborted;
-        if (hires is null)
+        if (templates is null || hires is null || approvals is null)
         {
             return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
         }
@@ -93,6 +94,13 @@ public static class TalentToolGrantRoutes
 
     internal static async Task<IResult> GrantAsync(string id, string version, HttpContext http)
     {
+        // Without the Talent Pool module there is nothing to approve: 503, before any body is read.
+        var approver = http.RequestServices.GetOptional<TalentToolGrantApprover>(TalentPoolHttpComponent.ManifestDefinition.Id, "tool-grants");
+        if (approver is null)
+        {
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
+
         if (!int.TryParse(version, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var v) || v < 1 || id.Length is 0 or > 128)
         {
             return Error(StatusCodes.Status400BadRequest, "bad_request");
@@ -127,7 +135,6 @@ public static class TalentToolGrantRoutes
             return Error(StatusCodes.Status400BadRequest, "bad_request");
         }
 
-        var approver = http.RequestServices.GetRequiredService<TalentToolGrantApprover>();
         try
         {
             return await approver.ApproveAsync(id, v, payload, signature, http.RequestAborted).ConfigureAwait(false) switch

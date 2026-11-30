@@ -56,7 +56,6 @@ public sealed class SetupHostEndpointsTests
             await next(context);
         });
         app.UseBazaarGetOnly();
-        app.MapBazaarHttpSurface();
         app.MapBazaarSetup();
         await app.StartAsync(TestContext.Current.CancellationToken);
         return app;

@@ -5,7 +5,8 @@ namespace Bazaar.Architecture.Tests;
 /// <summary>
 /// A host that composes a feature must also compose that feature's durable store, so it never silently runs on the in-memory default
 /// (docs/design/04, "Database, Postgres and SQL modules"). For every <c>src/&lt;Feature&gt;.Postgres</c> project whose <c>&lt;Feature&gt;</c>
-/// project a host references directly, the host must reference the Postgres project and call one of its <c>Add*</c> extensions.
+/// project a host references directly, the host must reference the Postgres project and call one of its <c>Add*</c> extensions or list
+/// its assembly in the host's <c>Composition/distribution.json</c>.
 /// Existing gaps sit in a baseline that only shrinks.
 /// </summary>
 public sealed partial class HostDurableStoreTests
@@ -24,6 +25,15 @@ public sealed partial class HostDurableStoreTests
             .Where(f => !f.Split(Path.DirectorySeparatorChar).Any(s => s is "bin" or "obj"))
             .SelectMany(f => ExtensionMethod().Matches(File.ReadAllText(f)).Select(m => m.Groups["name"].Value))
             .Distinct(StringComparer.Ordinal)];
+    }
+
+    // A host composes a provider module as data when its distribution.json lists the provider's assembly (HostComponents loads it).
+    private static HashSet<string> DistributionAssemblies(string host)
+    {
+        var file = Path.Combine(RepoPaths.SourceDirectory(host), "Composition", "distribution.json");
+        return File.Exists(file)
+            ? [.. Regex.Matches(File.ReadAllText(file), "\"assembly\"\\s*:\\s*\"(?<a>[^\"]+)\"").Select(m => m.Groups["a"].Value)]
+            : [];
     }
 
     private static HashSet<string> Gaps()
@@ -47,7 +57,8 @@ public sealed partial class HostDurableStoreTests
                 }
 
                 var called = references.Contains(postgres)
-                    && ExtensionNames(postgres).Any(name => sources.Any(t => t.Contains(name + "(", StringComparison.Ordinal)));
+                    && (ExtensionNames(postgres).Any(name => sources.Any(t => t.Contains(name + "(", StringComparison.Ordinal)))
+                        || DistributionAssemblies(host).Contains(postgres));
                 if (!called)
                 {
                     found.Add($"{host} -> {feature}");

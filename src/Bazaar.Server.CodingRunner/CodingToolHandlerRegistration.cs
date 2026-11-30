@@ -37,15 +37,21 @@ public static class CodingToolHandlerRegistration
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "repo-map", [typeof(IRepoMapBuilder)]) is { } repoMapGap
             ? new UnavailableToolHandler(RepoMapToolHandler.ToolName, ToolCapabilityClass.Read, writes: false, repoMapGap)
             : new RepoMapToolHandler(sp.GetRequiredService<IRepoMapBuilder>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new GitDiffToolHandler(
-            sp.GetRequiredService<CodingGitService>(),
-            sp.GetRequiredService<ICodingToolHostContext>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new GitCommitToolHandler(
-            sp.GetRequiredService<CodingGitService>(),
-            sp.GetRequiredService<ICodingToolHostContext>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new GitPushDraftPrToolHandler(
-            sp.GetRequiredService<CodingGitService>(),
-            sp.GetRequiredService<ICodingToolHostContext>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "git", [typeof(CodingGitService)]) is { } gitGap
+            ? new UnavailableToolHandler(GitDiffToolHandler.ToolName, ToolCapabilityClass.Read, writes: false, gitGap)
+            : new GitDiffToolHandler(
+                sp.GetRequiredService<CodingGitService>(),
+                sp.GetRequiredService<ICodingToolHostContext>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "git", [typeof(CodingGitService)]) is { } gitGap
+            ? new UnavailableToolHandler(GitCommitToolHandler.ToolName, ToolCapabilityClass.Exec, writes: true, gitGap)
+            : new GitCommitToolHandler(
+                sp.GetRequiredService<CodingGitService>(),
+                sp.GetRequiredService<ICodingToolHostContext>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "git", [typeof(CodingGitService)]) is { } gitGap
+            ? new UnavailableToolHandler(GitPushDraftPrToolHandler.ToolName, ToolCapabilityClass.Post, writes: false, gitGap)
+            : new GitPushDraftPrToolHandler(
+                sp.GetRequiredService<CodingGitService>(),
+                sp.GetRequiredService<ICodingToolHostContext>()));
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "review", [typeof(ReviewService)]) is { } reviewGap
             ? new UnavailableToolHandler(ReviewToolHandler.ToolName, ToolCapabilityClass.Post, writes: false, reviewGap)
             : new ReviewToolHandler(

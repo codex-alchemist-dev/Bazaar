@@ -23,9 +23,12 @@ public sealed class PullRequestsPaneViewModel : IPaneViewModel, INotifyPropertyC
     private readonly PullRequestListViewModel? _list;
     private PullRequestSummaryViewModel? _summary;
 
-    public PullRequestsPaneViewModel(PaneDescriptor descriptor, IPullRequestClient? client)
+    private readonly IOwnerActionGate _gate;
+
+    public PullRequestsPaneViewModel(PaneDescriptor descriptor, IPullRequestClient? client, IOwnerActionGate? gate = null)
     {
         ArgumentNullException.ThrowIfNull(descriptor);
+        _gate = gate ?? MergeRefusingGate.Instance;
 
         Kind = descriptor.Kind;
         Title = descriptor.Title;
@@ -71,7 +74,7 @@ public sealed class PullRequestsPaneViewModel : IPaneViewModel, INotifyPropertyC
             return;
         }
 
-        var summary = new PullRequestSummaryViewModel(row, _client, MergeRefusingGate.Instance, _desktopSettings);
+        var summary = new PullRequestSummaryViewModel(row, _client, _gate, _desktopSettings);
         _summary = summary;
         Raise();
         await summary.LoadAsync(cancellationToken);

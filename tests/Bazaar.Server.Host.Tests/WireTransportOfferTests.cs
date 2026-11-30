@@ -43,7 +43,7 @@ public sealed class WireTransportOfferTests : IAsyncLifetime
         builder.Logging.ClearProviders();
         builder.Services.AddSingleton<IConnectionAuthenticator>(new SingleCredentialAuthenticator(_credential, new PrincipalRef(_principal, "owner")));
         builder.Services.AddBazaarHostWire(builder.Configuration);
-        var wire = HostComponents.All.Where(c => c.Manifest.Id.StartsWith("wire-", StringComparison.Ordinal) && c.Manifest.Id != "wire-discovery").ToArray();
+        var wire = HostComponents.All.Where(c => c.Manifest.Id == "wire" || (c.Manifest.Id.StartsWith("wire-", StringComparison.Ordinal) && c.Manifest.Id != "wire-discovery")).ToArray();
         builder.Services.AddCdaxModules(builder.Configuration, wire);
         _app = builder.Build();
         _app.MapBazaarWireTransports();

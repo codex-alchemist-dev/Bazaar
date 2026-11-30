@@ -61,7 +61,7 @@ public sealed class DmAccessEndpointsTests : IAsyncLifetime
         }
     }
 
-    // Stands in for HttpSurfaceEndpoints.Guarded: a bearer token names the principal and its kind, anything else is 401.
+    // Stands in for HttpCallerGuard.Guarded: a bearer token names the principal and its kind, anything else is 401.
     private static Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run)
     {
         var principal = http.Request.Headers.Authorization.ToString() switch

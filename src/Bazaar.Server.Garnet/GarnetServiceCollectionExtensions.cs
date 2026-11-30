@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Valkey;
@@ -30,6 +31,9 @@ public static class GarnetServiceCollectionExtensions
         services.AddOptions<GarnetCacheOptions>().Bind(configuration.GetSection(GarnetCacheOptions.SectionName));
         services.AddOptions<GarnetSupervisionOptions>().Bind(configuration.GetSection(GarnetSupervisionOptions.SectionName));
 
+        // The ports below are declared in Valkey.Abstractions. Garnet registers its own implementations (the Valkey module does the same
+        // only on Linux), so this part needs no other module; the need is declared so health can show it.
+        services.AddDegradationNeed("garnet", "valkey-ports", typeof(IValkeyClientFactory), typeof(IValkeyChildStatus), typeof(IValkeyConnectionSource));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IValkeyClientFactory, StackExchangeGarnetClientFactory>();
         services.TryAddSingleton<IGarnetProcessLauncher, GarnetProcessLauncher>();
