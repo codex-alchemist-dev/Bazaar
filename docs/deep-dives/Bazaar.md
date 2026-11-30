@@ -113,7 +113,7 @@ Systems with their own dedicated doc are marked; read there for full detail.
 | **Company Memory** | PROPOSED (5★) | Institutional memory, decision chains. Vault-backed decision chain; no free-standing company facts (DECISIONS-LOG round 11, C38). |
 | **Health System** | PROPOSED (5★) | Per-project tech debt/morale/coverage metrics. |
 | **Company Analytics** | PROPOSED (4★) | Per-agent metrics, "improve the company" framing. |
-| **Bazaar SDK** | PROPOSED | Every subsystem uses one shared API. Detail in **Bazaar.Server**. |
+| **Bazaar SDK** | PROPOSED | Owner's shape (2026-11-30): a thin typed .NET client over the wire contracts only; no authoring kit or templates for now. Detail in doc 95. |
 | **Observatory** | PROPOSED (expected as given) | Live dashboard of every agent's current activity. |
 | **Digital Twin** | PROPOSED | Continuously updated per-project self-understanding. |
 | **Engine Integration API** | DECIDED (direction) | Formal plugin architecture for Godot/Roblox/etc. Roblox Studio explicitly first-class. |
@@ -139,4 +139,4 @@ Systems with their own dedicated doc are marked; read there for full detail.
 
 1. **Company Constitution — who writes v1** — heavily agreed to be essential, still not drafted.
 2. ~~Resource Economy / budgets~~ — rejected 2026-10-24.
-3. **Bazaar SDK — actual shape** — agreed in principle, no concrete API surface; see also Bazaar.Server.
+3. **Bazaar SDK — beyond the thin client** — the shape is a thin typed client over the wire contracts (PROPOSED, doc 95). Reconnecting sessions, a module authoring kit and templates stay open.

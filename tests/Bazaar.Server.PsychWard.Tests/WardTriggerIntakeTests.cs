@@ -22,6 +22,7 @@ public class WardTriggerIntakeTests
             services.AddSingleton(settings);
         }
 
+        services.AddInMemoryWardStores();
         services.AddBazaarPsychWard();
         return services.BuildServiceProvider();
     }

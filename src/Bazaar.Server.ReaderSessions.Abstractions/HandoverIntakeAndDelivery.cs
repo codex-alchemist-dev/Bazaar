@@ -41,6 +41,9 @@ public enum HandoverDeliveryRefusal
 
     /// <summary>The actor agent id is blank.</summary>
     MissingAgent,
+
+    /// <summary>The row was read for another agent. A hand-over delivers only to the agent whose reader session produced it.</summary>
+    WrongRecipient,
 }
 
 /// <summary>The outcome of delivering a hand-over to an actor.</summary>
@@ -62,4 +65,7 @@ public interface IActorHandoverDelivery
 {
     /// <summary>Loads an accepted row, re-validates it, and renders the data block. Writes an audit entry either way.</summary>
     Task<ActorHandoverDeliveryResult> DeliverAsync(Guid handoverId, string actorAgentId, CancellationToken ct);
+
+    /// <summary>Delivers up to <paramref name="limit"/> accepted rows of the actor that were not delivered yet, oldest first, and marks them delivered.</summary>
+    Task<IReadOnlyList<ActorHandoverDeliveryResult.Delivered>> DeliverPendingAsync(string actorAgentId, int limit, CancellationToken ct);
 }
