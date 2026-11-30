@@ -1,9 +1,12 @@
 using Bazaar.Client.Calcinato.Mnemonics;
 using Bazaar.Client.Constellation;
+using Bazaar.Client.Council;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitGui;
+using Bazaar.Client.Kodo;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Presence;
 using Bazaar.Client.PullRequests;
 using Bazaar.Client.RyuseiFuda.Panes;
 using Bazaar.Client.Settings;
@@ -63,6 +66,11 @@ public sealed class LinuxHeadModule : IClientModule
         ["nav.dashboard"] = PaneKinds.Dashboard,
         [KanbanPaneModule.OpenCommandId] = PaneKinds.Kanban,
         [RoadmapPaneModule.OpenCommandId] = PaneKinds.Roadmap,
+        // The Kodo, Council and Presence modules own their commands; the head only maps them to their panes, as above.
+        [KodoMnemonics.StatusCommandId] = PaneKinds.KodoStatus,
+        [KodoMnemonics.FleetCommandId] = PaneKinds.KodoFleet,
+        [CouncilPaneModule.OpenCommandId] = PaneKinds.Council,
+        [PresencePaneModule.OpenCommandId] = PaneKinds.Presence,
         // The unread list lives on the Dashboard (doc 28, start screen).
         ["nav.unread"] = PaneKinds.Dashboard,
     };
