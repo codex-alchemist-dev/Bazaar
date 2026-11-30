@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Nullable>enable</Nullable>
     <RootNamespace>Bazaar.Server.WebAdmin</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>

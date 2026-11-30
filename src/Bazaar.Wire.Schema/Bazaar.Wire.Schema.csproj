@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Published wire schema artifacts (doc 90 section 5): schema.json, JSON Schema, CDDL and golden frames, embedded for the discovery route. Also hosts the schema.lock.json gate.</Description>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>

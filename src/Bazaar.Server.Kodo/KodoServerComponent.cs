@@ -60,6 +60,7 @@ public static class KodoServiceCollectionExtensions
 
         // The web panel's Kodo section reads through this port (doc 51 section 5); the TUI reads the snapshot file instead.
         services.TryAddSingleton<IAdminKodoSource>(sp => new KodoAdminSource(sp.GetRequiredService<IKodoStatusSource>(), sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<IKodoControlHandler, UnwiredKodoControlHandler>();
         if (!options.Enabled)
         {
             services.TryAddSingleton<IKodoStatusSource, DisabledKodoStatusSource>();

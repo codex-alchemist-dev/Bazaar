@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Bazaar.Client.Linux;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Contracts.Panes;
@@ -38,6 +39,7 @@ public sealed class LinuxHeadTests : IDisposable
             PaneKinds.Dashboard, PaneKinds.VaultSearch, PaneKinds.Org, PaneKinds.Calendar,
             PaneKinds.InterruptStack, PaneKinds.ColdArchive, PaneKinds.Terminal,
             PaneKinds.AgentAnalytics, PaneKinds.Settings, PaneKinds.GitSolarSystem, "git.view", "git.prs", "git.pr", "git.diff",
+            PaneKinds.TalentPool, PaneKinds.Souls, PaneKinds.PullRequests,
         ];
         foreach (var kind in expected)
         {
@@ -45,6 +47,21 @@ public sealed class LinuxHeadTests : IDisposable
         }
 
         Assert.Equal(head.Registry.Kinds.Count, head.Registry.Kinds.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [AvaloniaFact]
+    public async Task Talent_souls_and_pull_requests_open_from_their_palette_commands()
+    {
+        await using var head = Create();
+
+        await head.RunCommandAsync("nav.talent");
+        Assert.Equal(PaneKinds.TalentPool, head.ShownKind);
+
+        await head.RunCommandAsync("nav.souls");
+        Assert.Equal(PaneKinds.Souls, head.ShownKind);
+
+        await head.RunCommandAsync("nav.pulls");
+        Assert.Equal(PaneKinds.PullRequests, head.ShownKind);
     }
 
     [AvaloniaFact]
@@ -58,6 +75,22 @@ public sealed class LinuxHeadTests : IDisposable
 
         await head.RunCommandAsync("nav.calendar");
         Assert.Equal(PaneKinds.Calendar, head.ShownKind);
+    }
+
+    [AvaloniaFact]
+    public async Task The_default_start_places_the_panes_through_the_layout()
+    {
+        await using var head = Create();
+
+        Assert.Single(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.TabControl>());
+    }
+
+    [AvaloniaFact]
+    public async Task A_pane_flag_keeps_the_pager_and_a_single_pane()
+    {
+        await using var head = Create("--cold-archive");
+
+        Assert.Empty(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.TabControl>());
     }
 
     [AvaloniaFact]
