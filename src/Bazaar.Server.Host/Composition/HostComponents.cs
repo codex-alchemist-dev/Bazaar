@@ -116,6 +116,8 @@ using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
 using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Reputation;
+using Bazaar.Server.Terminal;
+using Bazaar.Server.Terminal.Vms;
 using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.ReviewLedger;
 using Bazaar.Server.ReviewLedger.Postgres;
@@ -396,6 +398,10 @@ public static class HostComponents
         new VmsHyperVComponent(),
         new VmsKvmComponent(),
         new VmsWindowsSandboxComponent(),
+        // Server terminals (doc 55, section 4; doc 16, C31): the broker, then the adapter that gives it the guest PTY channel. Without a VM
+        // backend that provides the channel the broker keeps failing closed.
+        new TerminalModule(),
+        new TerminalVmsComponent(),
         new BrowserPoolComponent(),
         new BrowserPoolDisplayComponent(),
         new BrowserPoolLinuxHostComponent(),

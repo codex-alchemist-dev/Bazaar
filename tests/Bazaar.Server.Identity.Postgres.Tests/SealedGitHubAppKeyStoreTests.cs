@@ -130,7 +130,7 @@ public sealed class SealedGitHubAppKeyStoreTests
     }
 
     /// <summary>One simulated host: rows and data keys are shared between store instances, the KEK decides what opens.</summary>
-    private sealed class SimHost
+    internal sealed class SimHost
     {
         public SimHost(FakeKek kek, FakeRows? rows = null, FakeDeks? deks = null)
         {
@@ -148,7 +148,7 @@ public sealed class SealedGitHubAppKeyStoreTests
         public SealedGitHubAppKeyStore Store() => new(Kek, Deks, Rows, new FakeTimeProvider(_now));
     }
 
-    private sealed class FakeKek(string kekId) : IKekProvider
+    internal sealed class FakeKek(string kekId) : IKekProvider
     {
         private readonly byte[] _key = RandomNumberGenerator.GetBytes(32);
 
@@ -182,7 +182,7 @@ public sealed class SealedGitHubAppKeyStoreTests
         }
     }
 
-    private sealed class FakeDeks : ISoulDekStore
+    internal sealed class FakeDeks : ISoulDekStore
     {
         private readonly Dictionary<string, SoulDekRecord> _live = new(StringComparer.Ordinal);
 
@@ -211,11 +211,22 @@ public sealed class SealedGitHubAppKeyStoreTests
         }
     }
 
-    private sealed class FakeRows : IGitHubAppCredentialRows
+    internal sealed class FakeRows : IGitHubAppCredentialRows
     {
         private readonly Dictionary<string, GitHubAppCredentialRow> _active = new(StringComparer.Ordinal);
 
         public int RetiredCount { get; private set; }
+
+        public Dictionary<string, DateTimeOffset> CopiedAt { get; } = new(StringComparer.Ordinal);
+
+        public ValueTask<IReadOnlyList<string>> ListActiveAgentsAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<string>>([.. _active.Keys.Order(StringComparer.Ordinal)]);
+
+        public ValueTask MarkCopiedAsync(string agentId, DateTimeOffset copiedAt, CancellationToken cancellationToken)
+        {
+            CopiedAt[agentId] = copiedAt;
+            return ValueTask.CompletedTask;
+        }
 
         public void Copy(string from, string to) => _active[to] = _active[from] with { AgentId = to };
 
