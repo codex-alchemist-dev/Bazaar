@@ -24,7 +24,7 @@ public sealed class GeneticMemoryComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:genetic-memory"],
-        SoftDependsOn: ["memory", "vault"]);
+        SoftDependsOn: ["constellation", "vault"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

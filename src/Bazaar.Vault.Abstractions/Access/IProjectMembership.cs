@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Memory.Access;
+namespace Bazaar.Server.Vault.Access;
 
 /// <summary>Answers whether a principal belongs to a project. Unknown projects and principals are not members.</summary>
 public interface IProjectMembership

@@ -1,6 +1,6 @@
 using Bazaar.Server.Constellation.Tiles;
-using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Vault.Index;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -18,14 +18,14 @@ namespace Bazaar.Server.Constellation;
 /// Migration 0020 (<c>constellation_views</c>) stays in <c>Data/Sql/common/</c> by decision (coordinator, 2026-11-01). Moving an
 /// applied migration changes its identity, so the component's migration namespace is not used yet. A later wave moves it.
 /// </remarks>
-public sealed class ConstellationComponent : ICdaxModule
+public sealed partial class ConstellationComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "constellation",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:constellation", "feature:constellation:tiles"],
+        Provides: ["feature:constellation", "feature:constellation:tiles", "feature:memory"],
         // The Vault graph is used only when Constellation:VaultId is set (doc 40, section 3).
         SoftDependsOn: ["vault"]);
 
@@ -51,6 +51,9 @@ public sealed class ConstellationComponent : ICdaxModule
         services.TryAddSingleton<IConstellationGraphSource, ConstellationEmptyGraphSource>();
         services.TryAddSingleton<IConstellationTileSource, LayoutTileSource>();
         services.TryAddSingleton<IGraphViewerFactory, VaultGraphViewerFactory>();
+
+        // Agent memory is part of this module (doc 19, Agent memory governance). It stays inert until Memory:Vault:RepoPath is set.
+        AddMemoryServices(services, configuration);
 
         // The memory graph store and its write-path sink live in Bazaar.Server.Constellation (the memory graph, docs/design/
         // constellation-memory-graph.md). That project references this one, so the host registers them after the components.

@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Memory.Access;
+namespace Bazaar.Server.Vault.Access;
 
 /// <summary>Who is reading the Vault, for path access rules (docs/design/08-memory-system.md, section 8).</summary>
 public enum VaultPrincipalKind

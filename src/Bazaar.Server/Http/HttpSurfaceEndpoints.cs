@@ -1,10 +1,10 @@
-using Bazaar.Http.RateLimiting;
 using System.Globalization;
 using System.Text.Json;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Graph;
-using Bazaar.Server.Memory.Access;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Providers;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;

@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Bazaar.Server.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Notes;
 
 namespace Bazaar.Server.Constellation.Memory;
 

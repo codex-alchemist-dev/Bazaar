@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Memory.Access;
+namespace Bazaar.Server.Vault.Access;
 
 /// <summary>
 /// The outcome of an access check, with the reason for audit and whether the read must be logged.

@@ -1,5 +1,5 @@
 using Bazaar.Server.Constellation.Memory;
-using Bazaar.Server.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Notes;
 using Bazaar.Server.Tests.Memory.Notes;
 using Bazaar.Server.Tests.Memory.Tools;
 using Microsoft.Extensions.Logging.Abstractions;

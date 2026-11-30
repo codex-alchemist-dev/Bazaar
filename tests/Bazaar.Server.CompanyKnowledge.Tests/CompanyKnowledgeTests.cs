@@ -1,8 +1,8 @@
 using Bazaar.Server.CompanyKnowledge.Abstractions;
+using Bazaar.Server.Constellation.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Trust;
 using Bazaar.Server.Hive;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Notes;
-using Bazaar.Server.Memory.Trust;
+using Bazaar.Server.Vault.Access;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.CompanyKnowledge.Tests;

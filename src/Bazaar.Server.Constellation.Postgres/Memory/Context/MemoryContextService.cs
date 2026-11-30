@@ -3,12 +3,12 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Memory;
 using Bazaar.Server.Constellation.Memory.ReadLog;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Retrieval;
-using Bazaar.Server.Memory.Tools;
-using Bazaar.Server.Memory.Trust;
+using Bazaar.Server.Constellation.Memory.Retrieval;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Trust;
 using Bazaar.Server.PrivacyAudit;
 using Bazaar.Server.Security.Audit;
+using Bazaar.Server.Vault.Access;
 using Npgsql;
 
 namespace Bazaar.Server.Constellation.Memory.Context;

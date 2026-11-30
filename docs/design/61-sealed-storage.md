@@ -54,7 +54,7 @@ Does not protect against: an attacker running as the Bazaar service account on t
 
 **Failure behaviour.** Missing KEK, wrong KEK, bad tag, bad magic, unknown format, manifest mismatch and anchor mismatch all throw and audit; none returns partial data. An unsealed (plaintext) file found where a sealed file is expected is tamper, not a legacy path. First-time migration of existing plain data is a separate, owner-started, audited import that seals and then securely removes the plaintext.
 
-**Consumers.** Souls (`Bazaar.Server.Souls`, doc 07), Memory (`Bazaar.Server.Memory`), Identity/Passport and Host bootstrap call `ISealedStore` through their own modules. Adoption is one work package per consumer; each is its own PR and PROPOSED until merged. Nothing here puts feature code in Bazaar.Core, Bazaar.Server or Bazaar.Client.Core.
+**Consumers.** Souls (`Bazaar.Server.Souls`, doc 07), Memory (part of `Bazaar.Server.Constellation`), Identity/Passport and Host bootstrap call `ISealedStore` through their own modules. Adoption is one work package per consumer; each is its own PR and PROPOSED until merged. Nothing here puts feature code in Bazaar.Core, Bazaar.Server or Bazaar.Client.Core.
 
 ## Host bootstrap [mechanics PROPOSED]
 Implements work package 5. Module `Bazaar.Server.SealedBootstrap` and `Bazaar.Server.SealedBootstrap.Abstractions` (component id `sealed-bootstrap`, hard dependency `sealed-storage`). It references the sealed storage and secrets abstractions, never `Bazaar.Server`.

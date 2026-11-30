@@ -1,4 +1,4 @@
-using Bazaar.Server.Memory.Retrieval;
+using Bazaar.Server.Constellation.Memory.Retrieval;
 using Npgsql;
 
 namespace Bazaar.Server.Constellation.Memory.Context;
