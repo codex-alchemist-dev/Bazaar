@@ -1,0 +1,9 @@
+# Seams that have exactly one owner (a single implementation, or a single class). Format: "interface:IName | reason" or "type:Name | reason".
+# A seam with more than one implementation (or more than one class of that name) is a violation; its implementations are listed
+# in single-owner-seam-baseline.txt until they are merged. Decorators (a class whose constructor takes the interface) do not count.
+# A manifest Provides contract (ComponentManifest, guarded by ManifestProvidesTests) is the preferred owner declaration. This file
+# stays for the seams a manifest cannot carry (interfaces and types) until Cdax.Core gains a seam or description field.
+interface:IPasskeyAssertionVerifier | single owner: the passkey verifier is one seam (doc 32); the audit of 2026-11-30 found duplicate verifier seams
+interface:ISoulCharterSource | single owner: one charter source per Soul (doc 05); the audit of 2026-11-30 found duplicate seams
+interface:ITurnRunner | single owner: one turn runner per agent turn (doc 32); the audit of 2026-11-30 found duplicate seams
+type:TurnRunner | single owner: one TurnRunner class (doc 32); the audit of 2026-11-30 found the class declared in two files

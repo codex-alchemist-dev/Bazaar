@@ -652,3 +652,24 @@ Line numbers are as of 2026-10-25. "Pending" means the correction depends on the
 ### Hygiene in the design drafts (not the deep-dives)
 
 Several drafts still cite placeholder file names or "not yet written" docs: 06 header (`01-group-chats`, `03-model-gateway`, `04-soul-memory`, `05-work-life`), 15 header (`01-gc-messaging`, `03-gateway-and-tool-dispatch`, `06-vm-backends`, `09-email`, `11-vault-and-memory`, `13-android-client`), 02 and 04 headers ("TBD", "design docs 01 to 03 not yet written"), and 26 cites "01 section 10", which does not exist. Use the numbering in `README.md`. In 15 and 20, "gateway" means tool dispatch; in 05 it means the model gateway; rename one.
+
+## Doc contradictions from the 2026-11-30 design audit (listed, not resolved)
+
+Source: `reports/design-audit-2026-11-30.md`, "Docs that contradict each other". Added by the docs-only PR that fixed the coordinator-label and Memory-attribution lines. Nothing here is resolved by that PR. The owner decides each item. Line numbers are as the audit recorded them and may be stale.
+
+| # | Docs | Contradiction | Status |
+|---|---|---|---|
+| D01 | 19 vs 08 §11, 40 | Memory is not a separate module (doc 19, DECIDED by the owner) vs a Memory module (doc 40, 08 §11). | Owner already ruled: doc 19. Doc 40 label marked superseded; fix is the Memory-into-Constellation move. |
+| D02 | 32 line 62 vs line 78 | Hand-written WebAuthn vs the Fido2 library. | Line 78 already reads as superseded history. Coordinator decision, needs owner confirmation. |
+| D03 | CLAUDE.md vs 13; 06 vs 13 | Skimmer starts defer-only (CLAUDE.md) vs starts in shadow (13). Two keys (`runtime.skimmer_wakes_per_hour`, `skimmer.scored_wake_cap_per_hour`) for one cap. | Open. |
+| D04 | 40 vs 38 R4 | Kanban split out (40) vs Kanban folded into RyuseiFuda (owner, 38 R4). | Open. |
+| D05 | 25 vs CLAUDE.md | Separate Company Memory and Hive panes (25) vs "Constellation and Vault are two views of one knowledge graph". | Open. |
+| D06 | 22 vs C30, Q2 | Built-in SMTP/IMAP server DECIDED for v1 (22) vs no inbound mail on the home host (C30, Q2). | Open. |
+| D07 | 72, 79, 80 | "Adoption DECIDED" while status lines say PLANNED or nothing built. | Open. |
+| D08 | 02 WP13, FEATURES.md vs 90 | Protobuf rejected vs lifted for its own modules (doc 90). | Open. |
+| D09 | 04 vs 01 | Only `gc_event` partitioned (04) vs all GC tables partitioned (01). Code follows 01. | Open. |
+| D10 | BAZAAR-COMPONENTS §2 vs Cdax.Core | Manifest fields differ from the real `ComponentManifest`. | Open. |
+| D11 | 94 vs code and 94 P-08 | Doc 94 names `Push.Module.Fcm` and a DependencyInjection project that the code and P-08 do not match. | Open. |
+| D12 | 40 (about §226) vs 41b | Panes reference Client.Core (40) vs never (41b). | Open. |
+| D13 | 06 vs DECISIONS-LOG round 23 | Context sources: six sections (06) vs three sources (round 23). Round 23's "no tools" is stale. | Open. |
+| D14 | 36 (two docs), 64 | Two docs numbered 36; doc 64 titled "61.". | Open. |

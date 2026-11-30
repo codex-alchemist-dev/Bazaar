@@ -27,6 +27,5 @@ var host = new TuiHostEnvironment(
     Console.Error,
     TuiModeSelector.FromProcess(args),
     variables,
-    new ServerTuiWiring(),
-    new HiddenConsoleSecretSource());
+    new ServerTuiWiring());
 return await TuiHostCommandLine.RunAsync(args, host, cancel.Token);
