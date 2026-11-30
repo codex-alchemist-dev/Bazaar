@@ -33,7 +33,7 @@ Defines the environment each agent works in: one Windows VM and one Linux VM per
 - *Idle save*: a running VM with no exec for `vm.idle_save_minutes.linux` (default 15) or `.windows` (default 60) moves to Saved.
 - *Checkpoint*: stopped or saved VMs only. Running checkpoints stay off (`vm.checkpoint_while_running`, default off) until benchmarked.
 - *Restore*: rolls back in-VM work only. Scoped folders are host-side, so restore never rolls back memory, identity or cookies.
-- *Retire*: stop, export audit rows, delete the child disk after retention. Soul data is kept.
+- *Retire*: stop, export audit rows, delete the child disk after retention. Soul data is kept. Retention is `soul.retirement.vm_retention` (doc 07; default: kept until the owner confirms). **Parent disks [PROPOSED, 2026-11-30]:** once the last child of a Retired golden image is gone, `IVmBackend.DeleteParentImageAsync` deletes the parent disk (file name `<version id>.vhdx` or `.qcow2`, never inside the VM directory, never through a link; a missing file counts as deleted). The server checks the image state and the live children against its own records first; the backend does not.
 
 **Golden image and rebase** [PROPOSED]
 - A recipe with pinned tool versions builds a versioned parent disk. Its SHA-256 and guest agent version are recorded, and the parent is set read-only. A child records its parent ID and hash; the provider refuses a missing or mismatched parent.

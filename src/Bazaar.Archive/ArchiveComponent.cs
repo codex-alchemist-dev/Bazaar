@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +26,7 @@ public sealed class ArchiveComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection("Bazaar:Archive");
         var max = int.TryParse(section["SegmentMaxRecords"], out var m) && m is >= 1 and <= 1_000_000 ? m : new ArchiveOptions().SegmentMaxRecords;
         services.AddSingleton(new ArchiveOptions(max));

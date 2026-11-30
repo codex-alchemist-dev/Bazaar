@@ -1,5 +1,6 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.ReaderSessions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -23,6 +24,7 @@ public sealed class HandoverInboxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["agent-turns", "reader-sessions"],
         Provides: ["feature:handover-inbox"],
         Description: "Delivers hand-over notes into an actor's inbox and turn context.",
         Tags: ["agents", "chat"]);
@@ -32,6 +34,7 @@ public sealed class HandoverInboxComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton<IHandoverInbox>(sp => new InboxHandoverNotifier(sp.GetRequiredService<IInboxStore>()));
