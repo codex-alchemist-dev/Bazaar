@@ -1,0 +1,238 @@
+{
+  "$comment": "Column class registry (doc 63 section 9). Each entry classifies one plain content column. sealed=false entries are the shrink-only plaintext baseline (see tests/Bazaar.Server.Host.Tests/ColumnClasses). Status PROPOSED until the owner approves the class assignments.",
+  "version": 1,
+  "columns": [
+    {
+      "table": "turn_step",
+      "column": "response",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "turn",
+      "column": "context_manifest",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "approval",
+      "column": "payload",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "approval",
+      "column": "target",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "job",
+      "column": "payload",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "job",
+      "column": "last_error",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "task_events",
+      "column": "payload",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "entry_ref",
+      "column": "snapshot",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "community_action",
+      "column": "body",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "soul_versions",
+      "column": "preferences",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "session_taint",
+      "column": "sources",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "ryusei_fire",
+      "column": "cause",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "ryusei_trigger",
+      "column": "spec",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "gc_event",
+      "column": "payload",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "mail_message",
+      "column": "auth_json",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "gw_provider",
+      "column": "headers",
+      "class": "A",
+      "sealed": false
+    },
+    {
+      "table": "human",
+      "column": "display_name",
+      "class": "B",
+      "sealed": false
+    },
+    {
+      "table": "device",
+      "column": "label",
+      "class": "B",
+      "sealed": false
+    },
+    {
+      "table": "privacy_settings",
+      "column": "contact",
+      "class": "B",
+      "sealed": false
+    },
+    {
+      "table": "bot_profile",
+      "column": "contact",
+      "class": "B",
+      "sealed": false
+    },
+    {
+      "table": "mail_message",
+      "column": "from_addr",
+      "class": "B",
+      "sealed": false
+    },
+    {
+      "table": "gc",
+      "column": "title",
+      "class": "C",
+      "sealed": false
+    },
+    {
+      "table": "gc",
+      "column": "metadata",
+      "class": "C",
+      "sealed": false
+    },
+    {
+      "table": "tasks",
+      "column": "title",
+      "class": "C",
+      "sealed": false
+    },
+    {
+      "table": "vault_docs",
+      "column": "title",
+      "class": "C",
+      "sealed": false
+    },
+    {
+      "table": "constellation_memory_revision",
+      "column": "title",
+      "class": "C",
+      "sealed": false
+    },
+    {
+      "table": "gc_message_version",
+      "column": "body",
+      "class": "A",
+      "sealed": true,
+      "sealedColumns": [
+        "body_ct",
+        "body_nonce"
+      ]
+    },
+    {
+      "table": "gc_event",
+      "column": "payload_personal",
+      "class": "A",
+      "sealed": true,
+      "sealedColumns": [
+        "payload_ct"
+      ]
+    },
+    {
+      "table": "council_ballot",
+      "column": "reasoning",
+      "class": "A",
+      "sealed": true,
+      "sealedColumns": [
+        "reasoning_ct",
+        "reasoning_nonce"
+      ]
+    },
+    {
+      "table": "council_ballot_ver",
+      "column": "reasoning",
+      "class": "A",
+      "sealed": true,
+      "sealedColumns": [
+        "reasoning_ct",
+        "reasoning_nonce"
+      ]
+    },
+    {
+      "table": "calendar_event",
+      "column": "title",
+      "class": "C",
+      "sealed": true,
+      "sealedColumns": [
+        "title_ct",
+        "title_nonce"
+      ]
+    },
+    {
+      "table": "mail_message",
+      "column": "body",
+      "class": "A",
+      "sealed": true,
+      "sealedColumns": [
+        "body_ct"
+      ]
+    },
+    {
+      "table": "mail_message",
+      "column": "auth",
+      "class": "A",
+      "sealed": true,
+      "sealedColumns": [
+        "auth_ct"
+      ]
+    },
+    {
+      "table": "mail_outbound",
+      "column": "payload",
+      "class": "A",
+      "sealed": true,
+      "sealedColumns": [
+        "payload_ct"
+      ]
+    }
+  ]
+}

@@ -13,4 +13,5 @@ namespace Bazaar.Contracts.HardwareProbe;
 [JsonSerializable(typeof(HardwareFactDto))]
 [JsonSerializable(typeof(TierReport))]
 [JsonSerializable(typeof(AxisTierDto))]
+[JsonSerializable(typeof(HardwareProbeErrorDto))]
 public sealed partial class HardwareProbeJsonContext : JsonSerializerContext;

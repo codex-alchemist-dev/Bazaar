@@ -7,9 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bazaar.Server.VmMounts.Providers;
 
 /// <summary>
-/// The manifest for Bazaar.Server.VmMounts.Providers (baseline-zero B1). Carries the component identity so the host can compose it and the section F manifest
-/// ratchet passes. AddServices registers nothing: the existing host call still does the work until the switch to component
-/// composition lands (follow-up PR), so service registrations are unchanged by this type.
+/// The mount providers adapter component (doc 16 WP8). It registers the host-side ports of the scoped-mount module
+/// (<c>AddBazaarVmMountProviders</c>) only when <c>VmMounts:AgentsRoot</c> is set, the same condition that makes <c>vm-mounts</c> compose its
+/// manager, so an unconfigured host registers no provider and no canary sink.
 /// </summary>
 public sealed class VmMountsProvidersComponent : ICdaxModule
 {
@@ -21,7 +21,7 @@ public sealed class VmMountsProvidersComponent : ICdaxModule
         DependsOn: [],
         SoftDependsOn: ["security", "vm-mounts", "vm-transport"],
         Provides: ["feature:vm-mounts-providers"],
-        Description: "Mount providers for VM folder shares; the host still registers its services.",
+        Description: "Mount providers for VM folder shares, with the guest channel adapter and the canary sink that audits and contains.",
         Tags: ["vm", "storage"]);
 
     /// <inheritdoc />
@@ -33,5 +33,9 @@ public sealed class VmMountsProvidersComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        if (VmMountsRegistration.IsConfigured(configuration))
+        {
+            services.AddBazaarVmMountProviders();
+        }
     }
 }
