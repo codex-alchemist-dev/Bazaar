@@ -24,19 +24,19 @@ public static class IssueFilerSettings
         "off, ask or auto. The most any consent row can reach.", ApprovalTier.Tier2, requiresApprovalFor: mode => mode == ConsentMode.Auto);
 
     /// <summary><c>issuefiler.issues_per_day</c>.</summary>
-    public static readonly SettingKey<int> IssuesPerDay = Range("issuefiler.issues_per_day", 20, 0, 200, "New issues per UTC day, all sources.");
+    public static readonly SettingKey<int> IssuesPerDay = new("issuefiler.issues_per_day", 20, SettingScope.Install, _ownerOrOperator, "New issues per UTC day, all sources.", validate: InRange(0, 200));
 
     /// <summary><c>issuefiler.per_kind_per_hour</c>.</summary>
-    public static readonly SettingKey<int> PerKindPerHour = Range("issuefiler.per_kind_per_hour", 5, 0, 50, "New issues per signal kind per hour.");
+    public static readonly SettingKey<int> PerKindPerHour = new("issuefiler.per_kind_per_hour", 5, SettingScope.Install, _ownerOrOperator, "New issues per signal kind per hour.", validate: InRange(0, 50));
 
     /// <summary><c>issuefiler.hold_retention_days</c>.</summary>
-    public static readonly SettingKey<int> HoldRetentionDays = Range("issuefiler.hold_retention_days", 7, 1, 30, "Days an undecided hold is kept before it expires.");
+    public static readonly SettingKey<int> HoldRetentionDays = new("issuefiler.hold_retention_days", 7, SettingScope.Install, _ownerOrOperator, "Days an undecided hold is kept before it expires.", validate: InRange(1, 30));
 
     /// <summary><c>issuefiler.sync_interval_minutes</c>.</summary>
-    public static readonly SettingKey<int> SyncIntervalMinutes = Range("issuefiler.sync_interval_minutes", 60, 5, 1440, "Minutes between reads of live issue state.");
+    public static readonly SettingKey<int> SyncIntervalMinutes = new("issuefiler.sync_interval_minutes", 60, SettingScope.Install, _ownerOrOperator, "Minutes between reads of live issue state.", validate: InRange(5, 1440));
 
     /// <summary><c>issuefiler.reopen_quiet_minutes</c>.</summary>
-    public static readonly SettingKey<int> ReopenQuietMinutes = Range("issuefiler.reopen_quiet_minutes", 60, 0, 10080, "Quiet minutes after a close before a versionless recurrence may reopen it.");
+    public static readonly SettingKey<int> ReopenQuietMinutes = new("issuefiler.reopen_quiet_minutes", 60, SettingScope.Install, _ownerOrOperator, "Quiet minutes after a close before a versionless recurrence may reopen it.", validate: InRange(0, 10080));
 
     /// <summary><c>issuefiler.reopen_versionless</c>.</summary>
     public static readonly SettingKey<bool> ReopenVersionless = new(
@@ -44,7 +44,7 @@ public static class IssueFilerSettings
         "Reopen a closed issue when a signal with no version recurs.", ApprovalTier.Tier2, requiresApprovalFor: on => on);
 
     /// <summary><c>issuefiler.max_body_bytes</c>.</summary>
-    public static readonly SettingKey<int> MaxBodyBytes = Range("issuefiler.max_body_bytes", 16384, 1024, 65536, "The longest issue body, in bytes.");
+    public static readonly SettingKey<int> MaxBodyBytes = new("issuefiler.max_body_bytes", 16384, SettingScope.Install, _ownerOrOperator, "The longest issue body, in bytes.", validate: InRange(1024, 65536));
 
     /// <summary><c>issuefiler.sink.github.destination</c>: <c>owner/name</c> or empty.</summary>
     public static readonly SettingKey<string> GitHubDestination = new(
@@ -84,9 +84,8 @@ public static class IssueFilerSettings
         MaxBodyBytes, GitHubDestination, GitHubInstallationId, GitHubActAs, CrashSourceEnabled, ShowConsentInDashboard,
     ];
 
-    private static SettingKey<int> Range(string name, int defaultValue, int min, int max, string description) =>
-        new(name, defaultValue, SettingScope.Install, _ownerOrOperator, description,
-            validate: value => value >= min && value <= max ? null : $"must be {min} to {max}.");
+    private static Func<int, string?> InRange(int min, int max) =>
+        value => value >= min && value <= max ? null : $"must be {min} to {max}.";
 
     private static bool IsRepo(string value)
     {
