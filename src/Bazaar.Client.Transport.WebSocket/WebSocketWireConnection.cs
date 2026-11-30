@@ -1,59 +1,15 @@
 using System.Buffers;
 using System.Net.WebSockets;
 using Bazaar.Contracts.Wire;
+using Bazaar.Wire.Abstractions;
 
-namespace Bazaar.Client.Abstractions.Wire;
-
-/// <summary>
-/// Opens <see cref="ClientWebSocket"/> connections to the server (docs/design/02-wire-protocol-and-sync.md).
-/// Platform-neutral: no UI types. Each connect creates a new socket; <c>configure</c> runs before the connect so
-/// callers can set the <c>Authorization</c> header. Connect failures propagate as exceptions for the client to retry.
-/// </summary>
-public sealed class WebSocketWireTransportFactory : IWireTransportFactory
-{
-    private readonly Uri _endpoint;
-    private readonly Action<ClientWebSocketOptions>? _configure;
-    private readonly int _maxFrameBytes;
-    private readonly WebSocketMessageType _messageType;
-
-    /// <summary>Creates a factory for one server endpoint.</summary>
-    /// <param name="endpoint">The socket URL, such as <c>wss://host/ws</c>.</param>
-    /// <param name="configure">Optional setup of the socket options (headers, proxy) before connecting.</param>
-    /// <param name="maxFrameBytes">The largest message accepted; a larger one closes the socket with 4400.</param>
-    /// <param name="binary">Sends messages as binary frames instead of text (the JSON codec is text).</param>
-    public WebSocketWireTransportFactory(Uri endpoint, Action<ClientWebSocketOptions>? configure = null, int maxFrameBytes = 256 * 1024, bool binary = false)
-    {
-        ArgumentNullException.ThrowIfNull(endpoint);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxFrameBytes);
-        _endpoint = endpoint;
-        _configure = configure;
-        _maxFrameBytes = maxFrameBytes;
-        _messageType = binary ? WebSocketMessageType.Binary : WebSocketMessageType.Text;
-    }
-
-    /// <inheritdoc />
-    public async ValueTask<IWireConnection> ConnectAsync(CancellationToken cancellationToken)
-    {
-        var socket = new ClientWebSocket();
-        try
-        {
-            _configure?.Invoke(socket.Options);
-            await socket.ConnectAsync(_endpoint, cancellationToken).ConfigureAwait(false);
-            return new WebSocketWireConnection(socket, _maxFrameBytes, _messageType);
-        }
-        catch
-        {
-            socket.Dispose();
-            throw;
-        }
-    }
-}
+namespace Bazaar.Client.Transport.WebSocket;
 
 /// <summary>
 /// One open socket. Sends are serialized so concurrent callers never interleave a message. Receives are expected
-/// from one loop at a time (<see cref="WireClient"/> runs one).
+/// from one loop at a time (the client runs one loop).
 /// </summary>
-internal sealed class WebSocketWireConnection(ClientWebSocket socket, int maxFrameBytes, WebSocketMessageType sendType) : IWireConnection
+public sealed class WebSocketWireConnection(ClientWebSocket socket, WireProfile profile, int maxFrameBytes, WebSocketMessageType sendType) : IWireConnection
 {
     private const int _chunkBytes = 16 * 1024;
 
@@ -61,6 +17,9 @@ internal sealed class WebSocketWireConnection(ClientWebSocket socket, int maxFra
     private const int _noStatusReceived = 1005;
     private static readonly TimeSpan _closeTimeout = TimeSpan.FromSeconds(2);
     private readonly SemaphoreSlim _sendGate = new(1, 1);
+
+    /// <inheritdoc />
+    public WireProfile Profile { get; } = profile;
 
     /// <inheritdoc />
     public async ValueTask SendAsync(ReadOnlyMemory<byte> frame, CancellationToken cancellationToken)
