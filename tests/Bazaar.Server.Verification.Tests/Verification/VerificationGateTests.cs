@@ -105,6 +105,32 @@ public sealed class VerificationGateTests : IDisposable
     }
 
     [Fact]
+    public async Task AddedRuntimeSkipFails()
+    {
+        Write("tests/Bazaar.Server.Tests/NewTests.cs", "public class NewTests\n{\n    [Fact]\n    public void E() { Assert.SkipWhen(true, \"no database\"); }\n}\n");
+        Commit("runtime skip");
+
+        var report = await RunGateAsync();
+
+        AssertFails(report, GateCheckKind.RuntimeSkips);
+        Assert.Equal(0, report.BaseSkipCount);
+        Assert.Equal(1, report.HeadSkipCount);
+    }
+
+    [Fact]
+    public async Task RemovedRuntimeSkipPasses()
+    {
+        Write("tests/Bazaar.Server.Tests/SkipTests.cs", "public class SkipTests\n{\n    [Fact]\n    public void S() { Assert.SkipUnless(false, \"x\"); }\n}\n");
+        Commit("base skip");
+        Write("tests/Bazaar.Server.Tests/SkipTests.cs", "public class SkipTests\n{\n    [Fact]\n    public void S() { }\n}\n");
+        Commit("skip removed");
+
+        var report = await RunGateAsync(reviewerFlag: true);
+
+        Assert.DoesNotContain(report.Findings, f => f.Check == GateCheckKind.RuntimeSkips && f.Severity == GateSeverity.Fail);
+    }
+
+    [Fact]
     public async Task AddedExplicitFails()
     {
         Write("tests/Bazaar.Server.Tests/NewTests.cs", "public class NewTests\n{\n    [Fact, Explicit]\n    public void E() { }\n}\n");
@@ -205,6 +231,13 @@ public sealed class VerificationGateTests : IDisposable
     [InlineData("// no tests here", 0)]
     public void TestCounterCountsFactsAndTheoryRows(string source, int expected) =>
         Assert.Equal(expected, TestCounter.Count(source));
+
+    [Theory]
+    [InlineData("Assert.SkipWhen(x, \"a\"); Assert.SkipUnless(y, \"b\"); Assert.Skip(\"c\");", 3)]
+    [InlineData("[Fact(Skip = \"later\")]", 1)]
+    [InlineData("if (a == b) { }", 0)]
+    public void TestCounterCountsSkipSites(string source, int expected) =>
+        Assert.Equal(expected, TestCounter.CountSkips(source));
 
     private static void AssertFails(GateReport report, params GateCheckKind[] expected)
     {
