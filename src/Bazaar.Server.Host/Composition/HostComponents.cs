@@ -1,11 +1,10 @@
-using Bazaar.Http.RateLimiting;
 using Bazaar.Approvals;
 using Bazaar.Approvals.Postgres;
-using Bazaar.Server.Approvals.Http;
 using Bazaar.Archive;
 using Bazaar.Archive.Gc;
 using Bazaar.Archive.Http;
 using Bazaar.Conduit;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Lucky;
 using Bazaar.Roles;
 using Bazaar.Roles.Postgres;
@@ -22,6 +21,7 @@ using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Analytics.Git;
 using Bazaar.Server.Analytics.Postgres;
+using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Athanor.Vault;
 using Bazaar.Server.AuditReader;
 using Bazaar.Server.BackupPolicy;
@@ -44,6 +44,7 @@ using Bazaar.Server.Company.Constitution;
 using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
+using Bazaar.Server.Twin;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.DirectoryTarget;
 using Bazaar.Server.Components.Backup.PgBasebackup;
@@ -52,8 +53,8 @@ using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Council;
 using Bazaar.Server.Council.AgentTools;
-using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.Council.Http;
+using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
 using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
@@ -90,8 +91,8 @@ using Bazaar.Server.Identity.Kek.OpenBao;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Kodo;
-using Bazaar.Server.LoopGuard;
 using Bazaar.Server.Kodo.Postgres;
+using Bazaar.Server.LoopGuard;
 using Bazaar.Server.Mail;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
@@ -99,7 +100,6 @@ using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
-using Bazaar.Server.Memory.GitVault;
 using Bazaar.Server.Mentions;
 using Bazaar.Server.Mirror;
 using Bazaar.Server.Modules;
@@ -131,8 +131,8 @@ using Bazaar.Server.SealedBootstrap;
 using Bazaar.Server.SealedPassport;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.SealedVault;
-using Bazaar.Server.Secrets.Postgres;
 using Bazaar.Server.Secrets;
+using Bazaar.Server.Secrets.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
 using Bazaar.Server.SignIn.Passkeys;
@@ -151,15 +151,6 @@ using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Linux;
 using Bazaar.Server.VmDensity.Vms;
 using Bazaar.Server.VmDensity.Windows;
-using Bazaar.Server.VmEgress;
-using Bazaar.Server.VmEgress.Approvals;
-using Bazaar.Server.VmEgress.Approvals.Security;
-using Bazaar.Server.VmMounts.Providers;
-using Bazaar.Server.VmTransport;
-using Bazaar.Server.Vms;
-using Bazaar.Server.Vms.HyperV;
-using Bazaar.Server.Vms.Kvm;
-using Bazaar.Server.Vms.WindowsSandbox;
 using Bazaar.Server.VmDisplay;
 using Bazaar.Server.VmDisplay.AgentTools;
 using Bazaar.Server.VmDisplay.AgentTools.Vms;
@@ -168,6 +159,15 @@ using Bazaar.Server.VmDisplay.Gate;
 using Bazaar.Server.VmDisplay.GuestChannel;
 using Bazaar.Server.VmDisplay.HyperV;
 using Bazaar.Server.VmDisplay.Kvm;
+using Bazaar.Server.VmEgress;
+using Bazaar.Server.VmEgress.Approvals;
+using Bazaar.Server.VmEgress.Approvals.Security;
+using Bazaar.Server.VmMounts.Providers;
+using Bazaar.Server.Vms;
+using Bazaar.Server.Vms.HyperV;
+using Bazaar.Server.Vms.Kvm;
+using Bazaar.Server.Vms.WindowsSandbox;
+using Bazaar.Server.VmTransport;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.WhatIf;
@@ -269,7 +269,6 @@ public static class HostComponents
         new WhatIfPostgresComponent(),
         new PlaytestComponent(),
         new PlaytestPostgresComponent(),
-        new MemoryComponent(),
         new EmbeddingsComponent(),
         new EmbeddingsRemoteComponent(),
         new EmbeddingsGatewayComponent(),
@@ -322,6 +321,7 @@ public static class HostComponents
         new CouncilHttpComponent(),
         new CouncilAgentToolsComponent(),
         new CompanyMemoryComponent(),
+        new TwinComponent(),
         new TalentPoolComponent(),
         new LoopGuardComponent(),
         new OutcomeLedgerComponent(),

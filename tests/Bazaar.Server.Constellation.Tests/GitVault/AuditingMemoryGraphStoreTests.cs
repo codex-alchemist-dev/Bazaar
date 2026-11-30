@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 using Bazaar.Server.Constellation.Memory;
-using Bazaar.Server.Memory.GitVault;
+using Bazaar.Server.Constellation.Memory.GitVault;
 using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.Time.Testing;
 
