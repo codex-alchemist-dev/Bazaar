@@ -53,6 +53,15 @@ internal sealed class FakeHyperVHost : IHyperVHost
         return Task.CompletedTask;
     }
 
+    public List<string> DeletedParents { get; } = [];
+
+    public Task DeleteParentDiskAsync(string parentDiskPath, CancellationToken ct)
+    {
+        Calls.Add($"delete-parent:{parentDiskPath}");
+        DeletedParents.Add(parentDiskPath);
+        return Task.CompletedTask;
+    }
+
     public Task RemoveAsync(string vmName, bool deleteDisk, CancellationToken ct)
     {
         Calls.Add($"remove:{vmName}:{deleteDisk}");
