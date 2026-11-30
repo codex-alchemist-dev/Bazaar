@@ -69,7 +69,7 @@ public sealed class StatusIncidentsComponent : ICdaxModule
         services.TryAddSingleton<IStatusSnapshotStore, InMemoryStatusSnapshotStore>();
         services.TryAddSingleton<IDenySetSource, FailClosedDenySetSource>();
         services.TryAddSingleton<IPublicTextLinter, PublicTextLinter>();
-        services.TryAddSingleton<ISnapshotSigner, NullSnapshotSigner>();
+        services.TryAddSingleton<ISnapshotSigner, UnavailableSnapshotSigner>();
         services.TryAddSingleton<IStatusCapabilityChecker, DenyAllCapabilityChecker>();
         services.TryAddSingleton<IPublishApprovalGate, DenyAllPublishApprovalGate>();
         services.TryAddSingleton<StatusAudit>();

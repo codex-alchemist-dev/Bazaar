@@ -138,7 +138,7 @@ public sealed class OutageTests : IDisposable
         new StatusIncidentsComponent().AddServices(services, new ConfigurationBuilder().Build());
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<NullSnapshotSigner>(provider.GetRequiredService<ISnapshotSigner>());
+        Assert.IsType<UnavailableSnapshotSigner>(provider.GetRequiredService<ISnapshotSigner>());
         Assert.IsType<DenyAllCapabilityChecker>(provider.GetRequiredService<IStatusCapabilityChecker>());
         Assert.IsType<DenyAllPublishApprovalGate>(provider.GetRequiredService<IPublishApprovalGate>());
         Assert.IsType<FailClosedDenySetSource>(provider.GetRequiredService<IDenySetSource>());

@@ -83,7 +83,7 @@ internal sealed class HmacSigner : ISnapshotSigner
 
 internal sealed class SwitchSigner : ISnapshotSigner
 {
-    public ISnapshotSigner Inner { get; set; } = new NullSnapshotSigner();
+    public ISnapshotSigner Inner { get; set; } = new UnavailableSnapshotSigner();
 
     public ValueTask<SnapshotSignature> SignAsync(ReadOnlyMemory<byte> canonicalJson, CancellationToken ct) => Inner.SignAsync(canonicalJson, ct);
 
