@@ -93,6 +93,7 @@ public class GcWardJournalTests
         services.AddSingleton<IGcProvisioner>(gcs);
         services.AddSingleton<IGcLogWriter>(log);
         services.AddSingleton<IWardPrincipalDirectory, FakeDirectory>();
+        services.AddInMemoryWardStores();
         services.AddBazaarPsychWard();
         return (services.BuildServiceProvider(), gcs, log);
     }
@@ -194,14 +195,15 @@ public class GcWardJournalTests
     }
 
     [Fact]
-    public async Task Without_a_gc_log_the_module_still_runs_with_a_no_op_journal()
+    public async Task Without_a_gc_log_the_module_still_runs_with_an_unavailable_journal()
     {
         var services = new ServiceCollection();
         services.AddSingleton<ITextSanitizer, PassThroughSanitizer>();
+        services.AddInMemoryWardStores();
         services.AddBazaarPsychWard();
         using var sp = services.BuildServiceProvider();
 
-        Assert.IsType<NoOpWardJournal>(sp.GetRequiredService<IWardJournal>());
+        Assert.IsType<UnavailableWardJournal>(sp.GetRequiredService<IWardJournal>());
         Assert.True((await sp.GetRequiredService<IPsychWardService>().AdmitAsync(_agent.Id, WardTrigger.LoopGuard, null, CancellationToken.None)).Accepted);
     }
 
@@ -221,6 +223,7 @@ public class GcWardJournalTests
         services.AddSingleton<IGcProvisioner>(gcs);
         services.AddSingleton<IGcLogWriter>(log);
         services.AddSingleton<IWardPrincipalDirectory, NoOwnerDirectory>();
+        services.AddInMemoryWardStores();
         services.AddBazaarPsychWard();
         using var sp = services.BuildServiceProvider();
 
