@@ -55,6 +55,15 @@ public interface IHyperVHost
     Task RemoveAsync(string vmName, bool deleteDisk, CancellationToken ct);
 
     Task<HyperVVmState> GetStateAsync(string vmName, CancellationToken ct);
+
+    /// <summary>
+    /// Copies a file from this host into a running guest (<c>Copy-VMFile</c>, host to guest). The guest's Guest Service Interface integration service must
+    /// be enabled for the copy to succeed. Paths are validated by the adapter; the copied content is never logged by it.
+    /// </summary>
+    Task CopyFileToGuestAsync(string vmName, string hostSourcePath, string guestDestinationPath, CancellationToken ct);
+
+    /// <summary>The hypervisor's GUID for the VM (<c>(Get-VM -Name &lt;vm&gt;).Id</c>), or null when no VM of that name exists.</summary>
+    Task<Guid?> GetVmIdAsync(string vmName, CancellationToken ct);
 }
 
 /// <summary>Where the golden image a child is created from lives on this host.</summary>
