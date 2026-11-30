@@ -27,8 +27,19 @@ internal sealed class CouncilTestCipher : ICouncilReasoningCipher
         return ValueTask.FromResult(new ReasoningCiphertext(keyId, ciphertext, nonce));
     }
 
+    /// <summary>Destroys the voter's key, as erasure does: later opens of anything sealed under it throw.</summary>
+    public void Destroy(string voterId)
+    {
+        if (_keyIdByVoter.TryGetValue(voterId, out var keyId))
+        {
+            _keyById.Remove(keyId);
+        }
+    }
+
     public ValueTask<string> OpenAsync(string voterId, ReasoningCiphertext sealedText, CancellationToken ct) =>
-        ValueTask.FromResult(Encoding.UTF8.GetString(Xor(sealedText.Ciphertext, _keyById[sealedText.KeyId], sealedText.Nonce)));
+        _keyById.TryGetValue(sealedText.KeyId, out var key)
+            ? ValueTask.FromResult(Encoding.UTF8.GetString(Xor(sealedText.Ciphertext, key, sealedText.Nonce)))
+            : throw new CryptographicException("The key was destroyed by erasure.");
 
     private static byte[] Xor(byte[] data, byte[] key, byte[] nonce)
     {

@@ -34,12 +34,12 @@ public static class CouncilEscalationRoutes
         return routes;
     }
 
-    private static void Map(IEndpointRouteBuilder routes, string path, string method, CouncilGuard guarded, Func<HttpContext, Task<IResult>> handler)
+    private static void Map(IEndpointRouteBuilder routes, string path, string method, CouncilGuard guarded, Func<HttpContext, Guid, Task<IResult>> handler)
     {
         RequestDelegate del = async http =>
         {
-            var result = await guarded(http, (h, _, kind) =>
-                kind == "owner" ? handler(h) : Task.FromResult(Error(StatusCodes.Status403Forbidden, "forbidden")));
+            var result = await guarded(http, (h, principalId, kind) =>
+                kind == "owner" ? handler(h, principalId) : Task.FromResult(Error(StatusCodes.Status403Forbidden, "forbidden")));
             await result.ExecuteAsync(http);
         };
         routes.Map(path, del).WithMetadata(new HttpMethodMetadata([method]));
@@ -47,7 +47,7 @@ public static class CouncilEscalationRoutes
 
     private static IResult Error(int status, string code) => Results.Text($$"""{"error":"{{code}}"}""", "application/json", statusCode: status);
 
-    private static async Task<IResult> ListAsync(HttpContext http)
+    private static async Task<IResult> ListAsync(HttpContext http, Guid ownerId)
     {
         if (http.RequestServices.GetService<ICouncilEscalation>() is not { } service)
         {
@@ -78,7 +78,7 @@ public static class CouncilEscalationRoutes
         return Results.Json(new EscalationList([.. rows]), CouncilHttpJson.Default.EscalationList);
     }
 
-    private static async Task<IResult> ResolveAsync(HttpContext http)
+    private static async Task<IResult> ResolveAsync(HttpContext http, Guid ownerId)
     {
         if (http.RequestServices.GetService<ICouncilEscalation>() is not { } service)
         {
@@ -117,7 +117,7 @@ public static class CouncilEscalationRoutes
 
         try
         {
-            await service.ResolveAsync(voteId, body.Choice, body.Reasoning, http.RequestAborted);
+            await service.ResolveAsync(voteId, ownerId, body.Choice, body.Reasoning, http.RequestAborted);
         }
         catch (CouncilRejectedException)
         {
