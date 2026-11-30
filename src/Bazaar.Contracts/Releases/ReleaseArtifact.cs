@@ -39,6 +39,9 @@ public sealed record ReleaseArtifact
     /// <summary>Velopack package. Windows only.</summary>
     public const string FormatVelopack = "velopack";
 
+    /// <summary>Zip of the publish folder, the module-rebuild feed's v1 Windows archive (doc 37 section 4e, PROPOSED). Windows only.</summary>
+    public const string FormatZip = "zip";
+
     /// <summary>Upper bound for a URL, in characters.</summary>
     public const int MaxUrlLength = 2048;
 
@@ -73,7 +76,7 @@ public sealed record ReleaseArtifact
 
         bool linux = Os == OsLinux;
         Format = ReleaseValidation.Known(
-            format, linux ? [FormatTarGz, FormatAppImage] : [FormatMsix, FormatVelopack], nameof(format));
+            format, linux ? [FormatTarGz, FormatAppImage] : [FormatMsix, FormatVelopack, FormatZip], nameof(format));
         Url = ReleaseValidation.Url(url, nameof(url));
         if (sizeBytes is < 1 or > MaxSizeBytes)
         {

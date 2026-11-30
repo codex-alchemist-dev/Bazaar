@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Erasure.Abstractions;
+using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Write;
 using Npgsql;
 
@@ -10,9 +11,10 @@ namespace Bazaar.Server.Gc.Postgres;
 /// erasure", C01). One <c>system</c> event per GC goes through <see cref="IGcLogWriter"/>, the only way events enter the log, with
 /// the system author and a per-person idempotency key, so a repeat run returns the original events and writes nothing new. The
 /// payload names the erased person's id, which the log keeps in clear already (authorship stays); it holds no personal text.
-/// An archived GC takes no events, so it is counted as skipped.
+/// An archived GC takes no events, so it is counted as skipped. The coordinator calls this only after the key was destroyed, so it first
+/// clears the opened-key cache (<see cref="IDataKeyInvalidator"/>): a shred made through the coordinator takes effect at once in this process.
 /// </summary>
-public sealed class PgGcErasureTombstoneWriter(NpgsqlDataSource dataSource, IGcLogWriter writer) : IErasureTombstoneWriter
+public sealed class PgGcErasureTombstoneWriter(NpgsqlDataSource dataSource, IGcLogWriter writer, IDataKeyInvalidator? keyCache = null) : IErasureTombstoneWriter
 {
     /// <summary>The <c>type</c> of the tombstone's JSON payload.</summary>
     public const string PayloadType = "erasure.tombstone";
@@ -24,6 +26,9 @@ public sealed class PgGcErasureTombstoneWriter(NpgsqlDataSource dataSource, IGcL
     {
         if (personId == Guid.Empty)
             throw new ArgumentException("A person id is required.", nameof(personId));
+
+        // The key was destroyed before this call; drop every cached opened key so no body of the erased person opens from memory.
+        keyCache?.InvalidateAll();
 
         var gcs = new List<Guid>();
         await using (var cmd = dataSource.CreateCommand(_gcsSql))
