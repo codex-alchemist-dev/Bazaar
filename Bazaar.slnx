@@ -183,6 +183,8 @@
     <Project Path="src/Bazaar.Server.Blobs.Postgres/Bazaar.Server.Blobs.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Blobs.Http/Bazaar.Server.Blobs.Http.csproj" />
     <Project Path="src/Bazaar.Http.RateLimiting.Abstractions/Bazaar.Http.RateLimiting.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Resilience.Abstractions/Bazaar.Resilience.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Resilience/Bazaar.Resilience.csproj" />
     <Project Path="src/Bazaar.Http.RateLimiting/Bazaar.Http.RateLimiting.csproj" />
     <Project Path="src/Bazaar.Server.Wire.Discovery.Abstractions/Bazaar.Server.Wire.Discovery.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Wire.Discovery/Bazaar.Server.Wire.Discovery.csproj" />
@@ -287,6 +289,8 @@
     <Project Path="src/Bazaar.Server.BackupPolicy/Bazaar.Server.BackupPolicy.csproj" />
     <Project Path="src/Bazaar.Server.MailPolicy.Abstractions/Bazaar.Server.MailPolicy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.MailPolicy/Bazaar.Server.MailPolicy.csproj" />
+    <Project Path="src/Bazaar.Server.MailDns.Abstractions/Bazaar.Server.MailDns.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.MailDns/Bazaar.Server.MailDns.csproj" />
     <Project Path="src/Bazaar.Server.Privacy.Abstractions/Bazaar.Server.Privacy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Privacy/Bazaar.Server.Privacy.csproj" />
     <Project Path="src/Bazaar.Server.Modules.Abstractions/Bazaar.Server.Modules.Abstractions.csproj" />
@@ -585,6 +589,7 @@
     <Project Path="src/Bazaar.Server.Mail.Generic/Bazaar.Server.Mail.Generic.csproj" />
     <Project Path="src/Bazaar.Server.Mail.Cloudflare/Bazaar.Server.Mail.Cloudflare.csproj" />
     <Project Path="src/Bazaar.Server.Mail.ScamBait/Bazaar.Server.Mail.ScamBait.csproj" />
+    <Project Path="src/Bazaar.Server.Mail.Postgres/Bazaar.Server.Mail.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Notifications/Bazaar.Server.Notifications.csproj" />
     <Project Path="src/Bazaar.Server.Notifications.UnifiedPush/Bazaar.Server.Notifications.UnifiedPush.csproj" />
     <Project Path="src/Bazaar.Server.Notifications.Fcm/Bazaar.Server.Notifications.Fcm.csproj" />
@@ -885,6 +890,7 @@
     <Project Path="tests/Bazaar.Server.Blobs.Tests/Bazaar.Server.Blobs.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Blobs.Http.Tests/Bazaar.Server.Blobs.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Http.RateLimiting.Tests/Bazaar.Http.RateLimiting.Tests.csproj" />
+    <Project Path="tests/Bazaar.Resilience.Tests/Bazaar.Resilience.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Calendar.Tests/Bazaar.Server.Calendar.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Athanor.Tests/Bazaar.Server.Athanor.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Athanor.Vault.Tests/Bazaar.Server.Athanor.Vault.Tests.csproj" />
@@ -904,6 +910,7 @@
     <Project Path="tests/Bazaar.Server.Kodo.Postgres.Tests/Bazaar.Server.Kodo.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BackupPolicy.Tests/Bazaar.Server.BackupPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailPolicy.Tests/Bazaar.Server.MailPolicy.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.MailDns.Tests/Bazaar.Server.MailDns.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Privacy.Tests/Bazaar.Server.Privacy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Modules.Tests/Bazaar.Server.Modules.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Tests/Bazaar.Server.DataVolume.Tests.csproj" />
@@ -1132,6 +1139,7 @@
     <Project Path="tests/Bazaar.Server.Mail.Generic.Tests/Bazaar.Server.Mail.Generic.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.Cloudflare.Tests/Bazaar.Server.Mail.Cloudflare.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.ScamBait.Tests/Bazaar.Server.Mail.ScamBait.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Mail.Postgres.Tests/Bazaar.Server.Mail.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Notifications.Tests/Bazaar.Server.Notifications.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Notifications.UnifiedPush.Tests/Bazaar.Server.Notifications.UnifiedPush.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Notifications.Fcm.Tests/Bazaar.Server.Notifications.Fcm.Tests.csproj" />
