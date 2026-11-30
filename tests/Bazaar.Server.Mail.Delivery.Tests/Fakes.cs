@@ -68,6 +68,7 @@ internal sealed class FakeStore : IMailDeliveryStore
         _byKey[mail.RfcMessageId] = id;
         Stored.Add(mail);
         States[id] = (mail.State, null);
+        Rows[id] = mail;
         return Task.FromResult(new StoredMail(id, false));
     }
 
@@ -75,6 +76,60 @@ internal sealed class FakeStore : IMailDeliveryStore
     {
         States[messageId] = (state, gcMessageId);
         return Task.CompletedTask;
+    }
+
+    /// <summary>The stored messages by id, for the held-mail methods.</summary>
+    public Dictionary<Guid, InboundMailToStore> Rows { get; } = [];
+
+    public Dictionary<Guid, int> Attempts { get; } = [];
+
+    public Dictionary<Guid, DateTimeOffset> LastAttempt { get; } = [];
+
+    public HashSet<Guid> Unreadable { get; } = [];
+
+    public bool FailOnList { get; set; }
+
+    public Task<IReadOnlyList<HeldMail>> ListHeldAsync(HeldMailQuery query, CancellationToken ct)
+    {
+        if (FailOnList)
+        {
+            throw new InvalidOperationException("store down");
+        }
+
+        var due = new List<HeldMail>();
+        foreach (var (id, mail) in Rows.OrderBy(r => r.Value.ReceivedAt))
+        {
+            var attempts = Attempts.GetValueOrDefault(id);
+            var backoff = TimeSpan.FromSeconds(Math.Min(query.BackoffBase.TotalSeconds * Math.Pow(2, Math.Max(attempts - 1, 0)), query.BackoffMax.TotalSeconds));
+            if (States[id].State == StoredMailState.Held && attempts < query.MaxAttempts && mail.ReceivedAt <= query.OlderThan
+                && (!LastAttempt.TryGetValue(id, out var last) || last + backoff <= query.Now))
+            {
+                due.Add(new HeldMail(id, Mailbox!, mail.ReceivedAt, mail.ScreenCodes, attempts));
+            }
+        }
+
+        return Task.FromResult<IReadOnlyList<HeldMail>>(due.Take(query.Limit).ToList());
+    }
+
+    public Task<byte[]?> ReadRawAsync(Guid messageId, CancellationToken ct) =>
+        Task.FromResult(Unreadable.Contains(messageId) || !Rows.TryGetValue(messageId, out var mail) ? null : mail.Raw.ToArray());
+
+    public Task<int> RecordAttemptAsync(Guid messageId, DateTimeOffset at, CancellationToken ct)
+    {
+        if (!States.TryGetValue(messageId, out var state) || state.State != StoredMailState.Held)
+        {
+            return Task.FromResult(0);
+        }
+
+        LastAttempt[messageId] = at;
+        return Task.FromResult(Attempts[messageId] = Attempts.GetValueOrDefault(messageId) + 1);
+    }
+
+    public Task<HeldMailStats> HeldStatsAsync(int maxAttempts, CancellationToken ct)
+    {
+        var held = Rows.Where(r => States[r.Key].State == StoredMailState.Held).ToList();
+        return Task.FromResult(new HeldMailStats(
+            held.Count, held.Count(r => Attempts.GetValueOrDefault(r.Key) >= maxAttempts), held.Count == 0 ? null : held.Min(r => r.Value.ReceivedAt)));
     }
 }
 

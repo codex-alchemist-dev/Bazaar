@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Description>Runs the doc 17 coding benchmark against an OpenAI-compatible endpoint. Measures the harness's edit tools with a real model; not shipped.</Description>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>Bazaar.CodingBench.Cli</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bazaar.CodingBench.Cli.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingBench\Bazaar.Server.CodingBench.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingBench.Abstractions\Bazaar.Server.CodingBench.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingEdit\Bazaar.Server.CodingEdit.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingEdit.Abstractions\Bazaar.Server.CodingEdit.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="bench\**" CopyToOutputDirectory="PreserveNewest" LinkBase="bench" />
+  </ItemGroup>
+</Project>
