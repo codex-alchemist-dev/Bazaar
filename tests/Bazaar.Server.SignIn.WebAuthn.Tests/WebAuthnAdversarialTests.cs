@@ -3,8 +3,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Bazaar.Server.SignIn.WebAuthn.Credentials;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
+using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.SignIn.WebAuthn.Tests;
@@ -25,7 +26,7 @@ public sealed class WebAuthnAdversarialTests
         var auth = new TestAuthenticator();
         var store = new InMemoryPasskeyCredentialStore();
         Assert.True(await store.AddAsync(
-            new StoredPasskeyCredential(Guid.NewGuid(), _principal, Guid.NewGuid(), auth.CredentialId, auth.PublicKeySpki, 0, "t", DateTimeOffset.UnixEpoch), Ct));
+            new PasskeyCredential(Guid.NewGuid(), _principal, auth.CredentialId, auth.PublicKeySpki, 0, Guid.NewGuid(), "t", DateTimeOffset.UnixEpoch), Ct));
         return (auth, new WebAuthnAssertionVerifier(_options, store, new FakeTimeProvider()));
     }
 
@@ -224,8 +225,8 @@ public sealed class WebAuthnAdversarialTests
     {
         var store = new InMemoryPasskeyCredentialStore();
         var auth = new TestAuthenticator();
-        var first = new StoredPasskeyCredential(Guid.NewGuid(), _principal, Guid.NewGuid(), auth.CredentialId, auth.PublicKeySpki, 0, "a", DateTimeOffset.UnixEpoch);
-        var other = first with { Id = Guid.NewGuid(), PrincipalId = Guid.NewGuid() };
+        var first = new PasskeyCredential(Guid.NewGuid(), _principal, auth.CredentialId, auth.PublicKeySpki, 0, Guid.NewGuid(), "a", DateTimeOffset.UnixEpoch);
+        var other = first with { Id = Guid.NewGuid(), HumanId = Guid.NewGuid() };
 
         Assert.True(await store.AddAsync(first, Ct));
         Assert.False(await store.AddAsync(other, Ct));

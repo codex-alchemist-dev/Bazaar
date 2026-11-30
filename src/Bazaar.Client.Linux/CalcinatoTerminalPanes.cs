@@ -14,9 +14,13 @@ namespace Bazaar.Client.Linux;
 /// <summary>Composes the Calcinato terminal pane into this head's pane registry (doc 55, section 5.4).</summary>
 public static class CalcinatoTerminalPanes
 {
-    /// <summary>The session manager for this head: the Unix PTY backend, with remote attach not available yet.</summary>
-    public static TerminalSessionManager CreateSessions() =>
-        new(new TerminalHost(CreateBackend(), new UnavailableRemoteTerminalHub()), TimeProvider.System);
+    /// <summary>
+    /// The session manager for this head: the Unix PTY backend. Remote attach goes through <paramref name="remote"/>, the server terminal hub
+    /// of <c>ServerTerminalConnection</c>; with none (no server configured) it stays unavailable.
+    /// </summary>
+    /// <param name="remote">The hub for server terminals, or null when this head has no server connection.</param>
+    public static TerminalSessionManager CreateSessions(ITerminalWireHub? remote = null) =>
+        new(new TerminalHost(CreateBackend(), remote ?? new UnavailableRemoteTerminalHub()), TimeProvider.System);
 
     /// <summary>The Unix PTY on Linux; this head's own OS check, moved here from the neutral PTY project.</summary>
     private static IPtyBackend CreateBackend() =>

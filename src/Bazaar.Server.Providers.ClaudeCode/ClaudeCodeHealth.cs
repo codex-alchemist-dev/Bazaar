@@ -1,5 +1,5 @@
 using System.Globalization;
-using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 
 namespace Bazaar.Server.Providers.ClaudeCode;
 
@@ -11,7 +11,7 @@ public sealed class ClaudeCodeHealth(
     ClaudeCodeOptions options,
     IClaudeCodeLaneState lane,
     IClaudeCodeProcessRunner runner,
-    TimeProvider? time = null) : IModuleHealthContract
+    TimeProvider? time = null) : IModuleHealth
 {
     /// <summary>The module id Kodo reports under.</summary>
     public const string Id = "claude-code-cli";
@@ -22,10 +22,11 @@ public sealed class ClaudeCodeHealth(
 
     public string ModuleId => Id;
 
-    public ValueTask<ModuleHealthCheck> LivenessAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Check(ModuleHealthStatus.Healthy, "alive"));
+    public IReadOnlyList<DependencyDeclaration> Dependencies { get; } = [];
 
-    public ValueTask<ModuleHealthCheck> ReadinessAsync(CancellationToken cancellationToken)
+    public ValueTask<HealthResult> LivenessAsync(CancellationToken ct) => ValueTask.FromResult(HealthResult.Pass());
+
+    public ValueTask<HealthResult> ReadinessAsync(CancellationToken ct)
     {
         var status = lane.Current;
         var facts = string.Create(
@@ -33,26 +34,24 @@ public sealed class ClaudeCodeHealth(
             $"last success {(status.LastSuccessAt is { } ok ? ok.ToString("O", CultureInfo.InvariantCulture) : "never")}, last error {status.LastErrorClass ?? "none"}, ignored events {status.IgnoredEvents}");
         if (!status.Up)
         {
-            return ValueTask.FromResult(Check(ModuleHealthStatus.Failing, $"down: {status.DownReason}; {facts}"));
+            return ValueTask.FromResult(new HealthResult(HealthStatus.Fail, $"down: {status.DownReason}; {facts}"));
         }
 
         if (status.RateLimitedUntil is { } until)
         {
-            return ValueTask.FromResult(Check(ModuleHealthStatus.Degraded, $"rate limited until {until.ToString("O", CultureInfo.InvariantCulture)}; {facts}"));
+            return ValueTask.FromResult(new HealthResult(HealthStatus.Warn, $"rate limited until {until.ToString("O", CultureInfo.InvariantCulture)}; {facts}"));
         }
 
-        return ValueTask.FromResult(Check(ModuleHealthStatus.Healthy, $"ready; {facts}"));
+        return ValueTask.FromResult(new HealthResult(HealthStatus.Pass, $"ready; {facts}"));
     }
 
-    public ValueTask<IReadOnlyList<ModuleDependencyHealth>> DependenciesAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ModuleDependencyHealth>>([]);
-
-    public async ValueTask<ModuleHealthCheck> SelfTestAsync(ModuleSelfTestScope scope, CancellationToken cancellationToken)
+    public async ValueTask<SelfTestResult> SelfTestAsync(SelfTestScope scope, CancellationToken ct)
     {
+        var started = _time.GetTimestamp();
         var executable = ClaudeCodeBinary.Resolve(options.BinaryPath);
         if (executable is null)
         {
-            return Check(ModuleHealthStatus.Failing, "the claude program was not found");
+            return Self(HealthStatus.Fail, "the claude program was not found", started);
         }
 
         var env = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -64,7 +63,7 @@ public sealed class ClaudeCodeHealth(
             }
         }
 
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
         try
         {
@@ -78,16 +77,16 @@ public sealed class ClaudeCodeHealth(
 
             var version = Clean(first);
             return version.Length == 0
-                ? Check(ModuleHealthStatus.Failing, "claude --version printed nothing")
-                : Check(ModuleHealthStatus.Healthy, "claude --version: " + version);
+                ? Self(HealthStatus.Fail, "claude --version printed nothing", started)
+                : Self(HealthStatus.Pass, "claude --version: " + version, started);
         }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return Check(ModuleHealthStatus.Failing, "claude --version did not answer in time");
+            return Self(HealthStatus.Fail, "claude --version did not answer in time", started);
         }
         catch (Exception ex) when (ex is InvalidDataException or System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
         {
-            return Check(ModuleHealthStatus.Failing, "claude --version could not be run");
+            return Self(HealthStatus.Fail, "claude --version could not be run", started);
         }
     }
 
@@ -103,5 +102,5 @@ public sealed class ClaudeCodeHealth(
         return text.Length > _versionTextMax ? text[.._versionTextMax] : text;
     }
 
-    private ModuleHealthCheck Check(ModuleHealthStatus status, string reason) => new(status, reason, _time.GetUtcNow());
+    private SelfTestResult Self(HealthStatus status, string reason, long started) => new(status, _time.GetElapsedTime(started), true, reason);
 }
