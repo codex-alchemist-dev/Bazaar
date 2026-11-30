@@ -1,9 +1,8 @@
 using System.Text;
 using Bazaar.Admin;
-using Bazaar.Server.Setup;
 using Cdax.Setup;
 
-namespace Bazaar.Client.Tui.Host;
+namespace Bazaar.Client.Tui.InstallerHost;
 
 /// <summary>
 /// Reads a secret for the plain wizard without echo on a terminal, or one line from redirected input. The value is never written to

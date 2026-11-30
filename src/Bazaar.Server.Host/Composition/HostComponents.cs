@@ -111,12 +111,14 @@ using Bazaar.Server.OutcomeLedger.Postgres;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
-using Bazaar.Server.Providers.ClaudeLane;
-using Bazaar.Server.Providers.Linux;
-using Bazaar.Server.Providers.Windows;
 using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Reputation;
 using Bazaar.Server.Reputation.Postgres;
+using Bazaar.Server.ReviewLedger;
+using Bazaar.Server.ReviewLedger.Postgres;
+using Bazaar.Server.Providers.ClaudeLane;
+using Bazaar.Server.Providers.Linux;
+using Bazaar.Server.Providers.Windows;
 using Bazaar.Server.Retention;
 using Bazaar.Server.Retention.Gateway;
 using Bazaar.Server.SealedGit;
@@ -316,6 +318,8 @@ public static class HostComponents
         new PortabilityPostgresComponent(),
         new ReputationComponent(),
         new ReputationPostgresComponent(),
+        new ReviewLedgerComponent(),
+        new ReviewLedgerPostgresComponent(),
         new AgentTurnsComponent(),
         new MailComponent(),
         new ReaderSessionsComponent(),

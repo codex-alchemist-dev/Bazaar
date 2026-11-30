@@ -28,7 +28,13 @@ public sealed class SealedGitRepoFactory : ISealedGitRepoFactory
     /// <summary>Wipes stale temp folders of crashed runs under the temp root, once per process and root. Assumes one Bazaar server per temp root.</summary>
     public static void SweepStale(SealedGitOptions options, ISealAuditSink audit, ISealedGitPlatform? platform = null)
     {
-        var root = Path.GetFullPath(options.TempRoot ?? Path.GetTempPath());
+        // No temp root means no plaintext is ever made (see CreateTempDir), so there is nothing to sweep.
+        if (options.TempRoot is null)
+        {
+            return;
+        }
+
+        var root = Path.GetFullPath(options.TempRoot);
         if (!_swept.TryAdd(root, true))
         {
             return;
@@ -83,7 +89,6 @@ public sealed partial class SealedGitRepo : ISealedGitRepo, IDisposable
     private readonly SealedGitOptions _options;
     private readonly ISealedGitPlatform _platform;
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private int _warnedTempRoot;
 
     public SealedGitRepo(string scope, ISealedStore store, ISealAuditSink audit, SealedGitOptions options, ISealedGitPlatform? platform = null)
     {
@@ -109,11 +114,6 @@ public sealed partial class SealedGitRepo : ISealedGitRepo, IDisposable
             T result;
             try
             {
-                if (_options.TempRoot is null && Interlocked.Exchange(ref _warnedTempRoot, 1) == 0)
-                {
-                    await _audit.RecordAsync(new SealAuditEvent(DateTimeOffset.UtcNow, "sealgit.temp_root_default", Scope, null, "TempRoot is not configured; plaintext working copies use the system temp folder. Point it at tmpfs or the encrypted volume."), CancellationToken.None).ConfigureAwait(false);
-                }
-
                 temp = CreateTempDir();
                 using var scope = await _store.OpenScopeAsync(Scope, cancellationToken).ConfigureAwait(false);
                 // The lease makes the whole materialise, work, reseal cycle exclusive against every other store or process working on this repo.
@@ -225,7 +225,13 @@ public sealed partial class SealedGitRepo : ISealedGitRepo, IDisposable
 
     private string CreateTempDir()
     {
-        var root = Path.GetFullPath(_options.TempRoot ?? Path.GetTempPath());
+        // Doc 61: plaintext working copies never go to the system temp folder. With no TempRoot the operation fails closed.
+        if (string.IsNullOrWhiteSpace(_options.TempRoot))
+        {
+            throw new InvalidOperationException("Bazaar:SealedGit:TempRoot is not set. Sealed git makes plaintext working copies only on tmpfs or the encrypted volume, never in the system temp folder; set it.");
+        }
+
+        var root = Path.GetFullPath(_options.TempRoot);
         Directory.CreateDirectory(root);
         var dir = Path.Combine(root, SecureTemp.TempPrefix + Guid.NewGuid().ToString("N"));
         _platform.CreateOwnerOnly(dir);
