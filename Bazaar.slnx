@@ -397,6 +397,7 @@
     <Project Path="src/Bazaar.Server.Retention/Bazaar.Server.Retention.csproj" />
     <Project Path="src/Bazaar.Server.SignIn/Bazaar.Server.SignIn.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.Abstractions/Bazaar.Server.SignIn.Abstractions.csproj" />
+    <Project Path="src/Bazaar.WebAuthn.Parsing/Bazaar.WebAuthn.Parsing.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.WebAuthn/Bazaar.Server.SignIn.WebAuthn.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.WebAuthn.Postgres/Bazaar.Server.SignIn.WebAuthn.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.WebAuthn.Session/Bazaar.Server.SignIn.WebAuthn.Session.csproj" />
@@ -922,6 +923,7 @@
     <Project Path="tests/Bazaar.Server.DeviceEnrolment.Tests/Bazaar.Server.DeviceEnrolment.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SignIn.Tests/Bazaar.Server.SignIn.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SignIn.WebAuthn.Tests/Bazaar.Server.SignIn.WebAuthn.Tests.csproj" />
+    <Project Path="tests/Bazaar.WebAuthn.Parsing.Tests/Bazaar.WebAuthn.Parsing.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WebAdmin.Tests/Bazaar.Server.WebAdmin.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditReader.Tests/Bazaar.Server.AuditReader.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditView.Tests/Bazaar.Server.AuditView.Tests.csproj" />

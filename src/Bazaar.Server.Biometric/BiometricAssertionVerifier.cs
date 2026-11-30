@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Bazaar.Approvals;
 using Bazaar.Server.Biometric.WebAuthn;
+using Bazaar.WebAuthn.Parsing;
 
 namespace Bazaar.Server.Biometric;
 
@@ -18,6 +19,17 @@ public sealed class BiometricAssertionVerifier(IBiometricCredentialStore store, 
     private const int _maxSignatureBytes = 512;
 
     private readonly byte[] _rpIdHash = SHA256.HashData(Encoding.UTF8.GetBytes(policy.RelyingPartyId));
+
+    /// <summary>
+    /// The biometric rules on top of the shared parsers: synced credentials are refused, the backup flags must be consistent, and the
+    /// origin is the credential's own device (<c>bazaar-device:&lt;deviceId&gt;</c>, not an operator list).
+    /// </summary>
+    private static WebAuthnPolicy PolicyFor(BiometricCredential credential) => new()
+    {
+        AllowSyncedCredentials = false,
+        RequireBackupFlagConsistency = true,
+        IsOriginAllowed = origin => origin == "bazaar-device:" + credential.DeviceId,
+    };
 
     public async Task<BiometricVerdict> VerifyAsync(BiometricAssertion assertion, OwnerPayload payload, bool highRisk, DateTimeOffset now, CancellationToken ct = default)
     {
@@ -38,7 +50,8 @@ public sealed class BiometricAssertionVerifier(IBiometricCredentialStore store, 
             || a.Signature is not { Length: > 0 and <= _maxSignatureBytes } || a.AuthenticatorData is null || a.ClientDataJson is null)
             return BiometricVerdict.Malformed;
 
-        if (!AuthenticatorData.TryParse(a.AuthenticatorData, out var auth) || !ClientData.TryParse(a.ClientDataJson, out var client) || client is null)
+        if (!AuthenticatorData.TryParse(a.AuthenticatorData, out var auth) || !WebAuthnClientData.TryParse(a.ClientDataJson, out var client) || client is null
+            || !BazaarClaims.TryParse(a.ClientDataJson, out var claims) || claims is null)
             return BiometricVerdict.Malformed;
 
         var credential = await store.GetAsync(a.CredentialId, ct).ConfigureAwait(false);
@@ -48,7 +61,8 @@ public sealed class BiometricAssertionVerifier(IBiometricCredentialStore store, 
             return BiometricVerdict.CredentialRevoked;
         if (credential.HumanId != payload.HumanId || !string.Equals(credential.DeviceId, payload.DeviceId, StringComparison.Ordinal))
             return BiometricVerdict.WrongHuman;
-        if (auth.Synced)
+        var webAuthn = PolicyFor(credential);
+        if (WebAuthnBackupFlags.Evaluate(auth, webAuthn) != BackupFlagResult.Accepted)
             return BiometricVerdict.SyncedCredential;
 
         if (!CryptographicOperations.FixedTimeEquals(auth.RpIdHash, _rpIdHash))
@@ -56,7 +70,7 @@ public sealed class BiometricAssertionVerifier(IBiometricCredentialStore store, 
         if (!auth.UserPresent || !auth.UserVerified)
             return BiometricVerdict.NotUserVerified;
 
-        if (client.Type != "webauthn.get" || client.Origin != "bazaar-device:" + credential.DeviceId)
+        if (client.Type != "webauthn.get" || !webAuthn.IsOriginAllowed(client.Origin))
             return BiometricVerdict.ClientDataMismatch;
         if (!CryptographicOperations.FixedTimeEquals(client.Challenge, BiometricChallenge.For(payload)))
             return BiometricVerdict.ChallengeMismatch;
@@ -69,16 +83,16 @@ public sealed class BiometricAssertionVerifier(IBiometricCredentialStore store, 
             return counter;
 
         // The claims are signed now, so they can be read.
-        if (Math.Abs((now - DateTimeOffset.FromUnixTimeMilliseconds(client.AtMilliseconds)).TotalMilliseconds) > policy.ClockSkew.TotalMilliseconds)
+        if (Math.Abs((now - DateTimeOffset.FromUnixTimeMilliseconds(claims.AtMilliseconds)).TotalMilliseconds) > policy.ClockSkew.TotalMilliseconds)
             return BiometricVerdict.Stale;
 
-        if (!BiometricNames.TryParseFactor(client.FactorName, out var factor) || !credential.AttestedFactors.Contains(factor))
+        if (!BiometricNames.TryParseFactor(claims.FactorName, out var factor) || !credential.AttestedFactors.Contains(factor))
             return BiometricVerdict.FactorNotAllowed;
         if (highRisk)
         {
             if (!policy.HighRiskFactors.Contains(factor))
                 return BiometricVerdict.FactorNotAllowed;
-            if (client.LivenessName != "passed")
+            if (claims.LivenessName != "passed")
                 return BiometricVerdict.LivenessMissing;
         }
 
