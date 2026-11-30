@@ -19,7 +19,7 @@ namespace Bazaar.Server.Blobs.Http;
 public static class BlobEndpoints
 {
     /// <summary>
-    /// Maps the blob routes behind the host's own guard (<c>HttpSurfaceEndpoints.Guarded</c>: plaintext refusal, bearer check, rate
+    /// Maps the blob routes behind the host's own guard (<c>HttpCallerGuard.Guarded</c>: plaintext refusal, bearer check, rate
     /// bucket), which runs each route with the signed-in principal. Services are looked up per request, so a missing one answers 500
     /// as any unregistered service does.
     /// </summary>
