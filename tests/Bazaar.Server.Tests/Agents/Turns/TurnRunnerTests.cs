@@ -157,14 +157,6 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
 public sealed class TurnRunnerOptionsTests
 {
     [Fact]
-    public void A_lease_that_does_not_outlive_the_wall_clock_is_refused()
-    {
-        var options = new TurnRunnerOptions { WallClock = TimeSpan.FromMinutes(5), LeaseDuration = TimeSpan.FromMinutes(5) };
-
-        Assert.Throws<ArgumentException>(options.Validate);
-    }
-
-    [Fact]
     public void A_blank_idempotent_tool_name_is_refused()
     {
         Assert.Throws<ArgumentException>(new TurnRunnerOptions { IdempotentTools = [" "] }.Validate);

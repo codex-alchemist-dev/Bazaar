@@ -142,7 +142,7 @@ public sealed class TurnRunner : ITurnRunner
                 request.Holder,
                 request.ToolAllowlist,
                 request.Depth,
-                _options.StepCap,
+                StepCapFor(request),
                 request.TriggerGcId,
                 request.TriggerGcSeq,
                 request.Route));
@@ -155,7 +155,10 @@ public sealed class TurnRunner : ITurnRunner
             if (resumeTurnId is null)
                 await _turns.SetContextManifestAsync(run.TurnId, plan.ManifestJson, ct).ConfigureAwait(false);
 
-            run.Reason = await LoopAsync(run, plan.Messages.ToList(), ct).ConfigureAwait(false);
+            // A context with no messages cannot be answered: fail the turn without calling the model.
+            run.Reason = plan.Messages.Count == 0
+                ? TurnEndReason.GatewayFailed
+                : await LoopAsync(run, plan.Messages.ToList(), ct).ConfigureAwait(false);
             if (run.Reason == TurnEndReason.FinalMessage)
                 await PostFinalAsync(run, ct).ConfigureAwait(false);
         }
@@ -281,7 +284,7 @@ public sealed class TurnRunner : ITurnRunner
     /// <summary>Checks the step cap and renews the lease before a new model or tool step. Null means the step may go ahead.</summary>
     private async Task<TurnEndReason?> BeforeNewStepAsync(RunState run, CancellationToken ct)
     {
-        if (run.StepCount >= _options.StepCap)
+        if (run.StepCount >= StepCapFor(run.Request))
             return TurnEndReason.StepCap;
         var renewed = await _leases.RenewAsync(run.Request.AgentId, run.Request.Holder, _options.LeaseDuration, ct).ConfigureAwait(false);
         return renewed ? null : TurnEndReason.LeaseLost;
@@ -599,6 +602,10 @@ public sealed class TurnRunner : ITurnRunner
     private const string _unknownContent =
         "The tool call was in flight when the runtime restarted and is not idempotent, so it was not run again. " +
         "Whether it took effect is unknown; do not assume it succeeded or failed.";
+
+    /// <summary>An override lowers the step ceiling for one run only; it never raises the configured cap.</summary>
+    private int StepCapFor(TurnRunRequest request) =>
+        request.StepCapOverride is { } cap ? Math.Min(cap, _options.StepCap) : _options.StepCap;
 
     private static TurnRunOutcome NotStarted(TurnEndReason reason) => new(Guid.Empty, reason, null, 0);
 
