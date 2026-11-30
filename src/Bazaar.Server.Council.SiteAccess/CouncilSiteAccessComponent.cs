@@ -35,6 +35,8 @@ public sealed class CouncilSiteAccessComponent : ICdaxModule
 
         services.AddModuleHealth(Manifest);
 
+        // Without a provider the triage report lives in memory (degrade, do not fail); the Postgres provider replaces it.
+        services.TryAddSingleton<ISiteTriageStore, InMemorySiteTriageStore>();
         services.TryAddSingleton<SiteAllowlistMotionService>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDecidedVoteSink, SiteAllowlistVoteSink>());
     }

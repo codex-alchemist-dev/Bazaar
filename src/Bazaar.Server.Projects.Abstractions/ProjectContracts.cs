@@ -151,6 +151,9 @@ public interface IProjectStore
     /// <summary>The project with the slug, or null.</summary>
     Task<ProjectRecord?> GetAsync(string slug, CancellationToken ct = default);
 
+    /// <summary>The project with the id, or null. Kanban boards and other stores key on the id; the slug is what readers and the Twin use.</summary>
+    Task<ProjectRecord?> GetByIdAsync(Guid id, CancellationToken ct = default);
+
     /// <summary>Every membership row of the project, current and ended, oldest first. Empty for an unknown slug.</summary>
     Task<IReadOnlyList<ProjectMemberRecord>> ListMembersAsync(string slug, CancellationToken ct = default);
 }

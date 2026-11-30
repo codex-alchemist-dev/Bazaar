@@ -59,6 +59,10 @@ message StreamCursorList {
   repeated StreamCursor items = 1;
 }
 
+message StringList {
+  repeated string items = 1;
+}
+
 message WireOfferList {
   repeated WireOffer items = 1;
 }
@@ -395,6 +399,7 @@ message Hello {
   string client_build = 7;
   optional string credential = 8;
   StreamCursorList cursors = 9;
+  StringList transports = 10;
 }
 
 message HiveGrantChangeReply {
@@ -954,6 +959,7 @@ message Welcome {
   optional string schema_version = 13;
   optional bool previous_major_supported = 14;
   WireOfferList offers = 15;
+  optional string offer_hash = 16;
 }
 
 message WireError {

@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Threading.Channels;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Wire.Abstractions;
 
 namespace Bazaar.Client.Abstractions.Wire;
 
@@ -16,7 +17,7 @@ public delegate void WireStreamSink(Envelope envelope);
 /// </summary>
 public sealed class WireClient(
     IWireTransportFactory transport,
-    IWireCodec codec,
+    IWireCodec initialCodec,
     ICursorStore cursors,
     WireClientOptions options,
     TimeProvider time) : IWireRequester
@@ -27,6 +28,9 @@ public sealed class WireClient(
     private readonly HashSet<string> _streams = [];
     private readonly Dictionary<string, Pending> _pending = [];
     private readonly Dictionary<string, WireStreamSink> _sinks = [];
+    // Doc 90 section 4.2: the codec of the current connection. A connection that names one (Mode A) sets it; otherwise it stays the floor codec until hello.
+    private readonly IWireCodec _floorCodec = initialCodec;
+    private IWireCodec codec = initialCodec;
     private IWireConnection? _connection;
     private readonly string _idPrefix = Guid.NewGuid().ToString("N");
     private int _nextId;
@@ -225,18 +229,43 @@ public sealed class WireClient(
         return TimeSpan.FromSeconds(seconds * (0.5 + 0.5 * options.Jitter()));
     }
 
+    /// <summary>The codec a connection already runs (Mode A), or the floor codec when it names none.</summary>
+    private IWireCodec ChooseCodec(IWireConnection conn)
+    {
+        if (conn is IProfiledWireConnection profiled)
+        {
+            if (string.Equals(profiled.Codec, _floorCodec.Name, StringComparison.Ordinal)) return _floorCodec;
+            var match = options.Codecs.FirstOrDefault(c => string.Equals(c.Name, profiled.Codec, StringComparison.Ordinal));
+            return match ?? throw new WireFormatException($"The server chose codec '{profiled.Codec}', which this client does not have.");
+        }
+
+        return _floorCodec;
+    }
+
     /// <returns>The close code when the server ended the socket, or null when it dropped without one.</returns>
     private async Task<int?> RunConnectionAsync(IWireConnection conn, Action connected, CancellationToken ct)
     {
+        codec = ChooseCodec(conn);
+        // The codecs the client can decode, the one in use first (doc 02 Mode B reads this list; doc 90 section 4.2).
+        string[] offered = [codec.Name, .. options.Codecs.Select(c => c.Name).Where(n => n != codec.Name)];
+        string[]? transports = options.Transports.Count == 0 ? null : [.. options.Transports];
         await SendAsync(conn, new Envelope(options.ProtocolMajor, WireTypes.Hello, EnvelopeKind.Request, null, null, null, null, null,
-            codec.EncodePayload(new Hello(options.ProtocolMajor, options.ProtocolMajor, options.ProtocolMinor, [codec.Name],
-                options.DeviceId, options.DeviceClass, options.ClientBuild, options.Credential, null))), ct).ConfigureAwait(false);
+            codec.EncodePayload(new Hello(options.ProtocolMajor, options.ProtocolMajor, options.ProtocolMinor, offered,
+                options.DeviceId, options.DeviceClass, options.ClientBuild, options.Credential, null, transports))), ct).ConfigureAwait(false);
 
         var first = await conn.ReceiveAsync(ct).ConfigureAwait(false);
         if (first.IsClosed) return first.CloseCode;
         var welcomeEnv = codec.Decode(first.Frame.Span);
         if (welcomeEnv.T != WireTypes.Welcome) throw new WireFormatException("Expected welcome.");
         var welcome = codec.DecodePayload<Welcome>(welcomeEnv);
+        // Doc 90 section 4.4: a different hash means the offered lists were changed on the way; close and say so.
+        if (transports is not null && welcome.OfferHash is { } hash
+            && !string.Equals(hash, WireNegotiator.OfferHash(transports, offered), StringComparison.Ordinal))
+        {
+            return WireCloseCodes.BadFrame;
+        }
+
+        if (transport is IWireOfferSink sink) sink.OffersReceived(welcome.Offers);
         try
         {
             options.OnWelcome?.Invoke(welcome);

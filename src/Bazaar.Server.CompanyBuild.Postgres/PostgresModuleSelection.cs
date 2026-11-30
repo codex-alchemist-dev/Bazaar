@@ -13,7 +13,7 @@ namespace Bazaar.Server.CompanyBuild.Postgres;
 /// idempotency key (one rebuild per revision; a repeat start returns the existing job), and at most one rebuild is queued or running.
 /// The module catalogue is a snapshot the server publishes at start (<see cref="PostgresModuleCatalogue"/>).
 /// </summary>
-public sealed class PostgresModuleSelection(NpgsqlDataSource dataSource, TimeProvider clock) : IAdminModuleSelection, IRebuildJobs
+public sealed class PostgresModuleSelection(NpgsqlDataSource dataSource, TimeProvider clock, Bazaar.InstalledModules.IInstalledModules? installed = null) : IAdminModuleSelection, IRebuildJobs
 {
     /// <summary>The settings key that holds the selection (doc 37 section 4a).</summary>
     public const string SelectionKey = "modules.selection";
@@ -109,6 +109,24 @@ public sealed class PostgresModuleSelection(NpgsqlDataSource dataSource, TimePro
 
         if (rows == 1)
         {
+            // The owner's install set is a file beside the data directory (BAZAAR-COMPONENTS section 3). It follows the committed selection;
+            // a failed write is reported as a problem and the committed selection stays, so a retry rewrites it.
+            if (installed is not null)
+            {
+                try
+                {
+                    var applied = await installed.ApplySelectionAsync("user:" + actor, [.. wanted], ct).ConfigureAwait(false);
+                    if (!applied.Committed)
+                    {
+                        return new AdminSelectionCommit(true, next, [.. applied.Preview.Blockers.Select(b => new AdminSelectionProblem("", "installed-modules.json not written: " + b))]);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    return new AdminSelectionCommit(true, next, [new AdminSelectionProblem("", "installed-modules.json could not be written: " + ex.GetType().Name)]);
+                }
+            }
+
             return new AdminSelectionCommit(true, next, []);
         }
 
