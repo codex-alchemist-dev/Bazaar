@@ -114,7 +114,7 @@ public sealed class GcMessageEditor(
             request.Text,
             now,
             editWindow,
-            MessageEditPlanner.DefaultMaxBodyBytes,
+            await GcSettings.MessageMaxBytesAsync(settings, ct).ConfigureAwait(false),
             request.EditorKind == PrincipalKind.Agent ? SourceTrust.Agent : request.EditorKind == PrincipalKind.Owner ? SourceTrust.Owner : SourceTrust.MemberHuman,
             messageWasActedOn: actedOn);
 

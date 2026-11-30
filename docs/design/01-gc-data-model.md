@@ -197,6 +197,7 @@ Each change writes an audit entry (doc 15 `audit_log`). Floors cannot be loosene
 | gc.default_gc_rule [PROPOSED] | `most_recently_active` or `none` | `most_recently_active` | install | operator | no; audited. Picks the `defaultGcId` of `gc.list` (doc 02, GC list) |
 | gc.broadcast_mentions | `owner-only` or `owner-and-agents-rate-limited` | `owner-and-agents-rate-limited` | install | operator | no |
 | gc.broadcast_mention_rate_per_hour | int | 2 [PROPOSED] | install | operator | no |
+| gc.message_max_bytes [PROPOSED, 2026-11-30] | int, UTF-8 bytes | 32768 | install | operator | no; may only tighten (1 to 32768), never loosen. `gc.send` and `gc.edit` both read it; a settings outage falls back to 32768 |
 | gc.dashboard_order | `unread-mentions-then-activity` or `activity` | `unread-mentions-then-activity` | install (each person's client) | each person | no |
 | gc.vault_embed_pin | `commit` or `branch-head` | `commit` | install | operator | no; newer-version hint shown either way |
 | gc.message_max_bytes | int | 32768 | install | operator | no |
