@@ -16,7 +16,7 @@ public class CouncilDeadlineSweeperTests
     private static (CouncilService Service, CrashingGcEvents Crash) CrashingService(CouncilHarness h)
     {
         var crash = new CrashingGcEvents(h.Events, "council.decision");
-        return (new CouncilService(h.Store, crash, h.Membership, h.Options, h.Clock, h.Writer), crash);
+        return (new CouncilService(h.Store, crash, h.Membership, h.Options, h.Clock, h.Writer, cipher: h.Store.Cipher), crash);
     }
 
     private static async Task<CouncilVoteRecord> VoteOf(CouncilHarness h, Guid voteId) =>
