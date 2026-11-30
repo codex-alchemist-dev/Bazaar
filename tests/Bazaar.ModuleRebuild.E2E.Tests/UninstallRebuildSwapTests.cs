@@ -5,6 +5,7 @@ using Bazaar.InstalledModules;
 using Bazaar.Kodo.Sentinel;
 using Bazaar.ModuleRebuild.Kodo;
 using Cdax.Core;
+using Cdax.Identity.Signing;
 using Cdax.Kodo.Runtime;
 using Cdax.Kodo.Sentinel;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,29 +16,39 @@ namespace Bazaar.ModuleRebuild.E2E.Tests;
 /// <summary>
 /// The owner turns an optional module off and the server rebuilds, swaps through Kodo's A/B slots and keeps the data. Everything here is the
 /// real code on temp folders (install-set file, runner, slot stager and writer, sentinel command watcher, slot switcher, status file); only
-/// the build (a few bytes), the process launcher (probation) and the signature algorithm (a hash behind Kodo's verifier port) are stand-ins.
+/// the build (a few bytes), the process launcher (probation) and the signing key service (a real ECDSA P-256 key behind Identity's interface) are stand-ins; the adapter and Kodo's real ECDSA verifier run.
 /// </summary>
 public sealed class UninstallRebuildSwapTests : IDisposable
 {
-    private const string _keyId = "dev";
+    private const string _keyId = "identity-update";
     private readonly string _root = Directory.CreateTempSubdirectory("e2e").FullName;
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
-    private sealed class HashSigner : IRuntimeSigner
+    /// <summary>Stands in for Identity's signing service: a real ECDSA P-256 key, signatures in IEEE P1363, or a refusal.</summary>
+    private sealed class FakeKeys : ISigningKeyService
     {
-        public string KeyId => UninstallRebuildSwapTests._keyId;
+        private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 
-        public string Sign(ReadOnlySpan<byte> message) => Convert.ToBase64String(SHA256.HashData(message));
-    }
+        public bool Refuse { get; set; }
 
-    private sealed class HashVerifier : IRuntimeSignatureVerifier
-    {
-        public string Algorithm => "test-sha256";
+        public byte[] PublicKey => _key.ExportSubjectPublicKeyInfo();
 
-        public bool Verify(ReadOnlySpan<byte> message, ReadOnlySpan<byte> signature, ReadOnlySpan<byte> publicKey) =>
-            Convert.ToBase64String(SHA256.HashData(message)) == Encoding.ASCII.GetString(signature) || SHA256.HashData(message).AsSpan().SequenceEqual(signature);
+        public Task<SigningResult> SignAsync(string purpose, ReadOnlyMemory<byte> data, string actor, CancellationToken ct) =>
+            Refuse
+                ? throw new SigningKeyException(SigningFailure.NoSuchKey)
+                : Task.FromResult(new SigningResult(purpose, 1, SigningAlgorithm.EcdsaP256Sha256, _key.SignData(data.Span, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation)));
+
+        public Task<SigningKeyInfo> CreateAsync(string purpose, SigningAlgorithm algorithm, string actor, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<SigningKeyInfo> RotateAsync(string purpose, string actor, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<bool> VerifyAsync(string purpose, ReadOnlyMemory<byte> data, ReadOnlyMemory<byte> signature, int? version, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<SigningKeyInfo> GetPublicKeyAsync(string purpose, string actor, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<SigningKeyInfo>> ListAsync(string purpose, string actor, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class Launcher(KodoRunKind outcome) : IKodoProcessLauncher
@@ -101,7 +112,7 @@ public sealed class UninstallRebuildSwapTests : IDisposable
     }
 
     private sealed record Rig(
-        IInstalledModules Installed, InstalledModulesFile File, string RuntimeRoot, string DataRoot, Jobs Jobs, Clients Clients,
+        FakeKeys Keys, IInstalledModules Installed, InstalledModulesFile File, string RuntimeRoot, string DataRoot, Jobs Jobs, Clients Clients,
         ModuleRebuildRunner Runner, SentinelCommandWatcher Watcher, SlotSwitcher Switcher, Launcher Launcher);
 
     private async Task<Rig> BuildRigAsync(KodoRunKind probation)
@@ -123,20 +134,23 @@ public sealed class UninstallRebuildSwapTests : IDisposable
         var installed = new InstalledModulesService(manifests, file);
 
         // Slot A is the running build: staged by the same stager, then made active.
+        var keys = new FakeKeys();
+        var signer = new IdentityRuntimeSigner(keys, _keyId);
         var store = new DirectorySentinelFileStore(runtime);
         var writer = new DirectorySlotWriter(runtime);
         store.ReplaceRootFile(RuntimeLayout.PointerFileName, RuntimeManifestCodec.EncodePointer(new SlotPointer(RuntimeLayout.SlotB, new string('0', 64), _keyId, "x")));
-        var first = new SlotStager(store, writer, new HashSigner()).Stage(
+        var staged0 = await new SlotStager(store, writer, signer).StageAsync(
             new SlotBuild("0.1.0", "b0", new Dictionary<string, ReadOnlyMemory<byte>> { ["server.bin"] = Encoding.UTF8.GetBytes("old"), ["installed-modules.json"] = Encoding.UTF8.GetBytes(InstalledModulesFile.Render(0, new Dictionary<string, bool>())) }),
-            out var reason) ?? throw new InvalidOperationException(reason);
+            _ct);
+        var first = staged0.Slot ?? throw new InvalidOperationException(staged0.Reason);
         Assert.Equal(RuntimeLayout.SlotA, first.TargetSlot);
         store.ReplaceRootFile(RuntimeLayout.PointerFileName, first.CandidatePointer);
 
-        var trust = new RuntimeTrustRoot([new TrustedKey(_keyId, "test-sha256", [1], DateTimeOffset.UnixEpoch, DateTimeOffset.MaxValue)]);
+        var trust = new RuntimeTrustRoot([new TrustedKey(_keyId, EcdsaP256Sha256Verifier.AlgorithmName, keys.PublicKey, DateTimeOffset.UnixEpoch, DateTimeOffset.MaxValue)]);
         var launcher = new Launcher(probation);
         var switcher = new SlotSwitcher(
             store,
-            new RuntimeSignatureChecker(trust, [new HashVerifier()]),
+            new RuntimeSignatureChecker(trust),
             launcher,
             new JsonLinesSentinelJournal(data),
             new FileSentinelStatusFile(data),
@@ -146,11 +160,11 @@ public sealed class UninstallRebuildSwapTests : IDisposable
         await switcher.StartAsync(_ct);
 
         var watcher = new SentinelCommandWatcher(data, switcher.RollBackAsync, new Stopper(), new JsonLinesSentinelJournal(data), TimeProvider.System, NullLogger<SentinelCommandWatcher>.Instance, switcher.PromoteAsync);
-        var apply = new SentinelSlotApply(new SlotStager(store, writer, new HashSigner()), data, TimeProvider.System) { Poll = TimeSpan.FromMilliseconds(20), Timeout = TimeSpan.FromSeconds(20) };
+        var apply = new SentinelSlotApply(new SlotStager(store, writer, signer), data, TimeProvider.System) { Poll = TimeSpan.FromMilliseconds(20), Timeout = TimeSpan.FromSeconds(20) };
         var jobs = new Jobs();
         var clients = new Clients();
         var runner = new ModuleRebuildRunner(jobs, new Producer(installed, Encoding.UTF8.GetBytes("new")), apply, clients);
-        return new Rig(installed, file, runtime, data, jobs, clients, runner, watcher, switcher, launcher);
+        return new Rig(keys, installed, file, runtime, data, jobs, clients, runner, watcher, switcher, launcher);
     }
 
     private async Task<RebuildPass> RunWithSentinelAsync(Rig rig)
@@ -216,5 +230,22 @@ public sealed class UninstallRebuildSwapTests : IDisposable
         Assert.Equal(0, rig.Clients.Calls);
         Assert.Equal(RuntimeLayout.SlotA, RuntimeManifestCodec.ParsePointer(File.ReadAllBytes(Path.Combine(rig.RuntimeRoot, RuntimeLayout.PointerFileName)))!.SlotId);
         Assert.Equal("the company's data", File.ReadAllText(Path.Combine(rig.DataRoot, "company.db")));
+    }
+
+    [Fact]
+    public async Task A_signing_key_service_that_refuses_stops_the_swap_before_anything_is_staged()
+    {
+        var rig = await BuildRigAsync(KodoRunKind.SurvivedWindow);
+        rig.Keys.Refuse = true;
+        var change = await rig.Installed.ApplySelectionAsync("user:owner", ["kernel", "notes"], _ct);
+        rig.Jobs.Next = new RebuildRequest("b1", change.Revision, ["kernel", "notes"]);
+
+        var pass = await RunWithSentinelAsync(rig);
+
+        Assert.Equal(RebuildPass.Failed, pass);
+        Assert.Contains("refused", rig.Jobs.Done!.Value.Summary, StringComparison.Ordinal);
+        Assert.Equal(0, rig.Clients.Calls);
+        Assert.Equal(RuntimeLayout.SlotA, RuntimeManifestCodec.ParsePointer(File.ReadAllBytes(Path.Combine(rig.RuntimeRoot, RuntimeLayout.PointerFileName)))!.SlotId);
+        Assert.Empty(rig.Launcher.Slots);
     }
 }

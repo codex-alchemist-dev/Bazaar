@@ -12,5 +12,6 @@
     <ProjectReference Include="..\..\src\Bazaar.ModuleRebuild\Bazaar.ModuleRebuild.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.ModuleRebuild.Kodo\Bazaar.ModuleRebuild.Kodo.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.InstalledModules\Bazaar.InstalledModules.csproj" />
+    <ProjectReference Include="..\..\external\Module.Identity\src\Module.Identity.Abstractions\Module.Identity.Abstractions.csproj" />
   </ItemGroup>
 </Project>

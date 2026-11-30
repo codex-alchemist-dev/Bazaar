@@ -361,6 +361,64 @@ public class PipelineTests
         Assert.Equal(HoldReasons.SinkFailed, rig.Holds.Items.Last().Reason);
     }
 
+    [Fact]
+    public async Task The_poller_submits_what_sources_return_skips_a_throwing_source_and_does_nothing_when_disabled()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var intake = new CountingIntake();
+        var good = new ListSource(Signal("p1"), Signal("p2", minute: 1));
+        var bad = new ThrowingSource();
+        var on = new IssueSourcePoller([bad, good], intake, Options.Create(new IssueFilerOptions { Enabled = true }), new FixedClock(_t0));
+        var off = new IssueSourcePoller([good], intake, Options.Create(new IssueFilerOptions()), new FixedClock(_t0));
+
+        Assert.Equal(new PollReport(0, 0), await off.RunOnceAsync(ct));
+        Assert.Equal(new PollReport(2, 2), await on.RunOnceAsync(ct));
+        Assert.Equal(2, intake.Count);
+    }
+
+    private sealed class CountingIntake : IIssueSignalIntake
+    {
+        public int Count { get; private set; }
+
+        public ValueTask<IntakeResult> SubmitAsync(IssueSignal signal, Principal submittedBy, CancellationToken ct)
+        {
+            Count++;
+            return ValueTask.FromResult(new IntakeResult(IntakeOutcome.Accepted));
+        }
+    }
+
+    private sealed class ListSource(params IssueSignal[] signals) : IIssueSignalSource
+    {
+        public string SourceId => "list";
+
+        public string SignalKind => "kodo.incident";
+
+        public async IAsyncEnumerable<IssueSignal> PollAsync(DateTimeOffset since, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.CompletedTask;
+            foreach (var s in signals)
+            {
+                yield return s;
+            }
+        }
+    }
+
+    private sealed class ThrowingSource : IIssueSignalSource
+    {
+        public string SourceId => "bad";
+
+        public string SignalKind => "x";
+
+        public async IAsyncEnumerable<IssueSignal> PollAsync(DateTimeOffset since, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+        {
+            await Task.CompletedTask;
+            throw new InvalidOperationException("boom");
+#pragma warning disable CS0162
+            yield break;
+#pragma warning restore CS0162
+        }
+    }
+
     private sealed class Rig
     {
         public Rig(IssueFilerOptions options)

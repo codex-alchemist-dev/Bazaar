@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Audit;
 using Cdax.Identity.Signing;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,11 @@ namespace Bazaar.Server.Identity.Signing;
 internal sealed class SigningServiceHolder(ISigningKeyService? service)
 {
     public ISigningKeyService? Service { get; } = service;
+
+    private static OwnerSigningApprovalGate? OwnerGate(IServiceProvider sp) =>
+        sp.GetService<IOwnerApprovalEnqueuer>() is { } enqueuer && sp.GetService<IApprovalStore>() is { } store
+            ? new OwnerSigningApprovalGate(enqueuer, store, sp.GetService<TimeProvider>() ?? TimeProvider.System)
+            : null;
 
     public static ISigningKeyService? TryBuild(IServiceProvider sp)
     {
@@ -30,7 +36,7 @@ internal sealed class SigningServiceHolder(ISigningKeyService? service)
             new KekKeySealer(kek),
             store,
             new AuditLogSigningSink(audit),
-            sp.GetService<ISigningApprovalGate>(),
+            sp.GetService<ISigningApprovalGate>() ?? OwnerGate(sp),
             new SigningKeyOptions(),
             sp.GetService<TimeProvider>());
     }
