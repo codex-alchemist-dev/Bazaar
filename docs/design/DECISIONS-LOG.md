@@ -2,6 +2,8 @@
 
 Owner answers to the cross-cutting conflicts in `CONFLICT-REGISTER.md`, in the order given. Each entry says what must change in the design docs; a reconciliation pass applies them. Status: **RESOLVED** (owner decided) or **FOLLOW-UP** (a detail still needs an answer).
 
+**Rule (added 2026-11-30 at the coordinator's request, pending owner confirmation).** A coordinator or agent may never change, mark as owner-approved, or supersede an item marked DECIDED. Only the owner can. Proposed changes go in as PROPOSED with the owner's name pending.
+
 ## Round 1 (2026-10-25)
 
 | Register | Decision | Effect on the docs |
@@ -197,7 +199,7 @@ The owner confirmed these with full authority on decisions, and they are impleme
 
 ## Round 19 (2026-11-08): RyuseiFuda WP-R4 defaults
 
-Defaults taken by WP-R4 (PR #339, squash-merged) for doc 38 open questions. Two were decided by the coordinator on 2026-11-08 and are marked as such. The rest are defaults the owner may change.
+Defaults taken by WP-R4 (PR #339, squash-merged) for doc 38 open questions. Two were decided by the coordinator on 2026-11-08 and are marked as such (coordinator decision, needs owner confirmation). The rest are defaults the owner may change.
 
 | Item | Default taken | Owner may change |
 |---|---|---|
@@ -301,7 +303,7 @@ Defaults taken by the in-flight call store (agent/wp-inflight), safe defaults on
 
 ## Round 23 (2026-11-11): production turn runner and context sources
 
-Coordinator choices under the safe-defaults rule (the owner may change any of them). Marked DECIDED for the build; the owner's review can reopen any row.
+Coordinator choices under the safe-defaults rule (the owner may change any of them). Marked DECIDED for the build (coordinator decision, needs owner confirmation); the owner's review can reopen any row.
 
 | Item | Decision | Owner may change |
 |---|---|---|

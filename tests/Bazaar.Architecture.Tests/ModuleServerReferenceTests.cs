@@ -3,11 +3,14 @@ namespace Bazaar.Architecture.Tests;
 /// <summary>
 /// Feature modules must not reference the server library directly. Each module is its own project on Cdax.Core
 /// (docs/design/40, CLAUDE.md "Design docs are law"), and Bazaar.Server is the server kernel that hosts load, not a module dependency.
-/// Existing offenders are listed by project name in <c>module-server-reference-baseline.txt</c>. A new offender fails until it drops
+/// The baseline is empty: no project may reference Bazaar.Server (see <see cref="Only_named_hosts_reference_bazaar_server"/>). A new offender fails until it drops
 /// the reference, and a listed project that no longer offends fails until its line is removed, so the list only shrinks.
 /// </summary>
 public class ModuleServerReferenceTests
 {
+    private static readonly HashSet<string> NamedHosts = new(StringComparer.Ordinal)
+        { "Bazaar.Server", "Bazaar.Server.Host", "Bazaar.Server.Setup.Host", "Bazaar.Admin" };
+
     private const string _baselineFile = "tests/Bazaar.Architecture.Tests/module-server-reference-baseline.txt";
 
     /// <summary>Every src project declared in the repo, with its ProjectReference names read from disk.</summary>
@@ -36,6 +39,101 @@ public class ModuleServerReferenceTests
             added.Length == 0,
             "Feature module projects must not reference src/Bazaar.Server (depend on Cdax.Core and the module's Abstractions instead). "
             + "Projects found:\n" + string.Join('\n', added));
+    }
+
+    /// <summary>
+    /// Only the named hosts may link the server library (Bazaar.Server itself, Bazaar.Server.Host, Bazaar.Server.Setup.Host and Bazaar.Admin).
+    /// Every other src project must depend on Cdax.Core and the Abstractions of the modules it uses. No baseline: zero is the rule, so a
+    /// src project that links Bazaar.Server fails here even when it is not a feature module.
+    /// </summary>
+    [Fact]
+    public void Only_named_hosts_reference_bazaar_server()
+    {
+        string[] namedHosts = ["Bazaar.Server", "Bazaar.Server.Host", "Bazaar.Server.Setup.Host", "Bazaar.Admin"];
+        var offenders = SrcProjects()
+            .Where(p => !namedHosts.Contains(p.Project, StringComparer.Ordinal) && p.References.Contains("Bazaar.Server", StringComparer.Ordinal))
+            .Select(p => p.Project)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.True(
+            offenders.Length == 0,
+            "Only Bazaar.Server.Host, Bazaar.Server.Setup.Host and Bazaar.Admin may reference src/Bazaar.Server. Projects found:\n"
+            + string.Join('\n', offenders));
+    }
+
+    /// <summary>
+    /// No non-host Bazaar project may reach src/Bazaar.Server through any chain of ProjectReferences, not only a direct one.
+    /// Hive, RyuseiFuda and AgentSafety once reached the server kernel through each other's references; this closure check
+    /// catches that shape too. Named hosts are the only exemption, and the baseline is zero.
+    /// </summary>
+    [Fact]
+    public void No_non_host_project_reaches_bazaar_server_transitively()
+    {
+        var graph = AllProjectGraph();
+        var offenders = new List<string>();
+
+        foreach (var project in graph.Keys.Where(k => k.StartsWith("Bazaar.", StringComparison.Ordinal) && !NamedHosts.Contains(k)).Order(StringComparer.Ordinal))
+        {
+            var chain = ReachChain(graph, project, "Bazaar.Server");
+            if (chain is not null)
+            {
+                offenders.Add(project + ": " + string.Join(" -> ", chain));
+            }
+        }
+
+        Assert.True(
+            offenders.Count == 0,
+            "No non-host project may reach src/Bazaar.Server through ProjectReferences (direct or transitive). Chains found:\n"
+            + string.Join('\n', offenders));
+    }
+
+    /// <summary>Every project under src and external, keyed by name, with its declared ProjectReference names.</summary>
+    private static Dictionary<string, string[]> AllProjectGraph()
+    {
+        var graph = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        foreach (var root in new[] { "src", "external" })
+        {
+            foreach (var f in Directory.EnumerateFiles(Path.Combine(RepoPaths.Root, root), "*.csproj", SearchOption.AllDirectories)
+                         .Where(f => !f.Split(Path.DirectorySeparatorChar).Any(s => s is "bin" or "obj")))
+            {
+                graph[Path.GetFileNameWithoutExtension(f)] = ArchitectureRules.ProjectReferenceNames(f).ToArray();
+            }
+        }
+        return graph;
+    }
+
+    /// <summary>Breadth-first search over ProjectReference names; returns the chain from <paramref name="from"/> to <paramref name="target"/>, or null.</summary>
+    private static List<string>? ReachChain(Dictionary<string, string[]> graph, string from, string target)
+    {
+        var parent = new Dictionary<string, string>(StringComparer.Ordinal);
+        var queue = new Queue<string>();
+        queue.Enqueue(from);
+        var seen = new HashSet<string>(StringComparer.Ordinal) { from };
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            // A named host is a composition root: paths through it are its own business, so the search does not expand it.
+            if (current != from && NamedHosts.Contains(current)) continue;
+            if (!graph.TryGetValue(current, out var next)) continue;
+            foreach (var n in next)
+            {
+                if (!seen.Add(n)) continue;
+                parent[n] = current;
+                if (n == target)
+                {
+                    var chain = new List<string> { n };
+                    for (var c = current; ; c = parent[c])
+                    {
+                        chain.Insert(0, c);
+                        if (c == from) break;
+                    }
+                    return chain;
+                }
+                queue.Enqueue(n);
+            }
+        }
+        return null;
     }
 
     /// <summary>The baseline must only shrink. A listed project that no longer references Bazaar.Server, or no longer exists, needs its line removed.</summary>
