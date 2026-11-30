@@ -1,8 +1,13 @@
+using Bazaar.Server.VmGuestNonce;
+using Bazaar.Server.Vms.Abstractions;
+using Bazaar.Server.Vms.Kvm.Virsh;
 using Bazaar.Server.Vms.Lifecycle;
+using Bazaar.Server.VmTransport;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Vms.Kvm;
 
@@ -32,6 +37,15 @@ public sealed class VmsKvmComponent : ICdaxModule
         if (KvmBackendFactory.TryCreate(configuration) is { } backend)
         {
             services.AddVmBackend(VmBackendKeys.Kvm, _ => backend);
+
+            // The guest link: delivery and peer id share the backend's own virsh settings.
+            var uri = configuration.GetSection(KvmBackendFactory.SectionName)["ConnectionUri"];
+            var options = string.IsNullOrWhiteSpace(uri) ? "qemu:///system" : uri;
+            var runner = new ProcessKvmCommandRunner();
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IGuestNonceDelivery>(new KvmNonceDeliveryAdapter(new KvmGuestNonceDelivery(runner, options))));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IBackendGuestPeerIds>(
+                new KvmGuestPeerIds(new VirshKvmHost(runner, new VirshKvmOptions(configuration.GetSection(KvmBackendFactory.SectionName)["VmDirectory"]!, options)))));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IVmNetworkIsolation>(new KvmNetworkIsolation()));
         }
     }
 }
