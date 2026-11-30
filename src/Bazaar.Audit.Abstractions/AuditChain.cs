@@ -35,15 +35,16 @@ public static class AuditChain
         ArgumentNullException.ThrowIfNull(record);
         return record.HashFormat switch
         {
-            AuditHashFormat.Tabula => ChainHasher.ComputeHash(ToEntry(record)),
+            AuditHashFormat.Tabula => ComputeTabulaHash(record),
             AuditHashFormat.Legacy => LegacyAuditChain.ComputeHash(record.Seq, record.Ts, record.Actor, record.Kind, record.Payload, record.PrevHash),
             _ => throw new ArgumentOutOfRangeException(nameof(record), record.HashFormat, "Unknown audit hash format."),
         };
     }
 
-    /// <summary>Maps a row to a Tabula entry on <see cref="Chain"/>.</summary>
-    public static ChainEntry ToEntry(AuditRecord r) =>
-        new(Chain, r.Seq, r.Ts, r.Actor, r.OnBehalfOf, r.Kind, r.Payload, r.PrevHash, r.Hash);
+    // Rows store the actor as text and older rows hold actors that are not canonical principal text, so the hash is computed
+    // from the text form (Cdax.Tabula pins it equal to the typed form for canonical principals).
+    private static byte[] ComputeTabulaHash(AuditRecord r) =>
+        ChainHasher.ComputeHash(Chain, r.Seq, r.Ts, r.Actor, r.OnBehalfOf, r.Kind, r.Payload, r.PrevHash);
 
     /// <summary>
     /// Checks a full chain from genesis. When <paramref name="expectedHead"/> is given (the last hash from a signed export or an
@@ -85,16 +86,24 @@ public static class AuditChain
 
                     break;
                 case AuditHashFormat.Tabula:
-                    var entries = new ChainEntry[count];
                     for (var k = 0; k < count; k++)
                     {
-                        entries[k] = ToEntry(records[i + k]);
-                    }
+                        var r = records[i + k];
+                        if (r.Seq != seq + k)
+                        {
+                            return AuditVerification.Fail(i + k, r.Seq, AuditFailure.SequenceBroken);
+                        }
 
-                    var result = ChainVerifier.VerifyFrom(Chain, entries, seq, prev);
-                    if (!result.IsValid)
-                    {
-                        return AuditVerification.Fail(i + result.FailedIndex, result.FailedSeq, Map(result.Failure!.Value));
+                        var expectedPrev = k == 0 ? prev : records[i + k - 1].Hash;
+                        if (!r.PrevHash.AsSpan().SequenceEqual(expectedPrev))
+                        {
+                            return AuditVerification.Fail(i + k, r.Seq, AuditFailure.PrevHashMismatch);
+                        }
+
+                        if (!r.Hash.AsSpan().SequenceEqual(ComputeTabulaHash(r)))
+                        {
+                            return AuditVerification.Fail(i + k, r.Seq, AuditFailure.HashMismatch);
+                        }
                     }
 
                     break;
@@ -115,13 +124,6 @@ public static class AuditChain
         return AuditVerification.Ok(records.Count);
     }
 
-    private static AuditFailure Map(ChainFailure failure) => failure switch
-    {
-        ChainFailure.SequenceBroken => AuditFailure.SequenceBroken,
-        ChainFailure.PrevHashMismatch => AuditFailure.PrevHashMismatch,
-        ChainFailure.HeadMismatch => AuditFailure.HeadMismatch,
-        _ => AuditFailure.HashMismatch,
-    };
 }
 
 /// <summary>Why <see cref="AuditChain"/> verification failed.</summary>
