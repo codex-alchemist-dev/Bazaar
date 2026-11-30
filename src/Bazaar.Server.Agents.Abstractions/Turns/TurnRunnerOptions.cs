@@ -1,6 +1,6 @@
 using Bazaar.Contracts.Gateway;
 
-namespace Bazaar.Server.Agents.Turns.Runner;
+namespace Bazaar.Server.Agents.Turns;
 
 /// <summary>
 /// Limits and tool settings for <see cref="TurnRunner"/> (doc 06 "Turn loop", "Settings"). The defaults are the shipped values.

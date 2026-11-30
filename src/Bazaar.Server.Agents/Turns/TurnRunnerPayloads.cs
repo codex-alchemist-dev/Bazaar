@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Bazaar.Contracts.Gateway;
 
-namespace Bazaar.Server.Agents.Turns.Runner;
+namespace Bazaar.Server.Agents.Turns;
 
 /// <summary>The stored response of a completed model step (<c>turn_step.response</c>). Replay reads it back.</summary>
 public sealed record ModelStepPayload(

@@ -4,12 +4,9 @@ using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns;
-using Bazaar.Server.Agents.Turns.Runner;
 using Bazaar.Server.Gateway.Fakes;
 using Npgsql;
 
-using TurnRunner = Bazaar.Server.Agents.Turns.Runner.TurnRunner;
-using TurnRunnerOptions = Bazaar.Server.Agents.Turns.Runner.TurnRunnerOptions;
 
 namespace Bazaar.Server.Tests.Agents.Turns.Runner;
 
