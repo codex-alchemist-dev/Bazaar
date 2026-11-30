@@ -356,6 +356,8 @@
     <Project Path="src/Bazaar.Server.Gateway.Catalogue.Abstractions/Bazaar.Server.Gateway.Catalogue.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.Catalogue/Bazaar.Server.Gateway.Catalogue.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.Catalogue.Postgres/Bazaar.Server.Gateway.Catalogue.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Gateway.DefaultRoutes.Abstractions/Bazaar.Server.Gateway.DefaultRoutes.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Gateway.DefaultRoutes/Bazaar.Server.Gateway.DefaultRoutes.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.SystemPolicy.Abstractions/Bazaar.Server.Gateway.SystemPolicy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Gateway.SystemPolicy/Bazaar.Server.Gateway.SystemPolicy.csproj" />
     <Project Path="src/Bazaar.Secrets.Abstractions/Bazaar.Secrets.Abstractions.csproj" />
@@ -1155,6 +1157,7 @@
     <Project Path="tests/Bazaar.Server.Souls.Tests/Bazaar.Server.Souls.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TalentPool.Component.Tests/Bazaar.Server.TalentPool.Component.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TalentPool.Tests/Bazaar.Server.TalentPool.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Gateway.DefaultRoutes.Tests/Bazaar.Server.Gateway.DefaultRoutes.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Gateway.SystemPolicy.Tests/Bazaar.Server.Gateway.SystemPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Presence.Tests/Bazaar.Server.Presence.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Presence.Postgres.Tests/Bazaar.Server.Presence.Postgres.Tests.csproj" />
