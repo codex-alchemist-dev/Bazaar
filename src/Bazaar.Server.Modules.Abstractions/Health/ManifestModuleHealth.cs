@@ -60,4 +60,21 @@ public static class ModuleHealthServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(manifest);
         return services.AddSingleton<IModuleHealth>(new ManifestModuleHealth(manifest));
     }
+
+    /// <summary>
+    /// Registers a module-specific contract for <paramref name="manifest"/>: readiness runs <paramref name="probes"/> against the built
+    /// provider and the facts say <c>coverage=probes</c>. The dependencies stay the manifest's.
+    /// </summary>
+    public static IServiceCollection AddModuleHealth(this IServiceCollection services, ComponentManifest manifest, params ModuleProbe[] probes)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(manifest);
+        ArgumentNullException.ThrowIfNull(probes);
+        if (probes.Length == 0)
+        {
+            return services.AddModuleHealth(manifest);
+        }
+
+        return services.AddSingleton<IModuleHealth>(sp => new ProbedModuleHealth(manifest, sp, probes));
+    }
 }

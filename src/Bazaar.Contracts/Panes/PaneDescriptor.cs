@@ -91,4 +91,13 @@ public static class PaneKinds
 
     /// <summary>Settings: the registry-driven settings pane every head loads (doc 03 settings registry, doc 28).</summary>
     public const string Settings = "bazaar.settings";
+
+    /// <summary>Talent Pool: template versions whose tool grants wait for the owner's approval (doc 25, Talent Pool; doc 32 section 5a).</summary>
+    public const string TalentPool = "bazaar.talent-pool";
+
+    /// <summary>Souls: an agent's profile card and version history from the read-only profile route (doc 07, Read-only profile route).</summary>
+    public const string Souls = "bazaar.souls";
+
+    /// <summary>Pull requests: the server-proxied PR list and one PR's summary, with no merge on this pane (doc 21, Client PR wire; doc 29).</summary>
+    public const string PullRequests = "bazaar.pull-requests";
 }

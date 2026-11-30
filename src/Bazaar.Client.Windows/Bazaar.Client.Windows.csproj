@@ -40,6 +40,7 @@
     <ProjectReference Include="..\Bazaar.Client.Community.Approvals\Bazaar.Client.Community.Approvals.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Preload\Bazaar.Client.Preload.csproj" />
     <ProjectReference Include="..\Bazaar.SupportBundle\Bazaar.SupportBundle.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Diagnostics\Bazaar.Client.Diagnostics.csproj" />
     <ProjectReference Include="..\Bazaar.Ex\Bazaar.Ex.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Commands\Bazaar.Client.Commands.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Launcher\Bazaar.Client.Launcher.csproj" />
@@ -64,6 +65,7 @@
     <ProjectReference Include="..\Bazaar.Client.Materials\Bazaar.Client.Materials.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Posture\Bazaar.Client.Posture.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.LayoutHost\Bazaar.Client.LayoutHost.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Motion.Avalonia\Bazaar.Client.Motion.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics\Bazaar.Client.Analytics.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics.Avalonia\Bazaar.Client.Analytics.Avalonia.csproj" />
@@ -115,6 +117,8 @@
     <ProjectReference Include="..\Bazaar.Client.FirstTask.Avalonia\Bazaar.Client.FirstTask.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Souls\Bazaar.Client.Souls.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Souls.Avalonia\Bazaar.Client.Souls.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.TalentPool.Avalonia\Bazaar.Client.TalentPool.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.PullRequests.Avalonia\Bazaar.Client.PullRequests.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn.Storage\Bazaar.Client.SignIn.Storage.csproj" />
   </ItemGroup>
   <ItemGroup>

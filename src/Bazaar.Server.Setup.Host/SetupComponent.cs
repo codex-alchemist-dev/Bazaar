@@ -60,7 +60,10 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<ISetupSettingCatalog>("setting-catalog"),
+            ModuleProbe.Resolves<ISetupAccessGate>("access-gate"),
+            ModuleProbe.Resolves<ISetupVerifier>("verifier"));
         // Presence of the marker is what MapBazaarSetup checks: no component, no routes (404).
         services.TryAddSingleton<SetupComponentMarker>();
 

@@ -185,8 +185,7 @@ public static class AuditInclusionProofVerifier
             return AuditProofVerification.Invalid("The proof root is not the checkpoint's Merkle root.");
         }
 
-        var recomputed = AuditMerkle.ComputeRootFromPath(file.LeafHash, file.LeafIndex, file.TreeSize, file.Siblings);
-        if (recomputed is null || !AuditHashing.HashesEqual(recomputed, file.Root))
+        if (!AuditMerkle.VerifyPath(file.LeafHash, file.LeafIndex, file.TreeSize, file.Siblings, cp.MerkleRoot))
         {
             return AuditProofVerification.Invalid("The Merkle path does not lead to the root.");
         }

@@ -11,7 +11,7 @@ namespace Bazaar.Server.Souls.Retirement;
 /// <c>soul.retirement.vm_retention</c>: until the owner confirms by default). <see cref="ConfirmVmDeletionAsync"/> is the owner's
 /// confirmation entry point.
 /// </summary>
-public sealed class SoulRetirementObserver(ISoulBindings bindings, RetirementCoordinator coordinator, RetirementRequestFactory? requests = null) : IAgentLifecycleObserver
+public sealed class SoulRetirementObserver(ISoulBindings bindings, RetirementCoordinator coordinator, RetirementRequestFactory? requests = null, VmRetentionFollowUp? followUp = null, TimeProvider? clock = null) : IAgentLifecycleObserver
 {
     /// <summary>
     /// Runs the retirement again with the owner's confirmation, which lifts the retention hold so the child disks are deleted (and then
@@ -28,8 +28,7 @@ public sealed class SoulRetirementObserver(ISoulBindings bindings, RetirementCoo
 
     /// <summary>
     /// Runs the retirement again without the owner's confirmation, with a day window counted from <paramref name="retiredAt"/>: disks
-    /// whose window has passed are deleted, the rest stay. A scheduled sweep calls this for retired agents (that job is not wired yet,
-    /// so under the day setting nothing releases the disks but the owner's confirmation).
+    /// whose window has passed are deleted, the rest stay. A scheduled sweep calls this for retired agents (<see cref="VmRetentionSweepJobHandler"/>).
     /// </summary>
     public async Task<RetirementReport> ReleaseDueVmDisksAsync(SoulRetirementSubject subject, DateTimeOffset retiredAt, CancellationToken cancellationToken)
     {
@@ -50,6 +49,9 @@ public sealed class SoulRetirementObserver(ISoulBindings bindings, RetirementCoo
         var request = requests is null
             ? new RetirementRequest(subject)
             : await requests.BuildAsync(subject, ownerConfirmed: false, cancellationToken).ConfigureAwait(false);
-        await coordinator.RetireAsync(request, cancellationToken).ConfigureAwait(false);
+        var report = await coordinator.RetireAsync(request, cancellationToken).ConfigureAwait(false);
+        // Held VM disks get a follow-up: the owner card and the sweep that releases day-window disks.
+        if (followUp is not null)
+            await followUp.ScheduleAsync(report, (clock ?? TimeProvider.System).GetUtcNow(), cancellationToken).ConfigureAwait(false);
     }
 }
