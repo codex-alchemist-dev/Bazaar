@@ -1,7 +1,12 @@
+using Bazaar.Server.Gateway.Postgres;
+using Bazaar.Server.Gateway.Pipeline;
+using Bazaar.Server.Gateway.Policy;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
+using Bazaar.Degradation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Gateway.SystemPolicy;
@@ -35,9 +40,28 @@ public static class SystemPolicyServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<ISystemPolicyStore, RepositorySystemPolicyStore>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISystemAgentPolicySource, EmbeddingsPolicySource>());
+        services.AddDegradationNeed("gateway-system-policy", "embeddings-policy", typeof(IEmbeddingRouteSource), typeof(IGatewayDirectory));
+        services.AddSingleton<ISystemAgentPolicySource>(sp =>
+            sp.Missing("gateway-system-policy", "embeddings-policy", [typeof(IEmbeddingRouteSource), typeof(IGatewayDirectory)]) is null
+                ? new EmbeddingsPolicySource(
+                    sp.GetRequiredService<IEmbeddingRouteSource>(),
+                    sp.GetRequiredService<IGatewayDirectory>(),
+                    sp.GetRequiredService<ILogger<EmbeddingsPolicySource>>())
+                : new UnavailableEmbeddingsPolicySource());
         services.TryAddSingleton<SystemAgentPolicySeeder>();
-        services.AddHostedService(sp => sp.GetRequiredService<SystemAgentPolicySeeder>());
+        services.AddHostedServiceOrIdle(
+            "gateway-system-policy",
+            "seeding",
+            [typeof(AgentModelPolicyRepository)],
+            sp => sp.GetRequiredService<SystemAgentPolicySeeder>());
         return services;
     }
+}
+
+/// <summary>Declares nothing while the gateway's embedding route source is missing, so no policy row is written.</summary>
+internal sealed class UnavailableEmbeddingsPolicySource : ISystemAgentPolicySource
+{
+    public string AgentId => EmbeddingsPolicySource.EmbeddingsAgentId;
+
+    public ValueTask<SystemAgentPolicyDeclaration?> DeclareAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult<SystemAgentPolicyDeclaration?>(null);
 }

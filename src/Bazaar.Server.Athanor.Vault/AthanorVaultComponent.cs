@@ -13,7 +13,8 @@ public sealed class AthanorVaultComponent : ICdaxModule
         Id: "athanor-vault",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["athanor", "vault", "git"],
+        DependsOn: ["vault", "git"],
+        SoftDependsOn: ["athanor"],
         Provides: ["feature:athanor-vault"]);
 
     /// <inheritdoc />

@@ -32,6 +32,13 @@ internal static class ModuleHarness
                 continue;
             }
 
+            // Fail closed by design (doc 48 section 5): identity-kek refuses to start without its custody audit sink, and that sink
+            // cannot be a hard dependency of it because the sink hard-depends on identity-kek. The pair is composed together.
+            if (next == "identity-kek" && byId.ContainsKey("identity-kek-custody-audit"))
+            {
+                stack.Push("identity-kek-custody-audit");
+            }
+
             foreach (var dependency in byId[next].Manifest.DependsOn)
             {
                 stack.Push(dependency);
@@ -83,6 +90,8 @@ internal static class ModuleHarness
         services.AddSingleton<IConfiguration>(configuration);
         services.AddLogging();
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IHostEnvironment>(new StubEnvironment());
+        services.AddSingleton<IHostApplicationLifetime, StubLifetime>();
 
         try
         {
@@ -162,6 +171,78 @@ internal static class ModuleHarness
         }
 
         return problems;
+    }
+
+    private sealed class StubEnvironment : IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = Environments.Development;
+
+        public string ApplicationName { get; set; } = "Bazaar.Modularity.Tests";
+
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
+    }
+
+    private sealed class StubLifetime : IHostApplicationLifetime
+    {
+        public CancellationToken ApplicationStarted => CancellationToken.None;
+
+        public CancellationToken ApplicationStopping => CancellationToken.None;
+
+        public CancellationToken ApplicationStopped => CancellationToken.None;
+
+        public void StopApplication()
+        {
+        }
+    }
+
+    /// <summary>The assembly family of the type a "no service" error names, or null when the text names none or the type is unknown.</summary>
+    internal static string? MissingTypeFamily(string problem)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(problem, @"(?:for type|service for type) '([^']+)'");
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var name = match.Groups[1].Value;
+        var open = name.IndexOf('[', StringComparison.Ordinal);
+        name = open > 0 ? name[..open] : name;
+        var type = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType(name, throwOnError: false)).FirstOrDefault(x => x is not null);
+        return type is null ? null : Family(type.Assembly.GetName().Name ?? string.Empty);
+    }
+
+    /// <summary>The module project family of an assembly name (the suffix of a provider or contract assembly is dropped).</summary>
+    internal static string Family(string assembly)
+    {
+        foreach (var suffix in new[] { ".Abstractions", ".Postgres", ".Contracts" })
+        {
+            if (assembly.EndsWith(suffix, StringComparison.Ordinal))
+            {
+                assembly = assembly[..^suffix.Length];
+                break;
+            }
+        }
+
+        return assembly switch
+        {
+            "Bazaar.GC" => "Bazaar.Server.Gc",
+            _ when assembly.StartsWith("Npgsql", StringComparison.Ordinal) => "Npgsql",
+            _ => assembly,
+        };
+    }
+
+    /// <summary>
+    /// Problems that count for <paramref name="modules"/> alone: a missing service owned by one of these modules' own families
+    /// (its storage provider, which is its own module) is tolerated, because that is the module's own store being absent, not a
+    /// dependency on another module.
+    /// </summary>
+    internal static IReadOnlyList<string> Foreign(IReadOnlyCollection<ICdaxModule> modules, IEnumerable<string> problems)
+    {
+        // Npgsql: no database is installed in a unit run, so a store that needs one is the module's own storage being absent.
+        var own = modules.Select(m => Family(m.GetType().Assembly.GetName().Name ?? string.Empty)).Append("Npgsql").ToHashSet(StringComparer.Ordinal);
+        return [.. problems.Where(p => MissingTypeFamily(p) is not { } family || !own.Contains(family))];
     }
 
     private static string Describe(Exception ex)

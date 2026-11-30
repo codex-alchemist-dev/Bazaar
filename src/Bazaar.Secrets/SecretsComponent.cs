@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Secrets;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -31,14 +32,15 @@ public sealed class SecretsComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.AddDegradationNeed("secrets", "platform-resolver", typeof(IPlatformSecretResolver));
         services.TryAddSingleton<ISecretResolver>(sp =>
         {
             var platform = sp.GetServices<IPlatformSecretResolver>().ToList();
             if (platform.Count == 0)
             {
-                throw new InvalidOperationException(
-                    "No platform secret resolver is registered, so dpapi: and systemd-creds: references cannot be resolved. "
-                    + "Register the platform provider for this OS (Bazaar.Server.Providers.Windows or Bazaar.Server.Providers.Linux).");
+                // Without a platform provider only env:, file: and secret:// references resolve. A dpapi: or systemd-creds: reference
+                // fails when it is read, not when the host starts (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+                sp.GetService<IDegradedParts>()?.Report("secrets", "platform-resolver", [nameof(IPlatformSecretResolver)]);
             }
 
             var resolvers = new List<ISecretResolver> { new BootstrapSecretResolver() };

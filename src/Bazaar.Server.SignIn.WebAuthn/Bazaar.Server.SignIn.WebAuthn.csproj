@@ -6,6 +6,7 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Degradation.Abstractions\Bazaar.Degradation.Abstractions.csproj" />
     <InternalsVisibleTo Include="Bazaar.Server.SignIn.WebAuthn.Tests" />
   </ItemGroup>
   <ItemGroup>

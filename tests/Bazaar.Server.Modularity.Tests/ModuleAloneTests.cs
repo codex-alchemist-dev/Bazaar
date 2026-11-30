@@ -22,7 +22,8 @@ public sealed class ModuleAloneTests
     [MemberData(nameof(ModuleIds))]
     public async Task Module_starts_alone_with_only_its_hard_dependencies(string id)
     {
-        var problems = await ModuleHarness.RunAsync(ModuleHarness.HardClosure(id), start: true);
+        var closure = ModuleHarness.HardClosure(id);
+        var problems = ModuleHarness.Foreign(closure, await ModuleHarness.RunAsync(closure, start: true));
 
         Assert.True(problems.Count == 0, $"{id} alone:\n" + string.Join('\n', problems));
     }

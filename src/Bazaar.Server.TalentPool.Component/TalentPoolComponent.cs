@@ -1,3 +1,4 @@
+using Bazaar.Contracts.Soul;
 using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Council.Hiring;
