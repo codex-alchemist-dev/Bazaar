@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.ReadAudit.Npgsql;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -31,6 +32,7 @@ public sealed class ReadAuditComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection(SectionName);
         if (!section.GetValue("Enabled", true))
             return;

@@ -34,7 +34,7 @@ public static class RyuseiFudaPostgresServiceCollectionExtensions
         services.TryAddSingleton<IBoardDirectoryReader>(sp => sp.GetRequiredService<BoardDirectoryRepository>());
 
         // Kanban's part of the Constellation graph (doc 19): task and pr nodes, depends_on and implements edges.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConstellationGraphContributor>(sp => new KanbanGraphContributor(sp.GetRequiredService<NpgsqlDataSource>())));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConstellationGraphContributor, KanbanGraphContributor>());
 
         // The card a turn woken by an assignment shows the model (doc 12, Assignment wake). Without it that turn has no context.
         services.AddSingleton<IContextSource>(sp => new AssignmentContextSource(sp.GetRequiredService<NpgsqlDataSource>()));

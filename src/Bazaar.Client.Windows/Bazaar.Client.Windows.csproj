@@ -28,6 +28,13 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.Panes.Avalonia\Bazaar.Client.Panes.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Distribution\Bazaar.Distribution.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Archive.Avalonia\Bazaar.Client.Archive.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.CompanyMemory.Avalonia\Bazaar.Client.CompanyMemory.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Health.Avalonia\Bazaar.Client.Health.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Hive.Avalonia\Bazaar.Client.Hive.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.TimeMachine.Avalonia\Bazaar.Client.TimeMachine.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Twin.Avalonia\Bazaar.Client.Twin.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Community\Bazaar.Client.Community.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Community.Avalonia\Bazaar.Client.Community.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Community.Approvals\Bazaar.Client.Community.Approvals.csproj" />
@@ -106,5 +113,9 @@
     <ProjectReference Include="..\Bazaar.Client.Souls\Bazaar.Client.Souls.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Souls.Avalonia\Bazaar.Client.Souls.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SignIn.Storage\Bazaar.Client.SignIn.Storage.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The pane modules this head ships (docs/design/BAZAAR-COMPONENTS.md, "Distribution manifests"). -->
+    <EmbeddedResource Include="distribution.json" LogicalName="Bazaar.Client.Windows.distribution.json" />
   </ItemGroup>
 </Project>

@@ -11,8 +11,9 @@ namespace Bazaar.Server.TimeMachine;
 /// <remarks>
 /// The effective seq is the requested seq clamped to the viewer's grant (<see cref="IGcReadAccess"/>) and to the GC's head.
 /// Parts owned by other modules come from optional <see cref="IReplayFrameSource{T}"/> seams; a missing or failing source gives
-/// an unavailable part, never a failed frame. Quarantined versions are flagged, and dropped for agent viewers
-/// (quarantined entries are not delivered to agents, doc 01).
+/// an unavailable part, never a failed frame. Quarantined messages are flagged, and dropped for agent viewers
+/// (quarantined entries are not delivered to agents, doc 01). Quarantine is matched by message identity, so a message that was
+/// quarantined stays quarantined in every later version of it.
 /// </remarks>
 public sealed class ReplayProjector(
     IGcLogReader reader,
@@ -54,7 +55,10 @@ public sealed class ReplayProjector(
     private async Task<List<ReplayMessage>> FoldAsync(Guid gcId, long effective, GcPrincipal viewer, CancellationToken ct)
     {
         var latest = new Dictionary<Guid, (GcEvent Event, long FirstSeq)>();
-        var quarantined = new HashSet<long>();
+
+        // Quarantine is by message identity (doc 01, "Provenance and trust"): it sticks across edits, whichever version it targeted.
+        var quarantined = new HashSet<Guid>();
+        var messageOfSeq = new Dictionary<long, Guid>();
         var after = 0L;
 
         var stop = false;
@@ -76,10 +80,15 @@ public sealed class ReplayProjector(
 
                 if (e.Kind == GcEventKinds.Quarantine && e.TargetSeq is { } target)
                 {
-                    quarantined.Add(target);
+                    // The target is an event seq already read (a quarantine event follows its target in the log).
+                    if (messageOfSeq.TryGetValue(target, out var targetMessage))
+                        quarantined.Add(targetMessage);
                 }
                 else if ((e.Kind == GcEventKinds.Message || e.Kind == GcEventKinds.MessageEdit) && e.MessageId is { } id)
                 {
+                    messageOfSeq[e.Seq] = id;
+                    if (e.SourceTrust == SourceTrust.Quarantined)
+                        quarantined.Add(id);
                     var first = latest.TryGetValue(id, out var prior) ? prior.FirstSeq : e.Seq;
                     if (!latest.TryGetValue(id, out prior) || (e.Version ?? 1) >= (prior.Event.Version ?? 1))
                         latest[id] = (e, first);
@@ -93,7 +102,7 @@ public sealed class ReplayProjector(
         var result = new List<ReplayMessage>(latest.Count);
         foreach (var (id, (e, firstSeq)) in latest.OrderBy(kv => kv.Value.FirstSeq))
         {
-            var isQuarantined = quarantined.Contains(e.Seq);
+            var isQuarantined = quarantined.Contains(id);
             if (isQuarantined && viewer.Kind == PrincipalKind.Agent)
                 continue;
             var version = e.Version ?? 1;

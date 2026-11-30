@@ -1,4 +1,5 @@
 using Bazaar.Server.Gateway.Adapters;
+using Bazaar.Server.Modules.Health;
 using Cdax.Kodo.Modules;
 using Bazaar.Server.Secrets;
 using Cdax.Core;
@@ -22,6 +23,7 @@ public sealed class ClaudeCodeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["secrets"],
         Provides: ["gateway:provider:claude-code", "gateway:adapter:" + ClaudeCodeAdapter.WireName],
         Description: "Runs Claude requests through the unmodified Claude Code CLI on the operator's own login. Off unless enabled in settings.",
         Tags: ["ai-gateway", "provider"]);
@@ -31,6 +33,7 @@ public sealed class ClaudeCodeComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // Guided setup is how an operator turns the provider on, so it is available while the provider is off.

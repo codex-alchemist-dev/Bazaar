@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.AspNetCore.Builder;
@@ -29,6 +30,7 @@ public sealed class WalkthroughComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<WalkthroughComponentMarker>();
         // In memory (a restart forgets) until a host calls the Postgres provider to make it durable.
         services.TryAddSingleton<IWalkthroughPrefsStore, InMemoryWalkthroughPrefsStore>();

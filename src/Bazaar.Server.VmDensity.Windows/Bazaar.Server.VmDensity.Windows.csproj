@@ -10,6 +10,7 @@
     <InternalsVisibleTo Include="Bazaar.Server.VmDensity.Windows.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmDensity.Abstractions\Bazaar.Server.VmDensity.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
