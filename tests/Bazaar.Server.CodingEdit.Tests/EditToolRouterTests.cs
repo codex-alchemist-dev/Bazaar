@@ -7,9 +7,9 @@ public sealed class EditToolRouterTests
 {
     private readonly InMemoryWorktreeFiles _files = new();
 
-    private EditToolRouter BuildRouter(EditMetrics metrics) =>
+    private static EditToolRouter BuildRouter(EditMetrics metrics) =>
         new(
-            [new WholeFileEditTool(_files), new LineAnchoredEditTool(_files), new SearchReplaceEditTool(_files)],
+            [new WholeFileEditTool(), new LineAnchoredEditTool(), new SearchReplaceEditTool()],
             metrics);
 
     [Fact]
@@ -18,7 +18,7 @@ public sealed class EditToolRouterTests
         _files.SetText("a.txt", "old\n");
         var router = BuildRouter(new EditMetrics());
 
-        var result = await router.ApplyAsync(EditFormat.SearchReplace, new SearchReplaceEditRequest("a.txt", "old", "new"), CancellationToken.None);
+        var result = await router.ApplyAsync(EditFormat.SearchReplace, new SearchReplaceEditRequest("a.txt", "old", "new"), _files, CancellationToken.None);
 
         Assert.True(result.Applied);
         Assert.Equal("new\n", _files.GetText("a.txt"));
@@ -30,7 +30,7 @@ public sealed class EditToolRouterTests
         _files.SetText("a.txt", "old\n");
         var router = BuildRouter(new EditMetrics());
 
-        var result = await router.ApplyAsync(EditFormat.WholeFile, new SearchReplaceEditRequest("a.txt", "old", "new"), CancellationToken.None);
+        var result = await router.ApplyAsync(EditFormat.WholeFile, new SearchReplaceEditRequest("a.txt", "old", "new"), _files, CancellationToken.None);
 
         Assert.Equal(EditRejectReason.Malformed, result.Reason);
         Assert.Equal("old\n", _files.GetText("a.txt"));
@@ -43,9 +43,9 @@ public sealed class EditToolRouterTests
         var metrics = new EditMetrics();
         var router = BuildRouter(metrics);
 
-        await router.ApplyAsync(EditFormat.WholeFile, new WholeFileEditRequest("a.txt", "y\n"), CancellationToken.None);
-        await router.ApplyAsync(EditFormat.WholeFile, new WholeFileEditRequest("../out", "z"), CancellationToken.None);
-        await router.ApplyAsync(EditFormat.SearchReplace, new WholeFileEditRequest("a.txt", "x"), CancellationToken.None);
+        await router.ApplyAsync(EditFormat.WholeFile, new WholeFileEditRequest("a.txt", "y\n"), _files, CancellationToken.None);
+        await router.ApplyAsync(EditFormat.WholeFile, new WholeFileEditRequest("../out", "z"), _files, CancellationToken.None);
+        await router.ApplyAsync(EditFormat.SearchReplace, new WholeFileEditRequest("a.txt", "x"), _files, CancellationToken.None);
 
         var snapshot = metrics.Snapshot();
         Assert.Equal(3, snapshot.Edits);
@@ -65,10 +65,8 @@ public sealed class EditToolRouterTests
     [Fact]
     public void RejectsTwoToolsForTheSameFormat()
     {
-        var files = new InMemoryWorktreeFiles();
-
         Assert.Throws<ArgumentException>(() => new EditToolRouter(
-            [new WholeFileEditTool(files), new WholeFileEditTool(files)],
+            [new WholeFileEditTool(), new WholeFileEditTool()],
             new EditMetrics()));
     }
 
@@ -88,7 +86,7 @@ public sealed class EditToolRouterTests
         _files.SetText("b.txt", "one\n");
 
         var router = provider.GetRequiredService<EditToolRouter>();
-        var result = await router.ApplyAsync(EditFormat.WholeFile, new WholeFileEditRequest("b.txt", "two\n"), CancellationToken.None);
+        var result = await router.ApplyAsync(EditFormat.WholeFile, new WholeFileEditRequest("b.txt", "two\n"), _files, CancellationToken.None);
 
         Assert.True(result.Applied);
         Assert.Same(router, provider.GetRequiredService<EditToolRouter>());

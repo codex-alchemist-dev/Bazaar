@@ -60,6 +60,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(Bazaar.Server.VmMounts.Postgres.PostgresCanaryStore).Assembly),
         new ComponentMigrationSource(typeof(PgGmtLedger).Assembly),
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.ReaderSessions.Postgres.PostgresHandoverStore).Assembly),
         new ComponentMigrationSource(typeof(PgMetricStore).Assembly),
         new ComponentMigrationSource(typeof(PgDecisionLinkIndex).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.Twin.Postgres.PgTwinFactStore).Assembly),

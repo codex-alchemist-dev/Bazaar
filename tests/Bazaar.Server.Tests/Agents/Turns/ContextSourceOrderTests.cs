@@ -47,16 +47,12 @@ public class ContextSourceOrderTests
     }
 
     /// <summary>Stands in for the GC stream. The order tests never read from it.</summary>
-    private sealed class UnusedGcStreamSource : IGcStreamSource
+    private sealed class UnusedGcStreamSource : IGcAgentContextReader
     {
-        public ValueTask<GcHead?> GetHeadAsync(Guid gcId, CancellationToken ct) => throw new NotSupportedException();
-
         public ValueTask<IReadOnlyList<WireGcMessage>> ReadAsync(Guid gcId, long after, long editAfter, long afterEv, int limit, CancellationToken ct) =>
             throw new NotSupportedException();
 
         public ValueTask<IReadOnlyList<WireGcMessage>> ReadTailAsync(Guid gcId, int limit, CancellationToken ct) => throw new NotSupportedException();
-
-        public ValueTask<int> CountUnreadAsync(Guid gcId, Guid viewerId, CancellationToken ct) => throw new NotSupportedException();
     }
 
     /// <summary>Stands in for read access. The order tests never ask for a grant.</summary>

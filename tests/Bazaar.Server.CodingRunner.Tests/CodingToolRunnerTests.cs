@@ -333,17 +333,17 @@ public sealed class CodingToolRunnerTests
     [Fact]
     public async Task Edit_handler_applies_a_whole_file_edit_and_a_malformed_edit_is_a_failed_result()
     {
-        var files = new InMemoryWorktreeFiles();
-        var router = new EditToolRouter([new WholeFileEditTool(files)], new EditMetrics());
+        var wire = new GuestEditTests.FakeWire();
+        var target = new GuestWorktreeTarget(new Bazaar.Server.Coding.Workspace.InMemoryGuestChannel(), "/work/wt", wire);
         var rig = new Rig();
-        var runner = rig.Build(handlers: new EditToolHandler(router, _ => EditFormat.WholeFile));
+        var runner = rig.Build(handlers: GuestEditTests.Handler(new GuestEditTests.Guests(target)));
 
         var ok = await runner.RunAsync(Call("edit", "wt-1") with { Args = Parse("""{"path":"a.txt","content":"hi"}""") }, CancellationToken.None);
         var bad = await runner.RunAsync(Call("edit", "wt-1") with { Args = Parse("""{"path":"a.txt"}""") }, CancellationToken.None);
         var escape = await runner.RunAsync(Call("edit", "wt-1") with { Args = Parse("""{"path":"../x","content":"hi"}""") }, CancellationToken.None);
 
         Assert.True(ok.IsOk);
-        Assert.Equal("hi", files.GetText("a.txt"));
+        Assert.Equal("hi", System.Text.Encoding.UTF8.GetString(wire.Files["/work/wt/a.txt"]));
         Assert.Equal(CodingToolStatus.Failed, bad.Status);
         Assert.Equal(CodingToolStatus.Failed, escape.Status);
         Assert.Contains("PathEscape", escape.Output, StringComparison.Ordinal);
