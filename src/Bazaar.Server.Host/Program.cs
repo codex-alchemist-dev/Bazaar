@@ -7,6 +7,7 @@ using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Community.Drafts;
 using Bazaar.Server.Community.Observatory;
 using Bazaar.Server.CompanyMemory;
+using Bazaar.Server.Twin;
 using Bazaar.Server.Council.Http;
 using Bazaar.Server.DeviceEnrolment.Http;
 using Bazaar.Server.GitHub;
@@ -42,6 +43,11 @@ if (args.Length > 0 && args[0].Equals("migrate", StringComparison.OrdinalIgnoreC
 if (args.Length > 0 && args[0].Equals("kek", StringComparison.OrdinalIgnoreCase))
 {
     return await KekSubcommand.RunAsync(args[1..], Console.Out);
+}
+
+if (args.Length > 0 && args[0].Equals("github-app", StringComparison.OrdinalIgnoreCase))
+{
+    return await GitHubAppSubcommand.RunAsync(args[1..], Console.Out);
 }
 
 if (args.Length > 0 && args[0].Equals("db", StringComparison.OrdinalIgnoreCase))
@@ -103,6 +109,7 @@ app.MapBazaarBlobRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarConstellationRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarOfflineSync();
 app.MapBazaarGeneticMemoryHost();
+app.MapTwin((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapCompanyMemory((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id.ToString("N"))));
 app.MapArchive((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapCouncilEscalations((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));

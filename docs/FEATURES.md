@@ -106,10 +106,22 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 
 | Name | What it is | Status | Owning doc or code |
 |---|---|---|---|
-| What If Engine | Alternate-timeline sandboxes for comparing decisions. | Partial (`src/Bazaar.Server.WhatIf` with Postgres store; not composed by the Host; needs Hyper-V sandbox VM) | `docs/design/26` §3 |
+| What If Engine | Alternate-timeline sandboxes for comparing decisions. | Partial (component and Postgres run store composed; ports below fail closed) | `docs/design/26` §3 |
 | Time Machine (Historical Replay) | Replay or fork a project's full history. | Partial (`src/Bazaar.Server.TimeMachine` with Postgres store, composed by the Host; replay adapters in `src/Bazaar.Server.Host/Wire/ReplayWireAdapters.cs`) | `docs/design/26` §4 |
 | I'm Feeling Lucky | A chaotic all-hands brainstorm mode. | Partial (`Fun/Lucky`). Run override blocked on an owner question. | `docs/design/26` §6 |
-| Playtest Mode | AI personas play games and give UX feedback. More plausible human-assisted on the Windows client. | Partial (`src/Bazaar.Server.Playtest` with Postgres store; not composed by the Host) | `docs/design/26` §7 |
+| Playtest Mode | AI personas play games and give UX feedback. More plausible human-assisted on the Windows client. | Partial (component and Postgres run store composed; ports below fail closed) | `docs/design/26` §7 |
+
+**Fail-closed ports (What If and Playtest).** The host composes both features, and each port below resolves to an `InvalidOperationException` that names it until a host binds a real implementation. Nothing is faked in production; test projects bind their own fakes.
+
+| Module | Port | State |
+|---|---|---|
+| What If | `IWhatIfRunStore` | Real: Postgres store (`what-if-postgres`). |
+| What If | `ISandboxRunner` | Fail closed. The real runner is `VmSandboxRunner`, bound only by `AddBazaarWhatIfVmRunner`. No existing DevSandbox runner fits: `Bazaar.Server.DevSandbox` verifies a module under test and returns a verdict, not a branch measurement. |
+| What If | `ISandboxVmHost`, `ISandboxPushGate`, `ISandboxQuota` | Fail closed. No host VM adapter, push gate or quota ledger exists yet (docs 16, 17, 09). |
+| What If | `IWhatIfForkSource` | Fail closed. Time Machine has no fork operation bound to What If yet. |
+| What If | `IWhatIfReportSink` | Fail closed. A GC system-entry writer for the report is not wired yet. |
+| Playtest | `IPlaytestRunStore` | Real: Postgres store (`playtest-postgres`). |
+| Playtest | `IEngineHeadlessHost`, `IProjectHasher`, `IPlaytestNoteWriter` | Fail closed. The headless Godot host, project hasher and reader-session note writer are separate work packages. |
 
 ## 6. Clients
 
