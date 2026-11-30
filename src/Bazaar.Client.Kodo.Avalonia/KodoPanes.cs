@@ -32,9 +32,12 @@ public sealed class KodoStatusPaneModule(KodoLiveSource? live = null) : IPaneMod
 {
     private static readonly ClientCommandContribution _command = KodoPanes.Contribution(KodoMnemonics.StatusCommandId);
 
+    // The "kodo" mnemonic opens the Monitor, which in this slice is the Status pane (doc 46 section 14.4).
+    private static readonly ClientCommandContribution _monitor = KodoPanes.Contribution(KodoMnemonics.MonitorCommandId);
+
     /// <summary>The manifest the host checks at load (doc 41 section 8).</summary>
     public ModuleManifest Manifest { get; } = FirstPartyManifest.Create(
-        typeof(KodoStatusPaneModule), PaneKinds.KodoStatus, [PaneKinds.KodoStatus], ["ui:pane"], [_command.Id]);
+        typeof(KodoStatusPaneModule), PaneKinds.KodoStatus, [PaneKinds.KodoStatus], ["ui:pane"], [_command.Id, _monitor.Id]);
 
     public string Id => PaneKinds.KodoStatus;
 
@@ -44,6 +47,7 @@ public sealed class KodoStatusPaneModule(KodoLiveSource? live = null) : IPaneMod
         ArgumentNullException.ThrowIfNull(builder);
         builder.AddPaneKind(PaneKinds.KodoStatus);
         builder.AddCommand(_command);
+        builder.AddCommand(_monitor);
     }
 
     public void Register(PaneRegistry registry, PaneModuleContext context)
@@ -53,6 +57,7 @@ public sealed class KodoStatusPaneModule(KodoLiveSource? live = null) : IPaneMod
 
         var supplied = context.Get<KodoStatusPaneViewModel>();
         PaneCommandBindings.Open(context, _command.Id, PaneKinds.KodoStatus);
+        PaneCommandBindings.Open(context, _monitor.Id, PaneKinds.KodoStatus);
         // A head's own model wins. Without one the pane reads the shared live session (doc 46 section 14.6): unobserved until the stream
         // feeds it, never healthy by default. The feed starts when the first pane opens.
         registry.Register(PaneKinds.KodoStatus, _ =>
