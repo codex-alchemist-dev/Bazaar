@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Security.Readers;
+namespace Bazaar.Server.ReaderSessions;
 
 /// <summary>
 /// Scratch space for a reader session. Items are keyed by session id and purged completely when the session ends. Readers
