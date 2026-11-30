@@ -32,5 +32,6 @@ public sealed class CouncilSiteAccessPostgresComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddModuleHealth(Manifest);
+        services.AddBazaarCouncilSiteAccessPostgres();
     }
 }

@@ -13,6 +13,7 @@ using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Jobs;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -49,7 +50,8 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
     public ComponentManifest Manifest => ManifestDefinition;
 
     /// <summary>
-    /// The caps the scheduler reads, bound from <see cref="SectionName"/>. The wake cap is shared with the runtime (doc 06,
+    /// The caps from the <see cref="SectionName"/> configuration, used when no settings store is registered. With a store, the
+    /// <c>ryusei.*</c> settings replace them (<see cref="RyuseiSettings"/>). The wake cap is shared with the runtime (doc 06,
     /// doc 38), so <c>runtime.guard.wakes_per_hour</c> from <see cref="LoopGuardOptions"/> is the one value used for it, whatever
     /// the <c>Bazaar:Ryusei</c> section says.
     /// </summary>
@@ -67,15 +69,21 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddModuleHealth(Manifest);
-        var limits = ResolveLimits(configuration);
-        services.TryAddSingleton(limits);
+        // The ryusei.* caps come from the settings store, read at each pass or request (doc 38, Settings), so a change applies
+        // without a restart. Without a store, the configured caps apply.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, RyuseiSettingContribution>());
+        var configured = ResolveLimits(configuration);
+        services.TryAddSingleton<IRyuseiLimitsSource>(sp => sp.GetService<ISettingStore>() is { } store
+            ? new SettingStoreRyuseiLimitsSource(store, configured.MaxAgentWakesPerHour)
+            : new FixedRyuseiLimitsSource(configured));
+        services.TryAddSingleton(configured);
 
         // The Observatory sink (doc 23, doc 38 WP-R10). The Observatory projector replaces this default when it lands.
         services.TryAddSingleton<IRyuseiObservatory>(NullRyuseiObservatory.Instance);
         services.TryAddSingleton(sp => new RyuseiTriggerService(
             sp.GetRequiredService<IRyuseiTriggerStore>(),
             sp.GetRequiredService<ITransactionalAuditLog>(),
-            sp.GetRequiredService<RyuseiLimits>(),
+            sp.GetRequiredService<IRyuseiLimitsSource>(),
             sp.GetRequiredService<IRyuseiObservatory>()));
 
         // Owner trigger list over the wire, as board chips (doc 38, Layer 2). Owner-only, like pause and resume.
@@ -96,7 +104,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         // The GC log takes attach pings (WP-R7). Null means no GC log is installed; attach fires then record an error.
         services.TryAddSingleton(sp => new RyuseiTickService(
             sp.GetRequiredService<IRyuseiTickStore>(),
-            sp.GetRequiredService<RyuseiLimits>(),
+            sp.GetRequiredService<IRyuseiLimitsSource>(),
             sp.GetRequiredService<TimeProvider>(),
             gcLog: sp.GetService<IGcLogWriter>(),
             gcCreate: sp.GetService<IGcEnsurer>(),
@@ -124,7 +132,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         // Event bridge (doc 38, WP-R6): GC and kanban events match event and watcher triggers. Watchers fire on the tick above.
         services.TryAddSingleton(sp => new RyuseiEventBridge(
             sp.GetRequiredService<IRyuseiEventStore>(),
-            sp.GetRequiredService<RyuseiLimits>(),
+            sp.GetRequiredService<IRyuseiLimitsSource>(),
             sp.GetRequiredService<IRyuseiObservatory>(),
             ward: sp.GetService<IPsychWardAdmission>()));
         services.TryAddSingleton(sp => new RyuseiEventListener(

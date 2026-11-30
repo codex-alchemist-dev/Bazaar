@@ -46,6 +46,17 @@ public sealed class AccessTokenRegistrationPrincipalResolver(IAccessTokenSigner 
 
 public static class SessionServiceCollectionExtensions
 {
+    /// <summary>
+    /// Registers the host's enrolment caller as the "who is signed in" resolver, until <see cref="AddBazaarSignInWebAuthnSession"/> replaces it
+    /// with the signer-backed one. Unlike a missing registration, it resolves nobody when the verifier or lookup is absent.
+    /// </summary>
+    public static IServiceCollection AddBazaarSignInHostEnrolment(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddSingleton<IRegistrationPrincipalResolver, HostEnrolmentCaller>();
+        return services;
+    }
+
     /// <summary>Replaces the "nobody is signed in" resolver with the access-token one. Needs the signer and <see cref="SignedInPersonLookup"/>.</summary>
     public static IServiceCollection AddBazaarSignInWebAuthnSession(this IServiceCollection services)
     {
