@@ -19,7 +19,9 @@ public sealed class ResticBackupComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["backup"],
-        Provides: ["backup-target:restic-s3", "backup-target:restic-b2"]);
+        Provides: ["backup-target:restic-s3", "backup-target:restic-b2"],
+        Description: "Offsite backup provider that sends encrypted restic backups to S3 or Backblaze B2 through the backup module.",
+        Tags: ["backup", "provider", "storage"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

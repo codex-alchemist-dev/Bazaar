@@ -18,7 +18,9 @@ public sealed class PortabilityImporterMilanoteComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["portability-importers:milanote"]);
+        Provides: ["portability-importers:milanote"],
+        Description: "Imports Milanote board exports into Bazaar, running only inside the parser sandbox.",
+        Tags: ["portability", "integration"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

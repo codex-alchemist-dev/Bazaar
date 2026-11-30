@@ -1,3 +1,7 @@
+using System.Globalization;
+using System.Xml;
+using System.Xml.Linq;
+
 namespace Bazaar.Server.Vms.Kvm.Virsh;
 
 /// <summary>Settings of the virsh adapter.</summary>
@@ -225,6 +229,62 @@ public sealed class VirshKvmHost : IKvmHost
         }
     }
 
+    /// <inheritdoc />
+    public async Task<uint?> GetVsockCidAsync(string domainName, CancellationToken ct)
+    {
+        RequireDomain(domainName);
+        var result = await RunVirshAsync(["dumpxml", domainName], ct);
+        if (result.ExitCode != 0)
+        {
+            if (IsMissing(result))
+            {
+                return null;
+            }
+
+            throw Failure("virsh dumpxml", result);
+        }
+
+        return ParseVsockCid(domainName, result.StdOut);
+    }
+
+    /// <summary>
+    /// Reads <c>devices/vsock/cid/@address</c> from a domain XML with a non-DTD reader. The XML is never echoed in an exception: a malformed
+    /// document or an unreadable address throws <see cref="KvmCommandException"/> with the domain name only.
+    /// </summary>
+    private static uint? ParseVsockCid(string domainName, string xml)
+    {
+        XDocument document;
+        try
+        {
+            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+            using var reader = XmlReader.Create(new StringReader(xml), settings);
+            document = XDocument.Load(reader);
+        }
+        catch (XmlException ex)
+        {
+            throw new KvmCommandException($"virsh dumpxml returned malformed XML for '{domainName}'.", ex);
+        }
+
+        var cid = document.Root?.Element("devices")?.Element("vsock")?.Element("cid");
+        if (cid is null)
+        {
+            return null;
+        }
+
+        var address = cid.Attribute("address")?.Value;
+        if (address is null)
+        {
+            return null;
+        }
+
+        if (!uint.TryParse(address, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
+        {
+            throw new KvmCommandException($"virsh dumpxml returned an unreadable vsock CID for '{domainName}'.");
+        }
+
+        return value;
+    }
+
     private static bool IsMissing(KvmCommandResult result) =>
         result.StdErr.Contains("failed to get domain", StringComparison.OrdinalIgnoreCase)
         || result.StdErr.Contains("Domain not found", StringComparison.OrdinalIgnoreCase);
@@ -267,7 +327,7 @@ public sealed class VirshKvmHost : IKvmHost
         }
     }
 
-    private static void ValidateConnectionUri(string uri)
+    internal static void ValidateConnectionUri(string uri)
     {
         if (string.IsNullOrEmpty(uri) || uri[0] == '-' || uri.Any(char.IsControl) || uri.Any(char.IsWhiteSpace))
         {

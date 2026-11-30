@@ -1,0 +1,136 @@
+# Android emulator matrix (docs/FORWARD-FACING.md, "Day-zero pipeline"). Runs the Android
+# accessibility gate app on two emulator API levels: the minimum the head supports
+# (SupportedOSPlatformVersion in Bazaar.Client.Android.csproj) and the newest API that the
+# runner's SDK can install a google_apis x86_64 system image for. ci.yml keeps its single
+# minimum-API run; this matrix adds the newest level so a new Android version is seen before
+# it is the default on user devices.
+#
+# ADVISORY: not a required check, continue-on-error, weekly, on demand, and when the Android
+# scripts or this file change. When the newest API equals the minimum the matrix has one leg.
+
+name: Android emulator matrix
+
+on:
+  schedule:
+    - cron: '17 7 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/android-emulator-matrix.yml'
+      - 'scripts/ci/android-a11y-gate.sh'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+
+jobs:
+  plan:
+    name: Pick the emulator API levels
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Minimum API from the project, newest API from the SDK
+        id: pick
+        run: |
+          set -euo pipefail
+          min="$(grep -oP '<SupportedOSPlatformVersion>\K[0-9]+' src/Bazaar.Client.Android/Bazaar.Client.Android.csproj | head -1)"
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?no Android SDK on this runner}}"
+          tools="$sdk/cmdline-tools/latest/bin"
+          # Whole-number API levels only (android-37, not android-36.1 or a preview codename).
+          newest="$("$tools/sdkmanager" --list 2>/dev/null \
+            | grep -oP 'system-images;android-\K[0-9]+(?=;google_apis;x86_64)' | sort -n | tail -1 || true)"
+          newest="${newest:-$min}"
+          if [ "$newest" -le "$min" ]; then levels="[$min]"; else levels="[$min,$newest]"; fi
+          echo "matrix={\"api\":$levels}" >> "$GITHUB_OUTPUT"
+          echo "Emulator API levels: $levels (minimum $min, newest installable $newest)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  emulator:
+    name: "Gate on API ${{ matrix.api }}"
+    needs: plan
+    if: needs.plan.outputs.matrix != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Set up .NET SDK from global.json
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Install .NET Android workload
+        run: dotnet workload install android
+
+      - name: Build Android accessibility gate (Release)
+        run: |
+          set -euo pipefail
+          dotnet build tests/Bazaar.Client.Android.Gate.Tests/Bazaar.Client.Android.Gate.Tests.csproj \
+            -c Release -p:BazaarAndroid=true
+
+      - name: Enable KVM for the emulator
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Same inline emulator setup as ci.yml (no third-party action to pin, doc 49 section 2),
+      # with the API level taken from the matrix.
+      - name: Install Android emulator and system image
+        env:
+          IMAGE: system-images;android-${{ matrix.api }};google_apis;x86_64
+        run: |
+          set -eu
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?no Android SDK on this runner}}"
+          tools="$sdk/cmdline-tools/latest/bin"
+          test -x "$tools/sdkmanager" || { echo "cmdline-tools not found under $sdk"; exit 1; }
+          yes | "$tools/sdkmanager" --licenses >/dev/null
+          "$tools/sdkmanager" --install "platform-tools" "emulator" "$IMAGE"
+          avd_home="$RUNNER_TEMP/avd"
+          mkdir -p "$avd_home"
+          export ANDROID_AVD_HOME="$avd_home"
+          echo "no" | "$tools/avdmanager" create avd -n ci -k "$IMAGE" -d pixel_6 -p "$avd_home/ci.avd" --force
+          "$tools/avdmanager" list avd | grep -q 'Name: ci' || { echo "AVD ci was not created in $avd_home"; exit 1; }
+          echo "ANDROID_AVD_HOME=$avd_home" >> "$GITHUB_ENV"
+          echo "$tools" >> "$GITHUB_PATH"
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+
+      - name: Start emulator
+        run: |
+          set -eu
+          nohup "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/emulator/emulator" -avd ci -no-window -no-audio -no-boot-anim \
+            -gpu swiftshader_indirect -no-snapshot > "$RUNNER_TEMP/emulator.log" 2>&1 &
+
+      - name: Run Android accessibility gate on API ${{ matrix.api }}
+        run: bash scripts/ci/android-a11y-gate.sh
+
+      - name: Record the result
+        if: always()
+        run: |
+          echo "API ${{ matrix.api }} result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
