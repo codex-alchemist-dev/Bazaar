@@ -68,6 +68,9 @@ using Bazaar.Server.Identity.Kek.Postgres;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Kodo.Postgres;
+using Bazaar.Server.Mail.BuiltIn;
+using Bazaar.Server.Mail.BuiltIn.Identity;
+using Bazaar.Server.Mail.BuiltIn.Identity.Postgres;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
@@ -191,6 +194,9 @@ public static class HostApplicationExtensions
         new Bazaar.Server.Kodo.Incidents.KodoIncidentsComponent().AddServices(services, configuration);
         new Bazaar.Server.Agents.IncidentFreeze.AgentsIncidentFreezeComponent().AddServices(services, configuration);
         new Bazaar.Server.Jobs.IncidentFreeze.JobsIncidentFreezeComponent().AddServices(services, configuration);
+        new Bazaar.Server.Mail.IncidentFreeze.MailIncidentFreezeComponent().AddServices(services, configuration);
+        new Bazaar.Server.Settings.IncidentFreeze.SettingsIncidentFreezeComponent().AddServices(services, configuration);
+        new Bazaar.Server.InstalledModules.IncidentFreeze.InstalledModulesIncidentFreezeComponent().AddServices(services, configuration);
         services.AddBazaarSkimmerPostgres();
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
@@ -321,6 +327,10 @@ public static class HostApplicationExtensions
         services.AddBazaarMailCloudflare();
         services.AddBazaarMailScamBait();
         services.AddBazaarMailPostgres();
+        services.AddBazaarMailBuiltIn();
+        services.AddBazaarMailBuiltInPostgres();
+        services.AddBazaarMailBuiltInIdentity();
+        services.AddBazaarMailBuiltInIdentityPostgres();
         // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
         services.AddBazaarCommunityPostgres();
         // The community draft seams: GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).

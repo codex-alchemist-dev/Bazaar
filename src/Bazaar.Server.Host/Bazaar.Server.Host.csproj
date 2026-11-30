@@ -134,6 +134,7 @@
     <ProjectReference Include="..\Bazaar.Server.Mail.BuiltIn.Postgres\Bazaar.Server.Mail.BuiltIn.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.BuiltIn.Identity\Bazaar.Server.Mail.BuiltIn.Identity.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.BuiltIn.Identity.Postgres\Bazaar.Server.Mail.BuiltIn.Identity.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Mail.BuiltIn.Identity.Http\Bazaar.Server.Mail.BuiltIn.Identity.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.Postgres\Bazaar.Server.Mail.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Postgres\Bazaar.Server.Identity.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.Postgres\Bazaar.Server.Portability.Postgres.csproj" />
@@ -199,6 +200,10 @@
     <ProjectReference Include="..\Bazaar.Server.SoulProfile\Bazaar.Server.SoulProfile.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Storage\Bazaar.Server.Setup.Storage.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BackupPolicy\Bazaar.Server.BackupPolicy.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Watchdog\Bazaar.Server.Watchdog.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SleepWake\Bazaar.Server.SleepWake.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SleepWake.ActivationProxy\Bazaar.Server.SleepWake.ActivationProxy.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SleepWake.Systemd\Bazaar.Server.SleepWake.Systemd.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ArchiveSync\Bazaar.Server.ArchiveSync.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport\Bazaar.Server.Reimport.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Privacy\Bazaar.Server.Privacy.csproj" />
@@ -253,6 +258,9 @@
     <ProjectReference Include="..\Bazaar.Server.Kodo.Incidents.Postgres\Bazaar.Server.Kodo.Incidents.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Agents.IncidentFreeze\Bazaar.Server.Agents.IncidentFreeze.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Jobs.IncidentFreeze\Bazaar.Server.Jobs.IncidentFreeze.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Mail.IncidentFreeze\Bazaar.Server.Mail.IncidentFreeze.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Settings.IncidentFreeze\Bazaar.Server.Settings.IncidentFreeze.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.InstalledModules.IncidentFreeze\Bazaar.Server.InstalledModules.IncidentFreeze.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Settings.Postgres\Bazaar.Server.Settings.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Agents.Postgres\Bazaar.Server.Agents.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Modules.Postgres\Bazaar.Server.Modules.Postgres.csproj" />
@@ -412,6 +420,14 @@
     <ProjectReference Include="..\Bazaar.Server.VmDensity.Linux\Bazaar.Server.VmDensity.Linux.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmDensity.Windows\Bazaar.Server.VmDensity.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmDensity.Vms\Bazaar.Server.VmDensity.Vms.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.HardwareProbe\Bazaar.Server.HardwareProbe.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.HardwareProbe.Abstractions\Bazaar.Server.HardwareProbe.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.HardwareProbe.Linux\Bazaar.Server.HardwareProbe.Linux.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.HardwareProbe.Windows\Bazaar.Server.HardwareProbe.Windows.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.HardwareProbe.Vulkan\Bazaar.Server.HardwareProbe.Vulkan.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.HardwareProbe.ReportImport\Bazaar.Server.HardwareProbe.ReportImport.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ResourceLedger\Bazaar.Server.ResourceLedger.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ResourceLedger.Abstractions\Bazaar.Server.ResourceLedger.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BrowserPool\Bazaar.Server.BrowserPool.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BrowserPool.Display\Bazaar.Server.BrowserPool.Display.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BrowserPool.Linux\Bazaar.Server.BrowserPool.Linux.csproj" />

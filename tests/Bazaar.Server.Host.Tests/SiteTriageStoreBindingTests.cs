@@ -8,13 +8,13 @@ namespace Bazaar.Server.Host.Tests;
 public sealed class SiteTriageStoreBindingTests
 {
     [Fact]
-    public void Site_access_alone_binds_an_in_memory_triage_store_so_the_motion_service_resolves()
+    public void Site_access_alone_registers_no_triage_store()
     {
         var services = new ServiceCollection();
 
         new CouncilSiteAccessComponent().AddServices(services, new ConfigurationBuilder().Build());
 
-        Assert.Equal(typeof(InMemorySiteTriageStore), services.Single(d => d.ServiceType == typeof(ISiteTriageStore)).ImplementationType);
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(ISiteTriageStore));
     }
 
     [Theory]

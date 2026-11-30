@@ -300,4 +300,57 @@ public class WardCurfewTests
         using var unknown = Service(time, new WardCurfewStatus(true, null), WardCurfewBehaviour.QueueNextShift);
         Assert.Equal(time.GetUtcNow(), (await unknown.AdmitAsync(_agent, WardTrigger.LoopGuard, null, CancellationToken.None)).Stay!.AdmittedAt);
     }
+
+    private sealed class RecordingAlerts : Bazaar.Server.Alerts.IAlertPublisher
+    {
+        public List<Bazaar.Server.Alerts.AlertPublication> Published { get; } = [];
+
+        public List<string> Resolved { get; } = [];
+
+        public ValueTask<Bazaar.Server.Alerts.AlertPublishResult?> PublishAsync(Bazaar.Server.Alerts.AlertPublication publication, CancellationToken ct = default)
+        {
+            Published.Add(publication);
+            return ValueTask.FromResult<Bazaar.Server.Alerts.AlertPublishResult?>(null);
+        }
+
+        public ValueTask ResolveAsync(string fingerprint, string producer, CancellationToken ct = default)
+        {
+            Resolved.Add(fingerprint);
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class ThrowingAlerts : Bazaar.Server.Alerts.IAlertPublisher
+    {
+        public ValueTask<Bazaar.Server.Alerts.AlertPublishResult?> PublishAsync(Bazaar.Server.Alerts.AlertPublication publication, CancellationToken ct = default) =>
+            throw new InvalidOperationException("alerts down");
+
+        public ValueTask ResolveAsync(string fingerprint, string producer, CancellationToken ct = default) => throw new InvalidOperationException("alerts down");
+    }
+
+    [Fact]
+    public async Task Admission_publishes_a_yellow_alert_and_discharge_resolves_it()
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 30, 8, 0, 0, TimeSpan.Zero));
+        var alerts = new RecordingAlerts();
+        using var ward = new PsychWardService(new InMemoryWardStayStore(), new InMemoryVentStore(), new PsychWardSettings(), time, alerts: alerts);
+
+        Assert.True((await ward.AdmitAsync(_agent, WardTrigger.LoopGuard, null, CancellationToken.None)).Accepted);
+        var published = Assert.Single(alerts.Published);
+        Assert.Equal("yellow", published.TierKey);
+        Assert.Equal("psych-ward", published.Producer);
+        Assert.Equal(_agent.ToString("D"), published.PayloadIds["agent"]);
+        Assert.Null(published.SubjectOwnerId);
+
+        time.Advance(TimeSpan.FromHours(3));
+        Assert.True((await ward.DischargeAsync(_agent, new DischargeRequest(true), CancellationToken.None)).Accepted);
+        Assert.Equal([published.Fingerprint], alerts.Resolved);
+    }
+
+    [Fact]
+    public async Task A_failing_alert_publisher_never_fails_the_admission()
+    {
+        using var ward = new PsychWardService(new InMemoryWardStayStore(), new InMemoryVentStore(), new PsychWardSettings(), alerts: new ThrowingAlerts());
+        Assert.True((await ward.AdmitAsync(_agent, WardTrigger.LoopGuard, null, CancellationToken.None)).Accepted);
+    }
 }

@@ -63,10 +63,24 @@ public sealed class CompositionTests
     [Fact]
     public async Task Loop_guard_trips_reach_the_real_psych_ward_gate_not_the_unavailable_default()
     {
-        await using var sp = Build();
+        const string envName = "BAZAAR_HOST_COMPOSITION_TEST_DB";
+        Environment.SetEnvironmentVariable(envName, "Host=localhost;Database=unused");
+        try
+        {
+            await using var sp = Build(new()
+            {
+                ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
+                ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-test-" + Guid.NewGuid().ToString("N")),
+                ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + envName,
+            });
 
-        Assert.IsType<Bazaar.Server.PsychWard.PsychWardGate>(sp.GetRequiredService<Bazaar.LoopGuard.Abstractions.IPsychWardGate>());
-        Assert.NotNull(sp.GetRequiredService<Bazaar.Server.PsychWard.Abstractions.IPsychWardService>());
+            Assert.IsType<Bazaar.Server.PsychWard.PsychWardGate>(sp.GetRequiredService<Bazaar.LoopGuard.Abstractions.IPsychWardGate>());
+            Assert.NotNull(sp.GetRequiredService<Bazaar.Server.PsychWard.Abstractions.IPsychWardService>());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(envName, null);
+        }
     }
 
     [Fact]
