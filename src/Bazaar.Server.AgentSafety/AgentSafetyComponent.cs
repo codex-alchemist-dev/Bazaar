@@ -14,8 +14,10 @@ public sealed class AgentSafetyComponent : ICdaxModule
         Id: "agent-safety",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["security", "identity", "audit", "approvals"],
-        SoftDependsOn: ["vm-egress", "vm-mounts", "vms"],
+        DependsOn: [],
+        // Without security, identity, audit or approvals the parts that need them fail closed (contain throws, release is denied, wakes
+        // are denied, a resume is refused) and the sweepers idle. vm-egress, vm-mounts and vms only widen what a contain can do.
+        SoftDependsOn: ["security", "identity", "audit", "approvals", "vm-egress", "vm-mounts", "vms"],
         Provides: ["feature:agent-safety"],
         Description: "Agent kill switch and containment. Stops agents on a kill-switch event and gates agent startup.",
         Tags: ["safety", "agents"]);

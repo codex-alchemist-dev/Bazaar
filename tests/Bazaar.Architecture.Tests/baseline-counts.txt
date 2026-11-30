@@ -22,5 +22,5 @@ fake-in-production-baseline 46
 duplicate-provides-baseline 1
 manifest-metadata-baseline 0
 library-target-frameworks-baseline 0
-distribution-coverage-baseline 49
+distribution-coverage-baseline 32
 concept-owners-baseline 14

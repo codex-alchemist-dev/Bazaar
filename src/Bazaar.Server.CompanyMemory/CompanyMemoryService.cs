@@ -1,4 +1,3 @@
-using Bazaar.Server.Knowledge.CompanyMemory;
 using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.CompanyMemory;
