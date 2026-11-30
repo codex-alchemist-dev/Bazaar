@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -16,6 +17,23 @@ public sealed partial class ChatView : UserControl
 
         SendButton.Click += OnSendClick;
         DraftBox.KeyDown += OnDraftKeyDown;
+    }
+
+    /// <summary>The GC rail's state shown on the left; null hides the rail. The rail calls no server.</summary>
+    public static readonly StyledProperty<GcRailViewModel?> RailProperty = AvaloniaProperty.Register<ChatView, GcRailViewModel?>(nameof(Rail));
+
+    public GcRailViewModel? Rail
+    {
+        get => GetValue(RailProperty);
+        set => SetValue(RailProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != RailProperty) return;
+        RailView.DataContext = Rail;
+        RailView.IsVisible = Rail is not null;
     }
 
     private MessageListMotion? _lineMotion;
