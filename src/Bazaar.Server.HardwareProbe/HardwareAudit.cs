@@ -11,6 +11,9 @@ public static class HardwareAuditKinds
     /// <summary>A profile was recorded.</summary>
     public const string ProfileRecorded = "hardware.profile.recorded";
 
+    /// <summary>A client profile upload was refused because it did not match the connection's device.</summary>
+    public const string UploadDenied = "hardware.upload.denied";
+
     /// <summary>Drift was detected.</summary>
     public const string DriftDetected = "hardware.drift.detected";
 

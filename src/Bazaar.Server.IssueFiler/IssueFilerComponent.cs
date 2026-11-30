@@ -53,6 +53,7 @@ public sealed class IssueFilerComponent : ICdaxModule
                 : ActivatorUtilities.CreateInstance<IssuePipeline>(sp));
         services.TryAddSingleton(sp => ActivatorUtilities.CreateInstance<IssueSyncRunner>(sp));
         services.TryAddSingleton(sp => ActivatorUtilities.CreateInstance<IssueHoldService>(sp));
+        services.TryAddSingleton(sp => ActivatorUtilities.CreateInstance<IssueSourcePoller>(sp));
         services.AddHostedService<IssueFilerWorker>();
         services.AddModuleHealth(
             Manifest,

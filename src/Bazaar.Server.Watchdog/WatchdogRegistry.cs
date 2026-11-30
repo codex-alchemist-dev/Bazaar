@@ -33,6 +33,9 @@ public sealed class WatchdogRegistry : IWatchdogClient, IWatchdogRegistry, IWatc
     /// <summary>Kicks dropped because the service was not registered, or its instance cap was full.</summary>
     public long DroppedKicks => Interlocked.Read(ref _dropped);
 
+    /// <summary>True when the service's descriptor marks its silence as critical (doc 75 section 5.2). False for a service nobody registered.</summary>
+    public bool IsCritical(string serviceId) => _services.TryGetValue(serviceId, out var entry) && entry.Descriptor.Critical;
+
     internal IReadOnlyCollection<ServiceEntry> Services => (IReadOnlyCollection<ServiceEntry>)_services.Values;
 
     internal bool TryGetService(string serviceId, out ServiceEntry? entry) => _services.TryGetValue(serviceId, out entry);

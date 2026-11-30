@@ -85,6 +85,12 @@
     <ProjectReference Include="..\Bazaar.Client.HardwareProbe.Avalonia\Bazaar.Client.HardwareProbe.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Watchdog.Avalonia\Bazaar.Client.Watchdog.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SleepWake.Avalonia\Bazaar.Client.SleepWake.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Support.Http\Bazaar.Client.Support.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.StatusIncidents.Http\Bazaar.Client.StatusIncidents.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Reimport.Http\Bazaar.Client.Reimport.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.HardwareProbe.Http\Bazaar.Client.HardwareProbe.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Watchdog.Http\Bazaar.Client.Watchdog.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SleepWake.Http\Bazaar.Client.SleepWake.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Avalonia\Bazaar.Client.Calcinato.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Pty\Bazaar.Client.Calcinato.Pty.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Pty.Unix\Bazaar.Client.Calcinato.Pty.Unix.csproj" />

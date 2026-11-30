@@ -175,6 +175,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
             .WithCommunity(ClientServer.Current)
+            .WithOptionalPanes(ClientServer.Current, options.Paths.StateDirectory, options.ClientBuild)
             .WithHiveGrants(_sharedWire.Requester)
             .With<IAgentPresenceView>(_presence)
             .WithSoulProfiles(ClientServer.Current)

@@ -67,6 +67,26 @@ public sealed class ModuleRebuildComponent : ICdaxModule
                 TimeProvider.System));
         }
 
+        if (configuration["ModuleRebuild:Apply:Mode"] == "sentinel"
+            && configuration["ModuleRebuild:Signer"] == "identity"
+            && configuration["ModuleRebuild:RuntimeRoot"] is { Length: > 0 } identityRuntimeRoot
+            && configuration["ModuleRebuild:DataRoot"] is { Length: > 0 } identityDataRoot)
+        {
+            // Production custody: the private key stays in Identity's signing service (purpose "update"); Kodo's trust root holds the public key
+            // under this key id. Degrades to the unconfigured apply when no key service is registered. The key is created by the owner, never here.
+            var identityKeyId = configuration["ModuleRebuild:IdentityKeyId"] is { Length: > 0 } id ? id : "identity-update";
+            services.TryAddSingleton<IServerSlotApply>(sp => sp.GetService<Cdax.Identity.Signing.ISigningKeyService>() is { } keys
+                ? new Bazaar.ModuleRebuild.Kodo.SentinelSlotApply(
+                    new Cdax.Kodo.Sentinel.SlotStager(
+                        new Bazaar.ModuleRebuild.Kodo.RuntimeRootReader(identityRuntimeRoot),
+                        new Bazaar.ModuleRebuild.Kodo.DirectorySlotWriter(identityRuntimeRoot),
+                        (Cdax.Kodo.Sentinel.IAsyncRuntimeSigner)new Bazaar.ModuleRebuild.Kodo.IdentityRuntimeSigner(keys, identityKeyId),
+                        sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>() is { } gate ? new GateGuard(gate) : null),
+                    identityDataRoot,
+                    TimeProvider.System)
+                : new UnconfiguredServerSlotApply());
+        }
+
         services.TryAddSingleton<IServerSlotApply, UnconfiguredServerSlotApply>();
         if (configuration["ModuleRebuild:Clients:SourceRoot"] is { Length: > 0 } sourceRoot)
         {
@@ -97,7 +117,14 @@ public sealed class ModuleRebuildComponent : ICdaxModule
             sp.GetRequiredService<IClientRebuild>(),
             sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>()));
         var seconds = int.TryParse(configuration["ModuleRebuild:PollSeconds"], out var s) && s >= 5 ? s : 30;
-        services.AddSingleton<IHostedService>(sp => new ModuleRebuildWorker(sp.GetRequiredService<ModuleRebuildRunner>(), TimeSpan.FromSeconds(seconds)));
+        var exportPath = configuration["ModuleRebuild:Signer"] == "identity" && configuration["ModuleRebuild:PublicKeyExportPath"] is { Length: > 0 } ep ? ep : null;
+        var exportKeyId = configuration["ModuleRebuild:IdentityKeyId"] is { Length: > 0 } ek ? ek : "identity-update";
+        services.AddSingleton<IHostedService>(sp => new ModuleRebuildWorker(
+            sp.GetRequiredService<ModuleRebuildRunner>(),
+            TimeSpan.FromSeconds(seconds),
+            exportPath is not null && sp.GetService<Cdax.Identity.Signing.ISigningKeyService>() is { } keys
+                ? ct => Bazaar.ModuleRebuild.Kodo.UpdateKeyExport.WriteAsync(keys, exportKeyId, exportPath, ct)
+                : null));
     }
 
     /// <summary>Adds the feed publish after the client build when the update feed module is on; otherwise the build alone.</summary>
@@ -175,15 +202,22 @@ internal sealed class UnconfiguredClientRebuild : IClientRebuild
 }
 
 /// <summary>Polls the job queue. One pass at a time; a pass that throws is skipped and the next one runs.</summary>
-internal sealed class ModuleRebuildWorker(ModuleRebuildRunner runner, TimeSpan interval) : BackgroundService
+internal sealed class ModuleRebuildWorker(ModuleRebuildRunner runner, TimeSpan interval, Func<CancellationToken, Task<bool>>? exportPublicKey = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(interval);
+        var exported = exportPublicKey is null;
         do
         {
             try
             {
+                if (!exported)
+                {
+                    // Public data only; retried each tick until the owner has created the key. Never creates it.
+                    exported = await exportPublicKey!(stoppingToken).ConfigureAwait(false);
+                }
+
                 await runner.RunOnceAsync(stoppingToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

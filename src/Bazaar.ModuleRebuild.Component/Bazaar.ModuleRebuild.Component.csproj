@@ -13,6 +13,7 @@
     <ProjectReference Include="..\..\external\Module.Kodo\src\Cdax.Kodo.Contracts\Cdax.Kodo.Contracts.csproj" />
     <ProjectReference Include="..\Bazaar.ModuleRebuild\Bazaar.ModuleRebuild.csproj" />
     <ProjectReference Include="..\Bazaar.ModuleRebuild.Kodo\Bazaar.ModuleRebuild.Kodo.csproj" />
+    <ProjectReference Include="..\..\external\Module.Identity\src\Module.Identity.Abstractions\Module.Identity.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.UpdateFeed.Abstractions\Bazaar.UpdateFeed.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
     <ProjectReference Include="..\Bazaar.ModuleRebuild.Clients\Bazaar.ModuleRebuild.Clients.csproj" />

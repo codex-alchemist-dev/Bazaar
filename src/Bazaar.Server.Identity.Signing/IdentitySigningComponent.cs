@@ -22,7 +22,7 @@ public sealed class IdentitySigningComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         Provides: ["identity:signing:snapshot-signers"],
-        SoftDependsOn: ["identity", "identity-kek", "status-incidents", "export-framework"],
+        SoftDependsOn: ["identity", "security", "identity-kek", "status-incidents", "export-framework"],
         EnabledByDefault: false,
         Description: "Binds Identity's signing keys to the status snapshot signer and the export round-trip token signer.",
         Tags: ["identity", "optional"]);
