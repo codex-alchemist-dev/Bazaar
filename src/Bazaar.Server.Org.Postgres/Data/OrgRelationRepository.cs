@@ -4,11 +4,15 @@ namespace Bazaar.Server.Org.Data;
 
 /// <summary>
 /// SQL-first access to <c>org_relation</c> (doc 24 section 2). Cycle, uniqueness and read-only rules live in the database
-/// (migration 0018); a violation surfaces as a <see cref="PostgresException"/> with SQLSTATE 23505 (duplicate) or 23514
-/// (CHECK or cycle). Routing and loan lifecycle are not here (WP4).
+/// (migrations 0018 and 0021); a violation surfaces as a <see cref="PostgresException"/> with SQLSTATE 23505 (duplicate) or
+/// 23514 (CHECK). A reports_to cycle is the one 23514 that is refused as <see cref="OrgCycleException"/>, found by its
+/// constraint name. Routing and loan lifecycle are not here (WP4).
 /// </summary>
 public sealed class OrgRelationRepository(NpgsqlDataSource dataSource) : IOrgRelationStore
 {
+    /// <summary>The constraint name the 0021 cycle raise sets. Matched by name, never by message text.</summary>
+    internal const string CycleConstraint = "org_relation_no_cycle";
+
     private const string _columns = """
         id, kind, from_agent_id, to_agent_id, project_id, starts_at, ends_at, created_by, version
         """;
@@ -76,7 +80,10 @@ public sealed class OrgRelationRepository(NpgsqlDataSource dataSource) : IOrgRel
         return await ReadManyAsync(cmd, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Inserts a live relation and returns the stored row. Pass <paramref name="tx"/> to write inside a larger unit.</summary>
+    /// <summary>
+    /// Inserts a live relation and returns the stored row. Pass <paramref name="tx"/> to write inside a larger unit.
+    /// A reports_to cycle throws <see cref="OrgCycleException"/>; other violations stay <see cref="PostgresException"/>.
+    /// </summary>
     public async Task<OrgRelation> InsertAsync(NewOrgRelation relation, NpgsqlTransaction? tx = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(relation);
@@ -88,7 +95,16 @@ public sealed class OrgRelationRepository(NpgsqlDataSource dataSource) : IOrgRel
         cmd.Parameters.AddWithValue("project_id", DbNullable(relation.ProjectId));
         cmd.Parameters.AddWithValue("starts_at", relation.StartsAt);
         cmd.Parameters.AddWithValue("created_by", relation.CreatedBy);
-        return (await ReadOneAsync(cmd, ct).ConfigureAwait(false))!;
+        try
+        {
+            return (await ReadOneAsync(cmd, ct).ConfigureAwait(false))!;
+        }
+        // A self-edge also fires the cycle trigger (BEFORE triggers run before CHECK), so it is excluded here and stays a PostgresException.
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.CheckViolation && e.ConstraintName == CycleConstraint
+            && relation.FromAgentId != relation.ToAgentId)
+        {
+            throw new OrgCycleException(relation.FromAgentId, relation.ToAgentId);
+        }
     }
 
     /// <inheritdoc />
@@ -121,6 +137,34 @@ public sealed class OrgRelationRepository(NpgsqlDataSource dataSource) : IOrgRel
     /// <inheritdoc />
     Task<OrgRelation?> IOrgRelationStore.EndAsync(Guid id, long expectedVersion, DateTimeOffset endsAt, CancellationToken ct) =>
         EndAsync(id, expectedVersion, endsAt, null, ct);
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// One transaction: the end and the insert commit together or not at all. A stale end and a duplicate live key (SQLSTATE 23505,
+    /// which a concurrent writer can cause) both return null with nothing written. The cycle is refused by the insert's trigger, so
+    /// the transaction rolls back and the old edge stays live.
+    /// </remarks>
+    public async Task<OrgRelation?> ReplaceAsync(Guid? endId, long endVersion, NewOrgRelation replacement, DateTimeOffset endsAt, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(replacement);
+        await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var tx = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (endId is { } id && await EndAsync(id, endVersion, endsAt, tx, ct).ConfigureAwait(false) is null)
+            {
+                return null;
+            }
+
+            var stored = await InsertAsync(replacement, tx, ct).ConfigureAwait(false);
+            await tx.CommitAsync(ct).ConfigureAwait(false);
+            return stored;
+        }
+        catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
+        {
+            return null;
+        }
+    }
 
     internal static string ToSql(OrgRelationKind kind) => kind switch
     {
