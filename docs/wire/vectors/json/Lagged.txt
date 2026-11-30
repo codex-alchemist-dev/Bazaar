@@ -1,7 +1,7 @@
 Golden frame: Lagged
 Codec: json (text)
 Protocol: 1.2
-Schema hash: sha256:7daee849d7535b87c8f591f94bc0ff0288478c92c5f28ff8278ef48d0423b0d7
+Schema hash: sha256:fbeef628178842fc9d164d28420e8f9e4958ed70461dabcabff1ffbddf36fdb6
 Payload record: Bazaar.Contracts.Wire.Lagged
 Envelope: v=1 t=lagged k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 201 bytes
