@@ -1,4 +1,5 @@
 using Bazaar.Server.Hive.Abstractions;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Hive.Settings;
@@ -76,10 +77,14 @@ public sealed class SettingsHiveGrantStore(ISettingStore settings) : IHiveGrantS
         }
     }
 
+    /// <summary>The granter text is canonical <c>kind:id</c> when it parses; a bare name is a user.</summary>
+    private static Principal ActorFor(string actorId) =>
+        Principal.TryParse(actorId, out var principal) ? principal : Principal.User(actorId);
+
     private async Task WriteAsync(IReadOnlyList<HiveGrantEntry> next, string actorId, CancellationToken ct)
     {
         var result = await settings.SetAsync(
-            HiveSettings.Grants, next, new SettingActor(actorId, SettingRole.Operator), cancellationToken: ct).ConfigureAwait(false);
+            HiveSettings.Grants, next, new SettingActor(ActorFor(actorId), SettingRole.Operator), cancellationToken: ct).ConfigureAwait(false);
         if (result.Outcome != SettingWriteOutcome.Accepted)
         {
             throw new InvalidOperationException($"{HiveSettings.GrantsName} was not changed: {result.Reason}");

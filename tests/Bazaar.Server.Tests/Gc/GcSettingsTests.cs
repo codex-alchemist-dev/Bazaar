@@ -2,6 +2,7 @@ using System.Text.Json;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Gc;
@@ -71,7 +72,7 @@ public sealed class GcSettingsTests
     {
         Assert.Equal("privacy.owner_dm_read_marker", GcSettings.OwnerDmReadMarkerKey.Name);
         Assert.True(GcSettings.OwnerDmReadMarkerKey.Default);
-        var owner = new SettingActor("owner", SettingRole.Owner);
+        var owner = new SettingActor(Principal.User("owner"), SettingRole.Owner);
         using var on = JsonDocument.Parse("true");
         using var off = JsonDocument.Parse("false");
 

@@ -20,20 +20,23 @@ public enum SkimmerOutagePolicy
 /// </summary>
 public static class SkimmerSettings
 {
+    /// <summary>The Bazaar <c>agent</c> scope level. The catalogue entry lives in <c>BazaarSettingScopes</c> (Bazaar.Settings.Composition); this assembly cannot reference it, and scope equality is by name.</summary>
+    private static readonly SettingScope _agentScope = SettingScope.Parse("agent");
+
     /// <summary><c>skimmer.threshold_bp</c>. Relevance score, in basis points, at which a message wakes an agent.</summary>
     public static readonly SettingKey<int> ThresholdBpKey = new(
-        "skimmer.threshold_bp", 7000, SettingScope.Agent, SettingRole.Operator,
+        "skimmer.threshold_bp", 7000, _agentScope, SettingRole.Operator,
         "Relevance score, in basis points, at which a message wakes an agent.",
         approvalTier: ApprovalTier.Tier2, validate: BasisPoints);
 
     /// <summary><c>skimmer.mention_exempt_from_scored_cap</c>. Whether a mention skips the scored wake cap.</summary>
     public static readonly SettingKey<bool> MentionExemptFromScoredCapKey = new(
-        "skimmer.mention_exempt_from_scored_cap", true, SettingScope.Agent, SettingRole.Operator,
+        "skimmer.mention_exempt_from_scored_cap", true, _agentScope, SettingRole.Operator,
         "Whether a mention skips the scored wake cap.", approvalTier: ApprovalTier.Tier2);
 
     /// <summary><c>skimmer.dm_always_wakes</c>. Whether a direct message always wakes its agent.</summary>
     public static readonly SettingKey<bool> DmAlwaysWakesKey = new(
-        "skimmer.dm_always_wakes", true, SettingScope.Agent, SettingRole.Operator,
+        "skimmer.dm_always_wakes", true, _agentScope, SettingRole.Operator,
         "Whether a direct message always wakes its agent.", approvalTier: ApprovalTier.Tier2);
 
     /// <summary><c>skimmer.scorer_model</c>. Gateway model id that scores messages. Needs counsel: GC text leaves the install.</summary>
@@ -84,7 +87,7 @@ public static class SkimmerSettings
 
     /// <summary><c>skimmer.forced_wake_in_curfew</c>. Whether a forced wake may run during an agent's curfew.</summary>
     public static readonly SettingKey<bool> ForcedWakeInCurfewKey = new(
-        "skimmer.forced_wake_in_curfew", false, SettingScope.Agent, SettingRole.Operator,
+        "skimmer.forced_wake_in_curfew", false, _agentScope, SettingRole.Operator,
         "Whether a forced wake may run during an agent's curfew.", approvalTier: ApprovalTier.Tier2);
 
     /// <summary>Every <c>skimmer.*</c> key this build reads from the registry.</summary>

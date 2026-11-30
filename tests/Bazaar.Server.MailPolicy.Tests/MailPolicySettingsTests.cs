@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +10,7 @@ namespace Bazaar.Server.MailPolicy.Tests;
 /// <summary>The mail policy keys (doc 22, doc 45 step 11): registration, safe defaults and the back end names.</summary>
 public sealed class MailPolicySettingsTests
 {
-    private static readonly SettingActor _operator = new("setup:plan", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.System("setup.plan"), SettingRole.Operator);
 
     private static readonly SettingRegistry _known = BuiltInSettingRegistries.WithContributions([new MailPolicySettingContribution()]);
 

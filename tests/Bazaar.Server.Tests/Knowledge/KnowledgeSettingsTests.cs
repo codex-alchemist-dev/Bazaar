@@ -1,6 +1,7 @@
 using Bazaar.Server.Knowledge;
 using Bazaar.Server.Knowledge.Health;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Knowledge;
@@ -44,7 +45,7 @@ public sealed class KnowledgeSettingsTests
     [Fact]
     public void Widening_metrics_visibility_to_peers_needs_approval_but_owner_only_does_not()
     {
-        var actor = new SettingActor("test-operator", SettingRole.Operator);
+        var actor = new SettingActor(Principal.User("test-operator"), SettingRole.Operator);
 
         var peers = KnowledgeSettings.AgentMetricsVisibilityKey.Evaluate(actor, Json("\"peers\""));
         var owner = KnowledgeSettings.AgentMetricsVisibilityKey.Evaluate(actor, Json("\"owner\""));
@@ -63,7 +64,7 @@ public sealed class KnowledgeSettingsTests
     [Fact]
     public void Human_text_archive_opt_in_is_held_for_approval()
     {
-        var evaluation = KnowledgeSettings.ArchiveIncludeHumanText.Evaluate(new SettingActor("test-owner", SettingRole.Owner), Json("true"));
+        var evaluation = KnowledgeSettings.ArchiveIncludeHumanText.Evaluate(new SettingActor(Principal.User("test-owner"), SettingRole.Owner), Json("true"));
 
         Assert.Equal(SettingWriteOutcome.PendingApproval, evaluation.Outcome);
     }

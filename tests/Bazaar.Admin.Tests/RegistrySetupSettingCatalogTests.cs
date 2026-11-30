@@ -6,9 +6,10 @@ using Bazaar.Server.Gateway;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.Modules.Settings;
 using Bazaar.Server.Settings;
-using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
+using Cdax.Core;
 using Cdax.Settings;
+using Cdax.Setup;
 
 namespace Bazaar.Admin.Tests;
 
@@ -81,7 +82,7 @@ public sealed class RegistrySetupSettingCatalogTests
         Assert.Equal("host.status.port", row.Key);
         Assert.Equal(SettingScope.Install, row.Scope);
         Assert.Equal(string.Empty, row.ScopeId);
-        Assert.Equal("operator", row.ActorId);
+        Assert.Equal(Principal.User("operator"), row.Actor.Actor);
         Assert.Equal(SettingWriteOutcome.Accepted, row.Outcome);
         Assert.Equal("0", row.OldValueJson);
         Assert.Equal("8443", row.NewValueJson);

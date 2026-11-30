@@ -1,6 +1,7 @@
 using System.Globalization;
 using Bazaar.Server.Providers.ClaudeCode;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Host.Composition;
@@ -12,7 +13,7 @@ namespace Bazaar.Server.Host.Composition;
 /// </summary>
 public sealed class SettingsClaudeCodeAcknowledgementStore(ISettingStore settings) : IClaudeCodeAcknowledgementStore
 {
-    private const string _actorId = "claude-code-setup";
+    private static readonly Principal _actor = Principal.System("claude-code-setup");
 
     public async ValueTask<DateTimeOffset?> GetAcknowledgedAtAsync(CancellationToken cancellationToken)
     {
@@ -30,7 +31,7 @@ public sealed class SettingsClaudeCodeAcknowledgementStore(ISettingStore setting
         var result = await settings.SetAsync(
             ClaudeCodeSettings.TermsAcknowledgedAt,
             acknowledgedAt.UtcDateTime.ToString("O", CultureInfo.InvariantCulture),
-            new SettingActor(_actorId, SettingRole.Operator),
+            new SettingActor(_actor, SettingRole.Operator),
             cancellationToken: cancellationToken).ConfigureAwait(false);
         if (result.Outcome != SettingWriteOutcome.Accepted)
         {

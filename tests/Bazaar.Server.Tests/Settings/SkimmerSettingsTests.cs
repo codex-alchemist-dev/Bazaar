@@ -2,6 +2,7 @@ using System.Text.Json;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Skimmer.Digest;
 using Bazaar.Server.Skimmer.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;
@@ -9,7 +10,7 @@ namespace Bazaar.Server.Tests.Settings;
 /// <summary>The <c>skimmer.*</c> keys from doc 13: defaults, approval and registration (database-free).</summary>
 public sealed class SkimmerSettingsTests
 {
-    private static readonly SettingActor _operator = new("operator", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("operator"), SettingRole.Operator);
 
     /// <summary>Outcome of a write of <paramref name="value"/> by an operator, in wire form.</summary>
     private static SettingWriteOutcome Outcome<T>(SettingKey<T> key, T value) =>

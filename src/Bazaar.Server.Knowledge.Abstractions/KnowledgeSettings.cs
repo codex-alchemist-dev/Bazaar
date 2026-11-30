@@ -48,6 +48,9 @@ public enum BiggerChangeClass
 /// </remarks>
 public static class KnowledgeSettings
 {
+    /// <summary>The Bazaar <c>project</c> scope level. The catalogue entry lives in <c>BazaarSettingScopes</c> (Bazaar.Settings.Composition); this assembly cannot reference it, and scope equality is by name.</summary>
+    private static readonly SettingScope _projectScope = SettingScope.Parse("project");
+
     public static readonly SettingKey<int> HiveGrantReviewDays = new(
         "hive.grant_review_days", 30, SettingScope.Install, SettingRole.Owner,
         "Days a nightly batch of Hive lessons waits for review before it is copied automatically. 0 keeps every batch under review.",
@@ -64,26 +67,26 @@ public static class KnowledgeSettings
         "Project-level signals shown as morale. Each is a count or share from recorded facts.");
 
     public static readonly SettingKey<int> HealthCoverageDropPoints = new(
-        "health.coverage_drop_points", HealthDefaults.CoverageDropPoints, SettingScope.Project, SettingRole.Owner,
+        "health.coverage_drop_points", HealthDefaults.CoverageDropPoints, _projectScope, SettingRole.Owner,
         "Coverage drop, in percentage points, that raises an alert. Compared only within one toolchain.",
         validate: Between(0, 100));
 
     public static readonly SettingKey<int> HealthBuildFailureStreak = new(
-        "health.build_failure_streak", HealthDefaults.BuildFailureStreak, SettingScope.Project, SettingRole.Owner,
+        "health.build_failure_streak", HealthDefaults.BuildFailureStreak, _projectScope, SettingRole.Owner,
         "Consecutive failed builds that raise an alert.",
         validate: Between(1, 100));
 
     public static readonly SettingKey<IReadOnlyList<ChapterCadence>> ArchiveChapterCadenceKey = new(
-        "archive.chapter_cadence", [ChapterCadence.ReleaseTag, ChapterCadence.Monthly], SettingScope.Project, SettingRole.Owner,
+        "archive.chapter_cadence", [ChapterCadence.ReleaseTag, ChapterCadence.Monthly], _projectScope, SettingRole.Owner,
         "When Archive chapters are written: at each release tag, monthly, or on demand.");
 
     public static readonly SettingKey<bool> ArchiveIncludeHumanText = new(
-        "archive.include_human_text", false, SettingScope.Project, SettingRole.Owner,
+        "archive.include_human_text", false, _projectScope, SettingRole.Owner,
         "Include human messages in the Archive, opted in per GC. Needs counsel review.",
         ApprovalTier.Tier2);
 
     public static readonly SettingKey<bool> ArchiveIncludeCouncilReasons = new(
-        "archive.include_council_reasons", true, SettingScope.Project, SettingRole.Owner,
+        "archive.include_council_reasons", true, _projectScope, SettingRole.Owner,
         "Include Council reasons in the Archive. Reasons appear only after the joint reveal; that rule is a floor enforced by the Archive generator.");
 
     public static readonly SettingKey<IReadOnlyList<BiggerChangeClass>> CouncilBiggerChangeClassesKey = new(

@@ -164,14 +164,14 @@ public static class HostSettings
 public static class BuiltInSettingRegistries
 {
     /// <summary>Every <c>host.*</c> key from doc 03.</summary>
-    public static SettingRegistry Host { get; } = new(HostSettings.All);
+    public static SettingRegistry Host { get; } = new(HostSettings.All, BazaarSettingScopes.Catalogue);
 
     /// <summary>
     /// Every built-in setting: the host keys, the calendar keys (doc 24), the knowledge keys (doc 25), the
     /// constellation keys (doc 19), the doc 15 security keys and the doc 07 soul keys. Module keys (the module manager's, doc 42 and doc 49, and the
     /// gateway's, doc 05) arrive as contributions through <see cref="WithContributions"/>, so the host composes them.
     /// </summary>
-    public static SettingRegistry Known { get; } = new(BuiltInSettings);
+    public static SettingRegistry Known { get; } = new(BuiltInSettings, BazaarSettingScopes.Catalogue);
 
     private static IEnumerable<SettingDefinition> BuiltInSettings =>
         HostSettings.All
@@ -188,8 +188,8 @@ public static class BuiltInSettingRegistries
     /// contribution is rejected, as a duplicate in the constructor. The host builds its registry this way.
     /// </summary>
     public static SettingRegistry WithContributions(IEnumerable<ISettingContribution> contributions) =>
-        SettingRegistry.Combine(BuiltInSettings, contributions);
+        SettingRegistry.Combine(BuiltInSettings, contributions, BazaarSettingScopes.Catalogue);
 
     /// <summary>Every <c>constellation.*</c> key from doc 19. Kept apart from <see cref="Host"/>, which holds only <c>host.*</c>.</summary>
-    public static SettingRegistry Constellation { get; } = new(ConstellationSettings.All);
+    public static SettingRegistry Constellation { get; } = new(ConstellationSettings.All, BazaarSettingScopes.Catalogue);
 }

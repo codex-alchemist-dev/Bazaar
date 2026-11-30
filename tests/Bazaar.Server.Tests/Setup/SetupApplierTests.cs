@@ -4,6 +4,7 @@ using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Cdax.Core;
 using Cdax.Settings;
 using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
@@ -196,7 +197,7 @@ public sealed class SetupApplierTests
 
         var setting = Assert.Single(harness.SettingAudit.Entries, e => e.Key == "host.shutdown_timeout_seconds");
         Assert.Equal(SettingWriteOutcome.Accepted, setting.Outcome);
-        Assert.Equal(_operator, setting.ActorId);
+        Assert.Equal(Principal.User(_operator), setting.Actor.Actor);
         Assert.Null(setting.OldValueJson);
         Assert.Equal("20", setting.NewValueJson);
     }

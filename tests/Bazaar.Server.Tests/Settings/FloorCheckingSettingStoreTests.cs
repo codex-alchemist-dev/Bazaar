@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;
@@ -12,7 +13,7 @@ public sealed class FloorCheckingSettingStoreTests
     private const string _ownBranch = "security.push.own_branch_untainted_tier";
     private const string _tier2 = "security.approval.tier2_when_untainted";
 
-    private static readonly SettingActor _owner = new("owner:dom", SettingRole.Owner);
+    private static readonly SettingActor _owner = new(Principal.User("owner-dom"), SettingRole.Owner);
 
     private static JsonElement Json(string text) => JsonSerializer.Deserialize<JsonElement>(text);
 
@@ -23,7 +24,7 @@ public sealed class FloorCheckingSettingStoreTests
         var definitions = SecuritySettings.Build(ApprovalTier.None);
         if (extra is not null)
             definitions = [.. definitions, .. extra];
-        var inner = new InMemorySettingStore(new SettingRegistry(definitions), sink);
+        var inner = new InMemorySettingStore(new SettingRegistry(definitions, BazaarSettingScopes.Catalogue), sink);
         return (new FloorCheckingSettingStore(inner, sink), inner, sink);
     }
 
@@ -46,7 +47,7 @@ public sealed class FloorCheckingSettingStoreTests
         var entry = Assert.Single(sink.Entries);
         Assert.Equal(SettingWriteOutcome.Rejected, entry.Outcome);
         Assert.Equal(key, entry.Key);
-        Assert.Equal(_owner.Id, entry.ActorId);
+        Assert.Equal(_owner.Action, entry.Actor);
         Assert.Equal(proposed, entry.NewValueJson);
         Assert.NotNull(entry.Reason);
     }
@@ -77,7 +78,7 @@ public sealed class FloorCheckingSettingStoreTests
         Assert.Equal(SettingWriteOutcome.Accepted, entry.Outcome);
         Assert.Equal("60", entry.OldValueJson);
         Assert.Equal("30", entry.NewValueJson);
-        Assert.Equal(_owner.Id, entry.ActorId);
+        Assert.Equal(_owner.Action, entry.Actor);
         Assert.Null(entry.Reason);
     }
 
@@ -122,7 +123,7 @@ public sealed class FloorCheckingSettingStoreTests
     {
         var tier3 = new SettingKey<IReadOnlyList<Tier3Action>>(_tier3, SecuritySettings.DefaultTier3Actions, SettingScope.Install, SettingRole.Owner, "Test copy.");
         var sink = new InMemorySettingAuditSink();
-        var inner = new InMemorySettingStore(new SettingRegistry([tier3]), sink);
+        var inner = new InMemorySettingStore(new SettingRegistry([tier3], BazaarSettingScopes.Catalogue), sink);
         var store = new FloorCheckingSettingStore(inner, sink);
 
         var result = await store.SetAsync(tier3, [Tier3Action.Captcha], _owner, "", TestContext.Current.CancellationToken);
@@ -135,7 +136,7 @@ public sealed class FloorCheckingSettingStoreTests
     [Fact]
     public async Task A_non_security_key_passes_straight_through()
     {
-        var skimmer = new SettingKey<int>("skimmer.scored_wakes_per_hour", 20, SettingScope.Agent, SettingRole.Owner, "Test copy.");
+        var skimmer = new SettingKey<int>("skimmer.scored_wakes_per_hour", 20, BazaarSettingScopes.Agent, SettingRole.Owner, "Test copy.");
         var (store, inner, sink) = Open([skimmer]);
 
         var result = await store.SetJsonAsync("skimmer.scored_wakes_per_hour", Json("5"), _owner, "agent:charles", TestContext.Current.CancellationToken);
@@ -149,7 +150,7 @@ public sealed class FloorCheckingSettingStoreTests
     public async Task Shipped_security_keys_hold_an_accepted_tightening_for_approval_and_store_nothing()
     {
         var sink = new InMemorySettingAuditSink();
-        var inner = new InMemorySettingStore(new SettingRegistry(SecuritySettings.All), sink);
+        var inner = new InMemorySettingStore(new SettingRegistry(SecuritySettings.All, BazaarSettingScopes.Catalogue), sink);
         var store = new FloorCheckingSettingStore(inner, sink);
 
         var result = await store.SetJsonAsync(_taskScope, Json("30"), _owner, "", TestContext.Current.CancellationToken);
@@ -164,7 +165,7 @@ public sealed class FloorCheckingSettingStoreTests
     public async Task A_refused_floor_write_on_a_shipped_key_is_refused_before_the_approval_hold()
     {
         var sink = new InMemorySettingAuditSink();
-        var inner = new InMemorySettingStore(new SettingRegistry(SecuritySettings.All), sink);
+        var inner = new InMemorySettingStore(new SettingRegistry(SecuritySettings.All, BazaarSettingScopes.Catalogue), sink);
         var store = new FloorCheckingSettingStore(inner, sink);
 
         var result = await store.SetJsonAsync(_ownBranch, Json("7"), _owner, "", TestContext.Current.CancellationToken);
