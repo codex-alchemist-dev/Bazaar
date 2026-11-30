@@ -64,11 +64,6 @@ internal sealed class FakeOutboundStore : IOutboundMailStore
         FailCount ? Task.FromException<OutboundBacklog>(new InvalidOperationException("db down")) : Task.FromResult(new OutboundBacklog(0, 0, 0));
 }
 
-internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
-{
-    public override DateTimeOffset GetUtcNow() => now;
-}
-
 /// <summary>The durable outbound store's dispatcher, worker, Sent copy rendering and composition (doc 22, PROPOSED).</summary>
 public class OutboundStoreTests
 {
@@ -324,7 +319,8 @@ public class OutboundStoreTests
         Assert.NotNull(full.GetRequiredService<OutboundDispatcherHolder>().Value);
         Assert.Equal(7, full.GetRequiredService<OutboundOptions>().BatchLimit);
         Assert.Contains(full.GetServices<IHostedService>(), s => s is OutboundRetryWorker);
-        Assert.Single(without, d => d.ServiceType == typeof(IHostedService));
+        // The outbound worker and the held-mail sweeper: two hosted services, always registered.
+        Assert.Equal(2, without.Count(d => d.ServiceType == typeof(IHostedService)));
     }
 
     [Fact]
