@@ -31,3 +31,20 @@ public interface IVmStartedObserver
     /// <summary>Called once per successful start.</summary>
     ValueTask OnStartedAsync(VmStartContext vm, CancellationToken ct);
 }
+
+/// <summary>
+/// Says that a backend's VMs cannot reach any network by construction, so there is nothing for the egress enforcer to filter (doc 16 "Egress
+/// start guard"). A backend that cannot say so truthfully registers none, and its VMs start only after the egress policy is in force for them.
+/// Registered by the backend's own module, one per backend key.
+/// </summary>
+public interface IVmNetworkIsolation
+{
+    /// <summary>The VM backend key this answers for (<c>hyperv</c>, <c>kvm</c>, <c>windows-sandbox</c>).</summary>
+    string BackendKey { get; }
+
+    /// <summary>
+    /// True only when this VM has no network path at all: the backend defines it with no network adapter, or with networking disabled, and
+    /// the operator cannot add one. A guess or a default is not enough: a wrong true lets a VM start with open egress.
+    /// </summary>
+    ValueTask<bool> IsIsolatedByConstructionAsync(VmStartContext vm, CancellationToken ct);
+}
