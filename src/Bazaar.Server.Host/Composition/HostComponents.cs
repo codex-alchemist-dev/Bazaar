@@ -21,6 +21,8 @@ using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Analytics.Git;
 using Bazaar.Server.Analytics.Postgres;
+using Bazaar.Server.Dashboard;
+using Bazaar.Server.Dashboard.Gc;
 using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Athanor.Vault;
 using Bazaar.Server.AuditReader;
@@ -89,6 +91,8 @@ using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Kek.OpenBao;
 using Bazaar.Server.Identity.Postgres;
+using Bazaar.Server.GcDigest;
+using Bazaar.Server.HandoverInbox;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Kodo;
 using Bazaar.Server.Kodo.Postgres;
@@ -102,6 +106,7 @@ using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
 using Bazaar.Server.Mentions;
 using Bazaar.Server.Mirror;
+using Bazaar.Server.ProgramLogs;
 using Bazaar.Server.Modules;
 using Bazaar.Server.Observatory;
 using Bazaar.Server.Observatory.Postgres;
@@ -195,6 +200,7 @@ public static class HostComponents
         new Bazaar.Server.Security.SecurityComponent(),
         new ReadAuditComponent(),
         new Bazaar.Server.ReadAudit.Npgsql.ReadAuditNpgsqlComponent(),
+        new Bazaar.Server.ProgramLogs.ProgramLogsComponent(),
         new SettingsComponent(),
         new SetupComponent(),
         new WalkthroughComponent(),
@@ -224,10 +230,14 @@ public static class HostComponents
         new GcReactionsComponent(),
         new CalendarComponent(),
         new InterruptsComponent(),
+        new GcDigestComponent(),
+        new HandoverInboxComponent(),
         new OrgComponent(),
         new Bazaar.Server.Company.CompanyComponent(),
         new CompanyBuildComponent(),
         new CodingWorkspaceGitHubComponent(),
+        // Server-side PR verification (doc 17). Runs nothing until a confined command runner is supplied or Bazaar:Verification:AllowUnconfinedRunner is set.
+        new Bazaar.Server.Verification.VerificationComponent(),
         new Bazaar.Server.Company.Postgres.CompanyPostgresComponent(),
         new FunComponent(),
         new LuckyComponent(),
@@ -245,6 +255,9 @@ public static class HostComponents
         new MemberRosterComponent(),
         new StatusProvidersComponent(),
         new ConstellationComponent(),
+        new Bazaar.Server.GitSolarSystem.GitSolarSystemComponent(),
+        new LibGit2HistoryComponent(),
+        new Bazaar.Server.Constellation.GraphRetrieval.GraphRetrievalCpuComponent(),
         new BackupComponent(),
         new SearchComponent(),
         new PgFtsSearchComponent(),
@@ -274,6 +287,8 @@ public static class HostComponents
         // Sealed storage (doc 61). The kernel orders them: sealed-storage, then sealed-git, then sealed-vault (after memory). sealed-vault
         // changes nothing unless Bazaar:SealedVault:Enabled is true.
         new SealedStorageComponent(),
+        new Bazaar.Server.SealedStorage.Linux.SealedStorageLinuxComponent(),
+        new Bazaar.Server.SealedStorage.Windows.SealedStorageWindowsComponent(),
         new SealedGitComponent(),
         new LinuxSealedGitComponent(),
         new WindowsSealedGitComponent(),
@@ -295,6 +310,8 @@ public static class HostComponents
         new AnalyticsComponent(),
         new AnalyticsPostgresComponent(),
         new AnalyticsGitComponent(),
+        new DashboardComponent(),
+        new DashboardGcComponent(),
         new AccountApprovalComponent(),
         new OwnerQueueComponent(),
         // Provider manifests for the Postgres stores (kind Provider). The host still composes each store where it is needed.
@@ -339,6 +356,7 @@ public static class HostComponents
         new Bazaar.ModulePermissions.Audit.ModulePermissionsAuditComponent(),
         new BackupPolicyComponent(),
         new MailPolicyComponent(),
+        new Bazaar.Server.Privacy.PrivacyComponent(),
         new ConduitComponent(),
         new WireDiscoveryComponent(),
         // Doc 90: every transport and codec is its own optional module; the connection layer offers whatever is installed.

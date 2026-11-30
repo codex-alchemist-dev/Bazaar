@@ -41,7 +41,9 @@ public sealed class HiveComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:hive"],
-        SoftDependsOn: ["constellation", "vault"]);
+        SoftDependsOn: ["constellation", "vault"],
+        Description: "Hive Mind: copies procedural and failure lessons between projects under owner grants, with the grants stored in Postgres.",
+        Tags: ["memory", "company"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

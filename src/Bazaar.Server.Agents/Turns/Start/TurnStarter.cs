@@ -56,7 +56,8 @@ public sealed class TurnStarter(
             request.ToolAllowlist,
             TriggerGcId: trigger?.GcId?.ToString("D"),
             TriggerGcSeq: trigger?.GcSeq,
-            ChainDepth: depth);
+            ChainDepth: depth,
+            InboxRefs: due.Select(item => new InboxItemRef(item.Kind, item.SourceRef, item.GcId, item.GcSeq)).ToList());
 
         // A task wake (a card assignment whose source is the card id) starts the task session hooks before the first turn.
         var task = due.FirstOrDefault(IsTaskItem);

@@ -16,7 +16,9 @@ public sealed class EmbeddingsRemoteComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["embeddings"],
-        Provides: ["embeddings:provider:openai-compatible"]);
+        Provides: ["embeddings:provider:openai-compatible"],
+        Description: "Embedding provider for any OpenAI-compatible HTTP endpoint, so operators can use a remote embedding model.",
+        Tags: ["memory", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

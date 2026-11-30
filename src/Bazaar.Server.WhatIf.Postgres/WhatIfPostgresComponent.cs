@@ -16,7 +16,9 @@ public sealed class WhatIfPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["what-if"],
-        Provides: ["feature:what-if-postgres"]);
+        Provides: ["feature:what-if-postgres"],
+        Description: "Postgres provider for the What If run store, replacing the fail-closed default.",
+        Tags: ["company", "data", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
