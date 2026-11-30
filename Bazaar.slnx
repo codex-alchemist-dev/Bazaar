@@ -413,6 +413,7 @@
     <Project Path="src/Bazaar.Server.Projects/Bazaar.Server.Projects.csproj" />
     <Project Path="src/Bazaar.Server.Projects.Abstractions/Bazaar.Server.Projects.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Council.Http/Bazaar.Server.Council.Http.csproj" />
+    <Project Path="src/Bazaar.Server.Council.AgentTools/Bazaar.Server.Council.AgentTools.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.Postgres/Bazaar.Server.SignIn.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.Passkeys/Bazaar.Server.SignIn.Passkeys.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.Passkeys.Abstractions/Bazaar.Server.SignIn.Passkeys.Abstractions.csproj" />
