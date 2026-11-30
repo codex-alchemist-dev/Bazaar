@@ -153,6 +153,8 @@
     { "type": "Bazaar.Server.Council.Postgres.CouncilPostgresComponent", "assembly": "Bazaar.Server.Council.Postgres" },
     { "type": "Bazaar.Server.Council.Http.CouncilHttpComponent", "assembly": "Bazaar.Server.Council.Http" },
     { "type": "Bazaar.Server.Council.Hosting.CouncilHostingComponent", "assembly": "Bazaar.Server.Council.Hosting" },
+    { "type": "Bazaar.Server.Council.SiteAccess.CouncilSiteAccessComponent", "assembly": "Bazaar.Server.Council.SiteAccess" },
+    { "type": "Bazaar.Server.Council.SiteAccess.Postgres.CouncilSiteAccessPostgresComponent", "assembly": "Bazaar.Server.Council.SiteAccess.Postgres" },
     { "type": "Bazaar.Server.Council.AgentTools.CouncilAgentToolsComponent", "assembly": "Bazaar.Server.Council.AgentTools" },
     { "type": "Bazaar.Server.CompanyMemory.CompanyMemoryComponent", "assembly": "Bazaar.Server.CompanyMemory" },
     { "type": "Bazaar.Server.Twin.TwinComponent", "assembly": "Bazaar.Server.Twin" },

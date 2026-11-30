@@ -558,6 +558,8 @@
     <Project Path="src/Bazaar.Server.Mail.Abstractions/Bazaar.Server.Mail.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Mail/Bazaar.Server.Mail.csproj" />
     <Project Path="src/Bazaar.Server.Council.Hiring/Bazaar.Server.Council.Hiring.csproj" />
+    <Project Path="src/Bazaar.Server.Council.SiteAccess/Bazaar.Server.Council.SiteAccess.csproj" />
+    <Project Path="src/Bazaar.Server.Council.SiteAccess.Postgres/Bazaar.Server.Council.SiteAccess.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Agents.Abstractions/Bazaar.Server.Agents.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Agents/Bazaar.Server.Agents.csproj" />
     <Project Path="src/Bazaar.Server.Identity.Postgres/Bazaar.Server.Identity.Postgres.csproj" />
@@ -1157,6 +1159,7 @@
     <Project Path="tests/Bazaar.Server.Coding.Tests/Bazaar.Server.Coding.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.Tests/Bazaar.Server.Mail.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Council.Hiring.Tests/Bazaar.Server.Council.Hiring.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Council.SiteAccess.Tests/Bazaar.Server.Council.SiteAccess.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Council.Hosting.Tests/Bazaar.Server.Council.Hosting.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Identity.Postgres.Tests/Bazaar.Server.Identity.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Skimmer.Tests/Bazaar.Server.Skimmer.Tests.csproj" />
