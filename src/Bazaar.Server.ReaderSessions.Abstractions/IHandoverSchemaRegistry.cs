@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Bazaar.Server.Security.Readers;
+namespace Bazaar.Server.ReaderSessions;
 
 /// <summary>Looks up the hand-over schemas the server has registered. Unknown ids are refused by the validator.</summary>
 public interface IHandoverSchemaRegistry

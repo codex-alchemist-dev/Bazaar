@@ -1,8 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
-using Bazaar.Server.Twin;
+using Bazaar.Server.ReaderSessions;
 
-namespace Bazaar.Server.ReaderSessions;
+namespace Bazaar.Server.Twin;
 
 /// <summary>
 /// The real <see cref="ITwinPromptModel"/> (doc 25 WP4): the Twin prompt runs in a reader session in plain-text mode, with no
