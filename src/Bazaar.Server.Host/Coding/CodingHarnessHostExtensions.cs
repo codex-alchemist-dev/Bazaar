@@ -130,7 +130,7 @@ public static class CodingHarnessHostExtensions
 
         // GitHub side (doc 21). The token provider and the adapter are the concretes in Bazaar.Server.GitHub; their own dependencies
         // (the identity token client, the HTTP client) are the host's to bind.
-        services.TryAddSingleton<IGitHubTokenProvider, IdentityServiceGitHubTokenProvider>();
+        services.TryAddSingleton(sp => Bazaar.Server.GitHub.GitHubRegistration.CreateTokenProvider(sp));
         // The fetch and push credential seam (doc 52): a short-lived token narrowed to the one repository being fetched or pushed.
         services.AddBazaarGitHubCredentialSource();
         services.TryAddSingleton<IGitHubRateState, InMemoryGitHubRateState>();

@@ -144,6 +144,7 @@ public static class HostApplicationExtensions
         services.AddBazaarGeneticMemoryPostgres();
         services.AddBazaarIdentityKekPostgres();
         services.AddBazaarPostgresCredentialLeases();
+        services.AddBazaarPostgresGitHubAppKeys();
         services.AddBazaarVmsPostgres();
         services.AddBazaarVms(configuration);
         // Developer sandbox (doc 48 section 2.1) composes through its components in HostComponents (see DevSandboxComponent): the core, then
