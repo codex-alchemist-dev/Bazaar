@@ -20,7 +20,9 @@ public sealed class RetentionComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["retention:policy", "retention:inventory"]);
+        Provides: ["retention:policy", "retention:inventory"],
+        Description: "Retention rules per data category: keep by default, or set periods, soft-delete windows and erase methods per category.",
+        Tags: ["data", "settings"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

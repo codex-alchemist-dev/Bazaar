@@ -309,6 +309,76 @@ public sealed class VirshKvmHostTests
         Assert.Equal<string>(["domstate", "bazaar-x"], info.ArgumentList);
     }
 
+    [Fact]
+    public async Task The_vsock_cid_is_read_from_dumpxml()
+    {
+        _runner.Default("dumpxml", new KvmCommandResult(0, DomainXml("<vsock model='virtio'><cid auto='yes' address='7'/></vsock>"), ""));
+
+        var cid = await _host.GetVsockCidAsync(_vm, Ct);
+
+        Assert.Equal(7u, cid);
+        Assert.Equal(Virsh("dumpxml", _vm), Assert.Single(_runner.Calls));
+    }
+
+    [Fact]
+    public async Task A_domain_without_a_vsock_device_or_cid_has_no_cid()
+    {
+        _runner.Script(
+            "dumpxml",
+            new KvmCommandResult(0, DomainXml(""), ""),
+            new KvmCommandResult(0, DomainXml("<vsock model='virtio'/>"), ""));
+
+        Assert.Null(await _host.GetVsockCidAsync(_vm, Ct));
+        Assert.Null(await _host.GetVsockCidAsync(_vm, Ct));
+    }
+
+    [Fact]
+    public async Task A_cid_without_an_address_has_no_cid()
+    {
+        _runner.Default("dumpxml", new KvmCommandResult(0, DomainXml("<vsock model='virtio'><cid auto='yes'/></vsock>"), ""));
+
+        Assert.Null(await _host.GetVsockCidAsync(_vm, Ct));
+    }
+
+    [Fact]
+    public async Task A_missing_domain_has_no_cid()
+    {
+        _runner.Default("dumpxml", new KvmCommandResult(1, "", "error: failed to get domain 'bazaar-x'"));
+
+        Assert.Null(await _host.GetVsockCidAsync(_vm, Ct));
+    }
+
+    [Fact]
+    public async Task An_unreadable_cid_or_malformed_xml_throws_without_echoing_the_xml()
+    {
+        _runner.Default("dumpxml", new KvmCommandResult(0, DomainXml("<vsock><cid address='-1'/></vsock>"), ""));
+        var unreadable = await Assert.ThrowsAsync<KvmCommandException>(() => _host.GetVsockCidAsync(_vm, Ct));
+        Assert.DoesNotContain("address", unreadable.Message);
+
+        _runner.Default("dumpxml", new KvmCommandResult(0, "<domain><devices>", ""));
+        var malformed = await Assert.ThrowsAsync<KvmCommandException>(() => _host.GetVsockCidAsync(_vm, Ct));
+        Assert.Contains(_vm, malformed.Message);
+    }
+
+    [Fact]
+    public async Task A_document_type_declaration_is_refused()
+    {
+        const string xml = "<!DOCTYPE domain [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><domain><devices><vsock><cid address='3'/></vsock></devices></domain>";
+        _runner.Default("dumpxml", new KvmCommandResult(0, xml, ""));
+
+        await Assert.ThrowsAsync<KvmCommandException>(() => _host.GetVsockCidAsync(_vm, Ct));
+    }
+
+    [Fact]
+    public async Task A_cid_lookup_refuses_an_invalid_name_before_any_process_starts()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _host.GetVsockCidAsync("bazaar-x; rm -rf /", Ct));
+
+        Assert.Empty(_runner.Calls);
+    }
+
+    private static string DomainXml(string devices) => $"<domain type='kvm'><name>bazaar</name><devices>{devices}</devices></domain>";
+
     private VirshKvmHost Create(VirshKvmOptions options) => new(
         _runner,
         options,

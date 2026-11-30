@@ -21,7 +21,9 @@ public sealed class EngineToolComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["engine-relay"],
-        Provides: ["feature:engine-tool"]);
+        Provides: ["feature:engine-tool"],
+        Description: "Offers the engine.call tool to agents, under exec-class policy with a rate limit, and taints the session on every result.",
+        Tags: ["agents", "integration", "safety"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

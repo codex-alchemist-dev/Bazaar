@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval.Tests;
+namespace Bazaar.Server.Constellation.GraphRetrieval.Tests;
 
 /// <summary>
 /// Behaviour every <see cref="IGraphKernel"/> must show, whatever the engine. A GPU provider derives from this class

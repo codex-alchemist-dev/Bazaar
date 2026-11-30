@@ -17,7 +17,9 @@ public sealed class SecretsPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:secrets-postgres"]);
+        Provides: ["provider:secrets-postgres"],
+        Description: "Postgres secret store adapters that keep encrypted secrets, composed only when the key encryption key is set.",
+        Tags: ["secrets", "data", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

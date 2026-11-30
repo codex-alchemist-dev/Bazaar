@@ -20,7 +20,9 @@ public sealed class SealedStorageComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["identity-kek"],
-        Provides: ["security:sealed-storage"]);
+        Provides: ["security:sealed-storage"],
+        Description: "Encrypts and tamper-checks on-disk data through the active key provider, with scopes kept in the host data folder.",
+        Tags: ["security", "storage", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

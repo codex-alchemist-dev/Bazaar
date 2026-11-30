@@ -14,7 +14,9 @@ public sealed class GcArchiveComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["gc:provider:archive"]);
+        Provides: ["gc:provider:archive"],
+        Description: "Archive provider for the GC log. It has no code yet and registers no services.",
+        Tags: ["chat", "provider", "needs-review"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
