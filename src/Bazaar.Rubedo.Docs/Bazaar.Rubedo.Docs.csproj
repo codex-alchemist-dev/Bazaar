@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Rubedo reference generator (doc 41d section 6): deterministic Markdown pages from the schema, the function table, the view widget and action sets and the diagnostic codes. A pure library with no UI and no file I/O.</Description>
   </PropertyGroup>
   <ItemGroup>

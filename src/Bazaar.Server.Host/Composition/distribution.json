@@ -42,6 +42,9 @@
     { "type": "Bazaar.Server.Company.CompanyComponent", "assembly": "Bazaar.Server.Company" },
     { "type": "Bazaar.Server.CompanyBuild.CompanyBuildComponent", "assembly": "Bazaar.Server.CompanyBuild" },
     { "type": "Bazaar.Server.CodingWorkspace.GitHub.CodingWorkspaceGitHubComponent", "assembly": "Bazaar.Server.CodingWorkspace.GitHub" },
+    { "type": "Bazaar.Server.CodingGit.GitHub.CodingGitGitHubComponent", "assembly": "Bazaar.Server.CodingGit.GitHub" },
+    { "type": "Bazaar.Server.CodingPermissions.Git.CodingPermissionsGitComponent", "assembly": "Bazaar.Server.CodingPermissions.Git" },
+    { "type": "Bazaar.Server.CodingPermissions.Postgres.CodingPermissionsPostgresComponent", "assembly": "Bazaar.Server.CodingPermissions.Postgres" },
     // Server-side PR verification (doc 17). Runs nothing until a confined command runner is supplied or Bazaar:Verification:AllowUnconfinedRunner is set.
     { "type": "Bazaar.Server.Verification.VerificationComponent", "assembly": "Bazaar.Server.Verification" },
     { "type": "Bazaar.Server.Company.Postgres.CompanyPostgresComponent", "assembly": "Bazaar.Server.Company.Postgres" },

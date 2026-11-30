@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <Description>Desktop chrome controls (doc 93): collapsible sidebar, top strip and sheet host, drawn with the chrome materials and the subtle desktop motion.</Description>
   </PropertyGroup>

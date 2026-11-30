@@ -78,7 +78,7 @@ public static class CodingToolHandlerRegistration
     /// The stand-in for a tool whose service is owned by a module that is not installed. It answers "unavailable" as a failed
     /// call and runs nothing, so the model is told and the runner keeps serving the other tools.
     /// </summary>
-    private sealed class UnavailableToolHandler(string name, ToolCapabilityClass capabilityClass, bool writes, DegradedPart part) : ICodingToolHandler
+    internal sealed class UnavailableToolHandler(string name, ToolCapabilityClass capabilityClass, bool writes, DegradedPart part) : ICodingToolHandler
     {
         /// <inheritdoc />
         public string Name => name;

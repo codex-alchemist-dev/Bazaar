@@ -41,6 +41,7 @@ public sealed class GcReactionsComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Cdax.Settings.ISettingContribution, GcReactionSettingContribution>());
         services.TryAddSingleton(GcReactionsOptionsReader.Read(configuration.GetSection(GcReactionsOptions.SectionName)));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(sp => new SlidingRateLimiter(sp.GetRequiredService<TimeProvider>(), TimeSpan.FromMinutes(1)));
