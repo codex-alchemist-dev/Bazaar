@@ -10,6 +10,7 @@ using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.AgentSafety;
 using Bazaar.Server.AgentSafety.Postgres;
 using Bazaar.Server.AuditReader.Postgres;
+using Bazaar.Server.ReaderSessions.Postgres;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Calendar.Postgres;
@@ -218,6 +219,7 @@ public static class HostApplicationExtensions
         services.AddBazaarInterruptsPostgres();
         services.AddBazaarMentionsPostgres();
         services.AddBazaarAuditReaderPostgres();
+        services.AddBazaarReaderSessionsPostgres();
         services.AddBazaarCompanyMemoryPostgres();
         services.AddBazaarTwinPostgres();
         services.AddBazaarOrgPostgres();

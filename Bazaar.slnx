@@ -428,6 +428,7 @@
     <Project Path="src/Bazaar.Server.Mirror/Bazaar.Server.Mirror.csproj" />
     <Project Path="src/Bazaar.Server.ReaderSessions/Bazaar.Server.ReaderSessions.csproj" />
     <Project Path="src/Bazaar.Server.ReaderSessions.Abstractions/Bazaar.Server.ReaderSessions.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.ReaderSessions.Postgres/Bazaar.Server.ReaderSessions.Postgres.csproj" />
     <Project Path="src/Bazaar.Roles.Biometric/Bazaar.Roles.Biometric.csproj" />
     <Project Path="src/Bazaar.Server.ThinkingGc.Abstractions/Bazaar.Server.ThinkingGc.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ThinkingGc/Bazaar.Server.ThinkingGc.csproj" />
@@ -1032,6 +1033,7 @@
     <Project Path="tests/Bazaar.Server.AgentSafety.Tests/Bazaar.Server.AgentSafety.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Security.Tests/Bazaar.Server.Security.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ReaderSessions.Tests/Bazaar.Server.ReaderSessions.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.ReaderSessions.Postgres.Tests/Bazaar.Server.ReaderSessions.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.OfflineSync.Abstractions.Tests/Bazaar.OfflineSync.Abstractions.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OfflineSync.Tests/Bazaar.Server.OfflineSync.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OfflineSync.Postgres.Tests/Bazaar.Server.OfflineSync.Postgres.Tests.csproj" />
