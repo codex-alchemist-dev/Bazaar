@@ -177,9 +177,8 @@ public static class HostApplicationExtensions
         services.AddBazaarGateway();
         services.AddBazaarGatewayRetentionPostgres();
         services.AddBazaarSecretStore(configuration);
-        // The job queue is a Cdax module (Module.Jobs repository). The Postgres store is its provider (doc 82).
-        services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.AddModuleJobs();
+        // The job queue is a Cdax module (Module.Jobs repository); its Bazaar component owns the Postgres store, the poller and the health contract (doc 82, doc 46 section 10).
+        new Bazaar.Server.Jobs.JobsComponent().AddServices(services, configuration);
         services.AddBazaarPortabilityPostgres();
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
