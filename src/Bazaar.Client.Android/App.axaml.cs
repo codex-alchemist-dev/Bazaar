@@ -36,6 +36,7 @@ using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
 using Bazaar.Client.GitSolarSystem.Panes;
 using Bazaar.Client.Interrupts;
+using Bazaar.Client.Kodo.Panes;
 using Bazaar.Client.Mobile;
 using Bazaar.Client.Modules;
 using Bazaar.Client.Motion;
@@ -275,6 +276,7 @@ public sealed class App : Avalonia.Application
             .. OrgPanes.Modules,
             .. CalendarPanes.Modules,
             .. InterruptPanes.Modules,
+            .. KodoPanes.Modules,
             new EnginePaneModule(),
             .. GitSolarSystemPanes.Modules,
             new AgentAnalyticsPaneModule(),

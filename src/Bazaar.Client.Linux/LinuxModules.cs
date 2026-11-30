@@ -9,6 +9,7 @@ using Bazaar.Client.Gc;
 using Bazaar.Client.GitGui;
 using Bazaar.Client.GitSolarSystem.Panes;
 using Bazaar.Client.Interrupts;
+using Bazaar.Client.Kodo.Panes;
 using Bazaar.Client.Org;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.RyuseiFuda;
@@ -35,6 +36,7 @@ public static class LinuxModules
         .. OrgPanes.Modules,
         .. CalendarPanes.Modules,
         .. InterruptPanes.Modules,
+        .. KodoPanes.Modules,
         .. ColdArchivePanes.Modules,
         new EnginePaneModule(),
         .. GitSolarSystemPanes.Modules,
