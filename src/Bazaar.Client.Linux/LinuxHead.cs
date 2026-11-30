@@ -270,7 +270,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         var token = ClientCredential.Current;
         if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
         {
-            _gcList.ShowStatus(GcListViewModel.StatusSignedOut);
+            _gcList.ShowSignedOut();
             return;
         }
 
