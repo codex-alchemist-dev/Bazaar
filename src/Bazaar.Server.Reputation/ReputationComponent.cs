@@ -15,7 +15,9 @@ public sealed class ReputationComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:reputation"]);
+        Provides: ["feature:reputation"],
+        Description: "Reputation: combines peer reviews and hard outcomes into an agent's standing, with outcomes weighted higher.",
+        Tags: ["agents", "company"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

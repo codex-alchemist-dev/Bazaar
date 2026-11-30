@@ -146,14 +146,15 @@ public static class ClientModuleHost
         }
         while (changed);
 
-        // Pass 3: order by hard edges only (Kahn, like ComponentGraph), keeping the head's order among modules that are ready.
-        // Whatever cannot be placed sits on a hard cycle or behind one, and is skipped; the rest still load.
+        // Pass 3: order by hard edges only (like ComponentGraph.Plan), keeping the head's order among modules that are ready.
+        // Modules that hard-depend on each other (a cycle) are placed together, ordered by id, and each runs without the partners
+        // that failed to load (docs/design/BAZAAR-COMPONENTS.md section 4.1a).
         var placed = new HashSet<string>(StringComparer.Ordinal);
         var ordered = new List<IClientModule>(candidates.Count);
-        bool progressed;
-        do
+        var cycleOf = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        while (placed.Count < candidates.Count)
         {
-            progressed = false;
+            var progressed = false;
             foreach (var (id, module) in candidates)
             {
                 if (!placed.Contains(id) && module.Manifest.Hard.All(placed.Contains))
@@ -163,12 +164,19 @@ public static class ClientModuleHost
                     progressed = true;
                 }
             }
-        }
-        while (progressed);
 
-        foreach (var id in candidates.Keys.Where(id => !placed.Contains(id)).Order(StringComparer.Ordinal))
-        {
-            Skip(id, "dependency-cycle", "it is part of, or depends on, a hard dependency cycle.");
+            if (progressed)
+            {
+                continue;
+            }
+
+            var group = NextCycle(candidates, placed);
+            foreach (var id in group.Order(StringComparer.Ordinal))
+            {
+                placed.Add(id);
+                ordered.Add(candidates[id]);
+                cycleOf[id] = group;
+            }
         }
 
         // Pass 4: register in dependency order, with the checks that compare one module against those already loaded.
@@ -176,7 +184,8 @@ public static class ClientModuleHost
         {
             var manifest = module.Manifest;
 
-            var notLoaded = manifest.Hard.FirstOrDefault(dependency => !ids.Contains(dependency));
+            var cycle = cycleOf.GetValueOrDefault(manifest.Id);
+            var notLoaded = manifest.Hard.FirstOrDefault(dependency => !ids.Contains(dependency) && cycle?.Contains(dependency) != true);
             if (notLoaded is not null)
             {
                 Skip(manifest.Id, "missing-dependency", $"it needs module '{notLoaded}', which did not load.");
@@ -226,5 +235,46 @@ public static class ClientModuleHost
         }
 
         return new ClientModuleLoadResult(loaded, skipped, paneKinds, commands, contributions);
+    }
+
+    // The next group of modules that hard-depend on each other and wait only on placed modules or on each other. Every graph has one
+    // when no module is ready: the condensation is acyclic, so some cycle has no unplaced dependency outside itself.
+    private static HashSet<string> NextCycle(Dictionary<string, IClientModule> candidates, HashSet<string> placed)
+    {
+        var remaining = candidates.Keys.Where(id => !placed.Contains(id)).Order(StringComparer.Ordinal).ToList();
+        var reach = remaining.ToDictionary(id => id, id => Reach(candidates, id, placed), StringComparer.Ordinal);
+        foreach (var id in remaining)
+        {
+            var group = reach[id].Where(other => reach[other].Contains(id)).ToHashSet(StringComparer.Ordinal);
+            if (group.Count > 1 || reach[id].Contains(id))
+            {
+                group.Add(id);
+                if (group.All(member => candidates[member].Manifest.Hard.All(d => placed.Contains(d) || group.Contains(d))))
+                {
+                    return group;
+                }
+            }
+        }
+
+        // Unreachable for a valid graph; place what is left together rather than loop forever.
+        return remaining.ToHashSet(StringComparer.Ordinal);
+    }
+
+    private static HashSet<string> Reach(Dictionary<string, IClientModule> candidates, string start, HashSet<string> placed)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var stack = new Stack<string>([start]);
+        while (stack.Count > 0)
+        {
+            foreach (var dependency in candidates[stack.Pop()].Manifest.Hard.Where(d => !placed.Contains(d)))
+            {
+                if (seen.Add(dependency))
+                {
+                    stack.Push(dependency);
+                }
+            }
+        }
+
+        return seen;
     }
 }

@@ -5,6 +5,7 @@ using Bazaar.ModulePermissions;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Kodo.Modules;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -20,7 +21,9 @@ namespace Bazaar.Server.ModuleHost;
 /// </summary>
 public sealed partial class ModuleActivationHost : IDisposable
 {
+    private readonly HashSet<string> _healthContracts;
     private readonly IReadOnlyList<ComponentManifest> _ordered;
+    private readonly Dictionary<string, int> _groupOf = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ComponentManifest> _byId;
     private readonly IModulePackageSource _packages;
     private readonly IModuleInstallStore _store;
@@ -33,9 +36,11 @@ public sealed partial class ModuleActivationHost : IDisposable
     private readonly Dictionary<string, ModuleActivation> _state = new(StringComparer.Ordinal);
 
     /// <param name="manifests">Every component manifest of this host. The order and the hard edges come from <see cref="ComponentGraph"/>.</param>
+    /// <param name="healthContracts">The health contracts the host's modules registered (doc 46 section 10). A module with none does not load.</param>
     /// <exception cref="ComponentGraphException">The manifests do not form a valid graph.</exception>
     public ModuleActivationHost(
         IEnumerable<ComponentManifest> manifests,
+        IEnumerable<IModuleHealth> healthContracts,
         IModulePackageSource packages,
         IModuleInstallStore store,
         IModuleSignatureVerifier signatures,
@@ -45,7 +50,18 @@ public sealed partial class ModuleActivationHost : IDisposable
         ILogger<ModuleActivationHost> logger)
     {
         ArgumentNullException.ThrowIfNull(manifests);
-        _ordered = ComponentGraph.Order(manifests);
+        ArgumentNullException.ThrowIfNull(healthContracts);
+        _healthContracts = new HashSet<string>(healthContracts.Select(c => c.ModuleId), StringComparer.Ordinal);
+        var plan = ComponentGraph.Plan(manifests);
+        _ordered = plan.SelectMany(g => g.Manifests).ToList();
+        for (var i = 0; i < plan.Count; i++)
+        {
+            foreach (var member in plan[i].Manifests)
+            {
+                _groupOf[member.Id] = i;
+            }
+        }
+
         _byId = _ordered.ToDictionary(m => m.Id, StringComparer.Ordinal);
         _packages = packages;
         _store = store;
@@ -229,11 +245,20 @@ public sealed partial class ModuleActivationHost : IDisposable
     {
         var id = manifest.Id;
 
-        var blocker = manifest.DependsOn.FirstOrDefault(d => !_state.TryGetValue(d, out var s) || !IsUsable(s));
+        // A hard dependency on a member of the module's own cycle never blocks: the members of a cycle are activated in id order
+        // and each runs, degraded, without the partners that are not up yet (docs/design/BAZAAR-COMPONENTS.md section 4.1a).
+        var blocker = manifest.DependsOn.FirstOrDefault(d => _groupOf[d] != _groupOf[id] && (!_state.TryGetValue(d, out var s) || !IsUsable(s)));
         if (blocker is not null)
         {
             LogBlocked(_logger, id, blocker);
             return Set(new ModuleActivation(id, ModuleActivationStatus.BlockedByDependency, Detail: $"Hard dependency '{blocker}' is not usable."));
+        }
+
+        // The load gate (doc 46 section 10): a module that registered no health contract does not load.
+        if (!_healthContracts.Contains(id))
+        {
+            LogNoContract(_logger, id);
+            return Set(new ModuleActivation(id, ModuleActivationStatus.RefusedNoHealthContract, Detail: "No health contract registered (doc 46 section 10)."));
         }
 
         var package = await _packages.FindAsync(id, ct).ConfigureAwait(false);
@@ -310,7 +335,8 @@ public sealed partial class ModuleActivationHost : IDisposable
         var seen = new HashSet<string>(StringComparer.Ordinal) { moduleId };
         void Visit(string id)
         {
-            foreach (var m in _ordered.Where(m => m.DependsOn.Contains(id) && seen.Add(m.Id)))
+            // A partner in the same cycle is not stopped with it: it keeps running, degraded.
+            foreach (var m in _ordered.Where(m => m.DependsOn.Contains(id) && _groupOf[m.Id] != _groupOf[id] && seen.Add(m.Id)))
             {
                 Visit(m.Id);
                 found.Add(m.Id);
@@ -346,6 +372,9 @@ public sealed partial class ModuleActivationHost : IDisposable
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Module {ModuleId} not started: hard dependency {Dependency} is not usable.")]
     private static partial void LogBlocked(ILogger logger, string moduleId, string dependency);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Module {ModuleId} not loaded: it registered no health contract (doc 46 section 10).")]
+    private static partial void LogNoContract(ILogger logger, string moduleId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Module {ModuleId} deactivated: {Reason}.")]
     private static partial void LogDeactivated(ILogger logger, string moduleId, string reason);

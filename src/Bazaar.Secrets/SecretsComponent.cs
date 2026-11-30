@@ -1,3 +1,4 @@
+using Bazaar.Secrets;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -19,7 +20,9 @@ public sealed class SecretsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:secrets"]);
+        Provides: ["feature:secrets"],
+        Description: "Secret reference resolver. Resolves env, file and platform secret references, and fails closed when none resolves.",
+        Tags: ["secrets", "security"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -42,7 +45,13 @@ public sealed class SecretsComponent : ICdaxModule
 
             var resolvers = new List<ISecretResolver> { new BootstrapSecretResolver() };
             resolvers.AddRange(platform);
+            // secret://bazaar/ references read the store (doc 14). It is looked up on first use: the store itself needs the KEK, not this chain.
+            resolvers.Add(new DeferredSecretStoreResolver(() => sp.GetService<ISecretStore>()));
             return new CompositeSecretResolver(resolvers);
         });
+
+        // Provider keys live in the store; a legacy env: or file: reference is imported once (doc 14).
+        services.TryAddSingleton<IProviderKeyReferences>(sp =>
+            new ProviderKeyMigrator(() => sp.GetService<ISecretStore>(), new BootstrapSecretResolver()));
     }
 }

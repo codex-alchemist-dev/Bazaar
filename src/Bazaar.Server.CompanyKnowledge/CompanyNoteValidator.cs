@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
 using Bazaar.Server.CompanyKnowledge.Abstractions;
+using Bazaar.Server.Constellation.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Trust;
 using Bazaar.Server.Hive;
-using Bazaar.Server.Memory.Notes;
-using Bazaar.Server.Memory.Trust;
 
 namespace Bazaar.Server.CompanyKnowledge;
 

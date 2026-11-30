@@ -6,7 +6,7 @@ packaged database for development and self-hosting. The Bazaar host runs outside
 
 ## What it does and does not do
 
-- **Does:** runs `postgres` from the official pgvector image (PostgreSQL 19 by default, 18 with an override),
+- **Does:** runs `postgres` from the official pgvector image (PostgreSQL 19 by default, 18 with `PG_MAJOR=18`),
   creates the database `bazaar` and the role `bazaar`, keeps data in a named volume, reports health with
   `pg_isready`, and maps the port to `127.0.0.1:5432` only.
 - **Does not:** run the Bazaar host. The stack has no Bazaar container yet. The host is started separately and
@@ -38,23 +38,24 @@ packaged database for development and self-hosting. The Bazaar host runs outside
 
 4. Stop it with `docker compose down`. Data stays in the volume. `docker compose down -v` deletes the data.
 
-## Opt in to PostgreSQL 19
+## PostgreSQL versions
 
-The default is PostgreSQL 18 (`pgvector/pgvector:pg18`), because the PostgreSQL 19 image tag was not published when
-this was written. To run 19 once the tag exists, use the override with both files on the command line:
+The default is PostgreSQL 19 (`pgvector/pgvector:pg19`, pgvector 0.8.7). PostgreSQL 18, the previous major, is also
+supported and tested on every change. Pick one with `PG_MAJOR` (in `.env` or the shell):
 
-    docker compose -f compose.yaml -f compose.pg19.yaml up -d
+    PG_MAJOR=18 docker compose up -d
 
-This uses its own volume (`bazaar-pgdata-pg19`). PostgreSQL does not read data from another major, so changing the
-major on an existing volume needs a dump and restore; it is not an in-place switch.
+Each major uses its own volume (`bazaar-pgdata-pg18`, `bazaar-pgdata-pg19`), so the two never share a directory.
+PostgreSQL does not read data from another major. To move an existing 18 install to 19, take a backup, then either
+dump and restore (`pg_dump` on 18, `pg_restore` into the 19 volume) or run `pg_upgrade`; see
+`docs/design/33-backup-dr-and-export.md`, section "PostgreSQL major upgrade [PROPOSED]".
 
 ## Known limits
 
-- **PostgreSQL 19 image:** the `pgvector/pgvector:pg19` tag was not published on Docker Hub when this was
-  written (checked 2026-10-30, HTTP 404). The default is 18 for that reason. The default flips to 19 when the tag
-  is published and verified; see the packaging note.
-- **Not run end to end:** this folder was checked for YAML syntax only. It has not been started in a container
-  here. Run it on the target Linux host before relying on it.
+- **PostgreSQL 20:** not released. CI has an advisory leg that tests the PostgreSQL 20 pgvector image as soon as one
+  is published; it is skipped until then.
+- **Not run end to end:** this folder was checked for YAML syntax only on some hosts. Run it on the target Linux host
+  before relying on it.
 
 ## Windows
 

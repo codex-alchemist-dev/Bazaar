@@ -27,7 +27,6 @@ src/Bazaar.Server.Host/Coding/GitDirectoryCodingRepoSource.cs
 src/Bazaar.Server.Host/Coding/GitHubRepoCredentialSource.cs
 src/Bazaar.Server.Host/Coding/GitWorkspaceCodingGitEngine.cs
 src/Bazaar.Server.Host/Coding/GitWorkspaceHostPushPort.cs
-src/Bazaar.Server.Host/Coding/GuestChannelFileAdapter.cs
 src/Bazaar.Server.Host/Coding/InProcessTraceSinks.cs
 src/Bazaar.Server.Host/Coding/KillSwitchAgentFreeze.cs
 src/Bazaar.Server.Host/Coding/PermissionGatePushGate.cs

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.0, schema hash sha256:1b3ed49d8ee3c9ae36a6b0f2e4a7f968975decd0fff7abad67027cb2fce096bf. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.0, schema hash sha256:1f8be066285dec814908f061c4f08d9d3dd06b2323a9eceec713ff81f31b584e. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
   "x-protocol": { "major": 1, "minor": 0 },
-  "x-schemaHash": "sha256:1b3ed49d8ee3c9ae36a6b0f2e4a7f968975decd0fff7abad67027cb2fce096bf",
+  "x-schemaHash": "sha256:1f8be066285dec814908f061c4f08d9d3dd06b2323a9eceec713ff81f31b584e",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -14,6 +14,7 @@
     "engine.grant.verify": { "$ref": "#/$defs/Bazaar.Contracts.Engines.EngineGrantVerifyRequest" },
     "engine.relay.request": { "$ref": "#/$defs/Bazaar.Contracts.Engines.EngineRelayRequestFrame" },
     "engine.relay.result": { "$ref": "#/$defs/Bazaar.Contracts.Engines.EngineRelayResultFrame" },
+    "erasure.erase": { "$ref": "#/$defs/Bazaar.Contracts.Wire.ErasureEraseRequest" },
     "gc.edit": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcEdit" },
     "gc.history": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcHistory" },
     "gc.list": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcListRequest" },
@@ -383,7 +384,7 @@
       "required": ["from", "to"],
       "additionalProperties": true
     },
-    "Bazaar.Contracts.Graph.GraphEdgeKind": { "anyOf": [ { "type": "string", "enum": ["unspecified", "dependsOn", "phaseMembership", "wikiLink"] }, { "type": "integer", "enum": [0, 1, 2, 3] } ] },
+    "Bazaar.Contracts.Graph.GraphEdgeKind": { "anyOf": [ { "type": "string", "enum": ["unspecified", "dependsOn", "phaseMembership", "wikiLink", "mentions", "implements", "parent", "merges"] }, { "type": "integer", "enum": [0, 1, 2, 3, 4, 5, 6, 7] } ] },
     "Bazaar.Contracts.Graph.GraphLodEdge": {
       "type": "object",
       "properties": {
@@ -436,7 +437,7 @@
       "required": ["id"],
       "additionalProperties": true
     },
-    "Bazaar.Contracts.Graph.GraphNodeKind": { "anyOf": [ { "type": "string", "enum": ["unspecified", "objective", "phase", "vault"] }, { "type": "integer", "enum": [0, 1, 2, 3] } ] },
+    "Bazaar.Contracts.Graph.GraphNodeKind": { "anyOf": [ { "type": "string", "enum": ["unspecified", "objective", "phase", "vault", "gc", "task", "pr", "commit", "branch", "screenshot"] }, { "type": "integer", "enum": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] } ] },
     "Bazaar.Contracts.Graph.GraphSnapshot": {
       "type": "object",
       "properties": {
@@ -893,6 +894,31 @@
       "required": ["commit"],
       "additionalProperties": true
     },
+    "Bazaar.Contracts.Wire.ErasureEraseReply": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" },
+        "complete": { "type": "boolean" },
+        "tombstonedGcs": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "failures": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["status", "complete", "tombstonedGcs", "failures"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.ErasureEraseRequest": {
+      "type": "object",
+      "properties": {
+        "personId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "approvalId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "deviceId": { "type": "string" },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "nonce": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 } },
+        "signature": { "type": "array", "items": { "type": "integer", "minimum": 0, "maximum": 255 } }
+      },
+      "required": ["personId", "approvalId", "deviceId", "issuedAt", "expiresAt", "nonce", "signature"],
+      "additionalProperties": true
+    },
     "Bazaar.Contracts.Wire.GcEdit": {
       "type": "object",
       "properties": {
@@ -1223,7 +1249,8 @@
         "upgradeRequired": { "anyOf": [ { "type": "boolean" }, { "type": "null" } ] },
         "minimumBuild": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
         "schemaVersion": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
-        "previousMajorSupported": { "anyOf": [ { "type": "boolean" }, { "type": "null" } ] }
+        "previousMajorSupported": { "anyOf": [ { "type": "boolean" }, { "type": "null" } ] },
+        "offers": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireOffer" } }, { "type": "null" } ] }
       },
       "required": ["version", "minor", "codec", "principalId", "serverTime", "heartbeatIntervalS", "heartbeatTimeoutS", "limits", "capabilities", "uiRevision"],
       "additionalProperties": true
@@ -1277,6 +1304,17 @@
         "replayPageSize": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }
       },
       "required": ["maxFrameBytes", "inflightRequestsMax", "replayPageSize"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.WireOffer": {
+      "type": "object",
+      "properties": {
+        "transport": { "type": "string" },
+        "endpoint": { "type": "string" },
+        "alpn": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "codecs": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["transport", "endpoint", "codecs"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Wire.WirePresenceRow": {

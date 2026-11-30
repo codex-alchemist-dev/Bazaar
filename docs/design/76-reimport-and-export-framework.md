@@ -52,7 +52,7 @@ Read before designing: docs 40, 44, 33, 18, 46, `BAZAAR-COMPONENTS.md`, the DECI
 | `ExportBundle`, `BundleSigner`, `ExportBundleCipher` | `Bazaar.Server.Portability` | Reused unchanged. The framework produces provider output. The bundle writer wraps it. |
 | `IBackupTarget` (`PutDirectoryAsync`, `ListAsync`), `ResticBackupTarget`, `OffsiteRetentionPolicy` | `Bazaar.Contracts/Backup`, `Bazaar.Server.Components.Backup` | `ArchiveSync` implements `IBackupTarget` as a composite over several targets. The restic target stays one provider. |
 | `RestoreRunner`, `RestoreWizard`, `RestoreAuditVerifier`, `BackupSetDigest`, `RetentionPlanner` | `Bazaar.Server.Components.Backup` | Reused. Section 9 adds only verification and planning inputs. |
-| `IModuleHealthContract`, `ModuleHealthCheck` | `Bazaar.Server.Modules.Abstractions` | Each new module implements it. |
+| `IModuleHealth` (`Cdax.Kodo.Contracts`), `ModuleHealthCheck` (`Bazaar.Server.Modules.Abstractions`) | `Cdax.Kodo.Contracts`, `Bazaar.Server.Modules.Abstractions` | Each new module implements it. |
 | `ITransactionalAuditLog`, `IAuditLog` | `Bazaar.Audit.Abstractions` | All audit events below go through it, with `Principal`. |
 | Vault conflict card (doc 18 point 5, `vault.conflict_card_actions`) | doc 18 | Reused as the Vault-target conflict surface. Reimport mirrors the conflict into its own list so one pane shows all conflicts. |
 | `Bazaar.Client.Portability` and `.Avalonia` | `src` | Import preview lives there. The review pane is a separate module (section 7). Nothing is duplicated. |

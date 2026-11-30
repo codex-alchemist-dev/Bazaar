@@ -1,6 +1,6 @@
 # Sealed storage: encryption and tamper detection for on-disk data
 
-Status: DECIDED for the requirement (owner, 2026-11-19, message `cmsg_01MC1BkUhiVHzqr38uyxWzeHKwHGpbCxbmcQVzZBXGVhhR`); the mechanics below are DECIDED unless tagged otherwise.
+Status: DECIDED for the requirement (owner, 2026-11-19, message `cmsg_01MC1BkUhiVHzqr38uyxWzeHKwHGpbCxbmcQVzZBXGVhhR`); the mechanics below are DECIDED unless tagged otherwise. **Enforcement (corrected 2026-11-30, design audit): DECIDED, not yet enforced for Soul data and agent memory.** The sealed store exists, but Soul data and memory notes are still written in plaintext by their modules; routing them through the sealed ports is in progress and this line changes when it lands.
 Depends on: `14-identity-service-and-passport.md` (KEK, DEKs), `48-gap-decisions-security-identity.md` (sections 5, 6, 10), `07-soul-system.md`, `08-memory-system.md`, `18-vault.md`, `16-agent-vms-and-environments.md`
 Module: `Bazaar.Server.SealedStorage` and `Bazaar.Server.SealedStorage.Abstractions` (component id `sealed-storage`)
 
@@ -54,7 +54,7 @@ Does not protect against: an attacker running as the Bazaar service account on t
 
 **Failure behaviour.** Missing KEK, wrong KEK, bad tag, bad magic, unknown format, manifest mismatch and anchor mismatch all throw and audit; none returns partial data. An unsealed (plaintext) file found where a sealed file is expected is tamper, not a legacy path. First-time migration of existing plain data is a separate, owner-started, audited import that seals and then securely removes the plaintext.
 
-**Consumers.** Souls (`Bazaar.Server.Souls`, doc 07), Memory (`Bazaar.Server.Memory`), Identity/Passport and Host bootstrap call `ISealedStore` through their own modules. Adoption is one work package per consumer; each is its own PR and PROPOSED until merged. Nothing here puts feature code in Bazaar.Core, Bazaar.Server or Bazaar.Client.Core.
+**Consumers.** Souls (`Bazaar.Server.Souls`, doc 07), Memory (part of `Bazaar.Server.Constellation`), Identity/Passport and Host bootstrap call `ISealedStore` through their own modules. Adoption is one work package per consumer; each is its own PR and PROPOSED until merged. Nothing here puts feature code in Bazaar.Core, Bazaar.Server or Bazaar.Client.Core.
 
 ## Host bootstrap [mechanics PROPOSED]
 Implements work package 5. Module `Bazaar.Server.SealedBootstrap` and `Bazaar.Server.SealedBootstrap.Abstractions` (component id `sealed-bootstrap`, hard dependency `sealed-storage`). It references the sealed storage and secrets abstractions, never `Bazaar.Server`.
@@ -99,7 +99,7 @@ Implements Q1 (DECIDED) for the company Vault. The Vault engine (`IGitProvider`,
 
 | Key | Default | Meaning |
 |---|---|---|
-| `Bazaar:SealedVault:Enabled` | `false` | Replaces every unkeyed `IGitProvider` registered before it with the sealed decorator. Needs `Memory:Vault:RepoPath` (the `memory` component). |
+| `Bazaar:SealedVault:Enabled` | `false`; **required on production (PROPOSED, 2026-11-30, citing DECISIONS-LOG round 30)** | Replaces every unkeyed `IGitProvider` registered before it with the sealed decorator. Needs `Memory:Vault:RepoPath` (the `memory` component). **Start guard:** a host that sets `Memory:Vault:RepoPath` and does not enable the sealed Vault is refused with `sealed_vault_not_enabled`, because the Vault holds Soul charters and agent memory. The only way past it is `Bazaar:Host:DataVolume:DevOptOut=true` with `DOTNET_ENVIRONMENT=Development`, audited at every start as `sealvault.dev_opt_out`. Setup (`storage bootstrap`, doc 63 section 10) writes `Enabled`, `Name`, `MountRoot` (`<data root>/vault-mount`) and `MountRootAttested` into `config/volume.json` for a production instance; the existing plaintext repo is sealed once through `ImportFrom`. |
 | `Bazaar:SealedVault:Name` | none, required when enabled | Sealed repo name; scope `vault:<Name>`. |
 | `Bazaar:SealedVault:MountRoot` | none, required when enabled | Folder on the doc 63 encrypted volume or tmpfs that holds the plaintext mount; the Vault repo path and worktree root must lie inside it. |
 | `Bazaar:SealedVault:MountRootAttested` | `false` | The operator attests the mount root is the encrypted volume. Without it only a detected tmpfs is accepted. |

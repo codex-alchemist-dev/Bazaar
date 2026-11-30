@@ -15,7 +15,8 @@ public sealed class PgSource : IAsyncDisposable
 {
     public const string EnvConnectionString = "BAZAAR_TEST_PG";
     public const string EnvImage = "BAZAAR_TEST_PG_IMAGE";
-    public const string DefaultImage = "pgvector/pgvector:pg18";
+    // 18 is the previous major and 19 the current one; CI runs both legs by setting BAZAAR_TEST_PG (or BAZAAR_TEST_PG_IMAGE).
+    public const string DefaultImage = "pgvector/pgvector:pg19";
 
     /// <summary>
     /// True on Windows without <c>BAZAAR_TEST_PG</c>: hosted Windows runners cannot run Linux containers, so database
