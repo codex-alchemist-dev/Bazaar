@@ -258,6 +258,7 @@
     <Project Path="src/Bazaar.Server.Playtest.Postgres/Bazaar.Server.Playtest.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Org.Postgres/Bazaar.Server.Org.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.GeneticMemory.Postgres/Bazaar.Server.GeneticMemory.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Constitution.Postgres/Bazaar.Server.Constitution.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.GcReactions.Postgres/Bazaar.Server.GcReactions.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Gc.Postgres/Bazaar.Server.Gc.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Gc.Archive.Postgres/Bazaar.Server.Gc.Archive.Postgres.csproj" />
@@ -948,6 +949,7 @@
     <Project Path="tests/Bazaar.Server.CompanyBuild.Tests/Bazaar.Server.CompanyBuild.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.CompanyBuild.Postgres.Tests/Bazaar.Server.CompanyBuild.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Constitution.Tests/Bazaar.Server.Constitution.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Constitution.Postgres.Tests/Bazaar.Server.Constitution.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Rubedo.Tests/Bazaar.Rubedo.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditSinks.Tests/Bazaar.Server.AuditSinks.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditSinks.Postgres.Tests/Bazaar.Server.AuditSinks.Postgres.Tests.csproj" />
