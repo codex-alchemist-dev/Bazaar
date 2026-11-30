@@ -12,6 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Kodo.Incidents\Bazaar.Server.Kodo.Incidents.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Kodo\Bazaar.Server.Kodo.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Kodo.Incidents.Postgres\Bazaar.Server.Kodo.Incidents.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations.Abstractions\Bazaar.Server.Data.Migrations.Abstractions.csproj" />

@@ -27,7 +27,7 @@ public sealed class KodoServerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["wire", "security", "alerts"],
+        SoftDependsOn: ["wire", "security", "alerts", "notifications"],
         Provides: ["feature:kodo-health"],
         Description: "Kodo health module: runs a health loop over company services, keeps a journal, and serves its status read API.",
         Tags: ["observability"]);
@@ -63,12 +63,19 @@ public static class KodoServiceCollectionExtensions
         services.AddSingleton<Cdax.Kodo.Responder.IAlertChannel>(sp => new KodoAlertChannel(sp.GetService<Bazaar.Server.Alerts.IAlertPublisher>()));
 
         // Kodo's Responder alert router and dispatcher (doc 46 16.1), so a state change or a flap reaches the channels. Only the channels
-        // that have an implementation registered are routed to: Kodo has no push, email, webhook or chat adapters here yet, and a channel
+        // that have an implementation are routed to: push exists only with the Notifications registry and an owner wake-target source (KodoAlertChannels); Kodo has no email, webhook or chat adapters here yet, and a channel
         // with nothing behind it would only count failures against its breaker. The in-client channel always stays (critical needs it).
-        services.TryAddSingleton(sp => KodoAlertRouting.OptionsFor(options, sp.GetServices<Cdax.Kodo.Responder.IAlertChannel>().Select(c => c.Kind)));
+        services.TryAddSingleton(sp => KodoAlertRouting.OptionsFor(options, KodoAlertChannels.Resolve(sp).Select(c => c.Kind)));
         services.TryAddSingleton(sp => new Cdax.Kodo.Responder.AlertRouter(sp.GetRequiredService<Cdax.Kodo.Responder.AlertOptions>(), sp.GetRequiredService<TimeProvider>()));
-        services.TryAddSingleton(sp => new Cdax.Kodo.Responder.AlertDispatcher(sp.GetRequiredService<Cdax.Kodo.Responder.AlertRouter>(), sp.GetServices<Cdax.Kodo.Responder.IAlertChannel>()));
+        services.TryAddSingleton(sp => new Cdax.Kodo.Responder.AlertDispatcher(sp.GetRequiredService<Cdax.Kodo.Responder.AlertRouter>(), KodoAlertChannels.Resolve(sp)));
         services.TryAddSingleton<KodoAlertService>();
+        // Incident notifications (doc 46 16.3, 16.9) go through the SAME router and dispatcher as the monitor and the timer, so an incident alert
+        // shares dedupe, grouping, rate limits and breakers with state-change alerts and reaches the Alert module through KodoAlertChannel.
+        // The Incidents module hands this to its IncidentController when it is composed.
+        services.TryAddSingleton(sp => new Cdax.Kodo.Incidents.IncidentNotifier(
+            sp.GetRequiredService<Cdax.Kodo.Responder.AlertRouter>(),
+            sp.GetRequiredService<Cdax.Kodo.Responder.AlertDispatcher>(),
+            sp.GetRequiredService<TimeProvider>()));
         // The owner's acknowledgement in the Alert module stops Kodo escalating the same alert (no-op when the Alert module is absent).
         services.AddSingleton<Bazaar.Server.Alerts.IAlertSubscriber>(sp => new KodoAlertAcknowledgeSubscriber(sp));
 

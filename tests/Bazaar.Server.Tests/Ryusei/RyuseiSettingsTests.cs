@@ -1,3 +1,5 @@
+using Bazaar.Server.Settings;
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.Server.Tests.Settings;
@@ -13,7 +15,7 @@ namespace Bazaar.Server.Tests.Ryusei;
 /// </summary>
 public sealed class RyuseiSettingsTests
 {
-    private static readonly SettingActor _operator = new("operator:install", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("operator-install"), SettingRole.Operator);
     private static readonly Guid _project = Guid.Parse("11111111-1111-7111-8111-111111111111");
     private static readonly DateTimeOffset _now = new(2026, 11, 12, 12, 0, 0, TimeSpan.Zero);
 
@@ -22,7 +24,7 @@ public sealed class RyuseiSettingsTests
     private static (InMemorySettingStore Store, InMemorySettingAuditSink Sink) Open()
     {
         var sink = new InMemorySettingAuditSink();
-        return (new InMemorySettingStore(new SettingRegistry(RyuseiSettings.All), sink), sink);
+        return (new InMemorySettingStore(new SettingRegistry(RyuseiSettings.All, BazaarSettingScopes.Catalogue), sink), sink);
     }
 
     [Theory]
@@ -53,7 +55,7 @@ public sealed class RyuseiSettingsTests
         Assert.DoesNotContain("ryusei.ping_mode_default", names);
         Assert.Equal(names.Length, names.Distinct().Count());
         // The composed registry rejects a duplicate name, so this also proves the set composes with the built-in keys.
-        var registry = new SettingRegistry(RyuseiSettings.All);
+        var registry = new SettingRegistry(RyuseiSettings.All, BazaarSettingScopes.Catalogue);
         Assert.True(registry.TryGet("ryusei.min_interval", out _));
     }
 
@@ -153,7 +155,7 @@ public sealed class RyuseiSettingsTests
     public async Task Coworker_triggers_is_an_owner_setting_so_an_operator_cannot_change_it()
     {
         var (store, _) = Open();
-        var owner = new SettingActor("owner:dom", SettingRole.Owner);
+        var owner = new SettingActor(Principal.User("owner-dom"), SettingRole.Owner);
 
         var refused = await store.SetAsync(RyuseiSettings.CoworkerTriggers, RyuseiCoworkerTriggers.Off, _operator, _project.ToString(), TestContext.Current.CancellationToken);
         var accepted = await store.SetAsync(RyuseiSettings.CoworkerTriggers, RyuseiCoworkerTriggers.Off, owner, _project.ToString(), TestContext.Current.CancellationToken);

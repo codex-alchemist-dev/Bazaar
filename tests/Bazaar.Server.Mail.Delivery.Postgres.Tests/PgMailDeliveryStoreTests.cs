@@ -54,12 +54,12 @@ internal sealed class TestSealer : IColumnSealer
 }
 
 /// <summary>
-/// The delivery store and the whole inbound sink against PostgreSQL with the real mail migrations (mail/0021 to 0024), read back
+/// The delivery store and the whole inbound sink against PostgreSQL with the real mail migrations (mail/0021 to 0026), read back
 /// through the IMAP read store. The server comes from <c>BAZAAR_TEST_PG</c>, or a Testcontainers container when it is unset.
 /// </summary>
 public class PgMailDeliveryStoreTests
 {
-    private static readonly string[] _allMigrations = ["0021_mail_core", "0022_mail_quarantine", "0023_mail_imap", "0024_mail_auth_sealed"];
+    private static readonly string[] _allMigrations = ["0021_mail_core", "0022_mail_quarantine", "0023_mail_imap", "0024_mail_auth_sealed", "0025_mail_triage_attempts"];
 
     private const string _sample = "From: carol@sender.example\r\nSubject: Hello\r\nMessage-ID: <abc@sender.example>\r\n\r\nthe secret body\r\n";
 
@@ -276,6 +276,130 @@ public class PgMailDeliveryStoreTests
         var notice = Assert.Single(posts);
         Assert.Equal("sender.example", notice.SenderDomain);
         Assert.Equal(["spf=pass", "dkim=pass", "dmarc=pass"], notice.ScreenCodes);
+    }
+
+    private static InboundMailToStore HeldMail(Guid mailbox, string key, DateTimeOffset receivedAt, string raw = _sample) =>
+        new(mailbox, key, "carol@sender.example", ["spf=pass"], "{}", Encoding.UTF8.GetBytes(raw), receivedAt, StoredMailState.Held);
+
+    private static HeldMailQuery Due(DateTimeOffset now, int maxAttempts = 5, int limit = 20) =>
+        new(now, now - TimeSpan.FromMinutes(10), maxAttempts, TimeSpan.FromMinutes(5), TimeSpan.FromHours(24), limit);
+
+    [Fact]
+    public async Task Held_mail_is_listed_oldest_first_only_when_old_enough_and_the_raw_bytes_read_back()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var mailbox = await AddMailboxAsync(db.DataSource, "ada", ct);
+        var store = new PgMailDeliveryStore(db.DataSource, new TestSealer());
+        var now = DateTimeOffset.UtcNow;
+        var newer = await store.StoreInboundAsync(HeldMail(mailbox, "<new@x.test>", now - TimeSpan.FromHours(1)), ct);
+        var older = await store.StoreInboundAsync(HeldMail(mailbox, "<old@x.test>", now - TimeSpan.FromHours(2)), ct);
+        await store.StoreInboundAsync(HeldMail(mailbox, "<fresh@x.test>", now - TimeSpan.FromMinutes(1)), ct);
+        await store.StoreInboundAsync(Mail(mailbox, key: "<received@x.test>"), ct);
+
+        var due = await store.ListHeldAsync(Due(now), ct);
+
+        Assert.Equal([older.MessageId, newer.MessageId], due.Select(h => h.MessageId));
+        Assert.Equal("ada@bazaar.test", due[0].Mailbox.Address.Address);
+        Assert.Equal(mailbox, due[0].Mailbox.Id);
+        Assert.Equal(["spf=pass"], due[0].ScreenCodes);
+        Assert.Equal(0, due[0].Attempts);
+        Assert.Equal(_sample, Encoding.UTF8.GetString((await store.ReadRawAsync(older.MessageId, ct))!));
+        Assert.Single(await store.ListHeldAsync(Due(now, limit: 1), ct));
+    }
+
+    [Fact]
+    public async Task An_attempt_is_counted_and_stamped_and_the_backoff_and_the_cap_hold_in_sql()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var mailbox = await AddMailboxAsync(db.DataSource, "ada", ct);
+        var store = new PgMailDeliveryStore(db.DataSource, new TestSealer());
+        var now = DateTimeOffset.UtcNow;
+        var id = (await store.StoreInboundAsync(HeldMail(mailbox, "<a@x.test>", now - TimeSpan.FromHours(2)), ct)).MessageId;
+
+        Assert.Equal(1, await store.RecordAttemptAsync(id, now, ct));
+        Assert.Empty(await store.ListHeldAsync(Due(now + TimeSpan.FromMinutes(4)), ct));
+        Assert.Single(await store.ListHeldAsync(Due(now + TimeSpan.FromMinutes(6)), ct));
+
+        Assert.Equal(2, await store.RecordAttemptAsync(id, now + TimeSpan.FromMinutes(6), ct));
+        Assert.Empty(await store.ListHeldAsync(Due(now + TimeSpan.FromMinutes(6 + 9)), ct));
+        Assert.Single(await store.ListHeldAsync(Due(now + TimeSpan.FromMinutes(6 + 11)), ct));
+
+        // At the cap the row is never listed again, however late, and it is counted as exhausted.
+        Assert.Empty(await store.ListHeldAsync(Due(now + TimeSpan.FromDays(30), maxAttempts: 2), ct));
+        var stats = await store.HeldStatsAsync(2, ct);
+        Assert.Equal(1, stats.Total);
+        Assert.Equal(1, stats.Exhausted);
+        Assert.NotNull(stats.OldestReceivedAt);
+        Assert.Equal(0, (await store.HeldStatsAsync(3, ct)).Exhausted);
+    }
+
+    [Fact]
+    public async Task A_delivered_row_is_not_counted_listed_or_attempted_again()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var mailbox = await AddMailboxAsync(db.DataSource, "ada", ct);
+        var store = new PgMailDeliveryStore(db.DataSource, new TestSealer());
+        var now = DateTimeOffset.UtcNow;
+        var id = (await store.StoreInboundAsync(HeldMail(mailbox, "<a@x.test>", now - TimeSpan.FromHours(2)), ct)).MessageId;
+
+        await store.SetStateAsync(id, StoredMailState.Delivered, Guid.NewGuid(), ct);
+
+        Assert.Empty(await store.ListHeldAsync(Due(now), ct));
+        Assert.Equal(0, await store.RecordAttemptAsync(id, now, ct));
+        Assert.Equal(new HeldMailStats(0, 0, null), await store.HeldStatsAsync(5, ct));
+    }
+
+    [Fact]
+    public async Task Without_a_sealer_the_raw_bytes_are_not_readable()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var mailbox = await AddMailboxAsync(db.DataSource, "ada", ct);
+        var id = (await new PgMailDeliveryStore(db.DataSource, new TestSealer()).StoreInboundAsync(HeldMail(mailbox, "<a@x.test>", DateTimeOffset.UtcNow), ct)).MessageId;
+
+        Assert.Null(await new PgMailDeliveryStore(db.DataSource).ReadRawAsync(id, ct));
+        Assert.Null(await new PgMailDeliveryStore(db.DataSource, new TestSealer()).ReadRawAsync(Guid.NewGuid(), ct));
+    }
+
+    [Fact]
+    public async Task The_sweeper_delivers_a_row_left_held_by_a_crash_against_the_real_store_and_a_second_pass_does_nothing()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var mailbox = await AddMailboxAsync(db.DataSource, "ada", ct);
+        var sealer = new TestSealer();
+        var store = new PgMailDeliveryStore(db.DataSource, sealer);
+        var received = DateTimeOffset.UtcNow - TimeSpan.FromHours(1);
+        var id = (await store.StoreInboundAsync(HeldMail(mailbox, "<crash@x.test>", received), ct)).MessageId;
+        var posts = new List<InboxMailNotice>();
+        var route = new MailInboxRoute(Guid.NewGuid(), Guid.NewGuid());
+        var state = new HeldMailSweepState();
+        var sweeper = new HeldMailSweeper(
+            store, new SampleParser(), new Router(route), new Triage(() => true), new Poster(posts), null, state, TimeProvider.System, NullLogger<HeldMailSweeper>.Instance);
+
+        var first = await sweeper.SweepAsync(ct);
+        var second = await sweeper.SweepAsync(ct);
+
+        Assert.Equal(1, first.Delivered);
+        Assert.Equal(0, second.Examined);
+        Assert.Single(posts);
+        Assert.Equal(id, posts[0].MailMessageId);
+        await using var cmd = db.DataSource.CreateCommand("SELECT state, gc_message_id IS NOT NULL, triage_attempts FROM mail_message WHERE id = $1");
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = id });
+        await using var row = await cmd.ExecuteReaderAsync(ct);
+        Assert.True(await row.ReadAsync(ct));
+        Assert.Equal("delivered", row.GetString(0));
+        Assert.True(row.GetBoolean(1));
+        Assert.Equal(1, row.GetInt32(2));
+    }
+
+    private sealed class SampleParser : IMailParser
+    {
+        public ParsedMail Parse(ReadOnlyMemory<byte> raw) => new(
+            "<crash@x.test>", "carol@sender.example", "s", "b", null, [], false, 1, 1, new Dictionary<string, string>());
     }
 
     private sealed class Pipeline(InboundResult next) : PipelineSink

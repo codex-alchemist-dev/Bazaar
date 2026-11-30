@@ -6,7 +6,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using Npgsql;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -47,7 +46,7 @@ public static class SecretStoreCompositionExtensions
     /// Registers the secret store over PostgreSQL, with the shared audit log and the configured grants. The KEK is the host's single
     /// <see cref="IKekProvider"/> (registered by the identity-kek component from <c>Bazaar:Identity:KekProvider</c>); each OS provider
     /// registers itself behind its own platform guard and this method does no OS check. With no provider installed the store fails
-    /// closed when first resolved. Needs <c>AddBazaarGateway</c> (the shared <see cref="NpgsqlDataSource"/>) and the audit component (<see cref="IAuditLog"/>).
+    /// closed when first resolved. Needs <c>AddBazaarGateway</c> (the shared PostgreSQL data source) and the audit component (<see cref="IAuditLog"/>).
     /// </summary>
     public static IServiceCollection AddBazaarSecretStore(this IServiceCollection services, IConfiguration configuration)
     {
@@ -61,8 +60,7 @@ public static class SecretStoreCompositionExtensions
             return services;
         }
 
-        services.TryAddSingleton<IAgentRegistry>(sp => new PostgresAgentRegistry(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<ITransactionalAuditLog>(), sp.GetRequiredService<TimeProvider>()));
-        services.TryAddSingleton<ISecretRecordRepository>(sp => new PostgresSecretRecordRepository(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.AddBazaarSecretsPostgres();
         services.TryAddSingleton<ISecretAuditSink>(sp => new AuditLogSecretSink(sp.GetRequiredService<IAuditLog>()));
         // Provider keys (providers.*) get their default read and import grants, nothing else does (doc 14).
         services.TryAddSingleton<ISecretPolicy>(sp => new ProviderKeySecretPolicy(BuildPolicy(sp.GetRequiredService<IOptions<SecretStoreOptions>>().Value)));

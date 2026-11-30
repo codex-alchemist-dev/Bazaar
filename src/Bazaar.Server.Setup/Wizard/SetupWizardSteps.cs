@@ -332,11 +332,18 @@ public static class SetupWizardSteps
             && planHash.StartsWith(typed, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>The module list as a JSON array of the chosen names, with Bazaar.GC first. Names are constants, so no escaping is needed.</summary>
+    /// <summary>The module list as a JSON array of the chosen optional names, with Bazaar.GC first; "[]" when none is chosen. Names are constants, so no escaping is needed.</summary>
     private static string JoinModules(IReadOnlyList<string> chosen)
     {
+        var optional = chosen.Where(module => module != AlwaysModule).ToList();
+        if (optional.Count == 0)
+        {
+            // Bazaar.GC is always present, so naming it alone asks for nothing. The default plan stays empty and is not held.
+            return "[]";
+        }
+
         var all = new List<string> { AlwaysModule };
-        all.AddRange(chosen.Where(module => module != AlwaysModule));
+        all.AddRange(optional);
         return "[" + string.Join(",", all.Select(module => "\"" + module + "\"")) + "]";
     }
 

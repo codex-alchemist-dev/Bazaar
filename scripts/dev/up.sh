@@ -81,6 +81,9 @@ else
 SELECT format('CREATE ROLE $DB_ROLE LOGIN PASSWORD %L', :'pw')
   WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$DB_ROLE') \gexec
 SELECT format('ALTER ROLE $DB_ROLE LOGIN PASSWORD %L', :'pw') \gexec
+-- The migrations guard CREATE ROLE with an existence check, and the app role may not create roles, so create them here.
+SELECT 'CREATE ROLE bazaar_app NOLOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'bazaar_app') \gexec
+SELECT 'CREATE ROLE bazaar_erasure NOLOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'bazaar_erasure') \gexec
 SELECT 'CREATE DATABASE $DB_NAME OWNER $DB_ROLE'
   WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '$DB_NAME') \gexec
 SQL
