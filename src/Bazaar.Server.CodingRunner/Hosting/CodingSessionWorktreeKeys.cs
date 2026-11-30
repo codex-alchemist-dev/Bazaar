@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingRunner;
 
 /// <summary>Which task worktree key a running session writes in. Filled when a task session starts (doc 17, "Default repo and per-task worktree flow").</summary>
 public interface ICodingSessionWorktreeKeys

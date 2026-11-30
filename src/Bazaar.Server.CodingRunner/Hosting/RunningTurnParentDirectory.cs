@@ -1,7 +1,8 @@
 using Bazaar.Server.Agents.Turns;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingRunner;
 
 /// <summary>
 /// Binds <see cref="IRuntimeSubagentParentDirectory"/> to the running-turn registry (doc 06, "Running-turn registry"). A turn the

@@ -1,10 +1,9 @@
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Subagents;
-using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Subagents;
 using ModuleRejected = Bazaar.Server.Subagents.SubagentRejectedException;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.CodingRunner.Tests;
 
 public sealed class RuntimeSubagentAdapterTests
 {

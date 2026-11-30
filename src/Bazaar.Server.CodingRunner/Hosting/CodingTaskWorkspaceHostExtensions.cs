@@ -3,9 +3,10 @@ using Bazaar.Server.Agents.Turns.Start;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingWorkspace;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingRunner;
 
 /// <summary>Binds the workspace module's <see cref="ICodingWorktreeRegistrar"/> port to the host's <see cref="CodingWorktreeRegistry"/>.</summary>
 /// <param name="registry">The registry the tool host context reads.</param>

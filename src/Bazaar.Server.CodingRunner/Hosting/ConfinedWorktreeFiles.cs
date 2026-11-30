@@ -3,7 +3,7 @@ using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingRunner.Handlers;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingRunner;
 
 /// <summary>
 /// A read-only, path-confined view of one worktree directory on the host (doc 17, host sources for worktree files). Every path is
@@ -17,12 +17,6 @@ public sealed class ConfinedWorktreeFiles : IWorktreeFiles
     public const int MaxListedFiles = 100_000;
 
     private const int _maxLinkHops = 40;
-    private static readonly HashSet<string> _deviceNames = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$",
-        "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
-        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
-    };
 
     private readonly string _root;
 
@@ -34,46 +28,19 @@ public sealed class ConfinedWorktreeFiles : IWorktreeFiles
     }
 
     /// <summary>
-    /// True when the path is a plain worktree-relative path: forward slashes, no empty, <c>.</c> or <c>..</c> segment, no drive or
-    /// stream colon, no control character, no trailing dot or space, no Windows device name, no <c>.git</c> segment. The empty
-    /// string (the root) is not a plain path; the callers that allow it check for it first.
+    /// The plain worktree-relative form of a path, as <see cref="PathJail"/> checks it, or null when the view or the jail refuses it. The
+    /// view is stricter than the jail: it takes only forward slashes and no empty or "." segment, so a path has one canonical form.
     /// </summary>
-    public static bool IsSafeRelativePath(string? path)
+    public static string? PlainPath(string? path)
     {
-        if (string.IsNullOrEmpty(path) || path.Length > 4096 || path[0] == '/')
+        // The view takes one canonical form: no backslash, no empty or "." segment. The jail alone would normalize those.
+        if (path is null || path.Contains('\\') || path.Split('/').Any(segment => segment is "" or "."))
         {
-            return false;
+            return null;
         }
 
-        foreach (var c in path)
-        {
-            if (c is '\\' or ':' or '*' or '?' or '"' or '<' or '>' or '|' || char.IsControl(c))
-            {
-                return false;
-            }
-        }
-
-        foreach (var segment in path.Split('/'))
-        {
-            if (segment.Length == 0 || segment is "." or ".." || segment[^1] is '.' or ' ' || segment[0] == ' ')
-            {
-                return false;
-            }
-
-            if (segment.Equals(".git", StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
-            var dot = segment.IndexOf('.', StringComparison.Ordinal);
-            var stem = dot < 0 ? segment : segment[..dot];
-            if (_deviceNames.Contains(stem.TrimEnd(' ')))
-            {
-                return false;
-            }
-        }
-
-        return true;
+        var decision = PathJail.Lexical(path);
+        return decision.Allowed ? decision.Path : null;
     }
 
     /// <inheritdoc />
@@ -82,8 +49,8 @@ public sealed class ConfinedWorktreeFiles : IWorktreeFiles
     public async Task<WorktreeFile?> ReadAsync(string relativePath, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        RequireSafe(relativePath);
-        var real = Resolve(relativePath) ?? throw new UnauthorizedAccessException("The path resolves outside the worktree.");
+        var plain = RequirePlain(relativePath);
+        var real = Resolve(plain) ?? throw new UnauthorizedAccessException("The path resolves outside the worktree.");
         var info = new FileInfo(real);
         if (!info.Exists)
         {
@@ -120,12 +87,12 @@ public sealed class ConfinedWorktreeFiles : IWorktreeFiles
     public Task<string?> ResolveRealPathAsync(string relativePath, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (!IsSafeRelativePath(relativePath))
+        if (PlainPath(relativePath) is not { } plain)
         {
             return Task.FromResult<string?>(null);
         }
 
-        var real = Resolve(relativePath);
+        var real = Resolve(plain);
         return Task.FromResult(real is null ? null : ToRelative(real));
     }
 
@@ -138,12 +105,12 @@ public sealed class ConfinedWorktreeFiles : IWorktreeFiles
     public Task<bool> ExistsAsync(string relativePath, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (!IsSafeRelativePath(relativePath))
+        if (PlainPath(relativePath) is not { } plain)
         {
             return Task.FromResult(false);
         }
 
-        var real = Resolve(relativePath);
+        var real = Resolve(plain);
         return Task.FromResult(real is not null && File.Exists(real));
     }
 
@@ -165,8 +132,8 @@ public sealed class ConfinedWorktreeFiles : IWorktreeFiles
         }
         else
         {
-            RequireSafe(relativeDirectory);
-            directory = Resolve(relativeDirectory) ?? throw new UnauthorizedAccessException("The path resolves outside the worktree.");
+            var plain = RequirePlain(relativeDirectory);
+            directory = Resolve(plain) ?? throw new UnauthorizedAccessException("The path resolves outside the worktree.");
         }
 
         var files = new List<string>();
@@ -199,7 +166,7 @@ public sealed class ConfinedWorktreeFiles : IWorktreeFiles
 
             foreach (var entry in entries)
             {
-                if (!IsSafeRelativePath(entry.Name))
+                if (PlainPath(entry.Name) is null)
                 {
                     continue;
                 }
@@ -225,13 +192,8 @@ public sealed class ConfinedWorktreeFiles : IWorktreeFiles
         }
     }
 
-    private static void RequireSafe(string relativePath)
-    {
-        if (!IsSafeRelativePath(relativePath))
-        {
-            throw new ArgumentException("The path is not a plain worktree-relative path.", nameof(relativePath));
-        }
-    }
+    private static string RequirePlain(string relativePath) =>
+        PlainPath(relativePath) ?? throw new ArgumentException("The path is not a plain worktree-relative path.", nameof(relativePath));
 
     /// <summary>
     /// Walks the path from the real root, replacing each link with its target and requiring every step to stay inside the root.

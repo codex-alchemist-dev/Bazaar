@@ -7,7 +7,7 @@ using Bazaar.Server.Security.Taint;
 using ModuleSessionTaint = Bazaar.Server.CodingPermissions.SessionTaint;
 using ServerToolCallContext = Bazaar.Server.Agents.Turns.Tools.ToolCallContext;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingRunner;
 
 /// <summary>
 /// One coding tool as the Agents tool dispatcher sees it. The dispatcher has already applied doc 15 policy (reader turns,

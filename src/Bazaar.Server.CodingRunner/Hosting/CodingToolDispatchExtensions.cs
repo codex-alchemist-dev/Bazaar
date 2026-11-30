@@ -7,7 +7,7 @@ using Bazaar.Server.Security.Policy;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingRunner;
 
 /// <summary>
 /// Offers the coding tools to agents (doc 17, "Coding tool handlers"; doc 06, Tool dispatch). One registration per tool puts

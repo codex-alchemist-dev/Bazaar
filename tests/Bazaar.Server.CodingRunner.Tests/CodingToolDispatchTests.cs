@@ -4,14 +4,13 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
-using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
 using Microsoft.Extensions.DependencyInjection;
 using ModuleTaint = Bazaar.Server.CodingPermissions.SessionTaint;
 using ServerTaint = Bazaar.Server.Security.Taint.SessionTaint;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.CodingRunner.Tests;
 
 public sealed class CodingToolDispatchTests
 {

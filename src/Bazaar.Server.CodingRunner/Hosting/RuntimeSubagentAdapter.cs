@@ -3,11 +3,13 @@ using System.Text;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Subagents;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using ModuleRejected = Bazaar.Server.Subagents.SubagentRejectedException;
 using ModuleResult = Bazaar.Server.Subagents.SubagentResult;
 using RuntimeRejected = Bazaar.Server.Agents.Turns.Subagents.SubagentRejectedException;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingRunner;
 
 /// <summary>What the runtime needs to know about a parent turn that the module's call does not carry.</summary>
 /// <param name="AgentId">The agent that owns the parent turn.</param>
@@ -120,4 +122,21 @@ public sealed class RuntimeSubagentAdapter : IRuntimeSubagentPort
         TurnEndReason.Interrupted => SubagentStatus.Cancelled,
         _ => SubagentStatus.Failed,
     };
+}
+
+/// <summary>Registration for <see cref="RuntimeSubagentAdapter"/>.</summary>
+public static class RuntimeSubagentAdapterRegistration
+{
+    /// <summary>
+    /// Binds <see cref="IRuntimeSubagentPort"/> to the subagent runner over the running-turn parent directory. TryAdd: a registration made
+    /// first wins; the runner and the directory resolve lazily.
+    /// </summary>
+    public static IServiceCollection AddBazaarCodingRuntimeSubagentPort(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton<IRuntimeSubagentPort>(sp => new RuntimeSubagentAdapter(
+            sp.GetRequiredService<SubagentRunner>(),
+            sp.GetRequiredService<IRuntimeSubagentParentDirectory>()));
+        return services;
+    }
 }

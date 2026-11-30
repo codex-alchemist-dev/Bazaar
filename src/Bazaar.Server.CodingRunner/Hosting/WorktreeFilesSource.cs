@@ -2,7 +2,7 @@ using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingRunner.Handlers;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingRunner;
 
 /// <summary>
 /// Binds <see cref="IWorktreeFilesSource"/> to the host file system (doc 17, host sources for worktree files). A store is handed out

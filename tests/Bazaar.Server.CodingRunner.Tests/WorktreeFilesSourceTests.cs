@@ -3,9 +3,8 @@ using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingGit.Fakes;
 using Bazaar.Server.CodingRunner.Handlers;
-using Bazaar.Server.Host.Coding;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.CodingRunner.Tests;
 
 public sealed class WorktreeFilesSourceTests : IDisposable
 {

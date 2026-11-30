@@ -5,9 +5,10 @@ using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
 using Bazaar.Server.Subagents;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingRunner;
 
 /// <summary>Finds the live task worktree a worktree key names. A key the directory does not hold is no worktree.</summary>
 public interface ICodingWorktreeDirectory

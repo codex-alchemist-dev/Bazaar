@@ -1,7 +1,7 @@
 using Bazaar.Server.Agents.Turns.Start;
 using Bazaar.Server.CodingWorkspace;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingRunner;
 
 /// <summary>
 /// Opens the task worktree when a task session starts and closes it when the task leaves In progress (doc 17, "Default repo and

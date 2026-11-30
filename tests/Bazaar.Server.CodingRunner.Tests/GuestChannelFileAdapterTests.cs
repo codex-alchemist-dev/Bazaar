@@ -1,9 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using Bazaar.Server.Coding.Workspace;
-using Bazaar.Server.Host.Coding;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.CodingRunner.Tests;
 
 public sealed class GuestChannelFileAdapterTests
 {

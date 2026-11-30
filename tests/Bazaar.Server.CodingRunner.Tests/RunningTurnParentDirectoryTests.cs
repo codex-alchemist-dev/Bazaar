@@ -1,8 +1,7 @@
 using Bazaar.Server.Agents.Turns;
-using Bazaar.Server.Host.Coding;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.CodingRunner.Tests;
 
 public sealed class RunningTurnParentDirectoryTests
 {

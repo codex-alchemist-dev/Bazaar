@@ -1,7 +1,7 @@
 using Bazaar.Server.Coding.Workspace;
 using Bazaar.Server.CodingEdit;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingRunner;
 
 /// <summary>
 /// Binds the edit module's <see cref="IGuestFileChannel"/> to the guest channel (doc 16). Get and put map directly. The

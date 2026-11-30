@@ -1,8 +1,7 @@
 using Bazaar.Server.Agents.Turns.Start;
 using Bazaar.Server.CodingWorkspace;
-using Bazaar.Server.Host.Coding;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.CodingRunner.Tests;
 
 public sealed class CodingTaskSessionHookTests
 {
