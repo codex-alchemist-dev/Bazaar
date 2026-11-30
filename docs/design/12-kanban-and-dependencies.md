@@ -176,4 +176,16 @@ Docs section this implements: this section; doc 02 (message types); doc 29, work
 
 ## Board names [PROPOSED, 2026-11-22]
 
-A board is a `projectId`; `kanban_project (project_id, name)` stores its display name (module-namespace migration, no foreign key from `tasks` so older tasks keep working). `IBoardDirectoryReader` in `Bazaar.RyuseiFuda.Abstractions` lists boards that have tasks or a name row; a board without a name row shows as `Project <first 8 hex digits>`. Consumers today: the Org read route (doc 24 section 5). Creating and renaming boards is a later Kanban change.
+A board is a `projectId`; `kanban_project (project_id, name)` stores its display name (module-namespace migration, no foreign key from `tasks` so older tasks keep working). `IBoardDirectoryReader` in `Bazaar.RyuseiFuda.Abstractions` lists boards that have tasks or a name row; a board without a name row shows as `Project <first 8 hex digits>`. Consumers today: the Org read route (doc 24 section 5). Creating and renaming boards, pinning cards and changing edges from a client are the three owner commands in "Owner board commands [PROPOSED]" below.
+
+## Owner board commands [PROPOSED, owner name pending]
+
+Without a client write path, `kanban_project`, `tasks` and `task_edges` stay empty on a live server. These three commands give the owner one. Each is modelled on `board.move` and `board.assign`: owner principal only (any other principal gets `not_found`), the actor is `TaskActor(Owner, principal id)` taken from the connection and never from the payload, every outcome is a reply, and only a malformed payload is a wire `bad_request`. Payloads are in `Bazaar.Contracts/Kanban/KanbanBoardCommands.cs`; handlers are in `Bazaar.RyuseiFuda/Kanban/Wire`.
+
+- **`board.create`** (`WireTypes.BoardCreate`) with `KanbanBoardCreateRequest { projectId, name }`. Creates or renames a board: an idempotent upsert of the `kanban_project (project_id, name)` row (`IBoardDirectoryWriter`, implemented by `BoardDirectoryRepository`). An empty `projectId` asks the server to generate one. The name is trimmed, must not be blank and is at most 120 characters. Reply `KanbanBoardCreateReply { status, projectId?, reason? }` with `status` `applied` (carries the id) or `invalid`. Migration `kanban/0005` grants the runtime role `SELECT, INSERT, UPDATE` on `kanban_project`.
+- **`board.card.create`** (`WireTypes.BoardCardCreate`) with `KanbanCardCreateRequest { projectId, gcId, messageId, title }`: the "pin" of Pinning, calling `TaskService.CreateFromMessageAsync`. Reply `KanbanCardCreateReply { status, taskId?, reason? }` with `status` `created`, `refused` (unknown message, or the message is in another GC) or `invalid` (empty id, blank title). It does not check `kanban.pin_permission`: the owner may always pin.
+- **`board.edge`** (`WireTypes.BoardEdge`) with `KanbanEdgeRequest { projectId, blockerId, blockedId, remove }`, calling `TaskService.AddBlockerAsync` or `RemoveBlockerAsync` (cycle check, cross-project rule and blocker cap unchanged). Both cards must be in `projectId`, otherwise `invalid`. Reply `KanbanEdgeReply { status, cyclePath, reason? }` with `status` `added`, `removed`, `not_present`, `not_found`, `cross_project`, `self_edge`, `duplicate`, `cycle`, `too_many_blockers` or `invalid`.
+
+Agents keep their own paths (the pin through the GC bridge, edges through tools); widening these commands to other principals needs the board membership decision (doc 93), not a flag.
+
+Docs section this implements: this section; doc 02 (message types).
