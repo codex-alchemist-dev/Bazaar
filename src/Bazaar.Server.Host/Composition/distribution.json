@@ -288,6 +288,8 @@
     { "type": "Bazaar.Server.Kodo.Postgres.KodoPostgresComponent", "assembly": "Bazaar.Server.Kodo.Postgres" },
     { "type": "Bazaar.Server.Mail.BuiltIn.MailBuiltInComponent", "assembly": "Bazaar.Server.Mail.BuiltIn" },
     { "type": "Bazaar.Server.Mail.BuiltIn.MailBuiltInPostgresComponent", "assembly": "Bazaar.Server.Mail.BuiltIn.Postgres" },
+    { "type": "Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent", "assembly": "Bazaar.Server.Mail.BuiltIn.Identity" },
+    { "type": "Bazaar.Server.Mail.BuiltIn.Identity.Postgres.MailBuiltInIdentityPostgresComponent", "assembly": "Bazaar.Server.Mail.BuiltIn.Identity.Postgres" },
     { "type": "Bazaar.Server.Mail.Cloudflare.MailCloudflareComponent", "assembly": "Bazaar.Server.Mail.Cloudflare" },
     { "type": "Bazaar.Server.Mail.Generic.MailGenericComponent", "assembly": "Bazaar.Server.Mail.Generic" },
     { "type": "Bazaar.Server.Mail.MimeKit.MailMimeKitComponent", "assembly": "Bazaar.Server.Mail.MimeKit" },
@@ -296,6 +298,23 @@
     { "type": "Bazaar.Server.Secrets.SecretsComponent", "assembly": "Bazaar.Secrets" },
     { "type": "Bazaar.Server.Providers.Linux.ProvidersLinuxComponent", "assembly": "Bazaar.Server.Providers.Linux" },
     { "type": "Bazaar.Server.Providers.Windows.ProvidersWindowsComponent", "assembly": "Bazaar.Server.Providers.Windows" },
-    { "type": "Bazaar.Vault.Http.VaultHttpComponent", "assembly": "Bazaar.Vault.Http" }
+    { "type": "Bazaar.Vault.Http.VaultHttpComponent", "assembly": "Bazaar.Vault.Http" },
+    { "type": "Bazaar.Server.Setup.Probes.SetupProbesComponent", "assembly": "Bazaar.Server.Setup.Probes" },
+    { "type": "Bazaar.Server.Setup.Storage.SetupStorageComponent", "assembly": "Bazaar.Server.Setup.Storage" },
+    { "type": "Bazaar.Server.Setup.Postgres.SetupPostgresComponent", "assembly": "Bazaar.Server.Setup.Postgres" },
+    { "type": "Bazaar.Server.Setup.FirstRun.Gateway.SetupFirstRunGatewayComponent", "assembly": "Bazaar.Server.Setup.FirstRun.Gateway" },
+    { "type": "Bazaar.Server.Setup.FirstRun.Postgres.SetupFirstRunPostgresComponent", "assembly": "Bazaar.Server.Setup.FirstRun.Postgres" },
+    { "type": "Bazaar.Components.ManagedPostgres.ManagedPostgresComponent", "assembly": "Bazaar.Components.ManagedPostgres" },
+    { "type": "Bazaar.Server.Sql.SqlComponent", "assembly": "Bazaar.Server.Sql" },
+    { "type": "Bazaar.Server.Presence.Postgres.PresencePostgresComponent", "assembly": "Bazaar.Server.Presence.Postgres" },
+    { "type": "Bazaar.Server.Projects.Postgres.ProjectsPostgresComponent", "assembly": "Bazaar.Server.Projects.Postgres" },
+    { "type": "Bazaar.Server.Constellation.Postgres.ConstellationPostgresComponent", "assembly": "Bazaar.Server.Constellation.Postgres" },
+    { "type": "Bazaar.Constellation.Http.ConstellationHttpComponent", "assembly": "Bazaar.Constellation.Http" },
+    { "type": "Bazaar.Server.TalentPool.Http.TalentPoolHttpComponent", "assembly": "Bazaar.Server.TalentPool.Http" },
+    { "type": "Bazaar.Wire.Schema.WireSchemaComponent", "assembly": "Bazaar.Wire.Schema" },
+    { "type": "Bazaar.Server.Diagnostics.Adapters.DiagnosticsAdaptersComponent", "assembly": "Bazaar.Server.Diagnostics.Adapters" },
+    { "type": "Bazaar.Server.Settings.SettingsCompositionComponent", "assembly": "Bazaar.Settings.Composition" },
+    { "type": "Bazaar.Server.AgentSafety.AgentSafetyComponent", "assembly": "Bazaar.Server.AgentSafety" },
+    { "type": "Bazaar.Server.Athanor.AthanorComponent", "assembly": "Bazaar.Server.Athanor" }
   ]
 }
