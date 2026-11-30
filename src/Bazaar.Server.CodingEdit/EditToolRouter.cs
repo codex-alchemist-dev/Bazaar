@@ -24,12 +24,12 @@ public sealed class EditToolRouter
         }
     }
 
-    /// <summary>Applies one edit with the tool for <paramref name="agentFormat"/>. An unknown format is refused, not guessed.</summary>
-    public async Task<EditResult> ApplyAsync(EditFormat agentFormat, EditRequest request, CancellationToken ct)
+    /// <summary>Applies one edit with the tool for <paramref name="agentFormat"/>, in the worktree whose store is <paramref name="files"/>. An unknown format is refused, not guessed.</summary>
+    public async Task<EditResult> ApplyAsync(EditFormat agentFormat, EditRequest request, IWorktreeFiles files, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         var result = _tools.TryGetValue(agentFormat, out var tool)
-            ? await tool.ApplyAsync(request, ct)
+            ? await tool.ApplyAsync(request, files, ct)
             : EditResult.Refused(EditRejectReason.Malformed, request.Path, "no edit tool is registered for this agent's edit format");
         _metrics.Record(result);
         return result;

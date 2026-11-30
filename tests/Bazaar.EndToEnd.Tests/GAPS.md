@@ -1,6 +1,6 @@
 # End-to-end gaps
 
-Found while building the smoke harness (`Bazaar.EndToEnd.Tests`). Each gap is also a skipped test in `GapTests.cs`. The harness
+Found while building the smoke harness (`Bazaar.EndToEnd.Tests`). Each gap is also a test in `GapTests.cs` that fails if its row here is dropped (no skips, doc 34). The harness
 does not work around a gap silently: where it has to stand in for a missing step, the stand-in is named here.
 
 What the harness proves today, on every Linux CI run: the real `Bazaar.Server.Host` process migrates an empty Postgres database,
@@ -11,7 +11,7 @@ writes it to the log.
 | # | Gap | Stand-in used by the harness | Needed from |
 |---|---|---|---|
 | 1 | No first-run install path to run. The host starts only from hand-written configuration. The setup wizard (#824, #914, #952 and later), the managed Postgres bundle and service registration are not run end to end. | External Postgres from `BAZAAR_TEST_PG`, `migrate` run by hand, config as command-line keys. | Setup thread, Packaging thread |
-| 2 | Nothing creates a company, a group chat or an agent at run time: no wire request, HTTP route or setup step. There is no agent record either; the responder reads its agents from configuration and the policy comes from the dev seed. | Rows for one GC and two members written straight into `gc` and `gc_member`; one agent listed under `Bazaar:AgentResponder:Agents`; policy from `DevAgentPolicySeed`. | Company, Souls and Identity threads. Update 09:16Z: the client thread's #1086 uses `POST /setup/plans` and `/setup/plans/{hash}/apply` with a bootstrap code for company creation; once that merges, the harness should create the company that way. |
+| 2 | Nothing creates a company, a group chat or an agent at run time: no wire request, HTTP route or setup step. There is no agent record either; the dev seed reads its agents from configuration and the policy comes from the dev seed. | Rows for one GC and two members written straight into `gc` and `gc_member`; one agent listed under `Bazaar:DevAgents:Agents`; policy from `DevAgentPolicySeed`. | Company, Souls and Identity threads. Update 09:16Z: the client thread's #1086 uses `POST /setup/plans` and `/setup/plans/{hash}/apply` with a bootstrap code for company creation; once that merges, the harness should create the company that way. |
 | 3 | Sign-in is the dev bearer token (`Bazaar:DevAuth`). Pairing, signed access tokens and refresh (#797, #807, #974) are not exercised, and the dev token is refused outside local development by design. | `Bazaar:DevAuth` with a token from an environment variable. | Remote auth thread. `POST /auth/handoff` (client #1086) is PROPOSED and not built server-side. |
 | 4 | The "client" is `WireClient` from `Bazaar.Client.Abstractions` only. No sign-in screen, no create-company screen and no chat view runs headless against a real server. | A scripted `WireClient`. | GUI shell thread (`Avalonia.Headless`) |
 | 5 | Mostly done. `BoardTaskTests` runs the board step end to end: the owner assigns a card over the wire, the wake loop runs a turn through the gateway, the agent moves the card to Review with `kanban.transition`, and its reply is posted in the card's GC. Not exercised: the coding harness and a GitHub merge. | The agent row, tool grant, card and its commit link are written by the harness; the agent has no Soul (`Bazaar:Gc:AgentPost:RequireSoulBinding=false`); the model is scripted to call the tool once. | Agents, coding and GitHub threads |
@@ -29,3 +29,14 @@ Open follow-ups for the push lead: gaps 2 and 3 block "create a company" and "si
 that a client works end to end.
 
 The Claude Code provider (#1066) has a fake CLI under `tests/Bazaar.Server.Providers.ClaudeCode.FakeCli`; the harness uses the FreeLLMAPI stub instead, which needs no merged PR. A second run on the `claude-code` route can be added after #1066 merges.
+
+## Skips that need hardware or a database (tracked, doc 34)
+
+A skip passes without proving anything, so the verification gate counts skip sites (`Skip =`, `Assert.Skip`, `Assert.SkipWhen`,
+`Assert.SkipUnless`) at base and head and fails a change that raises the count. Remaining known skips:
+
+- Database tests skip only on Windows with no PostgreSQL available. Run `scripts/get-test-postgres.ps1` once (installs to
+  `V:\TOOL\postgres`) or set `BAZAAR_TEST_PG`; then they run, and the test process prints
+  `[bazaar-test-pg] origin=...; test databases created=N` so the run shows how many database tests ran.
+- Needs a real Hyper-V host (the NUC): `HyperVEgressEnforcerTests` real-host test, `RealHostTests` in `Bazaar.Server.VmMounts.Providers.Tests`.
+- Needs a real network or terminal: `WebTransportRealNetTests`, `CalcinatoPtySmokeTests`.
