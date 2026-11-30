@@ -22,7 +22,9 @@ public sealed class HealthServerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:project-health"]);
+        Provides: ["feature:project-health"],
+        Description: "Project health and analytics service that computes health reports for company projects and exposes their settings.",
+        Tags: ["observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

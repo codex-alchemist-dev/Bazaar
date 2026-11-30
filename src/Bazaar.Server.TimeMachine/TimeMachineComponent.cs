@@ -20,7 +20,9 @@ public sealed class TimeMachineComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:time-machine"],
-        SoftDependsOn: ["gc", "kanban", "vault"]);
+        SoftDependsOn: ["gc", "kanban", "vault"],
+        Description: "Time Machine feature that replays the GC history and forks a chosen point, with Postgres stores.",
+        Tags: ["company", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -92,9 +92,15 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
 
         try
         {
-            if (string.IsNullOrEmpty(expected.VmId) || string.IsNullOrEmpty(expected.Nonce))
+            if (string.IsNullOrEmpty(expected.VmId) || (expected.Verifier is null && string.IsNullOrEmpty(expected.Nonce)))
             {
                 throw new GuestHandshakeException("The expected VM id and nonce must both be set, or the Hello check proves nothing.");
+            }
+
+            Guid verifierVmId = Guid.Empty;
+            if (expected.Verifier is not null && !Guid.TryParse(expected.VmId, out verifierVmId))
+            {
+                throw new GuestHandshakeException("The expected VM id must be a GUID when a nonce verifier checks the Hello.");
             }
 
             var hello = await ReadHelloAsync(connection.Stream, settings, time, ct);
@@ -108,7 +114,15 @@ public sealed class GuestChannel : IGuestChannel, IGuestChannelLifetime, IAsyncD
                 throw new GuestHandshakeException("The guest's Hello names a different VM than the one expected.");
             }
 
-            if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(hello.Nonce), Encoding.UTF8.GetBytes(expected.Nonce)))
+            if (expected.Verifier is not null)
+            {
+                // The VM id matched, so this is the guest the nonce was issued to. A true answer has used the nonce up (single use).
+                if (!await expected.Verifier.VerifyAndConsumeAsync(verifierVmId, hello.Nonce, ct).ConfigureAwait(false))
+                {
+                    throw new GuestHandshakeException("The guest's Hello carries a nonce that is wrong, expired or already used.");
+                }
+            }
+            else if (!CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(hello.Nonce), Encoding.UTF8.GetBytes(expected.Nonce)))
             {
                 throw new GuestHandshakeException("The guest's Hello carries the wrong nonce.");
             }
