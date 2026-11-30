@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SealedStorage;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -27,6 +28,7 @@ public sealed class SealedGitComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var leaseTimeout = configuration[LeaseTimeoutKey] is { Length: > 0 } text
             ? TimeSpan.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out var parsed) && parsed > TimeSpan.Zero
                 ? parsed

@@ -76,7 +76,15 @@ public sealed class KodoStatusView : UserControl
 
             _body.Children.Add(row);
         }
+
+        if (Outcome is { Length: > 0 } outcome)
+        {
+            Add(outcome, "Last control");
+        }
     }
+
+    /// <summary>The server's last answer to a control request, shown under the controls. The owner sets it and calls <see cref="Refresh"/>.</summary>
+    public string? Outcome { get; set; }
 
     private void Add(string text, string name)
     {

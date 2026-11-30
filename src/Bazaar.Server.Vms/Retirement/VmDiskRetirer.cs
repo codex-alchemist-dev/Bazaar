@@ -12,11 +12,13 @@ namespace Bazaar.Server.Vms.Retirement;
 /// refusal or a backend failure throws.
 /// </summary>
 /// <remarks>
-/// Golden image parents: the Vms module has no delete for a parent disk yet (<see cref="IVmBackend"/> has no such operation and the
-/// image store only seals and verifies). <see cref="DeleteParentDiskAsync"/> therefore checks the guards and then throws
-/// <see cref="NotSupportedException"/> rather than inventing backend code. See docs/design/16, "Golden image and rebase".
+/// Golden image parents: <see cref="DeleteParentDiskAsync"/> re-checks the caller's facts against the Vms store (the image exists and is
+/// Retired, and no VM that is not retired was cut from it), then asks the backend that holds the image to delete the disk
+/// (<see cref="IVmBackend.DeleteParentImageAsync"/>). Without a backend or an image store (no VM backend is configured) it refuses with
+/// <see cref="NotSupportedException"/>. A parent that is already gone counts as success: the backend treats a missing disk that way.
+/// See docs/design/16, "Golden image and rebase".
 /// </remarks>
-public sealed class VmDiskRetirer(VmLifecycleService lifecycle) : IVmDiskRetirer
+public sealed class VmDiskRetirer(VmLifecycleService lifecycle, IVmBackend? backend = null, IGoldenImageLookup? images = null) : IVmDiskRetirer
 {
     /// <inheritdoc />
     /// <remarks>Uses a forced stop: retirement stops the child at once and does not wait for a guest shutdown.</remarks>
@@ -64,10 +66,9 @@ public sealed class VmDiskRetirer(VmLifecycleService lifecycle) : IVmDiskRetirer
 
     /// <inheritdoc />
     /// <remarks>
-    /// Checks the guards (no other live children, image retired) and then throws <see cref="NotSupportedException"/>: there is no
-    /// parent-disk delete in the Vms module yet (docs/design/16, "Golden image and rebase").
+    /// Checks the caller's guards (no other live children, image retired), then the store's own, and then deletes the parent disk.
     /// </remarks>
-    public Task<RetirementStepStatus> DeleteParentDiskAsync(VmParentDisk disk, CancellationToken cancellationToken)
+    public async Task<RetirementStepStatus> DeleteParentDiskAsync(VmParentDisk disk, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(disk);
         cancellationToken.ThrowIfCancellationRequested();
@@ -76,9 +77,23 @@ public sealed class VmDiskRetirer(VmLifecycleService lifecycle) : IVmDiskRetirer
             throw new InvalidOperationException($"Golden image {disk.ImageId} still has {disk.OtherLiveChildren} live child disk(s); refusing to delete its parent disk.");
         if (!disk.ImageRetired)
             throw new InvalidOperationException($"Golden image {disk.ImageId} is not retired; refusing to delete its parent disk.");
+        if (backend is null || images is null)
+            throw new NotSupportedException($"Deleting golden image parent disk {disk.ImageId} needs a configured VM backend, and none is.");
+        if (!Guid.TryParse(disk.ImageId, out var imageId))
+            throw new InvalidOperationException($"Golden image id '{disk.ImageId}' is not a GUID.");
 
-        throw new NotSupportedException(
-            $"Deleting golden image parent disk {disk.ImageId} is not supported yet: the Vms module has no parent-disk delete. See docs/design/16-agent-vms-and-environments.md, \"Golden image and rebase\".");
+        // The store is the authority, not the caller: a stale or wrong claim never deletes a disk a live VM stands on.
+        var image = await images.GetGoldenImageAsync(imageId, cancellationToken).ConfigureAwait(false);
+        if (image is null)
+            return RetirementStepStatus.AlreadyDone;
+        if (image.State != GoldenImageState.Retired)
+            throw new InvalidOperationException($"Golden image {imageId} is {image.State}, not Retired; refusing to delete its parent disk.");
+        var live = await images.CountLiveChildrenAsync(imageId, cancellationToken).ConfigureAwait(false);
+        if (live > 0)
+            throw new InvalidOperationException($"Golden image {imageId} still has {live} VM(s) that are not retired; refusing to delete its parent disk.");
+
+        await backend.DeleteParentImageAsync(new ImageVersionId(imageId), image.Backend, cancellationToken).ConfigureAwait(false);
+        return RetirementStepStatus.Done;
     }
 
     private static bool IsNotRunning(VmState? state) =>

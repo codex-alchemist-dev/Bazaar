@@ -1,4 +1,5 @@
 using Bazaar.Server.GcReactions.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
 using Cdax.Core;
@@ -26,6 +27,7 @@ public sealed class GcReactionsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
+        SoftDependsOn: ["wire"],
         Provides: ["feature:gc-reactions", "feature:gc-typing"],
         Description: "GC reactions and typing signals, with wire handlers for adding reactions and reporting typing.",
         Tags: ["chat"]);
@@ -35,8 +37,10 @@ public sealed class GcReactionsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Cdax.Settings.ISettingContribution, GcReactionSettingContribution>());
         services.TryAddSingleton(GcReactionsOptionsReader.Read(configuration.GetSection(GcReactionsOptions.SectionName)));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(sp => new SlidingRateLimiter(sp.GetRequiredService<TimeProvider>(), TimeSpan.FromMinutes(1)));

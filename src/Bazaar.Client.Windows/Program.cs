@@ -78,6 +78,12 @@ internal static class Program
             Environment.ExitCode = exitCode;
             return;
         }
+        // Default-app actions (doc 28, OS integration) run headless and exit. A bazaar:// launch carries its URL, never a flag.
+        if (DefaultAppComposition.TryRun(args) is { } defaultAppExit)
+        {
+            Environment.ExitCode = defaultAppExit;
+            return;
+        }
 
         var request = LaunchArgs.Parse(args);
         var pipeName = LaunchPipe.DefaultName(Environment.UserName);
@@ -243,6 +249,16 @@ internal static class Program
             {
                 window.ShowPanes([RyuseiFudaPanes.WindowPane, ConstellationPaneModule.WindowPane], registry);
                 paneView = window.Content as Control;
+            }
+            else if (window.Content == chatView)
+            {
+                // No flag and no first-run screen chose the panes: the layout document places them (doc 41 section 4.12).
+                // With no layout the window keeps its plain start content, as before.
+                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, message => Console.Error.WriteLine($"Bazaar: {message}")).View is { } layoutView)
+                {
+                    window.Content = layoutView;
+                    paneView = layoutView;
+                }
             }
 
             // Mica or acrylic on the window chrome and a flat desktop posture; the chat and panes are content and stay opaque (doc 93).

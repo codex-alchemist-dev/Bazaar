@@ -58,6 +58,12 @@ public interface IKvmHost
     Task<KvmDomainState> GetStateAsync(string domainName, CancellationToken ct);
 
     /// <summary>
+    /// Deletes a golden image parent qcow2. The adapter accepts only a file named <c>&lt;32 hex digits&gt;.qcow2</c> that is not inside the
+    /// VM directory and not a link. A file that is already gone succeeds. The caller has checked that no child uses it.
+    /// </summary>
+    Task DeleteParentDiskAsync(string parentDiskPath, CancellationToken ct);
+
+    /// <summary>
     /// The vsock guest CID libvirt assigned to a domain (the <c>address</c> of its <c>&lt;vsock&gt;&lt;cid&gt;</c>), or null when the domain is
     /// not defined or has no CID. An automatic CID is assigned only while the domain runs, so a stopped domain normally has none.
     /// </summary>

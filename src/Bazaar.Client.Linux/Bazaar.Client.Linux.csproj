@@ -28,6 +28,13 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.Chat.Avalonia\Bazaar.Client.Chat.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Preload\Bazaar.Client.Preload.csproj" />
+    <ProjectReference Include="..\Bazaar.Distribution\Bazaar.Distribution.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Archive.Avalonia\Bazaar.Client.Archive.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.CompanyMemory.Avalonia\Bazaar.Client.CompanyMemory.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Health.Avalonia\Bazaar.Client.Health.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Hive.Avalonia\Bazaar.Client.Hive.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.TimeMachine.Avalonia\Bazaar.Client.TimeMachine.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Twin.Avalonia\Bazaar.Client.Twin.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.SupportBundle\Bazaar.SupportBundle.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Diagnostics\Bazaar.Client.Diagnostics.csproj" />
     <ProjectReference Include="..\Bazaar.Ex\Bazaar.Ex.csproj" />
@@ -47,6 +54,7 @@
     <ProjectReference Include="..\Bazaar.Client.Settings\Bazaar.Client.Settings.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Materials\Bazaar.Client.Materials.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Posture\Bazaar.Client.Posture.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.LayoutHost\Bazaar.Client.LayoutHost.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Motion.Avalonia\Bazaar.Client.Motion.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Commands\Bazaar.Client.Commands.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />
@@ -85,6 +93,8 @@
     <ProjectReference Include="..\Bazaar.Client.Org.Avalonia\Bazaar.Client.Org.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calendar\Bazaar.Client.Calendar.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calendar.Avalonia\Bazaar.Client.Calendar.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Kodo\Bazaar.Client.Kodo.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Kodo.Avalonia\Bazaar.Client.Kodo.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.ColdArchive\Bazaar.Client.ColdArchive.csproj" />
     <ProjectReference Include="..\Bazaar.Client.ColdArchive.Avalonia\Bazaar.Client.ColdArchive.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Interrupts\Bazaar.Client.Interrupts.csproj" />
@@ -100,5 +110,9 @@
     <ProjectReference Include="..\Bazaar.Client.GitGui.Avalonia\Bazaar.Client.GitGui.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.GitGui.Github\Bazaar.Client.GitGui.Github.csproj" />
     <ProjectReference Include="..\Bazaar.Client.GitGui.Gitlab\Bazaar.Client.GitGui.Gitlab.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The pane modules this head ships (docs/design/BAZAAR-COMPONENTS.md, "Distribution manifests"). -->
+    <EmbeddedResource Include="distribution.json" LogicalName="Bazaar.Client.Linux.distribution.json" />
   </ItemGroup>
 </Project>

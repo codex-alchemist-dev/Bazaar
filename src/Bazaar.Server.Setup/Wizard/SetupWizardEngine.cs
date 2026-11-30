@@ -66,6 +66,11 @@ public sealed class SetupWizardEngine
             _prompter.ShowProgress(new SetupProgress(SetupProgressPhase.Questions, index + 1, _steps.Count, step.Id, step.Title));
             foreach (var question in step.Questions)
             {
+                if (!SetupWizardSteps.IsShown(question, _answers))
+                {
+                    continue;
+                }
+
                 await AskQuestionAsync(question, cancellationToken);
             }
         }

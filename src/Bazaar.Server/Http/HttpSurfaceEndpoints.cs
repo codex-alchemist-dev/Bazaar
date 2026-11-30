@@ -28,7 +28,6 @@ public static class HttpSurfaceEndpoints
     /// <summary>Maps the routes. The host must expose them on a listener that allows POST and PATCH.</summary>
     public static IEndpointRouteBuilder MapBazaarHttpSurface(this IEndpointRouteBuilder routes)
     {
-        routes.MapBazaarAuthRefreshRoutes();
         return routes;
     }
 
