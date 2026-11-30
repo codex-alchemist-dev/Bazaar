@@ -24,7 +24,9 @@ public sealed class VerificationComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:verification"]);
+        Provides: ["feature:verification"],
+        Description: "Server-run verification of pull requests: clean clone, build, rule checks, recorded as check runs.",
+        Tags: ["coding", "verification"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

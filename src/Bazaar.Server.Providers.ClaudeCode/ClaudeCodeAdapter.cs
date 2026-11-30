@@ -27,17 +27,22 @@ public sealed class ClaudeCodeAdapter : IModelAdapter, IDisposable
     private readonly IClaudeCodeProcessRunner _runner;
     private readonly ClaudeCodeLaneState _state;
     private readonly ISecretResolver? _secrets;
+    private readonly IProviderKeyReferences? _keys;
+
+    /// <summary>The provider id in the secret store: <c>secret://bazaar/providers/claude-code/key</c> (doc 14).</summary>
+    public const string ProviderId = "claude-code";
     private readonly TimeProvider _time;
     private readonly StepLimiter _limiter;
     private readonly IClaudeCodeHumanSource? _humans;
 
-    public ClaudeCodeAdapter(ClaudeCodeOptions options, IClaudeCodeProcessRunner runner, ClaudeCodeLaneState state, ISecretResolver? secrets, TimeProvider time, IClaudeCodeHumanSource? humans = null)
+    public ClaudeCodeAdapter(ClaudeCodeOptions options, IClaudeCodeProcessRunner runner, ClaudeCodeLaneState state, ISecretResolver? secrets, TimeProvider time, IClaudeCodeHumanSource? humans = null, IProviderKeyReferences? keys = null)
     {
         _humans = humans;
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
         _state = state ?? throw new ArgumentNullException(nameof(state));
         _secrets = secrets;
+        _keys = keys;
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _limiter = new StepLimiter(options, time);
     }
@@ -362,7 +367,7 @@ public sealed class ClaudeCodeAdapter : IModelAdapter, IDisposable
 
     private async Task<(string? Key, string? Error)> ResolveKeyAsync(CancellationToken ct)
     {
-        if (_secrets is null || string.IsNullOrWhiteSpace(_options.ApiKey))
+        if (_secrets is null || (_keys is null && string.IsNullOrWhiteSpace(_options.ApiKey)))
         {
             return (null, $"{ClaudeCodeOptions.SectionName}:ApiKey is not configured.");
         }
@@ -370,7 +375,8 @@ public sealed class ClaudeCodeAdapter : IModelAdapter, IDisposable
         string key;
         try
         {
-            key = await _secrets.ResolveAsync(_options.ApiKey, ct).ConfigureAwait(false);
+            var reference = _keys is null ? _options.ApiKey : await _keys.EffectiveAsync(ProviderId, _options.ApiKey, ct).ConfigureAwait(false);
+            key = await _secrets.ResolveAsync(reference, ct).ConfigureAwait(false);
         }
         catch (SecretResolutionException)
         {

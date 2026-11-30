@@ -1,4 +1,5 @@
 using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 
 namespace Bazaar.Server.Portability.Tests;
 
@@ -16,11 +17,6 @@ public class PortabilityHealthTests
 
         public ValueTask<ModuleHealthCheck> ProbeAsync(CancellationToken ct) =>
             throws ? throw new InvalidOperationException("boom") : ValueTask.FromResult(new ModuleHealthCheck(status, "x", DateTimeOffset.UnixEpoch));
-    }
-
-    private sealed class FixedTime(DateTimeOffset at) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => at;
     }
 
     private sealed class FailingImporter(bool throws = false) : IMappingImporter
@@ -42,15 +38,15 @@ public class PortabilityHealthTests
     {
         var health = new PortabilityHealth([]);
         Assert.Equal("portability", health.ModuleId);
-        Assert.Equal(ModuleHealthStatus.Healthy, (await health.LivenessAsync(TestContext.Current.CancellationToken)).Status);
+        Assert.Equal(HealthStatus.Pass, (await health.LivenessAsync(TestContext.Current.CancellationToken)).Status);
     }
 
     [Fact]
     public async Task Readiness_is_healthy_without_a_job_source_or_with_clean_jobs()
     {
         var ct = TestContext.Current.CancellationToken;
-        Assert.Equal(ModuleHealthStatus.Healthy, (await new PortabilityHealth([]).ReadinessAsync(ct)).Status);
-        Assert.Equal(ModuleHealthStatus.Healthy, (await new PortabilityHealth([], new Jobs(_clean)).ReadinessAsync(ct)).Status);
+        Assert.Equal(HealthStatus.Pass, (await new PortabilityHealth([]).ReadinessAsync(ct)).Status);
+        Assert.Equal(HealthStatus.Pass, (await new PortabilityHealth([], new Jobs(_clean)).ReadinessAsync(ct)).Status);
     }
 
     [Fact]
@@ -58,7 +54,7 @@ public class PortabilityHealthTests
     {
         var health = new PortabilityHealth([], new Jobs(new(1, 2, ["trello.json"])));
         var check = await health.ReadinessAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(ModuleHealthStatus.Degraded, check.Status);
+        Assert.Equal(HealthStatus.Warn, check.Status);
         Assert.Contains("failed verification", check.Reason);
         Assert.Contains("stalled", check.Reason);
         Assert.Contains("crash loop", check.Reason);
@@ -77,44 +73,55 @@ public class PortabilityHealthTests
     public async Task Readiness_is_unknown_when_the_source_throws_and_hides_the_message()
     {
         var check = await new PortabilityHealth([], new Jobs(null, throws: true)).ReadinessAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(ModuleHealthStatus.Unknown, check.Status);
+        Assert.Equal(HealthStatus.Unknown, check.Status);
         Assert.DoesNotContain("secret", check.Reason);
     }
 
     [Fact]
-    public async Task Dependencies_are_reported_and_a_throwing_probe_is_unknown()
+    public async Task Dependencies_are_declared_soft_and_a_bad_probe_warns_readiness()
     {
         var ct = TestContext.Current.CancellationToken;
-        var health = new PortabilityHealth([], dependencies: [new Dep("sandbox", ModuleHealthStatus.Failing), new Dep("other", ModuleHealthStatus.Healthy, throws: true)]);
-        var deps = await health.DependenciesAsync(ct);
-        Assert.Equal(["sandbox", "other"], deps.Select(d => d.DependencyId));
-        Assert.Equal(ModuleHealthStatus.Failing, deps[0].Check.Status);
-        Assert.Equal(ModuleHealthStatus.Unknown, deps[1].Check.Status);
-        Assert.Empty(await new PortabilityHealth([]).DependenciesAsync(ct));
+        var health = new PortabilityHealth([], dependencies: [new Dep("sandbox", ModuleHealthStatus.Failing), new Dep("other", ModuleHealthStatus.Healthy)]);
+        Assert.Equal(["sandbox", "other"], health.Dependencies.Select(d => d.Id));
+        Assert.All(health.Dependencies, d => Assert.Equal(DependencyKind.Soft, d.Kind));
+        var ready = await health.ReadinessAsync(ct);
+        Assert.Equal(HealthStatus.Warn, ready.Status);
+        Assert.Contains("sandbox", ready.Reason);
+        Assert.DoesNotContain("other", ready.Reason);
+        Assert.Empty(new PortabilityHealth([]).Dependencies);
+    }
+
+    [Fact]
+    public async Task A_throwing_dependency_probe_makes_readiness_unknown_and_hides_the_message()
+    {
+        var health = new PortabilityHealth([], dependencies: [new Dep("other", ModuleHealthStatus.Healthy, throws: true)]);
+        var ready = await health.ReadinessAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(HealthStatus.Unknown, ready.Status);
+        Assert.DoesNotContain("boom", ready.Reason);
     }
 
     [Fact]
     public async Task Self_test_with_no_importers_is_unknown_not_healthy()
     {
-        var check = await new PortabilityHealth([]).SelfTestAsync(ModuleSelfTestScope.Quick, TestContext.Current.CancellationToken);
-        Assert.Equal(ModuleHealthStatus.Unknown, check.Status);
+        var check = await new PortabilityHealth([]).SelfTestAsync(SelfTestScope.Quick, TestContext.Current.CancellationToken);
+        Assert.Equal(HealthStatus.Unknown, check.Status);
     }
 
     [Theory]
-    [InlineData(ModuleSelfTestScope.Quick)]
-    [InlineData(ModuleSelfTestScope.Full)]
-    public async Task Self_test_passes_for_the_built_in_importers(ModuleSelfTestScope scope)
+    [InlineData(SelfTestScope.Quick)]
+    [InlineData(SelfTestScope.Full)]
+    public async Task Self_test_passes_for_the_built_in_importers(SelfTestScope scope)
     {
         var health = new PortabilityHealth([new TrelloMappingImporter(), new DocxMappingImporter(), new ObsidianMappingImporter(), new MilanoteMappingImporter(), new MiroMappingImporter()]);
         var check = await health.SelfTestAsync(scope, TestContext.Current.CancellationToken);
-        Assert.Equal(ModuleHealthStatus.Healthy, check.Status);
+        Assert.Equal(HealthStatus.Pass, check.Status);
     }
 
     [Fact]
     public async Task Self_test_fails_and_names_only_the_importer_id()
     {
-        var check = await new PortabilityHealth([new FailingImporter()]).SelfTestAsync(ModuleSelfTestScope.Quick, TestContext.Current.CancellationToken);
-        Assert.Equal(ModuleHealthStatus.Failing, check.Status);
+        var check = await new PortabilityHealth([new FailingImporter()]).SelfTestAsync(SelfTestScope.Quick, TestContext.Current.CancellationToken);
+        Assert.Equal(HealthStatus.Fail, check.Status);
         Assert.Contains("failing.test", check.Reason);
         Assert.DoesNotContain("bad", check.Reason);
     }
@@ -122,15 +129,15 @@ public class PortabilityHealthTests
     [Fact]
     public async Task Self_test_treats_a_throwing_importer_as_failed()
     {
-        var check = await new PortabilityHealth([new FailingImporter(throws: true)]).SelfTestAsync(ModuleSelfTestScope.Quick, TestContext.Current.CancellationToken);
-        Assert.Equal(ModuleHealthStatus.Failing, check.Status);
+        var check = await new PortabilityHealth([new FailingImporter(throws: true)]).SelfTestAsync(SelfTestScope.Quick, TestContext.Current.CancellationToken);
+        Assert.Equal(HealthStatus.Fail, check.Status);
     }
 
     [Fact]
-    public async Task Check_time_comes_from_the_injected_clock()
+    public async Task Self_test_reports_a_real_duration_for_a_run_that_did_work()
     {
-        var at = new DateTimeOffset(2026, 11, 22, 0, 0, 0, TimeSpan.Zero);
-        var check = await new PortabilityHealth([], time: new FixedTime(at)).LivenessAsync(TestContext.Current.CancellationToken);
-        Assert.Equal(at, check.CheckedAt);
+        var check = await new PortabilityHealth([new FailingImporter()]).SelfTestAsync(SelfTestScope.Quick, TestContext.Current.CancellationToken);
+        Assert.True(check.Duration >= TimeSpan.Zero);
+        Assert.True(check.LeftNoResidue);
     }
 }

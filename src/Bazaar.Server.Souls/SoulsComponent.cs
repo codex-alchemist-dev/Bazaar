@@ -30,7 +30,9 @@ public sealed class SoulsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:souls"]);
+        Provides: ["feature:souls"],
+        Description: "Soul charter source and writer, judgment writer and retirement coordinator.",
+        SingleOwnerSeams: ["ISoulCharterSource"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
