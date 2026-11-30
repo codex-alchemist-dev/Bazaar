@@ -32,7 +32,6 @@ src/Bazaar.Server.Providers.ClaudeCode/ClaudeCodeComponent.cs:InMemoryClaudeCode
 src/Bazaar.Server.PsychWard/PsychWardRegistration.cs:InMemoryVentStore
 src/Bazaar.Server.PsychWard/PsychWardRegistration.cs:InMemoryWardStayStore
 src/Bazaar.Server.RateLimits/RateLimitServiceCollectionExtensions.cs:InMemoryRateLimiter
-src/Bazaar.Server.ReaderSessions/ReaderSessionsServiceCollectionExtensions.cs:InMemoryHandoverStore
 src/Bazaar.Server.ReaderSessions/ReaderSessionsServiceCollectionExtensions.cs:InMemoryReaderScratchStore
 src/Bazaar.Server.ReviewLedger/ReviewLedgerRegistration.cs:InMemoryReviewStore
 src/Bazaar.Server.Security/AgentSafetyServiceCollectionExtensions.cs:InMemoryContainmentStateStore
