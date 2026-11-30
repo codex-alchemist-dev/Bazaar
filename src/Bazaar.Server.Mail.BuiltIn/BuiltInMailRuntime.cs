@@ -22,7 +22,7 @@ public enum BuiltInMailStatus
     /// <summary>Not started yet, or mail is off or another back end is chosen. Healthy: nothing is expected to run.</summary>
     Inactive,
 
-    /// <summary>Both listeners are up.</summary>
+    /// <summary>All listeners (receive, submission, IMAP) are up.</summary>
     Running,
 
     /// <summary>The built-in server is the chosen back end but no usable TLS certificate is available, so nothing listens.</summary>
@@ -30,6 +30,9 @@ public enum BuiltInMailStatus
 
     /// <summary>The bind setting is not loopback and the owner has not approved a wide bind, so nothing listens.</summary>
     WideBindNotApproved,
+
+    /// <summary>The SMTP listeners are up but the IMAP listener is not (no mailbox read store, or its port could not be bound).</summary>
+    ImapUnavailable,
 
     /// <summary>The built-in server is the chosen back end but the listeners could not start (no mailbox store, port in use, ...).</summary>
     Failed,
