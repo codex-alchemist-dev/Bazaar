@@ -67,6 +67,6 @@ internal sealed class AuditLogSettingSink(IAuditLog log, TimeProvider clock) : I
             ["newValueJson"] = change.NewValueJson,
             ["reason"] = change.Reason,
         };
-        return log.AppendAsync(new AuditEntry(clock.GetUtcNow(), change.ActorId, Kind, payload.ToJsonString()), cancellationToken);
+        return log.AppendAsync(new AuditEntry(clock.GetUtcNow(), change.Actor.ToString(), Kind, payload.ToJsonString()), cancellationToken);
     }
 }
