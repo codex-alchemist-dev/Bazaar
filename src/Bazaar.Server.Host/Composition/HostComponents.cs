@@ -114,6 +114,8 @@ using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
 using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Reputation;
+using Bazaar.Server.Terminal;
+using Bazaar.Server.Terminal.Vms;
 using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.ReviewLedger;
 using Bazaar.Server.ReviewLedger.Postgres;
@@ -133,7 +135,6 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Secrets.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
-using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Skimmer;
@@ -235,8 +236,6 @@ public static class HostComponents
         new SignInWebAuthnComponent(),
         new WebAdminComponent(),
         new AuditReaderComponent(),
-        new PasskeysComponent(),
-        new PasskeysFido2Component(),
         new CommunityGitHubComponent(),
         new CommunityGitHubBridgeComponent(),
         new MemberRosterComponent(),
@@ -358,6 +357,7 @@ public static class HostComponents
         new Bazaar.Server.EngineTool.EngineToolComponent(),
         new Bazaar.Server.Presence.Sources.PresenceSourcesComponent(),
         new Bazaar.Server.WorkLife.Scheduler.WorkLifeSchedulerComponent(),
+        new Bazaar.Server.WorkLife.Postgres.WorkLifePostgresComponent(),
         // Screenshot and input for agent VMs, the density governor and the shared browser pool (docs/design/59). Every port the host
         // does not supply yet keeps the module's own fail-closed default, so none of this does anything until the operator and the
         // missing host ports are in place. The pool's Linux host and image check register nothing off Linux, and Hyper-V answers
@@ -394,6 +394,10 @@ public static class HostComponents
         new VmsHyperVComponent(),
         new VmsKvmComponent(),
         new VmsWindowsSandboxComponent(),
+        // Server terminals (doc 55, section 4; doc 16, C31): the broker, then the adapter that gives it the guest PTY channel. Without a VM
+        // backend that provides the channel the broker keeps failing closed.
+        new TerminalModule(),
+        new TerminalVmsComponent(),
         new BrowserPoolComponent(),
         new BrowserPoolDisplayComponent(),
         new BrowserPoolLinuxHostComponent(),
