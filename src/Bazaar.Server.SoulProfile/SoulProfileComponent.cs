@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.AspNetCore.Builder;
@@ -27,6 +28,7 @@ public sealed class SoulProfileComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<SoulProfileComponentMarker>();
 
         // The binding comes from the Souls module's own read side; the other three ports (identity, versions, access) are supplied by

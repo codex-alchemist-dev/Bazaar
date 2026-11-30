@@ -2,6 +2,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Gc.Read;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Sync;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -25,6 +26,7 @@ public sealed class GcDigestComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
+        SoftDependsOn: ["agent-turns"],
         Provides: ["feature:gc-digest"],
         Description: "Builds periodic digests of group chat activity so agents and people can catch up on what changed.",
         Tags: ["chat", "agents"]);
@@ -34,6 +36,7 @@ public sealed class GcDigestComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var options = new GcDigestOptions();

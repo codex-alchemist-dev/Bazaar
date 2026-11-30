@@ -9,7 +9,6 @@ src/Bazaar.Server.Host/Composition/DevOwnerSeed.cs
 src/Bazaar.Server.Host/Composition/FirstRunAdaptersComponent.cs
 src/Bazaar.Server.Host/Composition/GatewayCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/HostApplicationExtensions.cs
-src/Bazaar.Server.Host/Composition/HostComponents.cs
 src/Bazaar.Server.Host/Composition/ModuleHostCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/RemoteAuthCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/SecretStoreCompositionExtensions.cs
