@@ -233,6 +233,8 @@
     <ProjectReference Include="..\Bazaar.Server.Interrupts.Abstractions\Bazaar.Server.Interrupts.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcDigest.Abstractions\Bazaar.Server.GcDigest.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcDigest\Bazaar.Server.GcDigest.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.HandoverInbox.Abstractions\Bazaar.Server.HandoverInbox.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.HandoverInbox\Bazaar.Server.HandoverInbox.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Interrupts\Bazaar.Server.Interrupts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Interrupts.Postgres\Bazaar.Server.Interrupts.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Org.Abstractions\Bazaar.Server.Org.Abstractions.csproj" />

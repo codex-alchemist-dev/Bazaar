@@ -1,4 +1,6 @@
 using Bazaar.Server.Agents;
+using Bazaar.Server.Agents.Turns;
+using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Agents.Data;
@@ -109,9 +111,9 @@ public sealed class DigestTests
         var producer = Producer(inbox, [Message(_human, 5), Message(_human, 6)]);
 
         // The first notification for a GC starts its cursor just before that message.
-        await producer.ProcessAsync(_gc, 5, CancellationToken.None);
-        await producer.ProcessAsync(_gc, 6, CancellationToken.None);
-        await producer.ProcessAsync(_gc, 6, CancellationToken.None);
+        await producer.ProcessAsync(_gc, 5, TestContext.Current.CancellationToken);
+        await producer.ProcessAsync(_gc, 6, TestContext.Current.CancellationToken);
+        await producer.ProcessAsync(_gc, 6, TestContext.Current.CancellationToken);
 
         var forA = inbox.Items.Where(i => i.AgentId == _agentA).ToList();
         Assert.Equal([5L, 6L], forA.Select(i => i.GcSeq!.Value).Order());
@@ -125,7 +127,7 @@ public sealed class DigestTests
         var inbox = new RecordingInbox();
         var producer = Producer(inbox, [Message(_human, 2), Message(_human, 7)]);
 
-        await producer.ProcessAsync(_gc, 7, CancellationToken.None);
+        await producer.ProcessAsync(_gc, 7, TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain(inbox.Items, i => i.GcSeq == 2);
         Assert.Contains(inbox.Items, i => i.GcSeq == 7);
@@ -139,6 +141,28 @@ public sealed class DigestTests
 
         Assert.Contains(parameters, p => p.ParameterType == typeof(IGcAgentContextReader));
         Assert.DoesNotContain(parameters, p => p.ParameterType == typeof(IGcStreamSource));
+    }
+
+    [Fact]
+    public async Task A_digest_turn_is_told_which_gcs_have_news_by_range_and_count_with_no_message_text()
+    {
+        var other = Guid.Parse("00000000-0000-0000-0000-0000000000a2");
+        var request = new TurnContextRequest(
+            _agentA, Guid.NewGuid(), TurnRole.Actor, InboxKind.GcDigest, [],
+            InboxRefs:
+            [
+                new InboxItemRef(InboxKind.GcDigest, null, _gc, 5),
+                new InboxItemRef(InboxKind.GcDigest, null, _gc, 9),
+                new InboxItemRef(InboxKind.GcDigest, null, other, 2),
+                new InboxItemRef(InboxKind.Mention, null, _gc, 11),
+            ]);
+
+        var item = Assert.Single(await new DigestContextSource().ReadAsync(request, TestContext.Current.CancellationToken));
+
+        Assert.Contains($"GC {_gc:D}: 2 message(s), seq 5-9", item.Text);
+        Assert.Contains($"GC {other:D}: 1 message(s), seq 2-2", item.Text);
+        Assert.DoesNotContain("11", item.Text);
+        Assert.Empty(await new DigestContextSource().ReadAsync(request with { InboxRefs = null }, TestContext.Current.CancellationToken));
     }
 
     private static GcDigestProducer Producer(RecordingInbox inbox, IReadOnlyList<WireGcMessage> messages) =>

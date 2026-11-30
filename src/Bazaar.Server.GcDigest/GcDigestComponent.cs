@@ -1,4 +1,5 @@
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Wire.Sync;
@@ -48,6 +49,8 @@ public sealed class GcDigestComponent : ICdaxModule
 
         if (!options.Enabled)
             return;
+
+        services.AddSingleton<IContextSource, DigestContextSource>();
 
         services.AddHostedService(sp => new GcDigestProducer(
             sp.GetRequiredService<IGcNotificationSource>(),
