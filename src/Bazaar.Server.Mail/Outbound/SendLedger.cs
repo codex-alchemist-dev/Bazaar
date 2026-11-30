@@ -41,6 +41,10 @@ public sealed class SendLedger : ISendLedger
     {
         try
         {
+            // A caller that passed the Find above can reach here after an earlier flight finished and left the map. The receipt is
+            // already recorded then, and sending again would send twice.
+            if (_receipts.TryGetValue(key, out var existing)) return existing with { AlreadySent = true };
+
             var receipt = await send(ct);
             return Record(receipt with { IdempotencyKey = key, AlreadySent = false });
         }

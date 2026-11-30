@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup\Bazaar.Server.Setup.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Setup.Naming\Bazaar.Setup.Naming.csproj" />
     <ProjectReference Include="..\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.RateLimits.Abstractions\Bazaar.Server.RateLimits.Abstractions.csproj" />
   </ItemGroup>

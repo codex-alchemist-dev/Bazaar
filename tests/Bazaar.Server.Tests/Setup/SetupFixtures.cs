@@ -17,7 +17,7 @@ internal static class SetupFixtures
             "releaseChannel": "beta",
             "updatePolicy": { "security": "automatic", "other": "manual" }
           },
-          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar", "gcPartitionCount": 16 },
+          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar" },
           "custody": {
             "kekProvider": "dpapi",
             "kekRef": "dpapi:C:\\ProgramData\\Bazaar\\kek.bin",

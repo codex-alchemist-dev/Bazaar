@@ -71,6 +71,12 @@ public sealed class StorageVolumeBootstrapTests : IDisposable
             Assert.True(sealedVault.GetProperty("Enabled").GetBoolean());
             Assert.Equal("company", sealedVault.GetProperty("Name").GetString());
             Assert.Equal(Path.Combine(_root, "data", "vault-mount"), sealedVault.GetProperty("MountRoot").GetString());
+            var tempRoot = document.RootElement.GetProperty("Bazaar").GetProperty("SealedGit").GetProperty("TempRoot").GetString();
+            Assert.Equal(Path.Combine(_root, "data", "vault-mount", "tmp"), tempRoot);
+        }
+        else
+        {
+            Assert.False(document.RootElement.GetProperty("Bazaar").TryGetProperty("SealedGit", out _));
         }
     }
 

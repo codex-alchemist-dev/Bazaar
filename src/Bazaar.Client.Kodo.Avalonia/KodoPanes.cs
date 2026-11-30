@@ -4,7 +4,7 @@ using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 
-namespace Bazaar.Client.Kodo;
+namespace Bazaar.Client.Kodo.Panes;
 
 /// <summary>
 /// The Kodo client module: the Status and Fleet pane modules a head composes to show the Monitor (doc 46 section 14). A head
@@ -16,6 +16,9 @@ public static class KodoPanes
     /// <summary>The Status and Fleet pane modules, in pager order.</summary>
     public static IReadOnlyList<IPaneModule> Modules { get; } = [new KodoStatusPaneModule(), new KodoFleetPaneModule()];
 
+    /// <summary>The same pane modules over <paramref name="live"/>, for a head or a test that owns its own session.</summary>
+    public static IReadOnlyList<IPaneModule> ModulesFor(KodoLiveSource live) => [new KodoStatusPaneModule(live), new KodoFleetPaneModule(live)];
+
     /// <summary>The proposed palette command with its mnemonic from <see cref="KodoMnemonics"/> (doc 46 section 14.4).</summary>
     internal static ClientCommandContribution Contribution(string commandId)
     {
@@ -25,13 +28,16 @@ public static class KodoPanes
 }
 
 /// <summary>Registers the Kodo Status pane (<see cref="PaneKinds.KodoStatus"/>) and the command that opens it.</summary>
-public sealed class KodoStatusPaneModule : IPaneModule, IClientModule
+public sealed class KodoStatusPaneModule(KodoLiveSource? live = null) : IPaneModule, IClientModule
 {
     private static readonly ClientCommandContribution _command = KodoPanes.Contribution(KodoMnemonics.StatusCommandId);
 
+    // The "kodo" mnemonic opens the Monitor, which in this slice is the Status pane (doc 46 section 14.4).
+    private static readonly ClientCommandContribution _monitor = KodoPanes.Contribution(KodoMnemonics.MonitorCommandId);
+
     /// <summary>The manifest the host checks at load (doc 41 section 8).</summary>
     public ModuleManifest Manifest { get; } = FirstPartyManifest.Create(
-        typeof(KodoStatusPaneModule), PaneKinds.KodoStatus, [PaneKinds.KodoStatus], ["ui:pane"], [_command.Id]);
+        typeof(KodoStatusPaneModule), PaneKinds.KodoStatus, [PaneKinds.KodoStatus], ["ui:pane"], [_command.Id, _monitor.Id]);
 
     public string Id => PaneKinds.KodoStatus;
 
@@ -41,6 +47,7 @@ public sealed class KodoStatusPaneModule : IPaneModule, IClientModule
         ArgumentNullException.ThrowIfNull(builder);
         builder.AddPaneKind(PaneKinds.KodoStatus);
         builder.AddCommand(_command);
+        builder.AddCommand(_monitor);
     }
 
     public void Register(PaneRegistry registry, PaneModuleContext context)
@@ -48,15 +55,24 @@ public sealed class KodoStatusPaneModule : IPaneModule, IClientModule
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(context);
 
-        var model = context.Get<KodoStatusPaneViewModel>();
+        var supplied = context.Get<KodoStatusPaneViewModel>();
         PaneCommandBindings.Open(context, _command.Id, PaneKinds.KodoStatus);
-        registry.Register(PaneKinds.KodoStatus, _ => new KodoStatusPane(model));
+        PaneCommandBindings.Open(context, _monitor.Id, PaneKinds.KodoStatus);
+        // A head's own model wins. Without one the pane reads the shared live session (doc 46 section 14.6): unobserved until the stream
+        // feeds it, never healthy by default. The feed starts when the first pane opens.
+        registry.Register(PaneKinds.KodoStatus, _ =>
+        {
+            KodoLiveSource source = live ?? KodoLiveSource.Shared;
+            var pane = new KodoStatusPane(supplied ?? source.CreateStatusModel());
+            source.Attach(pane);
+            return pane;
+        });
         registry.RegisterView<KodoStatusPane>(KodoPaneViews.Status);
     }
 }
 
 /// <summary>Registers the Kodo Fleet pane (<see cref="PaneKinds.KodoFleet"/>) and the command that opens it.</summary>
-public sealed class KodoFleetPaneModule : IPaneModule, IClientModule
+public sealed class KodoFleetPaneModule(KodoLiveSource? live = null) : IPaneModule, IClientModule
 {
     private static readonly ClientCommandContribution _command = KodoPanes.Contribution(KodoMnemonics.FleetCommandId);
 
@@ -79,9 +95,9 @@ public sealed class KodoFleetPaneModule : IPaneModule, IClientModule
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(context);
 
-        var model = context.Get<KodoFleetPaneViewModel>();
+        var supplied = context.Get<KodoFleetPaneViewModel>();
         PaneCommandBindings.Open(context, _command.Id, PaneKinds.KodoFleet);
-        registry.Register(PaneKinds.KodoFleet, _ => new KodoFleetPane(model));
+        registry.Register(PaneKinds.KodoFleet, _ => new KodoFleetPane(supplied ?? (live ?? KodoLiveSource.Shared).CreateFleetModel()));
         registry.RegisterView<KodoFleetPane>(KodoPaneViews.Fleet);
     }
 }

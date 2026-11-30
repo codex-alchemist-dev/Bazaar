@@ -254,6 +254,8 @@
     // backend that provides the channel the broker keeps failing closed.
     { "type": "Bazaar.Server.Terminal.TerminalModule", "assembly": "Bazaar.Server.Terminal" },
     { "type": "Bazaar.Server.Terminal.Vms.TerminalVmsComponent", "assembly": "Bazaar.Server.Terminal.Vms" },
+    // The pane.frame handler and the owner-only pane: stream gate (doc 55, section 6.1). Without it the broker is not reachable over the wire.
+    { "type": "Bazaar.Server.Terminal.Wire.TerminalWireComponent", "assembly": "Bazaar.Server.Terminal.Wire" },
     { "type": "Bazaar.Server.BrowserPool.BrowserPoolComponent", "assembly": "Bazaar.Server.BrowserPool" },
     { "type": "Bazaar.Server.BrowserPool.Display.BrowserPoolDisplayComponent", "assembly": "Bazaar.Server.BrowserPool.Display" },
     { "type": "Bazaar.Server.BrowserPool.Linux.BrowserPoolLinuxHostComponent", "assembly": "Bazaar.Server.BrowserPool.Linux" },

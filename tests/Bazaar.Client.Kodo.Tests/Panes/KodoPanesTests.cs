@@ -1,3 +1,4 @@
+using Bazaar.Client.Kodo.Panes;
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -23,17 +24,24 @@ public class KodoPanesTests
     }
 
     [AvaloniaFact]
-    public void Without_a_model_each_pane_shows_the_not_connected_text()
+    public void Without_a_head_model_each_pane_reads_the_shared_live_session()
     {
         var registry = Compose();
 
-        Assert.Equal(KodoPaneText.NotConnected, Assert.IsType<KodoStatusPane>(registry.Create(Descriptor(PaneKinds.KodoStatus))).UnavailableText);
-        Assert.Equal(KodoPaneText.NotConnected, Assert.IsType<KodoFleetPane>(registry.Create(Descriptor(PaneKinds.KodoFleet))).UnavailableText);
+        var status = Assert.IsType<KodoStatusPane>(registry.Create(Descriptor(PaneKinds.KodoStatus)));
+        var fleet = Assert.IsType<KodoFleetPane>(registry.Create(Descriptor(PaneKinds.KodoFleet)));
 
-        var status = registry.Create(Descriptor(PaneKinds.KodoStatus));
-        Assert.True(registry.TryBuildView(status, out var view));
-        var panel = Assert.IsType<StackPanel>(view);
-        Assert.Equal(KodoPaneText.NotConnected, Assert.IsType<TextBlock>(Assert.Single(panel.Children)).Text);
+        Assert.NotNull(status.Model);
+        Assert.Null(status.UnavailableText);
+        Assert.NotNull(fleet.Model);
+    }
+
+    [Fact]
+    public void Each_pane_kind_is_registered_by_exactly_one_module()
+    {
+        var kinds = KodoPanes.Modules.Select(m => m.Id).ToList();
+
+        Assert.Equal(kinds.Distinct(StringComparer.Ordinal).Count(), kinds.Count);
     }
 
     [AvaloniaFact]
@@ -52,5 +60,19 @@ public class KodoPanesTests
         Assert.Null(Assert.IsType<KodoFleetPane>(fleetPane).UnavailableText);
         Assert.True(registry.TryBuildView(fleetPane, out var fleetView));
         Assert.IsType<KodoFleetView>(fleetView);
+    }
+
+    [Fact]
+    public void The_modules_contribute_every_proposed_mnemonic_command()
+    {
+        var registered = new List<string>();
+        foreach (var module in KodoPanes.Modules.OfType<Bazaar.Contracts.Modules.IClientModule>())
+        {
+            var builder = new Bazaar.Contracts.Modules.ClientModuleBuilder(module.Manifest);
+            module.Register(builder);
+            registered.AddRange(builder.RegisteredCommands);
+        }
+
+        Assert.Equal(KodoMnemonics.Proposed.Select(m => m.CommandId).Order(), registered.Order());
     }
 }

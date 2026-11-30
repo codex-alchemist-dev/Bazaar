@@ -1,3 +1,4 @@
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -10,7 +11,7 @@ namespace Bazaar.Server.Mail.BuiltIn;
 
 /// <summary>
 /// The Postgres provider of the built-in mail server's mailbox store (Provider). It owns no migrations: the tables it reads are the
-/// mail core's (mail/0021).
+/// mail core's (mail/0021, quarantine mail/0022, IMAP columns mail/0023).
 /// </summary>
 public sealed class MailBuiltInPostgresComponent : ICdaxModule
 {
@@ -20,8 +21,9 @@ public sealed class MailBuiltInPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["column-seal"],
         Provides: ["mail:mailbox-store:postgres"],
-        Description: "Stores built-in mail server mailboxes and messages in Postgres.",
+        Description: "Stores built-in mail server mailboxes and messages in Postgres and serves them to IMAP.",
         Tags: ["mail", "postgres"]);
 
     /// <inheritdoc />
@@ -40,8 +42,9 @@ public sealed class MailBuiltInPostgresComponent : ICdaxModule
 public static class MailBuiltInPostgresServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="PgMailboxStore"/> as the <see cref="IMailboxStore"/> when an <see cref="NpgsqlDataSource"/> is registered.
-    /// Without one nothing is registered, and the built-in server reports that it has no mailbox store instead of guessing.
+    /// Registers <see cref="PgMailboxStore"/> as the <see cref="IMailboxStore"/> and <see cref="PgMailboxReadStore"/> as the
+    /// <see cref="IMailboxReadStore"/> (it opens bodies through <see cref="IColumnSealer"/> when one is registered) when an <see cref="NpgsqlDataSource"/> is registered.
+    /// Without one both stores answer "unknown" (no login can succeed, so the read side is never reached) instead of guessing.
     /// </summary>
     public static IServiceCollection AddBazaarMailBuiltInPostgres(this IServiceCollection services)
     {
@@ -49,6 +52,9 @@ public static class MailBuiltInPostgresServiceCollectionExtensions
         services.TryAddSingleton<IMailboxStore>(sp => sp.GetService<NpgsqlDataSource>() is { } data
             ? new PgMailboxStore(data)
             : new UnavailableMailboxStore());
+        services.TryAddSingleton<IMailboxReadStore>(sp => sp.GetService<NpgsqlDataSource>() is { } data
+            ? new PgMailboxReadStore(data, sp.GetService<IColumnSealer>())
+            : new UnavailableMailboxReadStore());
         return services;
     }
 
@@ -60,5 +66,23 @@ public static class MailBuiltInPostgresServiceCollectionExtensions
 
         public Task<bool> IsBazaarAddressAsync(string domain, string localPart, CancellationToken ct) =>
             Task.FromException<bool>(new InvalidOperationException("No Postgres data source is registered."));
+    }
+
+    /// <summary>The read store when Postgres is not composed. No login succeeds without the lookup store, so no session reaches it.</summary>
+    private sealed class UnavailableMailboxReadStore : IMailboxReadStore
+    {
+        private static InvalidOperationException Unavailable() => new("No Postgres data source is registered.");
+
+        public Task<MailFolderStatus> GetStatusAsync(Guid mailboxId, MailFolder folder, CancellationToken ct) => Task.FromException<MailFolderStatus>(Unavailable());
+
+        public Task<IReadOnlyList<MailMessageSummary>> ListAsync(Guid mailboxId, MailFolder folder, int max, CancellationToken ct) =>
+            Task.FromException<IReadOnlyList<MailMessageSummary>>(Unavailable());
+
+        public Task<byte[]?> ReadAsync(Guid mailboxId, MailFolder folder, long uid, CancellationToken ct) => Task.FromException<byte[]?>(Unavailable());
+
+        public Task<MailMarks?> UpdateFlagsAsync(Guid mailboxId, MailFolder folder, long uid, MailMarks add, MailMarks remove, CancellationToken ct) =>
+            Task.FromException<MailMarks?>(Unavailable());
+
+        public Task<IReadOnlyList<long>> ExpungeAsync(Guid mailboxId, MailFolder folder, CancellationToken ct) => Task.FromException<IReadOnlyList<long>>(Unavailable());
     }
 }
