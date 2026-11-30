@@ -41,7 +41,7 @@ public static class CompanyBuildIdentityGenerator
                 /// <summary>The ASCII-armoured OpenPGP public key text for release manifests, or null when this build carries no update trust.</summary>
                 public static string? UpdateSigningPublicKey => {{publicKey}};
 
-                /// <summary>True only for the owner's own build (allows the Latest-Commit channel).</summary>
+                /// <summary>True only for the owner's own build (allows the Nightly channel).</summary>
                 public static bool IsOwnerInstall => {{owner}};
 
                 /// <summary>The release manifest address on the company server's origin, or null when this build carries no update trust.</summary>
