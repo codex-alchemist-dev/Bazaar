@@ -10,7 +10,7 @@ public class VmGuestNonceRegistrationTests
     [Fact]
     public void Ledger_and_verifier_resolve_to_the_same_instance()
     {
-        var services = new ServiceCollection().AddLogging().AddBazaarVmGuestNonce();
+        var services = WithStore(new ServiceCollection().AddLogging()).AddBazaarVmGuestNonce();
         using var provider = services.BuildServiceProvider();
 
         var ledger = provider.GetRequiredService<IGuestNonceLedger>();
@@ -22,7 +22,7 @@ public class VmGuestNonceRegistrationTests
     [Fact]
     public void The_started_observer_is_the_guest_link_provisioner_and_is_registered_once()
     {
-        var services = new ServiceCollection().AddLogging().AddBazaarVmGuestNonce().AddBazaarVmGuestNonce();
+        var services = WithStore(new ServiceCollection().AddLogging()).AddBazaarVmGuestNonce().AddBazaarVmGuestNonce();
         using var provider = services.BuildServiceProvider();
 
         var observer = Assert.Single(provider.GetServices<IVmStartedObserver>());
@@ -31,28 +31,15 @@ public class VmGuestNonceRegistrationTests
     }
 
     [Fact]
-    public void A_store_registered_before_the_call_wins()
+    public void Resolving_the_ledger_without_a_registered_store_fails_instead_of_keeping_nonces_in_memory()
     {
-        var mine = new InMemoryGuestNonceStore();
-        var services = new ServiceCollection().AddLogging();
-        services.AddSingleton<IGuestNonceStore>(mine);
-        services.AddBazaarVmGuestNonce();
+        var services = new ServiceCollection().AddLogging().AddBazaarVmGuestNonce();
         using var provider = services.BuildServiceProvider();
 
-        Assert.Same(mine, provider.GetRequiredService<IGuestNonceStore>());
+        Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IGuestNonceLedger>());
     }
 
-    [Fact]
-    public void A_store_registered_after_the_call_wins()
-    {
-        var mine = new InMemoryGuestNonceStore();
-        var services = new ServiceCollection().AddLogging();
-        services.AddBazaarVmGuestNonce();
-        services.AddSingleton<IGuestNonceStore>(mine);
-        using var provider = services.BuildServiceProvider();
-
-        Assert.Same(mine, provider.GetRequiredService<IGuestNonceStore>());
-    }
+    private static IServiceCollection WithStore(IServiceCollection services) => services.AddSingleton<IGuestNonceStore>(new InMemoryGuestNonceStore());
 
     [Fact]
     public void A_ledger_registered_first_is_the_one_the_verifier_forwards_to()

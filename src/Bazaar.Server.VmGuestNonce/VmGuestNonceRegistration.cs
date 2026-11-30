@@ -9,9 +9,8 @@ namespace Bazaar.Server.VmGuestNonce;
 public static class VmGuestNonceRegistration
 {
     /// <summary>
-    /// Registers the ledger (as both <see cref="IGuestNonceLedger"/> and <see cref="IGuestNonceVerifier"/>, the same instance), the in-memory store,
-    /// the options and the clock, and the <see cref="GuestLinkProvisioner"/> as an <see cref="IVmStartedObserver"/>. Every registration is TryAdd, so a
-    /// host can substitute a Postgres store or ledger whichever order it registers in.
+    /// Registers the ledger (as both <see cref="IGuestNonceLedger"/> and <see cref="IGuestNonceVerifier"/>, the same instance), the options and the clock, and the <see cref="GuestLinkProvisioner"/> as an <see cref="IVmStartedObserver"/>. It registers no store: the host must register an
+    /// <see cref="IGuestNonceStore"/> (the Postgres one in production), so resolving the ledger without one fails instead of keeping nonces in memory.
     /// </summary>
     public static IServiceCollection AddBazaarVmGuestNonce(this IServiceCollection services)
     {
@@ -19,7 +18,6 @@ public static class VmGuestNonceRegistration
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new GuestNonceOptions());
-        services.TryAddSingleton<IGuestNonceStore, InMemoryGuestNonceStore>();
         services.TryAddSingleton<GuestNonceLedger>();
         services.TryAddSingleton<IGuestNonceLedger>(sp => sp.GetRequiredService<GuestNonceLedger>());
         services.TryAddSingleton<IGuestNonceVerifier>(sp => sp.GetRequiredService<IGuestNonceLedger>());

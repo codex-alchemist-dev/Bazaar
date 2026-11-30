@@ -18,7 +18,7 @@ public sealed class GuestNonceLedger : IGuestNonceLedger
     /// <summary>The longest presented value the verifier hashes. A nonce is 43 characters, so this leaves room and no more.</summary>
     public const int MaxPresentedLength = 128;
 
-    private const int NonceBytes = 32;
+    private const int _nonceBytes = 32;
 
     private readonly IGuestNonceStore _store;
     private readonly GuestNonceOptions _options;
@@ -38,7 +38,7 @@ public sealed class GuestNonceLedger : IGuestNonceLedger
     /// <inheritdoc />
     public async ValueTask<IssuedGuestNonce> IssueAsync(Guid vmId, CancellationToken ct)
     {
-        var bytes = RandomNumberGenerator.GetBytes(NonceBytes);
+        var bytes = RandomNumberGenerator.GetBytes(_nonceBytes);
         try
         {
             var value = Base64Url.EncodeToString(bytes);
