@@ -612,10 +612,8 @@
     <Project Path="src/Bazaar.Server.VmEgress.HyperV/Bazaar.Server.VmEgress.HyperV.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Nftables/Bazaar.Server.VmEgress.Nftables.csproj" />
     <Project Path="src/Bazaar.Server.VmMounts.Providers/Bazaar.Server.VmMounts.Providers.csproj" />
-    <Project Path="src/Bazaar.Server.VmGuestNonce.Abstractions/Bazaar.Server.VmGuestNonce.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmGuestNonce/Bazaar.Server.VmGuestNonce.csproj" />
     <Project Path="src/Bazaar.Server.Vms.WindowsSandbox/Bazaar.Server.Vms.WindowsSandbox.csproj" />
-    <Project Path="src/Bazaar.Server.VmGuestNonce.Abstractions/Bazaar.Server.VmGuestNonce.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport/Bazaar.Server.VmTransport.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.Abstractions/Bazaar.Server.VmTransport.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmTransport.HyperVSocket/Bazaar.Server.VmTransport.HyperVSocket.csproj" />
