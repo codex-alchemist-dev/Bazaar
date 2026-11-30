@@ -5,7 +5,7 @@ using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Twin;
 using Bazaar.Server.Twin.Prose;
 
-namespace Bazaar.Server.Tests.ReaderSessions;
+namespace Bazaar.Server.ReaderSessions.Tests;
 
 /// <summary>The Twin prose seam running through a reader session (doc 25 WP4 on doc 15 WP5).</summary>
 public sealed class ReaderTwinProseWriterTests

@@ -3,7 +3,7 @@ using System.Text.Json;
 using Bazaar.Server.Security.Readers;
 using Bazaar.Server.Security.Taint;
 
-namespace Bazaar.Server.Security.Tests.Readers;
+namespace Bazaar.Server.ReaderSessions.Tests;
 
 public class HandoverValidatorTests
 {

@@ -1025,6 +1025,7 @@
     <Project Path="tests/Bazaar.Server.AgentSafety.Drill.Tests/Bazaar.Server.AgentSafety.Drill.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AgentSafety.Tests/Bazaar.Server.AgentSafety.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Security.Tests/Bazaar.Server.Security.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.ReaderSessions.Tests/Bazaar.Server.ReaderSessions.Tests.csproj" />
     <Project Path="tests/Bazaar.OfflineSync.Abstractions.Tests/Bazaar.OfflineSync.Abstractions.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OfflineSync.Tests/Bazaar.Server.OfflineSync.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.OfflineSync.Postgres.Tests/Bazaar.Server.OfflineSync.Postgres.Tests.csproj" />
