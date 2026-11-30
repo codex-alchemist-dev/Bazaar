@@ -128,7 +128,7 @@ app.MapBazaarSetup();
 app.MapBazaarWalkthrough();
 app.MapBazaarSoulProfile();
 app.MapBazaarAuthSignOut();
-app.UseBazaarWire();
+app.MapBazaarWireTransports();
 if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.Id))
 {
     app.MapBazaarWireDiscovery();

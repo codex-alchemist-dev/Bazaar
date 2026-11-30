@@ -27,6 +27,11 @@
     <ProjectReference Include="..\Bazaar.Server.Sanitization\Bazaar.Server.Sanitization.csproj" />
     <ProjectReference Include="..\..\external\Module.Status\src\Cdax.Status\Cdax.Status.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Wire\Bazaar.Server.Wire.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Transport.WebSocket\Bazaar.Server.Transport.WebSocket.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Transport.Grpc\Bazaar.Server.Transport.Grpc.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Transport.QuicNative\Bazaar.Server.Transport.QuicNative.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Transport.WebTransport\Bazaar.Server.Transport.WebTransport.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Wire.Codecs\Bazaar.Server.Wire.Codecs.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.Restic\Bazaar.Server.Components.Backup.Restic.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.PgBasebackup\Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.DirectoryTarget\Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
@@ -240,6 +245,10 @@
     <ProjectReference Include="..\Bazaar.Server.Calendar.Postgres\Bazaar.Server.Calendar.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Community.Postgres\Bazaar.Server.Community.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Interrupts.Abstractions\Bazaar.Server.Interrupts.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.GcDigest.Abstractions\Bazaar.Server.GcDigest.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.GcDigest\Bazaar.Server.GcDigest.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.HandoverInbox.Abstractions\Bazaar.Server.HandoverInbox.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.HandoverInbox\Bazaar.Server.HandoverInbox.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Interrupts\Bazaar.Server.Interrupts.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Interrupts.Postgres\Bazaar.Server.Interrupts.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Org.Abstractions\Bazaar.Server.Org.Abstractions.csproj" />
@@ -296,6 +305,7 @@
     <ProjectReference Include="..\Bazaar.Server.Retention.Gateway\Bazaar.Server.Retention.Gateway.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Retention.Gateway.Postgres\Bazaar.Server.Retention.Gateway.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Coding\Bazaar.Server.Coding.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Verification\Bazaar.Server.Verification.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingPermissions\Bazaar.Server.CodingPermissions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingRunner\Bazaar.Server.CodingRunner.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CodingEdit\Bazaar.Server.CodingEdit.csproj" />
