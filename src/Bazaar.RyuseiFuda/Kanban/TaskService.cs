@@ -76,6 +76,12 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             throw new ArgumentException("A merged-PR move must come from the system actor.", nameof(actor));
         }
 
+        // A NUL cannot be stored in a text or jsonb column; refuse it here so every caller (tool, board, hook) is covered.
+        if (reason is not null && reason.Contains('\0', StringComparison.Ordinal))
+        {
+            return TransitionResult.Invalid(TransitionOutcome.InvalidReason);
+        }
+
         var write = await _store.TransitionAsync(taskId, to, actor, reason, expectedVersion, prMerged, _options, ct).ConfigureAwait(false);
         var result = await FinishAsync(write, actor, ct).ConfigureAwait(false);
         await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
@@ -114,6 +120,12 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     /// </summary>
     public async Task<TaskWithdrawalStatus> WithdrawAsync(Guid taskId, TaskActor actor, string reason, CancellationToken ct = default)
     {
+        // A reason with a NUL cannot be stored, so it counts as no usable reason.
+        if (reason.Contains('\0', StringComparison.Ordinal))
+        {
+            return TaskWithdrawalStatus.MissingReason;
+        }
+
         var status = await FinishAsync(await _store.WithdrawAsync(taskId, actor, reason, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
         await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
         return status;
