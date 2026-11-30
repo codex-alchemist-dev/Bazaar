@@ -1,24 +1,26 @@
 using Bazaar.Client.Abstractions.Server;
-using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Client.Chat;
+using Bazaar.Client.Gc;
 using Bazaar.Client.SignIn;
 
 namespace Bazaar.Client.Linux;
 
 /// <summary>
-/// Decides what the head's chat connects to (doc 30). Order:
-/// <list type="number">
-/// <item>The environment (<c>BAZAAR_SERVER</c>, <c>BAZAAR_GC</c>, <c>BAZAAR_TOKEN</c>) is the dev override and always wins.</item>
-/// <item>Otherwise the server is the one this build was made for (<see cref="ClientServer.Current"/>), the token is the saved
-/// session's, and the group chat is <c>--dev-gc &lt;id&gt;</c> or the one opened last time (<c>last-gc.json</c>).</item>
-/// </list>
-/// No saved session, no known group chat, or an endpoint that refuses contact means null: the window opens on the Dashboard (or the
-/// sign-in screen). The server has no "list my group chats" request on main yet, so the group chat cannot be chosen from the server.
-/// A remembered group chat is only used on the server it was remembered for, so a saved token is never sent to another server.
+/// Decides what the Linux head's chat connects to (doc 30). The rules are the shared ones in <see cref="ChatSettingsResolver"/>: the environment
+/// (<c>BAZAAR_SERVER</c>, <c>BAZAAR_GC</c>, <c>BAZAAR_TOKEN</c>) and <c>--dev-gc</c> first; otherwise the server this build was made for, the saved
+/// session's token, and the group chat the server picks (the remembered one while the person is a member, else the default GC of the GC list).
+/// No saved session, no group chat to open, or an endpoint that refuses contact means null: the window opens on the Dashboard (or the
+/// sign-in screen). A remembered group chat is only used on the server it was remembered for, so a saved token is never sent to another server.
 /// </summary>
 internal static class LinuxChatSettings
 {
-    public const string DevGcFlag = "--dev-gc";
+    public const string DevGcFlag = ChatSettingsResolver.DevGcFlag;
+
+    /// <summary>Build label sent in the chat <c>hello</c>.</summary>
+    public const string ClientBuild = "bazaar-linux";
+
+    /// <summary>Waits for the server's GC list at start-up, so the window is not held longer than this.</summary>
+    public static readonly TimeSpan StartupChoiceBudget = TimeSpan.FromSeconds(3);
 
     /// <exception cref="ArgumentException">The environment or <c>--dev-gc</c> holds an invalid value.</exception>
     public static ChatConnectionSettings? Resolve(
@@ -28,59 +30,18 @@ internal static class LinuxChatSettings
         ISessionStore store,
         Func<ServerEndpoint?> endpoint,
         TimeProvider time,
-        Func<ISessionStore, Task<bool>> refresh)
+        Func<ISessionStore, Task<bool>> refresh,
+        Func<Uri, string, Guid?, Guid?>? chooseServerGc = null)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(env);
         ArgumentNullException.ThrowIfNull(paths);
         ArgumentNullException.ThrowIfNull(store);
 
-        var devGc = DevGc(args);
-        var fromEnv = ChatConnectionSettings.FromEnvironment(LinuxClientSessions.EnvWithStoredToken(env, () => store, time, refresh));
-        if (fromEnv is not null)
-        {
-            Remember(paths, fromEnv);
-            return fromEnv;
-        }
-
-        var current = endpoint();
-        if (current is null) return null;
-        if (current.RefusalReason() is not null) return null;
-        var server = EndpointWireClient.SocketUri(current);
-
-        var gc = devGc;
-        if (gc is null && LastGcStore.Load(paths.LastGcFile) is { } last && string.Equals(last.Server, server.AbsoluteUri, StringComparison.Ordinal))
-        {
-            gc = last.GcId;
-        }
-
-        if (gc is null) return null;
-
-        // Fail closed: no token, no connection.
-        var token = env(ChatConnectionSettings.TokenVariable) is { } t && !string.IsNullOrWhiteSpace(t)
-            ? t.Trim()
-            : LinuxClientSessions.LoadStoredToken(store, time, refresh);
-        if (string.IsNullOrWhiteSpace(token)) return null;
-
-        var name = env(ChatConnectionSettings.NameVariable) is { } n && !string.IsNullOrWhiteSpace(n) ? n.Trim() : "you";
-        var settings = new ChatConnectionSettings(server, token, gc.Value, name);
-        Remember(paths, settings);
-        return settings;
+        return ChatSettingsResolver.Resolve(args, env, paths.LastGcFile, store, endpoint, time, refresh, chooseServerGc);
     }
 
-    private static void Remember(LinuxPaths paths, ChatConnectionSettings settings) =>
-        LastGcStore.Save(paths.LastGcFile, new LastGcStore.Entry(settings.GcId, settings.Server.AbsoluteUri));
-
-    private static Guid? DevGc(IReadOnlyList<string> args)
-    {
-        for (var i = 0; i < args.Count; i++)
-        {
-            if (args[i] != DevGcFlag) continue;
-            if (i + 1 >= args.Count || !Guid.TryParse(args[i + 1], out var id))
-                throw new ArgumentException($"{DevGcFlag} needs a group chat id (a GUID).", nameof(args));
-            return id;
-        }
-
-        return null;
-    }
+    /// <summary>The start-up choice for this head: the GC from the server's list, within <see cref="StartupChoiceBudget"/>.</summary>
+    public static Guid? ChooseServerGc(Uri server, string token, Guid? remembered) =>
+        GcStartChoice.ChooseOnServer(server, token, remembered, "linux", ClientBuild, StartupChoiceBudget);
 }

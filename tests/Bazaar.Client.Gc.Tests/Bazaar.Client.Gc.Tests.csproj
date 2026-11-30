@@ -12,6 +12,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.Gc\Bazaar.Client.Gc.csproj" />
+    <PackageReference Include="Avalonia.Headless.XUnit" />
+    <PackageReference Include="Avalonia.Skia" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Gc.Avalonia\Bazaar.Client.Gc.Avalonia.csproj" />
   </ItemGroup>
 </Project>

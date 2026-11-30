@@ -21,7 +21,9 @@ public sealed class VmDisplayComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["vm-display:capture", "vm-display:input"],
-        SoftDependsOn: ["vms", "browser", "security", "audit"]);
+        SoftDependsOn: ["vms", "browser", "security", "audit"],
+        Description: "Screenshot and input for agent VMs; the host supplies the hypervisor, guest and browser adapters and a gate that refuses until set.",
+        Tags: ["vm", "browser"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

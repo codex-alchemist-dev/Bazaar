@@ -18,7 +18,9 @@ public sealed class PortabilityImporterDocxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["portability-importers:docx"]);
+        Provides: ["portability-importers:docx"],
+        Description: "Imports Word .docx documents into Bazaar, running only inside the parser sandbox.",
+        Tags: ["portability", "integration"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
