@@ -181,7 +181,7 @@ public static class GatewayCompositionExtensions
     private static IGatewayEventSink? ComposeQuotaEvents(IServiceProvider sp) =>
         CompositeGatewayEventSink.Compose(
             [
-                sp.GetService<IGatewayEventSink>(),
+                .. sp.GetServices<IGatewayEventSink>(),
                 sp.GetService<Bazaar.Server.Presence.Sources.QuotaPresenceSource>() is { } quota ? new QuotaPresenceGatewayEventSink(quota) : null,
             ],
             ex =>
