@@ -57,3 +57,33 @@ public interface IImapMessageStructureReader
     /// <summary>The structure, or null when the message is malformed or over a limit.</summary>
     ImapMessageStructure? Read(ReadOnlyMemory<byte> raw);
 }
+
+/// <summary>A byte range of a raw message: <see cref="Offset"/> from its first byte, <see cref="Length"/> bytes.</summary>
+public readonly record struct ImapByteRange(int Offset, int Length);
+
+/// <summary>
+/// Where the pieces of one numbered MIME part sit in the raw message bytes (RFC 3501 section 6.4.5). <see cref="Mime"/> is the part's
+/// own header block with its blank line (BODY[n.MIME]); <see cref="Body"/> is everything after it, exactly as stored and still
+/// transfer encoded (BODY[n]). For a message/rfc822 part, <see cref="Header"/> is the header block of the encapsulated message
+/// (BODY[n.HEADER], blank line included) and <see cref="Text"/> its body (BODY[n.TEXT]); both are null for any other part.
+/// </summary>
+public sealed record ImapPartRanges(ImapByteRange Mime, ImapByteRange Body, ImapByteRange? Header, ImapByteRange? Text);
+
+/// <summary>
+/// The numbered parts of one message, keyed by dotted part number (<c>1</c>, <c>2.1</c>, <c>2.1.3</c>). The numbering is the one of
+/// BODYSTRUCTURE: a multipart numbers its children, the body of a message/rfc822 part numbers like a top-level body (a multipart
+/// body numbers its children, any other body is part 1), and the whole message is numbered like such a body.
+/// </summary>
+public sealed record ImapPartMap(IReadOnlyDictionary<string, ImapPartRanges> Parts);
+
+/// <summary>
+/// Locates the numbered parts of one raw message so the IMAP layer can serve BODY[n], BODY[n.MIME], BODY[n.HEADER] and BODY[n.TEXT]
+/// without a MIME library (doc 22, IMAP as built). It is a sibling of <see cref="IImapMessageStructureReader"/> with the same
+/// rules: it enforces the mail parse limits, treats the message as hostile, does no I/O, returns null for a message it cannot read
+/// or that trips a limit, and must not throw. Ranges must lie inside the given bytes; the IMAP layer checks that again.
+/// </summary>
+public interface IImapMessagePartReader
+{
+    /// <summary>The part map, or null when the message is malformed or over a limit.</summary>
+    ImapPartMap? Read(ReadOnlyMemory<byte> raw);
+}

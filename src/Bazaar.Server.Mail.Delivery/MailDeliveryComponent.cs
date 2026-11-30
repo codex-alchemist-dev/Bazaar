@@ -47,7 +47,17 @@ public sealed class MailDeliveryComponent : ICdaxModule
         services.AddSingleton<ISettingContribution, DeliverySettingContribution>();
         services.TryAddSingleton<HeldMailSweepState>();
         services.AddSingleton<IModuleHealth>(sp => new MailDeliveryHealth(
-            new ProbedModuleHealth(Manifest, sp, [ModuleProbe.Resolves<IMailDeliveryStore>("delivery-store")]),
+            new ProbedModuleHealth(
+                Manifest,
+                sp,
+                [
+                    ModuleProbe.Resolves<IMailDeliveryStore>("delivery-store"),
+                    // Not wired without a durable outbound store; broken when the retry worker keeps failing or a message was given up (never silent).
+                    ModuleProbe.Of("outbound-worker", p =>
+                        p.GetService<OutboundDispatcherHolder>()?.Value is null ? ProbeOutcome.NotWired
+                        : p.GetService<OutboundWorkerState>() is { Healthy: false } ? ProbeOutcome.Broken
+                        : ProbeOutcome.Ok),
+                ]),
             sp.GetRequiredService<HeldMailSweepState>(),
             sp.GetService<TimeProvider>() ?? TimeProvider.System));
     }
@@ -66,9 +76,22 @@ public static class MailDeliveryServiceCollectionExtensions
     /// with the Soul-based router behind it. A hosted sweeper retries held mail once the reader route and the mail parser are composed. The tier
     /// gate defaults to <see cref="ApprovalRequiredTierGate"/>, which fails closed.
     /// </summary>
-    public static IServiceCollection AddBazaarMailDelivery(this IServiceCollection services)
+    public static IServiceCollection AddBazaarMailDelivery(this IServiceCollection services, Action<OutboundOptions>? configureOutbound = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+        var outboundOptions = new OutboundOptions();
+        configureOutbound?.Invoke(outboundOptions);
+        services.TryAddSingleton(outboundOptions.Normalized());
+        services.TryAddSingleton<OutboundWorkerState>();
+        // The durable outbound store is optional: without an IOutboundMailStore the holder is empty, the worker idles and the sink keeps
+        // its in-memory send.
+        services.TryAddSingleton(sp => new OutboundDispatcherHolder(sp.GetService<IOutboundMailStore>() is { } store
+            && sp.GetService<IOutboundTierGate>() is { } gate
+            && sp.GetService<IOutboundBackendResolver>() is { } resolver
+            && sp.GetService<ISendLedger>() is { } ledger
+            ? new OutboundDispatcher(store, gate, resolver, ledger, sp.GetRequiredService<OutboundOptions>(), sp.GetService<TimeProvider>(), sp.GetService<ILogger<OutboundDispatcher>>())
+            : null));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, OutboundRetryWorker>());
         services.TryAddSingleton<IOutboundTierGate, ApprovalRequiredTierGate>();
         services.TryAddSingleton<IOutboundBackendResolver, SingleBackendResolver>();
         services.TryAddSingleton<HeldMailSweepState>();
@@ -104,7 +127,8 @@ public static class MailDeliveryServiceCollectionExtensions
                     sp.GetRequiredService<IOutboundTierGate>(),
                     sp.GetRequiredService<IOutboundBackendResolver>(),
                     ledger,
-                    sp.GetRequiredService<ILogger<SubmissionDeliverySink>>());
+                    sp.GetRequiredService<ILogger<SubmissionDeliverySink>>(),
+                    sp.GetRequiredService<OutboundDispatcherHolder>().Value);
         }));
         return services;
     }

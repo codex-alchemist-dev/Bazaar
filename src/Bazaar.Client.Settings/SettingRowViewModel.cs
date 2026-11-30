@@ -55,7 +55,7 @@ public sealed class SettingRowViewModel
 
     public string CurrentText => Display(StoredJson ?? Definition.DefaultValueJson);
 
-    public string ScopeText => Definition.Scope.ToString();
+    public string ScopeText => char.ToUpperInvariant(Definition.Scope.Name[0]) + Definition.Scope.Name[1..];
 
     public string WhoMayChangeText => Definition.WhoMayChange.ToString();
 

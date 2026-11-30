@@ -111,7 +111,7 @@ public sealed class CapacityPlannerTests
 /// <summary>Settings, manifest, policy and the component's registrations.</summary>
 public sealed class ManifestSettingsTests
 {
-    private static readonly SettingActor _operator = new("setup:plan", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("setup-plan"), SettingRole.Operator);
 
     [Fact]
     public void The_manifest_matches_the_doc()
