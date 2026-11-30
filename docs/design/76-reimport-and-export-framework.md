@@ -623,6 +623,7 @@ The rule (doc 01, owner 2026-10-24): GCs are append-only, never purged, edits ke
 ## 13. Security and privacy
 
 - Re-imported and exported content is untrusted until scanned: sandboxed parse, secret scan, `external` trust, as doc 44 (8.3, 8.5). Reader-session rules of doc 15 apply to agents that read imported text.
+- **Signature envelope [PROPOSED, 2026-11-30]:** the signature part of a round-trip token is an envelope, not bare bytes: one format byte (`0x01`), one algorithm byte (`1` = ECDSA P-256 with SHA-256, `2` = Ed25519), the key version as 4 bytes big-endian, then the signature. A verifier reads the algorithm from the envelope, so a later algorithm needs no token change. The signer is Identity's `export` key (doc 14).
 - A signed round-trip token prevents a submitter choosing their own base. The signing key stays in the Identity Service and never appears in an export.
 - Diff panes show personal field values only to a principal who could read the field. Audit entries for conflict decisions hold hashes of values for personal targets.
 - On-behalf-of decisions always record both principals.
@@ -687,3 +688,13 @@ Each is one project or file group with its own tests. Order is by dependency.
 8. Owner: should `ArchiveSync` mirror deletions ever be allowed beyond the erasure window (proposed: never)?
 9. Owner and counsel: processor terms for several offsite children (doc 33 Conflict 6 grows with each child).
 10. Whether the pane for Vault conflicts replaces doc 18's GC conflict card or only supplements it (proposed: supplements).
+
+## Implementation notes (2026-11-30, PROPOSED, owner confirmation pending)
+
+Built in `src/` (PRs #2122, #2129, #2188 and the doc 76 Postgres PR): `ExportFramework` with `Export.Jsonl` and `Export.Csv`, `Narrative`, `Reimport`, `ArchiveSync` and `.Postgres` stores. Differences from the sketches above:
+
+- Section 6.3: `reimport_session.snapshot_id` is nullable and `reimport_session.error` exists (migration `0004_session_error`), so rejected submissions with no snapshot keep their reason. `reimport_pending_write` and `reimport_rejected_field` (migration 0003) hold deferred writes and projection rejections.
+- Section 5.3: providers read data through an `IExportDataSource` seam (`ReadAsync(dataset, scope)`), implemented by the owning modules. Files are `{path, sha256, bytes, mediaType}`; `export.max_run_bytes` is a `long`. Export files use a directory store because `IBlobStore.StoreAsync` is content-addressed and needs the length up front, there is no (run, path) to hash index, deletes are not reference counted, and blob owner is a Guid while requesters are Principals; a blob-backed store needs those decided.
+- Section 8.4: narrative rows are ordered by `occurred_at` then `ctid` (no sequence column); a `seq` column needs an owner-approved migration.
+- Snapshot tokens: `ISnapshotSigner` and `ISnapshotTokenVerifier` fail closed until Identity gains an export-key signing port (ECDSA P-256, doc 44 section 6.3).
+- Not built: Xlsx, Markdown and other providers, Kanban/settings and Vault git reimport targets, restore verification report (section 10), client panes.

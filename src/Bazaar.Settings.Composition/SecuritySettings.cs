@@ -95,6 +95,10 @@ public static class SecuritySettings
         new SettingKey<string>("identity.merge_credential.app_id_ref", "", SettingScope.Install, _operatorOrOwner,
             "Secret reference (secret://bazaar/...) to the owner GitHub App id. Empty when the credential is linked_user.",
             validate: CheckSecretReferenceOrEmpty),
+        new SettingKey<bool>("identity.signing.rotate_requires_approval", true, SettingScope.Install, _operatorOrOwner,
+            "Rotating an Identity signing key needs approval (doc 14, PROPOSED). The service fails closed when no approval gate is registered."),
+        new SettingKey<bool>("identity.signing.export_requires_approval", false, SettingScope.Install, _operatorOrOwner,
+            "Reading an Identity signing public key or key list needs approval (doc 14, PROPOSED). A public key is not secret, so off by default."),
     ];
 
     /// <summary>The shipped set: every key needs owner approval.</summary>

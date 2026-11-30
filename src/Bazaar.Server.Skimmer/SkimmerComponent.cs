@@ -74,6 +74,13 @@ public sealed class SkimmerComponent : ICdaxModule
             sp.GetRequiredService<IGateLabelStore>(), sp.GetRequiredService<IWakeDecisionReader>()));
         services.TryAddSingleton(sp => new ShadowMetricsReport(
             sp.GetRequiredService<IShadowLabelSource>(), sp.GetRequiredService<ISettingStore>()));
+        // Retention of the derived decision and label tables (doc 13, "Retention" [PROPOSED]). Both settings default to keep-forever, and the
+        // handler does nothing when the settings store or the Postgres retention store is not registered, so this never fails a host.
+        services.TryAddSingleton(sp => new Retention.SkimmerRetentionJobHandler(
+            sp.GetService<ISkimmerRetentionStore>(), sp.GetService<ISettingStore>(), sp.GetService<TimeProvider>() ?? TimeProvider.System,
+            sp.GetService<Microsoft.Extensions.Logging.ILogger<Retention.SkimmerRetentionJobHandler>>()));
+        services.AddSingleton<Cdax.Jobs.IJobHandler>(sp => sp.GetRequiredService<Retention.SkimmerRetentionJobHandler>());
+        services.AddSingleton(new Cdax.Jobs.RecurringJob(Retention.SkimmerRetentionJobHandler.JobKind, TimeSpan.FromHours(24)));
         services.AddHostedServiceOrIdle("skimmer", "policy-seed", [typeof(IGatekeeperPolicySeed)], sp => new GatekeeperPolicySeeder(sp.GetRequiredService<IGatekeeperPolicySeed>(), model));
     }
 }
