@@ -13,8 +13,6 @@ Bazaar.Server.DevSandbox.Linux.Helper
 Bazaar.Server.DevSandbox.Vm
 Bazaar.Server.Embeddings.Fake
 Bazaar.Server.Godot
-Bazaar.Server.GraphRetrieval
-Bazaar.Server.GraphRetrieval.Cpu
 Bazaar.Server.Luau
 Bazaar.Server.Notifications
 Bazaar.Server.Notifications.Fcm

@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval;
+namespace Bazaar.Server.Constellation.GraphRetrieval;
 
 /// <summary>
 /// An immutable set of node indices a query may touch (the visibility mask of doc 64 section 10, or a subgraph restriction).

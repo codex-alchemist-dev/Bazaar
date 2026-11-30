@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval;
+namespace Bazaar.Server.Constellation.GraphRetrieval;
 
 /// <summary>The closed set of typed edges that enter the CSR (doc 64 section 5.3). Values are bit positions of <see cref="EdgeKindSet"/>.</summary>
 public enum GraphEdgeKind : byte
