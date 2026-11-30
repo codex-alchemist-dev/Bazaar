@@ -125,8 +125,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
         // The GC source needs the GC component (IGcAgentContextReader, IGcReadAccess) and resolves only when a turn is assembled.
         // The charter source comes from the Souls component (VaultSoulCharterSource); a host without Souls gets an empty charter source and the part is reported unavailable.
         services.AddDegradationNeed("agent-turns", "charter-context", typeof(ISoulCharterSource));
-        services.AddSingleton<IContextSource>(sp => sp.Missing("agent-turns", "charter-context", [typeof(ISoulCharterSource)]) is null
-            ? new SoulContextSource(sp.GetRequiredService<ISoulCharterSource>())
+        services.AddSingleton<IContextSource>(sp => sp.GetOptional<ISoulCharterSource>("agent-turns", "charter-context") is { } charter
+            ? new SoulContextSource(charter)
             : new EmptyContextSource());
         services.TryAddSingleton(ContextBudget.Defaults);
         services.TryAddSingleton<ITurnContextAssembler>(sp => new TurnContextAssembler(
@@ -161,14 +161,12 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetServices<ITurnReplyTarget>()));
         // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
         // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
-        services.TryAddSingletonOrUnavailable<ITurnRunner>(
-            "agent-turns",
-            "turn-runner",
-            [typeof(IModelGateway), typeof(IAgentSessionRegistrar)],
-            sp => new SessionRegisteringTurnRunner(
-                sp.GetRequiredService<TurnRunner>(),
-                sp.GetRequiredService<IAgentSessionRegistrar>()),
-            part => new UnavailableAgentTurns(part));
+        // The turn runner needs the gateway and the session registrar. It is built only when the wake loop resolves it, so a host without
+        // them starts and shows agent-turns:turn-runner as degraded; the single-owner seam allows no second ITurnRunner as a stand-in.
+        services.AddDegradationNeed("agent-turns", "turn-runner", typeof(IModelGateway), typeof(IAgentSessionRegistrar));
+        services.TryAddSingleton<ITurnRunner>(sp => new SessionRegisteringTurnRunner(
+            sp.GetRequiredService<TurnRunner>(),
+            sp.GetRequiredService<IAgentSessionRegistrar>()));
 
         AddScheduler(services, configuration);
     }
@@ -259,14 +257,11 @@ public sealed class AgentTurnsComponent : ICdaxModule
     }
 }
 
-/// <summary>The stand-in while the security, audit or gateway services are missing: a tool call or turn fails closed with <see cref="PartUnavailableException"/>.</summary>
-internal sealed class UnavailableAgentTurns(DegradedPart part) : IToolDispatcher, ITurnRunner
+/// <summary>The stand-in while the security or audit services are missing: a tool call fails closed with <see cref="PartUnavailableException"/>.</summary>
+internal sealed class UnavailableAgentTurns(DegradedPart part) : IToolDispatcher
 {
     public Task<ToolDispatchResult> InvokeAsync(ToolDispatchRequest request, CancellationToken cancellationToken) =>
         Task.FromException<ToolDispatchResult>(new PartUnavailableException(part));
-
-    public Task<TurnRunOutcome> RunAsync(TurnRunRequest request, CancellationToken cancellationToken) =>
-        Task.FromException<TurnRunOutcome>(new PartUnavailableException(part));
 }
 
 /// <summary>A context source with nothing in it, used while the Souls module is missing.</summary>

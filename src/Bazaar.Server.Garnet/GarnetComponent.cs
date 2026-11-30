@@ -20,7 +20,7 @@ public sealed class GarnetComponent : ICdaxModule
         Id: "garnet",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        DependsOn: ["valkey"],
         Provides: ["cache:garnet"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

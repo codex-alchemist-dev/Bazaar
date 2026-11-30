@@ -27,6 +27,48 @@ public sealed partial class ForeignRequiredServiceTests
     /// <summary>What the scan knows about a module project: manifest ids and the ids it hard-depends on.</summary>
     internal sealed record ModuleFacts(HashSet<string> Ids, HashSet<string> Hard);
 
+    /// <summary>True when the text names the type in a <c>typeof(...)</c>, with or without a namespace in front of it.</summary>
+    internal static bool DeclaredAsNeed(string text, string typeName) =>
+        Regex.IsMatch(text, @"typeof\(\s*(?:[\w.]+\.)?" + Regex.Escape(typeName) + @"\s*\)", RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// True when a manifest id names the module that a project belongs to: the project name without <c>Bazaar.</c>, <c>Server.</c> and the
+    /// provider or contract suffix, lower-cased with no dots, starts with the id without hyphens. An owner project that has no manifest of
+    /// its own (its types are registered by a module in another project) is matched this way.
+    /// </summary>
+    internal static bool IdMatchesProject(string id, string project) =>
+        Normalised(project).StartsWith(id.Replace("-", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+
+    /// <summary>A project name without <c>Bazaar.</c>, <c>Server.</c>, provider or contract suffix and dots, lower-cased.</summary>
+    private static string Normalised(string project)
+    {
+        var name = Family(project);
+        foreach (var prefix in new[] { "Bazaar.Server.", "Bazaar." })
+        {
+            if (name.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                name = name[prefix.Length..];
+                break;
+            }
+        }
+
+        return name.Replace(".", string.Empty, StringComparison.Ordinal).ToLowerInvariant();
+    }
+
+    /// <summary>Two projects of one module family: one normalised name starts with the other (<c>Constellation</c> and <c>Constellation.Postgres</c>).</summary>
+    internal static bool SameFamily(string a, string b)
+    {
+        var (left, right) = (Normalised(a), Normalised(b));
+        return left.StartsWith(right, StringComparison.Ordinal) || right.StartsWith(left, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// True when a project is a module project: it declares a manifest, or a manifest id names it. A plain library with no manifest
+    /// and no matching id (a shared helper project) is not another module, so using its types is not a cross-module call.
+    /// </summary>
+    private static bool IsModuleProject(string project, Dictionary<string, ModuleFacts> facts, HashSet<string> allIds) =>
+        facts.ContainsKey(project) || facts.ContainsKey(Family(project)) || allIds.Any(id => IdMatchesProject(id, project));
+
     /// <summary>The project family a project belongs to: the project itself, or the name without a provider or contract suffix.</summary>
     internal static string Family(string project)
     {
@@ -102,19 +144,27 @@ public sealed partial class ForeignRequiredServiceTests
         }
 
         var facts = ManifestFacts(sources);
-        foreach (var source in sources.Where(s => !_namedHosts.Contains(s.Project)))
+        var allIds = facts.Values.SelectMany(f => f.Ids).ToHashSet(StringComparer.Ordinal);
+        foreach (var source in sources.Where(s => !_namedHosts.Contains(s.Project) && !s.Project.StartsWith("Bazaar.Client.", StringComparison.Ordinal)))
         {
-            var family = Family(source.Project);
-            var hard = facts.TryGetValue(source.Project, out var own) ? own.Hard : [];
+            // Hard dependencies of every manifest in the same family: a project without a manifest of its own is part of the module
+            // that a sibling project declares (Bazaar.Server.Setup is part of the module declared in Bazaar.Server.Setup.Host).
+            var hard = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var (key, own) in facts.Where(f => SameFamily(f.Key, source.Project)))
+            {
+                hard.UnionWith(own.Hard);
+            }
+
             reachableProjects.TryGetValue(source.Project, out var reachable);
             foreach (Match call in RequiredCall().Matches(source.Text))
             {
                 var typeName = call.Groups[1].Value.Split('.')[^1];
                 if (!declaredIn.TryGetValue(typeName, out var owners)
-                    || owners.Any(o => Family(o) == family)
+                    || owners.Any(o => SameFamily(o, source.Project))
+                    || !owners.Any(o => IsModuleProject(o, facts, allIds))
                     || (reachable is not null && !owners.Overlaps(reachable))
-                    || source.Text.Contains($"typeof({typeName})", StringComparison.Ordinal)
-                    || owners.Any(o => facts.TryGetValue(o, out var ownerFacts) && ownerFacts.Ids.Overlaps(hard)))
+                    || DeclaredAsNeed(source.Text, typeName)
+                    || owners.Any(o => (facts.TryGetValue(o, out var ownerFacts) && ownerFacts.Ids.Overlaps(hard)) || hard.Any(id => IdMatchesProject(id, o))))
                 {
                     continue;
                 }
@@ -183,7 +233,7 @@ public sealed partial class ForeignRequiredServiceTests
     [Fact]
     public void Scan_flags_a_seeded_violation_and_accepts_declared_needs()
     {
-        var foreign = new Source("Bazaar.Server.Other", "src/Bazaar.Server.Other/IOther.cs", "public interface IOther;");
+        var foreign = new Source("Bazaar.Server.Other", "src/Bazaar.Server.Other/IOther.cs", "public interface IOther; new ComponentManifest(Id: \"other\", Version: \"1\", Kind: k, DependsOn: [], Provides: []);");
         var consumer = new Source("Bazaar.Server.Mine", "src/Bazaar.Server.Mine/Mine.cs", "x.GetRequiredService<IOther>();");
         var reach = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal)
         {

@@ -33,7 +33,7 @@ public static class CodingWorkspaceServiceCollectionExtensions
             [typeof(CodingGitService), typeof(ISubagentParentWorkSource)],
             sp => new GitSubagentWorktreeAllocator(
                 sp.GetRequiredService<CodingGitService>(),
-                sp.GetRequiredService<IWorkShareLayout>(),
+                sp.GetService<IWorkShareLayout>() ?? new WorkShareLayout(sp.GetRequiredService<IAgentWorkShareSource>()),
                 sp.GetRequiredService<ISubagentParentWorkSource>()),
             part => new UnavailableSubagentWorktreeAllocator(part));
         return services;

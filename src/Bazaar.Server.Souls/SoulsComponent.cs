@@ -47,15 +47,15 @@ public sealed class SoulsComponent : ICdaxModule
 
         // The charter is stored in the Vault and the retirement steps revoke Passport, tokens and VM disks. Each of those is another
         // module, so each part is built only when its services are there and answers "unavailable" when not (BAZAAR-COMPONENTS.md 4.3).
-        services.TryAddSingletonOrUnavailable<ISoulCharterSource>(
+        // The charter source is a single-owner seam, so it has no stand-in class: it resolves to null and readers use GetService.
+        services.TryAddSingletonOrNull<ISoulCharterSource>(
             "souls",
             "charter-read",
             [typeof(ISoulBindings), typeof(ISoulVersioning), typeof(IVaultPageReader)],
             sp => new VaultSoulCharterSource(
                 sp.GetRequiredService<ISoulBindings>(),
                 sp.GetRequiredService<ISoulVersioning>(),
-                sp.GetRequiredService<IVaultPageReader>()),
-            part => new UnavailableSouls(part));
+                sp.GetRequiredService<IVaultPageReader>()));
         services.TryAddSingletonOrUnavailable<ISoulCharterWriter>(
             "souls",
             "charter-write",
@@ -89,11 +89,9 @@ public sealed class SoulsComponent : ICdaxModule
     }
 }
 
-/// <summary>The stand-in while the Vault, Passport, token or VM services are missing. A charter reads as absent; every write or retirement fails closed.</summary>
-internal sealed class UnavailableSouls(DegradedPart part) : ISoulCharterSource, ISoulCharterWriter, IAgentLifecycleObserver
+/// <summary>The stand-in while the Vault, Passport, token or VM services are missing. Every write or retirement fails closed.</summary>
+internal sealed class UnavailableSouls(DegradedPart part) : ISoulCharterWriter, IAgentLifecycleObserver
 {
-    public ValueTask<string?> ReadCharterAsync(Guid agentId, CancellationToken cancellationToken) => ValueTask.FromResult<string?>(null);
-
     public Task<string> WriteCharterAsync(Guid agentId, string charterText, string author, CancellationToken cancellationToken) =>
         Task.FromException<string>(new PartUnavailableException(part));
 
