@@ -72,4 +72,16 @@ public class PaneViewsHeadlessTests
         Assert.True(lefts[^1] < 900, "The last column starts inside the pane.");
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void A_pane_body_is_held_inside_the_height_it_is_given()
+    {
+        var tall = new ScrollViewer { Content = new Border { Height = 5000 } };
+        var window = new Window { Content = Bazaar.Client.Panes.Avalonia.AvaloniaPaneViews.WithTitle("Chats", tall), Width = 400, Height = 300 };
+        window.Show();
+        window.UpdateLayout();
+
+        Assert.True(tall.Bounds.Height <= 300, $"The body is {tall.Bounds.Height} px tall in a 300 px window.");
+        window.Close();
+    }
 }

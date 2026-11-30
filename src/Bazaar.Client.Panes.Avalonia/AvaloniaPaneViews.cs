@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Bazaar.Client.Abstractions.Panes;
@@ -18,16 +19,16 @@ public static class AvaloniaPaneViews
         _ => WithTitle(pane.Title, new TextBlock { Text = pane.Kind }),
     };
 
-    /// <summary>Puts <paramref name="title"/> above <paramref name="body"/>.</summary>
-    public static StackPanel WithTitle(string title, Control body) => new StackPanel
+    /// <summary>
+    /// Puts <paramref name="title"/> above <paramref name="body"/>. A dock, not a stack: the body gets the height left under the title, so a
+    /// pane that scrolls (the chat list, the board) scrolls inside its card instead of growing past it.
+    /// </summary>
+    public static DockPanel WithTitle(string title, Control body)
     {
-        Spacing = 8,
-        Children =
-        {
-            new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 18 },
-            body,
-        },
-    };
+        var heading = new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 18, Margin = new Thickness(0, 0, 0, 8) };
+        DockPanel.SetDock(heading, Dock.Top);
+        return new DockPanel { Children = { heading, body } };
+    }
 
     private static ScrollViewer Generic(GenericPaneViewModel generic)
     {
