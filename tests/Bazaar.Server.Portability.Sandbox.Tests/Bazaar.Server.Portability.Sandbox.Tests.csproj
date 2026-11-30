@@ -22,4 +22,12 @@
     <ProjectReference Include="..\..\external\Module.Portability\src\Cdax.Portability\Cdax.Portability.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Portability\Bazaar.Server.Portability.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Importer.Docx\Bazaar.Server.Portability.Importer.Docx.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Importer.Milanote\Bazaar.Server.Portability.Importer.Milanote.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Importer.Miro\Bazaar.Server.Portability.Importer.Miro.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Importer.Obsidian\Bazaar.Server.Portability.Importer.Obsidian.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Importer.Trello\Bazaar.Server.Portability.Importer.Trello.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Portability.Importer.ChatLog\Bazaar.Server.Portability.Importer.ChatLog.csproj" />
+  </ItemGroup>
 </Project>

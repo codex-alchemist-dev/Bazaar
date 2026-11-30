@@ -122,7 +122,7 @@ public sealed class ChatLogImporter : IPortabilityImporter
             var title = TitleFor(message.Author, body);
             // The key covers the message's own text and its position, so a re-import of the same dump is a no-op.
             var key = SourceKeys.For(source.Name, index.ToString(CultureInfo.InvariantCulture) + "\n" + raw);
-            records.Add(new SourceRecord(key, ImportCommitter.GcEntryKind, title, body, attributes));
+            records.Add(new SourceRecord(key, ImportKinds.GcEntry, title, body, attributes));
         }
         return records;
     }
