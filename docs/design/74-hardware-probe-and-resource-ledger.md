@@ -610,3 +610,22 @@ Each is a small PR with its own tests and files; dependencies in parentheses.
 6. **Shared probe code between client and server.** Whether the Windows and Linux client heads can reuse the provider facet code without a server reference, or the client gets its own small modules. This needs an architecture-test check.
 7. **Diagnostic accuracy in .NET.** Whether the approximate in-process CPU and RSS samples are good enough to separate CPU-bound from IO-bound, and whether a distinct high-visibility log tier (Resibo's `ATTENTION`) exists in Bazaar. Benchmark decides the first.
 8. **Doc 59 reconciliation.** Re-check section 12.1 when the GUI VM density doc lands.
+
+## Implementation notes (2026-11-30, PROPOSED, owner confirmation pending)
+
+Built in `src/` (PRs #2154, #2203-series Postgres PRs): `Bazaar.Server.HardwareProbe` and providers, `Bazaar.Server.ResourceLedger`, and the `.Postgres` provider modules for both. Differences from the sketches above, for the owner to confirm:
+
+- The shipped `resource_lease` SQL has no TTL column; the durable ledger keeps TTLs in a sidecar table `resource_lease_ttl` in namespace `resource_ledger_postgres`. Option: add `ttl_ms` to the doc SQL instead.
+- The shipped tables omit `capacity_units`, `purpose` and `idem_key` as sketched in section 6.5; `Lease` has no `Purpose`, and `mode` is always `exclusive`.
+- Lease expiry uses the injected `TimeProvider` (server clock), not the database clock named in section 6.3 item 4, so contract tests can move time.
+- `LeaseMode.Queue` is not built (no migration 0003 queue table); queue requests answer `PolicyDenied`.
+- The Vulkan provider is a port (`IVulkanDeviceSource`), because the client Vulkan library cannot be referenced from a server module.
+- Work packages 10 to 15 (VM integration, renderer mapping, inference selector, Setup step, client and Android modules, benchmark lane) are not built.
+
+### Wire routes as built (2026-11-30, PROPOSED, owner confirmation pending)
+
+`Bazaar.Server.HardwareProbe.Http`: `POST /api/hardware/v1/profile` (owner or human uploads a profile, receives a `TierReport`; device id `server` and device class `server` are refused; body, fact and note counts are capped) and `GET /api/hardware/v1/profile/{deviceId}` (owner only, per section 5.6). The caller's principal has no device binding, so a human could upload under another member's device id; binding the upload to the connection's device is an owner decision.
+
+### Safe defaults added (2026-11-30, PROPOSED, coordinator-approved, owner confirmation pending)
+
+The profile upload route accepts a profile only for the device the authenticated credential is bound to (`HttpCallerItems.BoundDeviceId`, set by the caller authenticator from `AuthResult.DeviceId`): a mismatch is 403 `device_mismatch`, a credential with no binding is 403 `device_unbound` (even for the owner), and neither writes anything. Both refusals write the audit kind `hardware.upload.denied` (claimed device, bound device or null, fixed reason code, nothing from the profile body). Clients must therefore upload with the enrolment device id as `DeviceId`; a token-only login can no longer upload a profile.

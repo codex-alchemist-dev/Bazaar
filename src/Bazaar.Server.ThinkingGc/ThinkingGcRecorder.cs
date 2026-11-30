@@ -55,7 +55,7 @@ public sealed class ThinkingGcRecorder(
 
         var soul = souls is null ? null : await souls.ResolveAsync(entry.AgentId, cancellationToken).ConfigureAwait(false);
         var kind = entry.Kind.ToString().ToLowerInvariant();
-        var chunks = Split(entry.Text, GcLimits.MaxTextLength);
+        var chunks = Split(entry.Text, GcLimits.MaxChunkChars);
         for (var i = 0; i < chunks.Count; i++)
         {
             var body = await bodyCodec.SealAsync(entry.AgentId, chunks[i], cancellationToken).ConfigureAwait(false);

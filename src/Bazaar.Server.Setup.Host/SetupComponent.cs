@@ -1,3 +1,4 @@
+using Bazaar.Roles.Abstractions;
 using Bazaar.Server.Company;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Company.Postgres;
@@ -52,7 +53,7 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         Kind: ComponentKind.Feature,
         // The bootstrap code and owner stores are the setup-postgres provider's, which this component registers and resolves.
         DependsOn: ["audit", "settings"],
-        SoftDependsOn: ["setup-postgres", "setup-probes"],
+        SoftDependsOn: ["setup-postgres", "setup-probes", "roles"],
         Provides: ["feature:setup"],
         Description: "Server setup wizard that applies first-run provisioning, exposes the setup API routes and keeps its state in Postgres.",
         Tags: ["setup", "platform"]);
@@ -133,6 +134,9 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
 
         // The company profile (install.identity) and the owner (owner, owner.recovery), applied before the seeds that need them: the
         // first-run seed finds the owner row this creates. The steps are in Bazaar.Server.Company, their Postgres stores and tables in Bazaar.Server.Company.Postgres.
+        // The owner is the human holding the owner role; with the roles module present the owner step assigns it, without it the step skips that.
+        services.TryAddSingleton<IOwnerRoleGrant>(sp =>
+            sp.GetService<IRoleService>() is { } roles && sp.GetService<IRoleStore>() is { } store ? new RolesOwnerRoleGrant(roles, store) : NoOwnerRoleGrant.Instance);
         services.AddCompanySetup();
         services.AddCompanyPostgres();
 

@@ -35,19 +35,30 @@ public static class StatusEndpoints
                 statusCode: ready ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
         });
 
-        routes.MapGet("/status", ([FromServices] IHostStartState state, [FromServices] ProviderCapabilityReport providers) => Results.Json(new
+        routes.MapGet("/status", ([FromServices] IHostStartState state, [FromServices] ProviderCapabilityReport providers, HttpContext http) =>
         {
-            version = ProductVersion.Informational,
-            codename = ProductVersion.CurrentCodename,
-            started_at = state.StartedAt,
-            uptime_seconds = (long)state.Uptime.TotalSeconds,
-            providers = providers.Lines,
-        }));
+            var report = new
+            {
+                version = ProductVersion.Informational,
+                codename = ProductVersion.CurrentCodename,
+                started_at = state.StartedAt,
+                uptime_seconds = (long)state.Uptime.TotalSeconds,
+                providers = providers.Lines,
+            };
+
+            // Doc 02: JSON, plus a minimal HTML view of the same JSON. A browser (Accept: text/html) gets the page; anything else gets JSON.
+            return WantsHtml(http.Request)
+                ? Results.Content(StatusPage.Render(report.version, report.codename, report.started_at, report.uptime_seconds, report.providers), "text/html; charset=utf-8")
+                : Results.Json(report);
+        });
 
         return routes;
     }
 
-    /// <summary>The authenticated API routes that also take writes: blob uploads, the Constellation tile endpoint and recording a Company Memory decision, and community draft decisions, the Genetic Memory review routes and the Talent Pool routes.</summary>
+    private static bool WantsHtml(HttpRequest request) =>
+        request.GetTypedHeaders().Accept.Any(value => string.Equals(value.MediaType.Value, "text/html", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The authenticated API routes that also take writes: blob uploads, the Constellation tile endpoint and recording a Company Memory decision, and community draft decisions, the Genetic Memory review routes, the Talent Pool routes and the Company pane read routes (<c>POST /company/org</c>, <c>/company/calendar</c>, <c>/company/interrupts</c>, doc 24 section 5).</summary>
     private static bool IsApiRoute(PathString path) =>
         path.StartsWithSegments("/blobs")
         || path.Equals("/constellation/tiles", StringComparison.Ordinal)
@@ -56,6 +67,7 @@ public static class StatusEndpoints
         || path.StartsWithSegments("/community/drafts")
         || path.StartsWithSegments("/gmt")
         || path.StartsWithSegments("/talent")
+        || path.StartsWithSegments("/company")
         || path.Equals("/offline-sync/batch", StringComparison.Ordinal);
 
     /// <summary>The provisioning API (doc 45 section 1.9): <c>POST /setup/plans</c>, <c>POST /setup/plans/{hash}/apply</c>, <c>GET /setup/status</c>. Each route runs its own access gate.</summary>
