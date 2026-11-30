@@ -44,9 +44,9 @@ public class FanOutFreezeSinkTests
         Listener good = new("good");
         FanOutFreezeSink sink = new([bad, good], NullLogger<FanOutFreezeSink>.Instance);
 
-        AggregateException error = await Assert.ThrowsAsync<AggregateException>(async () => await sink.ApplyAsync("inc-2", TestContext.Current.CancellationToken));
+        IOException error = await Assert.ThrowsAsync<IOException>(async () => await sink.ApplyAsync("inc-2", TestContext.Current.CancellationToken));
 
-        Assert.Single(error.InnerExceptions);
+        Assert.Single(Assert.IsType<AggregateException>(error.InnerException).InnerExceptions);
         Assert.Equal(["apply:inc-2"], good.Calls);
     }
 

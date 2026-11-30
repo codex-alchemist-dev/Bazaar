@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.HardwareProbe.Vulkan\Bazaar.Server.HardwareProbe.Vulkan.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.HardwareProbe.Abstractions\Bazaar.Server.HardwareProbe.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

@@ -162,4 +162,63 @@ public sealed class CouncilEscalationTests
 
         Assert.Equal(0, await renotifier.RunOnceAsync(_ct));
     }
+    private sealed class RecordingAlerts : Bazaar.Server.Alerts.IAlertPublisher
+    {
+        public List<Bazaar.Server.Alerts.AlertPublication> Published { get; } = [];
+
+        public List<(string Fingerprint, string Producer)> Resolved { get; } = [];
+
+        public ValueTask<Bazaar.Server.Alerts.AlertPublishResult?> PublishAsync(Bazaar.Server.Alerts.AlertPublication publication, CancellationToken ct = default)
+        {
+            Published.Add(publication);
+            return ValueTask.FromResult<Bazaar.Server.Alerts.AlertPublishResult?>(null);
+        }
+
+        public ValueTask ResolveAsync(string fingerprint, string producer, CancellationToken ct = default)
+        {
+            Resolved.Add((fingerprint, producer));
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task Renotifier_publishes_a_yellow_alert_per_awaiting_vote_and_resolves_it_when_the_vote_leaves()
+    {
+        var h = new CouncilHarness();
+        var id = await EscalateTieAsync(h);
+        var (service, queue) = Create(h);
+        queue.Ids.Add(id);
+        var alerts = new RecordingAlerts();
+        var renotifier = new CouncilEscalationRenotifier(
+            service, h.Clock, new CouncilEscalationOptions(), NullLogger<CouncilEscalationRenotifier>.Instance, new RecordingNotifier(), new FixedHours(4), alerts);
+
+        await renotifier.RunOnceAsync(_ct);
+        var published = Assert.Single(alerts.Published);
+        Assert.Equal("yellow", published.TierKey);
+        Assert.Equal("council", published.Producer);
+        Assert.Equal(id.ToString("D"), published.PayloadIds["vote"]);
+        Assert.True(published.PayloadIds.ContainsKey("gc"));
+        Assert.Empty(alerts.Resolved);
+
+        await service.ResolveAsync(id, CouncilHarness.OwnerId, "yes", null, _ct);
+        await renotifier.RunOnceAsync(_ct);
+        var resolved = Assert.Single(alerts.Resolved);
+        Assert.Equal("council", resolved.Producer);
+        Assert.Equal(published.Fingerprint, resolved.Fingerprint);
+    }
+
+    [Fact]
+    public async Task Renotifier_publishes_alerts_even_without_an_owner_notifier()
+    {
+        var h = new CouncilHarness();
+        var id = await EscalateTieAsync(h);
+        var (service, queue) = Create(h);
+        queue.Ids.Add(id);
+        var alerts = new RecordingAlerts();
+        var renotifier = new CouncilEscalationRenotifier(
+            service, h.Clock, new CouncilEscalationOptions(), NullLogger<CouncilEscalationRenotifier>.Instance, null, null, alerts);
+
+        Assert.Equal(0, await renotifier.RunOnceAsync(_ct));
+        Assert.Single(alerts.Published);
+    }
 }

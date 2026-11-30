@@ -1,0 +1,8 @@
+{
+  "version": "default-2026-11",
+  "entries": [
+    { "provider": "anthropic-direct", "model": "claude-haiku-5-5", "effective_from": "2026-01-01", "input_per_mtok": 0.10, "output_per_mtok": 0.50, "cache_read_per_mtok": 0.01 },
+    { "provider": "anthropic-direct", "model": "claude-sonnet-5-5", "effective_from": "2026-01-01", "input_per_mtok": 2.00, "output_per_mtok": 10.00, "cache_read_per_mtok": 0.20 },
+    { "provider": "anthropic-direct", "model": "claude-opus-5-5", "effective_from": "2026-01-01", "input_per_mtok": 4.00, "output_per_mtok": 20.00, "cache_read_per_mtok": 0.40 }
+  ]
+}
