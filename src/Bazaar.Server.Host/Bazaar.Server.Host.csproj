@@ -216,6 +216,7 @@
     <ProjectReference Include="..\Bazaar.Server.VmTransport\Bazaar.Server.VmTransport.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Terminal\Bazaar.Server.Terminal.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Terminal.Vms\Bazaar.Server.Terminal.Vms.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Terminal.Wire\Bazaar.Server.Terminal.Wire.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmTransport.HyperVSocket\Bazaar.Server.VmTransport.HyperVSocket.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmTransport.Vsock\Bazaar.Server.VmTransport.Vsock.csproj" />
     <ProjectReference Include="..\Bazaar.Components.ManagedPostgres\Bazaar.Components.ManagedPostgres.csproj" />
