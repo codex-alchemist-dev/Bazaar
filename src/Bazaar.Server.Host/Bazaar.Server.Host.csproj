@@ -212,9 +212,6 @@
     <ProjectReference Include="..\Bazaar.Server.Athanor.Vault\Bazaar.Server.Athanor.Vault.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Athanor.Abstractions\Bazaar.Server.Athanor.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SignIn.Postgres\Bazaar.Server.SignIn.Postgres.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.SignIn.Passkeys\Bazaar.Server.SignIn.Passkeys.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.SignIn.Passkeys.Fido2\Bazaar.Server.SignIn.Passkeys.Fido2.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.SignIn.Passkeys.Postgres\Bazaar.Server.SignIn.Passkeys.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SignIn.WebAuthn.Postgres\Bazaar.Server.SignIn.WebAuthn.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SignIn.WebAuthn.Session\Bazaar.Server.SignIn.WebAuthn.Session.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MemberRoster\Bazaar.Server.MemberRoster.csproj" />

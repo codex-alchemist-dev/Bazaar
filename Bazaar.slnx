@@ -397,7 +397,6 @@
     <Project Path="src/Bazaar.Server.Retention/Bazaar.Server.Retention.csproj" />
     <Project Path="src/Bazaar.Server.SignIn/Bazaar.Server.SignIn.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.Abstractions/Bazaar.Server.SignIn.Abstractions.csproj" />
-    <Project Path="src/Bazaar.Server.SignIn.WebAuthn.Abstractions/Bazaar.Server.SignIn.WebAuthn.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.WebAuthn/Bazaar.Server.SignIn.WebAuthn.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.WebAuthn.Postgres/Bazaar.Server.SignIn.WebAuthn.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.WebAuthn.Session/Bazaar.Server.SignIn.WebAuthn.Session.csproj" />
@@ -418,10 +417,6 @@
     <Project Path="src/Bazaar.Server.Council.Http/Bazaar.Server.Council.Http.csproj" />
     <Project Path="src/Bazaar.Server.Council.AgentTools/Bazaar.Server.Council.AgentTools.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.Postgres/Bazaar.Server.SignIn.Postgres.csproj" />
-    <Project Path="src/Bazaar.Server.SignIn.Passkeys/Bazaar.Server.SignIn.Passkeys.csproj" />
-    <Project Path="src/Bazaar.Server.SignIn.Passkeys.Abstractions/Bazaar.Server.SignIn.Passkeys.Abstractions.csproj" />
-    <Project Path="src/Bazaar.Server.SignIn.Passkeys.Fido2/Bazaar.Server.SignIn.Passkeys.Fido2.csproj" />
-    <Project Path="src/Bazaar.Server.SignIn.Passkeys.Postgres/Bazaar.Server.SignIn.Passkeys.Postgres.csproj" />
     <Project Path="src/Bazaar.SupportBundle.Abstractions/Bazaar.SupportBundle.Abstractions.csproj" />
     <Project Path="src/Bazaar.SupportBundle/Bazaar.SupportBundle.csproj" />
     <Project Path="src/Bazaar.Archive.Abstractions/Bazaar.Archive.Abstractions.csproj" />
@@ -931,7 +926,6 @@
     <Project Path="tests/Bazaar.Server.AuditReader.Tests/Bazaar.Server.AuditReader.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditView.Tests/Bazaar.Server.AuditView.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SignIn.Postgres.Tests/Bazaar.Server.SignIn.Postgres.Tests.csproj" />
-    <Project Path="tests/Bazaar.Server.SignIn.Passkeys.Tests/Bazaar.Server.SignIn.Passkeys.Tests.csproj" />
     <Project Path="tests/Bazaar.Roles.Biometric.Tests/Bazaar.Roles.Biometric.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AccountApproval.OwnerQueue.Tests/Bazaar.Server.AccountApproval.OwnerQueue.Tests.csproj" />
     <Project Path="tests/Bazaar.SupportBundle.Tests/Bazaar.SupportBundle.Tests.csproj" />

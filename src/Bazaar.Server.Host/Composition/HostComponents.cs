@@ -133,7 +133,6 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Secrets.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
-using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Skimmer;
@@ -235,8 +234,6 @@ public static class HostComponents
         new SignInWebAuthnComponent(),
         new WebAdminComponent(),
         new AuditReaderComponent(),
-        new PasskeysComponent(),
-        new PasskeysFido2Component(),
         new CommunityGitHubComponent(),
         new CommunityGitHubBridgeComponent(),
         new MemberRosterComponent(),
