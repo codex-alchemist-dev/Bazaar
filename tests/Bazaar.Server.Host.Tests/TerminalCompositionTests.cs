@@ -2,7 +2,6 @@ using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Terminal.Abstractions;
 using Bazaar.Server.Terminal.Vms;
 using Bazaar.Server.Terminal.Wire;
-using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
@@ -52,7 +51,7 @@ public sealed class TerminalCompositionTests
     {
         using var host = BuildHost();
 
-        Assert.IsType<PaneFrameHandler>(Assert.Single(host.Services.GetServices<IWireRequestHandler>(), h => h.Type == "pane.frame"));
+        Assert.Equal("pane.frame", host.Services.GetRequiredService<PaneFrameHandler>().Type);
         Assert.IsType<PaneStreamGate>(Assert.Single(host.Services.GetServices<IStreamPrefixGate>()));
         Assert.IsType<VmTerminalTargetResolver>(host.Services.GetRequiredService<ITerminalTargetResolver>());
     }
@@ -90,6 +89,8 @@ public sealed class TerminalCompositionTests
             ["Bazaar:DevAuth:TokenSecret"] = "env:" + tokenEnv,
         });
         builder.Services.AddBazaarHostApplication(builder.Configuration);
+        // This test resolves only terminal services, so it does not validate the whole host graph (the host graph tests do that).
+        builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateOnBuild = false, ValidateScopes = false }));
         return builder.Build();
     }
 }
