@@ -42,6 +42,7 @@ public sealed class IssueFilerComponent : ICdaxModule
         services.TryAddSingleton(new Redactor());
         services.TryAddSingleton(sp => new IssueRedactionGate(sp.GetRequiredService<Redactor>()));
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton(sp => new SinkBreaker(sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<IIssueSignalIntake>(sp => sp.GetService<IIssueLedgerWriter>() is null
             || sp.GetService<IIssueGroupStore>() is null
             || sp.GetService<IIssueRefStore>() is null
