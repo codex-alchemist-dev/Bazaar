@@ -280,6 +280,8 @@
     { "type": "Bazaar.Server.Kodo.Postgres.KodoPostgresComponent", "assembly": "Bazaar.Server.Kodo.Postgres" },
     { "type": "Bazaar.Server.Mail.BuiltIn.MailBuiltInComponent", "assembly": "Bazaar.Server.Mail.BuiltIn" },
     { "type": "Bazaar.Server.Mail.BuiltIn.MailBuiltInPostgresComponent", "assembly": "Bazaar.Server.Mail.BuiltIn.Postgres" },
+    { "type": "Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent", "assembly": "Bazaar.Server.Mail.BuiltIn.Identity" },
+    { "type": "Bazaar.Server.Mail.BuiltIn.Identity.Postgres.MailBuiltInIdentityPostgresComponent", "assembly": "Bazaar.Server.Mail.BuiltIn.Identity.Postgres" },
     { "type": "Bazaar.Server.Mail.Cloudflare.MailCloudflareComponent", "assembly": "Bazaar.Server.Mail.Cloudflare" },
     { "type": "Bazaar.Server.Mail.Generic.MailGenericComponent", "assembly": "Bazaar.Server.Mail.Generic" },
     { "type": "Bazaar.Server.Mail.MimeKit.MailMimeKitComponent", "assembly": "Bazaar.Server.Mail.MimeKit" },
