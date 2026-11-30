@@ -1,3 +1,4 @@
+using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Cdax.Kodo.Anchoring;
@@ -60,7 +61,19 @@ public static class KodoServiceCollectionExtensions
 
         // The web panel's Kodo section reads through this port (doc 51 section 5); the TUI reads the snapshot file instead.
         services.TryAddSingleton<IAdminKodoSource>(sp => new KodoAdminSource(sp.GetRequiredService<IKodoStatusSource>(), sp.GetRequiredService<TimeProvider>()));
-        services.TryAddSingleton<IKodoControlHandler, UnwiredKodoControlHandler>();
+        // The Responder needs the approval services; without them every control is refused as not wired and nothing runs.
+        services.TryAddSingleton<IKodoControlHandler>(sp =>
+            sp.GetService<IOwnerApprovalEnqueuer>() is { } enqueuer && sp.GetService<IApprovalStore>() is { } store
+                ? new KodoResponder(enqueuer, store, sp.GetServices<IKodoActionRunner>(), sp.GetRequiredService<TimeProvider>())
+                : new UnwiredKodoControlHandler());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IKodoActionRunner, IsolateRunner>());
+        if (!string.IsNullOrWhiteSpace(options.DataDirectory))
+        {
+            services.TryAddSingleton<ISentinelCommandChannel>(sp => new FileSentinelCommandChannel(options.DataDirectory, sp.GetRequiredService<TimeProvider>()));
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IKodoActionRunner, SentinelRestartRunner>());
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IKodoActionRunner, SentinelRollbackRunner>());
+        }
+
         if (!options.Enabled)
         {
             services.TryAddSingleton<IKodoStatusSource, DisabledKodoStatusSource>();
