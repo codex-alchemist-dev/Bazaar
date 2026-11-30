@@ -119,6 +119,33 @@ public static class PaneKinds
     /// <summary>Mail approval card: a hard-tainted outbound send waiting for the owner (doc 22, Client mail screens WP12, PROPOSED).</summary>
     public const string MailApproval = "bazaar.mail.approval";
 
+    /// <summary>Support: my tickets and the thread of one (docs/design/77 section 11.1, PROPOSED).</summary>
+    public const string Support = "bazaar.support";
+
+    /// <summary>Support report form: subject, category, body and links, with the open public incidents shown first (docs/design/77 section 11.1, PROPOSED).</summary>
+    public const string SupportReport = "bazaar.support.report";
+
+    /// <summary>Support staff queue: every ticket with take, assign, internal notes and status (docs/design/77 section 11.1, PROPOSED).</summary>
+    public const string SupportQueue = "bazaar.support.queue";
+
+    /// <summary>Status incidents: components, drafts, the editor with linter messages and the exact public preview (docs/design/77 section 11.2, PROPOSED).</summary>
+    public const string StatusIncidents = "bazaar.status-incidents";
+
+    /// <summary>Status incidents publish view: the preview, the diff from the last snapshot, sink freshness and publish (docs/design/77 section 11.2, PROPOSED).</summary>
+    public const string StatusPublish = "bazaar.status-incidents.publish";
+
+    /// <summary>Re-import: the three-way conflict review of one session (docs/design/76 section 7, PROPOSED).</summary>
+    public const string Reimport = "bazaar.reimport";
+
+    /// <summary>Hardware: this device's probed facts and tiers (docs/design/74 section 5.6, PROPOSED).</summary>
+    public const string Hardware = "bazaar.hardware";
+
+    /// <summary>Watchdog Monitor sub-view: liveness of the watched services (docs/design/75 WP15, PROPOSED).</summary>
+    public const string Watchdog = "bazaar.watchdog";
+
+    /// <summary>Sleep-wake Monitor sub-view: which services sleep, wake and when (docs/design/75 WP15, PROPOSED).</summary>
+    public const string SleepWake = "bazaar.sleep-wake";
+
     /// <summary>Mail DNS: the DNS checker report as rows with a status chip and fix hint (doc 22, Client mail screens WP12, PROPOSED).</summary>
     public const string MailDns = "bazaar.mail.dns";
 }
