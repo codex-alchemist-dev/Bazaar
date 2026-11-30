@@ -34,6 +34,7 @@ public sealed class CommunityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["approvals", "http-rate-limiting", "wire"],
         Provides: ["feature:community"],
         Description: "Community and external platforms: drafts, gates, quotas and blocklists for posting outside Bazaar.",
         Tags: ["community", "safety"]);

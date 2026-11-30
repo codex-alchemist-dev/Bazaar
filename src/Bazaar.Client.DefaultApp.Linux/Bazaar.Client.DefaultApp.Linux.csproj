@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
@@ -8,6 +8,6 @@
     <InternalsVisibleTo Include="Bazaar.Client.DefaultApp.Linux.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\Bazaar.Client.DefaultApp.Linux.Abstractions\Bazaar.Client.DefaultApp.Linux.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.DefaultApp.Abstractions\Bazaar.Client.DefaultApp.Abstractions.csproj" />
   </ItemGroup>
 </Project>

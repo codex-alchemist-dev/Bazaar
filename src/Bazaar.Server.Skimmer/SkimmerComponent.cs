@@ -32,6 +32,7 @@ public sealed class SkimmerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["gateway"],
         Provides: ["skimmer:shadow-gate"],
         EnabledByDefault: false,
         Description: "Skimmer Bouncer in shadow mode: scores incoming chat messages and logs what it would defer, without acting on them.",
@@ -58,6 +59,15 @@ public sealed class SkimmerComponent : ICdaxModule
             sp.GetRequiredService<IShadowMessageSource>(),
             sp.GetRequiredService<IShadowDecisionStore>(),
             model));
+
+        // Measurement (doc 13): the flag and owner-review writers and the promotion-gate report. Each resolves its provider when asked,
+        // so with no label store or label reader registered the shadow gate itself still runs (the report is just unavailable).
+        services.TryAddSingleton(sp => new Bazaar.Server.Skimmer.Labels.GateFlagService(
+            sp.GetRequiredService<IGateLabelStore>(), sp.GetRequiredService<IWakeDecisionReader>()));
+        services.TryAddSingleton(sp => new Bazaar.Server.Skimmer.Labels.OwnerReviewService(
+            sp.GetRequiredService<IGateLabelStore>(), sp.GetRequiredService<IWakeDecisionReader>()));
+        services.TryAddSingleton(sp => new ShadowMetricsReport(
+            sp.GetRequiredService<IShadowLabelSource>(), sp.GetRequiredService<ISettingStore>()));
         services.AddHostedService(sp => new GatekeeperPolicySeeder(sp.GetRequiredService<IGatekeeperPolicySeed>(), model));
     }
 }

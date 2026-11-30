@@ -15,6 +15,7 @@ public sealed class ProjectsPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["projects"],
         Provides: ["projects:provider:postgres"],
         Description: "Postgres stores for projects and membership, which the host composes through its extension methods.",
         Tags: ["company", "provider"]);

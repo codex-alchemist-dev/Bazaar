@@ -1,4 +1,5 @@
 using Bazaar.Server.Biometric;
+using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.DeviceEnrolment.Postgres.Tests;
@@ -11,7 +12,7 @@ public sealed class PostgresBiometricCredentialStoreTests
     {
         var db = await EnrolmentDb.CreateAsync(ct);
         var (human, device) = await EnrolmentDb.InsertDeviceAsync(db.DataSource, "android", ct);
-        var enrol = new PostgresEnrolmentStore(db.DataSource, new RecordingAudit());
+        var enrol = new PostgresEnrolmentStore(db.DataSource, new PostgresAuditLog(db.DataSource));
         var nonce = EnrolmentDb.Nonce();
         var id = new byte[] { 5, 4, 3, 2, 1 };
         await enrol.SaveChallengeAsync(nonce, human, device, _now.AddMinutes(5), ct);

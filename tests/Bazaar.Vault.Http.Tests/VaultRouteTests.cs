@@ -147,6 +147,22 @@ public sealed class VaultRouteTests
     }
 
     [Fact]
+    public async Task A_nul_in_a_search_query_or_filter_is_a_400()
+    {
+        var (app, client, search) = await StartAsync();
+        await using (app)
+        {
+            var query = await client.SendAsync(Req("/vault/search?" + _vaultParam + "&q=au%00th"), Ct);
+            Assert.Equal(HttpStatusCode.BadRequest, query.StatusCode);
+            var project = await client.SendAsync(Req("/vault/search?" + _vaultParam + "&q=x&project=p%00"), Ct);
+            Assert.Equal(HttpStatusCode.BadRequest, project.StatusCode);
+            var type = await client.SendAsync(Req("/vault/search?" + _vaultParam + "&q=x&type=t%00"), Ct);
+            Assert.Equal(HttpStatusCode.BadRequest, type.StatusCode);
+            Assert.Empty(search.Queries);
+        }
+    }
+
+    [Fact]
     public async Task Vault_doc_rejects_missing_or_malformed_parameters()
     {
         var (app, client, search) = await StartAsync();
