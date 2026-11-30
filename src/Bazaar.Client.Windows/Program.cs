@@ -149,6 +149,7 @@ internal static class Program
             .GetAwaiter()
             .GetResult();
         var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current, "windows", projectId);
+        var paneRefresh = new Bazaar.Client.Abstractions.Panes.PaneRefresh();
         var athanorModule = new AthanorPaneModule();
         var modules = WindowsModules.Create(athanorModule);
         // The four view actions (doc 41c section 6) go to the navigator, the command runner and the preference store. The surface is bound
@@ -180,6 +181,8 @@ internal static class Program
                 .WithCommunity(ClientServer.Current)
                 .WithOptionalPanes(ClientServer.Current, ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), WindowsChatSettings.ClientBuild)
                 .WithHiveGrants(sharedWire.Requester)
+                .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(sharedWire.Requester))
+                .With<Bazaar.Client.Abstractions.Panes.PaneRefresh>(paneRefresh)
                 .With<Bazaar.Client.Presence.Abstractions.IAgentPresenceView>(presence)
                 .WithSoulProfiles(ClientServer.Current)
                 // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
@@ -273,7 +276,7 @@ internal static class Program
                     terminals.OpenLocal();
                 }
 
-                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, paneFeeds, message => Console.Error.WriteLine($"Bazaar: {message}")).View is { } layoutView)
+                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, paneFeeds, message => Console.Error.WriteLine($"Bazaar: {message}"), paneRefresh).View is { } layoutView)
                 {
                     window.Content = layoutView;
                     paneView = layoutView;

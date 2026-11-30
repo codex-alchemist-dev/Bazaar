@@ -75,6 +75,11 @@ public sealed class KanbanComponent : ICdaxModule
         services.AddSingleton<IWireRequestHandler, BoardMoveHandler>();
         // Owner assign (doc 12, Assign authority and command [PROPOSED]): owner principal only.
         services.AddSingleton<IWireRequestHandler, BoardAssignHandler>();
+        // Owner board commands (doc 12, Owner board commands [PROPOSED]): create or rename a board, pin a message as a card, change an edge.
+        // Owner principal only. board.create needs IBoardDirectoryWriter, which the storage provider registers (Bazaar.RyuseiFuda.Postgres).
+        services.AddSingleton<IWireRequestHandler, BoardCreateHandler>();
+        services.AddSingleton<IWireRequestHandler, BoardCardCreateHandler>();
+        services.AddSingleton<IWireRequestHandler, BoardEdgeHandler>();
 
         // Deadline scanner (doc 12, WP11): the job handler the poller runs for kanban.deadline_scan.
         var deadline = new DeadlineScanOptions();
