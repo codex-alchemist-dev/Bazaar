@@ -214,7 +214,7 @@ Rows follow the doc 03 format. Prefix `alerts.`. All are PROPOSED. "Audit" means
 - **WP-A3:** `Bazaar.Server.Alerts.Postgres` (migrations, idempotent publish), Jobs reminder wiring, Tabula audit.
 - **WP-A4:** GC event kinds registered in doc 01, GC line rendering and the fold rule, mention rule.
 - **WP-A5:** producer adapters, one PR each, none required for the others: Kodo (map plus publish), Council escalation, Ward, quota, backup RPO, setup warnings.
-- **WP-A6:** `Bazaar.Client.Alerts` and `.Avalonia` pane and start-screen tile, TUI tier colour.
+- **WP-A6 [built in the stacked code PR]:** `Bazaar.Client.Alerts` and `.Avalonia` (the Alerts pane, tier badge, acknowledge, snooze and resolve controls, a summary tile control), and the server surface they read: `Bazaar.Server.Alerts.Http` (`GET /alerts`, `POST /alerts/{id}/acknowledge`, `/snooze`, `/resolve`, content-free `AlertDto` rows in `Bazaar.Contracts.Alerts`) plus an "Open alerts" start-screen dashboard section (counts per tier, owner only). The routes are owner-only for now: the HTTP principal carries no roles, so a person acting through an owning role is a later step. A server without the module answers 404 and the pane says so and shows no tile. The pane's tier colour is the tier's theme token with a fallback to the health colours, and the tier word always shows. The TUI tier colour is not built: the ops dashboard (`Bazaar.Client.Tui.Dashboard`) has no alerts port yet and `OpsSeverity` maps Kodo words only, so it needs its own small port and host adapter first.
 - **WP-A7:** settings registration through `Bazaar.Settings.Composition` (DECISIONS 2026-11-29), setup wizard step for tiers (optional step).
 
 ## 14. Open questions for the owner

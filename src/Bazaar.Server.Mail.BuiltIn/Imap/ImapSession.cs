@@ -14,7 +14,8 @@ internal sealed record ImapServices(
     IMailboxAuthenticator Authenticator,
     ConnectionGate Gate,
     AuthFailureLimiter AuthLimiter,
-    ILogger Logger);
+    ILogger Logger,
+    IImapMessageStructureReader? StructureReader = null);
 
 /// <summary>
 /// One IMAP connection (doc 22, WP9 IMAP read side). It speaks the read side only: CAPABILITY, NOOP, LOGOUT, LOGIN, AUTHENTICATE
@@ -939,7 +940,8 @@ internal sealed class ImapSession
         }
 
         var wantsBody = items.Any(i => i.Kind == FetchKind.Body);
-        var matches = Resolve(set, byUid, wantsBody ? _options.MaxFetchBodies : _options.MaxFetchMessages);
+        var wantsStructure = items.Any(i => i.Kind is FetchKind.Envelope or FetchKind.Structure);
+        var matches = Resolve(set, byUid, wantsBody ? _options.MaxFetchBodies : wantsStructure ? _options.MaxFetchStructures : _options.MaxFetchMessages);
         if (matches is null)
         {
             await FailAsync(request.Tag, "NO", "LIMIT", "Too many messages in one command; ask for fewer", ct).ConfigureAwait(false);
@@ -975,10 +977,14 @@ internal sealed class ImapSession
 
         // Read the body once, even when several items ask for parts of it.
         byte[]? raw = null;
-        if (items.Any(i => i.Kind == FetchKind.Body))
+        if (items.Any(i => i.Kind is FetchKind.Body or FetchKind.Envelope or FetchKind.Structure))
         {
             raw = await _services.ReadStore.ReadAsync(_mailbox!.Id, _selected!.Value, message.Uid, ct).ConfigureAwait(false);
         }
+
+        // The envelope and the body structure come from one parse of the message, made only when an item asks for one.
+        ImapMessageStructure? structure = null;
+        ImapMessageStructure Structure() => structure ??= ReadStructure(raw);
 
         _writer.Raw($"* {index + 1} FETCH (");
         var first = true;
@@ -1019,6 +1025,12 @@ internal sealed class ImapSession
                 case FetchKind.InternalDate:
                     Part("INTERNALDATE " + ImapSyntax.FormatInternalDate(message.InternalDate));
                     break;
+                case FetchKind.Envelope:
+                    Part("ENVELOPE " + ImapStructureFormat.Envelope(Structure().Envelope));
+                    break;
+                case FetchKind.Structure:
+                    Part(item.Name + " " + ImapStructureFormat.Structure(Structure().Body, item.Name == "BODYSTRUCTURE"));
+                    break;
                 default:
                     if (raw is null)
                     {
@@ -1034,6 +1046,26 @@ internal sealed class ImapSession
         }
 
         _writer.Line(")");
+    }
+
+    /// <summary>
+    /// The envelope and structure of a message, never throwing: a missing body, a reader that returns nothing or fails, or a result
+    /// the writer cannot use all become the safe minimal structure (plain US-ASCII text of the message's size and line count).
+    /// </summary>
+    private ImapMessageStructure ReadStructure(byte[]? raw)
+    {
+        raw ??= [];
+        try
+        {
+            var reader = _services.StructureReader ?? MinimalImapStructureReader.Instance;
+            return reader.Read(raw) ?? ImapStructureFormat.Minimal(raw);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            var error = ex.GetType().Name;
+            _services.Logger.SessionError(error);
+            return ImapStructureFormat.Minimal(raw);
+        }
     }
 
     private static byte[] Slice(byte[] raw, FetchItem item)
