@@ -209,7 +209,9 @@
     { "type": "Bazaar.ModulePermissions.Audit.ModulePermissionsAuditComponent", "assembly": "Bazaar.ModulePermissions.Audit" },
     { "type": "Bazaar.Server.BackupPolicy.BackupPolicyComponent", "assembly": "Bazaar.Server.BackupPolicy" },
     { "type": "Bazaar.Server.Watchdog.WatchdogComponent", "assembly": "Bazaar.Server.Watchdog" },
+    { "type": "Bazaar.Server.Watchdog.Postgres.WatchdogPostgresComponent", "assembly": "Bazaar.Server.Watchdog.Postgres" },
     { "type": "Bazaar.Server.SleepWake.SleepWakeComponent", "assembly": "Bazaar.Server.SleepWake" },
+    { "type": "Bazaar.Server.SleepWake.Postgres.SleepWakePostgresComponent", "assembly": "Bazaar.Server.SleepWake.Postgres" },
     { "type": "Bazaar.Server.SleepWake.ActivationProxy.ActivationProxyComponent", "assembly": "Bazaar.Server.SleepWake.ActivationProxy" },
     { "type": "Bazaar.Server.SleepWake.Systemd.SystemdComponent", "assembly": "Bazaar.Server.SleepWake.Systemd" },
     // Doc 76: optional re-import and offsite-sync modules. Both are off by default (manifest EnabledByDefault false); their ports fail closed until bound.
@@ -293,14 +295,16 @@
     { "type": "Bazaar.Server.DevSandbox.Windows.DevSandboxWindowsComponent", "assembly": "Bazaar.Server.DevSandbox.Windows" },
     { "type": "Bazaar.Server.VmDensity.Linux.VmDensityLinuxComponent", "assembly": "Bazaar.Server.VmDensity.Linux" },
     { "type": "Bazaar.Server.VmDensity.Windows.VmDensityWindowsComponent", "assembly": "Bazaar.Server.VmDensity.Windows" },
-    // Doc 74. The probe and its providers are off by default; the ledger hard-depends on the probe and registers no ledger of its own
-    // (a durable ledger is a follow-up), so it only runs the live diagnostic and the capability checks until one is registered.
+    // Doc 74. The probe and its providers are off by default; the ledger hard-depends on the probe and registers no ledger of its own,
+    // so it only runs the live diagnostic and the capability checks until the Postgres provider (resource-ledger-postgres) is enabled and registers the durable one.
     { "type": "Bazaar.Server.HardwareProbe.HardwareProbeComponent", "assembly": "Bazaar.Server.HardwareProbe" },
+    { "type": "Bazaar.Server.HardwareProbe.Postgres.HardwareProbePostgresComponent", "assembly": "Bazaar.Server.HardwareProbe.Postgres" },
     { "type": "Bazaar.Server.HardwareProbe.Linux.HardwareProbeLinuxComponent", "assembly": "Bazaar.Server.HardwareProbe.Linux", "os": ["linux"] },
     { "type": "Bazaar.Server.HardwareProbe.Windows.HardwareProbeWindowsComponent", "assembly": "Bazaar.Server.HardwareProbe.Windows", "os": ["windows"] },
     { "type": "Bazaar.Server.HardwareProbe.Vulkan.HardwareProbeVulkanComponent", "assembly": "Bazaar.Server.HardwareProbe.Vulkan" },
     { "type": "Bazaar.Server.HardwareProbe.ReportImport.HardwareProbeReportImportComponent", "assembly": "Bazaar.Server.HardwareProbe.ReportImport" },
     { "type": "Bazaar.Server.ResourceLedger.ResourceLedgerComponent", "assembly": "Bazaar.Server.ResourceLedger" },
+    { "type": "Bazaar.Server.ResourceLedger.Postgres.ResourceLedgerPostgresComponent", "assembly": "Bazaar.Server.ResourceLedger.Postgres" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },
     { "type": "Bazaar.Server.VmEgress.Approvals.VmEgressApprovalsComponent", "assembly": "Bazaar.Server.VmEgress.Approvals" },
     { "type": "Bazaar.Server.VmEgress.Approvals.Security.VmEgressApprovalsSecurityComponent", "assembly": "Bazaar.Server.VmEgress.Approvals.Security" },
