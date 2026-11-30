@@ -1,11 +1,10 @@
 using Bazaar.Approvals;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingPermissions;
-using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Policy;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.CodingPermissions.Git.Tests;
 
 /// <summary>Filing the owner approval request for a push that needs one (doc 17, "Push approval filing").</summary>
 public sealed class ApprovalFilingPushGateTests

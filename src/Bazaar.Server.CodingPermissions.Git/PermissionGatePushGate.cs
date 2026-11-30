@@ -4,7 +4,7 @@ using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.Security.Policy;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingPermissions.Git;
 
 /// <summary>What the host knows about the session behind a push. Supplied by the host from its session records.</summary>
 /// <param name="SessionId">The coding session id; the generic policy requires a GUID in "D" format.</param>

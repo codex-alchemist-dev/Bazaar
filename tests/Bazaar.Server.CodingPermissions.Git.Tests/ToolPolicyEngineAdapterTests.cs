@@ -1,9 +1,8 @@
 using System.Text.Json;
 using Bazaar.Server.CodingPermissions;
-using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Security.Policy;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.CodingPermissions.Git.Tests;
 
 public sealed class ToolPolicyEngineAdapterTests
 {

@@ -1,7 +1,7 @@
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.Security.KillSwitch;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingPermissions.Git;
 
 /// <summary>
 /// Binds the harness's <see cref="IAgentFreeze"/> to Server's <see cref="KillSwitchEngine"/> (doc 15, kill switch). A freeze is

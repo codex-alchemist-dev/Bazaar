@@ -3,9 +3,9 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.Security.Taint;
-using SessionTaint = Bazaar.Server.Security.Taint.SessionTaint;
+using ServerSessionTaint = Bazaar.Server.Security.Taint.SessionTaint;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingPermissions.Git;
 
 /// <summary>
 /// Production <see cref="IPushSessionRecords"/> over the running turns (doc 17, "Host-side sources"). The session is the running
@@ -84,7 +84,7 @@ public sealed class RunningTurnPushSessionRecords : IPushSessionRecords
     }
 
     /// <summary>The least trusted label among the taint sources, using the wire names; "agent" when there are none and the session is not Hard.</summary>
-    internal static string SourceTrustLabel(SessionTaint? taint)
+    internal static string SourceTrustLabel(ServerSessionTaint? taint)
     {
         if (taint is null)
         {

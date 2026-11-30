@@ -5,7 +5,7 @@ using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingPermissions.Git;
 
 /// <summary>Files an owner approval request for a push the gate said needs one (doc 17, "Push approval filing").</summary>
 public interface IPushApprovalRequests

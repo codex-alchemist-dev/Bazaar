@@ -3,12 +3,11 @@ using System.Security.Cryptography;
 using Bazaar.Approvals;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingPermissions;
-using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Taint;
 using SessionTaint = Bazaar.Server.CodingPermissions.SessionTaint;
 
-namespace Bazaar.Server.Host.Tests.Coding;
+namespace Bazaar.Server.CodingPermissions.Git.Tests;
 
 /// <summary>Approval grant lookup and single-use consumption for a push (doc 17, "Approval grant lookup").</summary>
 public sealed class PushApprovalGrantsTests : IDisposable

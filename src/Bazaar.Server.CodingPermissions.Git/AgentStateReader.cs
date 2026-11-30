@@ -4,9 +4,9 @@ using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.Identity;
 using Bazaar.Server.Security.Quarantine;
 using Bazaar.Server.Security.Taint;
-using SessionTaint = Bazaar.Server.Security.Taint.SessionTaint;
+using ServerSessionTaint = Bazaar.Server.Security.Taint.SessionTaint;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingPermissions.Git;
 
 /// <summary>
 /// Production <see cref="IAgentStateReader"/> (doc 17, "Host-side sources"). Quarantine comes from the quarantine store and the
@@ -62,7 +62,7 @@ public sealed class AgentStateReader : IAgentStateReader
     }
 
     /// <inheritdoc />
-    public SessionTaint TaintFor(string agentId)
+    public ServerSessionTaint TaintFor(string agentId)
     {
         if (!Guid.TryParse(agentId, out var id))
         {
@@ -87,10 +87,10 @@ public sealed class AgentStateReader : IAgentStateReader
             sources.AddRange(loaded.Value.Sources);
         }
 
-        return worst == TaintState.Clean ? SessionTaint.Clean : new SessionTaint(worst, [.. sources]);
+        return worst == TaintState.Clean ? ServerSessionTaint.Clean : new ServerSessionTaint(worst, [.. sources]);
     }
 
-    private static SessionTaint Hard() => new(TaintState.Hard, []);
+    private static ServerSessionTaint Hard() => new(TaintState.Hard, []);
 }
 
 /// <summary>Runs an async read from synchronous code with a deadline. Never throws for a store failure.</summary>

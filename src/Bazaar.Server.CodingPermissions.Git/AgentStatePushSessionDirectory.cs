@@ -2,7 +2,7 @@ using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.Identity;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingPermissions.Git;
 
 /// <summary>
 /// The session fields that <see cref="IAgentStateReader"/> does not carry: the session id, the session role, the source trust

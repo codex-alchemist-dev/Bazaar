@@ -6,7 +6,7 @@ using Bazaar.Server.Security.Taint;
 using ModuleSessionTaint = Bazaar.Server.CodingPermissions.SessionTaint;
 using ServerSessionTaint = Bazaar.Server.Security.Taint.SessionTaint;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingPermissions.Git;
 
 /// <summary>
 /// Binds the coding permission gate's <see cref="IGenericToolPolicy"/> port to Server's <see cref="IToolPolicyEngine"/>
