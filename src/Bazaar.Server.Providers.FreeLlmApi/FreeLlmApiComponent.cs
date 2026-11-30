@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Gateway.DefaultRoutes;
 using Bazaar.Server.Modules.Health;
@@ -31,9 +32,10 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         Id: "freellmapi",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
-        SoftDependsOn: ["gateway", "secrets"],
+        DependsOn: ["gateway", "adapter-openai-chat"],
+        SoftDependsOn: ["secrets"],
         Provides: ["gateway:provider:freellmapi"],
+        // The secrets resolver (secrets) supplies the FreeLLMAPI key for guided setup; without it the setup is unavailable.
         Description: "Connects the gateway to a FreeLLMAPI server, with its routing diagnostics, HTTP client and a start-time key check.",
         Tags: ["ai-gateway", "provider"]);
 
@@ -76,11 +78,16 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         // Guided setup (doc 05, steps 1 to 7) with a durable acknowledgement store, for the admin panel and the setup host to run.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, FreeLlmApiSettingContribution>());
         services.TryAddSingleton<IWarningAcknowledgementStore, SettingsWarningAcknowledgementStore>();
-        services.TryAddSingleton(sp => new FreeLlmApiGuidedSetup(
-            sp.GetRequiredKeyedService<HttpClient>(HttpClientKey),
-            sp.GetRequiredService<ISecretResolver>(),
-            sp.GetRequiredService<IWarningAcknowledgementStore>(),
-            sp.GetService<TimeProvider>()));
+        // Built only when the secrets resolver is registered. Otherwise the setup resolves to null and the admin panel shows it as unavailable.
+        services.TryAddSingletonOrNull<FreeLlmApiGuidedSetup>(
+            "freellmapi",
+            "guided-setup",
+            [typeof(ISecretResolver)],
+            sp => new FreeLlmApiGuidedSetup(
+                sp.GetRequiredKeyedService<HttpClient>(HttpClientKey),
+                sp.GetRequiredService<ISecretResolver>(),
+                sp.GetRequiredService<IWarningAcknowledgementStore>(),
+                sp.GetService<TimeProvider>()));
     }
 
     /// <summary>

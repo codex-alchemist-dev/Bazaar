@@ -32,14 +32,20 @@ public static class AnalyticsAuthentication
             return Unauthorized(http);
         }
 
-        var auth = await services.GetRequiredService<IConnectionAuthenticator>()
+        // Without the wire or rate-limiting modules the endpoint cannot authenticate or throttle, so it answers 503 and stays closed.
+        if (services.GetService<IConnectionAuthenticator>() is not { } authenticator || services.GetService<IHttpRateLimiter>() is not { } limiter)
+        {
+            return Fail(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
+
+        var auth = await authenticator
             .AuthenticateAsync(new HelloCredential(token), new DeviceInfo("http", "http", string.Empty), http.RequestAborted);
         if (!auth.Ok || auth.Principal is null || (auth.ExpiresAt is { } expiry && expiry <= services.GetRequiredService<TimeProvider>().GetUtcNow()))
         {
             return Unauthorized(http);
         }
 
-        if (!services.GetRequiredService<IHttpRateLimiter>().TryAcquire(auth.Principal.Id, out var retryAfter))
+        if (!limiter.TryAcquire(auth.Principal.Id, out var retryAfter))
         {
             http.Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
             return Fail(StatusCodes.Status429TooManyRequests, "rate_limited");

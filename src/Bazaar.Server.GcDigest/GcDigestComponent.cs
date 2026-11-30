@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Gc.Consumers;
@@ -29,6 +30,7 @@ public sealed class GcDigestComponent : ICdaxModule
         DependsOn: ["gc"],
         SoftDependsOn: ["agent-turns"],
         Provides: ["feature:gc-digest"],
+        // The inbox store (IInboxStore) is the agent runtime's; the producer idles without it.
         Description: "Builds periodic digests of group chat activity so agents and people can catch up on what changed.",
         Tags: ["chat", "agents"]);
 
@@ -60,7 +62,8 @@ public sealed class GcDigestComponent : ICdaxModule
 
         services.AddSingleton<IContextSource, DigestContextSource>();
 
-        services.AddHostedService(sp => new GcDigestProducer(
+        // The producer writes digest rows through the agent inbox (soft dependency). Without it the producer idles and the host still starts.
+        services.AddHostedServiceOrIdle("gc-digest", "producer", [typeof(IInboxStore)], sp => new GcDigestProducer(
             sp.GetRequiredService<IGcNotificationSource>(),
             sp.GetRequiredService<IGcAgentContextReader>(),
             sp.GetRequiredService<IGcMembershipSource>(),

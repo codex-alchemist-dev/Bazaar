@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
@@ -20,6 +21,8 @@ public static class LuckyPostgresRegistration
         services.TryAddSingleton<ILuckyRunStore>(sp => new PgLuckyRunStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<ILuckyOptInStore>(sp => new PgLuckyOptInStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<ILuckyCandidateSource>(sp => new PgLuckyCandidateSource(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The run sink opens a GC and wakes agents through their inbox. lucky-postgres depends on both modules, and health lists the need.
+        services.AddDegradationNeed("lucky-postgres", "run-sink", typeof(Bazaar.Server.Agents.Data.IInboxStore));
         services.TryAddSingleton<ILuckyRunSink>(sp => new PgLuckyRunSink(
             sp.GetRequiredService<NpgsqlDataSource>(),
             sp.GetRequiredService<Bazaar.Server.Gc.Create.IGcEnsurer>(),

@@ -92,6 +92,12 @@ public static class PaneKinds
     /// <summary>Settings: the registry-driven settings pane every head loads (doc 03 settings registry, doc 28).</summary>
     public const string Settings = "bazaar.settings";
 
+    /// <summary>Council: the owner's escalated votes awaiting a decision (docs/design/10, Escalation).</summary>
+    public const string Council = "bazaar.council";
+
+    /// <summary>Presence: the agents' current presence rows, one per agent (docs/design/23, Client views).</summary>
+    public const string Presence = "bazaar.presence";
+
     /// <summary>Talent Pool: template versions whose tool grants wait for the owner's approval (doc 25, Talent Pool; doc 32 section 5a).</summary>
     public const string TalentPool = "bazaar.talent-pool";
 
