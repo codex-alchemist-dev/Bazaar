@@ -2,6 +2,8 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
@@ -58,24 +60,67 @@ public sealed class PresencePaneModule : IPaneModule, IClientModule
 /// <summary>The Presence pane's view: the status line, then one row per agent using the chip's label text.</summary>
 internal static class PresencePaneView
 {
-    internal static Control Build(PresencePaneViewModel pane)
+    internal static Control Build(PresencePaneViewModel pane) => new PresencePaneBody(pane);
+}
+
+/// <summary>
+/// The Presence pane body. It redraws when the view model reports a change, and it listens only while it is attached to the
+/// visual tree, so a pane that is not shown holds no subscription.
+/// </summary>
+internal sealed class PresencePaneBody : StackPanel
+{
+    private readonly PresencePaneViewModel _pane;
+
+    internal PresencePaneBody(PresencePaneViewModel pane)
     {
-        var body = new StackPanel { Spacing = 8, Margin = new Thickness(16) };
-        if (pane.StatusText is { } status)
+        _pane = pane ?? throw new ArgumentNullException(nameof(pane));
+        Spacing = 8;
+        Margin = new Thickness(16);
+        Redraw();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _pane.Changed += OnChanged;
+        Redraw();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _pane.Changed -= OnChanged;
+    }
+
+    private void OnChanged(object? sender, EventArgs e)
+    {
+        // The source may raise on a network or timer thread; the controls change only on the UI thread.
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            Redraw();
+        }
+        else
+        {
+            Dispatcher.UIThread.Post(Redraw);
+        }
+    }
+
+    private void Redraw()
+    {
+        Children.Clear();
+        if (_pane.StatusText is { } status)
         {
             var text = new TextBlock { Text = status, TextWrapping = TextWrapping.Wrap };
             AutomationProperties.SetName(text, status);
-            body.Children.Add(text);
+            Children.Add(text);
         }
 
-        foreach (var row in pane.Rows)
+        foreach (var row in _pane.Rows)
         {
             var line = $"{row.AgentId:D}: {PresenceChipAdornment.Describe(row)}";
             var block = new TextBlock { Text = line, Tag = row.Presence, TextWrapping = TextWrapping.Wrap };
             AutomationProperties.SetName(block, line);
-            body.Children.Add(block);
+            Children.Add(block);
         }
-
-        return body;
     }
 }

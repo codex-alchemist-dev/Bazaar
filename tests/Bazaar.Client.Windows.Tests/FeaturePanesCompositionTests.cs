@@ -54,7 +54,7 @@ public class FeaturePanesCompositionTests
             var pane = registry.Create(new PaneDescriptor(kind, kind, string.Empty, JsonSerializer.SerializeToElement(new { })));
             Assert.IsNotType<GenericPaneViewModel>(pane);
             Assert.True(registry.TryBuildView(pane, out var view), kind);
-            Assert.IsType<StackPanel>(view);
+            Assert.IsAssignableFrom<StackPanel>(view);
         }
     }
 }
