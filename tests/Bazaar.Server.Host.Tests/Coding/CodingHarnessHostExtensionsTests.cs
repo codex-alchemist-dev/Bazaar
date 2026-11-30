@@ -46,10 +46,10 @@ public sealed class CodingHarnessHostExtensionsTests
         services.AddBazaarCodingHarness(CodingHarnessTestFakes.Config(true));
         using var provider = services.BuildServiceProvider();
 
-        Assert.Throws<InvalidOperationException>(provider.GetRequiredService<IRuntimeSubagentPort>);
-        Assert.Throws<InvalidOperationException>(provider.GetRequiredService<ICodingGitEngine>);
-        Assert.Throws<InvalidOperationException>(provider.GetRequiredService<IHostPushPort>);
-        Assert.Throws<InvalidOperationException>(provider.GetRequiredService<ISubagentSpawner>);
+        AssertFailsClosed<IRuntimeSubagentPort>(provider);
+        AssertFailsClosed<ICodingGitEngine>(provider);
+        AssertFailsClosed<IHostPushPort>(provider);
+        AssertFailsClosed<ISubagentSpawner>(provider);
     }
 
     [Fact]
@@ -98,5 +98,22 @@ public sealed class CodingHarnessHostExtensionsTests
     {
         public Task<GitHubToken> GetTokenAsync(GitHubTokenScope scope, CancellationToken cancellationToken) =>
             Task.FromResult(new GitHubToken("t", DateTimeOffset.UtcNow.AddMinutes(5)));
+    }
+
+    /// <summary>A port the host must supply is either not registered (resolving throws) or an "Unavailable" stand-in that refuses every use (module degradation, doc 40).</summary>
+    private static void AssertFailsClosed<T>(IServiceProvider provider)
+        where T : class
+    {
+        T? resolved;
+        try
+        {
+            resolved = provider.GetRequiredService<T>();
+        }
+        catch (InvalidOperationException)
+        {
+            return;
+        }
+
+        Assert.StartsWith("Unavailable", resolved.GetType().Name, StringComparison.Ordinal);
     }
 }

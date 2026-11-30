@@ -12,9 +12,14 @@ namespace Bazaar.Server.Support.Tests;
 /// <summary>Registration, defaults, settings and the health contract (doc 77 sections 15 and 17).</summary>
 public sealed class RegistrationTests
 {
-    private static ServiceProvider Build(FakeAudit? audit = null, FakeTimeProvider? clock = null)
+    private static ServiceProvider Build(FakeAudit? audit = null, FakeTimeProvider? clock = null, bool bindStore = true)
     {
         var services = new ServiceCollection();
+        if (bindStore)
+        {
+            services.AddSingleton<ITicketStore, InMemoryTicketStore>();
+        }
+
         services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog>(audit ?? new FakeAudit());
         if (clock is not null)
         {
@@ -33,6 +38,7 @@ public sealed class RegistrationTests
         Assert.Equal("support", m.Id);
         Assert.Equal(ComponentKind.Feature, m.Kind);
         Assert.Equal(["audit", "identity"], m.DependsOn);
+        Assert.False(m.EnabledByDefault);
         Assert.Contains("status-incidents", m.SoftDependsOn!);
         Assert.Equal("support", m.MigrationNamespace);
     }
@@ -125,6 +131,19 @@ public sealed class RegistrationTests
         Assert.Equal(HealthStatus.Warn, ready.Status);
         Assert.Contains("support.queue.oldest_unassigned_minutes", ready.Reason!, StringComparison.Ordinal);
         Assert.Contains("support.sweep.age", ready.Reason!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_unbound_store_fails_clearly_and_health_reports_not_wired()
+    {
+        using var provider = Build(bindStore: false);
+
+        var e = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<ITicketStore>());
+        Assert.Contains("No ITicketStore is bound", e.Message, StringComparison.Ordinal);
+        var ready = await provider.GetRequiredService<IModuleHealth>().ReadinessAsync(CancellationToken.None);
+        Assert.Equal(HealthStatus.Warn, ready.Status);
+        Assert.Contains("support.store", ready.Reason!, StringComparison.Ordinal);
+        Assert.All(provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>(), s => Assert.NotNull(s));
     }
 
     [Fact]

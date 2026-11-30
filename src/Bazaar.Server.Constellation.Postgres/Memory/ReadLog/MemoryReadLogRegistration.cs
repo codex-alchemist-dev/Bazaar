@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
@@ -19,20 +20,32 @@ public static class MemoryReadLogRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, MemoryReadLogSettingContribution>());
-        services.TryAddSingleton(sp =>
-        {
-            ISettingStore? store = sp.GetService<ISettingStore>();
-            Func<CancellationToken, Task<int>>? maxIds = store is null
-                ? null
-                : ct => store.GetAsync(MemoryReadLogSettings.MaxIdsPerRowKey, cancellationToken: ct);
-            return new PgMemoryReadLog(
-                sp.GetRequiredService<NpgsqlDataSource>(),
-                sp.GetRequiredService<ITransactionalAuditLog>(),
-                sp.GetService<TimeProvider>(),
-                maxIds);
-        });
-        services.TryAddSingleton<IMemoryReadLog>(sp => sp.GetRequiredService<PgMemoryReadLog>());
-        services.TryAddSingleton<IMemoryReadLogReader>(sp => sp.GetRequiredService<PgMemoryReadLog>());
+        // The log is hash-chained through the transactional audit log (audit module, a soft dependency). Without it the log is not
+        // built; IMemoryReadLog then refuses every record (fail closed: an owner read that cannot be logged is refused, never
+        // run unlogged) and the reader answers an empty page.
+        Type[] needs = [typeof(NpgsqlDataSource), typeof(ITransactionalAuditLog)];
+        services.TryAddSingletonOrNull(
+            "constellation-postgres",
+            "memory-read-log",
+            needs,
+            sp =>
+            {
+                ISettingStore? store = sp.GetService<ISettingStore>();
+                Func<CancellationToken, Task<int>>? maxIds = store is null
+                    ? null
+                    : ct => store.GetAsync(MemoryReadLogSettings.MaxIdsPerRowKey, cancellationToken: ct);
+                return new PgMemoryReadLog(
+                    sp.GetRequiredService<NpgsqlDataSource>(),
+                    sp.GetRequiredService<ITransactionalAuditLog>(),
+                    sp.GetService<TimeProvider>(),
+                    maxIds);
+            });
+        services.TryAddSingleton<IMemoryReadLog>(sp => sp.GetService<PgMemoryReadLog>() is { } log
+            ? log
+            : new UnavailableMemoryReadLog(sp.Missing("constellation-postgres", "memory-read-log", needs)));
+        services.TryAddSingleton<IMemoryReadLogReader>(sp => sp.GetService<PgMemoryReadLog>() is { } log
+            ? log
+            : new UnavailableMemoryReadLog(sp.Missing("constellation-postgres", "memory-read-log", needs)));
         return services;
     }
 }

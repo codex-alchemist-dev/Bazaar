@@ -1,5 +1,8 @@
+using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.Degradation;
 using Bazaar.Server.Git;
+using Bazaar.Server.Projects;
+using Bazaar.Server.Vault.Events;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Git;
@@ -13,6 +16,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Vault;
 
@@ -32,7 +36,7 @@ public sealed class VaultComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["git"],
+        SoftDependsOn: ["git", "projects", "ryusei"],
         Provides: ["feature:vault"],
         // Soft: the git provider is the Vault's engine. Without it the writer and the index are unavailable, and reads and search still work
         // (docs/design/BAZAAR-COMPONENTS.md section 4.3).
@@ -93,7 +97,7 @@ public sealed class VaultComponent : ICdaxModule
                 sp.GetRequiredService<IGitProvider>(),
                 repoPath,
                 new GitIdentity(writerName, writerEmail),
-                sp.GetService<IVaultCommitObserver>()));
+                ObserverFor(sp, repoPath)));
         services.TryAddSingletonOrUnavailable<IVaultWriter>(
             ManifestDefinition.Id,
             "write",
@@ -103,20 +107,40 @@ public sealed class VaultComponent : ICdaxModule
         services.TryAddSingleton<IVaultPageReader>(_ => new VaultPageReader(repoPath));
     }
 
+    private static CompositeVaultCommitObserver? ComposeObservers(IServiceProvider sp)
+    {
+        var composite = new CompositeVaultCommitObserver(sp.GetServices<IVaultCommitObserver>());
+        return composite.IsEmpty ? null : composite;
+    }
+
+    // The writer's observer: the index catch-up, wrapped so RyuseiFuda hears about changed documents (doc 38). Without RyuseiFuda in
+    // the host the wrapper is not built and the writer behaves as before.
+    private static IVaultCommitObserver? ObserverFor(IServiceProvider sp, string repoPath)
+    {
+        var inner = ComposeObservers(sp);
+        return sp.GetService<IServiceProviderIsService>()?.IsService(typeof(IRyuseiExternalEventSink)) == true
+            ? new VaultChangeRyuseiObserver(
+                inner,
+                (oldSha, newSha, ct) => sp.GetRequiredService<IGitProvider>().DiffAsync(repoPath, oldSha, newSha, ct),
+                () => sp.GetService<IRyuseiExternalEventSink>(),
+                () => sp.GetService<IProjectStore>(),
+                logger: sp.GetService<ILoggerFactory>()?.CreateLogger<VaultChangeRyuseiObserver>())
+            : inner;
+    }
+
     // The index's wiring: the indexer and IVaultCatchUp (TryAdd, so a host that registered them first keeps its own), the commit
     // observer the writer calls after each commit, and a startup catch-up to HEAD. The stores come from AddBazaarVaultPostgres,
     // which the host composes; they are resolved only when the observer or the catch-up runs.
     private static void AddIndexing(IServiceCollection services, Guid vaultId, string repoPath)
     {
         services.AddVaultIndexCatchUp();
-        services.TryAddSingletonOrNull<IVaultCommitObserver>(
-            ManifestDefinition.Id,
-            "index",
-            [typeof(IGitProvider)],
-            sp => new VaultIndexCommitObserver(
-                sp.GetRequiredService<VaultIndexer>(),
-                vaultId,
-                repoPath));
+        // An enumerable registration: the Twin adapter and any other follower add their own IVaultCommitObserver beside the index.
+        // Without a need (no git provider) the index observer is a no-op, as the old null registration was.
+        services.AddDegradationNeed(ManifestDefinition.Id, "index", typeof(IGitProvider));
+        services.AddSingleton<IVaultCommitObserver>(sp =>
+            sp.Missing(ManifestDefinition.Id, "index", [typeof(IGitProvider)]) is null
+                ? new VaultIndexCommitObserver(sp.GetRequiredService<VaultIndexer>(), vaultId, repoPath)
+                : NoVaultCommitObserver.Instance);
         services.AddHostedServiceOrIdle(
             ManifestDefinition.Id,
             "index",

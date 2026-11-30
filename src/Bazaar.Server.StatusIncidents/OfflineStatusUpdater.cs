@@ -13,6 +13,7 @@ namespace Bazaar.Server.StatusIncidents;
 /// </summary>
 public sealed class OfflineStatusUpdater(
     StatusLocalCache cache,
+    StatusAudit audit,
     SnapshotPublisher publisher,
     IStatusCapabilityChecker capabilities,
     IPublicTextLinter linter,
@@ -79,6 +80,12 @@ public sealed class OfflineStatusUpdater(
             ["at"] = SnapshotJson.Time(now),
             ["components"] = new JsonArray([.. componentIds.Select(c => (JsonNode)JsonValue.Create(c)!)]),
         }.ToJsonString();
+        // No transaction seam spans the local journal and the audit log, so the audit entry is appended first, in the same operation:
+        // if it fails nothing is journalled; if the journal write then fails, the audit entry records an attempt that was not applied.
+        await audit.AppendAsync(
+            StatusAuditKinds.IncidentUpdate, actor,
+            new Dictionary<string, string> { ["incident"] = id.ToString("D"), ["path"] = "offline", ["contentHash"] = ContentDigest(payload) }, ct)
+            .ConfigureAwait(false);
         await cache.AppendJournalAsync(actor.ToString(), UpdateKind, payload, now, ct).ConfigureAwait(false);
 
         var report = await publisher.PublishSnapshotAsync(next, [], ct).ConfigureAwait(false);
@@ -89,6 +96,9 @@ public sealed class OfflineStatusUpdater(
             _ => new IncidentResult(IncidentOutcome.Unavailable),
         };
     }
+
+    private static string ContentDigest(string text) =>
+        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text)));
 
     /// <summary>
     /// Replays unreplayed journal records into the incident store when it is back. Each record becomes a published incident (new) or

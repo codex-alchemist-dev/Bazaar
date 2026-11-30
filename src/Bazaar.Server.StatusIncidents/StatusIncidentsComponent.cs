@@ -42,11 +42,11 @@ public sealed class StatusIncidentsComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(
             Manifest,
-            ModuleProbe.Of("statusincidents.stores", sp => sp.GetService<IStatusIncidentStore>() is null ? ProbeOutcome.Broken : ProbeOutcome.Ok),
-            new ModuleProbe("statusincidents.snapshot.age", SnapshotAgeAsync),
-            new ModuleProbe("statusincidents.signer", SignerAsync),
+            ModuleProbe.Of("statusincidents.stores", sp => StoresBound(sp) ? ProbeOutcome.Ok : ProbeOutcome.NotWired),
+            new ModuleProbe("statusincidents.snapshot.age", (sp, ct) => StoresBound(sp) ? SnapshotAgeAsync(sp, ct) : NotWired()),
+            new ModuleProbe("statusincidents.signer", (sp, ct) => StoresBound(sp) ? SignerAsync(sp, ct) : NotWired()),
             new ModuleProbe("statusincidents.cache.writable", CacheWritableAsync),
-            new ModuleProbe("statusincidents.sinks.fresh", SinksFreshAsync));
+            new ModuleProbe("statusincidents.sinks.fresh", (sp, ct) => StoresBound(sp) ? SinksFreshAsync(sp, ct) : NotWired()));
         AddBazaarStatusIncidents(services);
 
         var cacheDirectory = configuration[CacheDirectoryKey];
@@ -64,9 +64,10 @@ public sealed class StatusIncidentsComponent : ICdaxModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, StatusIncidentsSettingContribution>());
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IStatusOptionsProvider, DefaultStatusOptionsProvider>();
-        services.TryAddSingleton<IStatusComponentStore, InMemoryStatusComponentStore>();
-        services.TryAddSingleton<IStatusIncidentStore, InMemoryStatusIncidentStore>();
-        services.TryAddSingleton<IStatusSnapshotStore, InMemoryStatusSnapshotStore>();
+        // No default stores: a host binds the Postgres providers (the SQL ships here). Until then resolving a store fails with a clear message.
+        services.TryAddSingleton<IStatusComponentStore>(_ => throw Unbound(nameof(IStatusComponentStore)));
+        services.TryAddSingleton<IStatusIncidentStore>(_ => throw Unbound(nameof(IStatusIncidentStore)));
+        services.TryAddSingleton<IStatusSnapshotStore>(_ => throw Unbound(nameof(IStatusSnapshotStore)));
         services.TryAddSingleton<IDenySetSource, FailClosedDenySetSource>();
         services.TryAddSingleton<IPublicTextLinter, PublicTextLinter>();
         services.TryAddSingleton<ISnapshotSigner, UnavailableSnapshotSigner>();
@@ -77,8 +78,36 @@ public sealed class StatusIncidentsComponent : ICdaxModule
         services.TryAddSingleton<SnapshotBuilder>();
         services.TryAddSingleton<SnapshotPublisher>();
         services.TryAddSingleton<IIncidentService, IncidentService>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, StatusHeartbeatService>());
+        // The heartbeat runs only when the stores are bound; otherwise it stays dormant and health reports not wired.
+        services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(sp =>
+            StoresBound(sp) ? ActivatorUtilities.CreateInstance<StatusHeartbeatService>(sp) : new DormantHostedService());
         return services;
+    }
+
+    private static InvalidOperationException Unbound(string port) =>
+        new($"No {port} is bound. Bind a store provider for status-incidents (the SQL is embedded in Bazaar.Server.StatusIncidents).");
+
+    private static bool StoresBound(IServiceProvider sp)
+    {
+        try
+        {
+            _ = sp.GetService<IStatusComponentStore>();
+            _ = sp.GetService<IStatusIncidentStore>();
+            _ = sp.GetService<IStatusSnapshotStore>();
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private static ValueTask<ProbeOutcome> NotWired() => ValueTask.FromResult(ProbeOutcome.NotWired);
+
+    /// <summary>A hosted service that does nothing, bound in place of a worker whose stores are not bound.</summary>
+    private sealed class DormantHostedService : Microsoft.Extensions.Hosting.BackgroundService
+    {
+        protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.CompletedTask;
     }
 
     private static async ValueTask<ProbeOutcome> SnapshotAgeAsync(IServiceProvider sp, CancellationToken ct)

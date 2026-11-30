@@ -1,5 +1,7 @@
-using Cdax.Telemetry.Grouping;
+using System.Text.RegularExpressions;
 using Bazaar.Server.Security.Audit;
+using Cdax.Telemetry.Grouping;
+using Cdax.Telemetry.Redaction;
 
 namespace Bazaar.Server.Diagnostics;
 
@@ -26,6 +28,7 @@ public sealed class CrashActionDispatcher
     private readonly IAuditLog _audit;
     private readonly TimeProvider _clock;
     private readonly CrashFilingOptions _options;
+    private readonly Redactor _redactor;
 
     /// <summary>Creates the dispatcher over its seams.</summary>
     public CrashActionDispatcher(
@@ -34,7 +37,8 @@ public sealed class CrashActionDispatcher
         ICrashIssueFiler filer,
         IAuditLog audit,
         TimeProvider clock,
-        CrashFilingOptions options)
+        CrashFilingOptions options,
+        Redactor? redactor = null)
     {
         ArgumentNullException.ThrowIfNull(outbox);
         ArgumentNullException.ThrowIfNull(store);
@@ -48,6 +52,7 @@ public sealed class CrashActionDispatcher
         _audit = audit;
         _clock = clock;
         _options = options;
+        _redactor = redactor ?? new Redactor();
     }
 
     /// <summary>Runs one pass: release deferred groups the budget allows, then carry out up to <paramref name="max"/> due rows.</summary>
@@ -74,6 +79,13 @@ public sealed class CrashActionDispatcher
             catch (OperationCanceledException)
             {
                 throw;
+            }
+            catch (RedactionHeldException held)
+            {
+                // Doc 70 section 7: an outbound text that still holds a secret-shaped value is never sent and never retried as is.
+                await _outbox.DeadLetterAsync(row.Id, HeldReason, ct).ConfigureAwait(false);
+                await _audit.AppendAsync(CrashAudit.RedactionHeld(now, row.Fingerprint, row.Action.GetType().Name, held.Fields), ct).ConfigureAwait(false);
+                dead++;
             }
 #pragma warning disable CA1031 // Any failure of the filer must reschedule the row, never lose it or stop the pass.
             catch (Exception ex)
@@ -113,16 +125,19 @@ public sealed class CrashActionDispatcher
             case FileIssue:
                 var text = IssueBody.Render(new IssueContent(
                     group.State, group.Facts.ErrorCode, group.Facts.ErrorType, group.Facts.Frames, group.Facts.FlaggedLine, group.Facts.RedactedMessage, _options.FiledBy));
+                Gate(text.Title, text.Body);
                 var number = await _filer.CreateIssueAsync(text, ct).ConfigureAwait(false);
                 await UpdateGroupAsync(row.Fingerprint, state => state.WithIssueNumber(number), ct).ConfigureAwait(false);
                 await _audit.AppendAsync(CrashAudit.IssueEvent(now, "crash.issue.created", row.Fingerprint, number), ct).ConfigureAwait(false);
                 return;
 
             case AddComment comment when group.State.IssueNumber is { } issue:
+                Gate(comment.Text);
                 await RunOnIssueAsync(row.Fingerprint, issue, now, () => _filer.CommentAsync(issue, comment.Text, ct), "crash.issue.commented", ct).ConfigureAwait(false);
                 return;
 
             case Reopen reopen when group.State.IssueNumber is { } issue:
+                Gate(reopen.Text);
                 await RunOnIssueAsync(row.Fingerprint, issue, now, () => _filer.ReopenAsync(issue, reopen.Text, ct), "crash.issue.reopened", ct).ConfigureAwait(false);
                 return;
 
@@ -130,6 +145,39 @@ public sealed class CrashActionDispatcher
                 // A comment or reopen for a group with no issue (deleted by hand since) has nothing to act on.
                 return;
         }
+    }
+
+    /// <summary>The machine reason stored on a row that was held by the redaction gate.</summary>
+    public const string HeldReason = "redaction_residual";
+
+    /// <summary>Final gate before any outbound text (doc 70 section 7): if a rule would still change it, or the check fails, nothing is sent.</summary>
+    private void Gate(params string[] fields)
+    {
+        var held = 0;
+        foreach (var field in fields)
+        {
+            try
+            {
+                if (_redactor.HasResidual(field))
+                {
+                    held++;
+                }
+            }
+            catch (RegexMatchTimeoutException)
+            {
+                held++;
+            }
+        }
+
+        if (held > 0)
+        {
+            throw new RedactionHeldException(held);
+        }
+    }
+
+    private sealed class RedactionHeldException(int fields) : Exception("Outbound crash text held by the redaction gate.")
+    {
+        public int Fields { get; } = fields;
     }
 
     private async Task RunOnIssueAsync(string fingerprint, int issue, DateTimeOffset now, Func<Task> act, string auditKind, CancellationToken ct)

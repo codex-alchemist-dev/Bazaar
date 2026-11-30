@@ -28,7 +28,7 @@ public sealed class SupportComponent : ICdaxModule
         DependsOn: ["audit", "identity"],
         Provides: ["feature:support"],
         SoftDependsOn: ["gc", "blobs", "kodo", "crash-reports", "status-incidents", "erasure"],
-        EnabledByDefault: true,
+        EnabledByDefault: false,
         Description: "Support tickets: people report problems, staff work them, agents may file access and platform requests for the human queue.",
         Tags: ["support", "tickets"]);
 
@@ -40,9 +40,9 @@ public sealed class SupportComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(
             Manifest,
-            ModuleProbe.Of("support.store", sp => sp.GetService<ITicketStore>() is null ? ProbeOutcome.Broken : ProbeOutcome.Ok),
-            new ModuleProbe("support.sweep.age", SweepAgeAsync),
-            new ModuleProbe("support.queue.oldest_unassigned_minutes", OldestUnassignedAsync));
+            ModuleProbe.Of("support.store", sp => StoreBound(sp) ? ProbeOutcome.Ok : ProbeOutcome.NotWired),
+            new ModuleProbe("support.sweep.age", (sp, ct) => StoreBound(sp) ? SweepAgeAsync(sp, ct) : ValueTask.FromResult(ProbeOutcome.NotWired)),
+            new ModuleProbe("support.queue.oldest_unassigned_minutes", (sp, ct) => StoreBound(sp) ? OldestUnassignedAsync(sp, ct) : ValueTask.FromResult(ProbeOutcome.NotWired)));
         AddBazaarSupport(services);
     }
 
@@ -53,7 +53,8 @@ public sealed class SupportComponent : ICdaxModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, SupportSettingContribution>());
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ISupportOptionsProvider, DefaultSupportOptionsProvider>();
-        services.TryAddSingleton<ITicketStore, InMemoryTicketStore>();
+        // No default store: a host binds the Postgres provider (the SQL ships here). Until then resolving the store fails with a clear message.
+        services.TryAddSingleton<ITicketStore>(_ => throw Unbound());
         services.TryAddSingleton<ISupportCapabilityChecker, FileOnlyCapabilityChecker>();
         services.TryAddSingleton<SupportAudit>();
         services.TryAddSingleton<SupportCounters>();
@@ -62,8 +63,31 @@ public sealed class SupportComponent : ICdaxModule
         services.TryAddSingleton<ITicketService>(sp => sp.GetRequiredService<TicketService>());
         services.TryAddSingleton<ISupportReasonLinks, SupportReasonLinks>();
         services.TryAddSingleton<AutoCloseSweep>();
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, AutoCloseSweepService>());
+        services.AddSingleton<Microsoft.Extensions.Hosting.IHostedService>(sp =>
+            StoreBound(sp) ? ActivatorUtilities.CreateInstance<AutoCloseSweepService>(sp) : new DormantHostedService());
         return services;
+    }
+
+    private static InvalidOperationException Unbound() =>
+        new("No ITicketStore is bound. Bind a store provider for support (the SQL is embedded in Bazaar.Server.Support).");
+
+    private static bool StoreBound(IServiceProvider sp)
+    {
+        try
+        {
+            _ = sp.GetService<ITicketStore>();
+            return true;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>A hosted service that does nothing, bound in place of the sweep when no store is bound.</summary>
+    private sealed class DormantHostedService : Microsoft.Extensions.Hosting.BackgroundService
+    {
+        protected override Task ExecuteAsync(CancellationToken stoppingToken) => Task.CompletedTask;
     }
 
     private static ValueTask<ProbeOutcome> SweepAgeAsync(IServiceProvider sp, CancellationToken ct)

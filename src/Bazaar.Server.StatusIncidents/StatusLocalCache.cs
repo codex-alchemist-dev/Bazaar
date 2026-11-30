@@ -6,12 +6,15 @@ using Bazaar.Server.StatusIncidents.Abstractions;
 
 namespace Bazaar.Server.StatusIncidents;
 
-/// <summary>One record of the edit journal (doc 77 section 7.4): JSON lines with a hash chain, like the journal of doc 46 section 6.5.</summary>
-public sealed record JournalRecord(long Seq, DateTimeOffset At, string Actor, string Kind, string Payload, string PrevHash, string Hash);
+/// <summary>
+/// One record of the edit journal (doc 77 section 7.4): a JSON line carrying the SHA-256 digest of the entry itself. It links to no
+/// other entry; tamper evidence across entries is the Tabula audit log, which the same operation appends to.
+/// </summary>
+public sealed record JournalRecord(long Seq, DateTimeOffset At, string Actor, string Kind, string Payload, string Digest);
 
 /// <summary>
 /// The module's own <c>status-cache/</c> directory (doc 77 section 7.4): the last good bundle and an append-only, hash-chained journal
-/// of authoring actions. If Postgres is unreachable the module still serves the cached bundle and accepts an update, which is
+/// of authoring actions (each entry carries its own digest). If Postgres is unreachable the module still serves the cached bundle and accepts an update, which is
 /// journalled and replayed idempotently, by record hash, when the store returns. Separate from Kodo's journal spill on purpose: a status
 /// edit must be possible when Kodo is unhealthy. Writes are write-to-temp then rename.
 /// </summary>
@@ -21,7 +24,6 @@ public sealed class StatusLocalCache(string directory) : IDisposable
     private const string _metaFile = "bundle.json";
     private const string _journalFile = "journal.jsonl";
     private const string _replayedFile = "journal.replayed";
-    private static readonly string _genesis = new('0', 64);
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     public string Directory { get; } = directory ?? throw new ArgumentNullException(nameof(directory));
@@ -95,10 +97,8 @@ public sealed class StatusLocalCache(string directory) : IDisposable
         {
             System.IO.Directory.CreateDirectory(Directory);
             var existing = await ReadLinesAsync(ct).ConfigureAwait(false);
-            var prev = existing.Count == 0 ? null : existing[^1];
-            var seq = (prev?.Seq ?? 0) + 1;
-            var prevHash = prev?.Hash ?? _genesis;
-            var record = new JournalRecord(seq, at, actor, kind, payload, prevHash, HashOf(seq, at, actor, kind, payload, prevHash));
+            var seq = (existing.Count == 0 ? 0 : existing[^1].Seq) + 1;
+            var record = new JournalRecord(seq, at, actor, kind, payload, DigestOf(seq, at, actor, kind, payload));
             var line = new JsonObject
             {
                 ["seq"] = record.Seq,
@@ -106,8 +106,7 @@ public sealed class StatusLocalCache(string directory) : IDisposable
                 ["actor"] = actor,
                 ["kind"] = kind,
                 ["payload"] = payload,
-                ["prev"] = prevHash,
-                ["hash"] = record.Hash,
+                ["digest"] = record.Digest,
             }.ToJsonString();
             await File.AppendAllTextAsync(Path.Combine(Directory, _journalFile), line + "\n", ct).ConfigureAwait(false);
             return record;
@@ -131,27 +130,25 @@ public sealed class StatusLocalCache(string directory) : IDisposable
         }
     }
 
-    /// <summary>True when every record's hash and back-link check out. A tampered or truncated-in-the-middle journal is not trusted.</summary>
+    /// <summary>True when every record's digest matches its content and the sequence numbers run 1, 2, 3 and so on. An edited journal is not trusted.</summary>
     public async ValueTask<bool> VerifyJournalAsync(CancellationToken ct)
     {
         var records = await ReadJournalAsync(ct).ConfigureAwait(false);
-        var prev = _genesis;
+        long expected = 1;
         foreach (var r in records)
         {
-            if (r.PrevHash != prev || r.Hash != HashOf(r.Seq, r.At, r.Actor, r.Kind, r.Payload, r.PrevHash))
+            if (r.Seq != expected++ || r.Digest != DigestOf(r.Seq, r.At, r.Actor, r.Kind, r.Payload))
             {
                 return false;
             }
-
-            prev = r.Hash;
         }
 
         return true;
     }
 
     /// <summary>
-    /// Applies every journal record that has not been replayed, in order, then records its hash so a second replay (or a crash in the
-    /// middle of one) applies nothing twice. Stops at the first record whose apply throws. A broken chain replays nothing.
+    /// Applies every journal record that has not been replayed, in order, then records its digest so a second replay (or a crash in the
+    /// middle of one) applies nothing twice. Stops at the first record whose apply throws. A journal that fails verification replays nothing.
     /// </summary>
     public async ValueTask<int> ReplayAsync(Func<JournalRecord, CancellationToken, ValueTask> apply, CancellationToken ct)
     {
@@ -166,10 +163,10 @@ public sealed class StatusLocalCache(string directory) : IDisposable
             ? (await File.ReadAllLinesAsync(replayedPath, ct).ConfigureAwait(false)).ToHashSet(StringComparer.Ordinal)
             : [];
         var count = 0;
-        foreach (var record in records.Where(r => !done.Contains(r.Hash)))
+        foreach (var record in records.Where(r => !done.Contains(r.Digest)))
         {
             await apply(record, ct).ConfigureAwait(false);
-            await File.AppendAllTextAsync(replayedPath, record.Hash + "\n", ct).ConfigureAwait(false);
+            await File.AppendAllTextAsync(replayedPath, record.Digest + "\n", ct).ConfigureAwait(false);
             count++;
         }
 
@@ -199,16 +196,15 @@ public sealed class StatusLocalCache(string directory) : IDisposable
                 o["actor"]!.GetValue<string>(),
                 o["kind"]!.GetValue<string>(),
                 o["payload"]!.GetValue<string>(),
-                o["prev"]!.GetValue<string>(),
-                o["hash"]!.GetValue<string>()));
+                o["digest"]!.GetValue<string>()));
         }
 
         return result;
     }
 
-    private static string HashOf(long seq, DateTimeOffset at, string actor, string kind, string payload, string prev)
+    private static string DigestOf(long seq, DateTimeOffset at, string actor, string kind, string payload)
     {
-        var text = string.Join('\n', seq.ToString(CultureInfo.InvariantCulture), SnapshotJson.Time(at), actor, kind, payload, prev);
+        var text = string.Join('\n', seq.ToString(CultureInfo.InvariantCulture), SnapshotJson.Time(at), actor, kind, payload);
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
     }
 

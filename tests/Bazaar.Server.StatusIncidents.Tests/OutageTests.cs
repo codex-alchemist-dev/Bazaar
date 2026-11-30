@@ -29,7 +29,7 @@ public sealed class OutageTests : IDisposable
         var publisher = new SnapshotPublisher(
             rig.Builder, rig.Linter, rig.Signer, [rig.SinkA, rig.SinkB], rig.Snapshots, rig.Options, new StatusAudit(rig.Audit, rig.Clock), rig.Clock, cache);
         _ = await publisher.PublishAsync(_ct);
-        var offline = new OfflineStatusUpdater(cache, publisher, rig.Caps, rig.Linter, rig.Options, rig.Clock);
+        var offline = new OfflineStatusUpdater(cache, new StatusAudit(rig.Audit, rig.Clock), publisher, rig.Caps, rig.Linter, rig.Options, rig.Clock);
         return (rig, cache, offline);
     }
 
@@ -108,7 +108,7 @@ public sealed class OutageTests : IDisposable
     }
 
     [Fact]
-    public async Task Journal_records_are_chained_by_hash()
+    public async Task Journal_records_carry_their_own_digest_and_an_edited_entry_fails_verification()
     {
         using var cache = new StatusLocalCache(_dir);
         var at = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
@@ -116,9 +116,41 @@ public sealed class OutageTests : IDisposable
         var a = await cache.AppendJournalAsync("user:a", "k", "{}", at, _ct);
         var b = await cache.AppendJournalAsync("user:a", "k", "{}", at, _ct);
 
-        Assert.Equal(a.Hash, b.PrevHash);
-        Assert.Equal(new string('0', 64), a.PrevHash);
-        Assert.NotEqual(a.Hash, b.Hash);
+        Assert.Equal(64, a.Digest.Length);
+        Assert.NotEqual(a.Digest, b.Digest);
+        Assert.True(await cache.VerifyJournalAsync(_ct));
+    }
+
+    [Fact]
+    public async Task An_offline_update_appends_an_audit_entry_first_and_a_failing_audit_journals_nothing()
+    {
+        var (rig, cache, offline) = await CachedRigAsync();
+        rig.Clock.Advance(TimeSpan.FromMinutes(1));
+
+        _ = await offline.PostAsync(null, "Delays", IncidentPhase.Investigating, "Looking into it.", ["messaging"], Rig.Staff, _ct);
+        Assert.Contains(rig.Audit.Entries, e => e.Kind == StatusAuditKinds.IncidentUpdate && e.Payload.Contains("offline", StringComparison.Ordinal));
+        Assert.DoesNotContain(rig.Audit.Entries, e => e.Payload.Contains("Looking into it.", StringComparison.Ordinal));
+
+        rig.Audit.Fail = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await offline.PostAsync(null, "Again", IncidentPhase.Investigating, "Second.", ["messaging"], Rig.Staff, _ct));
+        Assert.Single(await cache.ReadJournalAsync(_ct));
+    }
+
+    [Fact]
+    public async Task An_unbound_store_fails_clearly_and_health_reports_not_wired()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog>(new FakeAudit());
+        new StatusIncidentsComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+
+        var e = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IStatusIncidentStore>());
+        Assert.Contains("No IStatusIncidentStore is bound", e.Message, StringComparison.Ordinal);
+        var ready = await provider.GetRequiredService<IModuleHealth>().ReadinessAsync(_ct);
+        Assert.Equal(Cdax.Kodo.Modules.HealthStatus.Warn, ready.Status);
+        Assert.Contains("statusincidents.stores", ready.Reason!, StringComparison.Ordinal);
+        Assert.All(provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>(), s => Assert.NotNull(s));
     }
 
     [Fact]
@@ -135,6 +167,9 @@ public sealed class OutageTests : IDisposable
     {
         var services = new ServiceCollection();
         services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog>(new FakeAudit());
+        services.AddSingleton<IStatusComponentStore, InMemoryStatusComponentStore>();
+        services.AddSingleton<IStatusIncidentStore, InMemoryStatusIncidentStore>();
+        services.AddSingleton<IStatusSnapshotStore, InMemoryStatusSnapshotStore>();
         new StatusIncidentsComponent().AddServices(services, new ConfigurationBuilder().Build());
         using var provider = services.BuildServiceProvider();
 
