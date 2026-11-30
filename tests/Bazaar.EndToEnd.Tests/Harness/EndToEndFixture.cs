@@ -110,6 +110,27 @@ public sealed class EndToEndFixture : IAsyncLifetime
             });
         }
 
+        // The wake loop only runs an agent that has a registry row in the Active state (docs/design/09); the dev seed gives it a policy only.
+        batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO agent (agent_id, name, state) VALUES ($1, 'Smoke', 'active') ON CONFLICT DO NOTHING")
+        {
+            Parameters = { new() { Value = AgentId } },
+        });
+
+        // The shipped default shift is Mon-Fri 09:00-17:00 with a 23:00-07:00 curfew (doc 09), so without this the harness agent
+        // is "Resting (off shift)" and never wakes whenever the suite runs outside office hours. The harness runs the agent round the clock.
+        foreach (var (key, json) in new[]
+        {
+            ("schedule.default_shift", "{\"days\":\"Mon-Sun\",\"start\":\"00:00\",\"end\":\"23:59\",\"tz\":\"UTC\"}"),
+            ("schedule.default_curfew", "{}"),
+        })
+        {
+            batch.BatchCommands.Add(new NpgsqlBatchCommand(
+                "INSERT INTO setting (key, scope, scope_id, value, updated_by) VALUES ($1, 'install', '', $2::jsonb, 'e2e-harness') ON CONFLICT DO NOTHING")
+            {
+                Parameters = { new() { Value = key }, new() { Value = System.Text.Json.JsonSerializer.Serialize(json) } },
+            });
+        }
+
         await batch.ExecuteNonQueryAsync(ct);
     }
 
