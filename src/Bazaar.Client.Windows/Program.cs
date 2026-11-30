@@ -263,7 +263,13 @@ internal static class Program
             {
                 // No flag and no first-run screen chose the panes: the layout document places them (doc 41 section 4.12).
                 // With no layout the window keeps its plain start content, as before.
-                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, message => Console.Error.WriteLine($"Bazaar: {message}")).View is { } layoutView)
+                // The Terminal tab opens on a shell: a tab has no other moment to start one.
+                if (registry.Contains(PaneKinds.Terminal) && terminals.Sessions.Count == 0)
+                {
+                    terminals.OpenLocal();
+                }
+
+                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, paneFeeds, message => Console.Error.WriteLine($"Bazaar: {message}")).View is { } layoutView)
                 {
                     window.Content = layoutView;
                     paneView = layoutView;
