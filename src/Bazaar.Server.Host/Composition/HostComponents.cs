@@ -109,6 +109,8 @@ using Bazaar.Server.Org;
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Postgres;
 using Bazaar.Server.Portability.Postgres;
+using Bazaar.Server.Playtest;
+using Bazaar.Server.Playtest.Postgres;
 using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Reputation;
@@ -162,6 +164,8 @@ using Bazaar.Server.VmDisplay.HyperV;
 using Bazaar.Server.VmDisplay.Kvm;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
+using Bazaar.Server.WhatIf;
+using Bazaar.Server.WhatIf.Postgres;
 using Bazaar.Server.Wire.Discovery;
 using Bazaar.Vault.Http;
 using Cdax.Core;
@@ -254,6 +258,11 @@ public static class HostComponents
         new Bazaar.Server.Git.GitLab.GitLabComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),
+        // What If and Playtest (docs/design/26 sections 3 and 7). Their ports with no production binding fail closed at resolve time (docs/FEATURES.md).
+        new WhatIfComponent(),
+        new WhatIfPostgresComponent(),
+        new PlaytestComponent(),
+        new PlaytestPostgresComponent(),
         new MemoryComponent(),
         new EmbeddingsComponent(),
         new EmbeddingsRemoteComponent(),
