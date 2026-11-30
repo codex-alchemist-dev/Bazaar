@@ -104,6 +104,7 @@
     <ProjectReference Include="..\Bazaar.Server.Mail.ScamBait\Bazaar.Server.Mail.ScamBait.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Postgres\Bazaar.Server.Identity.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.Postgres\Bazaar.Server.Portability.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Portability.KanbanTarget.RyuseiFuda\Bazaar.Server.Portability.KanbanTarget.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.Importer.Docx\Bazaar.Server.Portability.Importer.Docx.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.Importer.Milanote\Bazaar.Server.Portability.Importer.Milanote.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.Importer.Miro\Bazaar.Server.Portability.Importer.Miro.csproj" />
