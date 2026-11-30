@@ -216,7 +216,7 @@ public static class HostApplicationExtensions
         services.AddBazaarVaultPostgres();
         services.AddBazaarSetupProbesPostgres();
         // The gc-skimmer component is off by default; its consumers (and the archive bridge they read texts through) are registered only when it is on.
-        if (CdaxModuleRegistration.IsEnabled(configuration, GcSkimmerComponent.ManifestDefinition.Id))
+        if (CdaxModuleRegistration.IsEnabled(configuration, GcSkimmerComponent.ManifestDefinition))
         {
             services.AddBazaarGcSkimmerPostgres();
         }

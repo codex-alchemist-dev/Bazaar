@@ -716,9 +716,7 @@
     <Project Path="src/Bazaar.Server.Embeddings.Gateway/Bazaar.Server.Embeddings.Gateway.csproj" />
     <Project Path="src/Bazaar.Server.Embeddings.Remote/Bazaar.Server.Embeddings.Remote.csproj" />
     <Project Path="src/Bazaar.Server.Embeddings.Postgres/Bazaar.Server.Embeddings.Postgres.csproj" />
-    <Project Path="src/Bazaar.Server.GraphRetrieval.Abstractions/Bazaar.Server.GraphRetrieval.Abstractions.csproj" />
-    <Project Path="src/Bazaar.Server.GraphRetrieval.Cpu/Bazaar.Server.GraphRetrieval.Cpu.csproj" />
-    <Project Path="src/Bazaar.Server.GraphRetrieval/Bazaar.Server.GraphRetrieval.csproj" />
+    <Project Path="src/Bazaar.Server.Constellation.GraphRetrieval.Cpu/Bazaar.Server.Constellation.GraphRetrieval.Cpu.csproj" />
     <Project Path="src/Bazaar.ModulePermissions/Bazaar.ModulePermissions.csproj" />
     <Project Path="src/Bazaar.ModulePermissions.Abstractions/Bazaar.ModulePermissions.Abstractions.csproj" />
     <Project Path="src/Bazaar.ModulePermissions.Audit/Bazaar.ModulePermissions.Audit.csproj" />

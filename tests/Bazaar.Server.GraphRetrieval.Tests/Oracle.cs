@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval.Tests;
+namespace Bazaar.Server.Constellation.GraphRetrieval.Tests;
 
 /// <summary>Single-threaded, plainly written reference implementations (doc 64 section 14). Slow and obvious on purpose.</summary>
 public static class Oracle
