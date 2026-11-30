@@ -1,4 +1,5 @@
 using Bazaar.Approvals;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Community;
 using Bazaar.Server.Community.Actions;
@@ -36,6 +37,8 @@ public sealed class CommunityComponent : ICdaxModule
         DependsOn: [],
         SoftDependsOn: ["approvals", "http-rate-limiting", "wire"],
         Provides: ["feature:community"],
+        // Owner keys, the HTTP rate bucket and the connection authenticator are used when present; without them the draft decision
+        // and the owner-only routes answer "unavailable" (docs/design/BAZAAR-COMPONENTS.md section 4.3).
         Description: "Community and external platforms: drafts, gates, quotas and blocklists for posting outside Bazaar.",
         Tags: ["community", "safety"]);
 
@@ -72,7 +75,7 @@ public sealed class CommunityComponent : ICdaxModule
         services.TryAddSingleton(new CommunityDraftOptions());
         services.TryAddSingleton(sp => new CommunityDraftDecisionHandler(
             sp.GetRequiredService<ICommunityDraftStore>(),
-            sp.GetRequiredService<IOwnerKeyRegistry>(),
+            RequireOwnerKeys(sp),
             sp.GetServices<ICommunityAdapter>(),
             sp.GetRequiredService<CommunityActionStore>(),
             sp.GetRequiredService<ICommunityPolicySource>(),
@@ -116,4 +119,12 @@ public sealed class CommunityComponent : ICdaxModule
         services.AddSingleton(ProposePostCapability);
         services.AddSingleton(CommunityProposePostTool.Definition);
     }
+
+    /// <summary>
+    /// The owner's device keys for a draft decision. Without the approvals module the decision is "unavailable": the draft routes
+    /// already answer <see cref="InvalidOperationException"/> from this factory as 503, and <see cref="PartUnavailableException"/> is one.
+    /// </summary>
+    private static IOwnerKeyRegistry RequireOwnerKeys(IServiceProvider services) =>
+        services.GetOptional<IOwnerKeyRegistry>("community", "draft-decision")
+        ?? throw new PartUnavailableException(new DegradedPart("community", "draft-decision", [nameof(IOwnerKeyRegistry)]));
 }

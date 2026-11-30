@@ -1,6 +1,7 @@
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
+using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Community.Avalonia;
@@ -29,7 +30,7 @@ public sealed class DraftReviewPaneViewModel : IPaneViewModel
 /// (<see cref="IDecisionSigner"/>, <see cref="IDraftReviewDecisionSender"/>, optionally <see cref="TimeProvider"/>). With no
 /// signer or sender the pane still renders, and Approve, Deny and Edit report that signing is not available.
 /// </summary>
-public sealed class CommunityDraftsPaneModule : IPaneModule
+public sealed class CommunityDraftsPaneModule : IPaneModule, IClientModule
 {
     private readonly IDecisionSigner? _signer;
     private readonly IDraftReviewDecisionSender? _sender;
@@ -46,6 +47,17 @@ public sealed class CommunityDraftsPaneModule : IPaneModule
     }
 
     public string Id => PaneKinds.CommunityDrafts;
+
+    public ModuleManifest Manifest { get; } = FirstPartyManifest.Create(typeof(CommunityDraftsPaneModule), PaneKinds.CommunityDrafts, [PaneKinds.CommunityDrafts], ["ui:pane"]);
+
+    public void Register(ClientModuleBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        foreach (var kind in builder.Manifest.PaneKinds)
+        {
+            builder.AddPaneKind(kind);
+        }
+    }
 
     public void Register(PaneRegistry registry, PaneModuleContext context)
     {

@@ -1,5 +1,7 @@
 using Bazaar.Client.Tui.Dashboard;
+using Bazaar.Degradation;
 using Bazaar.Server.PrivacyAudit;
+using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.WebAdmin;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,9 +23,15 @@ public static class RemoteAdminServiceCollectionExtensions
         services.TryAddSingleton<IAdminUserDirectory>(sp => new RemoteAdminUserDirectory(sp.GetRequiredService<IIdentityDirectoryStore>()));
         services.TryAddSingleton<IAdminDeviceDirectory>(sp => new RemoteAdminDeviceDirectory(sp.GetRequiredService<IIdentityDirectoryStore>()));
         services.TryAddSingleton<IOpsDeviceRevoker>(sp => new RemoteOpsDeviceRevoker(sp.GetRequiredService<ITokenService>()));
-        services.TryAddSingleton<IPersonSuspension>(sp => new PersonSuspensionService(
-            sp.GetRequiredService<IRefreshCredentialStore>(), sp.GetRequiredService<PrivacyAuditRecorder>(), sp.GetRequiredService<TimeProvider>(),
-            sp.GetServices<IDeviceRevocationObserver>()));
+        // Suspension records a privacy audit row, so without the privacy audit recorder the suspend and unsuspend calls report unavailable.
+        services.TryAddSingletonOrUnavailable<IPersonSuspension>(
+            "remote",
+            "suspension",
+            [typeof(PrivacyAuditRecorder)],
+            sp => new PersonSuspensionService(
+                sp.GetRequiredService<IRefreshCredentialStore>(), sp.GetRequiredService<PrivacyAuditRecorder>(), sp.GetRequiredService<TimeProvider>(),
+                sp.GetServices<IDeviceRevocationObserver>()),
+            part => new UnavailablePersonSuspension(part));
         services.TryAddSingleton<IOpsMemberRevoker>(sp => new RemoteOpsMemberRevoker(sp.GetRequiredService<IPersonSuspension>()));
         services.TryAddSingleton<IOpsMemberRestorer>(sp => new RemoteOpsMemberRestorer(sp.GetRequiredService<IPersonSuspension>()));
 
@@ -48,6 +56,16 @@ public static class RemoteAdminServiceCollectionExtensions
         services.TryAddSingleton<IAccessTokenIssuer, RefusingAccessTokenIssuer>();
         services.TryAddSingleton<ITokenService, TokenService>();
         return services;
+    }
+
+    /// <summary>The suspension port when the privacy audit recorder is not installed: every call fails with <see cref="PartUnavailableException"/>.</summary>
+    private sealed class UnavailablePersonSuspension(DegradedPart part) : IPersonSuspension
+    {
+        public Task<PersonSuspensionOutcome> SuspendAsync(Guid humanId, PrincipalRef by, CancellationToken ct = default) =>
+            Task.FromException<PersonSuspensionOutcome>(new PartUnavailableException(part));
+
+        public Task<PersonSuspensionOutcome> UnsuspendAsync(Guid humanId, PrincipalRef by, CancellationToken ct = default) =>
+            Task.FromException<PersonSuspensionOutcome>(new PartUnavailableException(part));
     }
 
     private sealed class RefusingAccessTokenIssuer : IAccessTokenIssuer
