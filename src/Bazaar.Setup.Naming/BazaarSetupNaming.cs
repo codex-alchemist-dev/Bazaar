@@ -42,8 +42,10 @@ public static class BazaarSetupNaming
     /// </summary>
     public static IModelSourceCatalogue ModelSources { get; } = new ModelSourceCatalogue(
     [
-        .. ModelSourceCatalogue.Default.Entries,
-        new ModelSourceEntry("freellmapi", "gateway", "openai_chat", "http://127.0.0.1:3001/v1", "bearer", [])
+        // FreeLLMAPI sits before the local runtimes, where the wizard listed it on main (option order is part of the answers).
+        .. ModelSourceCatalogue.Default.Entries.TakeWhile(entry => entry.Id != "ollama"),
+        new ModelSourceEntry("freellmapi", "gateway", "openai_chat", "http://127.0.0.1:3001/v1", "bearer", []),
+        .. ModelSourceCatalogue.Default.Entries.SkipWhile(entry => entry.Id != "ollama")
     ]);
 
     /// <summary>The Bazaar values for every Module.Setup naming option.</summary>
