@@ -21,4 +21,10 @@ public interface IGitHubAppCredentialRows
     /// <param name="replacedAt">The time the old record is retired.</param>
     /// <param name="cancellationToken">Cancels the call.</param>
     ValueTask ReplaceActiveAsync(GitHubAppCredentialRow row, DateTimeOffset replacedAt, CancellationToken cancellationToken);
+
+    /// <summary>The agent ids that have an active row, for the copy into the secret store.</summary>
+    ValueTask<IReadOnlyList<string>> ListActiveAgentsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Records that the active row of the agent was copied into the secret store and read back. The row itself is untouched.</summary>
+    ValueTask MarkCopiedAsync(string agentId, DateTimeOffset copiedAt, CancellationToken cancellationToken);
 }
