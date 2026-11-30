@@ -60,7 +60,7 @@ public class PhoneShellCoachTests
     {
         var shell = Shell(null, panes: 4);
 
-        shell.ApplyPosture(PostureKind.Unfolded, HalfOpenLayoutPolicy.UnfoldedIfWide, 900);
+        shell.ApplyPosture(Postures.Flat, HalfOpenLayoutPolicy.UnfoldedIfWide, 900);
 
         Assert.Equal(2, shell.Strip.State.Names.Count);
     }
