@@ -40,6 +40,5 @@ Bazaar.Server.Transport.QuicNative
 Bazaar.Server.Transport.WebTransport
 Bazaar.Server.Twin
 Bazaar.Server.Twin.Prose
-Bazaar.Server.Verification
 Bazaar.Server.VmBench
 Bazaar.Server.VmBench.Display
