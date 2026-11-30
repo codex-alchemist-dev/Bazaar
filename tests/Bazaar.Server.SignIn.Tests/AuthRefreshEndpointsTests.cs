@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.Http;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -11,7 +10,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Tests.Http;
+namespace Bazaar.Server.SignIn.Tests;
 
 /// <summary>The <c>POST /auth/refresh</c> route (doc 32 section 5) over a real listener, with a fake token service.</summary>
 public sealed class AuthRefreshEndpointsTests : IAsyncLifetime
@@ -22,15 +21,20 @@ public sealed class AuthRefreshEndpointsTests : IAsyncLifetime
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static async Task<(WebApplication App, HttpClient Client)> StartAsync(ITokenService? tokens)
+    private static async Task<(WebApplication App, HttpClient Client)> StartAsync(ITokenService? tokens, BodyTap? tap = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>());
-        builder.Services.AddBazaarWire(builder.Configuration);
-        builder.Services.AddSingleton(TimeProvider.System);
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build();
+        new SignInComponent().AddServices(builder.Services, config);
         if (tokens is not null) builder.Services.AddSingleton(tokens);
         var app = builder.Build();
+        if (tap is not null)
+            app.Use(async (http, next) =>
+            {
+                http.Request.Body = new TapStream(http.Request.Body, tap);
+                await next();
+            });
         app.MapBazaarAuthRefreshRoutes();
         await app.StartAsync(Ct);
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
@@ -134,6 +138,129 @@ public sealed class AuthRefreshEndpointsTests : IAsyncLifetime
 
             Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
             Assert.Equal("unavailable", (await ReadAsync(response)).GetProperty("error").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task Auth_refresh_refuses_a_body_far_bigger_than_any_refresh_request_before_buffering_it()
+    {
+        var fake = new FakeTokenService();
+        var tap = new BodyTap();
+        var (app, client) = await StartAsync(fake, tap);
+        await using (app)
+        {
+            // Declared length: refused from the header alone.
+            var big = new string('a', 64 * 1024);
+            var declared = await client.SendAsync(Refresh("{\"refresh_token\":\"" + big + "\",\"device_class\":\"windows\"}"), Ct);
+            Assert.Equal(HttpStatusCode.RequestEntityTooLarge, declared.StatusCode);
+            Assert.Equal("payload_too_large", (await ReadAsync(declared)).GetProperty("error").GetString());
+
+            // Chunked, no Content-Length, 30 MB offered: the read stops at the cap.
+            var source = new CountingStream(30 * 1024 * 1024);
+            var chunked = new HttpRequestMessage(HttpMethod.Post, "/auth/refresh") { Content = new StreamContent(source) };
+            chunked.Content.Headers.ContentType = new("application/json");
+            chunked.Headers.TransferEncodingChunked = true;
+            HttpResponseMessage? response = null;
+            try { response = await client.SendAsync(chunked, Ct); }
+            catch (HttpRequestException) { }
+
+            if (response is not null) Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+            Assert.True(tap.Read <= 16 * 1024 + 1024, $"server read {tap.Read} bytes of a 30 MB body");
+            Assert.Null(fake.LastRefresh);
+        }
+    }
+
+    [Theory]
+    [InlineData("{\"refresh_token\":\"refresh-te")]
+    [InlineData("NUL")]
+    [InlineData("NONUTF8")]
+    [InlineData("HUGEVALID")]
+    public async Task Auth_refresh_survives_truncated_huge_nul_and_non_utf8_bodies_without_credentials(string kind)
+    {
+        var fake = new FakeTokenService();
+        var (app, client) = await StartAsync(fake);
+        await using (app)
+        {
+            byte[] bytes = kind switch
+            {
+                "NUL" => new byte[512],
+                "NONUTF8" => [0xFF, 0xFE, 0xC3, 0x28, 0xA0, 0xA1, 0xE2, 0x28, 0xA1],
+                "HUGEVALID" => Encoding.UTF8.GetBytes("{\"refresh_token\":\"" + new string('b', 2 * 1024 * 1024) + "\",\"device_class\":\"windows\"}"),
+                _ => Encoding.UTF8.GetBytes(kind),
+            };
+            var content = new ByteArrayContent(bytes);
+            content.Headers.ContentType = new("application/json");
+            var response = await client.SendAsync(new HttpRequestMessage(HttpMethod.Post, "/auth/refresh") { Content = content }, Ct);
+
+            Assert.True((int)response.StatusCode is 400 or 413, $"got {(int)response.StatusCode}");
+            Assert.Null(fake.LastRefresh);
+            Assert.DoesNotContain("access_token", await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        }
+    }
+
+    private sealed class BodyTap
+    {
+        private long _read;
+
+        public long Read => Interlocked.Read(ref _read);
+
+        public void Add(int n) => Interlocked.Add(ref _read, n);
+    }
+
+    /// <summary>Counts the bytes the server pulls from the request body.</summary>
+    private sealed class TapStream(Stream inner, BodyTap tap) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            var n = inner.Read(buffer, offset, count);
+            tap.Add(n);
+            return n;
+        }
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            var n = await inner.ReadAsync(buffer, cancellationToken);
+            tap.Add(n);
+            return n;
+        }
+    }
+
+    /// <summary>A readable stream of <c>total</c> filler bytes that counts how many the server pulled.</summary>
+    private sealed class CountingStream(long total) : Stream
+    {
+        public long Served { get; private set; }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => Served; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override int Read(byte[] buffer, int offset, int count) => Fill(buffer.AsSpan(offset, count));
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(Fill(buffer.Span));
+
+        private int Fill(Span<byte> span)
+        {
+            var n = (int)Math.Min(span.Length, total - Served);
+            span[..n].Fill((byte)'a');
+            Served += n;
+            return n;
         }
     }
 

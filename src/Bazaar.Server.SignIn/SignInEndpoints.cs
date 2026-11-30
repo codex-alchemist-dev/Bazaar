@@ -32,6 +32,7 @@ public static class SignInEndpoints
         routes.Map("/signin/{**rest}", HandleAsync).WithDisplayName("bazaar-signin");
         routes.Map("/signin", HandleAsync).WithDisplayName("bazaar-signin");
         routes.MapBazaarAuthHandoff();
+        routes.MapBazaarAuthRefreshRoutes();
         return routes;
     }
 
