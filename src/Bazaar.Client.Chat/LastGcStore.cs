@@ -1,15 +1,15 @@
 using System.Text.Json;
 
-namespace Bazaar.Client.Linux;
+namespace Bazaar.Client.Chat;
 
 /// <summary>
 /// The group chat the head opened last and the server it was on (doc 30). It sits beside <c>session.bin</c> in the state directory
 /// and is written with mode 0600. It holds no secret. A missing, unreadable or corrupt file reads as "nothing remembered".
 /// </summary>
-internal static class LastGcStore
+public static class LastGcStore
 {
     /// <summary>What was remembered.</summary>
-    internal sealed record Entry(Guid GcId, string Server);
+    public sealed record Entry(Guid GcId, string Server);
 
     private sealed record Stored(string? Gc, string? Server);
 
