@@ -1,4 +1,4 @@
-using Bazaar.Server.Status.Http;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -19,7 +19,9 @@ public sealed class StatusHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:status-http"]);
+        Provides: ["feature:status-http"],
+        Description: "The read-only status listener: its options and validator. The endpoints are mapped by the host.",
+        Tags: ["status", "http", "ops"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -27,6 +29,7 @@ public sealed class StatusHttpComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddModuleHealth(Manifest);
         services.AddOptions<BazaarStatusOptions>().Bind(configuration.GetSection(BazaarStatusOptions.SectionName)).ValidateOnStart();
         services.AddSingleton<IValidateOptions<BazaarStatusOptions>, BazaarStatusOptionsValidator>();
     }
