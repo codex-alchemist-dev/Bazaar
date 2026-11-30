@@ -1,7 +1,7 @@
+using Bazaar.Server.Council.Service;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
-using Bazaar.Server.Council.Service;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -35,8 +35,8 @@ public sealed class CouncilSiteAccessComponent : ICdaxModule
 
         services.AddModuleHealth(Manifest);
 
-        // Without a provider the triage report lives in memory (degrade, do not fail); the Postgres provider replaces it.
-        services.TryAddSingleton<ISiteTriageStore, InMemorySiteTriageStore>();
+        // No in-memory triage store is registered: the Postgres provider supplies ISiteTriageStore. Without it the decided-vote sink
+        // still runs (its store is optional) and the motion service is simply not resolvable, so no site vote opens (degrade, do not fail).
         services.TryAddSingleton<SiteAllowlistMotionService>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDecidedVoteSink, SiteAllowlistVoteSink>());
     }
