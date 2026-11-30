@@ -13,7 +13,12 @@ namespace Bazaar.Client.Kodo.Panes;
 /// <see cref="KodoStreamSession"/> the head owns. With no stream feed attached the session has nothing, so the panes say
 /// <c>unobserved</c> rather than healthy (doc 46 section 8.3); a head that has the Kodo stream feeds the same session.
 /// </summary>
-public sealed class KodoPaneModule(KodoStreamSession session, IKodoPermissions permissions, TimeProvider time, Func<KodoStreamSession, IDisposable?>? startFeed = null) : IPaneModule, IDisposable
+public sealed class KodoPaneModule(
+    KodoStreamSession session,
+    IKodoPermissions permissions,
+    TimeProvider time,
+    Func<KodoStreamSession, IDisposable?>? startFeed = null,
+    KodoControlClient? controls = null) : IPaneModule, IDisposable
 {
     private readonly Lock _gate = new();
     private IDisposable? _feed;
@@ -21,7 +26,7 @@ public sealed class KodoPaneModule(KodoStreamSession session, IKodoPermissions p
 
     /// <summary>A module with a fresh session, the view-only permissions and the system clock.</summary>
     public KodoPaneModule()
-        : this(new KodoStreamSession(TimeProvider.System), new KodoViewOnlyPermissions(), TimeProvider.System, DefaultFeed)
+        : this(new KodoStreamSession(TimeProvider.System), new KodoViewOnlyPermissions(), TimeProvider.System, DefaultFeed, KodoControlClient.ForCurrentServer())
     {
     }
 
@@ -68,6 +73,13 @@ public sealed class KodoPaneModule(KodoStreamSession session, IKodoPermissions p
         return view;
     }
 
+    private async Task RunControlAsync(KodoStatusPane pane, KodoControl control)
+    {
+        KodoControlResult result = await controls!.SendAsync(control, CancellationToken.None).ConfigureAwait(false);
+        pane.ControlOutcome = result.Accepted ? $"{KodoStatusMapper.Label(control)}: {result.Message}" : $"{KodoStatusMapper.Label(control)} was not run: {result.Message}";
+        Dispatcher.UIThread.Post(pane.RaiseOutcomeChanged);
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
@@ -88,9 +100,25 @@ public sealed class KodoPaneModule(KodoStreamSession session, IKodoPermissions p
         registry.Register(PaneKinds.KodoStatus, _ =>
         {
             EnsureFeed();
-            return new KodoStatusPane(new KodoStatusPaneViewModel(Session, permissions));
+            var model = new KodoStatusPaneViewModel(Session, permissions);
+            var pane = new KodoStatusPane(model);
+            if (controls is not null)
+            {
+                model.ControlRequested += (_, control) => _ = RunControlAsync(pane, control);
+            }
+
+            return pane;
         });
-        registry.RegisterView<KodoStatusPane>(pane => KeepFresh(new KodoStatusView(pane.Model), pane.Model.Session));
+        registry.RegisterView<KodoStatusPane>(pane =>
+        {
+            var view = KeepFresh(new KodoStatusView(pane.Model), pane.Model.Session);
+            pane.OutcomeChanged += (_, _) =>
+            {
+                view.Outcome = pane.ControlOutcome;
+                view.Refresh();
+            };
+            return view;
+        });
         registry.Register(PaneKinds.KodoFleet, _ => new KodoFleetPane(new KodoFleetPaneViewModel(time, permissions)));
         registry.RegisterView<KodoFleetPane>(pane => new KodoFleetView(pane.Model));
     }
