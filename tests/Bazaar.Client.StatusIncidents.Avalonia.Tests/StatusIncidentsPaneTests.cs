@@ -331,4 +331,15 @@ public sealed class StatusIncidentsPaneTests
         Assert.True(registry.TryBuildView(pane, out var view));
         Assert.IsAssignableFrom<Control>(view);
     }
+
+    [Fact]
+    public void The_publish_a_status_update_tour_is_data_whose_anchors_are_the_status_mnemonics()
+    {
+        var tour = StatusTours.PublishAStatusUpdate;
+
+        Assert.Equal("status-incidents.publish-a-status-update", tour.Id);
+        Assert.Equal(6, tour.Steps.Count);
+        var mnemonics = StatusIncidentsPaneModule.Commands.Select(c => c.Mnemonic).ToHashSet();
+        Assert.All(tour.Steps, s => Assert.Contains(s.Anchor!, mnemonics));
+    }
 }
