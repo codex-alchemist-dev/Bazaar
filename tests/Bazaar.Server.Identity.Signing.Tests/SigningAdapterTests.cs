@@ -193,3 +193,59 @@ public sealed class SigningAdapterTests : IDisposable
         Assert.IsType<StatusSnapshotSigner>(p1.GetRequiredService<Bazaar.Server.StatusIncidents.Abstractions.ISnapshotSigner>());
     }
 }
+
+public sealed class SigningCompositionTests
+{
+    private sealed class Log : Bazaar.Server.Security.Audit.IAuditLog
+    {
+        public List<Bazaar.Server.Security.Audit.AuditEntry> Entries { get; } = [];
+
+        public Task AppendAsync(Bazaar.Server.Security.Audit.AuditEntry e, CancellationToken ct = default)
+        {
+            Entries.Add(e);
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class Kek : IKekProvider
+    {
+        private readonly AesGcmKeySealer _inner = new(RandomNumberGenerator.GetBytes(32));
+        public string KekId => "k";
+        public ValueTask<byte[]> WrapAsync(ReadOnlyMemory<byte> dek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken) => _inner.SealAsync(dek, associatedData, cancellationToken);
+        public ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken) => _inner.UnsealAsync(wrappedDek, associatedData, cancellationToken);
+    }
+
+    [Fact]
+    public async Task With_kek_store_and_audit_log_the_component_builds_the_key_service_and_signs_with_an_audit_trail()
+    {
+        var log = new Log();
+        var services = new ServiceCollection();
+        services.AddSingleton<IKekProvider>(new Kek());
+        services.AddSingleton<Cdax.Identity.Signing.ISigningKeyStore>(new InMemorySigningKeyStore());
+        services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog>(log);
+        new IdentitySigningComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var sp = services.BuildServiceProvider();
+        var r = await sp.GetRequiredService<Bazaar.Server.ExportFramework.ISnapshotSigner>().SignAsync(new byte[] { 1 }, TestContext.Current.CancellationToken);
+        Assert.True(r.Ok);
+        Assert.Contains(log.Entries, e => e.Kind == "identity.signing.create" && e.Payload.Contains("\"purpose\":\"export\"", StringComparison.Ordinal));
+        Assert.Contains(log.Entries, e => e.Kind == "identity.signing.sign" && e.Payload.Contains("\"digest\":\"", StringComparison.Ordinal));
+        Assert.All(log.Entries, e => Assert.Equal("export-snapshot-signer", e.Actor));
+    }
+
+    [Fact]
+    public async Task Without_an_approval_gate_rotation_is_refused()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IKekProvider>(new Kek());
+        services.AddSingleton<Cdax.Identity.Signing.ISigningKeyStore>(new InMemorySigningKeyStore());
+        services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog>(new Log());
+        new IdentitySigningComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var sp = services.BuildServiceProvider();
+        await sp.GetRequiredService<Bazaar.Server.ExportFramework.ISnapshotSigner>().SignAsync(new byte[] { 1 }, TestContext.Current.CancellationToken);
+        var keys = Assert.IsAssignableFrom<ISigningKeyService>(typeof(IdentitySigningComponent).Assembly
+            .GetType("Bazaar.Server.Identity.Signing.SigningServiceHolder")!.GetProperty("Service")!
+            .GetValue(sp.GetRequiredService(typeof(IdentitySigningComponent).Assembly.GetType("Bazaar.Server.Identity.Signing.SigningServiceHolder")!)));
+        var ex = await Assert.ThrowsAsync<SigningKeyException>(() => keys.RotateAsync("export", "owner", TestContext.Current.CancellationToken));
+        Assert.Equal(SigningFailure.ApprovalDenied, ex.Reason);
+    }
+}

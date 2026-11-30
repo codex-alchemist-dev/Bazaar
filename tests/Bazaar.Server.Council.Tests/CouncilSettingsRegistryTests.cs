@@ -1,4 +1,3 @@
-using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;
