@@ -25,6 +25,7 @@ public sealed class ValkeyComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["secrets"],
         Provides: ["cache:valkey"],
         Description: "Valkey cache and presence provider; a cache-only dependency module, since GC fan-out stays on Postgres NOTIFY.",
         Tags: ["infrastructure", "provider"]);
