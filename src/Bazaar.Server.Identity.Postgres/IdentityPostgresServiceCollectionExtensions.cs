@@ -26,7 +26,18 @@ public static class IdentityPostgresServiceCollectionExtensions
     public static IServiceCollection AddBazaarPostgresSigningKeys(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<ISigningKeyStore, PostgresSigningKeyStore>();
+        services.TryAddSingleton(sp => new PostgresSigningKeyStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<ISigningKeyIndex>(sp => new PostgresSigningKeyIndex(sp.GetRequiredService<NpgsqlDataSource>()));
+        // With the secret store on, the signing key wraps live in it and the legacy soul_dek rows are only copied across (doc 14
+        // "One secret store"). With it off (Bazaar:Secrets:Enabled=false) the legacy table stays the store.
+        services.TryAddSingleton<ISigningKeyStore>(sp => sp.GetService<ISecretStore>() is { } secrets
+            ? new SecretStoreSigningKeyStore(sp.GetRequiredService<ISigningKeyIndex>(), secrets, sp.GetService<TimeProvider>())
+            : sp.GetRequiredService<PostgresSigningKeyStore>());
+        services.AddHostedService(sp => new LegacySigningKeyCopyService(
+            sp.GetService<ISecretStore>() is { } secrets
+                ? new LegacySigningKeyCopier(sp.GetRequiredService<PostgresSigningKeyStore>(), sp.GetRequiredService<PostgresSigningKeyStore>(), sp.GetRequiredService<ISigningKeyIndex>(), secrets, sp.GetService<TimeProvider>())
+                : null,
+            sp.GetRequiredService<ILogger<LegacySigningKeyCopyService>>()));
         return services;
     }
 
