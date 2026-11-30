@@ -216,7 +216,7 @@ public sealed class PgGcStreamSource(
         {
             var item = items[i];
             if (badgeById is not null && badgeById.TryGetValue(item.AuthorId, out var badge))
-                item = item with { AuthorRole = badge.Role, AuthorModel = badge.Model };
+                item = item with { AuthorRole = badge.Role, AuthorModel = badge.Model, AuthorName = badge.Name };
             if (costById is not null && costById.TryGetValue(item.MessageId, out var cost))
                 item = item with { CostAmount = cost.Amount, CostUnit = cost.Unit };
             items[i] = item;

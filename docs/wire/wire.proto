@@ -997,6 +997,7 @@ message WireGcMessage {
   optional string author_model = 13;
   optional string cost_amount = 14;
   optional string cost_unit = 15;
+  optional string author_name = 16;
 }
 
 message WireGcReaction {

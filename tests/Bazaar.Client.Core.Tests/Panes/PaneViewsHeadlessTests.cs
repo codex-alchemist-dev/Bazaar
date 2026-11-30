@@ -50,4 +50,26 @@ public class PaneViewsHeadlessTests
         Assert.Contains("Ready (1)", texts);
         Assert.Contains("Schema [Blocked]", texts);
     }
+
+    [AvaloniaFact]
+    public void Kanban_view_lays_all_five_columns_side_by_side_without_overlap()
+    {
+        var pane = new KanbanPaneViewModel(PaneRegistryTests.Descriptor("bazaar.kanban", "{\"cards\":[]}"));
+        var window = new Window { Content = TestPanes.CreateRegistry().CreateView(pane), Width = 900, Height = 500 };
+        window.Show();
+        window.UpdateLayout();
+
+        var headers = window.GetLogicalDescendants().OfType<TextBlock>()
+            .Where(t => t.Text is "Backlog (0)" or "Ready (0)" or "In progress (0)" or "Review (0)" or "Done (0)")
+            .ToList();
+        Assert.Equal(5, headers.Count);
+        var lefts = headers.Select(h => Avalonia.VisualExtensions.TranslatePoint(h, new Avalonia.Point(0, 0), window)!.Value.X).OrderBy(x => x).ToList();
+        for (int k = 1; k < lefts.Count; k++)
+        {
+            Assert.True(lefts[k] - lefts[k - 1] >= 100, $"Column {k} starts {lefts[k] - lefts[k - 1]} px after the previous one.");
+        }
+
+        Assert.True(lefts[^1] < 900, "The last column starts inside the pane.");
+        window.Close();
+    }
 }
