@@ -38,6 +38,12 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.Annotation\Bazaar.Client.Annotation.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SignIn\Bazaar.Client.SignIn.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SignIn.Avalonia\Bazaar.Client.SignIn.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SignIn.Storage\Bazaar.Client.SignIn.Storage.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Push\Bazaar.Client.Push.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Push.Wire\Bazaar.Client.Push.Wire.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Push.UnifiedPush\Bazaar.Client.Push.UnifiedPush.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Annotation.Avalonia\Bazaar.Client.Annotation.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Approvals\Bazaar.Client.Approvals.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Approvals.Avalonia\Bazaar.Client.Approvals.Avalonia.csproj" />

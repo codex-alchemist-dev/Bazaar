@@ -97,4 +97,102 @@ public class CouncilSealedReasonTests
         Assert.Throws<CryptographicException>(() => CouncilSealedBlob.Unpack(new byte[5], keyId));
         Assert.Throws<CryptographicException>(() => CouncilSealedBlob.Pack(new ReasoningCiphertext(keyId, [1], new byte[11])));
     }
+
+    private const string _ownerText = "The owner sides with beta because it is simpler.";
+
+    private static async Task<(CouncilHarness H, Guid Id)> EscalatedThenResolvedAsync(string? reasoning)
+    {
+        var h = new CouncilHarness();
+        h.AddThreeVoters();
+        string[] options = ["alpha", "beta", "gamma"];
+        var service = h.CreateService();
+        var id = await service.OpenAsync("ada", h.Motion(VoteKind.OptionChoice, options: options), CancellationToken.None);
+        string[] choices = ["alpha", "beta", "gamma"];
+        for (var round = 0; round < 2; round++)
+        {
+            for (var v = 0; v < _threeVoters.Length; v++)
+            {
+                var ballot = round == 0 ? Ballots.Independent(_threeVoters[v], choices[v]) : Ballots.FollowUp(_threeVoters[v], choices[v]);
+                await service.SubmitBallotAsync(id, _threeVoters[v], ballot, CancellationToken.None);
+            }
+        }
+
+        await service.ResolveEscalationAsync(id, CouncilHarness.OwnerId, "beta", reasoning, CancellationToken.None);
+        return (h, id);
+    }
+
+    [Fact]
+    public async Task Owner_reasoning_is_sealed_under_the_owners_key_and_never_in_the_clear()
+    {
+        var (h, id) = await EscalatedThenResolvedAsync(_ownerText);
+
+        var ownerRow = h.Events.OfKind("council.reason").Single(e => e.IdempotencyKey.EndsWith(":owner_resolution:owner_resolution", StringComparison.Ordinal));
+        var ownerId = CouncilHarness.OwnerId.ToString("D");
+        Assert.Equal($"reason:{id:D}:{ownerId}:owner_resolution:owner_resolution", ownerRow.IdempotencyKey);
+        Assert.NotNull(ownerRow.SealedBlob);
+        Assert.NotEqual(Guid.Empty, ownerRow.SealedKeyId);
+        using var doc = JsonDocument.Parse(ownerRow.PayloadJson);
+        Assert.Equal("owner_resolution", doc.RootElement.GetProperty("context").GetString());
+        Assert.Equal(ownerId, doc.RootElement.GetProperty("voter_id").GetString());
+
+        // No event of any kind carries the text, in the payload or in the sealed bytes.
+        foreach (var evt in h.Events.Events)
+        {
+            Assert.DoesNotContain(_ownerText, evt.PayloadJson, StringComparison.Ordinal);
+            if (evt.SealedBlob is { } blob)
+                Assert.DoesNotContain(_ownerText, Encoding.UTF8.GetString(blob), StringComparison.Ordinal);
+        }
+
+        var decision = h.Events.OfKind("council.decision").Single();
+        Assert.Contains("\"has_owner_reasoning\":true", decision.PayloadJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Owner_reasoning_opens_with_the_owners_key_and_is_unreadable_after_the_key_is_destroyed()
+    {
+        var (h, _) = await EscalatedThenResolvedAsync(_ownerText);
+        var ownerRow = h.Events.OfKind("council.reason").Single(e => e.IdempotencyKey.EndsWith(":owner_resolution:owner_resolution", StringComparison.Ordinal));
+        var sealedText = CouncilSealedBlob.Unpack(ownerRow.SealedBlob!, ownerRow.SealedKeyId!.Value);
+        var ownerId = CouncilHarness.OwnerId.ToString("D");
+
+        Assert.Equal(_ownerText, await h.Store.Cipher.OpenAsync(ownerId, sealedText, CancellationToken.None));
+
+        h.Store.Cipher.Destroy(ownerId);
+
+        await Assert.ThrowsAsync<CryptographicException>(async () => await h.Store.Cipher.OpenAsync(ownerId, sealedText, CancellationToken.None));
+        // Erasure keeps structure: the decision event and its choice are still there.
+        Assert.Contains("\"choice\":\"beta\"", h.Events.OfKind("council.decision").Single().PayloadJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Resolution_without_reasoning_writes_no_owner_row()
+    {
+        var (h, _) = await EscalatedThenResolvedAsync(null);
+
+        Assert.DoesNotContain(h.Events.OfKind("council.reason"), e => e.IdempotencyKey.EndsWith(":owner_resolution:owner_resolution", StringComparison.Ordinal));
+        Assert.Contains("\"has_owner_reasoning\":false", h.Events.OfKind("council.decision").Single().PayloadJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Owner_reasoning_is_refused_before_any_state_change_when_no_cipher_is_registered()
+    {
+        var h = new CouncilHarness();
+        h.AddThreeVoters();
+        var service = h.CreateService();
+        var id = await service.OpenAsync("ada", h.Motion(VoteKind.OptionChoice, options: ["alpha", "beta", "gamma"]), CancellationToken.None);
+        string[] choices = ["alpha", "beta", "gamma"];
+        for (var round = 0; round < 2; round++)
+        {
+            for (var v = 0; v < _threeVoters.Length; v++)
+            {
+                await service.SubmitBallotAsync(id, _threeVoters[v], round == 0 ? Ballots.Independent(_threeVoters[v], choices[v]) : Ballots.FollowUp(_threeVoters[v], choices[v]), CancellationToken.None);
+            }
+        }
+
+        var noCipher = new CouncilService(h.Store, h.Events, h.Membership, h.Options, h.Clock, h.Writer);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            noCipher.ResolveEscalationAsync(id, CouncilHarness.OwnerId, "beta", _ownerText, CancellationToken.None));
+        Assert.Empty(h.Events.OfKind("council.decision"));
+    }
 }

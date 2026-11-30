@@ -1,0 +1,3 @@
+# Server modules that no named host loads (Bazaar.Server.Host, Bazaar.Server.Setup.Host, Bazaar.Admin reach nothing through ProjectReference),
+# exempt by design. Format: one "ProjectName | reason" per line. The project must be a real src server module that is NOT reachable
+# from a named host, and the reason must be non-empty. A listed project that a host later reaches fails until its line is removed.

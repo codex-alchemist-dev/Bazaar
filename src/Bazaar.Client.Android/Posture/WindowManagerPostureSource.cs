@@ -1,12 +1,14 @@
 using Android.App;
 using AndroidX.Window.Layout;
 using Bazaar.Client.Mobile;
+using Bazaar.Client.Posture;
 
 namespace Bazaar.Client.Android.Posture;
 
 /// <summary>
 /// Android posture source over Jetpack WindowManager (doc 29, WP2). It reads the activity's folding feature, passes the
-/// platform values to <see cref="FoldPosture.Map(FoldSnapshot)"/> and emits only real changes. Provisional, pending spike S13.
+/// platform values to <see cref="FoldPosture.ToState(FoldSnapshot)"/> and raises <see cref="Changed"/> only on real changes. It is the
+/// Android implementation of the one shared <see cref="IPostureSource"/> (doc 93). Provisional, pending spike S13.
 /// </summary>
 /// <remarks>
 /// Binding note: Xamarin.AndroidX.Window 1.5.1.3 has no Activity, Executor and Consumer listener on
@@ -18,7 +20,6 @@ namespace Bazaar.Client.Android.Posture;
 public sealed class WindowManagerPostureSource : IPostureSource
 {
     private readonly IWindowInfoTracker _tracker;
-    private readonly List<IObserver<PostureKind>> _observers = [];
     private Activity? _activity;
 
     /// <summary>Creates the source for one activity. Call on the UI thread.</summary>
@@ -27,48 +28,37 @@ public sealed class WindowManagerPostureSource : IPostureSource
         ArgumentNullException.ThrowIfNull(activity);
         _activity = activity;
         _tracker = WindowInfoTracker.GetOrCreate(activity);
-        Current = FoldPosture.Map(ReadSnapshot(_tracker, activity));
+        Current = FoldPosture.ToState(ReadSnapshot(_tracker, activity));
     }
 
-    public PostureKind Current { get; private set; }
+    /// <inheritdoc />
+    public PostureState Current { get; private set; }
 
-    public IObservable<PostureKind> Changes => new Subscribable(this);
+    /// <inheritdoc />
+    public event EventHandler<PostureState>? Changed;
 
     /// <summary>
-    /// Reads the fold state again and emits the new posture if it changed. Call on the UI thread, for example from the
-    /// activity's <c>OnConfigurationChanged</c>. Nothing is emitted when the posture is the same as before.
+    /// Reads the fold state again and raises <see cref="Changed"/> if it changed. Call on the UI thread, for example from the
+    /// activity's <c>OnConfigurationChanged</c>. Nothing is raised when the posture is the same as before.
     /// </summary>
     public void Refresh()
     {
         var activity = _activity ?? throw new ObjectDisposedException(nameof(WindowManagerPostureSource));
-        var next = FoldPosture.Map(ReadSnapshot(_tracker, activity));
+        var next = FoldPosture.ToState(ReadSnapshot(_tracker, activity));
         if (next == Current)
         {
             return;
         }
 
         Current = next;
-        foreach (var observer in _observers.ToArray())
-        {
-            observer.OnNext(next);
-        }
+        Changed?.Invoke(this, next);
     }
 
     public void Dispose()
     {
-        if (_activity is null)
-        {
-            return;
-        }
-
-        // No platform listener is registered, so there is nothing to unregister. Observers are completed and the activity is released.
+        // No platform listener is registered, so there is nothing to unregister. The activity is released.
         _activity = null;
-        foreach (var observer in _observers.ToArray())
-        {
-            observer.OnCompleted();
-        }
-
-        _observers.Clear();
+        Changed = null;
     }
 
     /// <summary>Translates the platform layout into the pure snapshot. No folding feature gives <see cref="FoldSnapshot.NoFold"/>.</summary>
@@ -90,28 +80,5 @@ public sealed class WindowManagerPostureSource : IPostureSource
         }
 
         return FoldSnapshot.NoFold;
-    }
-
-    private sealed class Subscribable(WindowManagerPostureSource owner) : IObservable<PostureKind>
-    {
-        public IDisposable Subscribe(IObserver<PostureKind> observer)
-        {
-            ArgumentNullException.ThrowIfNull(observer);
-            var unsubscriber = new Unsubscriber(owner._observers, observer);
-            if (owner._activity is null)
-            {
-                // A disposed source has nothing more to report, so the observer completes at once.
-                observer.OnCompleted();
-                return unsubscriber;
-            }
-
-            owner._observers.Add(observer);
-            return unsubscriber;
-        }
-    }
-
-    private sealed class Unsubscriber(List<IObserver<PostureKind>> observers, IObserver<PostureKind> observer) : IDisposable
-    {
-        public void Dispose() => observers.Remove(observer);
     }
 }
