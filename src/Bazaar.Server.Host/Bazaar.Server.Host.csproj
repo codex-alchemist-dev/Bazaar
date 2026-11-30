@@ -230,6 +230,7 @@
     <ProjectReference Include="..\Bazaar.Server.SignIn.WebAuthn.Session\Bazaar.Server.SignIn.WebAuthn.Session.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MemberRoster\Bazaar.Server.MemberRoster.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MemberRoster.Postgres\Bazaar.Server.MemberRoster.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Degradation\Bazaar.Degradation.csproj" />
     <ProjectReference Include="..\Bazaar.Server.StatusProviders\Bazaar.Server.StatusProviders.csproj" />
     <ProjectReference Include="..\Bazaar.Server.StatusProviders.Postgres\Bazaar.Server.StatusProviders.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Approvals\Bazaar.Approvals.csproj" />

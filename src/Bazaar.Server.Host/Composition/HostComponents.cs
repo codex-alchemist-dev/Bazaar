@@ -244,6 +244,7 @@ public static class HostComponents
         new CommunityGitHubBridgeComponent(),
         new MemberRosterComponent(),
         new StatusProvidersComponent(),
+        new Bazaar.Degradation.DegradationComponent(),
         new ConstellationComponent(),
         new BackupComponent(),
         new SearchComponent(),
