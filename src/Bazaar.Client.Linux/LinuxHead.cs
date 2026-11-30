@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using Bazaar.Accessibility;
+using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Client.Athanor;
@@ -19,6 +20,7 @@ using Bazaar.Client.Constellation.Abstractions;
 using Bazaar.Client.Core;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Panes.Avalonia;
+using Bazaar.Client.DefaultApp;
 using Bazaar.Client.DefaultApp.Linux;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitSolarSystem.Abstractions;
@@ -29,6 +31,7 @@ using Bazaar.Client.Motion;
 using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.Navigation;
 using Bazaar.Client.Navigation.Abstractions;
+using Bazaar.Client.PaneFeeds;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Posture;
 using Bazaar.Client.Preferences;
@@ -55,6 +58,7 @@ namespace Bazaar.Client.Linux;
 /// <param name="DataDir">The client data directory the support bundle reads and writes.</param>
 /// <param name="ClientBuild">Build label sent in the chat <c>hello</c>.</param>
 /// <param name="Log">Receives one line per problem.</param>
+/// <param name="ProjectId">The project the Kanban board and Schedule pane show, chosen before the window opens (doc 93 section 8). Null when none is chosen.</param>
 internal sealed record LinuxHeadOptions(
     ChatConnectionSettings? Settings,
     LinuxPaths Paths,
@@ -62,7 +66,8 @@ internal sealed record LinuxHeadOptions(
     UpdateHost Updates,
     string DataDir,
     string ClientBuild,
-    Action<string> Log);
+    Action<string> Log,
+    Guid? ProjectId = null);
 
 /// <summary>
 /// The Linux head's pane host (doc 30 section 1, doc 28): composes the pane modules into a registry, shows one pane at a time in
@@ -72,7 +77,6 @@ internal sealed record LinuxHeadOptions(
 /// </summary>
 internal sealed class LinuxHead : IAsyncDisposable
 {
-    private static readonly JsonElement _emptyModel = JsonElement.Parse("{}");
 
     private const string _athanorFlag = "--athanor";
 
@@ -81,13 +85,15 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly LatePaneSurface _surface = new();
     private readonly TerminalSessionManager _terminals;
     private readonly ServerTerminalConnection? _terminalWire;
-    private readonly ChatHost? _chat;
+    private readonly GcChatSwitch _gcChats;
+    private readonly GcListViewModel _gcList;
     private readonly LinuxHeadOptions _options;
     private readonly UpdateNoticeBanner _banner;
     private readonly UpdateRestart _restart;
     private readonly AthanorEditorServices? _athanor;
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
+    private PaneModelFeeds _feeds = new();
     private int _disposed;
 
     private LinuxHead(LinuxHeadOptions options)
@@ -105,6 +111,10 @@ internal sealed class LinuxHead : IAsyncDisposable
             log($"Bazaar: {ex.Message}");
         }
 
+        // The saved session was loaded by Program.Main before the window (LinuxClientSessions.StartCredential), so the pane feeds carry it.
+        // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
+        _feeds = ServerPaneFeeds.Create(ClientServer.Current, "linux", options.ProjectId);
+
         Directory.CreateDirectory(options.Paths.StateDirectory);
         // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
         _terminalWire = options.Settings is { } server
@@ -120,20 +130,35 @@ internal sealed class LinuxHead : IAsyncDisposable
             new FilePreferenceStorage(options.Paths.PreferencesFile, log));
         var viewActions = ViewActionRouter.ForServices(new PaneNavigator(_surface), _commands, Preferences);
 
+        // The chat the person runs, and the GC list that fills the pane while no chat is open (docs/design/28, GC pane).
+        var cursors = new FileCursorStore(options.Paths.CursorFile);
+        _gcChats = new GcChatSwitch(
+            gc => ChatSettingsResolver.ForGroupChat(gc, ClientServer.Current, ClientCredential.Current, Environment.GetEnvironmentVariable(ChatConnectionSettings.NameVariable)),
+            cursors,
+            "linux",
+            options.ClientBuild,
+            action => Dispatcher.UIThread.Post(action),
+            log,
+            remember: s => ChatSettingsResolver.Remember(options.Paths.LastGcFile, s),
+            onWelcome: options.Updates.OnWelcome);
         if (options.Settings is { } settings)
         {
-            _chat = ChatHost.Start(settings, new FileCursorStore(options.Paths.CursorFile), "linux", options.ClientBuild, action => Dispatcher.UIThread.Post(action), log, options.Updates.OnWelcome);
+            _gcChats.Start(settings);
         }
+
+        _gcList = new GcListViewModel(_gcChats.Open, gc => GcListViewModel.LastReadFrom(cursors, gc), _gcChats.Current?.Model);
 
         var context = new PaneModuleContext(Report: message => log($"Bazaar: {message}"))
             .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
             .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
+            .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
-        if (_chat is not null)
+        context = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(_gcList);
+        if (_gcChats.Current is { } running)
         {
-            context = context.With<IChatViewModel>(_chat.Model).With<IChatViewFactory>(ChatViewFactory.Instance);
+            context = context.With<IChatViewModel>(running.Model);
         }
 
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
@@ -159,6 +184,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         RegisterCommands();
         _surface.Bind(Registry.Contains, ShowAsync);
+        LoadGcList(options.ClientBuild);
 
         // The update notice strip sits above the pane slot, inside the shell chrome (doc 30 section 7).
         var restart = options.Updates.CreateRestart(options.Args, () => _ = QuitAfterDisposeAsync());
@@ -191,6 +217,22 @@ internal sealed class LinuxHead : IAsyncDisposable
         ShellHost.Install(Window, new SystemLocaleSource(), new AnnouncementGate(TimeProvider.System));
         Window.Opened += async (_, _) => await AttachPaletteAsync();
         Window.Closed += async (_, _) => await DisposeAsync();
+    }
+
+    /// <summary>Fills the GC list from the server, off the UI thread. Without a signed-in session the list says so.</summary>
+    private void LoadGcList(string clientBuild)
+    {
+        var token = ClientCredential.Current;
+        if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
+        {
+            _gcList.ShowStatus(GcListViewModel.StatusSignedOut);
+            return;
+        }
+
+        var server = EndpointWireClient.SocketUri(ClientServer.Current);
+        _ = _gcList.LoadAsync(
+            ct => GcStartChoice.FetchAsync(server, token, "linux", clientBuild, TimeProvider.System, ct),
+            action => Dispatcher.UIThread.Post(action));
     }
 
     /// <summary>The main window. Its content is the pane slot, wrapped by the shell chrome.</summary>
@@ -250,10 +292,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
-        if (_chat is not null)
-        {
-            await _chat.DisposeAsync().ConfigureAwait(false);
-        }
+        await _gcChats.DisposeAsync().ConfigureAwait(false);
 
         if (_athanor is not null)
         {
@@ -287,11 +326,31 @@ internal sealed class LinuxHead : IAsyncDisposable
             _terminals.OpenLocal();
         }
 
-        var descriptor = paneKind == PaneKinds.Kanban
+        var fallback = paneKind == PaneKinds.Kanban
             ? RyuseiFudaPanes.WindowPane
-            : new PaneDescriptor(paneKind, paneKind, string.Empty, _emptyModel);
-        _slot.Content = new ScrollViewer { Content = PaneHost.Build([descriptor], Registry) };
+            : new PaneDescriptor(paneKind, paneKind, string.Empty, PaneEmptyModels.For(paneKind));
+        if (_feeds.Has(paneKind))
+        {
+            _slot.Content = new TextBlock { Text = "Loading…", Margin = new Thickness(16) };
+            _ = LoadPaneAsync(paneKind, fallback);
+        }
+        else
+        {
+            _slot.Content = new ScrollViewer { Content = PaneHost.Build([fallback], Registry) };
+        }
+
         ShownKind = paneKind;
+    }
+
+    /// <summary>Reads the pane's model from the server off the UI thread, then replaces the loading text if the person is still on that pane.</summary>
+    private async Task LoadPaneAsync(string paneKind, PaneDescriptor fallback)
+    {
+        var descriptor = await Task.Run(() => _feeds.ResolveOrFallbackAsync(paneKind, fallback.Title, fallback.Model, _options.Log)).ConfigureAwait(false);
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            if (ShownKind != paneKind || Volatile.Read(ref _disposed) != 0) return;
+            _slot.Content = new ScrollViewer { Content = PaneHost.Build([descriptor], Registry) };
+        });
     }
 
     private void RegisterCommands()

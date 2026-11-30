@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -18,12 +19,15 @@ public sealed class LuckyComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:lucky"]);
+        Provides: ["feature:lucky"],
+        Description: "The I'm Feeling Lucky module: a timed owner-started brainstorm where opted-in agents record ideas and the owner marks some for cards.",
+        Tags: ["agents", "chat"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var luckySettings = configuration.GetSection("Bazaar:Lucky").Get<LuckySettings>() ?? new LuckySettings();
         luckySettings.Validate();
         services.TryAddSingleton(luckySettings);

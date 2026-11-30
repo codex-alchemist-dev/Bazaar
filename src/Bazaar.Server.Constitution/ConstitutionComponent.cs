@@ -1,5 +1,9 @@
+using Bazaar.Server.Agents.Scheduling;
+using Bazaar.Server.Company.Constitution.Gate;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -18,18 +22,25 @@ public sealed class ConstitutionComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:constitution"]);
+        Provides: ["feature:constitution"],
+        Description: "Company constitution gate that records each Soul's acknowledgement and blocks activation until the constitution is accepted.",
+        Tags: ["company", "safety"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton<IConstitutionAckService>(sp => new ConstitutionAckService(
             sp.GetRequiredService<IAcceptedConstitutionSource>(),
             sp.GetRequiredService<IConstitutionAckStore>(),
             sp.GetService<TimeProvider>()));
+
+        // The wake gate (doc 24): checked by the turn loop before a wake. Needs Souls and the setting; degrades to allow without them.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, ConstitutionSettingContribution>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IAsyncAgentWakeGate, ConstitutionWakeGate>());
     }
 }

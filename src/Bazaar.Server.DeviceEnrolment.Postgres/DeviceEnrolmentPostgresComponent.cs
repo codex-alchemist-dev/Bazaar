@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,7 +18,9 @@ public sealed class DeviceEnrolmentPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:device-enrolment-postgres"]);
+        Provides: ["provider:device-enrolment-postgres"],
+        Description: "Postgres stores for device enrolment: enrolments, biometric credentials and refusal audit records.",
+        Tags: ["identity", "provider", "data"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -26,6 +29,7 @@ public sealed class DeviceEnrolmentPostgresComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarDeviceEnrolmentPostgres();
     }

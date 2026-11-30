@@ -3,6 +3,7 @@ using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Company;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SoulProfile;
 using Bazaar.Server.Souls;
 using Bazaar.Server.Walkthrough;
@@ -32,12 +33,15 @@ public sealed class FirstRunAdaptersComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["soul-profile"],
-        Provides: []);
+        Provides: [],
+        Description: "Connects the read-only profile route to the modules that own its data, including the company profile and first-run markers.",
+        Tags: ["setup", "integration"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IBearerPersonLookup>(sp =>
             sp.GetService<IAccessTokenVerifier>() is { } verifier && sp.GetService<SignedInPersonLookup>() is { } people
                 ? new WhoAmIBearerPersonLookup(verifier, people)

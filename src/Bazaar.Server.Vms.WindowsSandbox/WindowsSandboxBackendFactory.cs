@@ -9,6 +9,15 @@ public static class WindowsSandboxBackendFactory
     /// <summary>Configuration section for the Windows Sandbox backend. Keys: HostBaseImage (GUID), ConfigDirectory, Networking.</summary>
     public const string SectionName = "Bazaar:Vms:WindowsSandbox";
 
+    /// <summary>The configured network mode. An unset or unreadable value is <see cref="WindowsSandboxNetworking.Disable"/>.</summary>
+    public static WindowsSandboxNetworking NetworkingOf(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        return Enum.TryParse<WindowsSandboxNetworking>(configuration.GetSection(SectionName)["Networking"], ignoreCase: true, out var parsed)
+            ? parsed
+            : WindowsSandboxNetworking.Disable;
+    }
+
     /// <summary>The Windows Sandbox backend, or null when its section does not name a base image and a config directory.</summary>
     public static WindowsSandboxBackend? TryCreate(IConfiguration configuration)
     {
@@ -20,9 +29,7 @@ public static class WindowsSandboxBackendFactory
             return null;
         }
 
-        var networking = Enum.TryParse<WindowsSandboxNetworking>(section["Networking"], ignoreCase: true, out var parsed)
-            ? parsed
-            : WindowsSandboxNetworking.Disable;
+        var networking = NetworkingOf(configuration);
         return new WindowsSandboxBackend(
             new WsbCliSandboxHost(new ProcessWsbCommandRunner(), configDirectory),
             new WindowsSandboxHostFacts(),

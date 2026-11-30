@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,12 +18,15 @@ public sealed class InstallComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:install"]);
+        Provides: ["feature:install"],
+        Description: "Module install gate. Checks each module's signature, host and permissions before the module is allowed to load.",
+        Tags: ["platform", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         // Behaviour neutral: no registrations move into the component in this change.
     }
 }

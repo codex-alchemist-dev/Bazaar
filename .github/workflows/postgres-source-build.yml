@@ -176,7 +176,7 @@ jobs:
           global-json-file: global.json
 
       - name: Fetch the bundle built by the Linux job
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pg-src-bundle-linux-18
           path: ${{ runner.temp }}/pg-src-bundle/18

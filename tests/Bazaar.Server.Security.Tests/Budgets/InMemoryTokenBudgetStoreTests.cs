@@ -188,4 +188,34 @@ public class InMemoryTokenBudgetStoreTests
 
         Assert.All(decisions, decision => Assert.True(decision.Allowed));
     }
+
+    private static TokenBudgetOptions Limits(long hour) => new() { HourlyTokens = hour, DailyTokens = 1000, WeeklyTokens = 5000 };
+
+    [Fact]
+    public async Task A_long_max_spend_after_a_small_one_is_denied_and_not_written()
+    {
+        var store = new InMemoryTokenBudgetStore();
+        var ct = TestContext.Current.CancellationToken;
+        Assert.True((await store.TryConsume("agent-a", _start, 1, Limits(100), ct)).Allowed);
+
+        var decision = await store.TryConsume("agent-a", _start.AddSeconds(1), long.MaxValue, Limits(100), ct);
+
+        Assert.False(decision.Allowed);
+        var spends = await store.LoadSince("agent-a", _start.AddDays(-8), ct);
+        Assert.Equal(1, spends.Sum(spend => spend.Tokens));
+    }
+
+    [Fact]
+    public async Task An_exact_fit_is_still_allowed()
+    {
+        var store = new InMemoryTokenBudgetStore();
+        var ct = TestContext.Current.CancellationToken;
+        Assert.True((await store.TryConsume("agent-a", _start, 60, Limits(100), ct)).Allowed);
+
+        var decision = await store.TryConsume("agent-a", _start.AddSeconds(1), 40, Limits(100), ct);
+
+        Assert.True(decision.Allowed);
+        Assert.Equal(0, decision.Remaining);
+        Assert.False((await store.TryConsume("agent-a", _start.AddSeconds(2), 1, Limits(100), ct)).Allowed);
+    }
 }

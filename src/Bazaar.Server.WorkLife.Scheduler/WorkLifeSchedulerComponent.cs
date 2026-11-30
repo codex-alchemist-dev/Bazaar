@@ -1,5 +1,6 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gateway.Pipeline;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.WorkLife.Scheduler.Abstractions;
 using Cdax.Core;
@@ -24,12 +25,18 @@ public sealed class WorkLifeSchedulerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["presence-sources"],
-        Provides: ["feature:work-life-scheduler"]);
+        SoftDependsOn: ["agent-turns"],
+        Provides: ["feature:work-life-scheduler"],
+        Description: "Shift scheduler that moves each agent between availability states from its schedule and reports them to presence.",
+        Tags: ["work-life", "agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarWorkLifeScheduler(configuration);
+    }
 }
 
 /// <summary>Registers the shift scheduler.</summary>

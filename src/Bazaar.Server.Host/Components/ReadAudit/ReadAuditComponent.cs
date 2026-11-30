@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.ReadAudit.Npgsql;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -23,12 +24,15 @@ public sealed class ReadAuditComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
-        Provides: ["feature:read-audit"]);
+        Provides: ["feature:read-audit"],
+        Description: "Read audit that records reads of personal data through an audited data source. On by default.",
+        Tags: ["audit", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection(SectionName);
         if (!section.GetValue("Enabled", true))
             return;

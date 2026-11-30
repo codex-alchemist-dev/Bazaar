@@ -51,6 +51,17 @@ public class MailSplitTests
     }
 
     [Fact]
+    public void Quarantine_never_depends_on_the_optional_scam_baiting_module()
+    {
+        // Scam mail is quarantined whether or not the optional protocol is on (doc 22, doc 45 section 1.11), so the quarantine path
+        // must not be able to consult the protocol: neither the mail core nor its abstractions reference the ScamBait module.
+        foreach (var project in new[] { _neutralMail, _neutralMailAbstractions })
+        {
+            Assert.DoesNotContain("Bazaar.Server.Mail.ScamBait", ArchitectureRules.ProjectReferenceNames(RepoPaths.ProjectFile(project)));
+        }
+    }
+
+    [Fact]
     public void Core_references_no_mail_provider_and_no_neutral_mail_implementation()
     {
         var references = ArchitectureRules.ProjectReferenceNames(RepoPaths.ProjectFile(_core)).ToArray();

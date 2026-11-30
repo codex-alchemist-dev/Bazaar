@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.0, schema hash sha256:ab286b2ffd52b3ecd04e74a9f3a99fdf42b09bec0b790a2ca7bbe407e929949d. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
-  "x-protocol": { "major": 1, "minor": 0 },
-  "x-schemaHash": "sha256:ab286b2ffd52b3ecd04e74a9f3a99fdf42b09bec0b790a2ca7bbe407e929949d",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.1, schema hash sha256:0c51eca42eda51147ac31f74f3145678298563cfc257a0d9c9bf12aabd04e4f7. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "x-protocol": { "major": 1, "minor": 1 },
+  "x-schemaHash": "sha256:0c51eca42eda51147ac31f74f3145678298563cfc257a0d9c9bf12aabd04e4f7",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -1249,7 +1249,8 @@
         "upgradeRequired": { "anyOf": [ { "type": "boolean" }, { "type": "null" } ] },
         "minimumBuild": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
         "schemaVersion": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
-        "previousMajorSupported": { "anyOf": [ { "type": "boolean" }, { "type": "null" } ] }
+        "previousMajorSupported": { "anyOf": [ { "type": "boolean" }, { "type": "null" } ] },
+        "offers": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireOffer" } }, { "type": "null" } ] }
       },
       "required": ["version", "minor", "codec", "principalId", "serverTime", "heartbeatIntervalS", "heartbeatTimeoutS", "limits", "capabilities", "uiRevision"],
       "additionalProperties": true
@@ -1277,7 +1278,11 @@
         "edited": { "type": "boolean" },
         "mentions": { "type": "array", "items": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" } },
         "replyToN": { "anyOf": [ { "type": "integer" }, { "type": "null" } ] },
-        "withdrawn": { "type": "boolean" }
+        "withdrawn": { "type": "boolean" },
+        "authorRole": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "authorModel": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "costAmount": { "anyOf": [ { "type": "number" }, { "type": "null" } ] },
+        "costUnit": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
       },
       "required": ["gcId", "n", "ev", "messageId", "authorId", "text", "ts", "edited", "mentions"],
       "additionalProperties": true
@@ -1303,6 +1308,17 @@
         "replayPageSize": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }
       },
       "required": ["maxFrameBytes", "inflightRequestsMax", "replayPageSize"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.WireOffer": {
+      "type": "object",
+      "properties": {
+        "transport": { "type": "string" },
+        "endpoint": { "type": "string" },
+        "alpn": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "codecs": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["transport", "endpoint", "codecs"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Wire.WirePresenceRow": {

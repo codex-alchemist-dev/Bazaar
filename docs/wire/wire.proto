@@ -59,6 +59,10 @@ message StreamCursorList {
   repeated StreamCursor items = 1;
 }
 
+message WireOfferList {
+  repeated WireOffer items = 1;
+}
+
 enum GraphEdgeKind {
   GRAPH_EDGE_KIND_UNSPECIFIED = 0; // unspecified
   GRAPH_EDGE_KIND_DEPENDS_ON = 1; // dependsOn
@@ -880,6 +884,7 @@ message Welcome {
   optional string minimum_build = 12;
   optional string schema_version = 13;
   optional bool previous_major_supported = 14;
+  WireOfferList offers = 15;
 }
 
 message WireError {
@@ -900,6 +905,10 @@ message WireGcMessage {
   repeated bytes mentions = 9;
   optional int64 reply_to_n = 10;
   bool withdrawn = 11;
+  optional string author_role = 12;
+  optional string author_model = 13;
+  optional string cost_amount = 14;
+  optional string cost_unit = 15;
 }
 
 message WireGcReaction {
@@ -915,6 +924,13 @@ message WireLimits {
   int32 max_frame_bytes = 1;
   int32 inflight_requests_max = 2;
   int32 replay_page_size = 3;
+}
+
+message WireOffer {
+  string transport = 1;
+  string endpoint = 2;
+  optional string alpn = 3;
+  repeated string codecs = 4;
 }
 
 message WirePresenceRow {

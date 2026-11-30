@@ -1,6 +1,7 @@
 using Bazaar.Server.Components.Backup.Jobs;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Components.Backup.Processes;
+using Bazaar.Server.Modules.Health;
 using Cdax.Backup;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -24,12 +25,15 @@ public sealed class BackupComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:backup"]);
+        Provides: ["feature:backup"],
+        Description: "Backup feature. Keeps the run log that the status card and alerts read; it depends on no other component.",
+        Tags: ["backup", "observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IBackupRunLog, InMemoryBackupRunLog>();
 
         var options = new BaseBackupJobOptions();

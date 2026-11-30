@@ -36,21 +36,33 @@ internal static class TokenBudgetEvaluator
                 TokenBudgetWindow.Day => dayUsed,
                 _ => weekUsed,
             };
-            tightest = Math.Min(tightest, Math.Max(0, limit - used));
+            var room = Room(limit, used);
+            tightest = Math.Min(tightest, room);
 
-            if (blocked is not null || used + tokens <= limit)
+            // Compared as tokens <= room, never used + tokens <= limit: that sum wraps negative for a huge token count.
+            if (blocked is not null || tokens <= room)
             {
                 continue;
             }
 
             blocked = window;
-            needed = used + tokens - limit;
+            needed = SaturatingAdd(tokens, used - Math.Min(used, limit));
             neverFits = tokens > limit;
         }
 
         return blocked is null
             ? new TokenBudgetDecision(Allowed: true, Window: null, Remaining: tightest - tokens, RetryAfter: TimeSpan.Zero)
             : new TokenBudgetDecision(Allowed: false, Window: blocked, Remaining: tightest, RetryAfter: TimeSpan.Zero);
+    }
+
+    /// <summary>Tokens still free under <paramref name="limit"/> given <paramref name="used"/>; never negative, cannot overflow.</summary>
+    private static long Room(long limit, long used) => used >= limit ? 0 : SaturatingAdd(limit, -Math.Max(0, used));
+
+    /// <summary>Adds two non-negative or mixed values, clamping at the long range instead of wrapping.</summary>
+    private static long SaturatingAdd(long a, long b)
+    {
+        var sum = unchecked(a + b);
+        return ((a ^ sum) & (b ^ sum)) < 0 ? (a < 0 ? long.MinValue : long.MaxValue) : sum;
     }
 
     /// <summary>Tokens spent after the start of <paramref name="window"/> ending at <paramref name="now"/>.</summary>
@@ -62,7 +74,7 @@ internal static class TokenBudgetEvaluator
         {
             if (spend.At > cutoff)
             {
-                total += spend.Tokens;
+                total = SaturatingAdd(total, spend.Tokens);
             }
         }
         return total;
@@ -89,7 +101,7 @@ internal static class TokenBudgetEvaluator
             {
                 continue;
             }
-            freed += spend.Tokens;
+            freed = SaturatingAdd(freed, spend.Tokens);
             if (freed >= needed)
             {
                 var wait = spend.At + length - now;

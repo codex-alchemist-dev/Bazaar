@@ -1,7 +1,7 @@
 Golden frame: GcPage(empty)
 Codec: json (text)
-Protocol: 1.0
-Schema hash: sha256:ab286b2ffd52b3ecd04e74a9f3a99fdf42b09bec0b790a2ca7bbe407e929949d
+Protocol: 1.1
+Schema hash: sha256:0c51eca42eda51147ac31f74f3145678298563cfc257a0d9c9bf12aabd04e4f7
 Payload record: Bazaar.Contracts.Wire.GcPage
 Envelope: v=1 t=sample k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 168 bytes

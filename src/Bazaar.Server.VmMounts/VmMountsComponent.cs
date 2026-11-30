@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmMounts.Containment;
 using Bazaar.Server.VmMounts.Paths;
@@ -31,12 +32,17 @@ public sealed class VmMountsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vms", "audit"],
-        Provides: ["feature:vm-mounts"]);
+        Provides: ["feature:vm-mounts"],
+        Description: "Scoped mounts that give an agent VM access to chosen folders under the rules of the vms module.",
+        Tags: ["vm", "storage"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarVmMounts(configuration);
+    }
 }
 
 /// <summary>Registration helper for the scoped-mount module.</summary>
