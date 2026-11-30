@@ -212,6 +212,8 @@
     { "type": "Bazaar.Server.Kodo.KodoServerComponent", "assembly": "Bazaar.Server.Kodo" },
     { "type": "Bazaar.Server.Presence.PresenceComponent", "assembly": "Bazaar.Server.Presence" },
     { "type": "Bazaar.Server.Engines.EnginesComponent", "assembly": "Bazaar.Server.Engines" },
+    { "type": "Bazaar.Server.Luau.LuauComponent", "assembly": "Bazaar.Server.Luau" },
+    { "type": "Bazaar.Server.Godot.GodotComponent", "assembly": "Bazaar.Server.Godot" },
     { "type": "Bazaar.Server.EngineGcRecorder.EngineGcRecorderComponent", "assembly": "Bazaar.Server.EngineGcRecorder" },
     { "type": "Bazaar.Server.EngineRelay.EngineRelayComponent", "assembly": "Bazaar.Server.EngineRelay" },
     { "type": "Bazaar.Server.EngineTool.EngineToolComponent", "assembly": "Bazaar.Server.EngineTool" },
