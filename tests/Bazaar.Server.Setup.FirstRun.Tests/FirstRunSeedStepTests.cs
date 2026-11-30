@@ -1,5 +1,5 @@
-using Cdax.Setup;
 using Bazaar.Setup.Naming;
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.FirstRun.Tests;
 
 internal sealed class FakeWorld : IFirstRunOwner, IFirstRunStore, IConstitutionAcceptance, IDefaultAgentRoutes, IFirstRunAudit
@@ -256,7 +256,7 @@ public class FirstRunPlanSectionTests
          FIRSTRUN}
         """;
 
-    private static SetupLoadResult Load(string firstRun) => SetupPlanLoader.Load(_base.Replace("FIRSTRUN", firstRun), TestSettingCatalog.Instance);
+    private static SetupLoadResult Load(string firstRun) => SetupPlanLoader.Load(_base.Replace("FIRSTRUN", firstRun), TestSettingCatalog.Instance, BazaarSetupNaming.Options);
 
     [Fact]
     public void The_section_may_be_left_out_and_its_defaults_apply()
@@ -274,7 +274,7 @@ public class FirstRunPlanSectionTests
     public void Acceptance_is_read_and_changes_the_plan_hash()
     {
         var off = Load("").PlanHash;
-        var on = Load(",\"firstRun\":{\"acceptConstitution\":true}");
+        var on = Load(",\"extensions\":{\"firstRun\":{\"acceptConstitution\":true}}");
 
         Assert.True(BazaarPlanSections.FirstRun(on.Plan!).AcceptConstitution);
         Assert.NotEqual(off, on.PlanHash);
@@ -283,9 +283,9 @@ public class FirstRunPlanSectionTests
     [Fact]
     public void Unknown_keys_and_blank_names_are_rejected()
     {
-        Assert.Equal(SetupExitCode.InvalidInput, Load(",\"firstRun\":{\"nope\":1}").ExitCode);
-        Assert.Contains(Load(",\"firstRun\":{\"defaultAgentName\":\" \"}").Issues, i => i.Path == "firstRun.defaultAgentName");
-        Assert.Contains(Load(",\"firstRun\":{\"defaultAgentSources\":[\"A b\"]}").Issues, i => i.Path == "firstRun.defaultAgentSources[0]");
-        Assert.Contains(Load(",\"firstRun\":{\"defaultAgentSources\":[\"x\",\"x\"]}").Issues, i => i.Path == "firstRun.defaultAgentSources[1]");
+        Assert.Equal(SetupExitCode.InvalidInput, Load(",\"extensions\":{\"firstRun\":{\"nope\":1}}").ExitCode);
+        Assert.Contains(Load(",\"extensions\":{\"firstRun\":{\"defaultAgentName\":\" \"}}").Issues, i => i.Path == "extensions.firstRun.defaultAgentName");
+        Assert.Contains(Load(",\"extensions\":{\"firstRun\":{\"defaultAgentSources\":[\"A b\"]}}").Issues, i => i.Path == "extensions.firstRun.defaultAgentSources[0]");
+        Assert.Contains(Load(",\"extensions\":{\"firstRun\":{\"defaultAgentSources\":[\"x\",\"x\"]}}").Issues, i => i.Path == "extensions.firstRun.defaultAgentSources[1]");
     }
 }

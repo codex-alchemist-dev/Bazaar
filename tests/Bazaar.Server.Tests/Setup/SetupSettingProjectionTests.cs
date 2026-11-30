@@ -1,8 +1,8 @@
 using System.Text.Json;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
-using Cdax.Setup;
 using Bazaar.Setup.Naming;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
 
@@ -128,7 +128,7 @@ public sealed class SetupSettingProjectionTests
     [InlineData(true, "cloudflare", true)]
     [InlineData(true, "builtin_server", true)]
     public void The_email_choice_is_coherent_only_when_the_back_end_matches_the_flag(bool enabled, string backend, bool coherent) =>
-        Assert.Equal(coherent, SetupSettingProjection.IsEmailChoiceCoherent(new SetupPlan { Email = new SetupEmailSection { Enabled = enabled, Backend = backend } }));
+        Assert.Equal(coherent, SetupSettingProjection.IsEmailChoiceCoherent(new SetupPlan { Email = new SetupEmailSection { Enabled = enabled, Backend = backend } }, BazaarSetupNaming.Options.MailBackends));
 
     [Fact]
     public void Every_projected_value_of_the_valid_plan_passes_the_real_registry()

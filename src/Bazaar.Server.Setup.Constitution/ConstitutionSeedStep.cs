@@ -23,7 +23,7 @@ public sealed class ConstitutionSeedStep(IConstitutionVault vault) : ISetupStep
     public int Order => StepOrder;
 
     /// <inheritdoc />
-    public IReadOnlyCollection<string> Covers => ["firstRun"];
+    public IReadOnlyCollection<string> Covers => ["extensions.firstRun"];
 
     /// <inheritdoc />
     public async Task<SetupStepResult> ApplyAsync(SetupPlan plan, SetupApplyContext context, CancellationToken cancellationToken)

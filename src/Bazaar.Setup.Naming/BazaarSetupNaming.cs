@@ -36,6 +36,16 @@ public static class BazaarSetupNaming
             new SetupDeniedName("soulmemories", "Soul instances, memories or agent history")
     ];
 
+    /// <summary>
+    /// The Bazaar model source catalogue: the Module.Setup public defaults plus FreeLLMAPI, which has priority support (owner,
+    /// 2026-10-24) and the doc 05b base URL (127.0.0.1 wins over localhost).
+    /// </summary>
+    public static IModelSourceCatalogue ModelSources { get; } = new ModelSourceCatalogue(
+    [
+        .. ModelSourceCatalogue.Default.Entries,
+        new ModelSourceEntry("freellmapi", "gateway", "openai_chat", "http://127.0.0.1:3001/v1", "bearer", [])
+    ]);
+
     /// <summary>The Bazaar values for every Module.Setup naming option.</summary>
     public static SetupNamingOptions Options { get; } = new()
     {
@@ -44,9 +54,18 @@ public static class BazaarSetupNaming
         SecretScheme = "secret://bazaar/",
         EnvironmentPrefix = "BAZAAR__SETUP__",
         TemplateHashHeader = "bazaar-template-hash/v1",
-        PlanExtensions = [new FirstRunPlanExtension()],
+        PlanExtensions = [new FirstRunPlanExtension(), new GcPartitionCountPlanExtension()],
+        TemplateExtensions =
+        [
+            new GcTypesTemplateExtension(),
+            new KanbanColumnsTemplateExtension(),
+            new CalendarPresetsTemplateExtension(),
+            new QuotaPresetsTemplateExtension(),
+            new SoulPresetsTemplateExtension()
+        ],
         MailBackends = ["bazaar_client", "imap_smtp", "cloudflare", "builtin_server"],
         TemplateDeniedNames = BazaarDeniedNames,
+        ModelSources = ModelSources,
     };
 
 

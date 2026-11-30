@@ -6,13 +6,13 @@ using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.Modules;
 using Bazaar.Server.Security.Audit;
-using Cdax.Setup;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Http;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Setup.Naming;
 using Cdax.Core;
+using Cdax.Setup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -46,7 +46,7 @@ public sealed class SetupComponentTests
             "releaseChannel": "beta",
             "updatePolicy": { "security": "automatic", "other": "manual" }
           },
-          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar", "gcPartitionCount": 16 },
+          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar" },
           "custody": {
             "kekProvider": "dpapi",
             "kekRef": "dpapi:C:\\ProgramData\\Bazaar\\kek.bin",

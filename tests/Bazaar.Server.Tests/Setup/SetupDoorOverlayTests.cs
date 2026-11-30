@@ -2,8 +2,8 @@ using System.Text.Json.Nodes;
 using Bazaar.Admin.Composition;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
-using Cdax.Setup;
 using Bazaar.Setup.Naming;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
 
@@ -106,14 +106,15 @@ public sealed class SetupDoorOverlayTests
     [Fact]
     public void Typed_values_are_written_as_their_type_by_the_plan_shape()
     {
+        // Extensions are set in the setup file, not by a flag (Module.Setup door rule), so the partition count rides in the base file.
         var overlay = Merge(
-            SetupFixtures.Valid,
-            ["owner.requireSecondFactor=false", "database.gcPartitionCount=32", "modules=[\"Bazaar.GC\"]", "owner.recovery.backupOwners=[\"alice\",\"bob\"]"]);
+            SetupFixtures.With("\"schemaVersion\": 1,", "\"schemaVersion\": 1, \"extensions\": { \"gcPartitionCount\": 32 },"),
+            ["owner.requireSecondFactor=false", "modules=[\"Bazaar.GC\"]", "owner.recovery.backupOwners=[\"alice\",\"bob\"]"]);
 
         var result = Load(overlay);
 
         Assert.False(result.Plan!.Owner.RequireSecondFactor);
-        Assert.Equal(32, result.Plan.Database.GcPartitionCount);
+        Assert.Equal(32, BazaarPlanSections.GcPartitionCount(result.Plan));
         Assert.Equal(["Bazaar.GC"], result.Plan.Modules);
         Assert.Equal(["alice", "bob"], result.Plan.Owner.Recovery.BackupOwners);
     }

@@ -27,7 +27,7 @@ public sealed class TemplateResolverTests
     {
         var plan = ValidPlan();
 
-        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
         Assert.Equal(SetupExitCode.Ok, result.ExitCode);
         Assert.Equal("starter", result.TemplateId);
@@ -42,7 +42,7 @@ public sealed class TemplateResolverTests
     {
         var plan = ValidPlan();
 
-        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
         Assert.Equal(SetupExitCode.Ok, result.ExitCode);
         // The fixture plan names Constellation, GC and KODO; the template adds Calendar. The module set is the union, sorted.
@@ -57,7 +57,7 @@ public sealed class TemplateResolverTests
     public async Task The_merged_plan_still_passes_plan_validation()
     {
         var plan = ValidPlan();
-        await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+        await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
         var issues = new List<SetupValidationIssue>();
         SetupPlanValidator.Validate(plan, RegistrySetupSettingCatalog.Known, issues, BazaarSetupNaming.Options);
@@ -71,7 +71,7 @@ public sealed class TemplateResolverTests
         var plan = ValidPlan();
         var before = SetupPlanCanonicalizer.Hash(plan);
 
-        await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+        await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
         Assert.NotEqual(before, SetupPlanCanonicalizer.Hash(plan));
     }
@@ -82,7 +82,7 @@ public sealed class TemplateResolverTests
         var plan = PlanWithSource("template:starter@1.0.1");
         plan.Modules.Add("Bazaar.GC");
 
-        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
         Assert.Equal(SetupExitCode.InvalidInput, result.ExitCode);
         Assert.Null(result.Template);
@@ -100,7 +100,7 @@ public sealed class TemplateResolverTests
     [InlineData("template:starter@*")]
     public async Task Version_ranges_are_refused(string source)
     {
-        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known).ResolveAsync(PlanWithSource(source), TestContext.Current.CancellationToken);
+        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(PlanWithSource(source), TestContext.Current.CancellationToken);
 
         Assert.Null(result.Template);
         Assert.True(HasError(result, "company.source"));
@@ -114,7 +114,7 @@ public sealed class TemplateResolverTests
     [InlineData("template:starter@")]
     public async Task Malformed_template_sources_are_refused(string source)
     {
-        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known).ResolveAsync(PlanWithSource(source), TestContext.Current.CancellationToken);
+        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(PlanWithSource(source), TestContext.Current.CancellationToken);
 
         Assert.Null(result.Template);
         Assert.True(HasError(result, "company.source"));
@@ -127,7 +127,7 @@ public sealed class TemplateResolverTests
     {
         var plan = PlanWithSource(source);
 
-        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+        var result = await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
         Assert.Equal(SetupExitCode.Ok, result.ExitCode);
         Assert.Null(result.TemplateId);
@@ -146,7 +146,7 @@ public sealed class TemplateResolverTests
         var plan = ValidPlan();
         var before = plan.Settings.Count;
 
-        var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+        var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
         Assert.Null(result.Template);
         Assert.True(HasError(result, "company.source"));
@@ -163,7 +163,7 @@ public sealed class TemplateResolverTests
         var moduleCount = plan.Modules.Count;
         var settingCount = plan.Settings.Count;
 
-        var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+        var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
         Assert.Equal(SetupExitCode.InvalidInput, result.ExitCode);
         Assert.Null(result.Template);
@@ -179,7 +179,7 @@ public sealed class TemplateResolverTests
         var catalog = new InMemoryTemplateCatalog().Add("starter", "1.0.0", held);
         var plan = ValidPlan();
 
-        var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+        var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
         Assert.Equal(SetupExitCode.Held, result.ExitCode);
         Assert.NotNull(result.Template);
@@ -190,7 +190,7 @@ public sealed class TemplateResolverTests
     public async Task Resolving_the_same_plan_twice_merges_once()
     {
         var plan = ValidPlan();
-        var resolver = new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known);
+        var resolver = new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         await resolver.ResolveAsync(plan, TestContext.Current.CancellationToken);
         var afterFirst = SetupPlanCanonicalizer.Hash(plan);

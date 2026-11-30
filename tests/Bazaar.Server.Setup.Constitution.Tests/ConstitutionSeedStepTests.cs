@@ -1,5 +1,5 @@
-using Cdax.Setup;
 using Bazaar.Setup.Naming;
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.Constitution.Tests;
 
 internal sealed class FakeVault : IConstitutionVault
@@ -34,8 +34,8 @@ public class ConstitutionSeedStepTests
         var step = new ConstitutionSeedStep(new FakeVault());
 
         Assert.True(step.Order < 135);
-        Assert.Contains("firstRun", step.Covers);
-        Assert.True(SetupPlanSections.IsKnown("firstRun"));
+        Assert.Contains("extensions.firstRun", step.Covers);
+        Assert.True(SetupPlanSections.IsKnown("extensions.firstRun"));
     }
 
     [Fact]

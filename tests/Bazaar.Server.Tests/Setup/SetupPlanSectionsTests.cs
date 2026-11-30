@@ -1,7 +1,7 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
-using Cdax.Setup;
 using Bazaar.Setup.Naming;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
 
@@ -17,6 +17,19 @@ public sealed class SetupPlanSectionsTests
 
         foreach (var leaf in leaves)
         {
+            // Every leaf under extensions.<key> is the dynamic section of that extension, not a registered one.
+            if (leaf == SetupExtensionKeys.Container)
+            {
+                continue;
+            }
+
+            if (leaf.StartsWith(SetupPlanSections.ExtensionPrefix, StringComparison.Ordinal))
+            {
+                var key = leaf[SetupPlanSections.ExtensionPrefix.Length..].Split('.', '[')[0];
+                Assert.True(SetupPlanSections.IsKnown(SetupPlanSections.ExtensionPrefix + key), $"plan leaf '{leaf}' has no dynamic section");
+                continue;
+            }
+
             var owners = SetupPlanSections.All.Where(section => section.PlanPaths.Any(path => leaf == path || leaf.StartsWith(path + ".", StringComparison.Ordinal))).ToList();
             Assert.True(owners.Count == 1, $"plan leaf '{leaf}' has {owners.Count} owning sections");
         }

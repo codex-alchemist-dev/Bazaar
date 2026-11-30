@@ -116,7 +116,7 @@ public sealed class SetupComponentStepTests
     {
         using var provider = Build(new SetupComponent());
 
-        Assert.Contains(provider.GetServices<ISetupStep>(), step => step.Covers.Contains("firstRun"));
+        Assert.Contains(provider.GetServices<ISetupStep>(), step => step.Covers.Contains("extensions.firstRun"));
     }
 
     [Fact]
