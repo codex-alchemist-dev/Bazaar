@@ -4,8 +4,9 @@ These tests keep the design docs binding. Most rules are shrink-only: the `*-bas
 
 ## Guards
 
-- Server modules are loaded or optional: `ModuleLoadedTests` (`unloaded-modules-baseline.txt`, `optional-modules.txt` with a reason per line).
-- One owner per seam: `SingleOwnerSeamTests` (`single-owner-seams.txt` is the seam list, `single-owner-seam-baseline.txt` the current extras). Add a seam by adding a line with a reason.
+- Server modules are loaded or optional: `ModuleLoadedTests` (`unloaded-modules-baseline.txt`). A module is optional when its component manifest (`ComponentManifest`, Cdax.Core) sets `EnabledByDefault: false`: shipped, but not loaded until the operator switches it on. Optional projects are exempt from the unloaded rule, so they never appear in the baseline. The manifest is the only place to declare it; there is no side list.
+- Duplicate `Provides` contracts: `ManifestProvidesTests` (`duplicate-provides-baseline.txt`). Each `Provides` contract name has one owner. Two src projects that both declare the same contract fail, and the message names both projects.
+- One owner per seam: `SingleOwnerSeamTests` (`single-owner-seams.txt` is the seam list, `single-owner-seam-baseline.txt` the current extras). Add a seam by adding a line with a reason. A manifest `Provides` contract is the preferred owner declaration; the seam file stays for interfaces and types a manifest cannot carry.
 - No `Fake*`, `InMemory*`, `NoOp*` or `Null*` registered in production composition: `NoFakeInProductionCompositionTests` (`fake-in-production-baseline.txt`).
 - Host keeps no feature code or Npgsql (`HostFeatureCodeTests`), no module references `Bazaar.Server` (`ModuleServerReferenceTests`), and the count ratchet freezes every baseline (`BaselineCountRatchetTests`).
 
@@ -16,4 +17,4 @@ These tests keep the design docs binding. Most rules are shrink-only: the `*-bas
 3. Delete those lines from the `*-baseline.txt` file.
 4. Lower that file's number in `baseline-counts.txt` to the new line count.
 
-Never add a line to a baseline or raise a count to make a test pass. A new violation must be fixed, or, for a module that is meant to be optional, listed in `optional-modules.txt` with a reason.
+Never add a line to a baseline or raise a count to make a test pass. A new violation must be fixed. For a module that is meant to be optional, set `EnabledByDefault: false` in its manifest.

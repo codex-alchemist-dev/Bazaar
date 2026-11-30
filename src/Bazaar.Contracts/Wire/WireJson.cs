@@ -50,6 +50,8 @@ namespace Bazaar.Contracts.Wire;
 [JsonSerializable(typeof(WireGcReaction))]
 [JsonSerializable(typeof(GcTyping))]
 [JsonSerializable(typeof(GcTypingResult))]
+[JsonSerializable(typeof(ErasureEraseRequest))]
+[JsonSerializable(typeof(ErasureEraseReply))]
 [JsonSerializable(typeof(PresenceTyping))]
 [JsonSerializable(typeof(PresenceUpdate))]
 [JsonSerializable(typeof(PresenceSnapshotRequest))]
