@@ -106,6 +106,7 @@ Bazaar.Server.Gateway.SystemPolicy
 Bazaar.Server.Gc
 Bazaar.Server.Gc.Archive
 Bazaar.Server.Gc.Skimmer
+Bazaar.Server.GcDigest
 Bazaar.Server.GcMetadata
 Bazaar.Server.GcReactions
 Bazaar.Server.GeneticMemory
@@ -113,6 +114,7 @@ Bazaar.Server.Git
 Bazaar.Server.Git.LibGit2
 Bazaar.Server.GitHub
 Bazaar.Server.GitSolarSystem
+Bazaar.Server.HandoverInbox
 Bazaar.Server.Health
 Bazaar.Server.Hive
 Bazaar.Server.Hive.Approvals
