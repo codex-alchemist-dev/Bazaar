@@ -21,7 +21,9 @@ public sealed class SignInWebAuthnComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["sign-in", "audit"],
-        Provides: ["feature:sign-in-webauthn"]);
+        Provides: ["feature:sign-in-webauthn"],
+        Description: "Real passkey verification and registration for the sign-in page.",
+        SingleOwnerSeams: ["IPasskeyAssertionVerifier"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
