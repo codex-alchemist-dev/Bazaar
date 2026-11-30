@@ -47,14 +47,28 @@ public sealed class ShadowGateTests
     }
 
     [Fact]
-    public async Task Scorer_failure_and_timeout_fall_back_to_defer()
+    public async Task Scorer_failure_and_timeout_fall_back_to_defer_and_are_recorded_as_scorer_failed()
     {
         var gate = new ShadowGate(new FakeScorer([FakeScorerStep.Throws(new InvalidOperationException()), FakeScorerStep.Timeout()]));
 
         var a = (await gate.DecideAsync(Msg(3), [Agent(_ada, "ada", 3)], new ShadowSettings(), TestContext.Current.CancellationToken)).Single();
         var b = (await gate.DecideAsync(Msg(4), [Agent(_ada, "ada", 4)], new ShadowSettings(), TestContext.Current.CancellationToken)).Single();
 
-        Assert.All([a, b], d => Assert.Equal((GatePaths.Default, GateDecisions.Defer, (int?)null), (d.Path, d.Decision, d.ScoreBasisPoints)));
+        Assert.All([a, b], d => Assert.Equal((GatePaths.ScorerFailed, GateDecisions.Defer, (int?)null), (d.Path, d.Decision, d.ScoreBasisPoints)));
+    }
+
+    [Fact]
+    public async Task A_scorer_result_that_misses_the_agent_is_recorded_as_scorer_failed_but_a_low_score_is_a_plain_default()
+    {
+        var gate = new ShadowGate(new FakeScorer([
+            FakeScorerStep.Returns([new RelevanceResult(_bo, Category.Chat, 100)]),
+            FakeScorerStep.Returns([new RelevanceResult(_ada, Category.Chat, 100)])]));
+
+        var missing = (await gate.DecideAsync(Msg(7), [Agent(_ada, "ada", 7)], new ShadowSettings(), TestContext.Current.CancellationToken)).Single();
+        var low = (await gate.DecideAsync(Msg(8), [Agent(_ada, "ada", 8)], new ShadowSettings(), TestContext.Current.CancellationToken)).Single();
+
+        Assert.Equal(GatePaths.ScorerFailed, missing.Path);
+        Assert.Equal((GatePaths.Default, 100), (low.Path, low.ScoreBasisPoints));
     }
 
     [Fact]

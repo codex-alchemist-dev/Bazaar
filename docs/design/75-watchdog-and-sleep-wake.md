@@ -607,3 +607,7 @@ WP2 to WP6 (Watchdog) and WP7 to WP11 (SleepWake) are two independent tracks aft
 6. **Ouroboros is decided in CONVERGENCE but absent from `src`.** Version-pin and dynamic-start seams are abstractions only until it exists.
 7. **Kodo's catalogue is signed and changes only by update.** The proposed probe rows are therefore a Kodo change, not something these modules can add at runtime.
 8. **`Principal` is DECIDED (BAZAAR-COMPONENTS 4.2) but I found no `Principal` type in `src` yet.** Signatures here assume it lands in `Bazaar.Core` first.
+
+## Implementation notes (2026-11-30, PROPOSED, owner confirmation pending)
+
+Built in `src/` (PR #2163 and the Postgres PR): `Bazaar.Server.Watchdog`, `Bazaar.Server.SleepWake`, providers `ActivationProxy` and `Systemd`, and `.Postgres` stores for both modules. Not built: WP1 Core lifecycle hooks (kernel change, owner decision Q1), the out-of-process kick transport and token minting (deny-all validator only), the Kodo bridge and sleeping stub, version pin seams, VM and engine adapters, client sub-views. Additions beyond this doc: event kind `registered`, `Reason` on events and on `SleepStatus`, `Critical` on the service descriptor, audit kind `stop_failed`; a policy of `Never` refuses a manual `SleepNow`; `scheduled_only` refuses request, dependency and event wakes. Settings are read from configuration (`Bazaar:Watchdog`, `Bazaar:SleepWake`), not yet the live settings store.

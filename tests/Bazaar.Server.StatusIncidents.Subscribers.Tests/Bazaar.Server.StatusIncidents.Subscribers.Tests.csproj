@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.StatusIncidents.Subscribers\Bazaar.Server.StatusIncidents.Subscribers.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.StatusIncidents.Abstractions\Bazaar.Server.StatusIncidents.Abstractions.csproj" />
+    <!-- The in-memory incident store the status module's own tests use, as a fixture only. -->
+    <ProjectReference Include="..\..\src\Bazaar.Server.StatusIncidents\Bazaar.Server.StatusIncidents.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Mail.Abstractions\Bazaar.Server.Mail.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Mail.Delivery.Abstractions\Bazaar.Server.Mail.Delivery.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

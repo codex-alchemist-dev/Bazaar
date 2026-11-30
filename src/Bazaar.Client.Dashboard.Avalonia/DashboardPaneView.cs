@@ -61,6 +61,9 @@ public static class DashboardPaneView
         return sections;
     }
 
+    /// <summary>The name of the muted "0" shown beside a count that is zero.</summary>
+    public const string ZeroName = "Dashboard.Zero";
+
     /// <summary>The name of the badge control for an item, so tests and automation can find it.</summary>
     public static string BadgeName(string sectionTitle, string label) => $"Badge.{sectionTitle}.{label}";
 
@@ -70,6 +73,20 @@ public static class DashboardPaneView
         ThemeBinding.BindLength(row, "space.sm", gap => row.Spacing = gap);
         row.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
         row.Children.Add(badge);
+        if (badge.Count != 0)
+        {
+            return row;
+        }
+
+        // A zero count has no badge to show, so a muted "0" says the figure is there and is nothing (not a label with no value).
+        // It goes away when the count rises.
+        var zero = new TextBlock { Name = ZeroName, Text = "0", VerticalAlignment = VerticalAlignment.Center };
+        ThemeBinding.BindBrush(zero, TextBlock.ForegroundProperty, "color.text.secondary");
+        badge.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == CountBadge.CountProperty) zero.IsVisible = badge.Count == 0;
+        };
+        row.Children.Add(zero);
         return row;
     }
 }

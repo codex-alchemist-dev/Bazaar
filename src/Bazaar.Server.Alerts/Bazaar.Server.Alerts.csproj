@@ -14,6 +14,8 @@
     <ProjectReference Include="..\Bazaar.Server.Setup.FirstRun.Abstractions\Bazaar.Server.Setup.FirstRun.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs.Abstractions\Module.Jobs.Abstractions.csproj" />
+    <!-- Cdax channel registry contracts only (doc 94); the module resolves the registry softly, so it works without Notifications. -->
+    <ProjectReference Include="..\..\external\Module.Notifications\src\Module.Notifications\Module.Notifications.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Alerts.Abstractions\Bazaar.Server.Alerts.Abstractions.csproj" />
   </ItemGroup>
 </Project>

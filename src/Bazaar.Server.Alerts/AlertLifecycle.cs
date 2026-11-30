@@ -4,7 +4,7 @@ namespace Bazaar.Server.Alerts;
 /// The alert life cycle as pure functions of (record, input, time) (docs/design/96 sections 4 to 6). No I/O, no clock of its own.
 /// A tier is raised, never silently lowered; the top tier is never snoozed unacknowledged, never expired by silence and never quieted.
 /// </summary>
-public sealed class AlertLifecycle(AlertTierRegistry tiers, Func<string, AlertTierPolicy> policyFor, TimeSpan snoozeMax)
+public sealed class AlertLifecycle(AlertTierRegistry tiers, Func<string, AlertTierPolicy> policyFor, TimeSpan snoozeMax, AlertRuntimeSettings? runtime = null)
 {
     public AlertTierRegistry Tiers { get; } = tiers;
 
@@ -65,7 +65,7 @@ public sealed class AlertLifecycle(AlertTierRegistry tiers, Func<string, AlertTi
             throw new AlertRuleException("The top tier can be snoozed only after it is acknowledged.");
         }
 
-        if (until <= now || until - now > snoozeMax)
+        if (until <= now || until - now > (runtime?.SnoozeMax ?? snoozeMax))
         {
             throw new AlertRuleException("Snooze must end in the future and within the snooze cap.");
         }
