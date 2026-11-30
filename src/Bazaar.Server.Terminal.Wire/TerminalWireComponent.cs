@@ -22,7 +22,9 @@ public sealed class TerminalWireComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["terminal"],
         Provides: ["terminal:wire"],
-        SoftDependsOn: ["wire", "terminal-vms"]);
+        SoftDependsOn: ["wire", "terminal-vms"],
+        Description: "Carries server terminals over the wire: the pane.frame handler and the owner-only pane stream gate.",
+        Tags: ["terminal", "wire", "optional"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
