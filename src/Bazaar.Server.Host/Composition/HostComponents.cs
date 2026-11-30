@@ -135,7 +135,6 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Secrets.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
-using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Skimmer;
@@ -239,8 +238,6 @@ public static class HostComponents
         new SignInWebAuthnComponent(),
         new WebAdminComponent(),
         new AuditReaderComponent(),
-        new PasskeysComponent(),
-        new PasskeysFido2Component(),
         new CommunityGitHubComponent(),
         new CommunityGitHubBridgeComponent(),
         new MemberRosterComponent(),
@@ -367,6 +364,7 @@ public static class HostComponents
         new Bazaar.Server.EngineTool.EngineToolComponent(),
         new Bazaar.Server.Presence.Sources.PresenceSourcesComponent(),
         new Bazaar.Server.WorkLife.Scheduler.WorkLifeSchedulerComponent(),
+        new Bazaar.Server.WorkLife.Postgres.WorkLifePostgresComponent(),
         // Screenshot and input for agent VMs, the density governor and the shared browser pool (docs/design/59). Every port the host
         // does not supply yet keeps the module's own fail-closed default, so none of this does anything until the operator and the
         // missing host ports are in place. The pool's Linux host and image check register nothing off Linux, and Hyper-V answers
