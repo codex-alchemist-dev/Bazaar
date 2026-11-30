@@ -1,4 +1,4 @@
-namespace Bazaar.Client.DefaultApp.Linux;
+namespace Bazaar.Client.DefaultApp;
 
 /// <summary>
 /// Offers Bazaar's terminal as the user's default terminal emulator on Linux (doc 30 section 1, "Default terminal"). The only

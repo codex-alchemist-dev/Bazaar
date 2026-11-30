@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Bazaar.Client.DefaultApp.Linux;
+namespace Bazaar.Client.DefaultApp;
 
 /// <summary>
 /// Settings for per-user default-app registration on Linux (doc 30 section 1, "Default-app registration"). The types are
