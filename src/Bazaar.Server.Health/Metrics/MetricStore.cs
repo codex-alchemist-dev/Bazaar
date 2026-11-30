@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Knowledge.Metrics;
+namespace Bazaar.Server.Health.Metrics;
 
 /// <summary>Test and development store. Thread-safe per instance.</summary>
 public sealed class InMemoryMetricStore : IMetricStore

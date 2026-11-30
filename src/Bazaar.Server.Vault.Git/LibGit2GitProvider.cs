@@ -229,6 +229,22 @@ public sealed class LibGit2GitProvider : IGitProvider, IGitBranchWriter
         }, ct).ConfigureAwait(false);
     }
 
+    public async Task UnstageAsync(string checkoutPath, IReadOnlyCollection<string> paths, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+        if (paths.Count == 0)
+        {
+            return;
+        }
+
+        using var _ = await CheckoutLocks.AcquireAsync(checkoutPath, ct).ConfigureAwait(false);
+        await Task.Run(() =>
+        {
+            using var repo = OpenRepository(checkoutPath);
+            Commands.Unstage(repo, paths);
+        }, ct).ConfigureAwait(false);
+    }
+
     public Task<IReadOnlyList<WorkingTreeChange>> DiffWorkingTreeAsync(string checkoutPath, string baseRef, CancellationToken ct) =>
         Task.Run(() =>
         {

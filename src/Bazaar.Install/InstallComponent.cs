@@ -3,6 +3,7 @@ using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Install;
 
@@ -27,6 +28,9 @@ public sealed class InstallComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddModuleHealth(Manifest);
-        // Behaviour neutral: no registrations move into the component in this change.
+        // The install-set module (BAZAAR-COMPONENTS section 3) audits its changes through the install gate's store when one is registered.
+        services.TryAddSingleton<Bazaar.InstalledModules.IInstalledModulesAudit>(sp =>
+            sp.GetService<Bazaar.Install.Abstractions.IModuleInstallStore>() is { } store ? new InstallStoreAudit(store) : NoAudit.Instance);
+        // Behaviour neutral otherwise: no other registrations move into the component in this change.
     }
 }

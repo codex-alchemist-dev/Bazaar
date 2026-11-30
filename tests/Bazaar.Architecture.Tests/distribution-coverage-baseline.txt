@@ -1,0 +1,23 @@
+# Shrink-only ratchet: shipped components and pane modules that no distribution manifest lists yet. Remove a line once the module is listed. Format: <server|client>: <full type name>.
+client: Bazaar.Client.Rubedo.Playground.PlaygroundPaneModule
+server: Bazaar.Server.Coding.CodingComponent
+server: Bazaar.Server.CodingEdit.CodingEditComponent
+server: Bazaar.Server.CodingGit.CodingGitComponent
+server: Bazaar.Server.CodingPermissions.CodingPermissionsComponent
+server: Bazaar.Server.CodingReview.CodingReviewComponent
+server: Bazaar.Server.CodingRunner.CodingRunnerComponent
+server: Bazaar.Server.CodingStore.CodingStoreComponent
+server: Bazaar.Server.CodingStore.Postgres.CodingStorePostgresComponent
+server: Bazaar.Server.CodingWorkspace.CodingWorkspaceComponent
+server: Bazaar.Server.DataVolume.DataVolumeComponent
+server: Bazaar.Server.DataVolume.Linux.LinuxDataVolumeComponent
+server: Bazaar.Server.DataVolume.Windows.WindowsDataVolumeComponent
+server: Bazaar.Server.RepoMap.RepoMapComponent
+server: Bazaar.Server.RepoMap.Roslyn.RepoMapRoslynComponent
+server: Bazaar.Server.VmEgress.HyperV.HyperVEgressComponent
+server: Bazaar.Server.VmEgress.Nftables.NftablesEgressComponent
+server: Bazaar.Server.VmMounts.VmMountsComponent
+server: Bazaar.Server.VmTransport.HyperVSocket.HyperVSocketTransportComponent
+server: Bazaar.Server.VmTransport.Vsock.VsockTransportComponent
+server: Bazaar.Server.VmGuestNonce.VmGuestNonceComponent
+server: Bazaar.Server.VmEgress.Enforcers.EgressEnforcersComponent

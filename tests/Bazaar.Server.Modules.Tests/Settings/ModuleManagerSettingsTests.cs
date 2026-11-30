@@ -278,10 +278,10 @@ public sealed class ModuleManagerSettingsTests
     [InlineData("\"ltsc\"", SettingWriteOutcome.Accepted)]
     [InlineData("\"stable\"", SettingWriteOutcome.Accepted)]
     [InlineData("\"beta\"", SettingWriteOutcome.Accepted)]
-    [InlineData("\"alpha\"", SettingWriteOutcome.Accepted)]
-    [InlineData("\"latest_commit\"", SettingWriteOutcome.Accepted)]
+    [InlineData("\"nightly\"", SettingWriteOutcome.Accepted)]
+    [InlineData("\"alpha\"", SettingWriteOutcome.Rejected)]
+    [InlineData("\"latest_commit\"", SettingWriteOutcome.Rejected)]
     [InlineData("\"latest-commit\"", SettingWriteOutcome.Rejected)]
-    [InlineData("\"nightly\"", SettingWriteOutcome.Rejected)]
     [InlineData("\"lts\"", SettingWriteOutcome.Rejected)]
     [InlineData("\"lt_sc\"", SettingWriteOutcome.Rejected)]
     [InlineData("1", SettingWriteOutcome.Rejected)]
@@ -294,9 +294,9 @@ public sealed class ModuleManagerSettingsTests
     [Fact]
     public void Update_channel_accepted_value_is_stored_in_canonical_form()
     {
-        var evaluation = Eval("update.channel", "\"latest_commit\"");
+        var evaluation = Eval("update.channel", "\"nightly\"");
         Assert.Equal(SettingWriteOutcome.Accepted, evaluation.Outcome);
-        Assert.Equal("\"latest_commit\"", evaluation.ValueJson);
+        Assert.Equal("\"nightly\"", evaluation.ValueJson);
     }
 
     [Fact]

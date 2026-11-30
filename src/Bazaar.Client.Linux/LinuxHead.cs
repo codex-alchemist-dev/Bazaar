@@ -20,10 +20,12 @@ using Bazaar.Client.Constellation.Abstractions;
 using Bazaar.Client.Core;
 using Bazaar.Client.Core.Panes;
 using Bazaar.Client.Panes.Avalonia;
+using Bazaar.Client.DefaultApp;
 using Bazaar.Client.DefaultApp.Linux;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
+using Bazaar.Client.Hive;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Modules;
 using Bazaar.Client.Motion;
@@ -37,7 +39,9 @@ using Bazaar.Client.Preferences;
 using Bazaar.Client.Preferences.Abstractions;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
+using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
+using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Views;
@@ -92,6 +96,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly AthanorEditorServices? _athanor;
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
+    private readonly SharedWireClient _sharedWire;
     private PaneModelFeeds _feeds = new();
     private int _disposed;
 
@@ -115,6 +120,9 @@ internal sealed class LinuxHead : IAsyncDisposable
         _feeds = ServerPaneFeeds.Create(ClientServer.Current, "linux", options.ProjectId);
 
         Directory.CreateDirectory(options.Paths.StateDirectory);
+        // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
+        _sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(Path.Combine(options.Paths.StateDirectory, "panes-cursors.json")), "panes-" + Environment.MachineName.ToLowerInvariant(), "linux", options.ClientBuild);
+        _sharedWire.Start();
         // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
         _terminalWire = options.Settings is { } server
             ? ServerTerminalConnection.Create(new TerminalWireEndpoint(server.Server, server.Token, "linux", options.ClientBuild))
@@ -153,6 +161,9 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
+            .WithCommunity(ClientServer.Current)
+            .WithHiveGrants(_sharedWire.Requester)
+            .WithSoulProfiles(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(_gcList);
         if (_gcChats.Current is { } running)
@@ -162,7 +173,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
         Loaded = ClientModuleHost.Load(
-            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()),
+            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()),
             ClientHostFacts.Current(),
             log);
         if (showAthanor)
@@ -193,7 +204,17 @@ internal sealed class LinuxHead : IAsyncDisposable
         Window = new MainWindow { Content = new DockPanel { Children = { _banner, _slot } } };
         _banner.Show(options.Updates.Coordinator.Notice);
         options.Updates.Coordinator.NoticeChanged += _banner.Show;
-        Show(InitialKind(options));
+        // No flag asked for a pane: the layout document places them (doc 41 section 4.12). With no layout the pager opens the initial pane, as before.
+        if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, options.Settings is not null, message => log($"Bazaar: {message}")) is { View: { } layoutView } layout)
+        {
+            _slot.Content = layoutView;
+            ShownKind = layout.FirstKind;
+        }
+        else
+        {
+            Show(InitialKind(options));
+        }
+
         RegisterAthanorCommands();
         if (FirstRunScreens.TryBuild(options.Args) is { } firstRun)
         {
@@ -291,6 +312,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
+        await _sharedWire.DisposeAsync().ConfigureAwait(false);
         await _gcChats.DisposeAsync().ConfigureAwait(false);
 
         if (_athanor is not null)
@@ -304,6 +326,11 @@ internal sealed class LinuxHead : IAsyncDisposable
             await _terminalWire.DisposeAsync().ConfigureAwait(false);
         }
     }
+
+    private static bool HasPaneFlag(LinuxHeadOptions options) =>
+        options.Args.Contains(_athanorFlag, StringComparer.Ordinal)
+        || options.Args.Contains("--terminal", StringComparer.Ordinal)
+        || options.Args.Contains("--cold-archive", StringComparer.Ordinal);
 
     // With dev chat settings the window opens on the GC pane; otherwise on the Dashboard (doc 28). --terminal opens the terminal.
     private static string InitialKind(LinuxHeadOptions options) =>

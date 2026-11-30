@@ -56,7 +56,7 @@ public sealed class SealedVaultComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         // Hard edges set start order: the vault component registers the engine provider this one decorates (the memory component
         // no longer does), and the memory component supplies the repo settings.
-        DependsOn: ["sealed-git", "constellation", "vault", "vault.git.libgit2"],
+        DependsOn: ["sealed-git", "sealed-storage", "constellation", "vault", "vault.git.libgit2"],
         Provides: ["security:sealed-vault"],
         Description: "Seals the Vault git repository at rest by wrapping its git provider in a sealed decorator; off until enabled.",
         Tags: ["vault", "security", "provider"]);
@@ -77,6 +77,14 @@ public sealed class SealedVaultComponent : ICdaxModule
                 services.AddHostedService<SealedVaultDevOptOutAudit>();
             }
 
+            return;
+        }
+
+        // Setup enables the sealed Vault on every production install, but the Vault repo path is an install fact (doc 08 host configuration)
+        // that setup does not choose. With no Vault configured there is no plaintext to seal, so the start must not fail: the stores stay
+        // loaded, and the guard above still refuses a Vault that is configured later without being sealed.
+        if (configuration[_repoPathKey] is not { Length: > 0 })
+        {
             return;
         }
 

@@ -16,6 +16,48 @@ public sealed record ChatLine(long N, Guid AuthorId, string Author, string Time,
     /// </summary>
     public IReadOnlyList<ChatReaction> Reactions { get; init; } = [];
 
+    /// <summary>Role badge text such as <c>owner</c>; null while the client has no role for the author.</summary>
+    public string? Role { get; init; }
+
+    /// <summary>Model badge text such as <c>Sonnet 5.5</c>; null for a human or while unknown.</summary>
+    public string? Model { get; init; }
+
+    /// <summary>Pre-formatted cost chip text, display only and never a gate (docs/design/23); null while no cost is known.</summary>
+    public string? Cost { get; init; }
+
+    /// <summary>The author's presence label (one of the fixed docs/design/23 labels, such as <c>working</c>); null while unknown.</summary>
+    public string? Presence { get; init; }
+
+    public bool HasRole => !string.IsNullOrWhiteSpace(Role);
+
+    public bool HasModel => !string.IsNullOrWhiteSpace(Model);
+
+    public bool HasCost => !string.IsNullOrWhiteSpace(Cost);
+
+    public bool HasPresence => !string.IsNullOrWhiteSpace(Presence);
+
+    /// <summary>The time for the row header, <c>HH:mm</c>.</summary>
+    public string TimeLabel => Time;
+
+    /// <summary>Up to two capital letters for the avatar, from the author's name without the agent marker.</summary>
+    public string Initials
+    {
+        get
+        {
+            string name = Author.EndsWith(" [agent]", StringComparison.Ordinal) ? Author[..^8] : Author;
+            string[] words = name.Split([' ', '-', '_'], StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0) return "?";
+            string letters = words.Length == 1 ? words[0][..Math.Min(2, words[0].Length)] : $"{words[0][0]}{words[1][0]}";
+            return letters.ToUpperInvariant();
+        }
+    }
+
+    /// <summary>Number of hue tokens the avatar draws from, <c>color.hue.0</c> to <c>color.hue.11</c>.</summary>
+    public const int HueCount = 12;
+
+    /// <summary>The avatar hue index, 0 to 11, stable for an author id across runs.</summary>
+    public int AvatarHue => (AuthorId.GetHashCode() & 0x7fffffff) % HueCount;
+
     /// <summary>The header above the text, such as <c>[09:14] Dom-tron (edited)</c>.</summary>
     public string Header => Edited ? $"[{Time}] {Author} (edited)" : $"[{Time}] {Author}";
 }

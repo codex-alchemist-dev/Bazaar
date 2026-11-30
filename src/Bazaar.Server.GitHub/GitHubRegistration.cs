@@ -54,6 +54,10 @@ public static class GitHubRegistration
         // The in-memory default; the Postgres provider (Bazaar.Server.GitHub.Postgres) replaces it when a database exists.
         services.TryAddSingleton<IGitHubRateState, InMemoryGitHubRateState>();
 
+        // External issue and pull-request text goes to a reader session; the woken agent gets the validated github_item_triage hand-over (doc 21, doc 15).
+        services.AddSingleton(Bazaar.Server.GitHub.Ingress.GitHubItemTriageSchema.Schema);
+        // The sink builds the triage route itself when a reader exists (the reader-sessions component composed); without one it never wakes on a stranger's text.
+
         // Events poller (doc 21, Ingress). Off until Ingress:InstallationId, Ingress:Repositories and a real sink exist.
         services.TryAddSingleton(section.GetSection("Ingress").Get<GitHubIngressOptions>() ?? new GitHubIngressOptions());
         // The real sink needs the GC writer, and the durable directory and inbox writer the Postgres provider registers (AddBazaarGitHubPostgres);
@@ -63,13 +67,23 @@ public static class GitHubRegistration
             if (sp.GetService<Bazaar.Server.Gc.Write.IGcLogWriter>() is not { } writer
                 || sp.GetService<IGitHubInboxWriter>() is null || sp.GetService<IGitHubGcDirectory>() is null)
                 return new UnwiredGitHubEventSink();
+            var triage = sp.GetService<Bazaar.Server.ReaderSessions.IHandoverIntake>() is { } intake
+                ? new Bazaar.Server.GitHub.Ingress.GitHubItemTriage(intake, sp.GetService<Bazaar.Server.ReaderSessions.ReaderRouteSettings>() ?? new Bazaar.Server.ReaderSessions.ReaderRouteSettings())
+                : null;
             var sink = GitHubPrGcRegistration.Decorate(sp, GitHubIssueGcRegistration.Decorate(sp, new GitHubGcEventSink(writer, sp.GetRequiredService<IGitHubInboxWriter>(), sp.GetRequiredService<IGitHubGcDirectory>(),
-                sp.GetRequiredService<GitHubIngressOptions>(), sp.GetRequiredService<ILogger<GitHubGcEventSink>>())));
+                sp.GetRequiredService<GitHubIngressOptions>(), sp.GetRequiredService<ILogger<GitHubGcEventSink>>(), triage)));
             // Server-side PR verification (doc 17): present only when the verification module is installed.
-            return sp.GetService<Bazaar.Server.Verification.IPullRequestVerificationTrigger>() is { } verification
+            IGitHubEventSink wired = sp.GetService<Bazaar.Server.Verification.IPullRequestVerificationTrigger>() is { } verification
                 ? new PullRequestVerificationEventSink(sink, verification)
                 : sink;
+            // RyuseiFuda triggers on pr.merged, pr.closed and pr.review_requested (doc 38): present only when RyuseiFuda is installed.
+            return sp.GetService<IServiceProviderIsService>()?.IsService(typeof(Bazaar.RyuseiFuda.Orrery.IRyuseiExternalEventSink)) == true
+                ? new GitHubRyuseiEventSink(
+                    wired, () => sp.GetService<Bazaar.RyuseiFuda.Orrery.IRyuseiExternalEventSink>(),
+                    sp.GetRequiredService<GitHubRyuseiOptions>(), sp.GetService<ILogger<GitHubRyuseiEventSink>>())
+                : wired;
         });
+        services.TryAddSingleton(section.GetSection("Ryusei").Get<GitHubRyuseiOptions>() ?? new GitHubRyuseiOptions());
         // Clone credential for server-side verification: a dedicated verifier principal, fail closed when unconfigured (PROPOSED, doc 17).
         services.TryAddSingleton(new GitHubVerificationOptions { VerifierPrincipalId = section["Verification:VerifierPrincipalId"] ?? string.Empty });
         services.TryAddSingleton<Bazaar.Server.Verification.IVerificationCloneAuth>(sp => new GitHubVerificationCloneAuth(

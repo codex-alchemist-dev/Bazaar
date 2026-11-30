@@ -2,8 +2,11 @@ using System.Collections.Immutable;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.CodingGit;
+using Bazaar.Server.CodingGit.GitHub;
 using Bazaar.Server.CodingPermissions;
-using Bazaar.Server.Host.Coding;
+using Bazaar.Server.CodingPermissions.Git;
+using Bazaar.Server.CodingRunner;
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity;
 using Bazaar.Server.Security.Quarantine;
 using Bazaar.Server.Security.Taint;
@@ -390,9 +393,9 @@ public sealed class AgentPortsTests
             new ServiceCollection().AddBazaarCodingHarnessAgentPorts(Config(
                 ("Coding:Harness:Enabled", "true"),
                 ("Coding:Harness:Git:AppNoreplyEmail", "a@b"),
-                (CodingHarnessAgentPortsExtensions.ReadTimeoutKey, value))));
+                (CodingPermissionsGitServiceCollectionExtensions.ReadTimeoutKey, value))));
 
-        Assert.Contains(CodingHarnessAgentPortsExtensions.ReadTimeoutKey, ex.Message, StringComparison.Ordinal);
+        Assert.Contains(CodingPermissionsGitServiceCollectionExtensions.ReadTimeoutKey, ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

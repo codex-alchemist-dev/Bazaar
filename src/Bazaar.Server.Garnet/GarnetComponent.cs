@@ -21,7 +21,8 @@ public sealed class GarnetComponent : ICdaxModule
         Id: "garnet",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        DependsOn: ["valkey"],
+        SoftDependsOn: ["secrets"],
         Provides: ["cache:garnet"],
         Description: "Garnet cache and presence provider for Windows. It serves the cache only; GC fan-out stays on Postgres NOTIFY.",
         Tags: ["infrastructure", "provider"]);

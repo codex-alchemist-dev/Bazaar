@@ -16,6 +16,7 @@ var options = new SentinelOptions
     KodoEntryPoint = section["KodoEntryPoint"] ?? "kodo",
     ProbationMinutes = int.TryParse(section["ProbationMinutes"], out int probation) ? probation : 10,
     CrashLoopStarts = int.TryParse(section["CrashLoopStarts"], out int starts) ? starts : 5,
+    LoopbackPort = int.TryParse(section["LoopbackPort"], out int loopbackPort) ? loopbackPort : 0,
     CrashLoopWindowMinutes = int.TryParse(section["CrashLoopWindowMinutes"], out int window) ? window : 10,
 };
 if (options.Validate() is { } problem)
@@ -51,6 +52,17 @@ builder.Services.AddSingleton(sp => new SlotSwitcher(
     TimeProvider.System,
     new SlotSwitcherOptions(TimeSpan.FromMinutes(options.ProbationMinutes))));
 builder.Services.AddHostedService<SentinelWorker>();
+builder.Services.AddHostedService(sp => new SentinelCommandWatcher(
+    options.DataRoot,
+    sp.GetRequiredService<SlotSwitcher>().RollBackAsync,
+    launcher,
+    sp.GetRequiredService<ISentinelJournal>(),
+    TimeProvider.System,
+    sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SentinelCommandWatcher>>()));
+if (options.LoopbackPort != 0)
+{
+    builder.Services.AddHostedService(_ => new LoopbackStatusServer(options.DataRoot, options.LoopbackPort));
+}
 
 await builder.Build().RunAsync().ConfigureAwait(false);
 return 0;

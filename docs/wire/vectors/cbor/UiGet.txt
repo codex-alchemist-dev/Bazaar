@@ -1,0 +1,17 @@
+Golden frame: UiGet
+Codec: cbor (binary)
+Protocol: 1.2
+Schema hash: sha256:61b263c97daddc38f381c16a7c8dfe0e404924d41f48f0af3a5da253ae49bab9
+Payload record: Bazaar.Contracts.Wire.UiGet
+Envelope: v=1 t=ui.get k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
+Frame length: 174 bytes
+Payload as JSON: {"deviceClass":"android","viewport":{"width":412,"height":915},"posture":"folded"}
+Frame hex:
+  A861760161746675692E676574616B6365767462696468766563746F722D3161
+  73782767633A30313936613666302D303030302D373030302D383030302D3030
+  30303030303030303031616E07627473C07818323032362D31312D3139543035
+  3A33363A31322E3334355A6170A36B646576696365436C61737367616E64726F
+  69646876696577706F7274A265776964746819019C6668656967687419039367
+  706F737475726566666F6C646564
+
+A foreign client passes when it decodes the .bin file to this envelope and payload, and encodes them back to the same bytes.

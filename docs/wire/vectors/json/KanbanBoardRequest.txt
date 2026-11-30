@@ -1,7 +1,7 @@
 Golden frame: KanbanBoardRequest
 Codec: json (text)
-Protocol: 1.1
-Schema hash: sha256:108de9b4b17232a04a9f155016d29cb7f565c4e05fe97a3c1530312e3f29a804
+Protocol: 1.2
+Schema hash: sha256:61b263c97daddc38f381c16a7c8dfe0e404924d41f48f0af3a5da253ae49bab9
 Payload record: Bazaar.Contracts.Kanban.KanbanBoardRequest
 Envelope: v=1 t=board.snapshot k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 200 bytes

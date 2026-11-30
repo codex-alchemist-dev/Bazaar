@@ -74,6 +74,16 @@ public static class GatewaySettings
         validate: AtLeast(0),
         requiresApprovalFor: days => days != 0);
 
+    public static readonly SettingKey<int> FirstEventTimeoutSeconds = new(
+        "gateway.first_event_timeout_seconds", 120, SettingScope.Install, SettingRole.Operator,
+        "Seconds one model attempt may take to produce its first event before it fails with a retryable timeout. 1 to 3600.",
+        validate: Between(1, 3600));
+
+    public static readonly SettingKey<int> IdleTimeoutSeconds = new(
+        "gateway.idle_timeout_seconds", 60, SettingScope.Install, SettingRole.Operator,
+        "Seconds a model stream may stay silent between events before the attempt fails with a retryable timeout. 1 to 3600.",
+        validate: Between(1, 3600));
+
     public static readonly SettingKey<string> EmbeddingRoute = new(
         "gateway.embedding.route", "", SettingScope.Install, SettingRole.Operator,
         "The model id or route name the install's embeddings use when a caller names none. Empty means unset; embedding calls then fail with embedding_route_unset.",
@@ -123,6 +133,8 @@ public static class GatewaySettings
         LongPromptHardCapTokens,
         FreeLlmApiWarnOnVersionChange,
         UsageRetentionDays,
+        FirstEventTimeoutSeconds,
+        IdleTimeoutSeconds,
         EmbeddingRoute,
         DefaultPreset,
         FreeTierTrainingAcknowledged,
@@ -152,6 +164,9 @@ public static class GatewaySettings
             return "must be a lower-case slug: letters, digits and dashes, up to 63 characters.";
         return null;
     }
+
+    private static Func<int, string?> Between(int min, int max) =>
+        value => value >= min && value <= max ? null : $"must be {min} to {max}; got {value}.";
 
     private static Func<int, string?> AtLeast(int min) =>
         value => value >= min ? null : $"must be at least {min}; got {value}.";

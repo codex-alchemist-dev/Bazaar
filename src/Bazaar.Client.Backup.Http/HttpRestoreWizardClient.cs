@@ -19,7 +19,7 @@ public sealed class HttpRestoreWizardClient(HttpClient http, Func<string?> crede
     public static HttpRestoreWizardClient Create(ServerEndpoint endpoint, HttpMessageHandler? handler = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        var http = handler is null ? endpoint.CreateHttpClient() : new HttpClient(handler) { BaseAddress = endpoint.BaseAddress };
+        var http = endpoint.CreateHttpClient(handler);
         return new HttpRestoreWizardClient(http, () => endpoint.Credential);
     }
 

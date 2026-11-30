@@ -27,7 +27,7 @@ public sealed record UpdateTrust
     /// <summary>The release manifest address: https, on the company server's own origin.</summary>
     public Uri ReleaseManifestUrl { get; }
 
-    /// <summary>True only for the owner's own build; it allows the Latest-Commit channel. Everyone else's build is false.</summary>
+    /// <summary>True only for the owner's own build; it allows the Nightly channel. Everyone else's build is false.</summary>
     public bool IsOwnerInstall { get; }
 
     /// <summary>

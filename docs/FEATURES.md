@@ -154,12 +154,12 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 |---|---|---|---|
 | Conduit | The connectivity feature: reachability and transport modules. Sub-parts named in project memory: Conduit.Cloudflared, Conduit.P2P, Conduit.Lan. | Partial (`src/Bazaar.Conduit`: doc 39 contracts merged, #358; per-listener rate limits and auth lockout, #545). Cloudflared, P2P and LAN transports are Planned. | `docs/design/39`, `src/Bazaar.Conduit` |
 | Remote access and auth | Remote access, authentication, authorization and privacy settings. | Partial (`src/Bazaar.Server/Remote`, `Tls`, `RateLimits`) | `docs/design/32` |
-| Pairing | Device authorization and pairing for clients (`/pair/*` routes). Linux keeps the refresh credential in the Secret Service keyring (#509, #518). | Shipped (state machine, device-authorization client, HTTP routes) | `docs/design/32` §3 |
+| Pairing | Device enrolment through a challenge flow (`/enrol/challenge`, `/enrol/complete`, see `EnrolmentContracts`). Linux keeps the refresh credential in the Secret Service keyring (#509, #518). The short-code approval flow with `/pair/*` routes is not implemented. | Partial (`/enrol/*` challenge flow shipped; short-code approval and `/pair/*` Planned) | `docs/design/32` §3 |
 | Privacy audit | Audit of privacy-relevant events. | Partial (`src/Bazaar.Server/Components/PrivacyAudit`) | `docs/design/32` |
 | Erasure | Per-person erasure mechanics. | Partial (`Bazaar.Erasure`); mechanics OPEN | `docs/design/14`, CLAUDE.md |
 | Tls | TLS termination and key pinning. | Partial (`Components/Tls`) | project memory, `docs/design/32` |
 | Rate limits | Server rate limiting. Conduit auth lockout uses exponential backoff with shipped floors (#545). | Partial (`Components/RateLimits`) | `docs/design/32` |
-| Status listener | Read-only server status page and listener. | Partial (`Bazaar.Server.Host`) | `docs/design/03` |
+| Status listener | Read-only server status page and listener. | Partial (`Bazaar.Server.Status.Http`, mapped by `Bazaar.Server.Host`) | `docs/design/03` |
 
 ## 8. Models and gateway
 
@@ -202,7 +202,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Presence event sources | Adapters that feed the presence projector from work-life availability (with THROTTLED and COVERED), turn and tool lifecycle, gateway quota, Kanban waits and the Psych Ward. | Partial (`src/Bazaar.Server.Presence.Sources`, `src/Bazaar.Server.Presence.Sources.Abstractions`; in the host component list; adapters and ports done, the source modules do not call the ports yet) | `docs/design/23` |
 | Windows provider | Windows Service host and Windows providers. | Partial (`src/Bazaar.Server.Providers.Windows`) | `docs/design/03` |
 | Linux provider | systemd host and Linux providers. | Partial (`src/Bazaar.Server.Providers.Linux`, `src/Bazaar.Server/Providers/Linux`) | `docs/design/03` |
-| Bazaar.Server.MSI, Chocolatey, MSIX, AppImage, RPM, OCI image | Packaging artifacts for the server and clients. | Shipped (scripts and packaging merged; MSIX signed with the company server certificate, #510 and #551; CycloneDX SBOM for tagged releases, #538) | `docs/design/37`, `packaging/` |
+| Bazaar.Server.MSI, Chocolatey, MSIX, AppImage, RPM, OCI image | Packaging artifacts for the server and clients. | Partial (scripts and packaging merged; CycloneDX SBOM for tagged releases, #538; the MSIX signing script exists in `packaging/signing/signer.ps1` but no CI job calls it, so no signed MSIX is produced) | `docs/design/37`, `packaging/` |
 | Release workflow and channels | Version-tag release workflow. Channels: LTSC, Stable, Beta, Alpha, Latest-Commit, chosen by the operator. Plain SemVer with the commit appended (#505). | Shipped (workflow); LTSC planned | `docs/VERSIONING.md`, `docs/release.md` |
 | Community and external platforms | Community posting tiers and external-platform adapters. | Partial (`src/Bazaar.Server.Community`); forum, Discord and Reddit adapters blocked | `docs/design/36` |
 | Testing harness | Bazaar.Testing, PgFixture, protocol harness, architecture tests, live-eval harness. | Shipped | `docs/design/34`, `src/Bazaar.Testing`, `tests/Bazaar.Architecture.Tests` |

@@ -7,8 +7,8 @@ namespace Bazaar.Conduit.Cloudflared;
 internal sealed class SystemCloudflaredProcess : ICloudflaredProcess
 {
     private readonly Process _process;
-    private readonly Channel<string> _stdout = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true });
-    private readonly Channel<string> _stderr = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Channel<string> _stdout = Channel.CreateBounded<string>(new BoundedChannelOptions(1024) { SingleReader = true, FullMode = BoundedChannelFullMode.DropOldest });
+    private readonly Channel<string> _stderr = Channel.CreateBounded<string>(new BoundedChannelOptions(1024) { SingleReader = true, FullMode = BoundedChannelFullMode.DropOldest });
     private readonly Task<int> _exited;
 
     public SystemCloudflaredProcess(Process process)

@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Knowledge.Metrics;
+namespace Bazaar.Server.Health.Metrics;
 
 /// <summary>Computes daily rollups over stored samples. Pure: the same input always gives the same rows.</summary>
 public static class MetricRollup

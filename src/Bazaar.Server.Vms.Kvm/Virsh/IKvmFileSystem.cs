@@ -5,6 +5,12 @@ public interface IKvmFileSystem
 {
     bool FileExists(string path);
 
+    /// <summary>True when <paramref name="path"/> is a symbolic link to a file.</summary>
+    bool IsFileLink(string path);
+
+    /// <summary>Deletes one file, clearing its read-only attribute first (golden image parents are read-only). A missing file is not an error.</summary>
+    void DeleteFile(string path);
+
     void CreateDirectory(string path);
 
     Task WriteAllTextAsync(string path, string contents, CancellationToken ct);
@@ -24,6 +30,19 @@ public sealed class PhysicalKvmFileSystem : IKvmFileSystem
 {
     /// <inheritdoc />
     public bool FileExists(string path) => File.Exists(path);
+
+    public bool IsFileLink(string path) => new FileInfo(path).LinkTarget is not null;
+
+    public void DeleteFile(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        File.SetAttributes(path, FileAttributes.Normal);
+        File.Delete(path);
+    }
 
     /// <inheritdoc />
     public void CreateDirectory(string path) => Directory.CreateDirectory(path);

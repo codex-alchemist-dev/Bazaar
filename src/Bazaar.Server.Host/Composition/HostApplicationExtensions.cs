@@ -1,6 +1,8 @@
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
+using Bazaar.Lucky.Kanban;
+using Bazaar.Lucky.Postgres;
 using Bazaar.Roles.Postgres;
 using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Sanitization;
@@ -48,11 +50,12 @@ using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Git;
+using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.GitHub.Postgres;
 using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Hive.Postgres;
-using Bazaar.Server.Host.Coding;
+
 using Bazaar.Server.Host.Components.OfflineSync;
 using Bazaar.Install.Postgres;
 using Bazaar.Server.DeviceEnrolment.Postgres;
@@ -69,6 +72,7 @@ using Bazaar.Server.Identity.Kek.Postgres;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Kodo.Postgres;
+using Bazaar.Server.Mail.BuiltIn;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
@@ -178,18 +182,6 @@ public static class HostApplicationExtensions
         services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.AddModuleJobs();
         services.AddBazaarPortabilityPostgres();
-        // The importer modules contribute their assemblies to the parser child, and the sandbox component builds the runner from them (doc 44 section 8.3).
-        new Bazaar.Server.Portability.KanbanTarget.RyuseiFuda.PortabilityKanbanTargetRyuseiFudaComponent().AddServices(services, configuration);
-        new PortabilityImporterDocxComponent().AddServices(services, configuration);
-        new PortabilityImporterMilanoteComponent().AddServices(services, configuration);
-        new PortabilityImporterMiroComponent().AddServices(services, configuration);
-        new PortabilityImporterObsidianComponent().AddServices(services, configuration);
-        new PortabilityImporterTrelloComponent().AddServices(services, configuration);
-        new PortabilityImporterChatLogComponent().AddServices(services, configuration);
-        new PortabilitySandboxComponent().AddServices(services, configuration);
-        // Each OS confinement provider registers itself behind its own platform guard; the Host never branches on the OS.
-        new PortabilitySandboxLinuxComponent().AddServices(services, configuration);
-        new PortabilitySandboxWindowsComponent().AddServices(services, configuration);
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
@@ -238,6 +230,7 @@ public static class HostApplicationExtensions
         services.AddBazaarTalentPoolPostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
+        Bazaar.Server.Council.SiteAccess.Postgres.CouncilSiteAccessPostgresServiceCollectionExtensions.AddBazaarCouncilSiteAccessPostgres(services);
         services.AddBazaarLegalHoldReaderPostgres();
         // The built-in person key eraser for the erasure coordinator, which the erasure component registers (doc 01 C01).
         services.AddBazaarErasurePostgres();
@@ -260,26 +253,12 @@ public static class HostApplicationExtensions
         // (Bazaar.Server.Sanitization.Abstractions). The host supplies the one implementation.
         services.TryAddSingleton<ITextSanitizer, TextSanitizer>();
 
-        // Lucky runs (docs/design/26-fun-systems.md, section 6): the host supplies the run store and the side-effect sink.
+        // Lucky runs (docs/design/26-fun-systems.md, section 6): the Postgres provider supplies the stores and the run sink; the Kanban
+        // bridge supplies the card writer, which degrades to no cards when the Kanban task service is not bound.
         if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id))
         {
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyRunStore>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyRunStore(sp.GetRequiredService<NpgsqlDataSource>()));
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyOptInStore>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyOptInStore(sp.GetRequiredService<NpgsqlDataSource>()));
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyCandidateSource>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyCandidateSource(sp.GetRequiredService<NpgsqlDataSource>()));
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyRunSink>(sp =>
-            {
-                var ds = sp.GetRequiredService<NpgsqlDataSource>();
-                return new Bazaar.Server.Host.Lucky.PgLuckyRunSink(
-                    ds,
-                    new Bazaar.Server.Gc.Postgres.GcCreateService(ds),
-                    sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>(),
-                    sp.GetRequiredService<Bazaar.Server.Gc.Body.IGcBodyCodec>(),
-                    sp.GetRequiredService<Bazaar.Server.Agents.Data.IInboxStore>(),
-                    sp.GetRequiredService<Bazaar.RyuseiFuda.Kanban.TaskService>());
-            });
+            services.AddBazaarLuckyPostgres();
+            services.AddBazaarLuckyKanban();
         }
 
         // The density governor's host memory port (doc 59 section 8). The governor still admits every start until the host also
@@ -336,6 +315,16 @@ public static class HostApplicationExtensions
         services.AddBazaarMailGeneric();
         services.AddBazaarMailCloudflare();
         services.AddBazaarMailScamBait();
+        // The built-in SMTP server (doc 22 WP9): listeners start only when mail.backend is builtin_server, with a TLS certificate.
+        services.AddBazaarMailBuiltIn();
+        services.AddBazaarMailBuiltInPostgres();
+        // The Identity-side mailbox app credentials (doc 22 WP9, "Mailbox auth port"): replace the deny-all submission login. Without this
+        // component the built-in server still loads and receives; every submission login is refused.
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent.ManifestDefinition))
+        {
+            Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityServiceCollectionExtensions.AddBazaarMailBuiltInIdentity(services);
+            Bazaar.Server.Mail.BuiltIn.Identity.Postgres.MailBuiltInIdentityPostgresServiceCollectionExtensions.AddBazaarMailBuiltInIdentityPostgres(services);
+        }
         services.AddBazaarMailPostgres();
         // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
         services.AddBazaarCommunityPostgres();

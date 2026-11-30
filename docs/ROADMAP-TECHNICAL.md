@@ -84,7 +84,7 @@ The rule is in `docs/FORWARD-FACING.md`: code and tests cover the newest release
 | WebSocket transport, reconnect, replay, idempotent requests | Done per `docs/FEATURES.md` section 11. Protocol-harness test coverage is tracked under T14 | `docs/FEATURES.md` |
 | Pairing: device authorization state machine, client device-authorization flow, `/pair/*` HTTP routes | Done | PRs #323, #325, #326; `docs/design/32` |
 | Keystore-sealed refresh credential (Android) | Done | PR #324 |
-| Read-only status listener (GET only) and `/health/live`, `/health/ready` | Done for the listener; health endpoints are tracked under T12 | `Bazaar.Server.Host`; `docs/design/03` |
+| Read-only status listener (GET only) and `/health/live`, `/health/ready` | Done for the listener; health endpoints are tracked under T12 | `Bazaar.Server.Status.Http`, `Bazaar.Server.Status.Abstractions` (mapped by `Bazaar.Server.Host`); `docs/design/03` |
 | Binary tile format over HTTP for Constellation | Planned. JSON is the default; binary tiles are the one exception the design allows | `docs/design/02`; `constellation-scale-and-lod.md` |
 | Typed contracts for ryusei, roadmap, Constellation projections | Done | PRs #419, #364 |
 
@@ -231,7 +231,7 @@ The target is one module contract for all modules, first-party and third-party a
 
 | Item | Status | Source |
 |---|---|---|
-| Read-only server status page and listener | Done for the listener | `Bazaar.Server.Host` |
+| Read-only server status page and listener | Done for the listener | `Bazaar.Server.Status.Http` (mapped by `Bazaar.Server.Host`) |
 | `/health/live` and `/health/ready` | Planned (W8). Not verified on `main` | `docs/design/03` |
 | Observatory: live agent activity and model lanes near limits | Partial (usage rollup in flight) | `docs/design/23` |
 | Usage records labelled by source, `native` or `pooled` | Planned in full (`GW8`) | `docs/design/05` |

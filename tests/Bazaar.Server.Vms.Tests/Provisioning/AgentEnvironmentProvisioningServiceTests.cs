@@ -165,6 +165,11 @@ public class AgentEnvironmentProvisioningServiceTests
 
         public Task<GoldenImageRecord?> GetNewestReadyGoldenImageAsync(VmOs os, CancellationToken ct = default) =>
             Task.FromResult(_images.GetValueOrDefault(os));
+
+        public Task<GoldenImageRecord?> GetGoldenImageAsync(Guid id, CancellationToken ct = default) =>
+            Task.FromResult(_images.Values.FirstOrDefault(i => i.Id == id));
+
+        public Task<int> CountLiveChildrenAsync(Guid imageId, CancellationToken ct = default) => Task.FromResult(0);
     }
 
     private sealed class FakeSettings : IVmProvisioningSettings

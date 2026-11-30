@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.1, schema hash sha256:108de9b4b17232a04a9f155016d29cb7f565c4e05fe97a3c1530312e3f29a804. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
-  "x-protocol": { "major": 1, "minor": 1 },
-  "x-schemaHash": "sha256:108de9b4b17232a04a9f155016d29cb7f565c4e05fe97a3c1530312e3f29a804",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.2, schema hash sha256:61b263c97daddc38f381c16a7c8dfe0e404924d41f48f0af3a5da253ae49bab9. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "x-protocol": { "major": 1, "minor": 2 },
+  "x-schemaHash": "sha256:61b263c97daddc38f381c16a7c8dfe0e404924d41f48f0af3a5da253ae49bab9",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -50,6 +50,8 @@
     "ryusei.trigger.resume": { "$ref": "#/$defs/Bazaar.Contracts.Ryusei.RyuseiTriggerChangeRequest" },
     "stream.revoked": { "$ref": "#/$defs/Bazaar.Contracts.Wire.StreamRevoked" },
     "subscribe": { "$ref": "#/$defs/Bazaar.Contracts.Wire.Subscribe" },
+    "ui.changed": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiChanged" },
+    "ui.get": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiGet" },
     "unsubscribe": { "$ref": "#/$defs/Bazaar.Contracts.Wire.Unsubscribe" },
     "welcome": { "$ref": "#/$defs/Bazaar.Contracts.Wire.Welcome" }
   },
@@ -1094,8 +1096,7 @@
         "deviceClass": { "type": "string" },
         "clientBuild": { "type": "string" },
         "credential": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
-        "cursors": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.StreamCursor" } }, { "type": "null" } ] },
-        "transports": { "anyOf": [ { "type": "array", "items": { "type": "string" } }, { "type": "null" } ] }
+        "cursors": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.StreamCursor" } }, { "type": "null" } ] }
       },
       "required": ["versionMin", "versionMax", "minor", "codecs", "deviceId", "deviceClass", "clientBuild"],
       "additionalProperties": true
@@ -1226,6 +1227,119 @@
       "required": ["results"],
       "additionalProperties": true
     },
+    "Bazaar.Contracts.Wire.UiChanged": {
+      "type": "object",
+      "properties": {
+        "revision": { "type": "integer" }
+      },
+      "required": ["revision"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.UiCommand": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "mnemonic": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "keywords": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["id", "title", "keywords"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.UiGet": {
+      "type": "object",
+      "properties": {
+        "deviceClass": { "type": "string" },
+        "viewport": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiViewport" },
+        "posture": { "type": "string" }
+      },
+      "required": ["deviceClass", "viewport", "posture"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.UiLayoutNode": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "parentId": { "anyOf": [ { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }, { "type": "null" } ] },
+        "container": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "paneKind": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "paneId": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+      },
+      "required": ["id"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.UiNavItem": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "paneKind": { "type": "string" }
+      },
+      "required": ["id", "title", "paneKind"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.UiProfile": {
+      "type": "object",
+      "properties": {
+        "revision": { "type": "integer" },
+        "deviceClass": { "type": "string" },
+        "theme": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiThemeRef" },
+        "variants": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiVariant" } },
+        "startScreen": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiWidget" } },
+        "navigation": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiNavItem" } },
+        "commands": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiCommand" } },
+        "overrides": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiSetting" } },
+        "preferences": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiSetting" } }
+      },
+      "required": ["revision", "deviceClass", "theme", "variants", "startScreen", "navigation", "commands", "overrides", "preferences"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.UiSetting": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "value": { "type": "string" }
+      },
+      "required": ["key", "value"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.UiThemeRef": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "revision": { "type": "integer" }
+      },
+      "required": ["name", "revision"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.UiVariant": {
+      "type": "object",
+      "properties": {
+        "posture": { "type": "string" },
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.UiLayoutNode" } }
+      },
+      "required": ["posture", "nodes"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.UiViewport": {
+      "type": "object",
+      "properties": {
+        "width": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "height": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }
+      },
+      "required": ["width", "height"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.UiWidget": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "type": "string" },
+        "config": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+      },
+      "required": ["id", "kind"],
+      "additionalProperties": true
+    },
     "Bazaar.Contracts.Wire.Unsubscribe": {
       "type": "object",
       "properties": {
@@ -1251,8 +1365,7 @@
         "minimumBuild": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
         "schemaVersion": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
         "previousMajorSupported": { "anyOf": [ { "type": "boolean" }, { "type": "null" } ] },
-        "offers": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireOffer" } }, { "type": "null" } ] },
-        "offerHash": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+        "offers": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireOffer" } }, { "type": "null" } ] }
       },
       "required": ["version", "minor", "codec", "principalId", "serverTime", "heartbeatIntervalS", "heartbeatTimeoutS", "limits", "capabilities", "uiRevision"],
       "additionalProperties": true
