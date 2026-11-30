@@ -53,22 +53,23 @@ public sealed class RyuseiTriggerService
 {
     private readonly IRyuseiTriggerStore _store;
     private readonly IAuditLog _audit;
-    private readonly RyuseiLimits _limits;
+    private readonly IRyuseiLimitsSource _limits;
     private readonly IRyuseiObservatory _observatory;
 
     /// <param name="audit">The audit log for refusals. State-change audit rows are written by the store in the change's transaction.</param>
+    /// <param name="limits">The caps each create reads (doc 38, Settings). Null uses the shipped defaults, never no guards.</param>
     /// <param name="observatory">The Observatory sink (doc 23). Null emits nothing. Events go out only after a commit.</param>
     public RyuseiTriggerService(
         IRyuseiTriggerStore store,
         IAuditLog audit,
-        RyuseiLimits? limits = null,
+        IRyuseiLimitsSource? limits = null,
         IRyuseiObservatory? observatory = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(audit);
         _store = store;
         _audit = audit;
-        _limits = limits ?? new RyuseiLimits();
+        _limits = limits ?? new FixedRyuseiLimitsSource(new RyuseiLimits());
         _observatory = observatory ?? NullRyuseiObservatory.Instance;
     }
 
@@ -96,15 +97,16 @@ public sealed class RyuseiTriggerService
         ArgumentNullException.ThrowIfNull(targets);
         ArgumentNullException.ThrowIfNull(spec);
 
+        var limits = await _limits.GetAsync(ct).ConfigureAwait(false);
         var request = new RyuseiCreateRequest(creator, projectId, targets, kind, spec, purpose, attachGcId, pingMode, chainDepth, coworker);
-        var check = RyuseiTriggerRules.CheckCreate(request, _limits);
+        var check = RyuseiTriggerRules.CheckCreate(request, limits);
         if (!check.IsAllowed)
         {
             return await RefuseCreateAsync(creator, projectId, kind, check, now, ct).ConfigureAwait(false);
         }
 
         var agentIds = targets.Select(t => t.AgentId).ToArray();
-        var (nextFireAt, maxFires, expiresAt) = Schedule(spec, now, zone);
+        var (nextFireAt, maxFires, expiresAt) = Schedule(spec, now, zone, limits);
         var triggerId = Guid.CreateVersion7();
         var newTrigger = new NewRyuseiTrigger(
             triggerId,
@@ -125,7 +127,7 @@ public sealed class RyuseiTriggerService
         // The audit payload and the Observatory event share one set of fields: ids, kind and a purpose hash, never the text.
         var created = RyuseiObservatoryEvents.CreatedFields(triggerId, projectId, kind, agentIds, pingMode, chainDepth, purpose);
         var audit = new AuditEntry(now, creator.ToAuditText(), "ryusei.trigger.created", created.ToJsonString());
-        var outcome = await _store.CreateAsync(newTrigger, _limits.MaxTriggersPerAgent, audit, ct).ConfigureAwait(false);
+        var outcome = await _store.CreateAsync(newTrigger, limits.MaxTriggersPerAgent, audit, ct).ConfigureAwait(false);
         if (outcome.CapsRefusal is { } caps)
         {
             return await RefuseCreateAsync(creator, projectId, kind, caps, now, ct).ConfigureAwait(false);
@@ -259,18 +261,22 @@ public sealed class RyuseiTriggerService
     /// otherwise at its anchor. A watcher is idle at creation and stores null: an event match arms it with a debounce deadline
     /// (WP-R6). An event has no time-based fire, so it stores null.
     /// </summary>
-    private (DateTimeOffset? NextFireAt, long? MaxFires, DateTimeOffset? ExpiresAt) Schedule(RyuseiTriggerSpec spec, DateTimeOffset now, TimeZoneInfo? zone) =>
+    private static (DateTimeOffset? NextFireAt, long? MaxFires, DateTimeOffset? ExpiresAt) Schedule(
+        RyuseiTriggerSpec spec,
+        DateTimeOffset now,
+        TimeZoneInfo? zone,
+        RyuseiLimits limits) =>
         spec switch
         {
             RyuseiTimerTriggerSpec timer => (timer.FireAt, null, null),
-            RyuseiIntervalTriggerSpec interval => (IntervalFirst(interval, now, zone), null, null),
+            RyuseiIntervalTriggerSpec interval => (IntervalFirst(interval, now, zone, limits), null, null),
             RyuseiWatcherTriggerSpec watcher => ((DateTimeOffset?)null, watcher.MaxFires, watcher.ExpiresAt),
             _ => (null, null, null),
         };
 
-    private DateTimeOffset IntervalFirst(RyuseiIntervalTriggerSpec interval, DateTimeOffset now, TimeZoneInfo? zone)
+    private static DateTimeOffset IntervalFirst(RyuseiIntervalTriggerSpec interval, DateTimeOffset now, TimeZoneInfo? zone, RyuseiLimits limits)
     {
-        var schedule = RyuseiSchedule.NextFire(interval, now, zone ?? TimeZoneInfo.Utc, _limits.MinInterval);
+        var schedule = RyuseiSchedule.NextFire(interval, now, zone ?? TimeZoneInfo.Utc, limits.MinInterval);
         return schedule.IsDue ? now : schedule.NextRunAt;
     }
 

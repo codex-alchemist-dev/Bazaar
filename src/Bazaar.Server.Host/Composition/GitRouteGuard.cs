@@ -1,4 +1,4 @@
-using Bazaar.Server.Http;
+using Bazaar.Server.Http.Auth;
 using Microsoft.AspNetCore.Builder;
 
 namespace Bazaar.Server.Host.Composition;
@@ -11,5 +11,5 @@ namespace Bazaar.Server.Host.Composition;
 public static class GitRouteGuard
 {
     public static RouteHandlerBuilder Guard(RouteHandlerBuilder route) =>
-        route.AddEndpointFilter(async (context, next) => (await HttpSurfaceEndpoints.GuardAsync(context.HttpContext)) ?? await next(context));
+        route.AddEndpointFilter(async (context, next) => (await HttpCallerGuard.GuardAsync(context.HttpContext)) ?? await next(context));
 }

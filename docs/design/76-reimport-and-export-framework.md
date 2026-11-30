@@ -139,7 +139,7 @@ Rules, from Resibo (deep-dive 31 section 2, `ExportProvider` protocol and error 
 
 ### 5.4 Data
 
-Migration namespace `export-framework`, folder `src/Bazaar.Server.ExportFramework/Data/Sql/export-framework/`.
+Component id `export-framework`; migration namespace `export_framework` (the component id with `-` as `_`, as `ComponentManifest.MigrationNamespace` derives it), folder `src/Bazaar.Server.ExportFramework/Data/Sql/export_framework/`.
 
 ```sql
 -- 0001_export_run.sql
@@ -511,7 +511,7 @@ The composite implements the existing `IBackupTarget`, so the backup component s
 ### 9.4 Data
 
 ```sql
--- namespace: archive-sync, src/Bazaar.Server.ArchiveSync/Data/Sql/archive-sync/0001_cursor.sql
+-- namespace: archive_sync (component id `archive-sync`, id with `-` as `_`), src/Bazaar.Server.ArchiveSync/Data/Sql/archive_sync/0001_cursor.sql
 CREATE TABLE archive_sync_target (
   target_id     text PRIMARY KEY,           -- operator-chosen id of a child
   kind          text NOT NULL,              -- 'restic-s3','restic-b2','custom',...

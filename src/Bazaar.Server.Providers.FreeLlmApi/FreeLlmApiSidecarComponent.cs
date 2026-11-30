@@ -1,3 +1,5 @@
+using Bazaar.Degradation;
+using Bazaar.Server.Gateway.Adapters;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -20,7 +22,12 @@ public static class FreeLlmApiSidecarComponent
                 sp.GetService<IConfiguration>()?.GetSection(FreeLlmApiSidecarOptions.SectionName).Bind(options))
             .ValidateOnStart();
         services.TryAddSingleton<IValidateOptions<FreeLlmApiSidecarOptions>, FreeLlmApiSidecarOptionsValidator>();
-        services.AddHostedService<FreeLlmApiSidecarService>();
+        // The sidecar only feeds FreeLLMAPI routing through the OpenAI chat adapter. Without that adapter module it idles.
+        services.AddHostedServiceOrIdle(
+            "freellmapi",
+            "sidecar",
+            [typeof(IOpenAiChatAdapterFactory)],
+            sp => ActivatorUtilities.CreateInstance<FreeLlmApiSidecarService>(sp));
         return services;
     }
 }

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.ResourceLedger\Bazaar.Server.ResourceLedger.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.ResourceLedger.Abstractions\Bazaar.Server.ResourceLedger.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.HardwareProbe\Bazaar.Server.HardwareProbe.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.HardwareProbe.Abstractions\Bazaar.Server.HardwareProbe.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

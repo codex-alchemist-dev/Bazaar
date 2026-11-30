@@ -1,3 +1,5 @@
+using Cdax.Core;
+
 namespace Bazaar.Server.IssueFiler;
 
 /// <summary>A module that observes problems. Pull: the host calls <see cref="PollAsync"/> on a schedule.</summary>
@@ -20,9 +22,9 @@ public interface IIssueSignalIntake
 {
     /// <summary>Submits a signal. Idempotent per (fingerprint, observation time, source). Never throws for a refused signal; it returns the decision.</summary>
     /// <param name="signal">The signal.</param>
-    /// <param name="submittedBy">Canonical <c>Principal</c> text (<c>kind:id</c>) of the submitter.</param>
+    /// <param name="submittedBy">Who submitted the signal.</param>
     /// <param name="ct">Cancellation.</param>
-    ValueTask<IntakeResult> SubmitAsync(IssueSignal signal, string submittedBy, CancellationToken ct);
+    ValueTask<IntakeResult> SubmitAsync(IssueSignal signal, Principal submittedBy, CancellationToken ct);
 }
 
 /// <summary>A destination. It knows nothing about consent, rate limits or dedupe; the core has done those (doc 70 section 6.1).</summary>
@@ -75,6 +77,6 @@ public interface IIssueLedgerReader
     /// <summary>Reads ledger rows in sequence order.</summary>
     IAsyncEnumerable<LedgerEntry> ReadAsync(LedgerQuery query, CancellationToken ct);
 
-    /// <summary>Returns the chain position and head for row <paramref name="seq"/>.</summary>
+    /// <summary>Re-checks the stored digest of row <paramref name="seq"/>.</summary>
     ValueTask<LedgerProof> ProveAsync(long seq, CancellationToken ct);
 }

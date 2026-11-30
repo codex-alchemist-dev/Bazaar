@@ -52,7 +52,7 @@ public class MemoryPackWireCodecTests
     [Fact]
     public void A_fully_populated_payload_has_the_same_bytes_as_memorypacks_own_version_tolerant_serializer()
     {
-        var hello = new Hello(1, 2, 3, ["json", "memorypack"], "device", "windows", "0.1.0", "credential", [new StreamCursor("gc:a", 4, 5)]);
+        var hello = new Hello(1, 2, 3, ["json", "memorypack"], "device", "windows", "0.1.0", "credential", [new StreamCursor("gc:a", 4, 5)], ["ws", "grpc"]);
         var mirror = new HelloMirror
         {
             VersionMin = 1,
@@ -64,6 +64,7 @@ public class MemoryPackWireCodecTests
             ClientBuild = "0.1.0",
             Credential = "credential",
             Cursors = [new StreamCursorMirror { S = "gc:a", After = 4, EditAfter = 5 }],
+            Transports = ["ws", "grpc"],
         };
 
         Assert.Equal(MemoryPackSerializer.Serialize(mirror), _codec.EncodePayload(hello).ToArray());
@@ -291,6 +292,8 @@ internal sealed partial class HelloMirror
     [MemoryPackOrder(7)] public string? Credential { get; set; }
 
     [MemoryPackOrder(8)] public List<StreamCursorMirror>? Cursors { get; set; }
+
+    [MemoryPackOrder(9)] public List<string>? Transports { get; set; }
 }
 
 /// <summary>What an older build sent: <c>Hello</c> before the credential and cursors existed.</summary>
@@ -334,7 +337,9 @@ internal sealed partial class HelloV2
 
     [MemoryPackOrder(8)] public List<StreamCursorMirror>? Cursors { get; set; }
 
-    [MemoryPackOrder(9)] public string? Future { get; set; }
+    [MemoryPackOrder(9)] public List<string>? Transports { get; set; }
 
-    [MemoryPackOrder(10)] public int FutureNumber { get; set; }
+    [MemoryPackOrder(10)] public string? Future { get; set; }
+
+    [MemoryPackOrder(11)] public int FutureNumber { get; set; }
 }
