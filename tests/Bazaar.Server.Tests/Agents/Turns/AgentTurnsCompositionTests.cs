@@ -101,6 +101,8 @@ public sealed class AgentTurnsCompositionTests
         var services = new ServiceCollection();
         services.AddSingleton<ITurnContextAssembler>(new Runner.FakeContextAssembler());
         services.AddSingleton<Bazaar.Server.Gateway.IModelGateway>(new ScriptedModelGateway());
+        // The GC post sink is composed by the GC Postgres component; the runner resolves it, so a recording fake stands in.
+        services.AddSingleton<IAgentPostSink>(new Runner.FakePostSink());
         services.AddSingleton(Npgsql.NpgsqlDataSource.Create("Host=localhost;Database=unused"));
         services.AddBazaarAgentsPostgres();
         using var provider = Build(withRyusei: false, services: services);

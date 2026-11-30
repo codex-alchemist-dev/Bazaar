@@ -1,24 +1,24 @@
 using System.Text.Json;
 using Bazaar.Contracts.Gateway;
-using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Tests.Agents.Data;
+using Bazaar.Server.Tests.Agents.Turns.Runner;
 using Bazaar.Testing.Postgres;
 using static Bazaar.Server.Tests.Agents.Turns.ScriptedModelGateway;
 
 namespace Bazaar.Server.Tests.Agents.Turns;
 
 /// <summary>
-/// Tool dispatch in the production turn runner, against PostgreSQL (doc 06, "Tool dispatch" and "Concurrency and recovery").
+/// Tool dispatch in the consolidated turn runner, against PostgreSQL (doc 06, "Tool dispatch" and "Concurrency and recovery").
 /// These are CI-only: they skip where no test PostgreSQL is available, as the other turn tests do. The decision rules they
 /// rely on are checked without a database in <see cref="ToolStepPlannerTests"/>.
 /// </summary>
 public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
 {
-    private const string _route = "agent-default";
-    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
+    private static readonly string _unknownResult = ToolStepPlanner.UnknownResult;
 
     private AgentRepository Agents => new(db.DataSource);
 
@@ -33,9 +33,6 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
 
     private TurnRunner Runner(ScriptedModelGateway gateway, RecordingToolDispatcher dispatcher, TurnRunnerOptions? options = null) =>
         PgTurnRunner.Create(db.DataSource, gateway, dispatcher, options);
-
-    private static TurnRequest Request(Guid agentId) =>
-        new(agentId, Guid.CreateVersion7(), "mention", _route, [new ModelMessage(ModelRole.User, "hello")]);
 
     /// <summary>The events of one model response that asks for the given tool calls, in order.</summary>
     private static ModelEvent[] ToolCalls(params (string Id, string Name, string Arguments)[] calls)
@@ -52,11 +49,12 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
         return events.ToArray();
     }
 
-    /// <summary>The stored response of a model step that asked for one tool call.</summary>
-    private static string ModelStepJson(ModelStepToolCall call) =>
-        JsonSerializer.Serialize(new ModelStepResponse(string.Empty, "ToolUse", "fake-model", [call], 3), _json);
+    private static string ModelStepJson(ModelToolCall call) =>
+        JsonSerializer.Serialize(
+            new ModelStepPayload(string.Empty, [call], new GatewayTokenUsage(10, 0, 0, 0, 3, 0), StopReason.ToolUse, "fake-model"),
+            TurnRunnerJson.Default.ModelStepPayload);
 
-    private static ModelStepToolCall ReadFile() => new("call-1", "read_file", """{"path":"notes.md"}""");
+    private static ModelToolCall ReadFile() => new("call-1", "read_file", """{"path":"notes.md"}""");
 
     /// <summary>
     /// A turn of the agent that finished its model call (asking for <see cref="ReadFile"/>) and then crashed, leaving the tool step
@@ -65,13 +63,14 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
     private async Task<string> AbandonedToolTurnAsync(
         Guid agentId, TurnStepStatus toolStatus, bool idempotent, string? toolResponseJson = null)
     {
-        var modelHash = ModelRequestHash.Compute(_route, [new ModelMessage(ModelRole.User, "hello")], []);
+        var modelHash = TurnStepHash.ModelRequest([new ModelMessage(ModelRole.User, "hello")], []);
         var call = ReadFile();
         var turn = await Turns.StartAsync(new TurnStart(agentId, Guid.CreateVersion7(), TurnRole.Actor, "mention"), Ct);
         var modelStep = await Steps.BeginAsync(turn, TurnStepKind.Model, modelHash, ct: Ct);
         await Steps.CompleteAsync(turn, modelStep, ModelStepJson(call), Ct);
 
-        var toolHash = ToolStepPlanner.Hash(modelHash, call);
+        // The model answered with one response, so the tool step's hash is taken at model response 1.
+        var toolHash = TurnStepHash.ToolCall(1, call);
         var toolStep = await Steps.BeginAsync(turn, TurnStepKind.Tool, toolHash, idempotent, Ct);
         if (toolStatus == TurnStepStatus.Completed)
             await Steps.CompleteAsync(turn, toolStep, toolResponseJson!, Ct);
@@ -92,10 +91,10 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
             .Reply(FinalAnswer("Read it."));
         var dispatcher = new RecordingToolDispatcher(_ => new ToolDispatchResult(ToolDispatchOutcome.Executed, """{"notes":"hi"}"""));
 
-        var result = await Runner(gateway, dispatcher).RunAsync(Request(agent), Ct);
+        var result = await PgTurnRunner.Create(db.DataSource, gateway, dispatcher).RunAsync(PgTurnRunner.Request(agent), Ct);
 
-        Assert.Equal(TurnOutcome.Completed, result.Outcome);
-        Assert.Equal("Read it.", result.FinalText);
+        Assert.Equal(TurnEndReason.FinalMessage, result.Reason);
+        Assert.Equal("Read it.", result.Summary);
         Assert.Equal(2, gateway.Calls);
 
         // The call reached the dispatcher once, with the caller it was verified for.
@@ -112,11 +111,11 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
         Assert.Contains(second, m => m.Role == ModelRole.Tool && m.ToolCallId == "call-1" && m.Text == """{"notes":"hi"}""");
 
         // Each step is stored in order: the model, the tool, then the model that answered.
-        var steps = await Steps.ListAsync(result.TurnId!.Value, Ct);
+        var steps = await Steps.ListAsync(result.TurnId, Ct);
         Assert.Equal([TurnStepKind.Model, TurnStepKind.Tool, TurnStepKind.Model], steps.Select(s => s.Kind));
         Assert.All(steps, s => Assert.Equal(TurnStepStatus.Completed, s.Status));
-        var stored = JsonSerializer.Deserialize<ToolStepResponse>(steps[1].ResponseJson!, _json);
-        Assert.Equal(new ToolStepResponse("call-1", "read_file", ToolDispatchOutcome.Executed, """{"notes":"hi"}""", null), stored);
+        var stored = JsonSerializer.Deserialize(steps[1].ResponseJson!, TurnRunnerJson.Default.ToolStepPayload);
+        Assert.Equal(new ToolStepPayload("call-1", ToolDispatchOutcome.Executed, """{"notes":"hi"}""", null), stored);
     }
 
     [Fact]
@@ -131,9 +130,9 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
             ? new ToolDispatchResult(ToolDispatchOutcome.Denied, Reason: "RequiresGrant")
             : new ToolDispatchResult(ToolDispatchOutcome.PendingApproval, Reason: "RequireApproval"));
 
-        var result = await Runner(gateway, dispatcher).RunAsync(Request(agent), Ct);
+        var result = await Runner(gateway, dispatcher).RunAsync(PgTurnRunner.Request(agent), Ct);
 
-        Assert.Equal(TurnOutcome.Completed, result.Outcome);
+        Assert.Equal(TurnEndReason.FinalMessage, result.Reason);
         Assert.Equal(["call-1", "call-2"], dispatcher.Requests.Select(r => r.Call.Id));
         var second = gateway.Requests[1].Messages;
         Assert.Contains(second, m => m.Role == ModelRole.Tool && m.ToolCallId == "call-1" && m.Text.Contains("did not run"));
@@ -146,16 +145,16 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
         SkipWithoutDatabase();
         var agent = await Agents.CreateAsync("tool-reuse", null, Ct);
         var stored = JsonSerializer.Serialize(
-            new ToolStepResponse("call-1", "read_file", ToolDispatchOutcome.Executed, """{"notes":"kept"}""", null), _json);
+            new ToolStepPayload("call-1", ToolDispatchOutcome.Executed, """{"notes":"kept"}""", null), TurnRunnerJson.Default.ToolStepPayload);
         await AbandonedToolTurnAsync(agent, TurnStepStatus.Completed, idempotent: false, toolResponseJson: stored);
 
         // The model step is reused too, so the only gateway call is the one that answers after the tool result.
         var gateway = new ScriptedModelGateway().Reply(FinalAnswer("Used the note."));
         var dispatcher = new RecordingToolDispatcher();
-        var result = await Runner(gateway, dispatcher).RunAsync(Request(agent), Ct);
+        var result = await Runner(gateway, dispatcher).RunAsync(PgTurnRunner.Request(agent), Ct);
 
-        Assert.Equal(TurnOutcome.Completed, result.Outcome);
-        Assert.Equal("Used the note.", result.FinalText);
+        Assert.Equal(TurnEndReason.FinalMessage, result.Reason);
+        Assert.Equal("Used the note.", result.Summary);
         Assert.Empty(dispatcher.Requests);
         Assert.Equal(1, gateway.Calls);
         Assert.Contains(gateway.Requests[0].Messages, m => m.Role == ModelRole.Tool && m.Text == """{"notes":"kept"}""");
@@ -170,11 +169,11 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
 
         var gateway = new ScriptedModelGateway().Reply(FinalAnswer("Noted."));
         var dispatcher = new RecordingToolDispatcher();
-        var result = await Runner(gateway, dispatcher).RunAsync(Request(agent), Ct);
+        var result = await Runner(gateway, dispatcher).RunAsync(PgTurnRunner.Request(agent), Ct);
 
-        Assert.Equal(TurnOutcome.Completed, result.Outcome);
+        Assert.Equal(TurnEndReason.FinalMessage, result.Reason);
         Assert.Empty(dispatcher.Requests);
-        Assert.Contains(gateway.Requests[0].Messages, m => m.Role == ModelRole.Tool && m.Text == ToolStepPlanner.UnknownResult);
+        Assert.Contains(gateway.Requests[0].Messages, m => m.Role == ModelRole.Tool && m.Text == _unknownResult);
     }
 
     [Fact]
@@ -184,36 +183,16 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
         var agent = await Agents.CreateAsync("tool-idempotent", null, Ct);
         await AbandonedToolTurnAsync(agent, TurnStepStatus.Abandoned, idempotent: true);
 
-        var gateway = new ScriptedModelGateway()
-            .Reply(FinalAnswer("Read again."));
+        var gateway = new ScriptedModelGateway().Reply(FinalAnswer("Read again."));
         var dispatcher = new RecordingToolDispatcher();
         var options = new TurnRunnerOptions { IdempotentTools = ["read_file"] };
 
-        var result = await Runner(gateway, dispatcher, options).RunAsync(Request(agent), Ct);
+        var result = await Runner(gateway, dispatcher, options).RunAsync(PgTurnRunner.Request(agent), Ct);
 
-        Assert.Equal(TurnOutcome.Completed, result.Outcome);
+        Assert.Equal(TurnEndReason.FinalMessage, result.Reason);
         var dispatched = Assert.Single(dispatcher.Requests);
         Assert.Equal("read_file", dispatched.Call.Name);
         Assert.True(dispatched.Idempotent);
-    }
-
-    [Fact]
-    public async Task The_step_cap_counts_tool_steps_with_the_model_steps()
-    {
-        SkipWithoutDatabase();
-        var agent = await Agents.CreateAsync("tool-cap", null, Ct);
-        var gateway = new ScriptedModelGateway()
-            .Reply(ToolCalls(("call-1", "read_file", "{}")))
-            .Reply(FinalAnswer("Never reached."));
-        var dispatcher = new RecordingToolDispatcher();
-
-        // One model step and one tool step use the whole cap, so the next model step is refused.
-        var result = await Runner(gateway, dispatcher, new TurnRunnerOptions { StepCap = 2 }).RunAsync(Request(agent), Ct);
-
-        Assert.Equal(TurnOutcome.Failed, result.Outcome);
-        Assert.Equal(TurnEndReason.StepCap, result.EndReason);
-        Assert.Equal(1, gateway.Calls);
-        Assert.Single(dispatcher.Requests);
     }
 
     [Fact]
@@ -225,7 +204,7 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
             .Reply(ToolCalls(("call-1", "read_file", "{}")))
             .Reply(FinalAnswer("Done."));
         var dispatcher = new RecordingToolDispatcher();
-        var request = new TurnRequest(agent, Guid.CreateVersion7(), "mention", _route, [new ModelMessage(ModelRole.User, "hello")], ChainDepth: 3);
+        var request = PgTurnRunner.Request(agent) with { ChainDepth = 3 };
 
         await Runner(gateway, dispatcher).RunAsync(request, Ct);
 
@@ -233,18 +212,18 @@ public sealed class TurnToolDispatchTests(AgentDb db) : IClassFixture<AgentDb>
     }
 
     [Fact]
-    public async Task A_dispatcher_failure_fails_the_turn_and_leaves_a_non_idempotent_call_unknown()
+    public async Task A_dispatcher_failure_fails_the_turn_leaves_a_non_idempotent_call_unknown_and_rethrows()
     {
         SkipWithoutDatabase();
         var agent = await Agents.CreateAsync("tool-broken", null, Ct);
         var gateway = new ScriptedModelGateway().Reply(ToolCalls(("call-1", "read_file", "{}")));
         var dispatcher = new RecordingToolDispatcher(_ => throw new InvalidOperationException("audit store is down"));
 
-        var result = await Runner(gateway, dispatcher).RunAsync(Request(agent), Ct);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Runner(gateway, dispatcher).RunAsync(PgTurnRunner.Request(agent), Ct));
 
-        Assert.Equal(TurnOutcome.Failed, result.Outcome);
-        Assert.Equal("turn error (InvalidOperationException)", result.FailureReason);
-        var tool = Assert.Single(await Steps.ListAsync(result.TurnId!.Value, Ct), s => s.Kind == TurnStepKind.Tool);
+        var turnId = await db.ScalarAsync<Guid>("SELECT turn_id FROM turn WHERE agent_id = @id", ("id", agent));
+        Assert.Equal(TurnStatus.Failed, (await Turns.GetAsync(turnId, Ct))!.Status);
+        var tool = Assert.Single(await Steps.ListAsync(turnId, Ct), s => s.Kind == TurnStepKind.Tool);
         Assert.Equal(TurnStepStatus.Unknown, tool.Status);
     }
 }

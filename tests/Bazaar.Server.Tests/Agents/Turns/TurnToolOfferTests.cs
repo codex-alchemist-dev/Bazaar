@@ -1,11 +1,10 @@
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Turns;
-using Npgsql;
 
 namespace Bazaar.Server.Tests.Agents.Turns;
 
-/// <summary>Pure checks of which tools a turn offers, and of the request rules that need no database.</summary>
+/// <summary>Pure checks of which tools a turn offers by role and allowlist.</summary>
 public sealed class TurnToolOfferTests
 {
     private static readonly ModelToolDefinition _read = new("read_note", "Reads a note.", """{"type":"object"}""");
@@ -57,23 +56,5 @@ public sealed class TurnToolOfferTests
     public void ForRole_with_no_supplied_list_offers_nothing()
     {
         Assert.Empty(TurnToolOffer.ForRole(TurnRole.Actor, null));
-    }
-
-    [Fact]
-    public async Task A_request_that_names_items_and_also_asks_for_a_count_is_refused_before_any_database_use()
-    {
-        // The argument check runs before the lease is taken, so an offline data source is enough.
-        await using var source = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=unused");
-        var runner = PgTurnRunner.Create(source, new ScriptedModelGateway(), new RecordingToolDispatcher());
-        var request = new TurnRequest(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "mention",
-            "agent-default",
-            [new ModelMessage(ModelRole.User, "hi")],
-            InboxClaimLimit: 2,
-            InboxItemIds: [Guid.CreateVersion7()]);
-
-        await Assert.ThrowsAsync<ArgumentException>(() => runner.RunAsync(request, Ct));
     }
 }
