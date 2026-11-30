@@ -161,7 +161,7 @@ public sealed record GuestAgentOptions
                     maxExecs = ParsePositive(name, value);
                     break;
                 case "--heartbeat-seconds":
-                    heartbeatSeconds = ParsePositive(name, value, MaxTimerSeconds);
+                    heartbeatSeconds = ParsePositive(name, value, _maxTimerSeconds);
                     break;
                 case "--transport":
                     transport = value switch
@@ -184,7 +184,7 @@ public sealed record GuestAgentOptions
                     vsockCid = (uint)ParsePositive(name, value);
                     break;
                 case "--connect-timeout-seconds":
-                    connectSeconds = ParsePositive(name, value, MaxTimerSeconds);
+                    connectSeconds = ParsePositive(name, value, _maxTimerSeconds);
                     break;
                 default:
                     throw new ArgumentException($"Unknown option '{name}'.");
@@ -381,7 +381,7 @@ public sealed record GuestAgentOptions
             : throw new ArgumentException($"--nonce-wait-seconds must be a whole number from 1 to {MaxNonceWaitSeconds}.");
 
     /// <summary>The most seconds a timer accepts (its due time is at most 4,294,967,294 ms); longer values are refused at the command line.</summary>
-    private const int MaxTimerSeconds = 4_294_967;
+    private const int _maxTimerSeconds = 4_294_967;
 
     private static int ParsePositive(string name, string value, int max = int.MaxValue) =>
         int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0 && number <= max
