@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.2, schema hash sha256:61b263c97daddc38f381c16a7c8dfe0e404924d41f48f0af3a5da253ae49bab9. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.2, schema hash sha256:8c067db7860e5b87cfd2e845d4ddf888a4e5494695e6ec38901252ef3934dd1b. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
   "x-protocol": { "major": 1, "minor": 2 },
-  "x-schemaHash": "sha256:61b263c97daddc38f381c16a7c8dfe0e404924d41f48f0af3a5da253ae49bab9",
+  "x-schemaHash": "sha256:8c067db7860e5b87cfd2e845d4ddf888a4e5494695e6ec38901252ef3934dd1b",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -1096,7 +1096,8 @@
         "deviceClass": { "type": "string" },
         "clientBuild": { "type": "string" },
         "credential": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
-        "cursors": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.StreamCursor" } }, { "type": "null" } ] }
+        "cursors": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.StreamCursor" } }, { "type": "null" } ] },
+        "transports": { "anyOf": [ { "type": "array", "items": { "type": "string" } }, { "type": "null" } ] }
       },
       "required": ["versionMin", "versionMax", "minor", "codecs", "deviceId", "deviceClass", "clientBuild"],
       "additionalProperties": true
@@ -1365,7 +1366,8 @@
         "minimumBuild": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
         "schemaVersion": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
         "previousMajorSupported": { "anyOf": [ { "type": "boolean" }, { "type": "null" } ] },
-        "offers": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireOffer" } }, { "type": "null" } ] }
+        "offers": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireOffer" } }, { "type": "null" } ] },
+        "offerHash": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
       },
       "required": ["version", "minor", "codec", "principalId", "serverTime", "heartbeatIntervalS", "heartbeatTimeoutS", "limits", "capabilities", "uiRevision"],
       "additionalProperties": true

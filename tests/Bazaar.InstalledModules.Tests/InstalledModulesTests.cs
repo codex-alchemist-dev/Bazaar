@@ -62,4 +62,22 @@ public sealed class InstalledModulesTests : IDisposable
         Assert.True((await svc.SetEnabledAsync("user:dom", "opt", false, 1, TestContext.Current.CancellationToken)).Committed);
         Assert.False(svc.List().Single().Explicit);
     }
+
+    [Fact]
+    public async Task Selection_writes_only_the_differences_and_refuses_a_missing_hard_dependency()
+    {
+        var svc = Service(M("core", ComponentKind.Kernel), M("a"), M("b", dep: ["a"]), M("opt", def: false));
+        var bad = await svc.ApplySelectionAsync("user:dom", ["core", "b"], TestContext.Current.CancellationToken);
+        Assert.False(bad.Committed);
+        Assert.Contains("b->a", bad.Preview.Blockers);
+
+        var ok = await svc.ApplySelectionAsync("user:dom", ["core", "a", "opt"], TestContext.Current.CancellationToken);
+        Assert.True(ok.Committed);
+        Assert.Equal(["b"], svc.List().Where(i => i.Explicit && !i.Enabled).Select(i => i.Id));
+        Assert.True(svc.List().Single(i => i.Id == "opt").Enabled);
+
+        var again = await svc.ApplySelectionAsync("user:dom", ["core", "a", "opt"], TestContext.Current.CancellationToken);
+        Assert.True(again.Committed);
+        Assert.False(again.RestartRequired);
+    }
 }

@@ -9,7 +9,7 @@ namespace Bazaar.Client.RyuseiFuda.Feeds;
 /// from the endpoint when the connection opens, so a signed-in token is always the current one. A refused endpoint or a server
 /// error is raised as <see cref="PaneModelException"/>; a timeout surfaces as the cancellation the head reports.
 /// </summary>
-public sealed class EndpointWireSession(ServerEndpoint endpoint, string deviceId, string deviceClass, string clientBuild) : IWireSession
+public sealed class EndpointWireSession(ServerEndpoint endpoint, string deviceId, string deviceClass, string clientBuild, Func<ServerEndpoint, ICursorStore, string, string, string, WireClient> createClient) : IWireSession
 {
     /// <summary>How long one pane read may take before the pane falls back to its empty model.</summary>
     public static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
@@ -26,7 +26,7 @@ public sealed class EndpointWireSession(ServerEndpoint endpoint, string deviceId
 
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         stop.CancelAfter(Timeout);
-        var client = EndpointWireClient.Create(endpoint, new InMemoryCursorStore(), deviceId, deviceClass, clientBuild);
+        var client = createClient(endpoint, new InMemoryCursorStore(), deviceId, deviceClass, clientBuild);
         var running = client.RunAsync(stop.Token);
         try
         {

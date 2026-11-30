@@ -98,7 +98,7 @@ public sealed class RyuseiPaneFeedsTests
     {
         var endpoint = new ServerEndpoint(new Uri("http://127.0.0.1:8080/"));
 
-        var feeds = RyuseiFudaPaneFeeds.Add(new PaneModelFeeds(), endpoint, "linux", projectId: null);
+        var feeds = RyuseiFudaPaneFeeds.Add(new PaneModelFeeds(), endpoint, "linux", projectId: null, (e, cursors, id, cls, build) => EndpointWireClient.Create(e, cursors, id, cls, build));
 
         Assert.False(feeds.Has(PaneKinds.Kanban));
         Assert.False(feeds.Has(PaneKinds.RyuseiSchedule));
