@@ -289,6 +289,8 @@
     <ProjectReference Include="..\Bazaar.Server.Analytics\Bazaar.Server.Analytics.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Analytics.Postgres\Bazaar.Server.Analytics.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Analytics.Git\Bazaar.Server.Analytics.Git.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Dashboard\Bazaar.Server.Dashboard.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Dashboard.Gc\Bazaar.Server.Dashboard.Gc.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ReadAudit.Npgsql\Bazaar.Server.ReadAudit.Npgsql.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ThinkingGc\Bazaar.Server.ThinkingGc.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ThinkingGc.Postgres\Bazaar.Server.ThinkingGc.Postgres.csproj" />
