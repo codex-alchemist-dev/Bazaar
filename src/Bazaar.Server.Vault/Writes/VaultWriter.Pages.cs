@@ -13,10 +13,10 @@ public sealed partial class VaultWriter : IVaultPageWriter
     private const int _defaultMaxPageBytes = 1_048_576;
 
     /// <summary>
-    /// The path prefixes page writes may use. Default <c>company/memory/</c> (<c>vault.page_write_prefixes</c>). Each must end
+    /// The path prefixes page writes may use. Default <c>company/memory/</c> and <c>agents/</c> (<c>vault.page_write_prefixes</c>; <c>agents/</c> is for Souls' <c>agents/&lt;id&gt;/charter.md</c>). Each must end
     /// with '/', and <c>decisions/</c> is refused whatever is set here.
     /// </summary>
-    public IReadOnlyList<string> PageWritePrefixes { get; init; } = ["company/memory/"];
+    public IReadOnlyList<string> PageWritePrefixes { get; init; } = ["company/memory/", "agents/"];
 
     /// <summary>The largest page in bytes (<c>vault.max_document_bytes</c>, default 1 MiB).</summary>
     public int MaxPageBytes { get; init; } = _defaultMaxPageBytes;

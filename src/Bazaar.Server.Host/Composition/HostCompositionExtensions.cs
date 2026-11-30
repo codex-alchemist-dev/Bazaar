@@ -25,6 +25,7 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Souls.Postgres;
+using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Remote.Wire;
 using Bazaar.Server.Wire.Connection;
@@ -214,6 +215,7 @@ public static class HostCompositionExtensions
         services.TryAddSingleton<UsageRecorder>();
         services.AddBazaarSoulBindingsPostgres();
         services.AddBazaarSoulVersioningPostgres();
+        services.AddBazaarRetirementLedgerPostgres();
         services.AddBazaarPsychWard();
         services.AddBazaarPsychWardPostgres();
         services.AddReputationPostgres();
