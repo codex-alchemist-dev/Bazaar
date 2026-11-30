@@ -14,6 +14,7 @@ public static class DeviceEnrolmentPostgresRegistration
     {
         services.TryAddSingleton<IEnrolmentStore, PostgresEnrolmentStore>();
         services.TryAddSingleton<IBiometricCredentialStore, PostgresBiometricCredentialStore>();
+        services.TryAddSingleton<IEnrolmentAudit, PostgresEnrolmentAudit>();
         return services;
     }
 }

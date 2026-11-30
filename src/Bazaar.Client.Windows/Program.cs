@@ -47,9 +47,11 @@ using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
+using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Vault;
 using Bazaar.Client.Views;
+using Bazaar.Client.Windows.Constellation;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 using Bazaar.Ex.Head;
@@ -115,7 +117,11 @@ internal static class Program
             modules.OfType<IPreferenceDeclarer>().SelectMany(m => m.Preferences),
             new FilePreferenceStorage(PreferencesPath(), Console.Error.WriteLine));
         var viewActions = ViewActionRouter.ForServices(new PaneNavigator(paneSurface), new CommandRunner(), preferences);
-        var terminals = CalcinatoTerminalPanes.CreateSessions();
+        // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
+        var terminalWire = chatSettings is null
+            ? null
+            : ServerTerminalConnection.Create(new TerminalWireEndpoint(chatSettings.Server, chatSettings.Token, "windows", "bazaar-windows"));
+        var terminals = CalcinatoTerminalPanes.CreateSessions(terminalWire?.Hub);
         // The Git Solar System feed has no Client.Core type, so the head hands it over through PaneModuleContext.With.
         var router = new CommandRouter();
         var navigator = new LatePaneNavigator();
@@ -124,6 +130,7 @@ internal static class Program
                 .With<ICommandRouter>(router)
                 .With<IPaneNavigator>(navigator)
                 .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
+                .With(WindowsConstellationGpu.Create())
                 .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
                 .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
                 .WithGitGui(ClientServer.Current)
@@ -255,6 +262,7 @@ internal static class Program
             athanor?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             studio?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminals.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            terminalWire?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
 
@@ -301,6 +309,7 @@ internal static class Program
     {
         // The Git Solar System feed has no Client.Core type, so the head hands it over through PaneModuleContext.With.
         var context = WithEditor(new PaneModuleContext(), athanor)
+            .With(WindowsConstellationGpu.Create())
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current);
         return tiles is null ? context : context.With(tiles);

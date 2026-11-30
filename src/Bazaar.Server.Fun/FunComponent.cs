@@ -1,20 +1,16 @@
 using Bazaar.Server.Fun.Sidewalk;
-using Bazaar.Server.Fun.Vent;
-using Bazaar.Server.Fun.Ward;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Fun;
 
 /// <summary>
-/// The fun systems (docs/design/26-fun-systems.md, docs/design/BAZAAR-COMPONENTS.md). Registers the pure logic that needs
-/// services: vent drafting uses the shared sanitizer. Vent settings are bound from host configuration. The Psych Ward state
-/// machine is configured from the host settings. Stores (<c>ward_stay</c>, <c>vent</c>) and the remaining fun-system settings
-/// land with their migrations.
+/// The fun systems that have no module of their own (docs/design/26-fun-systems.md, section 8): Sidewalk. The Psych Ward and the
+/// vent post live in <c>Bazaar.Server.PsychWard</c>, the Mirror Agent in <c>Bazaar.Server.Mirror</c> and Lucky in
+/// <c>Bazaar.Lucky</c>; this module must not hold a second copy of any of them (enforced by <c>FunSeamOwnershipTests</c>).
 /// </summary>
 public sealed class FunComponent : ICdaxModule
 {
@@ -29,28 +25,6 @@ public sealed class FunComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.TryAddSingleton<VentDrafter>();
-        services.AddOptions<VentSettings>()
-            .BindConfiguration(VentSettings.SectionName)
-            .Validate(settings => !string.IsNullOrWhiteSpace(settings.PublishTarget), "Vent publish target is required.");
-        services.TryAddSingleton(sp => sp.GetRequiredService<IOptions<VentSettings>>().Value);
-        services.AddOptions<WardSettings>()
-            .BindConfiguration(WardSettings.SectionName)
-            .Validate(options =>
-            {
-                try
-                {
-                    options.Validate();
-                    return true;
-                }
-                catch (ArgumentOutOfRangeException)
-                {
-                    return false;
-                }
-            }, "Psych Ward settings are invalid.");
-        services.TryAddSingleton<WardStateMachine>(sp =>
-            new WardStateMachine(sp.GetRequiredService<IOptions<WardSettings>>().Value));
-
         // Sidewalk (doc 26, section 8): sidewalk.daily_token_cap from Bazaar:Sidewalk, validated.
         var sidewalkSettings = configuration.GetSection(SidewalkSettings.SectionName).Get<SidewalkSettings>()
             ?? new SidewalkSettings();
