@@ -5,6 +5,5 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Client.Tui.Dashboard\Bazaar.Client.Tui.Dashboard.csproj" />
-    <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />
   </ItemGroup>
 </Project>
