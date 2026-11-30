@@ -19,5 +19,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek\Bazaar.Server.Identity.Kek.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.SealedStorage.Abstractions\Bazaar.Server.SealedStorage.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.SealedStorage\Bazaar.Server.SealedStorage.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.SealedStorage.Linux\Bazaar.Server.SealedStorage.Linux.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.SealedStorage.Windows\Bazaar.Server.SealedStorage.Windows.csproj" />
   </ItemGroup>
 </Project>
