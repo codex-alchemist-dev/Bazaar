@@ -128,7 +128,8 @@ internal sealed record CouncilDecisionPayload
 
     public required string Choice { get; init; }
 
-    public required string? OwnerReasoning { get; init; }
+    /// <summary>True when the owner's reasoning sits sealed in a <c>council.reason</c> row (context <c>owner_resolution</c>); the text is never here.</summary>
+    public required bool HasOwnerReasoning { get; init; }
 
     public required int? VaultDecisionNo { get; init; }
 
