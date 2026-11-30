@@ -35,6 +35,9 @@ public sealed class CouncilSiteAccessComponent : ICdaxModule
 
         services.AddModuleHealth(Manifest);
 
+        // The motion service needs a triage store at construction. The Postgres store (Council.SiteAccess.Postgres) replaces this default when it is
+        // composed; until then the triage is kept in memory, so the host starts instead of failing the service-graph validation.
+        services.TryAddSingleton<ISiteTriageStore, InMemorySiteTriageStore>();
         services.TryAddSingleton<SiteAllowlistMotionService>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDecidedVoteSink, SiteAllowlistVoteSink>());
     }

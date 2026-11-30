@@ -109,6 +109,20 @@ public sealed class SiteAccessTests
     }
 
     [Fact]
+    public void The_motion_service_resolves_with_no_store_registered_and_the_graph_validates()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<ICouncilService>(new FakeCouncil());
+        services.AddLogging();
+        new CouncilSiteAccessComponent().AddServices(services, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+
+        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+
+        Assert.NotNull(provider.GetRequiredService<SiteAllowlistMotionService>());
+        Assert.IsType<InMemorySiteTriageStore>(provider.GetRequiredService<ISiteTriageStore>());
+    }
+
+    [Fact]
     public void The_sink_resolves_with_no_store_and_no_policy_module()
     {
         var services = new ServiceCollection();
