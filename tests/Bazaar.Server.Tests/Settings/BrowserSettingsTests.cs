@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.BrowserPool.Abstractions;
 using Bazaar.Server.Settings;
@@ -8,7 +9,7 @@ namespace Bazaar.Server.Tests.Settings;
 /// <summary>Doc 59 section 7 (DECIDED): browser.placement.anonymous is agent_vm or pool_vm; account is fixed; host placement is not offered.</summary>
 public sealed class BrowserSettingsTests
 {
-    private static readonly SettingActor _operator = new("operator:dom", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("operator-dom"), SettingRole.Operator);
 
     private static SettingEvaluation Eval(SettingDefinition definition, string json)
     {

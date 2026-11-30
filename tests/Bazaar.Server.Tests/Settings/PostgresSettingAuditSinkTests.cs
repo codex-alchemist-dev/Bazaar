@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Security.Audit.Db;
@@ -13,7 +14,7 @@ namespace Bazaar.Server.Tests.Settings;
 /// <summary>Settings writes audited into the real Postgres audit_log (migration 0004), checked with the chain verifier.</summary>
 public sealed class PostgresSettingAuditSinkTests(SettingsDb db) : IClassFixture<SettingsDb>
 {
-    private static readonly SettingActor _operator = new("operator:dom", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("operator-dom"), SettingRole.Operator);
 
     private static async Task<(NpgsqlDataSource Data, PostgresAuditLog Log, NpgsqlSettingStore Store)> FreshAsync(SettingsDb db)
     {

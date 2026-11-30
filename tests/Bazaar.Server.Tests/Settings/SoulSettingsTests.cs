@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
@@ -7,7 +8,7 @@ namespace Bazaar.Server.Tests.Settings;
 /// <summary>The doc 07 <c>soul.*</c> rows: registration, defaults and value checks. Pure: no database.</summary>
 public sealed class SoulSettingsTests
 {
-    private static readonly SettingActor _operator = new("operator:dom", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("operator-dom"), SettingRole.Operator);
 
     private static SettingEvaluation Eval(SettingDefinition definition, string json)
     {

@@ -14,4 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.VmDisplay.AgentTools.Abstractions\Bazaar.Server.VmDisplay.AgentTools.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

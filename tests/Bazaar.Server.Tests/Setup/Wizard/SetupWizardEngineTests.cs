@@ -36,7 +36,7 @@ public sealed class SetupWizardEngineTests
         "backups.target=" + _backup,
         "network.statusBind=loopback",
         "network.statusPort=8443",
-        "modules=[\"Bazaar.GC\"]",
+        "modules=[]",
         "models.sources=[]",
         "models.defaultPreset=free-lane",
     ];
