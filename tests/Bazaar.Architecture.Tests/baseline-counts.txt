@@ -18,5 +18,5 @@ host-feature-files-baseline 70
 settings-doc-baseline 720
 unloaded-modules-baseline 40
 single-owner-seam-baseline 3
-fake-in-production-baseline 56
+fake-in-production-baseline 55
 duplicate-provides-baseline 1
