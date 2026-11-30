@@ -17,6 +17,23 @@ public sealed class IdempotencyTests
         new(Options.Create(new WireOptions { RequestIdRetentionH = retentionH }), clock);
 
     [Fact]
+    public async Task The_remembered_replies_stay_under_the_byte_cap_and_the_oldest_go_first()
+    {
+        var executor = new IdempotentRequestExecutor(Options.Create(new WireOptions { IdempotencyCacheMaxMib = 1 }), new FakeClock());
+        var big = new byte[64 * 1024];
+
+        // 10x the cap: 640 KiB x 16 = 10 MiB of distinct replies.
+        for (var i = 0; i < 160; i++)
+            await executor.ExecuteAsync(Alice, "d", "id" + i, _ => ValueTask.FromResult(WireReply.Ok(big)), default);
+
+        Assert.True(executor.Bytes <= 1024 * 1024, $"Held {executor.Bytes} bytes.");
+        Assert.True(executor.Evicted > 100);
+        var runs = 0;
+        await executor.ExecuteAsync(Alice, "d", "id159", _ => { runs++; return ValueTask.FromResult(WireReply.Ok(big)); }, default);
+        Assert.Equal(0, runs); // The newest is still remembered.
+    }
+
+    [Fact]
     public async Task Same_device_and_id_runs_the_handler_once()
     {
         var executor = Executor(new FakeClock());

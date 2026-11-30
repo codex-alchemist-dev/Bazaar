@@ -274,11 +274,11 @@ OPEN: the default external target set and the public transparency log choice. Th
 
 Docs section 81 and 85 (Tabula is the shared audit library) and DECISIONS-LOG lines 553 and 558 (consume extracted libraries) are DECIDED. This subsection states how the chain in 5.2 is stored; it changes none of 5.1 to 5.4 and none of the DECIDED text above.
 
-- **One writer, one chain, one lock.** Every feature appends through `IAuditLog` / `ITransactionalAuditLog` (`Bazaar.Audit.Abstractions`) with its own operation kinds. No feature hashes rows or takes the append advisory lock itself. The Postgres writer lives in `Bazaar.Server.Audit.Postgres`; hashing and verification are `Cdax.Tabula` (`ChainHasher`, `ChainVerifier`) behind `Bazaar.Server.Audit`.
+- **One writer, one chain, one lock.** Every feature appends through `IAuditLog` / `ITransactionalAuditLog` (`Bazaar.Audit.Abstractions`) with its own operation kinds. No feature hashes rows or takes the append advisory lock itself. The Postgres writer lives in `Bazaar.Server.Audit.Postgres`; hashing and verification are `Cdax.Tabula` (`ChainHasher`, `ChainVerifier`) in `Bazaar.Audit.Abstractions`.
 - **Format versions.** `audit_log` gains `hash_format smallint` (1 = pre-Tabula encoding, 2 = Tabula encoding on chain `bazaar.audit`) and `on_behalf_of text`. Existing rows are never rewritten; they stay format 1 and verify through a documented legacy verifier (`LegacyAuditChain`). New rows are format 2. A verifier reads each row's format, so a chain may mix formats; links (`prev_hash`) are continuous across the cut-over.
 - **Merkle.** One implementation (Cdax.Kodo.Contracts `MerkleTree`); the encoding already used by signed checkpoints stays reproducible.
 - **Per-run trails.** An in-memory, per-run trace (the developer sandbox) uses Tabula's `ChainHasher` on its own named chain and is not part of `audit_log`.
-- **Guard.** An architecture test forbids new hash-chain implementations outside `Cdax.Tabula`, `Bazaar.Server.Audit` and `Bazaar.Server.Audit.Postgres`.
+- **Guard.** An architecture test forbids new hash-chain implementations outside `Cdax.Tabula`, `Bazaar.Audit.Abstractions` and `Bazaar.Server.Audit.Postgres`.
 - **Legal exposure:** none; storage mechanics only.
 
 ### 5.6 Anomaly alerts and auto-containment with undo

@@ -133,7 +133,7 @@ public class AuditHashingVectorTests
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(13)]
-    public void Every_leaf_path_recomputes_the_root(int leaves)
+    public void Every_leaf_path_verifies_against_the_root(int leaves)
     {
         var hashes = Enumerable.Range(0, leaves).Select(Leaf).ToList();
         var root = AuditMerkle.ComputeRoot(hashes);
@@ -141,8 +141,53 @@ public class AuditHashingVectorTests
         for (var i = 0; i < leaves; i++)
         {
             var path = AuditMerkle.BuildPath(hashes, i);
-            Assert.Equal(root, AuditMerkle.ComputeRootFromPath(hashes[i], i, leaves, path));
+            Assert.True(AuditMerkle.VerifyPath(hashes[i], i, leaves, path, root));
         }
+    }
+
+    [Fact]
+    public void Merkle_paths_verify_for_every_size_up_to_33_and_reject_tampering()
+    {
+        for (var size = 1; size <= 33; size++)
+        {
+            var hashes = Enumerable.Range(0, size).Select(Leaf).ToList();
+            var root = AuditMerkle.ComputeRoot(hashes);
+            for (var i = 0; i < size; i++)
+            {
+                var path = AuditMerkle.BuildPath(hashes, i);
+                Assert.True(AuditMerkle.VerifyPath(hashes[i], i, size, path, root));
+
+                if (path.Count > 0)
+                {
+                    var tampered = path.Select(p => (byte[])p.Clone()).ToList();
+                    tampered[0][0] ^= 0xFF;
+                    Assert.False(AuditMerkle.VerifyPath(hashes[i], i, size, tampered, root));
+                    Assert.False(AuditMerkle.VerifyPath(hashes[i], i, size, path.Take(path.Count - 1).ToList(), root));
+                }
+
+                Assert.False(AuditMerkle.VerifyPath(hashes[i], i, size, [.. path, new byte[AuditHashing.HashSize]], root));
+                if (size > 1)
+                {
+                    var other = (i + 1) % size;
+                    Assert.False(AuditMerkle.VerifyPath(hashes[i], other, size, path, root));
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Merkle_verify_rejects_malformed_input_without_throwing()
+    {
+        var hashes = Enumerable.Range(0, 5).Select(Leaf).ToList();
+        var root = AuditMerkle.ComputeRoot(hashes);
+        var path = AuditMerkle.BuildPath(hashes, 2);
+
+        Assert.False(AuditMerkle.VerifyPath(new byte[31], 2, 5, path, root));
+        Assert.False(AuditMerkle.VerifyPath(hashes[2], 5, 5, path, root));
+        Assert.False(AuditMerkle.VerifyPath(hashes[2], -1, 5, path, root));
+        Assert.False(AuditMerkle.VerifyPath(hashes[2], 0, 0, path, root));
+        Assert.False(AuditMerkle.VerifyPath(hashes[2], 2, 5, [new byte[3]], root));
+        Assert.False(AuditMerkle.VerifyPath(hashes[2], 2, 5, path, new byte[5]));
     }
 }
 
