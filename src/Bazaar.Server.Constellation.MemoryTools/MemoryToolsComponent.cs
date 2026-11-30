@@ -24,8 +24,7 @@ namespace Bazaar.Server.Constellation.MemoryTools;
 /// </summary>
 /// <remarks>
 /// Configuration: <c>Memory:Batch:IdleSeconds</c> (default 30), <c>Memory:Batch:MaxWrites</c> (default 20), <c>Memory:Batch:TickSeconds</c>
-/// (default 5). The spool is in memory until the durable <c>memory_spool</c> table exists (docs/design/08 section 3, open): a restart between
-/// accept and flush loses the queued writes of that window.
+/// (default 5). The spool is the Postgres table <c>constellation_memory_spool</c>.
 /// </remarks>
 public sealed class MemoryToolsComponent : ICdaxModule
 {
@@ -61,8 +60,8 @@ public sealed class MemoryToolsComponent : ICdaxModule
         var tick = Number(configuration, "Memory:Batch:TickSeconds", 5);
 
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IMemorySpool, InMemoryMemorySpool>();
-        services.TryAddSingleton<IMemoryAccessLog, InMemoryMemoryAccessLog>();
+        // The durable spool comes from the Postgres provider (AddMemoryGraphProjection); without it the tools fail at first use, not silently.
+        services.TryAddSingleton<IMemoryAccessLog, LoggingMemoryAccessLog>();
         // Every service is resolved at first use, so the host-level registrations that follow the components (the graph sink on
         // IMemoryBatchSink, the Vault access rules) are all in place by then.
         services.TryAddSingleton(sp => new MemoryWriteQueueRegistry(
