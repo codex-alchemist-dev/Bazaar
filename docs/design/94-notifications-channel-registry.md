@@ -70,3 +70,5 @@ Coordinator decision, recorded here as PROPOSED (nothing in it changes a DECIDED
 - Bazaar's mail channel is the first consumer: `src/Bazaar.Server.Notifications` adapts `IMailBackend` to `INotificationChannel`. It refuses externally sourced text until the doc 22 outbound gate is wired to it.
 - Bazaar's push code (`Bazaar.Client.Push`) keeps the selector and bare-wake handler. The FCM and UnifiedPush `IPushProvider` modules are split out as provider projects (this branch). `IWakeChannel` is the server-side sender, and no server push sender exists yet.
 - The status stays PROPOSED until the owner accepts this doc.
+
+The Alert module (doc 96 WP-A7) is a consumer of the registry: `NotificationChannelReminderSink` sends alert reminders over the registered channels a tier policy names, content-free (ids, tier and kind only; a bare wake for a wake channel), and is a no-op when no registry is composed.

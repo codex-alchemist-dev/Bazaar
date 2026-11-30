@@ -60,7 +60,7 @@ internal sealed class AuditLogSettingSink(IAuditLog log, TimeProvider clock) : I
         var payload = new JsonObject
         {
             ["key"] = change.Key,
-            ["scope"] = change.Scope.ToString().ToLowerInvariant(),
+            ["scope"] = change.Scope.Name,
             ["scopeId"] = change.ScopeId,
             ["outcome"] = change.Outcome.ToString(),
             ["oldValueJson"] = change.OldValueJson,
