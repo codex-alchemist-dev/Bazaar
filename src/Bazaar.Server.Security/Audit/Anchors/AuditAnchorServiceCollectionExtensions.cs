@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Resilience;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -37,14 +38,19 @@ public static class AuditAnchorServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IGitRunner, ProcessGitRunner>();
         services.AddBazaarHttpClient(HttpClientName, new HttpResilienceProfile { TotalTimeout = TimeSpan.FromSeconds(30), AttemptTimeout = TimeSpan.FromSeconds(15), MaxRetries = 2, MaxConcurrency = 4 });
-        services.TryAddSingleton(sp => new AuditAnchorService(
-            options.CreateTargets(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName), sp.GetRequiredService<IGitRunner>(), sp.GetRequiredService<TimeProvider>()),
-            sp.GetRequiredService<IAuditAnchorStore>(),
-            sp.GetRequiredService<IAuditLog>(),
-            sp.GetRequiredService<IAuditAnchorFailureLog>(),
-            sp.GetRequiredService<TimeProvider>(),
-            options.TargetTimeout,
-            sp.GetRequiredService<IAuditAnchorAtomicWriter>()));
+        // Anchoring checkpoints the audit log, so without the audit module the service is absent (null) and nothing is anchored.
+        services.TryAddSingletonOrNull(
+            "security",
+            "audit-anchor",
+            [typeof(IAuditLog)],
+            sp => new AuditAnchorService(
+                options.CreateTargets(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName), sp.GetRequiredService<IGitRunner>(), sp.GetRequiredService<TimeProvider>()),
+                sp.GetRequiredService<IAuditAnchorStore>(),
+                sp.GetRequiredService<IAuditLog>(),
+                sp.GetRequiredService<IAuditAnchorFailureLog>(),
+                sp.GetRequiredService<TimeProvider>(),
+                options.TargetTimeout,
+                sp.GetRequiredService<IAuditAnchorAtomicWriter>()));
         return services;
     }
 }

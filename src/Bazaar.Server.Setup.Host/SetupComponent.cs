@@ -47,6 +47,7 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         Id: "setup",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
+        // The bootstrap code and owner stores are the setup-postgres provider's, which this component registers and resolves.
         DependsOn: ["audit", "settings"],
         SoftDependsOn: ["setup-postgres", "setup-probes"],
         Provides: ["feature:setup"],
@@ -60,7 +61,10 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<ISetupSettingCatalog>("setting-catalog"),
+            ModuleProbe.Resolves<ISetupAccessGate>("access-gate"),
+            ModuleProbe.Resolves<ISetupVerifier>("verifier"));
         // Presence of the marker is what MapBazaarSetup checks: no component, no routes (404).
         services.TryAddSingleton<SetupComponentMarker>();
 

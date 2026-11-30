@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.CodingStore;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Verification.Rules;
@@ -27,6 +28,7 @@ public sealed class VerificationComponent : ICdaxModule
         DependsOn: [],
         SoftDependsOn: ["coding-store"],
         Provides: ["feature:verification"],
+        // The check run store (coding-store) records the verdicts; without it verification stays idle.
         Description: "Server-run verification of pull requests: clean clone, build, rule checks, recorded as check runs.",
         Tags: ["coding", "verification"]);
 
@@ -56,23 +58,31 @@ public sealed class VerificationComponent : ICdaxModule
         }
 
         services.TryAddSingleton<IVerificationGate>(sp => new VerificationGate(sp.GetRequiredService<IProcessRunner>(), sp.GetRequiredService<IChangeRules>()));
-        services.TryAddSingleton<IPullRequestVerifier>(sp => new PullRequestVerifier(
-            sp.GetRequiredService<IVerificationGate>(),
-            sp.GetRequiredService<ICheckRunStore>(),
-            sp.GetRequiredService<VerificationOptions>(),
-            sp.GetRequiredService<TimeProvider>()));
+        // The verifier records its verdicts in the check run store (coding-store, a soft dependency). Without a store it is absent.
+        services.TryAddSingletonOrNull<IPullRequestVerifier>(
+            "verification",
+            "verifier",
+            [typeof(ICheckRunStore)],
+            sp => new PullRequestVerifier(
+                sp.GetRequiredService<IVerificationGate>(),
+                sp.GetRequiredService<ICheckRunStore>(),
+                sp.GetRequiredService<VerificationOptions>(),
+                sp.GetRequiredService<TimeProvider>()));
 
         // One worker serves as the trigger the forge adapters call and as the background loop that runs the builds. Without a check run
-        // store (no database) there is nowhere to record a verdict, so the trigger ignores events and the loop stays idle.
-        services.TryAddSingleton(sp => new PullRequestVerificationWorker(
-            sp.GetRequiredService<IPullRequestVerifier>(),
-            sp.GetRequiredService<ICheckRunStore>(),
-            sp.GetRequiredService<VerificationOptions>(),
-            sp.GetRequiredService<ILogger<PullRequestVerificationWorker>>(),
-            sp.GetService<IVerificationCloneAuth>()));
-        services.TryAddSingleton<IPullRequestVerificationTrigger>(sp => sp.GetService<ICheckRunStore>() is null
-            ? new IdleVerification()
-            : sp.GetRequiredService<PullRequestVerificationWorker>());
+        // store (no database) there is nowhere to record a verdict, so the worker is absent: the trigger ignores events and the loop stays idle.
+        services.TryAddSingletonOrNull(
+            "verification",
+            "worker",
+            [typeof(ICheckRunStore)],
+            sp => new PullRequestVerificationWorker(
+                sp.GetRequiredService<IPullRequestVerifier>(),
+                sp.GetRequiredService<ICheckRunStore>(),
+                sp.GetRequiredService<VerificationOptions>(),
+                sp.GetRequiredService<ILogger<PullRequestVerificationWorker>>(),
+                sp.GetService<IVerificationCloneAuth>()));
+        services.TryAddSingleton<IPullRequestVerificationTrigger>(sp =>
+            (IPullRequestVerificationTrigger?)sp.GetService<PullRequestVerificationWorker>() ?? new IdleVerification());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, VerificationHostedService>());
     }
 
@@ -121,7 +131,7 @@ internal sealed class VerificationHostedService(IServiceProvider services) : IHo
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _worker = services.GetService<ICheckRunStore>() is null ? null : services.GetRequiredService<PullRequestVerificationWorker>();
+        _worker = services.GetService<PullRequestVerificationWorker>();
         return _worker?.StartAsync(cancellationToken) ?? Task.CompletedTask;
     }
 

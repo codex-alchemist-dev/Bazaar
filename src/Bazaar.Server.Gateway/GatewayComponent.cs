@@ -36,7 +36,9 @@ public sealed class GatewayComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<System.Net.Http.IHttpClientFactory>("http-client-factory"),
+            ModuleProbe.Resolves<System.Net.Http.HttpClient>("gateway-client"));
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarHttpClient(HttpClientName, HttpResilienceProfile.Llm());
         services.TryAddSingleton(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName));
