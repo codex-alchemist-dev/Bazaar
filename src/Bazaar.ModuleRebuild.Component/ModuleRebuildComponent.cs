@@ -38,6 +38,24 @@ public sealed class ModuleRebuildComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<IModuleHealth>(new ModuleRebuildHealth(ManifestDefinition));
         services.TryAddSingleton<IServerBuildProducer, UnconfiguredServerBuildProducer>();
+        if (configuration["ModuleRebuild:Apply:Mode"] == "sentinel"
+            && configuration["ModuleRebuild:Signer"] == "dev"
+            && configuration["ModuleRebuild:RuntimeRoot"] is { Length: > 0 } runtimeRoot
+            && configuration["ModuleRebuild:DataRoot"] is { Length: > 0 } dataRoot
+            && configuration["ModuleRebuild:DevSignerKeyPath"] is { Length: > 0 } keyPath
+            && configuration["ModuleRebuild:DevSignerKeyId"] is { Length: > 0 } keyId)
+        {
+            // Development signing only. Production custody is the owner's choice and is not wired here.
+            services.TryAddSingleton<IServerSlotApply>(_ => new Bazaar.ModuleRebuild.Kodo.SentinelSlotApply(
+                new Cdax.Kodo.Sentinel.SlotStager(
+                    new Bazaar.ModuleRebuild.Kodo.RuntimeRootReader(runtimeRoot),
+                    new Bazaar.ModuleRebuild.Kodo.DirectorySlotWriter(runtimeRoot),
+                    new Bazaar.ModuleRebuild.Kodo.DevRuntimeSigner(keyId, keyPath),
+                    guard: null),
+                dataRoot,
+                TimeProvider.System));
+        }
+
         services.TryAddSingleton<IServerSlotApply, UnconfiguredServerSlotApply>();
         services.TryAddSingleton<IClientRebuild, UnconfiguredClientRebuild>();
         services.TryAddSingleton<IRebuildSource>(sp => sp.GetService<IRebuildJobs>() is { } jobs ? new RebuildJobsSource(jobs) : new NoJobsSource());
