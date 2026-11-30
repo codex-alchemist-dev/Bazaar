@@ -77,6 +77,29 @@ Status: PROPOSED (owner confirmed the extraction, 2026-11-29: "extract all of th
 - **Open before the rest moves:** `ExportBundleAssembler` needs an injected cipher and readme text (two seams); `ImportTargetKind` values (`GcMessage`, `VaultFile`, `KanbanTask`) and the importer ids `bazaar.import.*` / `bazaar.export.*` are persisted, so renaming them needs a data migration (P-01, P-02); `ImporterContract` depends on the commit path.
 - **Tests:** the extracted slice builds and tests alone (`Module.Portability.Tests`, xUnit v3), with Release build, `dotnet format` whitespace and style clean. The Bazaar tests for these files stay in Bazaar until the consuming project references the repo.
 
+## 3e. Setup and telemetry libraries: readiness checklists
+
+Status: PROPOSED. Written 2026-11-30 from the design audit (module drift). It records what each library must hold and must not hold; it changes no DECIDED line.
+
+### Module.Setup (`Cdax.Setup`, repo `codex-alchemist-dev/Module.Setup`, consumed as `external/Module.Setup`)
+
+- **Holds (generic engine only):** the plan model and its canonical form and hash, the loader, the semantic validator, the template loader and validator, the verification-check contracts, the secret-reference rules, the change planner, the exit codes, and the host naming options (`SetupNamingOptions`: config file name, secret scheme, module prefix). Hosts add plan sections and template sections through extension points (`ISetupPlanExtension`, `ISetupTemplateExtension`) and extend the template deny-list; a plan or template that holds an extension nobody registered is an error, never ignored.
+- **Stays in Bazaar (`Bazaar.Server.Setup.*`, as data and extensions):** the first group chat and default agent choices, the GC-log partition count, GC types, Kanban columns, Soul presets, calendar and quota presets, the FreeLLMAPI source catalogue entry, the built-in mail client back-end id, and the Bazaar module-name prefix.
+- **Checklist (section 3b applied):**
+  1. P-01 vocabulary scan over public types and XML docs: no `bazaar`, `agent`, `soul`, `kanban`, `gc`, `freellmapi` (an explicit, documented allow-list only).
+  2. P-02: no `bazaar`-prefixed file name, scheme or key default; the host's `SetupNamingOptions` supplies them.
+  3. P-03: no third-party package reference.
+  4. A neutral sample extension (a made-up domain) lives in the tests and proves the extension points (P-06).
+  5. Builds alone for `net10.0;net11.0`; Release build, tests and `dotnet format` clean; public API baseline recorded.
+  6. The readme lists what stays in Bazaar (above) and how a host adds a section.
+
+### Module.Telemetry (`Cdax.Telemetry`, repo `codex-alchemist-dev/Module.Telemetry`, consumed as `external/Module.Telemetry`)
+
+- **Package ids (fix):** the assembly and namespace are `Cdax.Telemetry` and the contracts package is `Cdax.Telemetry.Abstractions`, so the implementation package id is `Cdax.Telemetry` too. The project folder and repo keep the name `Module.Telemetry`; the old package id `Module.Telemetry` is retired before the first publish. Rule for every extracted repo: repo `Module.<X>`, assembly, namespace and package id `Cdax.<X>[.Abstractions]`.
+- **Holds:** capture, consent, fingerprinting, grouping and redaction contracts and pure logic.
+- **Stays in Bazaar:** the Postgres store, the upload transport, the consent screens and every provider (`Bazaar.Diagnostics`).
+- **Checklist (section 3b applied):** P-01 and P-02 scans clean (no Bazaar terms in public types, log categories or setting keys); no third-party packages; `AddCdaxTelemetry` adapter in a separate DI module (P-04); builds alone for `net10.0;net11.0` with in-memory fakes only (P-07); public API baseline recorded; readme lists what stays in Bazaar.
+
 ## 4. Cdax.Core: Principal, Scope, manifest, clock
 
 | Ref | Extension point or contract | Owner | Change now |
