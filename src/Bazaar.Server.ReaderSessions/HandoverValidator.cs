@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json;
 
-namespace Bazaar.Server.Security.Readers;
+namespace Bazaar.Server.ReaderSessions;
 
 /// <summary>
 /// The schema validator for reader hand-overs (doc 15, "Reader and actor sessions"). Pure and deterministic: no I/O, no

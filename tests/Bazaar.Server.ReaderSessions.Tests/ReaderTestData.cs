@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.Security.Readers;
 
-namespace Bazaar.Server.Security.Tests.Readers;
+namespace Bazaar.Server.ReaderSessions.Tests;
 
 /// <summary>Shared fixtures for the hand-over tests: one test-only schema and helpers to parse payloads.</summary>
 internal static class ReaderTestData

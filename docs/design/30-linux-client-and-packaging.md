@@ -22,7 +22,7 @@ Defines the Linux desktop client (`Bazaar.Client.Linux`), built last on the shar
 - Provider and GitHub App keys live in the Identity Service; the server bootstrap holds only the KEK and database credential (round 2, C05).
 - No inbound connections to the home host by default; the host polls (round 8, C30).
 - Versioning and channels (owner, 2026-10-25): versions are SemVer; pre-release builds are `v0.x`; release channels are LTSC, Stable, Beta, Alpha and an owner-only Latest-Commit channel, chosen by the operator. Stable, Beta and Alpha are git tags on one history; LTSC is a real branch. The full rules belong in `docs/VERSIONING.md`.
-- Licences: AGPL-3.0 at the root; Apache-2.0 for `Bazaar.Sdk` and `Bazaar.Contracts`. Licensing is pending counsel (CLAUDE.md).
+- Licences: AGPL-3.0 at the root, and AGPL-3.0 for `Bazaar.Sdk` and `Bazaar.Contracts` (owner, 2026-11-13). Licensing is pending counsel (CLAUDE.md).
 - Human sign-off at merge through the DCO line; agents open draft PRs only; no secrets or keys in git (CLAUDE.md).
 
 ## Design

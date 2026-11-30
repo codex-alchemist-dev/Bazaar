@@ -4,7 +4,7 @@ using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Security.Readers;
 
-namespace Bazaar.Server.Tests.ReaderSessions;
+namespace Bazaar.Server.ReaderSessions.Tests;
 
 /// <summary>Scripted gateway: records every request and replays the configured events, or runs a hook.</summary>
 internal sealed class ScriptedGateway : IModelGateway
