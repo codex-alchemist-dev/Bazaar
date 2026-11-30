@@ -20,7 +20,7 @@ Treat [PROPOSED] items as a backlog to explicitly accept or cut, not as settled.
 ### Five principles (top level)
 
 - **[DECIDED 2026-10-25, owner]** These five principles come from Codex Alchemist and rank above every other item in this document, the design docs and the code. When two choices conflict, the one that serves more of them wins, and the owner breaks any tie.
-  1. **Open Source.** The platform is public (AGPL-3.0 at the root, Apache-2.0 for `Bazaar.Sdk` and `Bazaar.Contracts`). Each install's private data stays private.
+  1. **Open Source.** The platform is public (AGPL-3.0 throughout, including `Bazaar.Sdk` and `Bazaar.Contracts`, owner decision 2026-11-13). Each install's private data stays private.
   2. **Modern.** Current, supported APIs and standards. No obsolete or deprecated APIs, and no code paths kept for older runtimes.
   3. **Novel.** Work that goes past the usual AI-agent pattern: agents with persistent identity, GCs as the coordination system, and no master orchestrator.
   4. **Performant.** The server does the compute, clients stay light, and performance budgets are measured on real hardware, not assumed.
