@@ -33,7 +33,7 @@ public sealed class ConnectionAuthenticatorSelectionTests
         services.AddBazaarHostWire(configuration);
         if (remoteWire)
         {
-            services.AddSingleton<Bazaar.Server.Identity.Signing.IAccessTokenSigner, Bazaar.Server.Host.Auth.UnavailableAccessTokenSigner>();
+            services.AddSingleton<Bazaar.Server.Identity.Signing.IAccessTokenSigner, Bazaar.Server.SignIn.Tokens.UnavailableAccessTokenSigner>();
             services.AddSingleton<Bazaar.Server.Components.Remote.IRefreshCredentialStore, Bazaar.Server.Components.Remote.InMemoryRefreshCredentialStore>();
             services.AddSingleton<Bazaar.Server.Components.Remote.SignedInPersonLookup>();
             services.AddBazaarRemoteWire();

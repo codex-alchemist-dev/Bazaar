@@ -20,7 +20,7 @@ public static class CommunityLogEndpoint
     /// <summary>Route path.</summary>
     public const string Path = "/" + CommunityRoutes.Log;
 
-    /// <summary>Maps the route. Called by host composition, next to <c>MapBazaarHttpSurface</c>.</summary>
+    /// <summary>Maps the route. Called by host composition, with the other module routes.</summary>
     public static IEndpointRouteBuilder MapCommunityLog(this IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
