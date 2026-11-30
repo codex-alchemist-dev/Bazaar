@@ -23,6 +23,13 @@
     <ProjectReference Include="..\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Status.Abstractions\Bazaar.Server.Status.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Status.Http\Bazaar.Server.Status.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.StatusIncidents.Abstractions\Bazaar.Server.StatusIncidents.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.StatusIncidents\Bazaar.Server.StatusIncidents.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.StatusIncidents.Sink.FileSystem\Bazaar.Server.StatusIncidents.Sink.FileSystem.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.StatusIncidents.Sink.GitHubPages\Bazaar.Server.StatusIncidents.Sink.GitHubPages.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.StatusIncidents.Sink.S3\Bazaar.Server.StatusIncidents.Sink.S3.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Support.Abstractions\Bazaar.Server.Support.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Support\Bazaar.Server.Support.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Tls.Abstractions\Bazaar.Server.Tls.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Tls\Bazaar.Server.Tls.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gc\Bazaar.Server.Gc.csproj" />
