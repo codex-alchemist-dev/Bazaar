@@ -8,16 +8,13 @@ namespace Bazaar.Server.Twin.Postgres;
 public static class TwinPostgresServiceCollectionExtensions
 {
     /// <summary>
-    /// Replaces the <see cref="ITwinFactStore"/> with <see cref="PgTwinFactStore"/> when the container has an <c>NpgsqlDataSource</c>
-    /// at resolve time. Without one the in-memory store stays, so a host without a database still runs.
+    /// Registers <see cref="PgTwinFactStore"/> as the <see cref="ITwinFactStore"/>. It needs the host's shared
+    /// <c>NpgsqlDataSource</c> at resolve time; a host without one fails closed when the Twin is first used.
     /// </summary>
     public static IServiceCollection AddBazaarTwinPostgres(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.Replace(ServiceDescriptor.Singleton<ITwinFactStore>(sp =>
-            sp.GetService<NpgsqlDataSource>() is { } dataSource
-                ? new PgTwinFactStore(dataSource)
-                : new Bazaar.Server.Twin.InMemoryTwinFactStore()));
+        services.TryAddSingleton<ITwinFactStore>(sp => new PgTwinFactStore(sp.GetRequiredService<NpgsqlDataSource>()));
         return services;
     }
 }

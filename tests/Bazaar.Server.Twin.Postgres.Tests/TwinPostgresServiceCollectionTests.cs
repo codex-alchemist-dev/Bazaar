@@ -8,13 +8,13 @@ namespace Bazaar.Server.Twin.Postgres.Tests;
 public sealed class TwinPostgresServiceCollectionTests
 {
     [Fact]
-    public void Without_a_data_source_the_in_memory_store_stays()
+    public void Without_a_data_source_resolving_the_store_fails_closed()
     {
         var services = new ServiceCollection();
         services.AddBazaarTwinPostgres();
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<InMemoryTwinFactStore>(provider.GetRequiredService<ITwinFactStore>());
+        Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<ITwinFactStore>());
     }
 
     [Fact]

@@ -20,9 +20,10 @@ public sealed class TwinComponentTests
     }
 
     [Fact]
-    public async Task Without_a_database_the_component_stores_facts_and_serves_the_pane()
+    public async Task With_a_store_the_component_stores_facts_and_serves_the_pane()
     {
         var services = new ServiceCollection();
+        services.AddSingleton<ITwinFactStore, InMemoryTwinFactStore>();
         new TwinComponent().AddServices(services, new ConfigurationBuilder().Build());
         using var provider = services.BuildServiceProvider();
         var ct = TestContext.Current.CancellationToken;

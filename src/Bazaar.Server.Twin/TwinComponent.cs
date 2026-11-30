@@ -17,7 +17,7 @@ namespace Bazaar.Server.Twin;
 /// <remarks>
 /// Vault and Projects are soft dependencies. With <c>Bazaar:Twin:VaultRepoPath</c> set, generated pages are read from that Vault
 /// checkout; without it the pane has no pages. With the Projects module present the pane shows project titles, otherwise slugs.
-/// The fact index is in memory until <c>twin-postgres</c> replaces it. Prose is written in a reader session through the prose port
+/// The fact index store is not registered here: <c>AddBazaarTwinPostgres</c> registers the Postgres store, and a host with no database has no Twin fact store (no in-memory stand-in is registered in production). Prose is written in a reader session through the prose port
 /// (doc 15), not here.
 /// </remarks>
 public sealed class TwinComponent : ICdaxModule
@@ -42,7 +42,6 @@ public sealed class TwinComponent : ICdaxModule
 
         var repoPath = configuration.GetSection(SectionName)["VaultRepoPath"];
 
-        services.TryAddSingleton<ITwinFactStore, InMemoryTwinFactStore>();
         services.TryAddSingleton<ITwinPageReader>(_ =>
             string.IsNullOrWhiteSpace(repoPath) ? new NoTwinPageReader() : new VaultTwinPageReader(repoPath));
         services.TryAddSingleton<ITwinProjectTitles>(sp =>

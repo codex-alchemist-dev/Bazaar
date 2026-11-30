@@ -133,6 +133,7 @@ public sealed class TwinPaneTests
     public async Task The_component_registers_a_resolvable_pane_and_the_route_serves_it_for_the_caller()
     {
         var services = new ServiceCollection();
+        services.AddSingleton<ITwinFactStore, InMemoryTwinFactStore>();
         new TwinComponent().AddServices(services, new ConfigurationBuilder().Build());
         await using var provider = services.BuildServiceProvider();
         var store = provider.GetRequiredService<ITwinFactStore>();
