@@ -19,7 +19,32 @@ internal static class LinuxClientSessions
         Console.Error.WriteLine));
 
     /// <summary>The session store of this process.</summary>
-    public static ISessionStore Store => Override ?? _default.Value.Store;
+    public static ISessionStore Store => Override ?? _provider.Value;
+
+    private static readonly Lazy<SessionCredentialProvider> _provider = new(() => new SessionCredentialProvider(_default.Value.Store));
+
+    /// <summary>
+    /// Loads the saved session, hands its access token to <see cref="ClientCredential"/> and attaches the refresh, so every pane client sends
+    /// the signed-in token (doc 32 section 5). Call once after the server endpoint is chosen. Nothing throws; a store that cannot be read leaves the head signed out.
+    /// </summary>
+    public static void StartCredential(Action<string> report)
+    {
+        if (Override is not null) return;
+        var provider = _provider.Value;
+        try
+        {
+            using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            provider.InitializeAsync(budget.Token).GetAwaiter().GetResult();
+        }
+        catch (Exception exception) when (exception is OperationCanceledException or IOException or InvalidOperationException)
+        {
+            report("Bazaar: the saved session could not be read; sign in again.");
+        }
+
+        var service = new HttpSignInService(ClientServer.Current.CreateHttpClient(), provider, "linux", ProductVersion.Informational);
+        provider.AttachRefresh(service.RefreshAsync);
+        ClientCredential.Use(() => provider.Current);
+    }
 
     /// <summary>Tests replace the process store so no run touches the real keyring or state directory.</summary>
     internal static ISessionStore? Override { get; set; }

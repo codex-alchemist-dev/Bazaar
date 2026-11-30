@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.SealedStorage.Windows;
 
-/// <summary>The sealed-storage-windows provider component. It registers no services yet; the feature's services are added here as they land.</summary>
+/// <summary>The sealed-storage-windows provider component. It registers the file zeroer for this OS and nothing on another OS, so the host never branches on the OS (doc 03).</summary>
 public sealed class SealedStorageWindowsComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
@@ -26,5 +26,11 @@ public sealed class SealedStorageWindowsComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        WindowsSealedStorageExtensions.AddSecureFileZeroer(services);
     }
 }

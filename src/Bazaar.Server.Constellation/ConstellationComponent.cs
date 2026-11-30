@@ -41,16 +41,17 @@ public sealed partial class ConstellationComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        // The Vault graph wins when a Vault is configured. It is added before the empty default, so TryAdd keeps it.
-        if (Guid.TryParse(configuration[VaultIdKey], out var vaultId))
+        // The base graph is the Vault when one is configured, else empty. Source features (gc, task, pr, commit, branch, screenshot)
+        // add their nodes and edges through IConstellationGraphContributor; the composite merges them (doc 19, Data and interfaces).
+        var vaultConfigured = Guid.TryParse(configuration[VaultIdKey], out var vaultId);
+        services.TryAddSingleton<IConstellationGraphSource>(sp =>
         {
-            // The index comes from the Vault component (IVaultGraphIndex); core does not construct the Postgres repository.
-            services.TryAddSingleton<IConstellationGraphSource>(sp => new VaultGraphSource(
-                sp.GetRequiredService<IVaultGraphIndex>(),
-                vaultId));
-        }
-
-        services.TryAddSingleton<IConstellationGraphSource, ConstellationEmptyGraphSource>();
+            IConstellationGraphSource baseSource = vaultConfigured
+                // The index comes from the Vault component (IVaultGraphIndex); core does not construct the Postgres repository.
+                ? new VaultGraphSource(sp.GetRequiredService<IVaultGraphIndex>(), vaultId)
+                : new ConstellationEmptyGraphSource();
+            return new CompositeGraphSource(baseSource, sp.GetServices<IConstellationGraphContributor>());
+        });
         services.TryAddSingleton<IConstellationTileSource, LayoutTileSource>();
         services.TryAddSingleton<IGraphViewerFactory, VaultGraphViewerFactory>();
 

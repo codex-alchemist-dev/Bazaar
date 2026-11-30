@@ -18,6 +18,7 @@
     <ProjectReference Include="..\Bazaar.Server.Agents\Bazaar.Server.Agents.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Souls\Bazaar.Server.Souls.csproj" />
     <ProjectReference Include="..\Bazaar.Souls.Abstractions\Bazaar.Souls.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Vms.Abstractions\Bazaar.Server.Vms.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TalentPool.Component.Abstractions\Bazaar.Server.TalentPool.Component.Abstractions.csproj" />
   </ItemGroup>
 </Project>
