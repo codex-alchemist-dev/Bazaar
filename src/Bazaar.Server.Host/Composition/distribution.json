@@ -28,6 +28,8 @@
     { "type": "Bazaar.Server.ExportFramework.Postgres.ExportFrameworkPostgresComponent", "assembly": "Bazaar.Server.ExportFramework.Postgres" },
     { "type": "Bazaar.Server.Export.Jsonl.ExportJsonlComponent", "assembly": "Bazaar.Server.Export.Jsonl" },
     { "type": "Bazaar.Server.Export.Csv.ExportCsvComponent", "assembly": "Bazaar.Server.Export.Csv" },
+    { "type": "Bazaar.Server.Export.Xlsx.ExportXlsxComponent", "assembly": "Bazaar.Server.Export.Xlsx" },
+    { "type": "Bazaar.Server.Export.Markdown.ExportMarkdownComponent", "assembly": "Bazaar.Server.Export.Markdown" },
     { "type": "Bazaar.Server.Narrative.NarrativeComponent", "assembly": "Bazaar.Server.Narrative" },
     { "type": "Bazaar.Server.Narrative.Postgres.NarrativePostgresComponent", "assembly": "Bazaar.Server.Narrative.Postgres" },
     { "type": "Bazaar.Server.Retention.Gateway.GatewayRetentionComponent", "assembly": "Bazaar.Server.Retention.Gateway" },

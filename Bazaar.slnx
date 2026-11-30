@@ -521,6 +521,8 @@
     <Project Path="src/Bazaar.Server.ExportFramework.Postgres/Bazaar.Server.ExportFramework.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Export.Jsonl/Bazaar.Server.Export.Jsonl.csproj" />
     <Project Path="src/Bazaar.Server.Export.Csv/Bazaar.Server.Export.Csv.csproj" />
+    <Project Path="src/Bazaar.Server.Export.Xlsx/Bazaar.Server.Export.Xlsx.csproj" />
+    <Project Path="src/Bazaar.Server.Export.Markdown/Bazaar.Server.Export.Markdown.csproj" />
     <Project Path="src/Bazaar.Server.Narrative.Abstractions/Bazaar.Server.Narrative.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Narrative/Bazaar.Server.Narrative.csproj" />
     <Project Path="src/Bazaar.Server.Narrative.Postgres/Bazaar.Server.Narrative.Postgres.csproj" />
@@ -1180,6 +1182,8 @@
     <Project Path="tests/Bazaar.Server.ExportFramework.Tests/Bazaar.Server.ExportFramework.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Export.Jsonl.Tests/Bazaar.Server.Export.Jsonl.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Export.Csv.Tests/Bazaar.Server.Export.Csv.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Export.Xlsx.Tests/Bazaar.Server.Export.Xlsx.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Export.Markdown.Tests/Bazaar.Server.Export.Markdown.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Narrative.Tests/Bazaar.Server.Narrative.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Narrative.Postgres.Tests/Bazaar.Server.Narrative.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Rubedo.Analysis.Tests/Bazaar.Rubedo.Analysis.Tests.csproj" />
