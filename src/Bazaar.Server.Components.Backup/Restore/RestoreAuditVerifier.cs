@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Checkpoints;
+using Cdax.Kodo.Anchoring;
 
 namespace Bazaar.Server.Components.Backup.Restore;
 
@@ -100,7 +101,7 @@ public static class RestoreAuditVerifier
 
         // (d) The Merkle root over the row hashes (leaf rule from MerkleTree). Every hash here matched step (c), so each
         // is 32 bytes and the tree builds. An empty list gives the empty-tree root.
-        var root = new MerkleTree(rowsAfterAnchor.Select(r => r.Hash)).Root;
+        var root = new MerkleTree(rowsAfterAnchor.Select(r => r.Hash)).Root();
         if (!root.AsSpan().SequenceEqual(anchor.MerkleRoot))
         {
             return new RestoreAuditVerification(RestoreAuditReason.RootMismatch, rowsAfterAnchor.Count, null);

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Cdax.Kodo.Anchoring;
 
 namespace Bazaar.Server.Security.Audit.Checkpoints;
 
@@ -72,7 +73,7 @@ public static class AuditProofFile
     }
 }
 
-/// <summary>Builds inclusion proofs for rows covered by a checkpoint, reusing <see cref="MerkleTree"/> as is.</summary>
+/// <summary>Builds inclusion proofs for rows covered by a checkpoint, using the shared Cdax.Kodo Merkle tree (its encoding is byte-identical to the one the first checkpoints were signed with).</summary>
 public static class AuditProofBuilder
 {
     /// <summary>
@@ -108,19 +109,19 @@ public static class AuditProofBuilder
         }
 
         var tree = new MerkleTree(records.Select(r => r.Hash));
-        if (!tree.Root.AsSpan().SequenceEqual(checkpoint.MerkleRoot))
+        if (!tree.Root().AsSpan().SequenceEqual(checkpoint.MerkleRoot))
         {
             throw new ArgumentException("Records do not reproduce the checkpoint Merkle root.", nameof(records));
         }
 
         var index = (int)(seq - checkpoint.FirstSeq);
         var row = records[index];
-        var path = tree.GetInclusionProof(index);
+        var path = tree.InclusionProof(index, tree.Size);
 
         return new AuditProofDocument(
             AuditProofFile.FormatId,
             new AuditProofRow(row.Seq, row.Ts, row.Actor, row.Kind, row.Payload, row.PrevHash, row.Hash),
-            path.Siblings,
+            path.Path,
             new AuditProofCheckpoint(
                 checkpoint.FirstSeq, checkpoint.LastSeq, checkpoint.RowCount, checkpoint.ChainHeadHash,
                 checkpoint.MerkleRoot, checkpoint.CreatedAt, keyId),
@@ -203,8 +204,8 @@ public static class AuditProofVerifier
             return AuditProofResult.Invalid("Checkpoint range is too large.");
         }
 
-        var path = new MerkleInclusionProof((int)cp.RowCount, document.Siblings);
-        if (!MerkleTree.Verify(row.Hash, row.Seq - cp.FirstSeq, path, cp.MerkleRoot))
+        var path = new MerkleInclusionProof(row.Seq - cp.FirstSeq, cp.RowCount, document.Siblings);
+        if (!MerkleVerifier.VerifyInclusion(row.Hash, path, cp.MerkleRoot))
         {
             return AuditProofResult.Invalid("Merkle path does not lead to the checkpoint root.");
         }
