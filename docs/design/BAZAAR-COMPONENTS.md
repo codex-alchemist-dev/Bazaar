@@ -86,6 +86,17 @@ Enablement comes from settings (`Bazaar:Components:<id>:Enabled`). A disabled co
 
 **Optional components (PROPOSED, 2026-11-22).** When no `Enabled` setting exists for a component, the host uses the manifest's `enabledByDefault` (default `true`). A component with `enabledByDefault: false` is optional: it is not registered, its migrations are not applied and its panes and commands do not appear until the operator (or, for a client module, the company's module list) switches it on. An explicit setting always wins over the manifest, in either direction. The manifest validator rejects `enabledByDefault: false` on a kernel component and on any component that a default-on component lists in `dependsOn` as a hard edge, because the host would otherwise fail to start with the defaults. The same field is read by the client module host (doc 41b, `ClientModuleHost.Load`) so that the Rubedo playground (doc 41d section 7) ships in the build but stays off until a company includes it. Built on the server: `ComponentManifest.EnabledByDefault`, the two validator rules in `ComponentGraph.Order`, and `BazaarComponentRegistration.IsEnabled(configuration, manifest)` (used by `AddBazaarComponents` and the module activation host). `MigrationRunner` takes an `isEnabled` function: the migrations of a component that is off are not applied (the host passes the same rule as registration), and history rows of a component that was on and is now off do not count as "ahead", so the startup gate still passes. Client side: `ModuleManifest.EnabledByDefault`, and `ClientModuleHost.Load(..., enabled)` skips an off module with the quiet code `optional-off`; an explicit entry wins in either direction. No head passes the `enabled` map yet (heads read the company's module list), and the playground is in no head's list.
 
+**Owner-managed install set and uninstall (PROPOSED, 2026-11-30, owner acceptance pending).** Status: PROPOSED. Nothing here is DECIDED. It adds no new mechanism and cites the existing ones: Kodo's "disable module, keep data" response (doc 46 incident table), the doc 49 rollout (snapshot, preflight, apply, verify, automatic rollback), and the A/B slots (doc 46 section 6). It joins three that exist (the `Enabled` rule above, the module selection and company build of doc 37 section 4a, and the Kodo A/B runtime slots of doc 46 section 6).
+
+- **Distribution is the shipped set, not the live set.** `distribution.json` lists what a build contains. Which of those components run is the `Enabled` setting, falling back to the manifest's `enabledByDefault`. A component that is not integral to base function ships with `enabledByDefault: false` and is off on a fresh install until the owner switches it on.
+- **Owner management.** Only the owner changes the live set, from the TUI Modules menu or the web admin Modules section (docs 58 and 51), through `IAdminModuleSelection`. Each change is audited with the owner's `Principal` (section 4.2).
+- **Where the choice is stored (owner, 2026-11-30).** A file beside the data directory, `installed-modules.json` (`{"revision":N,"modules":{"id":true|false}}`, only choices that differ from the manifest default). The host reads it into configuration as `Cdax:Modules:<id>:Enabled` before the service graph is built, so it works with the database down.
+- **Uninstall keeps data (owner, 2026-11-30).** Uninstall sets the choice to `false`: the module is not registered, its migrations stop being applied, its panes and commands disappear, and its data stays. There is no purge in v1.
+- **Applying a change: rebuild and swap, never a stop (owner, 2026-11-30).** A commit (a) is checked for dependents, (b) queues one rebuild job, the same job as doc 37 section 4a, (c) builds the new server with the new module config into the inactive Kodo runtime slot, (d) runs the doc 49 preflight and snapshot, (e) swaps the Kodo pointer to the new slot with the probation window and automatic rollback of doc 46 section 6, so the server switches to the new build without stopping, and (f) rebuilds the clients without the module and publishes them to the in-place client update feed. The flag alone changes nothing until the swap. No new update or rebuild mechanism is added.
+- **Dependents.** A hard dependent that is still on blocks the change until the owner switches it off too. Soft dependents are not blocked; they degrade (section 2.2).
+- **Kernel.** A kernel component cannot be switched off (existing validator rule).
+- **Build order.** Stage 1 selection bridge to `Enabled` (built). Stage 2 rebuild and A/B swap, reusing the company build job and Kodo. Stage 3 client rebuild. Stages 2 and 3 are not built until the Kodo runtime and company build modules expose a server-build job (doc 46 slot code is PLANNED).
+
 ## 4. Contracts and dependencies
 
 - A component references another component only through its contract assembly (`<Name>.Abstractions`) or through `Bazaar.Contracts`. A reference to another component's implementation project is a rule violation (section 6).
@@ -113,6 +124,27 @@ Status: PROPOSED. Written by a thread on the owner's module principle of 2026-11
 - A cycle member that throws or never becomes ready is failed (and restarted by the normal policy). The other members of the cycle keep running as `Degraded`: a hard edge between members of the same cycle degrades, it does not block. A hard edge from outside the cycle to a failed member still blocks.
 - Kodo readiness gates (doc 46 section 10) follow hard edges as before, except that edges inside a cycle raise amber, not red.
 - Tests: two- and three-member hard cycles start; a cycle with a failing member degrades the rest; order is identical across runs and input arrangements.
+
+### 4.3 Degrade, do not fail (PROPOSED, owner principle 2026-11-30; pending owner approval)
+
+Owner module principle: every module works to the extent it can without its dependencies. This section is the one pattern for it. It changes no DECIDED item. Hard edges keep their meaning (the kernel refuses to start a module whose hard target is missing; they may be mutual, section 4.1a), so the pattern is about what a module uses from another module **without** declaring a hard edge.
+
+**Rule.** A module resolves a service type that another module owns in one of two ways only:
+
+1. The owner is in `DependsOn`. Then `GetRequiredService` is allowed, because the kernel guarantees the owner is present. Declare a hard edge only when the module has nothing useful to do without the owner (a provider such as `constellation-postgres` for `constellation`).
+2. Otherwise the owner is listed in `SoftDependsOn`, and the module uses the helpers in `Bazaar.Degradation.Abstractions`:
+   - `services.TryAddSingletonOrUnavailable<T>(module, part, needs, create, unavailable)` builds the part when every type in `needs` is registered and a stand-in that answers "unavailable" (an empty result or `PartUnavailableException`) when not;
+   - `services.TryAddSingletonOrNull<T>(...)` does the same where every consumer already treats `T` as optional (`GetService<T>() is null` means unavailable);
+   - `sp.GetOptional<T>(module, part)` replaces `GetRequiredService<T>` for a one-off lookup and reports a gap;
+   - `services.AddDegradationNeed(module, part, needs)` only declares a need, for health.
+
+The check runs when the service is first resolved, not at registration, because soft edges set no start order.
+
+**What a missing dependency does.** The module still registers, starts and stops. Hosted services, job handlers and wire handlers of an unavailable part are not built from the missing service: they are skipped or answer "unavailable". Nothing throws at start. A feature flag that the missing module owns reads as off.
+
+**Reporting.** The optional `degradation` module (`Bazaar.Degradation`) adds one admin health check per declared need: healthy when every needed service is registered, degraded (never failing) when not, named `module:part` with the missing type names. Without that module the helpers still work; they only skip the report.
+
+**Tests.** `ModuleAloneTests` composes each manifest with only its transitive hard dependencies, builds the provider, starts and stops every hosted service, and resolves every multi-registered service. `ModuleSubsetTests` removes one module at a time from the server distribution and repeats it. An architecture test (`ForeignRequiredServiceTests`, baseline empty) fails any `GetRequiredService<T>` for a type another module owns that is not a declared hard dependency.
 
 ### 4.2 Principal: who did it (owner, 2026-11-19)
 

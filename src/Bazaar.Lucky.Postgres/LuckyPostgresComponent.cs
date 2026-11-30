@@ -17,8 +17,7 @@ public sealed class LuckyPostgresComponent : ICdaxModule
         Id: "lucky-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["lucky"],
-        SoftDependsOn: ["agent-turns"],
+        DependsOn: ["lucky", "gc", "agent-turns"],
         Provides: ["feature:lucky-postgres"],
         Description: "Postgres stores and the run sink for Lucky runs.",
         Tags: ["lucky", "postgres", "provider"]);

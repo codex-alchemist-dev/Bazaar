@@ -73,6 +73,13 @@ public sealed class TerminalConnection : IAsyncDisposable
     /// <summary>True once the connection no longer accepts frames.</summary>
     public bool IsClosed => Volatile.Read(ref _closing) != 0;
 
+    /// <summary>
+    /// Raised just before the <see cref="TerminalOpened"/> frame of a terminal this connection created is queued, with the id the
+    /// client asked for and the id the server assigned (docs/design/55, section 6.2 [PROPOSED]). The wire host uses it to address that
+    /// one frame to the stream the request came in on. It is not raised when an open attaches to an existing terminal.
+    /// </summary>
+    public event Action<string, string>? TerminalCreated;
+
     /// <summary>Output frames dropped because the outbound queue was full.</summary>
     public long DroppedOutputFrames => _queue.DroppedOutputFrames;
 
@@ -281,7 +288,7 @@ public sealed class TerminalConnection : IAsyncDisposable
                 return;
             }
 
-            await StartPumpAsync(info.TerminalId, subscription, ct).ConfigureAwait(false);
+            await StartPumpAsync(info.TerminalId, subscription, ct, requestedId: open.TerminalId).ConfigureAwait(false);
         }
         finally
         {
@@ -375,7 +382,7 @@ public sealed class TerminalConnection : IAsyncDisposable
         }
     }
 
-    private async ValueTask StartPumpAsync(string terminalId, ITerminalSubscription subscription, CancellationToken ct, bool announce = true)
+    private async ValueTask StartPumpAsync(string terminalId, ITerminalSubscription subscription, CancellationToken ct, bool announce = true, string? requestedId = null)
     {
         // Replay chunks are queued synchronously by the broker before Subscribe returns, so the first chunk tells the replay origin.
         TerminalOutputChunk? first = null;
@@ -415,6 +422,11 @@ public sealed class TerminalConnection : IAsyncDisposable
         if (announce)
         {
             var from = first is { } f ? f.Seq : LastSeqOf(terminalId) + 1;
+            if (requestedId is not null)
+            {
+                TerminalCreated?.Invoke(requestedId, terminalId);
+            }
+
             Send(new TerminalOpened(terminalId, WriterHeld(terminalId), Math.Max(1, from)));
         }
 

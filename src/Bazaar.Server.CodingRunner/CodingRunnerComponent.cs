@@ -14,9 +14,10 @@ public sealed class CodingRunnerComponent : ICdaxModule
         Id: "coding-runner",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
-        SoftDependsOn: ["coding-git", "coding-permissions", "coding-review", "coding-store", "repomap", "subagents", "verification"],
+        DependsOn: ["coding-permissions", "coding-git"],
+        SoftDependsOn: ["agent-turns", "coding-edit", "coding-review", "coding-store", "coding-workspace", "repomap", "subagents", "verification"],
         Provides: ["coding-runner:tools"],
+        // Soft: each tool whose service is missing answers "unavailable" (docs/design/BAZAAR-COMPONENTS.md section 4.3).
         Description: "Tool runner for agent coding. Dispatches coding tools through the permission and git ports.",
         Tags: ["coding", "agents"]);
 
