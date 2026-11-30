@@ -308,7 +308,7 @@ public class ImapStructureTests
     }
 
     [Fact]
-    public async Task Numbered_mime_parts_are_still_refused_and_a_body_section_still_works_beside_a_structure()
+    public async Task Numbered_mime_parts_are_refused_without_the_part_reader_and_a_body_section_still_works_beside_a_structure()
     {
         await using var h = new SessionHarness(structureReader: Reader);
         h.Read.Add(h.AliceId, ImapSessionTests.Mail1);

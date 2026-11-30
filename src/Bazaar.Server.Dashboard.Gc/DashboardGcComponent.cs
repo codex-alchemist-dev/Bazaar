@@ -1,4 +1,3 @@
-using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -8,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Dashboard.Gc;
 
-/// <summary>Provider part of the dashboard: registers the "Unread and mentions" section over the GC catch-up reader (registered by <c>AddBazaarGcPostgres</c>).</summary>
+/// <summary>Provider part of the dashboard: registers the "Unread and mentions" section over <see cref="Bazaar.Server.Gc.Read.IGcCatchUpProvider"/> (the GC Postgres provider registers it; without one the section is left out).</summary>
 public sealed class DashboardGcComponent : ICdaxModule
 {
     public static ComponentManifest ManifestDefinition { get; } = new(
@@ -27,7 +26,6 @@ public sealed class DashboardGcComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
-        services.TryAddSingleton<IGcCatchUpProvider, PostgresGcCatchUpProvider>();
         services.AddSingleton<IDashboardSectionSource, GcUnreadSource>();
     }
 }

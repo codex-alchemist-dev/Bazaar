@@ -210,4 +210,45 @@ public sealed class RateLimiterTests
 
         Assert.Same(fake, provider.GetRequiredService<TimeProvider>());
     }
+
+    [Fact]
+    public void A_clock_that_steps_back_does_not_block_the_bucket_for_longer_than_one_window()
+    {
+        // FakeTimeProvider refuses to go back, so this test uses a clock that can step in either direction.
+        var time = new SteppableClock(_start);
+        var limiter = new InMemoryRateLimiter(time);
+        var policy = Policy(limit: 1, window: TimeSpan.FromMinutes(1));
+        Assert.True(limiter.TryAcquire(policy, "agent:charles").Allowed);
+
+        // The clock steps back ten minutes. The admitted event is clamped to now, so it expires one window later.
+        time.Now = _start - TimeSpan.FromMinutes(10);
+        var blocked = limiter.TryAcquire(policy, "agent:charles");
+        Assert.False(blocked.Allowed);
+        Assert.True(blocked.RetryAfter <= TimeSpan.FromMinutes(1), $"retry was {blocked.RetryAfter}");
+
+        time.Now += TimeSpan.FromMinutes(1);
+        Assert.True(limiter.TryAcquire(policy, "agent:charles").Allowed);
+    }
+
+    [Fact]
+    public void A_window_too_large_for_a_timestamp_does_not_throw_and_still_limits()
+    {
+        var time = new FakeTimeProvider(_start);
+        var limiter = new InMemoryRateLimiter(time);
+        var policy = Policy(limit: 1, window: TimeSpan.MaxValue);
+
+        var first = limiter.TryAcquire(policy, "agent:charles");
+        var second = limiter.TryAcquire(policy, "agent:charles");
+
+        Assert.True(first.Allowed);
+        Assert.False(second.Allowed);
+        Assert.True(second.RetryAfter > TimeSpan.Zero);
+    }
+
+    private sealed class SteppableClock(DateTimeOffset start) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = start;
+
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
 }

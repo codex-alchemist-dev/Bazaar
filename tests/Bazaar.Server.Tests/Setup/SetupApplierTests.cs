@@ -197,7 +197,7 @@ public sealed class SetupApplierTests
 
         var setting = Assert.Single(harness.SettingAudit.Entries, e => e.Key == "host.shutdown_timeout_seconds");
         Assert.Equal(SettingWriteOutcome.Accepted, setting.Outcome);
-        Assert.Equal(_operator, setting.ActorId);
+        Assert.Equal(_operator, setting.Actor.Actor.Id);
         Assert.Null(setting.OldValueJson);
         Assert.Equal("20", setting.NewValueJson);
     }

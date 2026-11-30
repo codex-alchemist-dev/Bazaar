@@ -60,6 +60,7 @@ public sealed class GcAgentPostSink : IAgentPostSink
     private readonly IInboxRowWriter? _inbox;
     private readonly ILoopTripHandler? _trips;
     private readonly GcAgentPostOptions _options;
+    private readonly IGcMessageLimit? _limit;
 
     /// <summary>Creates the sink.</summary>
     /// <param name="writer">The GC log writer.</param>
@@ -70,6 +71,7 @@ public sealed class GcAgentPostSink : IAgentPostSink
     /// <param name="inbox">Writes inbox rows for accepted mentions. Required with <paramref name="directory"/>.</param>
     /// <param name="trips">Records a loop-guard trip (guard_event, system notice, Psych Ward). Null records nothing.</param>
     /// <param name="options">Post settings. Null uses the defaults (Soul binding required).</param>
+    /// <param name="limit">The message size cap (<c>gc.message_max_bytes</c>). Null uses <see cref="GcLimits.MaxMessageBytes"/>.</param>
     /// <exception cref="ArgumentException">A directory is given without an inbox writer.</exception>
     public GcAgentPostSink(
         IGcLogWriter writer,
@@ -79,7 +81,8 @@ public sealed class GcAgentPostSink : IAgentPostSink
         IGcMentionDirectory? directory = null,
         IInboxRowWriter? inbox = null,
         ILoopTripHandler? trips = null,
-        GcAgentPostOptions? options = null)
+        GcAgentPostOptions? options = null,
+        IGcMessageLimit? limit = null)
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(bodyCodec);
@@ -96,6 +99,7 @@ public sealed class GcAgentPostSink : IAgentPostSink
         _inbox = inbox;
         _trips = trips;
         _options = options ?? new GcAgentPostOptions();
+        _limit = limit;
     }
 
     /// <inheritdoc />
@@ -104,8 +108,20 @@ public sealed class GcAgentPostSink : IAgentPostSink
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(gcId);
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
-        if (text.Length > GcLimits.MaxTextLength)
-            throw new ArgumentException($"Agent post text is longer than {GcLimits.MaxTextLength} characters.", nameof(text));
+        var maxBytes = GcLimits.MaxMessageBytes;
+        if (_limit is not null)
+        {
+            try
+            {
+                maxBytes = Math.Min(maxBytes, await _limit.MaxBytesAsync(cancellationToken).ConfigureAwait(false));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // A limit that cannot answer leaves the ceiling in force.
+            }
+        }
+        if (System.Text.Encoding.UTF8.GetByteCount(text) > maxBytes)
+            throw new ArgumentException($"Agent post text is longer than {maxBytes} bytes.", nameof(text));
         if (!Guid.TryParse(gcId, out var gcGuid))
             throw new ArgumentException("The GC id must be a GUID.", nameof(gcId));
 
