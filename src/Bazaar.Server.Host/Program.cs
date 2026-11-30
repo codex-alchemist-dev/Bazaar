@@ -1,6 +1,5 @@
 using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
-using Bazaar.InstalledModules;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Alerts;
@@ -82,9 +81,9 @@ if (args.Length > 0 && args[0].Equals("memory-graph", StringComparison.OrdinalIg
 var builder = WebApplication.CreateBuilder(args);
 LegacyModuleSettings.Apply(builder.Configuration);
 
-// BAZAAR-COMPONENTS section 3 (PROPOSED): the owner's install set is a file beside the data directory. It becomes
-// Cdax:Modules:<id>:Enabled before the service graph is built, so it works with the database down.
-builder.Configuration.AddInstalledModules(new InstalledModulesFile(InstalledModulesFile.Locate(builder.Configuration)));
+// BAZAAR-COMPONENTS section 3.1 (PROPOSED): the host bootstrap port. Components that must act before the service graph is built
+// (the owner's install set becomes Cdax:Modules:<id>:Enabled) do it here, so the host names no feature type.
+builder.RunHostBootstrap(HostComponents.All);
 
 // Doc 63 sections 3 and 5: the host never creates a key, a volume or a cluster at start; it only mounts and verifies.
 // Creation is setup: `storage init` or `storage bootstrap --setup-plan <file>`, run before the host.
