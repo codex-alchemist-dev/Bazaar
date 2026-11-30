@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
@@ -11,6 +11,7 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <!-- The port interfaces the resident TUI defines (doc 58 section 3). Abstractions only; never Bazaar.Server. -->
     <ProjectReference Include="..\Bazaar.Client.Tui.Dashboard.Abstractions\Bazaar.Client.Tui.Dashboard.Abstractions.csproj" />

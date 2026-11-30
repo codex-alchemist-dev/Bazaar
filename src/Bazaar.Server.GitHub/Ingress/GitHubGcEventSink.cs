@@ -5,6 +5,7 @@ using Bazaar.Contracts.Gc;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.GitHub.Events;
 using Microsoft.Extensions.Logging;
 
@@ -45,7 +46,8 @@ public sealed partial class GitHubGcEventSink(
     IGitHubInboxWriter inbox,
     IGitHubGcDirectory directory,
     GitHubIngressOptions options,
-    ILogger<GitHubGcEventSink> logger) : IGitHubEventSink
+    ILogger<GitHubGcEventSink> logger,
+    IGitHubItemTriage? triage = null) : IGitHubEventSink
 {
     private const int _maxKeyLength = 200;
 
@@ -75,9 +77,35 @@ public sealed partial class GitHubGcEventSink(
             }
 
             if (!effect.Wakes)
+            {
+                // A stranger's text never wakes an agent raw. With a reader route composed, the reader turns it into a validated hand-over and
+                // the mentioned agent is woken only once that hand-over is accepted (doc 21: the actor "receives the summary and the hard-taint flag").
+                if (effect.HardTaint && triage is not null)
+                    await TriageMentionsAsync(delivery, key, gcId, seq, effect, cancellationToken).ConfigureAwait(false);
                 continue;
+            }
             foreach (var item in effect.InboxItems.Where(static item => item.Wakes))
                 await EnqueueAsync(delivery, key, gcId, seq, item, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task TriageMentionsAsync(GitHubEventDelivery delivery, string key, Guid? gcId, long? seq, MappedGitHubEffect effect, CancellationToken ct)
+    {
+        foreach (var item in effect.InboxItems.Where(static item => item.RecipientRole == InboxRecipientRole.Mentioned))
+        {
+            if (string.IsNullOrWhiteSpace(item.RecipientLogin)
+                || string.Equals(item.RecipientLogin, delivery.Event.AuthorLogin, StringComparison.OrdinalIgnoreCase)
+                || await directory.ResolveAgentAsync(item.RecipientLogin, ct).ConfigureAwait(false) is not { } agentId)
+                continue;
+
+            var outcome = await triage!.TriageAsync(agentId, delivery.Event, ct).ConfigureAwait(false);
+            if (outcome is not HandoverIntakeResult.Stored { Status: HandoverStatus.Accepted })
+            {
+                LogTriageHeld(logger, delivery.DedupeKey, item.RecipientLogin);
+                continue;
+            }
+
+            await EnqueueAsync(delivery, key, gcId, seq, item with { Wakes = true }, ct).ConfigureAwait(false);
         }
     }
 
@@ -149,6 +177,9 @@ public sealed partial class GitHubGcEventSink(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "GitHub event {DedupeKey}: no GC exists yet for the {TargetKind} target; the entry is not posted.")]
     private static partial void LogNoGc(ILogger logger, string dedupeKey, GcTargetKind targetKind);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "GitHub event {DedupeKey}: the reader produced no accepted hand-over for {Login}; the agent is not woken.")]
+    private static partial void LogTriageHeld(ILogger logger, string dedupeKey, string login);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "GitHub event {DedupeKey}: login {Login} is not a registered agent; no inbox row.")]
     private static partial void LogUnknownAgent(ILogger logger, string dedupeKey, string login);

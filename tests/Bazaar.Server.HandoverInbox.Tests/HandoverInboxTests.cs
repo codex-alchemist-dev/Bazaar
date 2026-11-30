@@ -59,6 +59,19 @@ public sealed class HandoverInboxTests
     }
 
     [Fact]
+    public async Task The_source_delivers_only_the_woken_handover_and_never_sweeps_the_pending_ones()
+    {
+        var delivery = new FakeDelivery(new ActorHandoverDeliveryResult.Delivered(
+            _handover, "mail_triage", "category: invoice", ImmutableArray<Guid>.Empty, new SessionTaint(TaintState.Clean, [])));
+
+        await new HandoverContextSource(delivery).ReadAsync(
+            Request(new InboxItemRef(InboxKind.Handover, $"handover:{_handover:D}", null, null)), TestContext.Current.CancellationToken);
+
+        Assert.Single(delivery.Calls);
+        Assert.Empty(delivery.PendingCalls);
+    }
+
+    [Fact]
     public async Task A_refused_delivery_adds_a_note_with_the_reason_and_no_payload()
     {
         var delivery = new FakeDelivery(new ActorHandoverDeliveryResult.Refused(_handover, HandoverDeliveryRefusal.NotAccepted));
@@ -98,14 +111,19 @@ public sealed class HandoverInboxTests
     {
         public List<(Guid Id, string Agent)> Calls { get; } = [];
 
+        public List<(string Agent, int Limit)> PendingCalls { get; } = [];
+
         public Task<ActorHandoverDeliveryResult> DeliverAsync(Guid handoverId, string actorAgentId, CancellationToken ct)
         {
             Calls.Add((handoverId, actorAgentId));
             return Task.FromResult(result);
         }
 
-        public Task<IReadOnlyList<ActorHandoverDeliveryResult.Delivered>> DeliverPendingAsync(string actorAgentId, int limit, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<ActorHandoverDeliveryResult.Delivered>>(Array.Empty<ActorHandoverDeliveryResult.Delivered>());
+        public Task<IReadOnlyList<ActorHandoverDeliveryResult.Delivered>> DeliverPendingAsync(string actorAgentId, int limit, CancellationToken ct)
+        {
+            PendingCalls.Add((actorAgentId, limit));
+            return Task.FromResult<IReadOnlyList<ActorHandoverDeliveryResult.Delivered>>([]);
+        }
     }
 
     private sealed class Recording : IInboxStore

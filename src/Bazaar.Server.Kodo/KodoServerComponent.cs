@@ -1,3 +1,5 @@
+using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Audit;
 using Cdax.Kodo.Anchoring;
 using Cdax.Kodo.Probes.Host;
 using Cdax.Kodo.Settings;
@@ -24,13 +26,18 @@ public sealed class KodoServerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["wire"],
         Provides: ["feature:kodo-health"],
         Description: "Kodo health module: runs a health loop over company services, keeps a journal, and serves its status read API.",
         Tags: ["observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarKodo(configuration);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarKodo(configuration);
+    }
 }
 
 /// <summary>Composition for Bazaar.Server.Kodo.</summary>
@@ -53,6 +60,7 @@ public static class KodoServiceCollectionExtensions
 
         // The web panel's Kodo section reads through this port (doc 51 section 5); the TUI reads the snapshot file instead.
         services.TryAddSingleton<IAdminKodoSource>(sp => new KodoAdminSource(sp.GetRequiredService<IKodoStatusSource>(), sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<IKodoControlHandler, UnwiredKodoControlHandler>();
         if (!options.Enabled)
         {
             services.TryAddSingleton<IKodoStatusSource, DisabledKodoStatusSource>();
@@ -79,6 +87,11 @@ public static class KodoServiceCollectionExtensions
             sp.GetRequiredService<IKodoStreamAccess>(),
             sp.GetRequiredService<TimeProvider>()));
         services.AddHostedService<KodoMonitorService>();
+        services.AddHostedService(sp => new SentinelAuditRelay(
+            options,
+            sp.GetService<IAuditLog>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<SentinelAuditRelay>>()));
         if (options.CheckpointsEnabled && options.UseJournalStore)
         {
             if (options.AnchorFilePath is { } anchorFile)

@@ -1,4 +1,5 @@
 using Bazaar.Approvals;
+using Bazaar.Degradation;
 using Bazaar.Server.PsychWard.Abstractions;
 using Bazaar.Server.Security.Budgets;
 using Bazaar.Server.Security.KillSwitch;
@@ -63,10 +64,13 @@ public static class AgentSafetyServiceCollectionExtensions
 
         services.Remove(inner);
         services.TryAddSingleton(new DenialWindowOptions());
-        services.AddSingleton<IToolPolicyEngine>(sp => new WardReportingToolPolicyEngine(
-            (IToolPolicyEngine)ResolveInner(sp, inner),
-            sp.GetRequiredService<IWardTriggerIntake>(),
-            sp.GetRequiredService<DenialWindowOptions>()));
+        // Without psych-ward the denials are not reported to the ward, and the policy engine works as before.
+        services.AddSingleton<IToolPolicyEngine>(sp => sp.GetOptional<IWardTriggerIntake>("security", "ward-report") is { } intake
+            ? new WardReportingToolPolicyEngine(
+                (IToolPolicyEngine)ResolveInner(sp, inner),
+                intake,
+                sp.GetRequiredService<DenialWindowOptions>())
+            : (IToolPolicyEngine)ResolveInner(sp, inner));
         return services;
     }
 

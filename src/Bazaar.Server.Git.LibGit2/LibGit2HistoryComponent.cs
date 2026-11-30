@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -24,6 +25,7 @@ public sealed class LibGit2HistoryComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["git"],
         Provides: ["provider:git-history-libgit2"],
         Description: "Reads git commit history through LibGit2Sharp for the git module.",
         Tags: ["git", "provider"]);
@@ -33,6 +35,7 @@ public sealed class LibGit2HistoryComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var remote = configuration["Bazaar:Git:RemoteName"] is { Length: > 0 } name ? name : "origin";

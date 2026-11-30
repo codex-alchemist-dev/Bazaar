@@ -1,3 +1,5 @@
+using Bazaar.Degradation;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,7 +30,11 @@ public sealed class SignInWebAuthnComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarSignInWebAuthn(configuration);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarSignInWebAuthn(configuration);
+    }
 }
 
 public static class SignInWebAuthnServiceCollectionExtensions
@@ -53,7 +59,11 @@ public static class SignInWebAuthnServiceCollectionExtensions
 
         // Replace, not TryAdd: the sign-in module registers its deny-all verifier first, and this component depends on it.
         services.Replace(ServiceDescriptor.Singleton<IPasskeyAssertionVerifier, WebAuthnAssertionVerifier>());
-        services.AddHostedService<BootstrapCodeAnnouncer>();
+        services.AddHostedServiceOrIdle(
+            "sign-in-webauthn",
+            "bootstrap-announce",
+            [typeof(IPasskeyCredentialStore)],
+            sp => ActivatorUtilities.CreateInstance<BootstrapCodeAnnouncer>(sp));
         return services;
     }
 }

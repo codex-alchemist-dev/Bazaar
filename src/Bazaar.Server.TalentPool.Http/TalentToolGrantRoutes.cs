@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bazaar.Approvals;
+using Bazaar.Degradation;
 using Bazaar.Server.Council.Hiring;
 using Bazaar.Server.TalentPool.Component;
 using Microsoft.AspNetCore.Builder;
@@ -61,11 +62,17 @@ public static class TalentToolGrantRoutes
 
     internal static async Task<IResult> PendingAsync(HttpContext http)
     {
-        // Reads the store and the hire state directly: listing pending grants must not need the Council service (the host wires it later).
+        // Reads the store and the hire state directly. Without the Council hiring store nothing can be released, so the list answers
+        // "unavailable" instead of guessing (docs/design/BAZAAR-COMPONENTS.md section 4.3).
         var templates = http.RequestServices.GetRequiredService<ITalentTemplateStore>();
-        var hires = http.RequestServices.GetRequiredService<IHireDecisionStore>();
+        var hires = http.RequestServices.GetOptional<IHireDecisionStore>(TalentPoolHttpComponent.ManifestDefinition.Id, "tool-grants");
         var approvals = http.RequestServices.GetRequiredService<ITalentToolGrantApproval>();
         var ct = http.RequestAborted;
+        if (hires is null)
+        {
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
+
         var cards = new List<ToolGrantCardDto>();
         foreach (var t in await templates.ListLatestAsync(ct).ConfigureAwait(false))
         {

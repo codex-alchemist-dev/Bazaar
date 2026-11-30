@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -13,7 +14,7 @@ public sealed class ConstellationHttpComponent : ICdaxModule
         Id: "constellation-http",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        DependsOn: ["constellation"],
         Provides: ["constellation:provider:http"],
         Description: "HTTP provider for the Constellation knowledge graph. The host maps its routes through the existing endpoint methods.",
         Tags: ["constellation", "wire", "provider"]);
@@ -25,6 +26,7 @@ public sealed class ConstellationHttpComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

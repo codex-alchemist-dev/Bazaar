@@ -1,10 +1,11 @@
-using Bazaar.Server.Agents;
-using Bazaar.Server.Agents.Turns;
-using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
+using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
+using Bazaar.Server.Agents.Turns;
+using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.Gc.Consumers;
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Gc.Model;
 using Bazaar.Server.Gc.Read;
@@ -165,7 +166,52 @@ public sealed class DigestTests
         Assert.Empty(await new DigestContextSource().ReadAsync(request with { InboxRefs = null }, TestContext.Current.CancellationToken));
     }
 
-    private static GcDigestProducer Producer(RecordingInbox inbox, IReadOnlyList<WireGcMessage> messages) =>
+    [Fact]
+    public async Task A_restart_catches_up_messages_written_while_the_server_was_down()
+    {
+        var cursors = new MemoryCursors();
+        var inbox = new RecordingInbox();
+        var before = Producer(inbox, [Message(_human, 5)], cursors);
+        await before.ProcessAsync(_gc, 5, TestContext.Current.CancellationToken);
+        Assert.Equal(5, await cursors.GetAsync(GcDigestProducer.ConsumerName, _gc, TestContext.Current.CancellationToken));
+
+        // The server is down; messages 6 and 7 are written. A fresh producer (a new process) has no in-memory state.
+        var after = Producer(inbox, [Message(_human, 5), Message(_human, 6), Message(_human, 7)], cursors);
+        await after.CatchUpAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal([5L, 6L, 7L], inbox.Items.Where(i => i.AgentId == _agentA).Select(i => i.GcSeq!.Value).Order());
+        Assert.Equal(7, await cursors.GetAsync(GcDigestProducer.ConsumerName, _gc, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_gc_with_no_stored_cursor_is_read_from_the_start_but_only_inside_the_catch_up_window()
+    {
+        var old = new WireGcMessage(_gc, 2, 2, Guid.NewGuid(), _human, "old", _now.AddDays(-30), false, [], null);
+        var inbox = new RecordingInbox();
+        var producer = Producer(inbox, [old, Message(_human, 3)], new MemoryCursors());
+
+        await producer.ProcessAsync(_gc, 3, TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(inbox.Items, i => i.GcSeq == 2);
+        Assert.Contains(inbox.Items, i => i.GcSeq == 3);
+    }
+
+    [Fact]
+    public async Task A_failed_pass_leaves_the_stored_cursor_so_the_next_pass_repeats_it()
+    {
+        var cursors = new MemoryCursors();
+        var inbox = new RecordingInbox { FailOnce = true };
+        var producer = Producer(inbox, [Message(_human, 5)], cursors);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => producer.ProcessAsync(_gc, 5, TestContext.Current.CancellationToken));
+        Assert.Equal(0, await cursors.GetAsync(GcDigestProducer.ConsumerName, _gc, TestContext.Current.CancellationToken));
+
+        await producer.ProcessAsync(_gc, 5, TestContext.Current.CancellationToken);
+        Assert.Contains(inbox.Items, i => i.GcSeq == 5);
+        Assert.Equal(5, await cursors.GetAsync(GcDigestProducer.ConsumerName, _gc, TestContext.Current.CancellationToken));
+    }
+
+    private static GcDigestProducer Producer(RecordingInbox inbox, IReadOnlyList<WireGcMessage> messages, IConsumerCursorStore? cursors = null) =>
         new(
             new NoNotifications(),
             new FixedStream(messages),
@@ -174,7 +220,8 @@ public sealed class DigestTests
             new FixedCadence(_digestAt),
             new GcDigestOptions(),
             new FakeTimeProvider(_now),
-            NullLogger<GcDigestProducer>.Instance);
+            NullLogger<GcDigestProducer>.Instance,
+            cursors);
 
     private sealed class FixedCadence(DateTimeOffset at) : IDigestCadence
     {
@@ -204,12 +251,34 @@ public sealed class DigestTests
             ValueTask.FromResult<IReadOnlyList<WireGcMessage>>(messages);
     }
 
+    private sealed class MemoryCursors : IConsumerCursorStore
+    {
+        private readonly Dictionary<(string, Guid), long> _rows = [];
+
+        public Task<long> GetAsync(string consumer, Guid gcId, CancellationToken ct) =>
+            Task.FromResult(_rows.GetValueOrDefault((consumer, gcId)));
+
+        public Task<long> AdvanceAsync(string consumer, Guid gcId, long seq, CancellationToken ct) =>
+            Task.FromResult(_rows[(consumer, gcId)] = Math.Max(_rows.GetValueOrDefault((consumer, gcId)), seq));
+
+        public Task<IReadOnlyList<Guid>> ListGcIdsAsync(string consumer, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<Guid>>(_rows.Keys.Where(k => k.Item1 == consumer).Select(k => k.Item2).ToList());
+    }
+
     private sealed class RecordingInbox : IInboxStore
     {
         public List<InboxEnqueue> Items { get; } = [];
 
+        public bool FailOnce { get; set; }
+
         public Task<bool> EnqueueAsync(InboxEnqueue item, CancellationToken ct = default)
         {
+            if (FailOnce)
+            {
+                FailOnce = false;
+                throw new InvalidOperationException("store down");
+            }
+
             // The real store dedupes on (agent, gc, seq, kind); so does this one.
             if (Items.Any(i => i.AgentId == item.AgentId && i.GcId == item.GcId && i.GcSeq == item.GcSeq && i.Kind == item.Kind))
                 return Task.FromResult(false);

@@ -11,12 +11,21 @@ namespace Bazaar.Server.GcReactions;
 /// A full queue drops the event: both kinds are best-effort by design (docs/design/02), and a client refills reaction state with
 /// <c>gc.reactions</c>.
 /// </summary>
-public sealed class GcLiveBroadcaster(IWireConnectionDirectory connections, SyncOptions sync, TimeProvider time)
+/// <remarks>
+/// Without the wire module <paramref name="connections"/> is null: there are no connections to push to, so nothing is sent, and
+/// reactions and typing still store and answer (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+/// </remarks>
+public sealed class GcLiveBroadcaster(IWireConnectionDirectory? connections, SyncOptions sync, TimeProvider time)
 {
     /// <summary>Sends one event of <paramref name="type"/> on <paramref name="stream"/> to every subscribed connection except those of <paramref name="exceptPrincipal"/>.</summary>
     /// <returns>How many connections the event was queued to.</returns>
     public int Publish<T>(Guid gcId, string type, string stream, long? n, T payload, Guid? exceptPrincipal = null)
     {
+        if (connections is null)
+        {
+            return 0;
+        }
+
         var subscribedTo = WireStreams.Gc(gcId);
         var now = time.GetUtcNow();
         var sent = 0;
