@@ -69,8 +69,20 @@ public sealed record GuestChannelOptions
 
 /// <summary>What the first frame of a connection must carry.</summary>
 /// <param name="VmId">The VM id the host provisioned the guest for. The Hello must echo it.</param>
-/// <param name="Nonce">The nonce the server issued at create. The Hello must echo it.</param>
-public sealed record GuestHandshake(string VmId, string Nonce);
+/// <param name="Nonce">The nonce the server issued. The Hello must echo it. Ignored when <paramref name="Verifier"/> is set.</param>
+/// <param name="Verifier">
+/// When set, the Hello's nonce is checked and consumed by this verifier instead of being compared with <paramref name="Nonce"/>
+/// (the server keeps only a hash, doc 16 "Guest nonce").
+/// </param>
+public sealed record GuestHandshake(string VmId, string Nonce, IGuestNonceVerifier? Verifier = null)
+{
+    // The generated printer would write the nonce. Leave it out, so a logged handshake cannot leak it.
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append("VmId = ").Append(VmId);
+        return true;
+    }
+}
 
 /// <summary>Where a channel is in its life.</summary>
 public enum GuestChannelState

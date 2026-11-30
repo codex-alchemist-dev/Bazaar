@@ -6,6 +6,7 @@ using Bazaar.Server.VmEgress.Approvals;
 using Bazaar.Server.VmEgress.Approvals.Security;
 using Bazaar.Server.VmEgress.HyperV;
 using Bazaar.Server.VmEgress.Nftables;
+using Bazaar.Server.VmGuestNonce;
 using Bazaar.Server.VmMounts;
 using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmMounts.Postgres;
@@ -112,11 +113,11 @@ public static class VmSecurityCompositionExtensions
 
         // The channel opener (doc 16 "Channel opener", PROPOSED) runs only when a nonce source exists: the targets come from the VM store, but the
         // Hello nonce does not, and no backend issues or delivers one yet. Without a source there are no targets and no hosted service.
-        if (services.Any(d => d.ServiceType == typeof(IGuestNonceSource)) && services.Any(d => d.ServiceType == typeof(IEnvironmentRepository)))
+        if (services.Any(d => d.ServiceType == typeof(IGuestNonceLedger)) && services.Any(d => d.ServiceType == typeof(IEnvironmentRepository)))
         {
             services.TryAddSingleton<IGuestOpenTargets>(sp => new RunningVmGuestOpenTargets(
                 new RepositoryRunningVmSource(sp.GetRequiredService<IEnvironmentRepository>()),
-                sp.GetRequiredService<IGuestNonceSource>()));
+                sp.GetRequiredService<IGuestNonceLedger>()));
         }
 
         services.AddBazaarVmGuestOpener();

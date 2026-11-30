@@ -65,7 +65,9 @@ public static class VmBackendComposition
             sp.GetRequiredService<IVmBackend>(),
             sp.GetRequiredService<VmOperationLocks>(),
             sp.GetRequiredService<TimeProvider>(),
-            sp.GetService<IAgentContainmentCheck>()));
+            sp.GetService<IAgentContainmentCheck>(),
+            sp.GetServices<IVmStartGuard>(),
+            sp.GetServices<IVmStartedObserver>()));
         services.TryAddSingleton<IVmControl>(sp => new LifecycleVmControl(sp.GetRequiredService<VmLifecycleService>()));
         return services;
     }
