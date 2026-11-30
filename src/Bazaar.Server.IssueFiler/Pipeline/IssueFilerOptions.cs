@@ -51,6 +51,12 @@ public sealed class IssueFilerOptions
     /// <summary>Whether loop-guard trips are reported outward (<c>issuefiler.source.agent.loop_guard.enabled</c>).</summary>
     public bool LoopGuardSourceEnabled { get; set; }
 
+    /// <summary>Whether Kodo incidents and silent modules are reported (<c>issuefiler.source.kodo.enabled</c>).</summary>
+    public bool KodoSourceEnabled { get; set; }
+
+    /// <summary>How long a component stays red before it files (<c>issuefiler.source.kodo.min_open_minutes</c>), 0 to 1440.</summary>
+    public int KodoMinOpenMinutes { get; set; } = 30;
+
     /// <summary>GitHub App installation that holds the destination repository (PROPOSED <c>issuefiler.sink.github.installation_id</c>, doc 70 section 8). Zero means not set.</summary>
     public long GitHubInstallationId { get; set; }
 
@@ -81,6 +87,8 @@ public sealed class IssueFilerOptions
         InstallScopeId = section["InstallScopeId"] is { Length: > 0 } scope ? scope : InstallScopeId;
         GitHubInstallationId = long.TryParse(section["GitHubInstallationId"], NumberStyles.Integer, CultureInfo.InvariantCulture, out var inst) ? inst : GitHubInstallationId;
         LoopGuardSourceEnabled = Bool(section["LoopGuardSourceEnabled"], LoopGuardSourceEnabled);
+        KodoSourceEnabled = Bool(section["KodoSourceEnabled"], KodoSourceEnabled);
+        KodoMinOpenMinutes = Int(section["KodoMinOpenMinutes"], KodoMinOpenMinutes);
         CrashSourceEnabled = Bool(section["CrashSourceEnabled"], CrashSourceEnabled);
         GitHubActAs = section["GitHubActAs"] ?? GitHubActAs;
         FiledBy = section["FiledBy"] is { Length: > 0 } by ? by : FiledBy;
