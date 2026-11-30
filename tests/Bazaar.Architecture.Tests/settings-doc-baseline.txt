@@ -472,14 +472,8 @@ signin.policy.public_refresh_days
 signin.policy.second_factor
 skimmer.scored_wakes_per_hour
 sleepwake.daily_maintenance_time
-sleepwake.drain_timeout_seconds
-sleepwake.enabled
-sleepwake.max_wakes_per_hour
 sleepwake.relay.bind
-sleepwake.schedule_tick_seconds
 sleepwake.selftest_wakes
-sleepwake.wake_retry_max
-sleepwake.wake_timeout_seconds
 spike.github_write_cap
 spike.push_providers
 spike.spend_cap_usd
@@ -594,11 +588,7 @@ ward.curfew_behaviour
 ward.discharge_by
 ward.min_stay_minutes
 watchdog.boot_report_retention
-watchdog.check_interval_seconds
 watchdog.events.sinks
-watchdog.kick_interval_seconds
-watchdog.startup_grace_seconds
-watchdog.timeout_seconds
 what_if.reputation_weight
 windows.dictation.enabled
 windows.editor.local_write
