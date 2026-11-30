@@ -31,6 +31,9 @@ public static class CodingToolHandlerRegistration
         services.AddSingleton<ICodingToolHandler>(sp => new ListToolHandler(
             sp.GetRequiredService<IWorktreeFilesSource>(),
             sp.GetRequiredService<ICodingToolHostContext>()));
+        services.AddSingleton<ICodingToolHandler>(sp => new GlobToolHandler(
+            sp.GetRequiredService<IWorktreeFilesSource>(),
+            sp.GetRequiredService<ICodingToolHostContext>()));
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "search", [typeof(ISearchTool)]) is { } searchGap
             ? new UnavailableToolHandler(SearchToolHandler.ToolName, ToolCapabilityClass.Read, writes: false, searchGap)
             : new SearchToolHandler(sp.GetRequiredService<ISearchTool>()));
