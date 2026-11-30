@@ -32,11 +32,10 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         Id: "freellmapi",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        // The provider's wrapper resolves the gateway's OpenAI chat factory, which the openai_chat adapter registers, so it needs both.
         DependsOn: ["gateway", "adapter-openai-chat"],
+        SoftDependsOn: ["secrets"],
         Provides: ["gateway:provider:freellmapi"],
         // The secrets resolver (secrets) supplies the FreeLLMAPI key for guided setup; without it the setup is unavailable.
-        SoftDependsOn: ["secrets"],
         Description: "Connects the gateway to a FreeLLMAPI server, with its routing diagnostics, HTTP client and a start-time key check.",
         Tags: ["ai-gateway", "provider"]);
 

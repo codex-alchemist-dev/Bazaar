@@ -20,9 +20,9 @@ public sealed class EgressEnforcersComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vm-egress"],
+        SoftDependsOn: ["vm-transport"],
         Provides: ["vm-egress:enforcer-ports"],
         // The agent-to-VM lookup (IAgentVmLookup) is the VM transport's; without it the target resolver is absent and egress stays off.
-        SoftDependsOn: ["vm-transport"],
         Description: "Shared host-command runner and agent-to-VM target resolver for the egress enforcer providers.",
         Tags: ["vm", "security"]);
 

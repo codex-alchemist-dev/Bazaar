@@ -1,6 +1,5 @@
 # Shrink-only host guard: host source files that still call OperatingSystem.Is* (decided 2026-11-29: the host never branches on OS). Remove a line when the file stops offending.
 src/Bazaar.Server.Host/Composition/HostApplicationExtensions.cs
-src/Bazaar.Server.Host/Composition/HostComponents.cs
 src/Bazaar.Server.Host/Composition/HostCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/HostMemoryProbeSelection.cs
 src/Bazaar.Server.Host/Composition/VmSecurityCompositionExtensions.cs

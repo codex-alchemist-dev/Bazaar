@@ -49,6 +49,7 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         Kind: ComponentKind.Feature,
         // The bootstrap code and owner stores are the setup-postgres provider's, which this component registers and resolves.
         DependsOn: ["audit", "settings"],
+        SoftDependsOn: ["setup-postgres", "setup-probes"],
         Provides: ["feature:setup"],
         Description: "Server setup wizard that applies first-run provisioning, exposes the setup API routes and keeps its state in Postgres.",
         Tags: ["setup", "platform"]);

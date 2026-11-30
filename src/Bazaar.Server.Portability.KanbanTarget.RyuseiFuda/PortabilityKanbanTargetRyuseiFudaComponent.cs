@@ -19,8 +19,12 @@ public sealed class PortabilityKanbanTargetRyuseiFudaComponent : ICdaxModule
         Id: "portability-kanban-target-ryusei-fuda",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        // The import store is an adapter over the Kanban task service, so it needs kanban.
-        DependsOn: ["kanban"],
+        // audit stays hard: every trigger change must be audited, so the scheduler fails closed without it (doc 38, doc 15). gc is soft:
+        // the event listener resolves IGcWakeSource and attach pings use the GC log. Without gc the schedule, the tick and the owner
+        // pause and resume still run, event and attach triggers are idle, and health shows ryusei:event-listener as degraded
+        // (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+        DependsOn: ["kanban", "audit"],
+        SoftDependsOn: ["gc", "psych-ward"],
         Provides: ["portability-kanban-target:ryusei-fuda"],
         Description: "Writes imported tasks into the Kanban board through the RyuseiFuda task service.",
         Tags: ["portability", "provider"]);

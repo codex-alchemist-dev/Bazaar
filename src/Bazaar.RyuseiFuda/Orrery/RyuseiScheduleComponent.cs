@@ -41,8 +41,8 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         // pause and resume still run, event and attach triggers are idle, and health shows ryusei:event-listener as degraded
         // (docs/design/BAZAAR-COMPONENTS.md section 4.3).
         DependsOn: ["kanban", "audit"],
+        SoftDependsOn: ["gc", "psych-ward"],
         Provides: ["feature:ryusei-schedule"],
-        SoftDependsOn: ["gc"],
         Description: "RyuseiFuda scheduling layer (Orrery). Plans work on a timed schedule and runs its scheduled tick job.",
         Tags: ["company", "work-life"]);
 

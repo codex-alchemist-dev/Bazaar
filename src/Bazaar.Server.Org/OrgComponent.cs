@@ -23,9 +23,9 @@ public sealed class OrgComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
+        SoftDependsOn: ["agent-turns", "kanban"],
         Provides: ["feature:company-org"],
         // The names come from the agents module; without it the directory lists no agents and the Org pane still works.
-        SoftDependsOn: ["agent-turns"],
         Description: "Company org chart: loans agents between teams and keeps the agent directory, with relation storage from a Postgres provider.",
         Tags: ["company", "agents"]);
 

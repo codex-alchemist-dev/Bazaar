@@ -14,7 +14,8 @@ public sealed class BlobsHttpComponent : ICdaxModule
         Id: "blobs-http",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["blobs"],
+        DependsOn: [],
+        SoftDependsOn: ["blobs"],
         Provides: ["blobs:provider:http"],
         Description: "HTTP provider for blobs, moving blob bytes over the server's authenticated HTTP surface.",
         Tags: ["blobs", "wire", "provider"]);

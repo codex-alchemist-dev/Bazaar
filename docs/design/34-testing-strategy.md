@@ -42,6 +42,7 @@ Everything below is [PROPOSED] unless listed above.
 | L10 | Performance | Graph at 1k, 5k, 10k nodes; gateway overhead; replay of 10k entries | nightly, trend only (`test.perf.gate_mode`) | no |
 | L11 | Platform | Windows Service, systemd, Hyper-V; Roblox Studio checklist (manual, owner's Bazaar.Windows desktop only) | hosted or owner's PC; Studio on the desktop | where hosted |
 | L12 | Engine | Godot headless, `luau-analyze` and Selene on fixtures | every PR, Linux | yes |
+| L13 | Load, soak and chaos [PROPOSED, 2026-11-30] | The hot paths at 10x the intended load with injected failures (section below) | short runs every PR; long soak nightly (`BAZAAR_SOAK=1`) | short runs yes; soak no |
 
 ### Fixtures: real PostgreSQL
 | Option | Used where | Note |
@@ -92,12 +93,44 @@ The checker runs in a clean clone, not in the agent's working tree. It stores ex
 - **Coverage:** reported per project with coverlet; no percentage gate in v1 (`test.coverage.mode`, default `report`).
 - **Test data:** fictional names and RFC 2606 domains; replay uses sanitized copies of transcripts.
 
+### Load, soak and chaos [PROPOSED, 2026-11-30]
+**Purpose.** Each hot path runs at ten times its intended load and survives injected failures with asserted latency and memory bounds. The tests live in `tests/Bazaar.Load.Tests` (xUnit v3; Postgres from `BAZAAR_TEST_PG` or Testcontainers, like L2). They call the real modules with fakes only at the edges (fake upstream models, a loopback mail server, a scripted client).
+
+**Intended load (planning profile, not a product limit).** Doc 49 leaves the company size OPEN until the benchmark run, so the figures below come from limits other docs already fix and are PROPOSED until the owner confirms them. The code reads them from one class (`LoadProfile`), so changing a figure is one edit.
+
+| Quantity | Intended | 10x (tested) | Derived from |
+|---|---|---|---|
+| Wire connections | 29 (20 agents + 3 people x 3 devices) | 290 | wake loop 20 agents per pass (DECISIONS-LOG); 5 sockets per device (doc 02) |
+| Requests per connection | 1 a second | 10 a second | doc 02 allows 50 a second sustained, so 10x stays inside the limit |
+| GC messages, company-wide | 5 a second at the busiest hour | 50 a second | PROPOSED planning figure |
+| Active GCs | 30 | 30 (the rate carries the 10x) | PROPOSED planning figure |
+| One GC, every agent answering at once | 20 appends | 200 appends | doc 01 testing (200 concurrent appends) |
+| Model calls in flight | 20 | 200 | wake loop: 20 agents per pass |
+| Mail burst | 20 sends (every agent mails once) | 200 sends | `security.quota.mail_sent_per_day` 20 per mailbox (doc 22) |
+| Background jobs | 120 an hour | a 600-job backlog drained by 4 pollers | PROPOSED planning figure; Module.Jobs poll 5 s, batch 10 |
+
+`BAZAAR_LOAD_SCALE` (a decimal, default 1) scales the 10x figures down on a small machine; the bounds below do not move.
+
+**Bounds asserted in the short run.** They are failure ceilings for a busy shared runner, not targets; a healthy run is an order of magnitude below.
+
+| Path | Load case | Failure case | Asserted |
+|---|---|---|---|
+| Wire server | 290 connections x 10 requests a second for 3 s; 90 slow readers beside 200 healthy ones | sockets dropped without a close handshake; slow readers asking for large replies | request p99 under 2 s; every dropped socket released within 10 s; managed memory growth under 256 MiB |
+| GC append and NOTIFY fan-out (PostgreSQL) | 50 messages a second over 30 GCs; 200 concurrent appends to one GC | every other database connection killed every 150 ms during writes, including the LISTEN connection | append p99 under 2 s, append-to-subscriber p99 under 3 s, no gap in `seq`, notifier flushes no more than appends, subscriber converges on every head after the reconnects |
+| Gateway | 200 calls in flight x 5 waves against a flaky, slow upstream and a steady one | upstream drops after content (no fallback, one failure); upstream stalls and callers cancel | every call ends in one terminal event; usage rows equal attempts that reached an adapter; call p99 under 2 s; cancelled callers released within 2 s |
+| Jobs (PostgreSQL) | 600-job backlog, 4 pollers, 10 ms handler, drained under 60 s, each job run once | handler longer than its lease; handler that never returns; every connection killed for 4 s | no job lost or failed, no second run of a healthy job, three free pollers drain the queue past a stuck one, shutdown under 5 s |
+| Mail (IMAP and SMTP back end) | 200 concurrent sends | server drops on accept, after the greeting, or mid-message; server stalls and callers cancel | send p99 under 10 s; a failed send is never recorded as sent; the retry sends each message once; no connection left open |
+
+**Soak.** The long runs carry `[Trait("Category", "Soak")]` and skip unless `BAZAAR_SOAK=1`; `BAZAAR_SOAK_SECONDS` sets the length (default 600). They run in the nightly channel (CI mapping below). Each repeats its load case for the whole period and asserts the same latency bound on every round plus flat memory (growth under 256 MiB).
+
+**Known defects.** A test that proves a real defect stays in the project as `[Fact(Explicit = true)]` with `[Trait("Category", "KnownDefect")]` and a comment naming the verified symptom, so it is not hidden. Run them with `-explicit only`; the owning work removes `Explicit` when it fixes the defect. Open on 2026-11-30: the wire reply queue is unbounded (about 680 MiB held for 187 MiB of unread replies); the gateway has no stall timeout of its own; `ImapSmtpBackend` sets no client timeout (a stalled server holds a send 120 s); the in-memory `SendLedger` lets overlapping sends of one key all reach the server.
+
 ### CI mapping (engine not yet decided)
 | Trigger | Jobs | Runner | Secrets |
 |---|---|---|---|
 | Pull request, public repo | L0 to L8, L11 (Windows providers), L12 | Hosted Linux and Windows | None; fork PRs get none |
 | Push to protected branch | Same, plus release build | Hosted | None |
-| Nightly, private repo | L9, L10, judge drift, cassette freshness, L7 large | owner's PC or hosted | Anthropic key and gateway keys from a protected environment |
+| Nightly, private repo | L9, L10, L13 soak (`BAZAAR_SOAK=1`), judge drift, cassette freshness, L7 large | owner's PC or hosted | Anthropic key and gateway keys from a protected environment |
 | Nightly or manual, private repo | Hyper-V (`test.ci.platform_schedule`, default nightly); Studio checklist stays manual on the owner's Bazaar.Windows desktop | owner's PC; owner's desktop for Studio | None |
 
 ## Data and interfaces
@@ -172,6 +205,7 @@ Key domain cases (PROPOSED, each in the layer shown):
 12. Benchmarks: graph, gateway overhead, replay of 10k. Depends on: 6.
 13. CI workflow: hosted-only public jobs and fork-PR policy. Depends on: scaffold.
 14. Taint and reader-session enforcement tests (hard vs soft, fresh-session hand-over, tool-less reader). Depends on: 3, 8.
+15. Load, soak and chaos tests for wire, GC fan-out, gateway, jobs and mail (`tests/Bazaar.Load.Tests`, L13). Depends on: 2, 5. [PROPOSED]
 
 ## Conflicts
 1. **xUnit pin vs research note.** The pin 3.2.2 is approved (C37). `build_and_test_tooling.md` still recommends 4.0.0-pre.108 and is out of date; it needs a note update.

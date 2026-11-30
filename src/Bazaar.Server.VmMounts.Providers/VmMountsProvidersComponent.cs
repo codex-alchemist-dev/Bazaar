@@ -18,8 +18,8 @@ public sealed class VmMountsProvidersComponent : ICdaxModule
         Id: "vm-mounts-providers",
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
-        DependsOn: ["audit"],
-        SoftDependsOn: ["vm-mounts"],
+        DependsOn: [],
+        SoftDependsOn: ["security", "vm-mounts", "vm-transport"],
         Provides: ["feature:vm-mounts-providers"],
         Description: "Mount providers for VM folder shares; the host still registers its services.",
         Tags: ["vm", "storage"]);

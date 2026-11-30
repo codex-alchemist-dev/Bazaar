@@ -22,9 +22,9 @@ public sealed class InstallOwnerApprovalComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["approvals"],
         Provides: ["provider:install-owner-approval"],
         // Soft: without the owner key registry no approval verifies, so the install and start gates refuse (docs/design/BAZAAR-COMPONENTS.md section 4.3).
-        SoftDependsOn: ["approvals"],
         Description: "Verifies module install approvals against the owner's keys, replacing the host's deny-all fallback.",
         Tags: ["approvals", "provider"]);
 

@@ -66,6 +66,27 @@ public sealed class StatusEndpointsTests
     }
 
     [Fact]
+    public async Task Settings_key_route_takes_put_but_the_list_and_other_methods_stay_closed()
+    {
+        var (app, client, _) = await StartAsync();
+        await using (app)
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var put = await client.PutAsync("/settings/host.flag", new StringContent("{}"), ct);
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, put.StatusCode);
+
+            var putList = await client.PutAsync("/settings", new StringContent("{}"), ct);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, putList.StatusCode);
+
+            var post = await client.PostAsync("/settings/host.flag", new StringContent("{}"), ct);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, post.StatusCode);
+
+            var delete = await client.DeleteAsync("/settings/host.flag", ct);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, delete.StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task Admin_panel_paths_skip_the_get_only_gate_and_keep_their_own_method_table()
     {
         var (app, client, _) = await StartAsync();

@@ -1,4 +1,5 @@
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Audit;
 using Cdax.Kodo.Anchoring;
 using Cdax.Kodo.Probes.Host;
 using Cdax.Kodo.Settings;
@@ -25,6 +26,7 @@ public sealed class KodoServerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["wire"],
         Provides: ["feature:kodo-health"],
         Description: "Kodo health module: runs a health loop over company services, keeps a journal, and serves its status read API.",
         Tags: ["observability"]);
@@ -84,6 +86,11 @@ public static class KodoServiceCollectionExtensions
             sp.GetRequiredService<IKodoStreamAccess>(),
             sp.GetRequiredService<TimeProvider>()));
         services.AddHostedService<KodoMonitorService>();
+        services.AddHostedService(sp => new SentinelAuditRelay(
+            options,
+            sp.GetService<IAuditLog>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<SentinelAuditRelay>>()));
         if (options.CheckpointsEnabled && options.UseJournalStore)
         {
             if (options.AnchorFilePath is { } anchorFile)

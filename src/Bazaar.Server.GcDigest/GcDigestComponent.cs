@@ -1,6 +1,7 @@
 using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.Gc.Consumers;
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Modules.Health;
@@ -27,9 +28,9 @@ public sealed class GcDigestComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
+        SoftDependsOn: ["agent-turns"],
         Provides: ["feature:gc-digest"],
         // The inbox store (IInboxStore) is the agent runtime's; the producer idles without it.
-        SoftDependsOn: ["agent-turns"],
         Description: "Builds periodic digests of group chat activity so agents and people can catch up on what changed.",
         Tags: ["chat", "agents"]);
 
@@ -47,6 +48,8 @@ public sealed class GcDigestComponent : ICdaxModule
             options.Enabled = enabled;
         if (double.TryParse(section["IntervalHours"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hours))
             options.IntervalHours = hours;
+        if (double.TryParse(section["CatchUpWindowHours"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var window))
+            options.CatchUpWindowHours = window;
         if (int.TryParse(section["BatchSize"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var batch))
             options.BatchSize = batch;
         options.Validate();
@@ -68,6 +71,7 @@ public sealed class GcDigestComponent : ICdaxModule
             sp.GetRequiredService<IDigestCadence>(),
             sp.GetRequiredService<GcDigestOptions>(),
             sp.GetRequiredService<TimeProvider>(),
-            sp.GetRequiredService<ILogger<GcDigestProducer>>()));
+            sp.GetRequiredService<ILogger<GcDigestProducer>>(),
+            sp.GetService<IConsumerCursorStore>()));
     }
 }

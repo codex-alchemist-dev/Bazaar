@@ -18,7 +18,8 @@ public sealed class CatalogueComponent : ICdaxModule
         Id: "gateway-catalogue",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["settings", "gateway"],
+        DependsOn: ["settings"],
+        SoftDependsOn: ["gateway"],
         Provides: ["gateway:catalogue"],
         Description: "Refreshes the model gateway catalogue from provider sources on a schedule.",
         Tags: ["ai-gateway", "data"]);

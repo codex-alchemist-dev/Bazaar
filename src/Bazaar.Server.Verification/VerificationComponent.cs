@@ -26,9 +26,9 @@ public sealed class VerificationComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["coding-store"],
         Provides: ["feature:verification"],
         // The check run store (coding-store) records the verdicts; without it verification stays idle.
-        SoftDependsOn: ["coding-store"],
         Description: "Server-run verification of pull requests: clean clone, build, rule checks, recorded as check runs.",
         Tags: ["coding", "verification"]);
 

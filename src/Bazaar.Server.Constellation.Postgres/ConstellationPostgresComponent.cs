@@ -14,7 +14,6 @@ public sealed class ConstellationPostgresComponent : ICdaxModule
         Id: "constellation-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        // A store for constellation is meaningless without it. Memory reads and graph writes are audited, so audit is hard too (section 4.3, case A).
         DependsOn: ["constellation", "audit", "vault"],
         Provides: ["constellation:provider:postgres"],
         Description: "Postgres provider that stores the Constellation graph data for the Constellation module.",

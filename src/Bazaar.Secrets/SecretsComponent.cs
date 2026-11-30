@@ -22,6 +22,7 @@ public sealed class SecretsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["degradation"],
         Provides: ["feature:secrets"],
         Description: "Secret reference resolver. Resolves env, file and platform secret references, and fails closed when none resolves.",
         Tags: ["secrets", "security"]);

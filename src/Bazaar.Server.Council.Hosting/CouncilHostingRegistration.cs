@@ -21,18 +21,17 @@ public static class CouncilHostingRegistration
     /// <summary>
     /// Registers <see cref="ICouncilDecisionWriter"/> as the Vault decision writer. The <see cref="IVaultWriter"/> is resolved when a
     /// decision is first recorded, not when the port is requested, so the Council service resolves on a host with no Vault
-    /// repository configured (the Vault is a soft dependency of the Council component); recording a decision there fails with the
-    /// <see cref="PartUnavailableException"/> (BAZAAR-COMPONENTS.md 4.3).
+    /// repository configured (the Vault is a soft dependency of the Council component); the writer is then absent and the Council skips the decision file
+    /// (health shows council-hosting:decision-vault as degraded; BAZAAR-COMPONENTS.md 4.3).
     /// </summary>
     public static IServiceCollection AddBazaarCouncilDecisionVault(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingletonOrUnavailable<ICouncilDecisionWriter>(
+        services.TryAddSingletonOrNull<ICouncilDecisionWriter>(
             "council-hosting",
             "decision-vault",
             [typeof(IVaultWriter)],
-            sp => new CouncilDecisionVaultAdapter((draft, ct) => sp.GetRequiredService<IVaultWriter>().CreateDecisionAsync(draft, ct)),
-            part => new UnavailableCouncilDecisionWriter(part));
+            sp => new CouncilDecisionVaultAdapter((draft, ct) => sp.GetRequiredService<IVaultWriter>().CreateDecisionAsync(draft, ct)));
         return services;
     }
 
@@ -46,7 +45,7 @@ public static class CouncilHostingRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<ICouncilGcEvents>(sp => new CouncilGcEventsAdapter(sp.GetRequiredService<IGcLogWriter>()));
-        services.TryAddSingletonOrUnavailable<ICouncilOwnerNotifier>(
+        services.TryAddSingletonOrNull<ICouncilOwnerNotifier>(
             "council-hosting",
             "owner-notifier",
             [typeof(IOwnerApprovalEnqueuer)],
@@ -54,8 +53,7 @@ public static class CouncilHostingRegistration
                 sp.GetRequiredService<IOwnerApprovalEnqueuer>(),
                 sp.GetService<TimeProvider>() ?? TimeProvider.System,
                 sp.GetService<CouncilEscalationOptions>() ?? new CouncilEscalationOptions(),
-                sp.GetService<ICouncilEscalationRenotifySource>()),
-            part => new UnavailableCouncilOwnerNotifier(part));
+                sp.GetService<ICouncilEscalationRenotifySource>()));
         return services;
     }
 
@@ -87,18 +85,4 @@ public static class CouncilHostingRegistration
         services.TryAddSingleton<ICouncilDissentShareSource>(sp => new SettingsCouncilDissentShareSource(sp.GetRequiredService<ISettingStore>()));
         return services;
     }
-}
-
-/// <summary>The decision writer while the Vault writer is missing. Recording a decision fails with <see cref="PartUnavailableException"/>.</summary>
-internal sealed class UnavailableCouncilDecisionWriter(DegradedPart part) : ICouncilDecisionWriter
-{
-    public Task<int> WriteDecisionAsync(Guid voteId, string slug, string markdownBody, CancellationToken ct) =>
-        Task.FromException<int>(new PartUnavailableException(part));
-}
-
-/// <summary>The owner notifier while the approvals queue is missing. Each escalation alert fails with <see cref="PartUnavailableException"/>.</summary>
-internal sealed class UnavailableCouncilOwnerNotifier(DegradedPart part) : ICouncilOwnerNotifier
-{
-    public Task NotifyEscalationAsync(EscalatedVote vote, CancellationToken ct) =>
-        Task.FromException(new PartUnavailableException(part));
 }

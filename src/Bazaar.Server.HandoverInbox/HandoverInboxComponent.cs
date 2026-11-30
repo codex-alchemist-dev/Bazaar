@@ -25,9 +25,9 @@ public sealed class HandoverInboxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["agent-turns", "reader-sessions"],
         Provides: ["feature:handover-inbox"],
         // The inbox store (IInboxStore) is the agent runtime's; without it the notifier is absent and nothing is woken.
-        SoftDependsOn: ["agent-turns"],
         Description: "Delivers hand-over notes into an actor's inbox and turn context.",
         Tags: ["agents", "chat"]);
 

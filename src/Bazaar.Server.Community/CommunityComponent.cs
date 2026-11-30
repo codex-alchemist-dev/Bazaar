@@ -35,10 +35,10 @@ public sealed class CommunityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["approvals", "http-rate-limiting", "wire"],
         Provides: ["feature:community"],
         // Owner keys, the HTTP rate bucket and the connection authenticator are used when present; without them the draft decision
         // and the owner-only routes answer "unavailable" (docs/design/BAZAAR-COMPONENTS.md section 4.3).
-        SoftDependsOn: ["approvals", "wire", "http-rate-limiting"],
         Description: "Community and external platforms: drafts, gates, quotas and blocklists for posting outside Bazaar.",
         Tags: ["community", "safety"]);
 
