@@ -1,7 +1,7 @@
+using Bazaar.Server.Constellation.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Trust;
 using Bazaar.Server.Hive;
 using Bazaar.Server.Hive.Abstractions;
-using Bazaar.Server.Memory.Notes;
-using Bazaar.Server.Memory.Trust;
 using Bazaar.Server.Security.Taint;
 using Microsoft.Extensions.Time.Testing;
 
