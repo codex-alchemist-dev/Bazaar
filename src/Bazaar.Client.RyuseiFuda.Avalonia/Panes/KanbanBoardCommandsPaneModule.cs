@@ -60,7 +60,18 @@ public sealed class KanbanBoardCommandsPaneModule : IPaneModule, IClientModule
         }
 
         var client = context.Get<IKanbanBoardCommandClient>();
-        registry.Register(PaneKinds.RyuseiBoardCommands, descriptor => new KanbanBoardCommandsViewModel(descriptor, client));
+        var refresh = context.Get<PaneRefresh>();
+        registry.Register(PaneKinds.RyuseiBoardCommands, descriptor =>
+        {
+            var viewModel = new KanbanBoardCommandsViewModel(descriptor, client);
+            // A command the server applied shows in the open board without reopening it: the board pane re-reads its snapshot.
+            if (refresh is not null)
+            {
+                viewModel.Applied += (_, _) => _ = refresh.RefreshAsync(PaneKinds.Kanban);
+            }
+
+            return viewModel;
+        });
         registry.RegisterView<KanbanBoardCommandsViewModel>(RyuseiFudaPaneViews.BoardCommands);
     }
 }

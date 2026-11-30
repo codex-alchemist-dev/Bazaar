@@ -99,6 +99,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly AthanorPaneModule? _athanorModule;
     private readonly SharedWireClient _sharedWire;
     private PaneModelFeeds _feeds = new();
+    private readonly PaneRefresh _paneRefresh = new();
     private int _disposed;
 
     private LinuxHead(LinuxHeadOptions options)
@@ -171,6 +172,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .WithGitGui(ClientServer.Current)
             .WithCommunity(ClientServer.Current)
             .WithHiveGrants(_sharedWire.Requester)
+            .With<PaneRefresh>(_paneRefresh)
             .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(_sharedWire.Requester))
             .WithSoulProfiles(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
@@ -221,7 +223,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             _terminals.OpenLocal();
         }
 
-        if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, _feeds, message => log($"Bazaar: {message}")) is { View: { } layoutView } layout)
+        if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, _feeds, message => log($"Bazaar: {message}"), _paneRefresh) is { View: { } layoutView } layout)
         {
             _slot.Content = layoutView;
             ShownKind = layout.FirstKind;
