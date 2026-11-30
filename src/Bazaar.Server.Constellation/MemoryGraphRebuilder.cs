@@ -1,6 +1,6 @@
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Notes;
-using Bazaar.Server.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Vault.Access;
 using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Constellation.Memory;
