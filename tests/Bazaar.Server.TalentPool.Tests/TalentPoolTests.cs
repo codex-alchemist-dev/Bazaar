@@ -154,7 +154,7 @@ public sealed class TalentPoolTests : IDisposable
         }
 
         public Task SubmitBallotAsync(Guid voteId, string voterId, Ballot ballot, CancellationToken ct) => throw new NotSupportedException();
-        public Task ResolveEscalationAsync(Guid voteId, string optionChoice, string? reasoning, CancellationToken ct) => throw new NotSupportedException();
+        public Task ResolveEscalationAsync(Guid voteId, Guid ownerId, string optionChoice, string? reasoning, CancellationToken ct) => throw new NotSupportedException();
         public Task ProcessDeadlineAsync(Guid voteId, CancellationToken ct) => throw new NotSupportedException();
         public Task WithdrawAsync(Guid voteId, string actorId, CancellationToken ct) => throw new NotSupportedException();
         public Task RedriveDecisionAsync(Guid voteId, CancellationToken ct) => throw new NotSupportedException();

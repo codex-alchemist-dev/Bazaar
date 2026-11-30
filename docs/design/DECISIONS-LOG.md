@@ -588,7 +588,13 @@ See doc 06 "Wake loop default" and doc 38.
 | Every KEK provider module (file, DPAPI, TPM, OpenBao, Linux keyring, Windows secret store, software reference) implements this one contract. `SecretsKekAdapter` is removed; no bridge remains | DECIDED | 40, 14, 61 |
 | Sealing and the secret store keep one custody path under the single host KEK, so a provider switch stays one re-wrap | DECIDED | 40, 61 |
 
-## Round 42 (2026-11-30): the secret store takes the host KEK, and old key tables fold into it
+## Round 42 (2026-11-30): required data volume, owner approval verifier
+
+| Item | Decision | Docs |
+|---|---|---|
+| The data volume guard is on for every host start. No boot root means refusal, exit 78. The only exception is the development opt-out (`DOTNET_ENVIRONMENT=Development` plus `Bazaar:Host:DataVolume:DevOptOut=true`), which is audited at every start | PROPOSED (owner approval pending). It applies the DECIDED owner requirement of 2026-11-19 (hard install requirement, refuse to start); the opt-out is new | 63 sections 5, 8, 10 |
+| Stored module permission approvals are verified through `Bazaar.Install.OwnerApproval` over the owner device key registry; the publisher trust store is durable in `Bazaar.Install.Postgres` | PROPOSED (owner approval pending). It implements the DECIDED rule D9; the adapter and store layout are build detail | 42 D9, 48 section 1, 32 section 5a |
+## Round 43 (2026-11-30): the secret store takes the host KEK, and old key tables fold into it
 
 All entries are PROPOSED, owner pending. They apply the DECIDED round 41 (one custody path) and the DECIDED 2026-11-16 KEK custody default; they do not change either.
 

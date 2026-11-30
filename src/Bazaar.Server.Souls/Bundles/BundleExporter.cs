@@ -12,7 +12,8 @@ namespace Bazaar.Server.Souls.Bundles;
 /// Builds a Soul bundle (docs/design/07-soul-system.md, "Export"): the charter, optional canonical preferences, the allowed
 /// extra files, <c>manifest.json</c> with SHA-256 digests, sizes and the exclusion list, and a detached signature over the
 /// exact manifest bytes. Output is deterministic: files sort by ordinal path, JSON is written in a fixed field order, and the
-/// timestamp comes from the caller. Refuses the whole export when any exported file matches the secret scan.
+/// timestamp comes from the caller. Refuses the whole export when any extra file is excluded material (classified by path and content, not by the caller's category)
+/// or any exported file matches the secret scan; it never drops a file silently.
 /// </summary>
 public sealed class BundleExporter
 {
@@ -31,6 +32,9 @@ public sealed class BundleExporter
     /// <summary>The detached signature file.</summary>
     public const string SignaturePath = "signature.json";
 
+    /// <summary>Every exported extra file lives under this folder.</summary>
+    public const string SkillsPrefix = "skills/";
+
     private static readonly string[] _reservedPaths = [CharterPath, PreferencesPath, ManifestPath, SignaturePath];
 
     private readonly IBundleSigner _signer;
@@ -43,7 +47,8 @@ public sealed class BundleExporter
 
     /// <summary>
     /// Exports one Soul version. Throws <see cref="ArgumentException"/> for bad input (hash mismatch, invalid or duplicate path,
-    /// invalid category, empty exporter) and <see cref="BundleSecretScanException"/> when an exported file matches the scan.
+    /// invalid category, empty exporter), <see cref="BundleExcludedMaterialException"/> when any extra file is memory, reputation or other
+    /// excluded material, or is not a skill file, and <see cref="BundleSecretScanException"/> when an exported file matches the scan.
     /// </summary>
     public BundleExportResult Export(BundleExportRequest request)
     {
@@ -70,6 +75,7 @@ public sealed class BundleExporter
             exclusions.Add(BundleCategories.Preferences);
 
         var seen = new HashSet<string>(_reservedPaths, StringComparer.Ordinal);
+        var violations = new List<ExcludedFileViolation>();
         foreach (var extra in request.ExtraFiles)
         {
             ArgumentNullException.ThrowIfNull(extra);
@@ -79,11 +85,23 @@ public sealed class BundleExporter
             if (!seen.Add(extra.Path))
                 throw new ArgumentException($"Bundle path '{extra.Path}' appears more than once.", nameof(request));
 
-            if (BundleCategories.IsExported(extra.Category))
+            // Classify by path and content, never by the declared category alone (doc 07, memory exclusion, rule 3).
+            var detected = BundleMaterialClassifier.Classify(extra.Path, extra.Content.Span);
+            foreach (var finding in detected)
+                violations.Add(new ExcludedFileViolation(extra.Path, finding.Category, finding.Reason));
+
+            if (!BundleCategories.IsExported(extra.Category))
+                violations.Add(new ExcludedFileViolation(extra.Path, extra.Category, "declared category is not exportable"));
+            else if (!extra.Path.StartsWith(SkillsPrefix, StringComparison.Ordinal))
+                violations.Add(new ExcludedFileViolation(extra.Path, extra.Category, $"a skill file must live under '{SkillsPrefix}'"));
+
+            if (detected.Count == 0 && BundleCategories.IsExported(extra.Category) && extra.Path.StartsWith(SkillsPrefix, StringComparison.Ordinal))
                 files.Add(new BundleOutputFile(extra.Path, extra.Content));
-            else
-                exclusions.Add(extra.Category);
         }
+
+        // Fail loudly: one refused file refuses the whole export, so nothing is silently left out.
+        if (violations.Count > 0)
+            throw new BundleExcludedMaterialException(violations);
 
         var findings = new List<SecretFinding>();
         foreach (var file in files)
