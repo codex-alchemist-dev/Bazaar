@@ -14,26 +14,14 @@ public sealed class PostgresCredentialLeaseStoreTests
         new MigrationRunner(dataSource).MigrateAsync(
             new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), MigrateCommand.CurrentProvider(), ct);
 
-    /// <summary>A credential row, which every lease points at. Its data key row comes first, as the schema requires.</summary>
+    /// <summary>A credential row, which every lease points at.</summary>
     private static async Task<CredentialId> InsertCredentialAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
-        var dek = Guid.NewGuid();
-        await using (var dekCmd = dataSource.CreateCommand(
-            "INSERT INTO soul_dek (dek_id, scope, wrapped_dek, kek_id) VALUES ($1, 'test', $2, 'kek-1')"))
-        {
-            dekCmd.Parameters.AddWithValue(dek);
-            dekCmd.Parameters.AddWithValue(RandomNumberGenerator.GetBytes(32));
-            await dekCmd.ExecuteNonQueryAsync(ct);
-        }
-
         var credential = Guid.NewGuid();
         await using var cmd = dataSource.CreateCommand(
-            "INSERT INTO credential (credential_id, soul_id, service, kind, handle, ciphertext, nonce, dek_id, tier, status) " +
-            "VALUES ($1, NULL, 'github', 'app_key', 'handle', $2, $3, $4, 'ordinary', 'active')");
+            "INSERT INTO credential (credential_id, soul_id, service, kind, handle, tier, status) " +
+            "VALUES ($1, NULL, 'github', 'app_key', 'handle', 'ordinary', 'active')");
         cmd.Parameters.AddWithValue(credential);
-        cmd.Parameters.AddWithValue(RandomNumberGenerator.GetBytes(16));
-        cmd.Parameters.AddWithValue(RandomNumberGenerator.GetBytes(12));
-        cmd.Parameters.AddWithValue(dek);
         await cmd.ExecuteNonQueryAsync(ct);
         return new CredentialId(credential);
     }

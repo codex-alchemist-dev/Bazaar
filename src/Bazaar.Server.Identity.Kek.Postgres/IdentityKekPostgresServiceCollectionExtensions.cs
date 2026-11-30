@@ -4,17 +4,18 @@ using Npgsql;
 
 namespace Bazaar.Server.Identity.Kek.Postgres;
 
-/// <summary>Registers the durable Soul DEK store behind the KEK module.</summary>
+/// <summary>Registers the durable store behind the KEK module's re-wrap port.</summary>
 public static class IdentityKekPostgresServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers <see cref="PostgresSoulDekStore"/> as <see cref="ISoulDekStore"/> (TryAdd), which the KEK module's
-    /// <c>SoulDekService</c> needs. Needs an <see cref="NpgsqlDataSource"/> in the container.
+    /// Registers <see cref="PostgresKekRewrapStore"/> as <see cref="IKekRewrapStore"/> (TryAdd), the person-key wraps the KEK
+    /// switch moves. Needs an <see cref="NpgsqlDataSource"/> in the container. Data keys of the secret store move through
+    /// <c>PostgresSecretScopeKeyRewrapStore</c> (doc 14 "One secret store").
     /// </summary>
     public static IServiceCollection AddBazaarIdentityKekPostgres(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<ISoulDekStore>(sp => new PostgresSoulDekStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<IKekRewrapStore>(sp => new PostgresKekRewrapStore(sp.GetRequiredService<NpgsqlDataSource>()));
         return services;
     }
 }

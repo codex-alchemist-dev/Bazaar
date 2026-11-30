@@ -41,13 +41,28 @@ public sealed class RemoteAuthCompositionTests
     }
 
     /// <summary>Builds a container like the host does: the KEK, the clock and optionally a database data source, then the remote auth.</summary>
+    /// <summary>The signing key wraps live in the one secret store (doc 14), so a database host registers it before remote auth.</summary>
+    private static void AddTestSecretStore(ServiceCollection services) =>
+        services.AddSingleton<Bazaar.Secrets.ISecretStore>(new Bazaar.Secrets.SecretStore(
+            new Bazaar.Secrets.SoftwareKekProvider("test-kek", System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)),
+            new Bazaar.Secrets.Fakes.InMemorySecretRecordRepository(),
+            new Bazaar.Secrets.Fakes.InMemoryAgentRegistry(TimeProvider.System),
+            new Bazaar.Server.Identity.IdentitySecretPolicy(Bazaar.Secrets.StaticSecretPolicy.DenyAll),
+            new Bazaar.Secrets.Fakes.InMemorySecretAuditSink(),
+            TimeProvider.System));
+
     private static ServiceProvider Build(string environment, bool withKek, bool withDatabase)
     {
         var services = new ServiceCollection();
         services.AddSingleton<IHostEnvironment>(new FakeEnvironment(environment));
         services.AddSingleton(TimeProvider.System);
         if (withKek) services.AddSingleton<IKekProvider>(new TestKek());
-        if (withDatabase) services.AddSingleton(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Username=none"));
+        if (withDatabase)
+        {
+            services.AddSingleton(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Username=none"));
+            AddTestSecretStore(services);
+        }
+
         services.AddBazaarRemoteAuth(Config());
         return services.BuildServiceProvider();
     }
@@ -59,6 +74,7 @@ public sealed class RemoteAuthCompositionTests
         services.AddSingleton<IHostEnvironment>(new FakeEnvironment("Development"));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Username=none"));
+        AddTestSecretStore(services);
         services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog, NullAuditLog>();
         services.AddBazaarRemoteAuth(Config());
         using var provider = services.BuildServiceProvider();
@@ -91,7 +107,7 @@ public sealed class RemoteAuthCompositionTests
     {
         using var provider = Build("Production", withKek: true, withDatabase: true);
 
-        Assert.IsType<PostgresSigningKeyStore>(provider.GetRequiredService<ISigningKeyStore>());
+        Assert.IsType<SecretStoreSigningKeyStore>(provider.GetRequiredService<ISigningKeyStore>());
         Assert.IsType<SignerAccessTokenIssuer>(provider.GetRequiredService<IAccessTokenIssuer>());
     }
 

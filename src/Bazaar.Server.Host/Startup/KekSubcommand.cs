@@ -54,7 +54,7 @@ public static class KekSubcommand
                 var report = await KekRewriter.RunAsync(
                     source,
                     target,
-                    [new PostgresKekRewrapStore(dataSource), new PostgresSoulDekRewrapStore(dataSource)],
+                    [new PostgresKekRewrapStore(dataSource)],
                     [new Bazaar.Server.Secrets.Postgres.PostgresSecretScopeKeyRewrapStore(dataSource)],
                     new AuditLogKekSink(new PostgresAuditLog(dataSource), "kek-rewrap"),
                     ct: ct);
