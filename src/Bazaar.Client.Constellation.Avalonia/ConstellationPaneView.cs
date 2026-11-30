@@ -139,6 +139,8 @@ public sealed class ConstellationPaneView : Grid
 
     private readonly ConstellationPaneViewModel _pane;
     private readonly ListBox _list;
+    private readonly Grid _side;
+    private readonly TextBlock _heading;
     private readonly DispatcherTimer _timer;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly ConstellationCanvas _canvas;
@@ -185,7 +187,15 @@ public sealed class ConstellationPaneView : Grid
             Foreground = new SolidColorBrush(Color.FromRgb(200, 210, 230)),
             ItemsSource = AccessibleRows(),
             // A long title wraps inside the column instead of being cut off at its edge.
-            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<string>((text, _) => new TextBlock { Text = text, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(200, 210, 230)) }),
+            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<NodeRow>((row, _) => new StackPanel
+            {
+                Children =
+                {
+                    // The title in the primary text colour, the kind beneath it in the secondary style (doc 19, the node list).
+                    new TextBlock { Text = (row.Focused ? "▶ " : string.Empty) + row.Label, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(214, 224, 244)) },
+                    new TextBlock { Text = row.Kind, FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(125, 138, 165)) },
+                },
+            }),
         };
         ScrollViewer.SetHorizontalScrollBarVisibility(_list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         var itemStyle = new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.OfType<ListBoxItem>(x));
@@ -193,10 +203,28 @@ public sealed class ConstellationPaneView : Grid
         _list.Styles.Add(itemStyle);
         AutomationProperties.SetName(_list, "Graph nodes");
         _list.SelectionChanged += OnListSelectionChanged;
-        Grid.SetColumn(_list, 1);
+        _heading = new TextBlock
+        {
+            Text = "NODES",
+            FontSize = 11,
+            FontWeight = FontWeight.SemiBold,
+            Margin = new Thickness(16, 10, 0, 6),
+            Foreground = new SolidColorBrush(Color.FromRgb(125, 138, 165)),
+        };
+        _side = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+        Grid.SetRow(_list, 1);
+        _side.Children.Add(_heading);
+        _side.Children.Add(_list);
+        Grid.SetColumn(_side, 1);
+        _canvas.ClipToBounds = true;
+        _canvas.SizeChanged += (_, _) =>
+        {
+            FitToTiles();
+            RequestVisibleTiles();
+        };
         Children.Add(_canvas);
         Children.Add(_placeholder);
-        Children.Add(_list);
+        Children.Add(_side);
 
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => Tick());
         _pane.PropertyChanged += (_, _) => Refresh();
@@ -208,7 +236,7 @@ public sealed class ConstellationPaneView : Grid
             Resize((int)(Bounds.Width * scale), (int)(Bounds.Height * scale));
         };
         _placeholder.IsVisible = !_pane.HasData;
-        _list.IsVisible = _pane.HasData;
+        _side.IsVisible = _pane.HasData;
         AttachedToVisualTree += (_, _) =>
         {
             // The pane draws and lists its own nodes and sizes itself to the space it is given, so a scroll viewer above it must not
@@ -376,9 +404,12 @@ public sealed class ConstellationPaneView : Grid
     private void FitToTiles()
     {
         var nodes = _pane.TileNodes;
-        if (_userMoved || nodes.Count == 0 || Bounds.Width < 1 || Bounds.Height < 1) return;
+        // The canvas is one column of this grid (the node list is the other), so the camera frames the canvas, not the whole pane.
+        double canvasWidth = _canvas.Bounds.Width;
+        double canvasHeight = _canvas.Bounds.Height;
+        if (_userMoved || nodes.Count == 0 || canvasWidth < 1 || canvasHeight < 1) return;
         long version = _pane.GraphVersion ?? -1;
-        if (version == _fittedVersion && nodes.Count == _fittedCount) return;
+        if (version == _fittedVersion && nodes.Count == _fittedCount && Math.Abs(canvasWidth - _fittedWidth) < 1 && Math.Abs(canvasHeight - _fittedHeight) < 1) return;
 
         float minX = float.MaxValue, minY = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue;
         foreach (var node in nodes)
@@ -389,47 +420,61 @@ public sealed class ConstellationPaneView : Grid
             maxY = Math.Max(maxY, node.Y);
         }
 
-        int width = (int)Bounds.Width;
-        int height = (int)Bounds.Height;
-        // Room for the label beside each star; a single node (zero extent) keeps the current zoom.
+        int width = (int)canvasWidth;
+        int height = (int)canvasHeight;
         float extentX = Math.Max(maxX - minX, 1e-3f);
         float extentY = Math.Max(maxY - minY, 1e-3f);
         _fittedVersion = version;
         _fittedCount = nodes.Count;
+        _fittedWidth = canvasWidth;
+        _fittedHeight = canvasHeight;
         _tileScale = nodes.Count > 1 ? _fitSpanUnits / Math.Max(extentX, extentY) : 1f;
-        _pane.Camera.CenterOn((minX + maxX) / 2 * _tileScale, (minY + maxY) / 2 * _tileScale);
+
+        // Room around the stars: the star and a margin on the left, the star, its title and a margin on the right, a margin above and below.
+        double padLeft = _tileCoreRadiusPixels + 18;
+        double padRight = _tileCoreRadiusPixels + 8 + _labelMaxWidthPixels + 12;
+        double padY = 32;
+        float cx = (minX + maxX) / 2 * _tileScale;
+        float cy = (minY + maxY) / 2 * _tileScale;
+        _pane.Camera.CenterOn(cx, cy);
         if (nodes.Count > 1)
         {
-            float target = Math.Min((float)((width - _labelMaxWidthPixels - 40) / (extentX * _tileScale)), (float)((height - 60) / (extentY * _tileScale)));
+            float target = Math.Min((float)((width - padLeft - padRight) / (extentX * _tileScale)), (float)((height - (2 * padY)) / (extentY * _tileScale)));
             if (target > 0)
             {
                 _pane.Camera.ZoomAt(width / 2f, height / 2f, width, height, target / _pane.Camera.Zoom);
             }
         }
 
+        // The nodes sit in the middle of the room left of the title margin, not of the whole canvas.
+        float shiftPixels = (float)((padLeft - padRight) / 2);
+        _pane.Camera.CenterOn(cx - (shiftPixels / _pane.Camera.Zoom), cy);
         RequestVisibleTiles();
     }
+
+    private double _fittedWidth;
+    private double _fittedHeight;
 
     private void Refresh()
     {
         FitToTiles();
         _list.ItemsSource = AccessibleRows();
         _placeholder.IsVisible = !_pane.HasData;
-        _list.IsVisible = _pane.HasData;
+        _side.IsVisible = _pane.HasData;
         _canvas.InvalidateVisual();
     }
 
     /// <summary>Asks the pane for the nodes in the box the camera currently shows. Only cancellation is swallowed.</summary>
     private async void RequestVisibleTiles()
     {
-        if (Bounds.Width < 1 || Bounds.Height < 1)
+        if (_canvas.Bounds.Width < 1 || _canvas.Bounds.Height < 1)
         {
             return;
         }
 
         try
         {
-            var box = _pane.VisibleBox((int)Bounds.Width, (int)Bounds.Height);
+            var box = _pane.VisibleBox((int)_canvas.Bounds.Width, (int)_canvas.Bounds.Height);
             await _pane.SetViewportAsync(new ConstellationBox(box.MinX / _tileScale, box.MinY / _tileScale, box.MaxX / _tileScale, box.MaxY / _tileScale));
         }
         catch (OperationCanceledException)
@@ -437,8 +482,10 @@ public sealed class ConstellationPaneView : Grid
         }
     }
 
-    private List<string> AccessibleRows() => _pane.AccessibleList.Items
-        .Select(item => $"{(item.IsFocused ? "▶ " : string.Empty)}{item.Label} ({item.Kind})")
+    private sealed record NodeRow(string Label, string Kind, bool Focused);
+
+    private List<NodeRow> AccessibleRows() => _pane.AccessibleList.Items
+        .Select(item => new NodeRow(item.Label, item.Kind, item.IsFocused))
         .ToList();
 
     private void OnListSelectionChanged(object? sender, SelectionChangedEventArgs e)

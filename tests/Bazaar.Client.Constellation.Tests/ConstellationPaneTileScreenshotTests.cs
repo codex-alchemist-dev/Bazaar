@@ -46,10 +46,16 @@ public sealed class ConstellationPaneTileScreenshotTests
 
         Assert.Equal(4, pane.TileNodes.Count);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        // Framed: the four stars (0.45 wide in world units) span most of the pane instead of a few pixels.
-        var left = pane.Camera.WorldToScreen(0.1f * 222f, 0.2f * 222f, (int)view.Bounds.Width, (int)view.Bounds.Height);
-        var right = pane.Camera.WorldToScreen(0.55f * 222f, 0.1f * 222f, (int)view.Bounds.Width, (int)view.Bounds.Height);
-        Assert.True(right.X - left.X > 150, $"nodes span only {right.X - left.X}px");
+        // Framed inside the canvas column (the node list takes the last 260px): every star is inside it and the right-most one leaves room for its title.
+        var canvasControl = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).First(v => v.GetType().Name == "ConstellationCanvas") as Control;
+        int canvasWidth = (int)canvasControl!.Bounds.Width;
+        int canvasHeight = (int)view.Bounds.Height;
+        var points = new[] { (0.1f, 0.2f), (0.5f, 0.35f), (0.55f, 0.1f), (0.3f, -0.4f) }
+            .Select(p => pane.Camera.WorldToScreen(p.Item1 * (100f / 0.75f), p.Item2 * (100f / 0.75f), canvasWidth, canvasHeight)).ToList();
+        Assert.True(points.Min(p => p.X) > 12, $"left-most star at {points.Min(p => p.X)}px is at the edge");
+        Assert.True(points.Max(p => p.X) < canvasWidth - 100, $"right-most star at {points.Max(p => p.X)}px leaves no room for its title in a {canvasWidth}px canvas");
+        Assert.True(points.Max(p => p.X) - points.Min(p => p.X) > 150, "the stars are bunched");
+        Assert.True(points.Min(p => p.Y) > 8 && points.Max(p => p.Y) < canvasHeight - 8, "a star is outside the canvas vertically");
 
         Assert.True(view.Bounds.Height > 500, $"the pane is {view.Bounds.Height}px tall in a 700px window");
         var list = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<ListBox>().Single();
