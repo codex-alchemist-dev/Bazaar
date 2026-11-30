@@ -1,11 +1,10 @@
-using Bazaar.Http.RateLimiting;
 using Bazaar.Approvals;
 using Bazaar.Approvals.Postgres;
-using Bazaar.Server.Approvals.Http;
 using Bazaar.Archive;
 using Bazaar.Archive.Gc;
 using Bazaar.Archive.Http;
 using Bazaar.Conduit;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Lucky;
 using Bazaar.Roles;
 using Bazaar.Roles.Postgres;
@@ -24,6 +23,7 @@ using Bazaar.Server.Analytics.Git;
 using Bazaar.Server.Analytics.Postgres;
 using Bazaar.Server.Dashboard;
 using Bazaar.Server.Dashboard.Gc;
+using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Athanor.Vault;
 using Bazaar.Server.AuditReader;
 using Bazaar.Server.BackupPolicy;
@@ -46,6 +46,7 @@ using Bazaar.Server.Company.Constitution;
 using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyMemory;
+using Bazaar.Server.Twin;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.DirectoryTarget;
 using Bazaar.Server.Components.Backup.PgBasebackup;
@@ -53,8 +54,9 @@ using Bazaar.Server.Components.Backup.Restic;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Council;
-using Bazaar.Server.DeviceEnrolment.Postgres;
+using Bazaar.Server.Council.AgentTools;
 using Bazaar.Server.Council.Http;
+using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
 using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
@@ -91,8 +93,8 @@ using Bazaar.Server.Identity.Kek.OpenBao;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Kodo;
-using Bazaar.Server.LoopGuard;
 using Bazaar.Server.Kodo.Postgres;
+using Bazaar.Server.LoopGuard;
 using Bazaar.Server.Mail;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
@@ -100,7 +102,6 @@ using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
-using Bazaar.Server.Memory.GitVault;
 using Bazaar.Server.Mentions;
 using Bazaar.Server.Mirror;
 using Bazaar.Server.Modules;
@@ -111,10 +112,17 @@ using Bazaar.Server.Org;
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Postgres;
 using Bazaar.Server.Portability.Postgres;
+using Bazaar.Server.Playtest;
+using Bazaar.Server.Playtest.Postgres;
 using Bazaar.Server.Presence;
 using Bazaar.Server.Projects;
+using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Reputation;
+using Bazaar.Server.Terminal;
+using Bazaar.Server.Terminal.Vms;
 using Bazaar.Server.Reputation.Postgres;
+using Bazaar.Server.ReviewLedger;
+using Bazaar.Server.ReviewLedger.Postgres;
 using Bazaar.Server.Providers.ClaudeLane;
 using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
@@ -123,13 +131,14 @@ using Bazaar.Server.Retention.Gateway;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedGit.Linux;
 using Bazaar.Server.SealedGit.Windows;
+using Bazaar.Server.SealedBootstrap;
+using Bazaar.Server.SealedPassport;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.SealedVault;
-using Bazaar.Server.Secrets.Postgres;
 using Bazaar.Server.Secrets;
+using Bazaar.Server.Secrets.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
-using Bazaar.Server.SignIn.Passkeys;
 using Bazaar.Server.SignIn.Postgres;
 using Bazaar.Server.SignIn.WebAuthn;
 using Bazaar.Server.Skimmer;
@@ -145,15 +154,6 @@ using Bazaar.Server.VmDensity;
 using Bazaar.Server.VmDensity.Linux;
 using Bazaar.Server.VmDensity.Vms;
 using Bazaar.Server.VmDensity.Windows;
-using Bazaar.Server.VmEgress;
-using Bazaar.Server.VmEgress.Approvals;
-using Bazaar.Server.VmEgress.Approvals.Security;
-using Bazaar.Server.VmMounts.Providers;
-using Bazaar.Server.VmTransport;
-using Bazaar.Server.Vms;
-using Bazaar.Server.Vms.HyperV;
-using Bazaar.Server.Vms.Kvm;
-using Bazaar.Server.Vms.WindowsSandbox;
 using Bazaar.Server.VmDisplay;
 using Bazaar.Server.VmDisplay.AgentTools;
 using Bazaar.Server.VmDisplay.AgentTools.Vms;
@@ -162,8 +162,19 @@ using Bazaar.Server.VmDisplay.Gate;
 using Bazaar.Server.VmDisplay.GuestChannel;
 using Bazaar.Server.VmDisplay.HyperV;
 using Bazaar.Server.VmDisplay.Kvm;
+using Bazaar.Server.VmEgress;
+using Bazaar.Server.VmEgress.Approvals;
+using Bazaar.Server.VmEgress.Approvals.Security;
+using Bazaar.Server.VmMounts.Providers;
+using Bazaar.Server.Vms;
+using Bazaar.Server.Vms.HyperV;
+using Bazaar.Server.Vms.Kvm;
+using Bazaar.Server.Vms.WindowsSandbox;
+using Bazaar.Server.VmTransport;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
+using Bazaar.Server.WhatIf;
+using Bazaar.Server.WhatIf.Postgres;
 using Bazaar.Server.Wire.Discovery;
 using Bazaar.Vault.Http;
 using Cdax.Core;
@@ -231,8 +242,6 @@ public static class HostComponents
         new SignInWebAuthnComponent(),
         new WebAdminComponent(),
         new AuditReaderComponent(),
-        new PasskeysComponent(),
-        new PasskeysFido2Component(),
         new CommunityGitHubComponent(),
         new CommunityGitHubBridgeComponent(),
         new MemberRosterComponent(),
@@ -256,7 +265,11 @@ public static class HostComponents
         new Bazaar.Server.Git.GitLab.GitLabComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),
-        new MemoryComponent(),
+        // What If and Playtest (docs/design/26 sections 3 and 7). Their ports with no production binding fail closed at resolve time (docs/FEATURES.md).
+        new WhatIfComponent(),
+        new WhatIfPostgresComponent(),
+        new PlaytestComponent(),
+        new PlaytestPostgresComponent(),
         new EmbeddingsComponent(),
         new EmbeddingsRemoteComponent(),
         new EmbeddingsGatewayComponent(),
@@ -267,6 +280,14 @@ public static class HostComponents
         new LinuxSealedGitComponent(),
         new WindowsSealedGitComponent(),
         new SealedVaultComponent(),
+        // Sealed Passport and sealed bootstrap (doc 61 work packages 4 and 5), each with its OS providers. The OS providers register behind their own
+        // platform guard. Passport sealing is a floor with no switch; plaintext profile folders stay refused unless the operator allows them.
+        new SealedPassportComponent(),
+        new Bazaar.Server.SealedPassport.Linux.SealedPassportLinuxComponent(),
+        new Bazaar.Server.SealedPassport.Windows.SealedPassportWindowsComponent(),
+        new SealedBootstrapComponent(),
+        new Bazaar.Server.SealedBootstrap.SealedBootstrapLinuxComponent(),
+        new Bazaar.Server.SealedBootstrap.SealedBootstrapWindowsComponent(),
         new HiveComponent(),
         new HiveApprovalsComponent(),
         new CompanyKnowledgeComponent(),
@@ -284,6 +305,14 @@ public static class HostComponents
         new RolesPostgresComponent(),
         new AccountApprovalPostgresComponent(),
         new DeviceEnrolmentPostgresComponent(),
+        // Owner trust (doc 42 D9, doc 48 section 1): the owner approval verifier over the owner device key registry, the durable publisher key
+        // trust store, and the biometric and device enrolment features that enrol the owner's keys. The first two replace the module host's
+        // fail-closed fallbacks.
+        new Bazaar.Install.OwnerApproval.InstallOwnerApprovalComponent(),
+        new Bazaar.Install.Postgres.InstallPostgresComponent(),
+        new Bazaar.Server.Biometric.BiometricComponent(),
+        new Bazaar.Server.DeviceEnrolment.DeviceEnrolmentComponent(),
+        new Bazaar.Server.DeviceEnrolment.Http.DeviceEnrolmentHttpComponent(),
         new IdentityPostgresComponent(),
         new SecretsPostgresComponent(),
         new SignInPostgresComponent(),
@@ -293,7 +322,9 @@ public static class HostComponents
         new CouncilComponent(),
         new ConstitutionComponent(),
         new CouncilHttpComponent(),
+        new CouncilAgentToolsComponent(),
         new CompanyMemoryComponent(),
+        new TwinComponent(),
         new TalentPoolComponent(),
         new LoopGuardComponent(),
         new OutcomeLedgerComponent(),
@@ -301,8 +332,11 @@ public static class HostComponents
         new PortabilityPostgresComponent(),
         new ReputationComponent(),
         new ReputationPostgresComponent(),
+        new ReviewLedgerComponent(),
+        new ReviewLedgerPostgresComponent(),
         new AgentTurnsComponent(),
         new MailComponent(),
+        new ReaderSessionsComponent(),
         new ModuleManagerComponent(),
         new Bazaar.Install.InstallComponent(),
         new Bazaar.ModulePermissions.ModulePermissionsComponent(),
@@ -311,6 +345,17 @@ public static class HostComponents
         new MailPolicyComponent(),
         new ConduitComponent(),
         new WireDiscoveryComponent(),
+        // Doc 90: every transport and codec is its own optional module; the connection layer offers whatever is installed.
+        new Bazaar.Server.Transport.WebSocket.WebSocketTransportComponent(),
+        new Bazaar.Server.Transport.Grpc.GrpcTransportComponent(),
+        new Bazaar.Server.Transport.QuicNative.QuicTransportComponent(),
+#pragma warning disable CA2252 // WebTransport is preview-gated in .NET 11 and ships off (doc 90 section 9).
+        new Bazaar.Server.Transport.WebTransport.WebTransportComponent(),
+#pragma warning restore CA2252
+        new Bazaar.Server.Wire.Codecs.CborCodecComponent(),
+        new Bazaar.Server.Wire.Codecs.MessagePackCodecComponent(),
+        new Bazaar.Server.Wire.Codecs.MemoryPackCodecComponent(),
+        new Bazaar.Server.Wire.Codecs.ProtobufCodecComponent(),
         new RemoteComponent(),
         new OfflineSyncComponent(),
         new Bazaar.Server.OfflineSync.Postgres.OfflineSyncPostgresComponent(),
@@ -336,6 +381,7 @@ public static class HostComponents
         new Bazaar.Server.EngineTool.EngineToolComponent(),
         new Bazaar.Server.Presence.Sources.PresenceSourcesComponent(),
         new Bazaar.Server.WorkLife.Scheduler.WorkLifeSchedulerComponent(),
+        new Bazaar.Server.WorkLife.Postgres.WorkLifePostgresComponent(),
         // Screenshot and input for agent VMs, the density governor and the shared browser pool (docs/design/59). Every port the host
         // does not supply yet keeps the module's own fail-closed default, so none of this does anything until the operator and the
         // missing host ports are in place. The pool's Linux host and image check register nothing off Linux, and Hyper-V answers
@@ -372,6 +418,10 @@ public static class HostComponents
         new VmsHyperVComponent(),
         new VmsKvmComponent(),
         new VmsWindowsSandboxComponent(),
+        // Server terminals (doc 55, section 4; doc 16, C31): the broker, then the adapter that gives it the guest PTY channel. Without a VM
+        // backend that provides the channel the broker keeps failing closed.
+        new TerminalModule(),
+        new TerminalVmsComponent(),
         new BrowserPoolComponent(),
         new BrowserPoolDisplayComponent(),
         new BrowserPoolLinuxHostComponent(),

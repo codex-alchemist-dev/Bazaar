@@ -23,6 +23,7 @@ public sealed partial class IdentityService : IIdentityService
     private readonly Func<AccessRequest, ToolTier> _tierFor;
     private readonly ILeaseObserver[] _observers;
     private readonly ILogger _logger;
+    private readonly OwnerApprovalFiler? _queue;
 
     /// <summary>
     /// Creates the service. <paramref name="tierFor"/> maps a request to its tier; when null, the default mapping applies
@@ -38,7 +39,8 @@ public sealed partial class IdentityService : IIdentityService
         TimeProvider time,
         Func<AccessRequest, ToolTier>? tierFor = null,
         IEnumerable<ILeaseObserver>? observers = null,
-        ILogger<IdentityService>? logger = null)
+        ILogger<IdentityService>? logger = null,
+        OwnerApprovalFiler? approvalQueue = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         if (options.LeaseTtlMinutes <= 0)
@@ -56,6 +58,7 @@ public sealed partial class IdentityService : IIdentityService
         _tierFor = tierFor ?? DefaultTierFor;
         _observers = observers is null ? [] : [.. observers];
         _logger = (ILogger?)logger ?? NullLogger.Instance;
+        _queue = approvalQueue;
     }
 
     /// <summary>
@@ -115,12 +118,31 @@ public sealed partial class IdentityService : IIdentityService
                 return new Denied("Hard taint blocks Tier 2 leases; use a fresh session with an approved summary.");
 
             case ToolTier.OwnerApproves:
-                // 5. Tier 2 waits for a per-action owner approval, which is single use.
+                // 5. Tier 2 waits for a per-action owner approval, which is single use. An approval the source already knows
+                // wins; otherwise the request is filed with the owner and the stored approval id is returned (doc 15, enqueue entry point).
                 var approved = await _approvals.FindApprovedAsync(request, ct).ConfigureAwait(false);
-                if (approved is not { } approvedId)
+                if (approved is null)
                 {
-                    return new NeedsApproval(Guid.CreateVersion7(_time.GetUtcNow()), effective);
+                    if (_queue is null)
+                    {
+                        return new Denied("No owner approval queue is configured; Tier 2 access fails closed.");
+                    }
+
+                    switch (await _queue.ResolveAsync(request, ct).ConfigureAwait(false))
+                    {
+                        case OwnerApprovalGranted granted:
+                            approved = granted.ApprovalId;
+                            break;
+                        case OwnerApprovalPending pending:
+                            return new NeedsApproval(pending.ApprovalId, effective);
+                        case OwnerApprovalRefused refused:
+                            return new Denied(refused.Reason);
+                        default:
+                            return new Denied("Unknown owner approval state.");
+                    }
                 }
+
+                var approvedId = approved.Value;
 
                 if (await _leases.IsApprovalUsedAsync(approvedId, ct).ConfigureAwait(false))
                 {

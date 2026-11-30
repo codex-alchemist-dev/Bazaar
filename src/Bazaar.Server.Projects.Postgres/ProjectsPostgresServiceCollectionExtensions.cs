@@ -1,5 +1,5 @@
-using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Security.Audit;
+using Bazaar.Server.Vault.Access;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;

@@ -1,6 +1,6 @@
 # 42. Dependencies as modules
 
-Status: DECIDED for the model (owner decisions of 2026-11-13). Design detail below is PLANNED unless marked DECIDED or OPEN. Nothing in this doc is built. As of 2026-11-13 the repo has no dependency manifest, no bundled PostgreSQL, no child-process supervisor for dependencies and no update policy engine. The current design docs still assume a PostgreSQL 18 that the operator installs by hand (see section 17).
+Status: DECIDED for the model (owner decisions of 2026-11-13). Design detail below is PLANNED unless marked DECIDED or OPEN. Partly built (checked 2026-11-30): `src/Bazaar.Components.ManagedPostgres` exists and the Host composes it, which is the bundled PostgreSQL this doc describes. As of 2026-11-13 the repo had no dependency manifest, no child-process supervisor for dependencies and no update policy engine; those were not re-checked for 2026-11-30. The current design docs still assume a PostgreSQL 18 that the operator installs by hand (see section 17).
 
 Scope: how third-party software that Bazaar needs at runtime (PostgreSQL, pgvector, pg_search, cache servers, language runtimes) is packaged, versioned, installed, supervised, updated, health-checked, licence-checked and shown to the user. Owner's rule: there is no separate dependency manager. Dependencies use the module machinery.
 
@@ -463,7 +463,7 @@ These conflict with the 2026-11-13 decisions. The owner decision governs, and ea
 2. **doc 03, line 23, and doc 04, lines 10 and 87.** Name PostgreSQL 18 as the only line. Conflicts with D2 and D4 (two lines, newest and stable). Amend to lines and roles (section 5.3).
 3. **doc 04, line 111, and doc 03, line 162.** Say pg_search bundling needs counsel. Consistent with section 13.2. This doc adds that the Windows build also excludes it through the OSI rule (C23), which doc 04 does not state.
 4. **BAZAAR-COMPONENTS.md, section 2.** Uses "component" and a fixed `kind` list with no `dependency` value. The brief uses "module". Section 8.1 proposes `kind: dependency`. Term and kind need one answer (Q8).
-5. **CLAUDE.md, 2026-10-25 licence decision, and NOTICE.** Apache-2.0 for Bazaar.Sdk and Bazaar.Contracts. The 2026-11-13 decision says AGPL across all repos. This is already flagged in the brief. Section 13 does not depend on the answer for deps, but the licence block of the SDK package does. Owner to confirm.
+5. **CLAUDE.md, 2026-10-25 licence decision, and NOTICE.** Apache-2.0 for Bazaar.Sdk and Bazaar.Contracts. The 2026-11-13 decision says AGPL across all repos. Settled 2026-11-13: AGPL-3.0-only for both packages; the csproj licence fields and the LICENSE files now match. CLAUDE.md line 14 still says Apache-2.0 (owner edit).
 6. **CONTRIBUTING.md, around line 80.** DCO only. The brief adds a CLA for core code. Section 13.4 depends on this.
 7. **Owner brief references.** Doc 41 exists only in the main checkout (branch claude/project-thread-b9omz8). Docs 46, 47 and 49 are not found in the main checkout or in this worktree. This doc links them by number and quotes the brief. Their content must be checked when they land, and the terms in sections 10, 11 and 13 may need changes.
 8. **doc 37, distribution matrix.** Gives no dep rows. Expected once the install and build documents exist (section 7).
