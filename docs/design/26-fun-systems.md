@@ -93,6 +93,8 @@ Purpose: UX feedback from persona players, within what agents can perceive.
 - **Limits:** playtests never edit project files. Findings become Backlog cards only when the owner marks them. Persona scripts run in a no-secrets VM profile with egress denied (16, 17). Hosted vision is off unless `playtest.hosted_vision` is set.
 - **Reputation:** notes weigh 0 until an owner-accepted card traces to them.
 
+**Module ownership (2026-11-30).** One implementation per concept: the Psych Ward and vent post are `Bazaar.Server.PsychWard`, the Mirror Agent is `Bazaar.Server.Mirror`, Lucky is `Bazaar.Lucky`. `Bazaar.Server.Fun` (+`.Abstractions`) holds only Sidewalk settings; its earlier copies of the ward state machine, vent drafter and Mirror engine were retired because the real modules carry the same behaviour. `FunSeamOwnershipTests` fails if a second copy appears.
+
 ### 8. Sidewalk [name DECIDED; behaviour PROPOSED]
 Purpose: the casual GC where social behaviour lives. The General Bazaar GC is the default Sidewalk.
 - **Type** `sidewalk` (registered in 01): no Kanban binding, no task routing.
