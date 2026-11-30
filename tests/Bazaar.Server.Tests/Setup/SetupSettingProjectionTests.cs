@@ -33,13 +33,13 @@ public sealed class SetupSettingProjectionTests
     }
 
     [Fact]
-    public void Latest_commit_uses_the_registry_snake_case_wire_form()
+    public void Nightly_uses_the_registry_wire_form()
     {
-        var plan = SetupPlanLoader.Load(SetupFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"latest-commit\""), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
+        var plan = SetupPlanLoader.Load(SetupFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"nightly\""), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
         var channel = Assert.Single(SetupSettingProjection.Project(plan), s => s.Key == "update.channel");
 
-        Assert.Equal("latest_commit", channel.Value.GetString());
+        Assert.Equal("nightly", channel.Value.GetString());
         Assert.True(RegistrySetupSettingCatalog.Known.TryGet("update.channel", out var definition));
         Assert.Null(definition!.CheckValue(channel.Value));
     }
