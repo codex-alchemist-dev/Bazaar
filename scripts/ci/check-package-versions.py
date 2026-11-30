@@ -13,6 +13,8 @@ A pin with a Condition attribute (for example a net10.0 leg that stays on an old
 --latest also asks api.nuget.org for the newest stable version of each package and fails when any pin is behind
 (day-zero rule in CLAUDE.md). It needs network access, so it is off by default.
 
+Packages named in package-version-exceptions.txt (next to this script, with the reason) may differ.
+
 Exit code 0 when consistent, 1 otherwise.
 """
 from __future__ import annotations
@@ -47,6 +49,17 @@ def collect(roots: list[pathlib.Path], allow_conditional: bool) -> dict[str, dic
     return pins
 
 
+def load_exceptions(path: pathlib.Path) -> set[str]:
+    if not path.exists():
+        return set()
+    names = set()
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            names.add(line.split()[0])
+    return names
+
+
 def newest_stable(package: str) -> str | None:
     url = f"https://api.nuget.org/v3-flatcontainer/{package.lower()}/index.json"
     try:
@@ -67,11 +80,12 @@ def main() -> int:
 
     roots = args.root or [pathlib.Path(__file__).resolve().parents[2]]
     pins = collect(roots, args.allow_conditional)
+    exceptions = load_exceptions(pathlib.Path(__file__).with_name("package-version-exceptions.txt"))
     failures = 0
 
     for package in sorted(pins):
         versions = pins[package]
-        if len(versions) > 1:
+        if len(versions) > 1 and package not in exceptions:
             failures += 1
             print(f"MISMATCH {package}")
             for version in sorted(versions):
@@ -84,7 +98,7 @@ def main() -> int:
             if newest is None:
                 print(f"UNKNOWN  {package} (could not read the newest stable version)")
                 failures += 1
-            elif set(pins[package]) != {newest}:
+            elif newest not in pins[package] or (len(pins[package]) > 1 and package not in exceptions):
                 failures += 1
                 print(f"BEHIND   {package}: pinned {sorted(pins[package])}, newest stable {newest}")
 

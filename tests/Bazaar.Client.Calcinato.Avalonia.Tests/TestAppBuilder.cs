@@ -6,7 +6,7 @@ using Xunit;
 [assembly: AvaloniaTestApplication(typeof(TestAppBuilder))]
 
 // The headless tests share one application's theme resources, so they run one at a time.
-[assembly: Xunit.v3.Parallelization(Mode = Xunit.Sdk.ParallelMode.None)]
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace Bazaar.Client.Calcinato.Avalonia.Tests;
 
