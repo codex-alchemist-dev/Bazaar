@@ -235,6 +235,7 @@ public static class HostApplicationExtensions
         services.AddBazaarTalentPoolPostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
+        Bazaar.Server.Council.SiteAccess.Postgres.CouncilSiteAccessPostgresServiceCollectionExtensions.AddBazaarCouncilSiteAccessPostgres(services);
         services.AddBazaarLegalHoldReaderPostgres();
         // The built-in person key eraser for the erasure coordinator, which the erasure component registers (doc 01 C01).
         services.AddBazaarErasurePostgres();

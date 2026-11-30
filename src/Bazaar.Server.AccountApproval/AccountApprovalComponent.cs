@@ -33,6 +33,7 @@ public sealed class AccountApprovalComponent : ICdaxModule
         services.TryAddSingleton<IAccountApprovalStore, InMemoryAccountApprovalStore>();
         services.TryAddSingleton<AccountApprovalService>();
         services.TryAddSingleton<SiteAccessService>();
+        services.TryAddSingleton<ISiteAccessDecider>(sp => sp.GetRequiredService<SiteAccessService>());
     }
 }
 

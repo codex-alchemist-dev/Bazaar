@@ -338,6 +338,8 @@ public static class HostComponents
         new ConstitutionComponent(),
         new CouncilHttpComponent(),
         new CouncilAgentToolsComponent(),
+        new Bazaar.Server.Council.SiteAccess.CouncilSiteAccessComponent(),
+        new Bazaar.Server.Council.SiteAccess.Postgres.CouncilSiteAccessPostgresComponent(),
         new CompanyMemoryComponent(),
         new TwinComponent(),
         new TalentPoolComponent(),
