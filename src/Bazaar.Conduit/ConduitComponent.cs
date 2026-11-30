@@ -26,7 +26,9 @@ public sealed class ConduitComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:conduit"]);
+        Provides: ["feature:conduit"],
+        Description: "Remote connectivity for the server. Adds the Conduit settings keys; every exposing module stays off until the owner approves it.",
+        Tags: ["infrastructure", "settings"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

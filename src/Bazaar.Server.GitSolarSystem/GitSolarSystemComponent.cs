@@ -16,7 +16,9 @@ public sealed class GitSolarSystemComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:git-solar-system"]);
+        Provides: ["feature:git-solar-system"],
+        // The layout comes from the Constellation and the history from the git module's reader; the module loads without them.
+        SoftDependsOn: ["constellation", "git"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
