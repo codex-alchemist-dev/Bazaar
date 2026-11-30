@@ -51,22 +51,30 @@ public sealed class ConstellationPaneTileScreenshotTests
 
         Assert.Equal(4, pane.TileNodes.Count);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        // Framed inside the canvas column (the node list takes the last 260px): every star is inside it and the right-most one leaves room for its title.
+        // Spread inside the canvas column (the node list takes the last 190px): inside it, with room for the title, and apart from each other.
         var canvasControl = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).First(v => v.GetType().Name == "ConstellationCanvas") as Control;
-        int canvasWidth = (int)canvasControl!.Bounds.Width;
-        int canvasHeight = (int)view.Bounds.Height;
-        var points = new[] { (0.1f, 0.2f), (0.5f, 0.35f), (0.55f, 0.1f), (0.3f, -0.4f) }
-            .Select(p => pane.Camera.WorldToScreen(p.Item1 * (100f / 0.75f), p.Item2 * (100f / 0.75f), canvasWidth, canvasHeight)).ToList();
-        Assert.True(points.Min(p => p.X) > 12, $"left-most star at {points.Min(p => p.X)}px is at the edge");
-        Assert.True(points.Max(p => p.X) < canvasWidth - 100, $"right-most star at {points.Max(p => p.X)}px leaves no room for its title in a {canvasWidth}px canvas");
-        Assert.True(points.Max(p => p.X) - points.Min(p => p.X) > 150, "the stars are bunched");
-        Assert.True(points.Min(p => p.Y) > 8 && points.Max(p => p.Y) < canvasHeight - 8, "a star is outside the canvas vertically");
+        double canvasWidth = canvasControl!.Bounds.Width;
+        double canvasHeight = canvasControl.Bounds.Height;
+        var display = (Dictionary<string, (float X, float Y)>)typeof(ConstellationPaneView).GetField("_display", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view)!;
+        Assert.Equal(4, display.Count);
+        Assert.True(display.Values.Min(p => p.X) > 12, "a star is at the left edge");
+        Assert.True(display.Values.Max(p => p.X) < canvasWidth - 100, "the right-most star leaves no room for its title");
+        Assert.True(display.Values.Min(p => p.Y) > 8 && display.Values.Max(p => p.Y) < canvasHeight - 8, "a star is outside the canvas vertically");
+        var all = display.Values.ToList();
+        for (int i = 0; i < all.Count; i++)
+        {
+            for (int j = i + 1; j < all.Count; j++)
+            {
+                double d = Math.Sqrt(Math.Pow(all[i].X - all[j].X, 2) + Math.Pow(all[i].Y - all[j].Y, 2));
+                Assert.True(d >= 71, $"two stars are only {d}px apart");
+            }
+        }
 
         Assert.True(view.Bounds.Height > 500, $"the pane is {view.Bounds.Height}px tall in a 700px window");
         var list = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<ListBox>().Single();
         Assert.True(list.IsVisible, "the node list is hidden");
         Assert.Equal(4, list.ItemCount);
-        Assert.True(list.Bounds.Width > 200, $"list is {list.Bounds.Width}px wide");
+        Assert.True(list.Bounds.Width > 150, $"list is {list.Bounds.Width}px wide");
 
         for (int i = 0; i < 5; i++)
         {
