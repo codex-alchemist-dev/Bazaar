@@ -1,5 +1,5 @@
-using Cdax.Core;
 using Bazaar.Server.Modules.Health;
+using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
