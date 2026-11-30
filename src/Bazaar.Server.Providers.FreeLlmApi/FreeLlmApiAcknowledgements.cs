@@ -1,4 +1,5 @@
 using System.Globalization;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Gateway.FreeLlmApi;
@@ -61,7 +62,7 @@ public sealed class SettingsWarningAcknowledgementStore(ISettingStore settings) 
     /// <summary>The settings actor that records guided-setup acknowledgements.</summary>
     public const string ActorId = "freellmapi-guided-setup";
 
-    private static readonly SettingActor _actor = new(ActorId, SettingRole.Operator);
+    private static readonly SettingActor _actor = new(Principal.Service(ActorId), SettingRole.Operator);
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 

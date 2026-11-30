@@ -15,7 +15,8 @@ internal sealed record ImapServices(
     ConnectionGate Gate,
     AuthFailureLimiter AuthLimiter,
     ILogger Logger,
-    IImapMessageStructureReader? StructureReader = null);
+    IImapMessageStructureReader? StructureReader = null,
+    IImapMessagePartReader? PartReader = null);
 
 /// <summary>
 /// One IMAP connection (doc 22, WP9 IMAP read side). It speaks the read side only: CAPABILITY, NOOP, LOGOUT, LOGIN, AUTHENTICATE
@@ -939,6 +940,13 @@ internal sealed class ImapSession
             return;
         }
 
+        // Numbered parts and MIME sections need the part reader (the MIME provider); without it they are not served.
+        if (_services.PartReader is null && items.Any(i => i.Numbered || i.Section == SectionKind.Mime))
+        {
+            await FailAsync(request.Tag, "NO", "CANNOT", "Numbered message parts need the MIME provider, which is not installed", ct).ConfigureAwait(false);
+            return;
+        }
+
         var wantsBody = items.Any(i => i.Kind == FetchKind.Body);
         var wantsStructure = items.Any(i => i.Kind is FetchKind.Envelope or FetchKind.Structure);
         var matches = Resolve(set, byUid, wantsBody ? _options.MaxFetchBodies : wantsStructure ? _options.MaxFetchStructures : _options.MaxFetchMessages);
@@ -985,6 +993,20 @@ internal sealed class ImapSession
         // The envelope and the body structure come from one parse of the message, made only when an item asks for one.
         ImapMessageStructure? structure = null;
         ImapMessageStructure Structure() => structure ??= ReadStructure(raw);
+
+        // The numbered parts come from one more parse, again only when an item names a part.
+        ImapPartMap? partMap = null;
+        var partMapRead = false;
+        ImapPartMap? PartMap()
+        {
+            if (!partMapRead)
+            {
+                partMapRead = true;
+                partMap = ReadPartMap(raw);
+            }
+
+            return partMap;
+        }
 
         _writer.Raw($"* {index + 1} FETCH (");
         var first = true;
@@ -1038,7 +1060,14 @@ internal sealed class ImapSession
                         break;
                     }
 
-                    var bytes = Slice(raw, item);
+                    var bytes = item.Numbered || item.Section == SectionKind.Mime ? SlicePart(raw, item, PartMap()) : Slice(raw, item);
+                    if (bytes is null)
+                    {
+                        // A part that does not exist (or a section that cannot apply to it): NIL, never an error.
+                        Part(item.Name + " NIL");
+                        break;
+                    }
+
                     Part($"{item.Name} {{{bytes.Length}}}\r\n");
                     await _writer.WriteBytesAsync(bytes, ct).ConfigureAwait(false);
                     break;
@@ -1068,8 +1097,68 @@ internal sealed class ImapSession
         }
     }
 
-    private static byte[] Slice(byte[] raw, FetchItem item)
+    /// <summary>The part map of a message, never throwing: null (every numbered part then answers NIL) when there is no reader or it fails.</summary>
+    private ImapPartMap? ReadPartMap(byte[]? raw)
     {
+        if (raw is null || _services.PartReader is not { } reader)
+        {
+            return null;
+        }
+
+        try
+        {
+            return reader.Read(raw);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            var error = ex.GetType().Name;
+            _services.Logger.SessionError(error);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// A numbered part, or null when it does not exist: an unknown number, MIME with no part number, HEADER or TEXT of a part that is
+    /// not message/rfc822, or a range that does not lie inside the message. The bytes are the stored ones, never decoded.
+    /// </summary>
+    private static byte[]? SlicePart(byte[] raw, FetchItem item, ImapPartMap? map)
+    {
+        if (map is null || item.PartPath is not { } path
+            || !map.Parts.TryGetValue(string.Join('.', path.Select(n => n.ToString(CultureInfo.InvariantCulture))), out var ranges))
+        {
+            return null;
+        }
+
+        var range = item.Section switch
+        {
+            SectionKind.Full => ranges.Body,
+            SectionKind.Mime => ranges.Mime,
+            SectionKind.Header or SectionKind.HeaderFields or SectionKind.HeaderFieldsNot => ranges.Header,
+            SectionKind.Text => ranges.Text,
+            _ => null,
+        };
+        if (range is not { } r || r.Offset < 0 || r.Length < 0 || r.Offset > raw.Length || r.Length > raw.Length - r.Offset)
+        {
+            return null;
+        }
+
+        ReadOnlySpan<byte> section = raw.AsSpan(r.Offset, r.Length);
+        if (item.Section is SectionKind.HeaderFields or SectionKind.HeaderFieldsNot)
+        {
+            section = ImapMessageParts.SelectFields(section, item.Fields ?? [], item.Section == SectionKind.HeaderFieldsNot);
+        }
+
+        return Partial(section, item);
+    }
+
+    private static byte[]? Slice(byte[] raw, FetchItem item)
+    {
+        if (item.Section == SectionKind.Mime)
+        {
+            // MIME names a part, so it cannot stand alone.
+            return null;
+        }
+
         var header = ImapMessageParts.HeaderLength(raw);
         ReadOnlySpan<byte> all = raw;
         var section = item.Section switch
@@ -1080,6 +1169,12 @@ internal sealed class ImapSession
             _ => ImapMessageParts.SelectFields(all[..header], item.Fields ?? [], item.Section == SectionKind.HeaderFieldsNot),
         };
 
+        return Partial(section, item);
+    }
+
+    /// <summary>The bytes of a section, cut to the partial range of the item when it has one. A range past the end is an empty literal.</summary>
+    private static byte[] Partial(ReadOnlySpan<byte> section, FetchItem item)
+    {
         if (item.PartialStart is not { } start)
         {
             return section.ToArray();

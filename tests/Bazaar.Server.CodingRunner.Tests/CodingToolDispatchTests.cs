@@ -15,12 +15,12 @@ namespace Bazaar.Server.CodingRunner.Tests;
 public sealed class CodingToolDispatchTests
 {
     private static readonly string[] _expectedTools =
-        ["read", "list", "edit", "search", "repo_map", "git_diff", "git_commit", "git_push_draft_pr", "review", "subagent_spawn"];
+        ["read", "list", "glob", "edit", "patch", "search", "repo_map", "git_diff", "git_commit", "git_push_draft_pr", "review", "subagent_spawn"];
 
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
     [Fact]
-    public void Offers_cover_the_ten_tools_once_each()
+    public void Offers_cover_the_twelve_tools_once_each()
     {
         Assert.Equal(_expectedTools, CodingToolDispatchExtensions.Offers.Select(o => o.Name));
         Assert.All(CodingToolDispatchExtensions.Offers, o => Assert.Equal(o.Name, o.Capability.Name));
@@ -45,7 +45,7 @@ public sealed class CodingToolDispatchTests
         {
             Assert.Equal(SessionRoles.Actor, offer.Capability.Roles);
             var autonomous = offer.Capability.Tier == ToolTier.Autonomous;
-            Assert.Equal(offer.Name is "read" or "list" or "edit" or "search" or "repo_map" or "git_diff", autonomous);
+            Assert.Equal(offer.Name is "read" or "list" or "glob" or "edit" or "patch" or "search" or "repo_map" or "git_diff", autonomous);
         }
 
         Assert.Equal(CapabilityClass.Push, CodingToolDispatchExtensions.Offers.Single(o => o.Name == "git_push_draft_pr").Capability.Class);
@@ -60,9 +60,9 @@ public sealed class CodingToolDispatchTests
         services.AddBazaarCodingToolDispatch();
 
         // Only the descriptors are checked: the handlers' wrapped services are the host's to bind.
-        Assert.Equal(10, services.Count(d => d.ServiceType == typeof(ToolRegistration)));
-        Assert.Equal(10, services.Count(d => d.ServiceType == typeof(ToolCapability)));
-        Assert.Equal(10, services.Count(d => d.ServiceType == typeof(ModelToolDefinition)));
+        Assert.Equal(12, services.Count(d => d.ServiceType == typeof(ToolRegistration)));
+        Assert.Equal(12, services.Count(d => d.ServiceType == typeof(ToolCapability)));
+        Assert.Equal(12, services.Count(d => d.ServiceType == typeof(ModelToolDefinition)));
 
         using var provider = services.BuildServiceProvider();
         var registrations = provider.GetServices<ToolRegistration>().ToList();

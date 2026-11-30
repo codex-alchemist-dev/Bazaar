@@ -51,5 +51,7 @@ public sealed class GcComponent : ICdaxModule
 
         // The Gc settings keys, contributed to the registry the host composes.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, GcSettingContribution>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Bazaar.Server.Blobs.IBlobSizeLimit, GcBlobSizeLimit>());
+        services.TryAddSingleton<IGcMessageLimit, GcMessageLimit>();
     }
 }

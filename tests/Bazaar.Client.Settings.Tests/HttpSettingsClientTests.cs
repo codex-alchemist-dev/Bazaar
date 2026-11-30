@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -35,7 +36,7 @@ public class HttpSettingsClientTests
         Assert.Equal(HttpMethod.Get, handler.Method);
         Assert.Equal("/settings", handler.Path);
         Assert.Equal("Bearer tok", handler.Authorization);
-        Assert.Equal("abc", snapshot.Actor.Id);
+        Assert.Equal("abc", snapshot.Actor.Principal.Id);
         Assert.Equal(SettingRole.Owner | SettingRole.Operator, snapshot.Actor.Roles);
         Assert.Equal(["host.flag", "backup.days", "host.mode", "host.allowed"], snapshot.Entries.Select(e => e.Definition.Name).ToArray());
 
@@ -106,7 +107,7 @@ public class HttpSettingsClientTests
         Assert.Equal(SettingWriteOutcome.Accepted, snapshot.Entries[0].Definition.Evaluate(snapshot.Actor, JsonElement.Parse("false")).Outcome);
         Assert.Equal(SettingWriteOutcome.Rejected, snapshot.Entries[1].Definition.Evaluate(snapshot.Actor, JsonElement.Parse("3")).Outcome);
         Assert.Equal(SettingWriteOutcome.PendingApproval, snapshot.Entries[2].Definition.Evaluate(snapshot.Actor, JsonElement.Parse("\"loud_mode\"")).Outcome);
-        var agent = new SettingActor("a", SettingRole.Agent);
+        var agent = new SettingActor(Principal.Agent("x"), SettingRole.None);
         Assert.Equal(SettingWriteOutcome.Rejected, snapshot.Entries[0].Definition.Evaluate(agent, JsonElement.Parse("false")).Outcome);
     }
 

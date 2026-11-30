@@ -189,6 +189,10 @@ ANSWERED: DM nodes appear to members, and the owner sees all DMs, per the decide
 3. **Accessibility.** Is the keyboard list mirror required for v1? Default: yes. Product scope.
 4. **Memory and Thinking GCs in the graph.** Should other human members see agent memory notes (18's default is owner and owning agent only)? Should Thinking GCs ever be nodes? Default: no and no; the owner can see both through the Vault and GC views. Stays a question: this is an access rule for private material (DECISIONS-LOG round 3, C11).
 
+5. **SQL layout of the Vault, Soul version and embedding tables [OPEN, owner].** `common/0009_vault.sql` (Vault index), `common/0014_soul_versions.sql`, the embedding tables in `common/0008` and `gc/0001_soul_binding.sql` still live in `Bazaar.Server.Sql`. `common/` is a frozen migration namespace, so moving them into the Vault, Souls and Embeddings Postgres modules needs a migration-history relocation (history is keyed by namespace and version), and `gc/0001` shares a number space with the GC module. Only the `souls/` namespace moved (#2197). Not decided; the owner chooses the relocation method.
+6. **Git graph visibility [PROPOSED, reversible].** Git nodes (`commit`, `branch`, `merges`) are visible to the owner only, because no repository-to-project access rule exists. Open: which viewers see which repositories.
+7. **Screenshot and `mentions` contributors [OPEN].** No GC attachment store is defined, so there is nothing for a `screenshot` contributor to read; `gc_mention` points at principals, not graph nodes, so the `mentions` edge needs a node definition first.
+
 MOVED TO SETTINGS: constellation.node_cap, constellation.ring_depth, constellation.git_layout, constellation.orbit_radius, constellation.screenshot_sources (DECISIONS-LOG round 13)
 
 ## Agent memory governance (GraphDRAG, 2026-11-13)

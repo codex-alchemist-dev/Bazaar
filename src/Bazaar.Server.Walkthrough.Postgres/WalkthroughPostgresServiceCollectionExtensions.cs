@@ -21,4 +21,15 @@ public static class WalkthroughPostgresServiceCollectionExtensions
                 : new InMemoryWalkthroughPrefsStore()));
         return services;
     }
+
+    /// <summary>
+    /// Registers the reader of the first-run seed markers and the first chat's authorship over the shared PostgreSQL data source (TryAdd).
+    /// Needs a <c>NpgsqlDataSource</c> in the container, resolved on first use.
+    /// </summary>
+    public static IServiceCollection AddBazaarWalkthroughFirstRunSeedPostgres(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton<IFirstRunSeedReader>(sp => new PostgresFirstRunSeedReader(sp.GetRequiredService<NpgsqlDataSource>()));
+        return services;
+    }
 }

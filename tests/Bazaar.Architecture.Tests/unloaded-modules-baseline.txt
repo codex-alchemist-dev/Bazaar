@@ -2,9 +2,6 @@
 Bazaar.Server.AgentSafety.Drill
 Bazaar.Server.AgentSafety.Drill.Postgres
 Bazaar.Server.AuditAnomaly
-Bazaar.Server.AuditSinks
-Bazaar.Server.AuditSinks.Postgres
-Bazaar.Server.AuditView
 Bazaar.Server.Browser
 Bazaar.Server.CodingBench
 Bazaar.Server.ColumnSeal

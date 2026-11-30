@@ -24,6 +24,13 @@ public sealed class KodoAlertChannel(IAlertPublisher? alerts) : IAlertChannel
         _ => "green",
     };
 
+    /// <summary>The kind token: <c>kodo.&lt;category&gt;</c>, without doubling the prefix for categories Kodo already names <c>kodo.*</c> (state, incident).</summary>
+    internal static string KindFor(IReadOnlyDictionary<string, string> ids)
+    {
+        var category = ids.TryGetValue("category", out var c) ? c : "health";
+        return category == "kodo" || category.StartsWith("kodo.", StringComparison.Ordinal) ? category : "kodo." + category;
+    }
+
     public async ValueTask<AlertSendOutcome> SendAsync(AlertDelivery delivery, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(delivery);
@@ -45,7 +52,7 @@ public sealed class KodoAlertChannel(IAlertPublisher? alerts) : IAlertChannel
                 await alerts.PublishAsync(
                     new AlertPublication(
                         Producer,
-                        "kodo." + (ids.TryGetValue("category", out var c) ? c : "health"),
+                        KindFor(ids),
                         fingerprint,
                         TierFor(delivery.Severity),
                         $"kodo-alert:{delivery.AlertId}",

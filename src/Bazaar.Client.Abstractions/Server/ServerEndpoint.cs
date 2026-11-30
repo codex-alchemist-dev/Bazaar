@@ -22,10 +22,10 @@ public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, 
     }
 
     /// <summary>
-    /// Local debug default: a server on this machine over plaintext loopback, with no credential. Release builds never use it;
+    /// Local debug default: a server on this machine over plaintext loopback, with no credential. It says localhost, not 127.0.0.1, because the sign-in passkey is bound to the localhost relying-party id (doc 32). Release builds never use it;
     /// they connect to the server they were built for (<see cref="ClientServer.ConnectToCompanyServer"/>).
     /// </summary>
-    public static ServerEndpoint Development { get; } = new(new Uri("http://127.0.0.1:8080/"));
+    public static ServerEndpoint Development { get; } = new(new Uri("http://localhost:8080/"));
 
     /// <summary>
     /// The reason this endpoint must not be contacted, or null when it may be. An https endpoint needs a pin. Plain http is
