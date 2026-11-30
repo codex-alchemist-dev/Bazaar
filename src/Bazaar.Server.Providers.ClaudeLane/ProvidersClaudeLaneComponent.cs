@@ -1,7 +1,11 @@
+using Bazaar.Server.Gateway.ClaudeLane;
+using Bazaar.Server.MemberRoster;
+using Bazaar.Server.Providers.ClaudeCode;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Providers.ClaudeLane;
 
@@ -24,5 +28,11 @@ public sealed class ProvidersClaudeLaneComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        // Doc 91 rule T5: the Claude Code lane in login mode counts the install's humans from the member roster when one is present.
+        services.TryAddSingleton<IClaudeCodeHumanSource>(sp =>
+            sp.GetService<IMemberRowSource>() is { } rows
+                ? new MemberRosterHumanSource(rows)
+                : throw new InvalidOperationException("No member roster is installed, so the Claude Code lane cannot count humans (doc 91 rule T5)."));
     }
 }
