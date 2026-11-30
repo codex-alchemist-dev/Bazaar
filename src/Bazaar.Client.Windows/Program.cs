@@ -30,6 +30,7 @@ using Bazaar.Client.GitGui;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
 using Bazaar.Client.GitSolarSystem.Panes;
+using Bazaar.Client.Hive;
 using Bazaar.Client.Interrupts;
 using Bazaar.Client.Launcher;
 using Bazaar.Client.Modules;
@@ -45,6 +46,7 @@ using Bazaar.Client.Preferences.Abstractions;
 using Bazaar.Client.Preload;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
+using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
 using Bazaar.Client.Theme;
@@ -105,6 +107,9 @@ internal static class Program
 
         // Panes come from the first-party registry; the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
         ClientServer.ConnectToCompanyServer();
+        // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
+        var sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(SharedWireCursorPath()), "panes-" + Environment.MachineName.ToLowerInvariant(), "windows", "bazaar-windows");
+        sharedWire.Start();
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
         var athanorModule = new AthanorPaneModule();
         var modules = WindowsModules.Create(athanorModule);
@@ -128,12 +133,13 @@ internal static class Program
                 .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
                 .WithGitGui(ClientServer.Current)
                 .WithCommunity(ClientServer.Current)
+                .WithHiveGrants(sharedWire.Requester)
                 // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
                 .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}"))),
             terminals);
         features = ComposeMergeApproval(features);
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
-        var loaded = ClientModuleHost.Load(modules.OfType<IClientModule>().Append(new SupportBundleClientModule()), ClientHostFacts.Current(), Console.Error.WriteLine);
+        var loaded = ClientModuleHost.Load(modules.OfType<IClientModule>().Append(new SupportBundleClientModule()).Append(new SharedWireModule()), ClientHostFacts.Current(), Console.Error.WriteLine);
         var shipped = loaded.Only(modules);
         var showPanes = args.Contains("--panes", StringComparer.Ordinal);
         var showAthanor = args.Contains("--athanor", StringComparer.Ordinal);
@@ -254,6 +260,7 @@ internal static class Program
             chat?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             athanor?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             studio?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            sharedWire.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminals.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
     }
@@ -335,6 +342,9 @@ internal static class Program
 
     private static string PreferencesPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "preferences.json");
+
+    private static string SharedWireCursorPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "panes-cursors.json");
 
     private static string CursorPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "cursors.json");

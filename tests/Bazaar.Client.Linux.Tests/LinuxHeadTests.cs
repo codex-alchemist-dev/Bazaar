@@ -49,6 +49,7 @@ public sealed class LinuxHeadTests : IDisposable
         // The phone approvals pane is not a desktop pane, and bazaar.analytics duplicates bazaar.agent-analytics (doc 25, Modules and client panels).
         Assert.False(head.Registry.Contains(PaneKinds.Approvals));
         Assert.False(head.Registry.Contains(PaneKinds.Analytics));
+        Assert.Contains(head.Loaded.Loaded, manifest => manifest.Id == PaneKinds.Hive);
     }
 
     [AvaloniaFact]

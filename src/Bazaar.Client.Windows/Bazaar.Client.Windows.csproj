@@ -62,6 +62,7 @@
     <ProjectReference Include="..\Bazaar.Client.Archive.Avalonia\Bazaar.Client.Archive.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.CompanyMemory.Avalonia\Bazaar.Client.CompanyMemory.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Hive.Avalonia\Bazaar.Client.Hive.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SharedWire\Bazaar.Client.SharedWire.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Settings.Avalonia\Bazaar.Client.Settings.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Dashboard\Bazaar.Client.Dashboard.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Dashboard.Avalonia\Bazaar.Client.Dashboard.Avalonia.csproj" />

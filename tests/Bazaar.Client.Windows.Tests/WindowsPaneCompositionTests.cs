@@ -1,16 +1,24 @@
 using System.Text.Json;
 using Avalonia.Headless.XUnit;
+using Bazaar.Client.Abstractions.Server;
+using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Client.Core.Panes;
+using Bazaar.Client.Hive;
+using Bazaar.Client.Hive.Grants;
+using Bazaar.Client.Modules;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
+using Bazaar.Client.SharedWire;
 using Bazaar.Client.Windows;
+using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Windows.Tests;
 
 /// <summary>
 /// The Windows head composes the Health, Twin, Archive, Company memory and Hive panes (doc 25, Modules and client panels). Each
-/// kind builds its own view model from a valid model, and the desktop head does not list the phone approvals pane.
+/// kind goes through the module host the head uses, builds its own view model from a valid model, and the desktop head does not
+/// list the phone approvals pane.
 /// </summary>
 public sealed class WindowsPaneCompositionTests
 {
@@ -20,7 +28,7 @@ public sealed class WindowsPaneCompositionTests
         (PaneKinds.Twin, """{"projects":[]}"""),
         (PaneKinds.Archive, """{"chapters":[]}"""),
         (PaneKinds.CompanyMemory, """{"decisions":[],"links":[]}"""),
-        // This head supplies no IHiveGrantActions, so the Hive pane builds with its grant buttons disabled.
+        // With no grant actions the Hive pane builds with its grant buttons disabled, so the pane still works without the server module.
         (PaneKinds.Hive, """{"reviewDays":30,"grants":[],"copies":[]}"""),
     ];
 
@@ -37,6 +45,20 @@ public sealed class WindowsPaneCompositionTests
         foreach (var (kind, _) in _validModels)
         {
             Assert.True(registry.Contains(kind), kind);
+        }
+    }
+
+    [Fact]
+    public void Every_new_pane_module_survives_the_module_host_the_head_uses()
+    {
+        // The head keeps only the pane modules whose manifests loaded (Windows Program: loaded.Only(modules)). This is the path the head takes.
+        var modules = WindowsModules.Create();
+        var loaded = ClientModuleHost.Load(modules.OfType<IClientModule>(), ClientHostFacts.Current(), _ => { });
+        var shipped = loaded.Only(modules);
+
+        foreach (var (kind, _) in _validModels)
+        {
+            Assert.Contains(shipped, module => module.Id == kind);
         }
     }
 
@@ -62,6 +84,21 @@ public sealed class WindowsPaneCompositionTests
         {
             Assert.NotNull(registry.CreateView(registry.Create(Descriptor(kind, model))));
         }
+    }
+
+    [Fact]
+    public async Task Hive_grant_actions_go_through_the_shared_wire_when_the_head_supplies_them()
+    {
+        await using var shared = SharedWireClient.Create(
+            ServerEndpoint.Development,
+            new FileCursorStore(Path.Combine(Path.GetTempPath(), "bazaar-windows-head-" + Guid.NewGuid().ToString("N"), "cursors.json")),
+            "panes-test",
+            "windows",
+            "test");
+
+        var context = new PaneModuleContext().WithHiveGrants(shared.Requester);
+
+        Assert.IsType<WireHiveGrantActions>(context.Get<IHiveGrantActions>());
     }
 
     [Fact]

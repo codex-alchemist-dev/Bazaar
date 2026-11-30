@@ -23,6 +23,7 @@ using Bazaar.Client.DefaultApp.Linux;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
+using Bazaar.Client.Hive;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Modules;
 using Bazaar.Client.Motion;
@@ -35,6 +36,7 @@ using Bazaar.Client.Preferences;
 using Bazaar.Client.Preferences.Abstractions;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
+using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Views;
@@ -86,6 +88,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly AthanorEditorServices? _athanor;
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
+    private readonly SharedWireClient _sharedWire;
     private int _disposed;
 
     private LinuxHead(LinuxHeadOptions options)
@@ -104,6 +107,9 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
 
         Directory.CreateDirectory(options.Paths.StateDirectory);
+        // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
+        _sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(Path.Combine(options.Paths.StateDirectory, "panes-cursors.json")), "panes-" + Environment.MachineName.ToLowerInvariant(), "linux", options.ClientBuild);
+        _sharedWire.Start();
         // --athanor shows the editor pane (doc 57 section 2.2). The editor is composed only then, so a normal start pays nothing for it.
         var showAthanor = options.Args.Contains(_athanorFlag, StringComparer.Ordinal);
         _athanorModule = showAthanor ? new AthanorPaneModule() : null;
@@ -123,6 +129,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
+            .WithHiveGrants(_sharedWire.Requester)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         if (_chat is not null)
         {
@@ -131,7 +138,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
         Loaded = ClientModuleHost.Load(
-            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()),
+            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()),
             ClientHostFacts.Current(),
             log);
         if (showAthanor)
@@ -243,6 +250,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
+        await _sharedWire.DisposeAsync().ConfigureAwait(false);
         if (_chat is not null)
         {
             await _chat.DisposeAsync().ConfigureAwait(false);
