@@ -9,6 +9,7 @@
     { "type": "Bazaar.Server.ProgramLogs.ProgramLogsComponent", "assembly": "Bazaar.Server.ProgramLogs" },
     { "type": "Bazaar.Server.Host.Components.Settings.SettingsComponent", "assembly": "Bazaar.Server.Host" },
     { "type": "Bazaar.Server.Setup.Host.SetupComponent", "assembly": "Bazaar.Server.Setup.Host" },
+    { "type": "Bazaar.Setup.Naming.BazaarSetupNamingComponent", "assembly": "Bazaar.Setup.Naming" },
     { "type": "Bazaar.Server.Walkthrough.WalkthroughComponent", "assembly": "Bazaar.Server.Walkthrough" },
     { "type": "Bazaar.Server.SoulProfile.SoulProfileComponent", "assembly": "Bazaar.Server.SoulProfile" },
     { "type": "Bazaar.Server.Host.Composition.FirstRunAdaptersComponent", "assembly": "Bazaar.Server.Host" },
