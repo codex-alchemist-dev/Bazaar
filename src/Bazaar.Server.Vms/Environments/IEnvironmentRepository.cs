@@ -5,7 +5,7 @@ namespace Bazaar.Server.Vms.Environments;
 /// cross-module directories. The production implementation is <c>EnvironmentRepository</c> in <c>Bazaar.Server.Vms.Postgres</c>.
 /// Callers that need the golden image, checkpoint, mount or exec-log tables use that class directly.
 /// </summary>
-public interface IEnvironmentRepository : IEnvironmentVmReader
+public interface IEnvironmentRepository : IEnvironmentVmReader, IGoldenImageLookup
 {
     /// <summary>Reads one VM by id, or null when there is none.</summary>
     Task<EnvironmentVmRecord?> GetVmAsync(Guid id, CancellationToken ct = default);
