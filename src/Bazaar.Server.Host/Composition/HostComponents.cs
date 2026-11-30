@@ -343,6 +343,10 @@ public static class HostComponents
         new Bazaar.Server.Providers.ClaudeCode.Windows.ClaudeCodeWindowsComponent(),
         new ValkeyComponent(),
         new GarnetComponent(),
+        // Push notifications (docs/design/94, PROPOSED). The registry is the feature; each provider offers its channel only when configured.
+        new Bazaar.Server.Notifications.NotificationsComponent(),
+        new Bazaar.Server.Notifications.Fcm.FcmNotificationsComponent(),
+        new Bazaar.Server.Notifications.UnifiedPush.UnifiedPushNotificationsComponent(),
         new SystemPolicyComponent(),
         // The one host IRateLimiter, counted in the cache provider above and falling back to an in-process limiter (doc 15, PROPOSED). It
         // replaces the limiters other components register with TryAdd, so it wins whatever the order.
