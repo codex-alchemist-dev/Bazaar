@@ -73,7 +73,7 @@ The socket is open only while the app is foreground or unfolded. The server send
 interface IPushProvider { string Name { get; } Task<string> RegisterAsync(CancellationToken ct); }
 interface ISpeechToText { Task<string> TranscribeAsync(ReadOnlyMemory<short> pcm16k, CancellationToken ct); }
 interface ITranscriptCleaner { Task<string> CleanAsync(string raw, CancellationToken ct); }
-interface IPostureSource { IObservable<Posture> Changes { get; } }
+// IPostureSource is the one shared posture seam: Bazaar.Client.Posture.Abstractions (doc 93). The phone adds no second one.
 ```
 
 ### Settings [PROPOSED]
