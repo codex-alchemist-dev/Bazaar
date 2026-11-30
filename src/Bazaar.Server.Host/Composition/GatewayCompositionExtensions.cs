@@ -1,5 +1,5 @@
 using Bazaar.Server.Agents.Data;
-using Bazaar.Server.Agents.Responder;
+using Bazaar.Server.Agents.Grants;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
