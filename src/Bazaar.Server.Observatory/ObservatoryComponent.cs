@@ -1,3 +1,4 @@
+using Bazaar.Server.Alerts;
 using Bazaar.Server.Gateway.Usage;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
@@ -6,6 +7,7 @@ using Cdax.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Observatory;
 
@@ -23,7 +25,7 @@ public sealed class ObservatoryComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["gateway-catalogue"],
+        SoftDependsOn: ["gateway-catalogue", "alerts", "jobs"],
         Provides: ["observatory:usage", "observatory:cost-chip", "observatory:lanes", "observatory:price-calculator", "observatory:usage-rollup"],
         Description: "Tracks model usage and cost by agent, model and source, and shows lane near-limit state on the usage dashboard.",
         Tags: ["observability", "ai-gateway"]);
@@ -51,6 +53,15 @@ public sealed class ObservatoryComponent : ICdaxModule
             sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IJobHandler>(sp => sp.GetRequiredService<UsageRollupJobHandler>());
         services.AddSingleton(new RecurringJob(UsageRollupJobHandler.JobKind, UsageRollupJobHandler.Interval));
+
+        // The quota producer for the Alert module (doc 96 row 11): a scheduled sweep, never a read path. Without Alerts it does nothing.
+        services.AddSingleton<QuotaAlertSweep>(sp => new QuotaAlertSweep(
+            sp.GetRequiredService<IObservatoryService>(),
+            sp.GetService<IAlertPublisher>(),
+            sp.GetService<ILogger<QuotaAlertSweep>>()));
+        services.AddSingleton<IJobHandler>(sp => new QuotaAlertJobHandler(sp.GetRequiredService<QuotaAlertSweep>()));
+        services.AddSingleton(new RecurringJob(QuotaAlertJobHandler.JobKind, QuotaAlertSweep.Interval));
+        services.AddHostedService<QuotaAlertFallbackService>();
     }
 
     public static ObservatoryOptions ReadOptions(IConfiguration configuration)
