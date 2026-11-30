@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Skimmer.Shadow;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -26,6 +27,7 @@ public sealed class GcSkimmerComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection("Bazaar:Skimmer");
         var depth = int.TryParse(section["QueueDepthLimit"], out var d) && d >= 1 ? d : 200;
         var batch = int.TryParse(section["BatchSize"], out var b) && b >= 1 ? b : 50;

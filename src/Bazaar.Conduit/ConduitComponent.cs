@@ -3,6 +3,7 @@ using Bazaar.Conduit.Limits;
 using Bazaar.Conduit.Settings;
 using Bazaar.Conduit.Setup;
 using Bazaar.Resilience;
+using Bazaar.Server.Modules.Health;
 using Cdax.Conduit;
 using Cdax.Conduit.Security;
 using Cdax.Core;
@@ -36,6 +37,7 @@ public sealed class ConduitComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton<ISettingContribution, ConduitSettingContribution>();

@@ -1,4 +1,5 @@
 using Bazaar.Server.GcReactions.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
 using Cdax.Core;
@@ -35,6 +36,7 @@ public sealed class GcReactionsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(GcReactionsOptionsReader.Read(configuration.GetSection(GcReactionsOptions.SectionName)));
