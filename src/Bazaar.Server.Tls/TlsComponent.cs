@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -22,7 +23,10 @@ public sealed class TlsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["tls:certificate-provider"]);
+        SoftDependsOn: ["secrets"],
+        Provides: ["tls:certificate-provider"],
+        Description: "Supplies the server TLS certificate from operator PEM or PFX files; plain ws is allowed only on loopback.",
+        Tags: ["tls", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -30,6 +34,8 @@ public sealed class TlsComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        services.AddModuleHealth(Manifest);
 
         var section = configuration.GetSection(SectionName);
         var source = Read(section, "CertificateSource");
