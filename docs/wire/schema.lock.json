@@ -1,6 +1,6 @@
 {
-  "protocol": { "major": 1, "minor": 2 },
-  "hash": "sha256:fbeef628178842fc9d164d28420e8f9e4958ed70461dabcabff1ffbddf36fdb6",
+  "protocol": { "major": 1, "minor": 4 },
+  "hash": "sha256:56f7119310a6fb74aa1caadada6a73a25bda2eef8e13887567cb39125804de8e",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -1159,7 +1159,8 @@
         { "n": 1, "name": "gcId", "type": "guid", "nullable": false, "default": false },
         { "n": 2, "name": "text", "type": "string", "nullable": false, "default": false },
         { "n": 3, "name": "mentions", "type": "list<guid>", "nullable": true, "default": false },
-        { "n": 4, "name": "replyToN", "type": "int64", "nullable": true, "default": false }
+        { "n": 4, "name": "replyToN", "type": "int64", "nullable": true, "default": false },
+        { "n": 5, "name": "mentionSpans", "type": "list<ref:Bazaar.Contracts.Wire.WireMentionSpan>", "nullable": true, "default": true }
       ]
     },
     {
@@ -1525,6 +1526,16 @@
         { "n": 1, "name": "maxFrameBytes", "type": "int32", "nullable": false, "default": false },
         { "n": 2, "name": "inflightRequestsMax", "type": "int32", "nullable": false, "default": false },
         { "n": 3, "name": "replayPageSize", "type": "int32", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.WireMentionSpan",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "start", "type": "int32", "nullable": false, "default": false },
+        { "n": 2, "name": "length", "type": "int32", "nullable": false, "default": false },
+        { "n": 3, "name": "principalId", "type": "guid", "nullable": false, "default": false }
       ]
     },
     {

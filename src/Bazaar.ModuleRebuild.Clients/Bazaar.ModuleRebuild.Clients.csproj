@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.ModuleRebuild.Abstractions\Bazaar.ModuleRebuild.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.UpdateFeed.Abstractions\Bazaar.UpdateFeed.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CompanyBuild\Bazaar.Server.CompanyBuild.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CompanyBuild.Abstractions\Bazaar.Server.CompanyBuild.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.CompanyIdentity\Bazaar.CompanyIdentity.csproj" />

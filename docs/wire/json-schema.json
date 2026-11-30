@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.2, schema hash sha256:fbeef628178842fc9d164d28420e8f9e4958ed70461dabcabff1ffbddf36fdb6. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
-  "x-protocol": { "major": 1, "minor": 2 },
-  "x-schemaHash": "sha256:fbeef628178842fc9d164d28420e8f9e4958ed70461dabcabff1ffbddf36fdb6",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:56f7119310a6fb74aa1caadada6a73a25bda2eef8e13887567cb39125804de8e. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "x-protocol": { "major": 1, "minor": 4 },
+  "x-schemaHash": "sha256:56f7119310a6fb74aa1caadada6a73a25bda2eef8e13887567cb39125804de8e",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -1073,7 +1073,8 @@
         "gcId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
         "text": { "type": "string" },
         "mentions": { "anyOf": [ { "type": "array", "items": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" } }, { "type": "null" } ] },
-        "replyToN": { "anyOf": [ { "type": "integer" }, { "type": "null" } ] }
+        "replyToN": { "anyOf": [ { "type": "integer" }, { "type": "null" } ] },
+        "mentionSpans": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireMentionSpan" } }, { "type": "null" } ] }
       },
       "required": ["gcId", "text"],
       "additionalProperties": true
@@ -1452,6 +1453,16 @@
         "replayPageSize": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }
       },
       "required": ["maxFrameBytes", "inflightRequestsMax", "replayPageSize"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.WireMentionSpan": {
+      "type": "object",
+      "properties": {
+        "start": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "length": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "principalId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+      },
+      "required": ["start", "length", "principalId"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Wire.WireOffer": {

@@ -1,6 +1,7 @@
 using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
 using Bazaar.InstalledModules;
+using Bazaar.UpdateFeed;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Alerts;
@@ -35,6 +36,8 @@ using Bazaar.Server.SignIn;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Bazaar.Server.SoulProfile;
 using Bazaar.Server.Status.Http;
+using Bazaar.Server.StatusIncidents.Http;
+using Bazaar.Server.Support.Http;
 using Bazaar.Server.TalentPool.Http;
 using Bazaar.Server.Twin;
 using Bazaar.Server.Walkthrough;
@@ -115,6 +118,7 @@ app.UseBazaarGetOnly();
 app.UseBazaarAuthenticatedCaller();
 app.MapBazaarStatus();
 app.MapBazaarWebAdmin();
+app.MapBazaarUpdateFeed();
 app.MapBazaarSignIn();
 app.MapBazaarSignInWebAuthn();
 app.MapBazaarSearchRoutes(HttpCallerGuard.Guarded);
@@ -183,6 +187,18 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Watchdog.H
 if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.SleepWake.Http.SleepWakeHttpComponent.ManifestDefinition.Id))
 {
     Bazaar.Server.SleepWake.Http.SleepWakeEndpoints.MapBazaarSleepWakeRoutes(app, HttpCallerGuard.Guarded);
+
+// Support and status incidents (doc 77, section 9 and 11): each route set is mapped only when its module and its HTTP adapter are on, so a server without them answers 404 and clients leave the pane out.
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Support.SupportComponent.ManifestDefinition.Id)
+    && CdaxModuleRegistration.IsEnabled(app.Configuration, SupportHttpComponent.ManifestDefinition.Id))
+{
+    app.MapBazaarSupportRoutes(HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.StatusIncidents.StatusIncidentsComponent.ManifestDefinition.Id)
+    && CdaxModuleRegistration.IsEnabled(app.Configuration, StatusIncidentsHttpComponent.ManifestDefinition.Id))
+{
+    app.MapBazaarStatusIncidentRoutes(HttpCallerGuard.Guarded);
 }
 
 app.MapBazaarSettingsRoutes(HttpCallerGuard.Guarded);
