@@ -476,4 +476,7 @@
     <!-- The modules this host ships (docs/design/BAZAAR-COMPONENTS.md, "Distribution manifests"). -->
     <EmbeddedResource Include="Composition\distribution.json" LogicalName="Bazaar.Server.Host.distribution.json" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Settings.Composition.Abstractions\Bazaar.Settings.Composition.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

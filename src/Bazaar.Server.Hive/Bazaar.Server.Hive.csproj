@@ -20,4 +20,7 @@
     <InternalsVisibleTo Include="Bazaar.Server.Hive.Approvals" />
     <InternalsVisibleTo Include="Bazaar.Server.Hive.Postgres" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Settings.Composition.Abstractions\Bazaar.Settings.Composition.Abstractions.csproj" />
+  </ItemGroup>
 </Project>
