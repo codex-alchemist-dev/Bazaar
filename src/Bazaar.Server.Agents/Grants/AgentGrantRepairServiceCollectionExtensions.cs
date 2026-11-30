@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace Bazaar.Server.Agents.Responder;
+namespace Bazaar.Server.Agents.Grants;
 
 /// <summary>Registers the start-time default policy grant repair (doc 45, section 1.15).</summary>
 public static class AgentGrantRepairServiceCollectionExtensions

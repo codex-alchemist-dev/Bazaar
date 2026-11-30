@@ -1,4 +1,3 @@
-using Bazaar.Server.Agents.Responder;
 using Bazaar.Server.Gateway.AnthropicDirect;
 using Bazaar.Server.Gateway.ClaudeLane;
 using Bazaar.Server.Gateway.Data;
@@ -10,11 +9,28 @@ using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Host.Composition;
 
+/// <summary>The dev agents that get the seeded policy, bound from <c>Bazaar:DevAgents</c>. Dev only; no other agent is listed here.</summary>
+public sealed class DevAgentSeedOptions
+{
+    /// <summary>The configuration section name.</summary>
+    public const string SectionName = "Bazaar:DevAgents";
+
+    /// <summary>The agents that receive the seeded policy.</summary>
+    public List<DevAgentSeedAgent> Agents { get; init; } = [];
+}
+
+/// <summary>One dev agent that receives the seeded policy. A plain class, so configuration binding can fill it.</summary>
+public sealed class DevAgentSeedAgent
+{
+    /// <summary>The agent's principal id, the same id it has as a GC member.</summary>
+    public Guid AgentId { get; init; }
+}
+
 /// <summary>
 /// Dev-only: grants each configured responder agent the FreeLLMAPI default route and its concrete model at start, so a local
 /// run can answer. When the owner's Anthropic key is enabled (<c>Bazaar:Gateway:AnthropicDirect</c>) and offers the default
 /// Haiku model, that one route and model are granted too; no other Anthropic model is ever seeded. Runs only when at least
-/// one of the two sources is enabled, and only for the agents listed under <c>Bazaar:AgentResponder:Agents</c>; no other
+/// one of the two sources is enabled, and only for the agents listed under <c>Bazaar:DevAgents:Agents</c>; no other
 /// agent's whitelist is touched. Config alone grants nothing; this writes the same policy row an operator would, under the
 /// changed-by label <c>dev-seed</c>, so the audit shows where it came from.
 /// </summary>
@@ -22,7 +38,7 @@ public sealed class DevAgentPolicySeed(
     IOptions<FreeLlmApiOptions> freeLlmApi,
     IOptions<AnthropicDirectOptions> anthropicDirect,
     IOptions<ClaudeCodeOptions> claudeCode,
-    IOptions<AgentResponderOptions> responder,
+    IOptions<DevAgentSeedOptions> devAgents,
     AgentModelPolicyRepository policies,
     ILogger<DevAgentPolicySeed> logger) : IHostedService
 {
@@ -104,15 +120,15 @@ public sealed class DevAgentPolicySeed(
             return;
         }
 
-        foreach (var persona in responder.Value.Agents)
+        foreach (var agent in devAgents.Value.Agents)
         {
             await policies.SaveAsync(
-                persona.AgentId.ToString("D"),
+                agent.AgentId.ToString("D"),
                 policy.Entries,
                 policy.DefaultRoute,
                 ChangedBy,
                 cancellationToken).ConfigureAwait(false);
-            Log.Seeded(logger, persona.AgentId, string.Join(", ", policy.Entries));
+            Log.Seeded(logger, agent.AgentId, string.Join(", ", policy.Entries));
         }
     }
 
