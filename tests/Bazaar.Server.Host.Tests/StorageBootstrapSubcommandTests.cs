@@ -56,7 +56,7 @@ public sealed class StorageBootstrapSubcommandTests : IDisposable
             "releaseChannel": "beta",
             "updatePolicy": { "security": "automatic", "other": "manual" }
           },
-          "database": { "postgresMajor": 18, "dataRoot": {{JsonSerializer.Serialize(DataRoot)}}, "gcPartitionCount": 16 },
+          "database": { "postgresMajor": 18, "dataRoot": {{JsonSerializer.Serialize(DataRoot)}} },
           {{storage}}
           "custody": {
             "kekProvider": "dpapi",

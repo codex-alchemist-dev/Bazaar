@@ -70,6 +70,7 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PgGcReactionStore).Assembly),
         new ComponentMigrationSource(typeof(PgConstitutionAckStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresAccountApprovalStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Council.SiteAccess.Postgres.PostgresSiteTriageStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresCompanyProfileStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresFirstRunStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresToolCallStore).Assembly),
