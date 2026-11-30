@@ -1,5 +1,4 @@
-using System.Text;
-using System.Text.Json;
+using System.Data.Common;
 using Bazaar.Server.Biometric;
 using Bazaar.Server.Security.Audit;
 using Npgsql;
@@ -89,9 +88,10 @@ public sealed class PostgresEnrolmentStore(NpgsqlDataSource dataSource, ITransac
         if (await HasLivePairAsync(conn, tx, commit.DeviceId, ct).ConfigureAwait(false))
             return EnrolmentCommitResult.AlreadyEnrolled;
 
+        var enrolmentId = Guid.CreateVersion7();
         await InsertApprovalKeyAsync(conn, tx, commit, ct).ConfigureAwait(false);
         await InsertCredentialAsync(conn, tx, commit, ct).ConfigureAwait(false);
-        await audit.AppendInTransactionAsync(conn, tx, Entry(commit), ct).ConfigureAwait(false);
+        await AppendAuditAsync(audit, conn, tx, commit, enrolmentId, ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return EnrolmentCommitResult.Committed;
     }
@@ -155,21 +155,14 @@ public sealed class PostgresEnrolmentStore(NpgsqlDataSource dataSource, ITransac
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
-    private static AuditEntry Entry(EnrolmentCommit c)
+    /// <summary>
+    /// Appends the enrolment's audit row on the commit's own connection and transaction, so the row commits or rolls back with the
+    /// state. The entry carries the human as actor and ids only in the payload. Internal so a test can drive it with a fake log.
+    /// </summary>
+    internal static Task AppendAuditAsync(ITransactionalAuditLog audit, DbConnection conn, DbTransaction tx, EnrolmentCommit c, Guid enrolmentId, CancellationToken ct)
     {
-        using var ms = new MemoryStream();
-        using (var w = new Utf8JsonWriter(ms))
-        {
-            w.WriteStartObject();
-            w.WriteString("attested_factors", string.Join(',', c.Credential.AttestedFactors.Select(BiometricNames.Name).Order(StringComparer.Ordinal)));
-            w.WriteString("class", ClassName(c.Class));
-            w.WriteString("console_code", c.ConsoleCodeHash is null ? "no" : "yes");
-            w.WriteString("credential", Convert.ToHexString(c.Credential.CredentialId));
-            w.WriteString("device", c.DeviceId.ToString("D"));
-            w.WriteEndObject();
-        }
-
-        return new AuditEntry(c.At, c.HumanId.ToString("D"), "device.enrolled", Encoding.UTF8.GetString(ms.ToArray()));
+        var entry = new AuditEntry(c.At, c.HumanId.ToString("D"), EnrolmentAuditRow.Kind, EnrolmentAuditRow.Payload(enrolmentId, c.DeviceId));
+        return audit.AppendInTransactionAsync(conn, tx, entry, ct);
     }
 
     internal static string ClassName(DeviceClass deviceClass) => deviceClass.ToString().ToLowerInvariant();
