@@ -30,6 +30,8 @@ internal static class CompanyReadRoutes
     {
         routes.MapCompanyOrg(HttpSurfaceEndpoints.GuardAsync);
         routes.MapCompanyCalendar(GuardCalendarAsync);
+        // Owner writes: the guard runs the owner check and registers the owner as the calendar viewer, so the module can name the actor.
+        routes.MapCompanyCalendarWrites(GuardCalendarOwnerAsync);
         routes.MapBazaarProjectHealth(HttpSurfaceEndpoints.GuardAsync);
         // Pushing raw reports changes the numbers the panel shows, so only the company owner's token may do it.
         routes.MapBazaarProjectHealthReports(GuardOwnerAsync);
@@ -80,6 +82,18 @@ internal static class CompanyReadRoutes
 
         var principal = await PrincipalAsync(http);
         http.Items[_interruptViewerItem] = principal is { } p ? new InterruptViewer(p.Id, p.Kind == "owner") : InterruptViewer.Anonymous;
+        return null;
+    }
+
+    private static async ValueTask<IResult?> GuardCalendarOwnerAsync(HttpContext http)
+    {
+        var refused = await GuardOwnerAsync(http);
+        if (refused is not null)
+        {
+            return refused;
+        }
+
+        http.Items[_viewerItem] = await ViewerAsync(http);
         return null;
     }
 
