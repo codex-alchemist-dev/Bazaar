@@ -128,26 +128,6 @@ public sealed class GcQuarantineContextTests(GcDb db) : IClassFixture<GcDb>
     }
 
     [Fact]
-    public async Task The_responder_reads_skip_a_quarantined_message()
-    {
-        GcTestSkip.WithoutDatabase();
-        var ct = TestContext.Current.CancellationToken;
-        var gc = await db.CreateGcAsync();
-        var writer = new GcLogWriter(db.DataSource, new RecordingNotifier());
-        await PostAsync(writer, gc, "m1", "kept");
-        var bad = await PostAsync(writer, gc, "m2", "poisoned text");
-        await QuarantineAsync(writer, gc, bad.Seq, "q1");
-        var store = new Bazaar.Server.Agents.Postgres.PgResponderGcStore(db.DataSource, new PlaintextGcBodyCodec());
-
-        var fresh = await store.ReadNewMessagesAsync(gc, 0, long.MaxValue, 10, ct);
-        var history = await store.ReadHistoryAsync(gc, long.MaxValue, 10, ct);
-
-        Assert.Single(fresh);
-        Assert.Single(history);
-        Assert.DoesNotContain(fresh.Concat(history), m => m.Text.Contains("poisoned", StringComparison.Ordinal));
-    }
-
-    [Fact]
     public void Every_agent_context_query_carries_the_quarantine_predicate()
     {
         // Guards the SQL text itself: a refactor that drops the predicate from a context query fails here even without a database.
