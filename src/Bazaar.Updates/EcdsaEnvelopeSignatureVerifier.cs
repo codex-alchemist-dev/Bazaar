@@ -11,8 +11,8 @@ namespace Bazaar.Updates;
 /// </summary>
 public sealed class EcdsaEnvelopeSignatureVerifier : IUpdateSignatureVerifier
 {
-    private const int HeaderLength = 6;
-    private const int SignatureLength = 64;
+    private const int _headerLength = 6;
+    private const int _signatureLength = 64;
     private readonly ECDsa _key = ECDsa.Create();
 
     /// <summary>Pins a public key.</summary>
@@ -44,7 +44,7 @@ public sealed class EcdsaEnvelopeSignatureVerifier : IUpdateSignatureVerifier
     /// <inheritdoc />
     public bool Verify(ReadOnlySpan<byte> package, ReadOnlySpan<byte> signature)
     {
-        if (signature.Length != HeaderLength + SignatureLength || signature[0] != 1 || signature[1] != 1)
+        if (signature.Length != _headerLength + _signatureLength || signature[0] != 1 || signature[1] != 1)
         {
             return false;
         }
@@ -53,7 +53,7 @@ public sealed class EcdsaEnvelopeSignatureVerifier : IUpdateSignatureVerifier
         SHA256.HashData(package, digest);
         try
         {
-            return _key.VerifyData(digest, signature[HeaderLength..], HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+            return _key.VerifyData(digest, signature[_headerLength..], HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
         }
         catch (CryptographicException)
         {
