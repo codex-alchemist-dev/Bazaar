@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval.Tests;
+namespace Bazaar.Server.Constellation.GraphRetrieval.Tests;
 
 public sealed class GraphSnapshotTests
 {
