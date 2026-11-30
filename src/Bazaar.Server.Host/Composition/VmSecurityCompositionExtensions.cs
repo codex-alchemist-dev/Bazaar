@@ -90,7 +90,7 @@ public static class VmSecurityCompositionExtensions
         services.AddBazaarVmEgressApprovalsSecurity();
 
         // The enforcers act only when the host supplies the agent-to-VM port, and this is that decision: targets come from the VM store.
-        services.TryAddSingleton<IEgressTargetResolver>(sp => new LookupEgressTargetResolver(sp.GetRequiredService<IAgentVmLookup>()));
+        services.AddBazaarVmEgressTargetResolver();
 
         // The three ports first, so the guard below passes when the module is enabled and has a root. TryAdd: a host override registered
         // earlier wins. Without a root or with the component off, nothing is registered and the manager stays absent.

@@ -56,6 +56,7 @@ using Bazaar.Server.Constellation;
 using Bazaar.Server.Council;
 using Bazaar.Server.Council.AgentTools;
 using Bazaar.Server.Council.Http;
+using Bazaar.Server.Council.Hosting;
 using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
@@ -73,6 +74,7 @@ using Bazaar.Server.Gateway.Catalogue;
 using Bazaar.Server.Gateway.Catalogue.Postgres;
 using Bazaar.Server.Gateway.FreeLlmApi;
 using Bazaar.Server.Gateway.Selection;
+using Bazaar.Server.Gateway.DefaultRoutes;
 using Bazaar.Server.Gateway.SystemPolicy;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Archive;
@@ -339,6 +341,7 @@ public static class HostComponents
         new CouncilComponent(),
         new ConstitutionComponent(),
         new CouncilHttpComponent(),
+        new CouncilHostingComponent(),
         new CouncilAgentToolsComponent(),
         new CompanyMemoryComponent(),
         new TwinComponent(),
@@ -389,6 +392,7 @@ public static class HostComponents
         new ValkeyComponent(),
         new GarnetComponent(),
         new SystemPolicyComponent(),
+        new DefaultRoutesComponent(),
         // The one host IRateLimiter, counted in the cache provider above and falling back to an in-process limiter (doc 15, PROPOSED). It
         // replaces the limiters other components register with TryAdd, so it wins whatever the order.
         new Bazaar.RateLimits.Cache.RateLimitsCacheComponent(),

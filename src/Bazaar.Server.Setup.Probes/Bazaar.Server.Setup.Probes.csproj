@@ -8,6 +8,7 @@
   <ItemGroup>
     <!-- Real read-only probes for the setup verification checks (doc 45 section 1.12). No reference to Bazaar.Server: whatever needs a
          server type is a seam here, and the composition root supplies it. -->
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Resilience.Abstractions\Bazaar.Resilience.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Probes.Abstractions\Bazaar.Server.Setup.Probes.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />

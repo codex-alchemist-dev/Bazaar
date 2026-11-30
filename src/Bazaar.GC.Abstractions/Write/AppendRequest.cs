@@ -109,6 +109,13 @@ public sealed record AppendRequest(
     /// A repeat of an earlier key returns the original event with its original stamp.
     /// </summary>
     public SoulRef? Soul { get; init; }
+
+    /// <summary>
+    /// The agent turn whose final text this message is (doc 01 "Turn link on a message", PROPOSED), set by the server from the
+    /// agent post path, never from client input. Only an agent-authored <c>message</c> event carries one. It is stored on the
+    /// message row once, at insert, so the cost chip can join usage on it; a repeat of an earlier key keeps the original row.
+    /// </summary>
+    public Guid? TurnId { get; init; }
 }
 
 /// <summary>The stored identity of an appended event.</summary>
