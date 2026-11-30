@@ -1,0 +1,141 @@
+using System.Text.Json;
+using Bazaar.Contracts.Gateway;
+using Bazaar.Server.Agents.Turns;
+using Bazaar.Server.Constellation.MemoryTools;
+using Bazaar.Server.Constellation.Tiles;
+using Bazaar.Server.Host.Composition;
+using Bazaar.Server.Host.Startup;
+using Bazaar.Testing.Postgres;
+using LibGit2Sharp;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Npgsql;
+
+namespace Bazaar.Server.Host.Tests;
+
+/// <summary>
+/// The Constellation write path in the real host composition (docs/design/08-memory-system.md section 2, docs/design/19-constellation-and-git-solar-system.md
+/// "Agent memory governance"): every embedded migration runs in the host's order, then an agent's <c>memory_store</c> call goes through the host's own
+/// tool dispatcher (policy included), the host's batch flusher commits it to a real Vault git repository, the graph sink projects it into the
+/// <c>constellation_memory_*</c> tables, and the graph the Constellation tile endpoint serves holds the note. Nothing is faked.
+/// </summary>
+public sealed class ConstellationMemoryWritePathEndToEndTests
+{
+    private const string _dbEnv = "BAZAAR_HOST_MEMWRITE_TEST_DB";
+    private const string _tokenEnv = "BAZAAR_HOST_MEMWRITE_TEST_TOKEN";
+    private static readonly Guid _agent = Guid.Parse("00000000-0000-0000-0000-00000000c0de");
+    private static readonly Guid _vaultId = Guid.Parse("00000000-0000-0000-0000-0000000000f1");
+
+    private static async Task<long> CountAsync(NpgsqlDataSource ds, string sql, CancellationToken ct)
+    {
+        await using var cmd = ds.CreateCommand(sql);
+        return (long)(await cmd.ExecuteScalarAsync(ct))!;
+    }
+
+    private static void InitVaultRepository(string path)
+    {
+        Directory.CreateDirectory(path);
+        using var repo = new Repository(Repository.Init(path));
+        repo.Refs.UpdateTarget("HEAD", "refs/heads/main");
+        repo.Config.Set("core.autocrlf", "false");
+        File.WriteAllText(Path.Combine(path, "Index.md"), "# Vault\n");
+        File.WriteAllText(Path.Combine(path, ".gitattributes"), "* text=auto eol=lf\n");
+        Commands.Stage(repo, "*");
+        var who = new Signature("Writer", "writer@example.invalid", DateTimeOffset.UtcNow);
+        repo.Commit("initial", who, who);
+    }
+
+    [Fact]
+    public async Task An_agent_memory_store_call_reaches_the_vault_the_memory_graph_and_the_constellation_graph()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "No test PostgreSQL available.");
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await PgTestDatabase.CreateAsync("hostmemwrite", (_, _) => Task.CompletedTask, ct);
+        var dataRoot = Path.Combine(Path.GetTempPath(), "bazaar-host-memwrite-" + Guid.NewGuid().ToString("N"));
+        var vaultPath = Path.Combine(dataRoot, "vault");
+        InitVaultRepository(vaultPath);
+        Environment.SetEnvironmentVariable(_dbEnv, db.ConnectionString);
+        Environment.SetEnvironmentVariable(_tokenEnv, "dev-secret-for-memory-write-test");
+        try
+        {
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
+                ["Bazaar:Host:DataRoot"] = dataRoot,
+                ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + _dbEnv,
+                ["Bazaar:DevAuth:Enabled"] = "true",
+                ["Bazaar:DevAuth:TokenSecret"] = "env:" + _tokenEnv,
+                ["Memory:Vault:RepoPath"] = vaultPath,
+                ["Memory:Vault:WriterName"] = "Writer",
+                ["Memory:Vault:WriterEmail"] = "writer@example.invalid",
+                ["Memory:Vault:AuthorEmailFormat"] = "{agent}@agents.example.invalid",
+                ["Memory:Vault:VaultId"] = _vaultId.ToString(),
+                ["Constellation:VaultId"] = _vaultId.ToString(),
+                ["Memory:Batch:IdleSeconds"] = "1",
+                ["Memory:Batch:TickSeconds"] = "1",
+            }).Build();
+
+            var output = new StringWriter();
+            Assert.True(0 == await MigrateSubcommand.RunAsync([], output, configuration, ct), output.ToString());
+
+            var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
+            builder.Configuration.AddConfiguration(configuration);
+            builder.Services.AddBazaarHostApplication(builder.Configuration);
+            using var host = builder.Build();
+            var sp = host.Services;
+
+            var graph = sp.GetRequiredService<Bazaar.Server.Constellation.Tiles.IConstellationGraphSource>();
+            var before = await graph.GetSnapshotAsync(ct);
+            Assert.Empty(before.Nodes);
+
+            // The agent's tool call, through the host's dispatcher: the capability policy entry must exist or the call is denied.
+            var dispatcher = sp.GetRequiredService<IToolDispatcher>();
+            var args = JsonSerializer.Serialize(new { scope = "private", kind = "procedural", title = "Retry with backoff", body = "Retry a flaky call three times, waiting longer each time." });
+            var result = await dispatcher.InvokeAsync(
+                new ToolDispatchRequest(_agent, Guid.NewGuid(), Guid.NewGuid(), Bazaar.Server.Agents.TurnRole.Actor, new ModelToolCall("c1", MemoryToolNames.Store, args), Idempotent: false), ct);
+            Assert.Equal(ToolDispatchOutcome.Executed, result.Outcome);
+            using (var reply = JsonDocument.Parse(result.ResultJson!))
+            {
+                Assert.True(reply.RootElement.GetProperty("ok").GetBoolean(), result.ResultJson);
+            }
+
+            // The host's own idle flusher commits the queued write; run only that service, as the GitHub wake test runs only its processor.
+            var flusher = sp.GetServices<IHostedService>().OfType<MemoryBatchFlusher>().Single();
+            await flusher.StartAsync(ct);
+            try
+            {
+                var deadline = DateTimeOffset.UtcNow.AddSeconds(60);
+                while (await CountAsync(db.DataSource, "SELECT count(*) FROM constellation_memory_revision WHERE is_active", ct) == 0)
+                {
+                    Assert.True(DateTimeOffset.UtcNow < deadline, "The memory write did not reach the memory graph in 60 seconds.");
+                    await Task.Delay(100, ct);
+                }
+            }
+            finally
+            {
+                await flusher.StopAsync(CancellationToken.None);
+            }
+
+            var notes = Directory.GetFiles(Path.Combine(vaultPath, "agents", _agent.ToString("D"), "memory"), "*.md", SearchOption.AllDirectories);
+            Assert.Single(notes);
+            Assert.Contains("Retry with backoff", await File.ReadAllTextAsync(notes[0], ct), StringComparison.Ordinal);
+
+            // The graph the Constellation tile endpoint serves now holds the note, and the endpoint answers for it.
+            var after = await graph.GetSnapshotAsync(ct);
+            var docs = await CountAsync(db.DataSource, "SELECT count(*) FROM vault_docs", ct);
+            var revs = await CountAsync(db.DataSource, "SELECT count(*) FROM constellation_memory_revision", ct);
+            Assert.True(after.Nodes.Count > 0, $"graph nodes 0; vault_docs={docs}; revisions={revs}; state={await CountAsync(db.DataSource, "SELECT count(*) FROM vault_state", ct)}; note={File.ReadAllText(notes[0])}");
+            var handler = sp.GetRequiredService<IConstellationTileHandler>();
+            var request = new Bazaar.Contracts.Graph.ViewportRequest("e2e", after.GraphVersion, Bazaar.Contracts.Graph.ZoomTier.Near, -1e6f, -1e6f, -1e6f, 1e6f, 1e6f, 1e6f, 100);
+            var tile = await handler.HandleAsync(request, ct);
+            Assert.Equal(200, tile.StatusCode);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(_dbEnv, null);
+            Environment.SetEnvironmentVariable(_tokenEnv, null);
+            try { Directory.Delete(dataRoot, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+}

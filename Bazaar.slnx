@@ -818,6 +818,7 @@
     <Project Path="src/Bazaar.Server.RateLimits.Abstractions/Bazaar.Server.RateLimits.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Constellation/Bazaar.Server.Constellation.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.AgentContext/Bazaar.Server.Constellation.AgentContext.csproj" />
+    <Project Path="src/Bazaar.Server.Constellation.MemoryTools/Bazaar.Server.Constellation.MemoryTools.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.Algorithms/Bazaar.Server.Constellation.Algorithms.csproj" />
     <Project Path="src/Bazaar.Server.Embeddings.Abstractions/Bazaar.Server.Embeddings.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Embeddings/Bazaar.Server.Embeddings.csproj" />

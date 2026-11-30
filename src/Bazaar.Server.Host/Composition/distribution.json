@@ -48,6 +48,7 @@
     { "type": "Bazaar.Server.Alerts.Http.AlertsHttpComponent", "assembly": "Bazaar.Server.Alerts.Http" },
     { "type": "Bazaar.Server.GcDigest.GcDigestComponent", "assembly": "Bazaar.Server.GcDigest" },
     { "type": "Bazaar.Server.Constellation.AgentContext.MemoryContextComponent", "assembly": "Bazaar.Server.Constellation.AgentContext" },
+    { "type": "Bazaar.Server.Constellation.MemoryTools.MemoryToolsComponent", "assembly": "Bazaar.Server.Constellation.MemoryTools" },
     { "type": "Bazaar.Server.HandoverInbox.HandoverInboxComponent", "assembly": "Bazaar.Server.HandoverInbox" },
     { "type": "Bazaar.Server.Org.OrgComponent", "assembly": "Bazaar.Server.Org" },
     { "type": "Bazaar.Server.Company.CompanyComponent", "assembly": "Bazaar.Server.Company" },
