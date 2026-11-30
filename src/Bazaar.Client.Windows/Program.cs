@@ -178,6 +178,7 @@ internal static class Program
                 .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))
                 .WithGitGui(ClientServer.Current)
                 .WithCommunity(ClientServer.Current)
+                .WithOptionalPanes(ClientServer.Current, ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), WindowsChatSettings.ClientBuild)
                 .WithHiveGrants(sharedWire.Requester)
                 .With<Bazaar.Client.Presence.Abstractions.IAgentPresenceView>(presence)
                 .WithSoulProfiles(ClientServer.Current)
