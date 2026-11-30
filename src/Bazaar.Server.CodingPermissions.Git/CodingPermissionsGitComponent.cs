@@ -18,6 +18,7 @@ public sealed class CodingPermissionsGitComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["agent-turns", "approvals", "coding-permissions", "identity", "security"],
         Provides: ["coding-permissions:provider:git"],
         Description: "Push permission gate, owner approval filing and push session records for the coding harness.",
         Tags: ["coding","permissions","git","provider"]);
