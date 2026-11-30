@@ -309,6 +309,133 @@ public sealed class VirshKvmHostTests
         Assert.Equal<string>(["domstate", "bazaar-x"], info.ArgumentList);
     }
 
+    [Fact]
+    public async Task The_vsock_cid_is_read_from_dumpxml()
+    {
+        _runner.Default("dumpxml", new KvmCommandResult(0, DomainXml("<vsock model='virtio'><cid auto='yes' address='7'/></vsock>"), ""));
+
+        var cid = await _host.GetVsockCidAsync(_vm, Ct);
+
+        Assert.Equal(7u, cid);
+        Assert.Equal(Virsh("dumpxml", _vm), Assert.Single(_runner.Calls));
+    }
+
+    [Fact]
+    public async Task A_domain_without_a_vsock_device_or_cid_has_no_cid()
+    {
+        _runner.Script(
+            "dumpxml",
+            new KvmCommandResult(0, DomainXml(""), ""),
+            new KvmCommandResult(0, DomainXml("<vsock model='virtio'/>"), ""));
+
+        Assert.Null(await _host.GetVsockCidAsync(_vm, Ct));
+        Assert.Null(await _host.GetVsockCidAsync(_vm, Ct));
+    }
+
+    [Fact]
+    public async Task A_cid_without_an_address_has_no_cid()
+    {
+        _runner.Default("dumpxml", new KvmCommandResult(0, DomainXml("<vsock model='virtio'><cid auto='yes'/></vsock>"), ""));
+
+        Assert.Null(await _host.GetVsockCidAsync(_vm, Ct));
+    }
+
+    [Fact]
+    public async Task A_missing_domain_has_no_cid()
+    {
+        _runner.Default("dumpxml", new KvmCommandResult(1, "", "error: failed to get domain 'bazaar-x'"));
+
+        Assert.Null(await _host.GetVsockCidAsync(_vm, Ct));
+    }
+
+    [Fact]
+    public async Task An_unreadable_cid_or_malformed_xml_throws_without_echoing_the_xml()
+    {
+        _runner.Default("dumpxml", new KvmCommandResult(0, DomainXml("<vsock><cid address='-1'/></vsock>"), ""));
+        var unreadable = await Assert.ThrowsAsync<KvmCommandException>(() => _host.GetVsockCidAsync(_vm, Ct));
+        Assert.DoesNotContain("address", unreadable.Message);
+
+        _runner.Default("dumpxml", new KvmCommandResult(0, "<domain><devices>", ""));
+        var malformed = await Assert.ThrowsAsync<KvmCommandException>(() => _host.GetVsockCidAsync(_vm, Ct));
+        Assert.Contains(_vm, malformed.Message);
+    }
+
+    [Fact]
+    public async Task A_document_type_declaration_is_refused()
+    {
+        const string xml = "<!DOCTYPE domain [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><domain><devices><vsock><cid address='3'/></vsock></devices></domain>";
+        _runner.Default("dumpxml", new KvmCommandResult(0, xml, ""));
+
+        await Assert.ThrowsAsync<KvmCommandException>(() => _host.GetVsockCidAsync(_vm, Ct));
+    }
+
+    [Fact]
+    public async Task A_cid_lookup_refuses_an_invalid_name_before_any_process_starts()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _host.GetVsockCidAsync("bazaar-x; rm -rf /", Ct));
+
+        Assert.Empty(_runner.Calls);
+    }
+
+    private const string _parentName = "0123456789abcdef0123456789abcdef.qcow2";
+
+    [Fact]
+    public async Task A_parent_disk_named_by_its_version_id_is_deleted()
+    {
+        var parent = Path.Combine(_images, _parentName);
+        _files.Existing.Add(parent);
+
+        await _host.DeleteParentDiskAsync(parent, Ct);
+
+        Assert.Equal([parent], _files.DeletedFiles);
+        Assert.Empty(_runner.Calls);
+    }
+
+    [Fact]
+    public async Task Deleting_a_parent_disk_that_is_already_gone_succeeds()
+    {
+        await _host.DeleteParentDiskAsync(Path.Combine(_images, _parentName), Ct);
+
+        Assert.Empty(_runner.Calls);
+    }
+
+    [Theory]
+    [InlineData("disk.qcow2")]
+    [InlineData("0123456789ABCDEF0123456789ABCDEF.qcow2")]
+    [InlineData("0123456789abcdef.qcow2")]
+    [InlineData("0123456789abcdef0123456789abcdef.vhdx")]
+    public async Task A_file_that_is_not_a_parent_image_name_is_refused(string name)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _host.DeleteParentDiskAsync(Path.Combine(_images, name), Ct));
+
+        Assert.Empty(_files.DeletedFiles);
+    }
+
+    [Fact]
+    public async Task A_parent_disk_inside_the_vm_directory_is_refused()
+    {
+        var inside = Path.Combine(_root, _vm, _parentName);
+        _files.Existing.Add(inside);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _host.DeleteParentDiskAsync(inside, Ct));
+
+        Assert.Empty(_files.DeletedFiles);
+    }
+
+    [Fact]
+    public async Task A_parent_disk_that_is_a_link_is_not_deleted_through()
+    {
+        var parent = Path.Combine(_images, _parentName);
+        _files.Existing.Add(parent);
+        _files.FileLinks.Add(parent);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _host.DeleteParentDiskAsync(parent, Ct));
+
+        Assert.Empty(_files.DeletedFiles);
+    }
+
+    private static string DomainXml(string devices) => $"<domain type='kvm'><name>bazaar</name><devices>{devices}</devices></domain>";
+
     private VirshKvmHost Create(VirshKvmOptions options) => new(
         _runner,
         options,
@@ -331,6 +458,18 @@ public sealed class VirshKvmHostTests
         public List<string> Deleted { get; } = [];
 
         public bool FileExists(string path) => Existing.Contains(path);
+
+        public HashSet<string> FileLinks { get; } = [];
+
+        public List<string> DeletedFiles { get; } = [];
+
+        public bool IsFileLink(string path) => FileLinks.Contains(path);
+
+        public void DeleteFile(string path)
+        {
+            Existing.Remove(path);
+            DeletedFiles.Add(path);
+        }
 
         public void CreateDirectory(string path) => Directories.Add(path);
 

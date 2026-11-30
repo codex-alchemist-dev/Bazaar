@@ -1,4 +1,5 @@
 using Bazaar.Search;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -18,13 +19,16 @@ public sealed class PgFtsSearchComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["search"],
-        Provides: ["provider:search.pgfts"]);
+        Provides: ["provider:search.pgfts"],
+        Description: "Postgres full-text search provider. The Search feature uses the first usable search provider it finds.",
+        Tags: ["search", "data", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton<ISearchProvider>(sp => new PgFtsSearchProvider(sp.GetRequiredService<NpgsqlDataSource>()));
     }

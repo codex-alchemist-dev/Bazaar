@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WebAdmin;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -16,11 +17,17 @@ public sealed class StatusProvidersComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:status-providers"]);
+        Provides: ["feature:status-providers"],
+        Description: "Queue depths and health checks reported to the admin status page and the status TUI.",
+        Tags: ["observability", "infrastructure"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarStatusProviders();
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarStatusProviders();
+    }
 }
 
 public static class StatusProvidersRegistration

@@ -30,6 +30,9 @@ public sealed class PgShadowMessageSource(NpgsqlDataSource dataSource, IGcMessag
                coalesce((SELECT array_agg(mn.target_principal_id) FROM gc_mention mn WHERE mn.gc_id = e.gc_id AND mn.seq = e.seq), '{}')
         FROM gc_event e
         WHERE e.gc_id = $1 AND e.seq > $2 AND e.kind = 'message' AND e.message_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM gc_event qv WHERE qv.gc_id = e.gc_id AND qv.message_id = e.message_id AND qv.source_trust = 'quarantined')
+          AND NOT EXISTS (SELECT 1 FROM gc_event qe JOIN gc_event qt ON qt.gc_id = qe.gc_id AND qt.seq = qe.target_seq
+                          WHERE qe.gc_id = e.gc_id AND qe.kind = 'quarantine' AND qt.message_id = e.message_id)
         ORDER BY e.seq
         LIMIT $3
         """;

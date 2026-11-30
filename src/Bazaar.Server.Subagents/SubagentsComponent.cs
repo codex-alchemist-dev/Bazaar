@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -16,7 +17,9 @@ public sealed class SubagentsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:subagents"]);
+        Provides: ["feature:subagents"],
+        Description: "Subagent feature that lets an agent spawn child subagents under depth and tool limits; the host registers its services.",
+        Tags: ["agents"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -24,5 +27,6 @@ public sealed class SubagentsComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+    services.AddModuleHealth(Manifest);
     }
 }

@@ -1,16 +1,17 @@
-using Bazaar.Http.RateLimiting;
 using System.Collections.Immutable;
 using System.Net;
 using System.Net.Http.Headers;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.Constellation.Memory.GitVault;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.GeneticMemory.Abstractions;
 using Bazaar.Server.Host.GeneticMemory;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity;
-using Bazaar.Server.Memory;
 using Bazaar.Server.Security.Taint;
+using Bazaar.Server.Status;
+using Bazaar.Server.Status.Http;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -38,10 +39,10 @@ public sealed class GeneticMemoryHostTests
             });
     }
 
-    private sealed class NullSink : Bazaar.Server.Memory.Write.IMemoryBatchSink
+    private sealed class NullSink : Bazaar.Server.Constellation.Memory.Write.IMemoryBatchSink
     {
-        public Task<Bazaar.Server.Memory.Write.MemoryCommitResult> CommitAsync(Bazaar.Server.Memory.Write.MemoryBatch batch, CancellationToken ct) =>
-            Task.FromResult(Bazaar.Server.Memory.Write.MemoryCommitResult.Success("sha"));
+        public Task<Bazaar.Server.Constellation.Memory.Write.MemoryCommitResult> CommitAsync(Bazaar.Server.Constellation.Memory.Write.MemoryBatch batch, CancellationToken ct) =>
+            Task.FromResult(Bazaar.Server.Constellation.Memory.Write.MemoryCommitResult.Success("sha"));
     }
 
     private static async Task<(WebApplication App, HttpClient Client, GeneticMemoryService Service)> StartAsync()
@@ -132,12 +133,12 @@ public sealed class GeneticMemoryHostTests
         public bool IsQuarantined(string agentId) => quarantined;
     }
 
-    private static SessionChildContext Context(ISessionTaintStore? taint, IAgentStateReader? state = null)
+    private static SessionChildContext Context(ISessionTaintReader? taint, IAgentStateReader? state = null)
     {
         var services = new ServiceCollection();
         if (taint is not null)
         {
-            services.AddSingleton(taint);
+            services.AddSingleton<ISessionTaintReader>(taint);
         }
 
         if (state is not null)
@@ -178,7 +179,7 @@ public sealed class GeneticMemoryHostTests
     {
         var context = await Context(new FakeTaint(TaintState.Clean)).ResolveAsync(Guid.NewGuid(), Guid.NewGuid(), Ct);
 
-        Assert.True(Bazaar.Server.Memory.Notes.MemoryAreas.CheckPath(
-            $"agents/{context!.TargetAgent}/memory/lessons/x.md", Bazaar.Server.Memory.Notes.MemoryKind.Procedural).IsValid);
+        Assert.True(Bazaar.Server.Constellation.Memory.Notes.MemoryAreas.CheckPath(
+            $"agents/{context!.TargetAgent}/memory/lessons/x.md", Bazaar.Server.Constellation.Memory.Notes.MemoryKind.Procedural).IsValid);
     }
 }

@@ -8,6 +8,14 @@ using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.Android.Annotation;
 using Bazaar.Client.Android.Approvals;
+using Bazaar.Client.Android.Push;
+using Bazaar.Client.Android.Session;
+using Bazaar.Client.Android.Voice;
+using Bazaar.Client.Chat;
+using Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Mobile.Voice;
+using Bazaar.Client.Push;
+using Bazaar.Client.Push.UnifiedPush;
 using Bazaar.Client.Android.Wire;
 using Bazaar.Client.BackStack;
 using Bazaar.Client.BackStack.Abstractions;
@@ -62,15 +70,25 @@ public sealed class App : Avalonia.Application
         // The Constellation pane fetches its tiles from the server over HTTP (POST /constellation/tiles).
         ClientServer.ConnectToCompanyServer();
         StartVisualSettings();
-        _wire = AndroidWire.Start(
-            ClientServer.Current,
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bazaar"),
-            "bazaar-android");
-        var host = new ContentControl
-        {
-            Content = CreatePhoneShell(HttpConstellationTileSource.Create(ClientServer.Current)),
-        };
+        // Sign-in comes first (doc 29, doc 32 section 4): a device with no saved session shows the sign-in screen and builds the
+        // rest once the server's handoff code is redeemed. A saved session puts its access token on ClientServer.Current before any
+        // client below is built, so every HTTP and wire client sends it.
+        var context = global::Android.App.Application.Context;
+        Session = AndroidSession.Create(context, ClientServer.Current);
+        Session.ApplyAsync().GetAwaiter().GetResult();
+        var signedIn = ClientServer.Current.Credential is not null;
+        var host = new ContentControl();
         Annotation = new AndroidAnnotation(host, ClientServer.Current);
+        if (signedIn)
+        {
+            host.Content = BuildMain();
+        }
+        else
+        {
+            host.Content = Session.CreateView();
+            Session.Model.SignedIn += (_, _) => Dispatcher.UIThread.Post(() => host.Content = BuildMain());
+            Dispatcher.UIThread.Post(() => _ = Session.Model.StartAsync());
+        }
 
         // Direction from the locale and the screen-reader live region wrap the main view (doc 41c; Android has no window).
         ShellHost.Install(host, new SystemLocaleSource(), new AnnouncementGate(TimeProvider.System));
@@ -88,6 +106,85 @@ public sealed class App : Avalonia.Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>The sign-in parts: the screen, the sealed session and the launch-address entry the activity forwards to.</summary>
+    public static AndroidSession? Session { get; private set; }
+
+    private DictationController? _dictation;
+    private GcChatSession? _chat;
+    private IChatViewModel? _chatModel;
+
+    /// <summary>
+    /// The signed-in main view: the wire, the chat on the shared chat module, the phone shell, dictation and push. Called once a
+    /// session exists, at start or right after sign-in, so every client below carries the credential.
+    /// </summary>
+    private PhoneShell BuildMain()
+    {
+        Session!.ApplyAsync().GetAwaiter().GetResult();
+        var endpoint = ClientServer.Current;
+        _wire?.Dispose();
+        _wire = AndroidWire.Start(
+            endpoint,
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bazaar"),
+            "bazaar-android");
+        _chatModel = StartChat(endpoint);
+        var shell = CreatePhoneShell(HttpConstellationTileSource.Create(endpoint));
+        StartDictation(shell);
+        StartPush(endpoint);
+        return shell;
+    }
+
+    // The GC the phone shows. How the phone learns which GC to open is not specified (doc 29 names no GC listing), so it is a
+    // setting a build or the activity writes, like KanbanProjectId. With none the chat pane says so and sends nothing.
+    private IChatViewModel? StartChat(ServerEndpoint endpoint)
+    {
+        var prefs = MainActivity.Current?.GetSharedPreferences("bazaar", global::Android.Content.FileCreationMode.Private);
+        if (endpoint.Credential is not { } token || !Guid.TryParse(prefs?.GetString("chat_gc_id", null), out var gc))
+        {
+            return null;
+        }
+
+        var server = new UriBuilder(endpoint.BaseAddress) { Scheme = endpoint.BaseAddress.Scheme == "https" ? "wss" : "ws", Path = "/ws" }.Uri;
+        var settings = new ChatConnectionSettings(server, token, gc, "you");
+        _chat = ChatConnection.Create(settings, _wire!.Cursors, "android", "bazaar-android");
+        var model = new ChatViewModel(_chat, action => Dispatcher.UIThread.Post(action));
+        _ = _chat.StartAsync();
+        _chatModel = model;
+        return model;
+    }
+
+    // Recording follows the finger on the radial's centre; a release in the centre puts the transcript in the chat composer for
+    // review. Nothing is sent and nothing is approved by dictation (doc 29, doc 15).
+    private void StartDictation(PhoneShell shell)
+    {
+        _dictation?.Dispose();
+        var context = global::Android.App.Application.Context;
+        _dictation = new DictationController(new AudioRecordDictationRecorder(), new SpeechRecognizerTranscriber(context), null, Console.Error.WriteLine);
+        _dictation.Attach(shell);
+        _dictation.TranscriptReady += (_, result) => Dispatcher.UIThread.Post(() =>
+        {
+            if (_chatModel is { } chat)
+            {
+                chat.Draft = string.IsNullOrEmpty(chat.Draft) ? result.Text : $"{chat.Draft} {result.Text}";
+            }
+        });
+    }
+
+    // Push (doc 29 Background delivery, doc 94 PROPOSED): the receiving side only. UnifiedPush is wired through plain broadcasts.
+    // FCM needs the Firebase package and the operator's google-services.json, so it is not composed (IFcmTokenSource has no
+    // implementation yet). The device address is sent to the server only through IPushRegistrationSink, which the server routes
+    // (device.registerPush has no payload type yet) must define; until then the registrar has no sink and nothing is sent.
+    private void StartPush(ServerEndpoint endpoint)
+    {
+        var context = global::Android.App.Application.Context;
+        var gc = context.GetSharedPreferences("bazaar", global::Android.Content.FileCreationMode.Private)?.GetString("chat_gc_id", null);
+        var followed = Guid.TryParse(gc, out var id) ? new[] { Bazaar.Contracts.Wire.WireStreams.Gc(id) } : [];
+        var feed = new WireClientWakeFeed(_wire!.Client, () => followed);
+        UnifiedPushReceiver.Handler = new BareWakeHandler(
+            new WireWakeFetcher(feed, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(2)),
+            new AndroidLocalNotifier(context));
+        _ = endpoint;
     }
 
     /// <summary>The OS reduced-motion flag; the activity refreshes it on resume, where Android offers no simple change event.</summary>
@@ -163,30 +260,11 @@ public sealed class App : Avalonia.Application
     /// </summary>
     public AndroidAnnotation? Annotation { get; private set; }
 
-    // Push (doc 29, Background delivery) is not wired. PushProviderSelector and BareWakeHandler exist in Bazaar.Client.Push, and the two provider
-    // modules now exist (Bazaar.Client.Push.Fcm, Bazaar.Client.Push.UnifiedPush). The head still needs the Firebase and UnifiedPush SDK seams
-    // (IFcmTokenSource, IUnifiedPushDistributor), IWakeFetcher and ILocalNotifier before composing them. Once those exist, build
-    // `new PushProviderSelector(providers).Select(settings.PushProvider)` and pass wakes to `new BareWakeHandler(fetcher, notifier).HandleAsync(rawKind, ct)`.
-
     private PhoneShell CreatePhoneShell(IConstellationTileSource tiles)
     {
-        // The Dashboard comes first, then Constellation, then the rest of the Client.Core panes, then Git Solar System (pager order).
-        IPaneModule[] modules =
-        [
-            RyuseiFudaPanes.Board,
-            new DashboardPaneModule(),
-            new ConstellationPaneModule(),
-            new GcPaneModule(),
-            new ApprovalsPaneModule(),
-            new VaultSearchPaneModule(),
-            .. RyuseiFudaPanes.Modules,
-            .. OrgPanes.Modules,
-            .. CalendarPanes.Modules,
-            .. InterruptPanes.Modules,
-            new EnginePaneModule(),
-            .. GitSolarSystemPanes.Modules,
-            new AgentAnalyticsPaneModule(),
-        ];
+        // The pane list is data (docs/design/BAZAAR-COMPONENTS.md, "Distribution manifests"): the embedded distribution.json names each pane module.
+        var manifest = Bazaar.Distribution.DistributionManifest.ReadEmbedded(typeof(App).Assembly, "Bazaar.Client.Android.distribution.json");
+        IPaneModule[] modules = [.. Bazaar.Distribution.DistributionLoader.Load<IPaneModule>(manifest).Where(m => m.Applies).Select(m => m.Instance)];
         // The four view actions (doc 41c section 6) go to the navigator, the command runner and the preference store. The surface is bound
         // once the phone shell exists. Preferences stay on this device until a wire sync is attached.
         var paneSurface = new LatePaneSurface();
@@ -212,6 +290,8 @@ public sealed class App : Avalonia.Application
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}")));
+        // The GC pane takes the chat from the head. With no GC chosen yet there is none, and the pane says so.
+        if (_chatModel is not null) features = features.With(_chatModel);
         if (gate is not null) features = features.With(gate);
         if (grantGate is not null) features = features.With(grantGate);
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.

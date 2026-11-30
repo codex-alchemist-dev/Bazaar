@@ -1,4 +1,5 @@
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -18,12 +19,15 @@ public sealed class DataVolumeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["identity-kek"],
-        Provides: ["storage:data-volume:guard"]);
+        Provides: ["storage:data-volume:guard"],
+        Description: "Start guard for the encrypted data volume, so the database stays unreachable until the volume is verified as unlocked.",
+        Tags: ["storage", "security", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton(_ => ReadOptions(configuration));
         services.AddSingleton<IDataVolumeProvider, DevPlainDataVolumeProvider>();
         services.AddSingleton<IDataVolumeGuard>(provider => new DataVolumeGuard(

@@ -39,6 +39,8 @@ A wake remains content-free. The registry never accepts a body for the wake chan
 
 Notices built from external content are marked by the caller (`sourceTrust`), and the registry does not decide trust. Doc 22 and doc 15 keep the rule that a session with hard taint needs an approval before any outward send. The registry carries the mark; it does not clear it.
 
+**Outbound HTTP [PROPOSED, 2026-11-30].** The FCM and UnifiedPush wake channels build their clients with `ResilientHttpClient.Create` and the Push profile (30 s total, one retry before a response, a breaker per push host, a cap of 64), on top of their no-redirect, no-proxy and checked-connect handlers. Details: doc 05 "Outbound resilience".
+
 ## Open questions
 
 1. Wake kind vocabulary: does Bazaar keep its four values, or does the contract carry an open token only? Proposed: open token only; the values stay in Bazaar. Owner to confirm.

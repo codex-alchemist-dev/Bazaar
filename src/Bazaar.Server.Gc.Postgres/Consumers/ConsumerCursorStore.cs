@@ -42,4 +42,18 @@ public sealed class ConsumerCursorStore(NpgsqlDataSource dataSource) : IConsumer
         var stored = await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
         return (long)stored!;
     }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> ListGcIdsAsync(string consumer, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(consumer);
+
+        await using var cmd = dataSource.CreateCommand("SELECT gc_id FROM consumer_cursor WHERE consumer = $1 ORDER BY gc_id");
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = consumer });
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        var ids = new List<Guid>();
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            ids.Add(reader.GetGuid(0));
+        return ids;
+    }
 }

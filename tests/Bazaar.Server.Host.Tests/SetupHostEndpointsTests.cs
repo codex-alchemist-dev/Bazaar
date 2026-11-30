@@ -1,12 +1,13 @@
 using System.Net;
 using System.Text;
 using Bazaar.Server.Host.Composition;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Http;
 using Bazaar.Server.Security.Audit;
-using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Http;
+using Bazaar.Server.Status;
+using Bazaar.Server.Status.Http;
+using Cdax.Setup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -39,6 +40,7 @@ public sealed class SetupHostEndpointsTests
         services.AddSingleton<IBootstrapCodeAnnouncer>(new SilentAnnouncer());
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-test-" + Guid.NewGuid().ToString("N")),
             ["Bazaar:Host:DatabaseConnectionReference"] = "env:BAZAAR_SETUP_HOST_TEST_DB",
         });

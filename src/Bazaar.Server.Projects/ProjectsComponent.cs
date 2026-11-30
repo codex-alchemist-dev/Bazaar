@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -22,7 +23,9 @@ public sealed class ProjectsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
-        Provides: ["feature:projects"]);
+        Provides: ["feature:projects"],
+        Description: "Projects and membership: which agents and humans belong to each project, with settings bound from the Projects options.",
+        Tags: ["company", "platform"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -31,6 +34,7 @@ public sealed class ProjectsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(ProjectsOptions.Read(configuration.GetSection(ProjectsOptions.SectionName)));

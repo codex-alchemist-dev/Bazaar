@@ -29,6 +29,12 @@ public sealed class GuestAgent
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(transport);
+        if (options.PendingNonceFile is not null)
+        {
+            // An unresolved nonce is empty; sending it would hand the host a Hello it cannot match.
+            throw new ArgumentException("The nonce is not resolved yet: resolve it with GuestAgentOptions.ParseAsync before starting the agent.", nameof(options));
+        }
+
         _options = options;
         _transport = transport;
         _ptyHost = ptyHost ?? new PipePtyHost();

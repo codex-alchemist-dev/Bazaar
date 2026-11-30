@@ -13,10 +13,10 @@ public sealed partial class VaultWriter : IVaultPageWriter
     private const int _defaultMaxPageBytes = 1_048_576;
 
     /// <summary>
-    /// The path prefixes page writes may use. Default <c>company/memory/</c> (<c>vault.page_write_prefixes</c>). Each must end
+    /// The path prefixes page writes may use. Default <c>company/memory/</c> and <c>agents/</c> (<c>vault.page_write_prefixes</c>; <c>agents/</c> is for Souls' <c>agents/&lt;id&gt;/charter.md</c>). Each must end
     /// with '/', and <c>decisions/</c> is refused whatever is set here.
     /// </summary>
-    public IReadOnlyList<string> PageWritePrefixes { get; init; } = ["company/memory/"];
+    public IReadOnlyList<string> PageWritePrefixes { get; init; } = ["company/memory/", "agents/"];
 
     /// <summary>The largest page in bytes (<c>vault.max_document_bytes</c>, default 1 MiB).</summary>
     public int MaxPageBytes { get; init; } = _defaultMaxPageBytes;
@@ -52,6 +52,7 @@ public sealed partial class VaultWriter : IVaultPageWriter
         using var documentLease = await AcquireAsync(_documentQueues.GetOrAdd(draft.DocId, _ => new SemaphoreSlim(1, 1)), ct);
         using var laneLease = await AcquireAsync(_vaultLane, ct);
 
+        ThrowIfRefusingWrites();
         var oldCommit = await _git.HeadAsync(_repoPath, ct);
         var ulid = ToUlid(draft.DocId);
         var fullPath = ResolveInside(_repoPath, draft.Path);
@@ -82,13 +83,18 @@ public sealed partial class VaultWriter : IVaultPageWriter
             outcome = VaultPageOutcome.Updated;
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-        await File.WriteAllTextAsync(fullPath, content, new UTF8Encoding(false), ct);
-
         var message = new StringBuilder(outcome == VaultPageOutcome.Created ? "Page " : "Update page ").Append(draft.Path);
         message.Append("\n\n");
         AppendTrailers(message, draft.AgentId, draft.GcId, taskId: null, baseCommit: oldCommit);
-        var newCommit = await _git.CommitAsync(_repoPath, message.ToString(), _writer, ct);
+        var newCommit = await CommitWithRollbackAsync(
+            oldCommit,
+            async journal =>
+            {
+                journal.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+                await journal.WriteTextAsync(fullPath, content, ct);
+            },
+            message.ToString(),
+            ct);
         await NotifyAsync(oldCommit, newCommit, ct);
         return new VaultPageResult(outcome, oldCommit, newCommit);
     }

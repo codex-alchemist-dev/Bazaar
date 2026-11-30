@@ -15,8 +15,9 @@ namespace Bazaar.Server.Gateway.FreeLlmApi;
 /// exception message carries it: messages are fixed text, and URLs never include the base URL's userinfo.
 /// </para>
 /// <para>
-/// TODO(component): the admin panel binding and the durable acknowledgement store wait for the component model (PR #125, not
-/// merged). No registration is added here; the host composes this class when that work lands.
+/// <see cref="FreeLlmApiComponent"/> registers this class (with the durable <see cref="SettingsWarningAcknowledgementStore"/>) when
+/// FreeLLMAPI is on. The setup wizard's model sources step records the free-tier acknowledgement as a setting before it accepts a
+/// free-tier source; the panel that drives <see cref="RunAsync"/> is the admin panel's guided setup.
 /// </para>
 /// </summary>
 /// <param name="http">Must have its <see cref="HttpClient.Timeout"/> set by the caller.</param>
@@ -170,14 +171,14 @@ public sealed class FreeLlmApiGuidedSetup(
         if (string.IsNullOrWhiteSpace(keyReference))
         {
             return (new(FreeLlmApiSetupStep.Endpoint, FreeLlmApiStepStatus.Failed,
-                "The key is required as a secret reference (env:NAME or file:PATH)."), baseUrl);
+                "The key is required as a secret reference (secret://bazaar/providers/freellmapi/key, or a legacy env:NAME or file:PATH imported once)."), baseUrl);
         }
 
         // A literal key is refused and never shown.
         if (!FreeLlmApiOptionsValidator.IsSecretReference(keyReference.Trim()))
         {
             return (new(FreeLlmApiSetupStep.Endpoint, FreeLlmApiStepStatus.Failed,
-                "The key must be a secret reference (env:NAME or file:PATH). A literal key is refused and not shown."), baseUrl);
+                "The key must be a secret reference (secret://bazaar/providers/freellmapi/key, or a legacy env:NAME or file:PATH imported once). A literal key is refused and not shown."), baseUrl);
         }
 
         return (new(FreeLlmApiSetupStep.Endpoint, FreeLlmApiStepStatus.Ok,

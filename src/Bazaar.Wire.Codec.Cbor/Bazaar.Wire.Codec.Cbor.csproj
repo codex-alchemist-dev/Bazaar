@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>CBOR (RFC 8949) wire codec, name "cbor" (doc 90). System.Formats.Cbor from the BCL; serialisation code is generated, no reflection.</Description>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>

@@ -29,6 +29,60 @@ public sealed class PowerShellHyperVHostTests : IDisposable
         }
     }
 
+    private const string _parentName = "0123456789abcdef0123456789abcdef.vhdx";
+
+    [Fact]
+    public async Task A_read_only_parent_disk_named_by_its_version_id_is_deleted_without_running_the_script()
+    {
+        var images = Path.Combine(_root, "images");
+        Directory.CreateDirectory(images);
+        var parent = Path.Combine(images, _parentName);
+        await File.WriteAllTextAsync(parent, "x", Ct);
+        File.SetAttributes(parent, FileAttributes.ReadOnly);
+
+        await _host.DeleteParentDiskAsync(parent, Ct);
+
+        Assert.False(File.Exists(parent));
+        Assert.Empty(_runner.Calls);
+    }
+
+    [Fact]
+    public async Task Deleting_a_parent_disk_that_is_already_gone_succeeds()
+    {
+        await _host.DeleteParentDiskAsync(Path.Combine(_root, "images", _parentName), Ct);
+    }
+
+    [Theory]
+    [InlineData("disk.vhdx")]
+    [InlineData("0123456789ABCDEF0123456789ABCDEF.vhdx")]
+    [InlineData("0123456789abcdef0123456789abcdef.qcow2")]
+    public async Task A_file_that_is_not_a_parent_image_name_is_refused(string name)
+    {
+        var parent = Path.Combine(_root, "images", name);
+        if (name.EndsWith(".qcow2", StringComparison.Ordinal))
+        {
+            await Assert.ThrowsAsync<ArgumentException>(() => _host.DeleteParentDiskAsync(parent, Ct));
+            return;
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(parent)!);
+        await File.WriteAllTextAsync(parent, "x", Ct);
+        await Assert.ThrowsAsync<ArgumentException>(() => _host.DeleteParentDiskAsync(parent, Ct));
+        Assert.True(File.Exists(parent));
+    }
+
+    [Fact]
+    public async Task A_parent_disk_inside_the_vm_directory_is_refused()
+    {
+        var inside = Path.Combine(_root, "vms", _vm, _parentName);
+        Directory.CreateDirectory(Path.GetDirectoryName(inside)!);
+        await File.WriteAllTextAsync(inside, "x", Ct);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _host.DeleteParentDiskAsync(inside, Ct));
+
+        Assert.True(File.Exists(inside));
+    }
+
     [Fact]
     public async Task Every_call_runs_the_hashed_script_with_fixed_arguments()
     {

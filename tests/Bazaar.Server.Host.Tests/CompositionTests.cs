@@ -1,12 +1,13 @@
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Search;
 using Bazaar.Server.Host.Components.Audit;
 using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
-using Bazaar.Search;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Secrets;
+using Bazaar.Server.Status;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -42,6 +43,7 @@ public sealed class CompositionTests
         {
             await using var sp = Build(new()
             {
+                ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
                 ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-test-" + Guid.NewGuid().ToString("N")),
                 ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + envName,
             });
@@ -56,6 +58,15 @@ public sealed class CompositionTests
         {
             Environment.SetEnvironmentVariable(envName, null);
         }
+    }
+
+    [Fact]
+    public async Task Loop_guard_trips_reach_the_real_psych_ward_gate_not_the_unavailable_default()
+    {
+        await using var sp = Build();
+
+        Assert.IsType<Bazaar.Server.PsychWard.PsychWardGate>(sp.GetRequiredService<Bazaar.LoopGuard.Abstractions.IPsychWardGate>());
+        Assert.NotNull(sp.GetRequiredService<Bazaar.Server.PsychWard.Abstractions.IPsychWardService>());
     }
 
     [Fact]
