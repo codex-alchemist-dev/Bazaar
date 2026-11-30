@@ -1,5 +1,6 @@
 using Bazaar.Install.Trust;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Audit;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -53,7 +54,8 @@ public static class InstallPostgresRegistration
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(sp => new PostgresTrustedKeyStore(
             sp.GetRequiredService<NpgsqlDataSource>(),
-            sp.GetService<TimeProvider>()));
+            sp.GetService<TimeProvider>(),
+            audit: sp.GetService<ITransactionalAuditLog>()));
         services.Replace(ServiceDescriptor.Singleton<ITrustedKeyStore>(sp => sp.GetRequiredService<PostgresTrustedKeyStore>()));
         return services;
     }
