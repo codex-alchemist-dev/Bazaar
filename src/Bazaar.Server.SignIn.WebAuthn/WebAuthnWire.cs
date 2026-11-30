@@ -2,6 +2,7 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Bazaar.WebAuthn.Parsing;
 
 namespace Bazaar.Server.SignIn.WebAuthn;
 
@@ -15,24 +16,15 @@ internal sealed record AttestationEnvelope(string? Id, string? RawId, string? Ty
 
 internal sealed record AttestationResponse(string? ClientDataJSON, string? AttestationObject);
 
-internal sealed record ClientData(string? Type, string? Challenge, string? Origin, bool? CrossOrigin);
-
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, PropertyNameCaseInsensitive = false)]
 [JsonSerializable(typeof(AssertionEnvelope))]
 [JsonSerializable(typeof(AttestationEnvelope))]
-[JsonSerializable(typeof(ClientData))]
 internal sealed partial class WebAuthnJson : JsonSerializerContext;
 
 internal static class WebAuthnWire
 {
     public const int MaxEnvelopeChars = 16 * 1024;
-    public const int MaxClientDataBytes = 2048;
-    public const byte FlagUserPresent = 0x01;
-    public const byte FlagUserVerified = 0x04;
-    public const byte FlagBackupEligible = 0x08;
-    public const byte FlagBackupState = 0x10;
-    public const byte FlagAttested = 0x40;
-    public const byte FlagExtensions = 0x80;
+    public const int MaxClientDataBytes = WebAuthnClientData.MaxLength;
 
     public static byte[]? Decode(string? value, int maxBytes)
     {
@@ -55,32 +47,17 @@ internal static class WebAuthnWire
 
     /// <summary>
     /// Checks the collected client data against the ceremony: type, the challenge the server issued, an allowed origin and no
-    /// cross-origin framing. The challenge is compared as decoded bytes in constant time.
+    /// cross-origin framing. The parse is the shared <see cref="WebAuthnClientData"/>; the challenge is compared as decoded bytes
+    /// in constant time.
     /// </summary>
     public static bool ClientDataValid(byte[] clientDataJson, string expectedType, string expectedChallenge, WebAuthnOptions options)
     {
-        if (clientDataJson.Length is 0 or > MaxClientDataBytes)
-        {
-            return false;
-        }
-
-        ClientData? data;
-        try
-        {
-            data = JsonSerializer.Deserialize(clientDataJson, WebAuthnJson.Default.ClientData);
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-
-        if (data is null || data.Type != expectedType || data.CrossOrigin is true || !options.IsOriginAllowed(data.Origin))
+        if (!WebAuthnClientData.TryParse(clientDataJson, out var data) || data is null || data.Type != expectedType || !options.IsOriginAllowed(data.Origin))
         {
             return false;
         }
 
         var expected = Decode(expectedChallenge, 64);
-        var actual = Decode(data.Challenge, 64);
-        return expected is { Length: >= 16 } && actual is not null && CryptographicOperations.FixedTimeEquals(expected, actual);
+        return expected is { Length: >= WebAuthnClientData.MinChallengeLength } && CryptographicOperations.FixedTimeEquals(expected, data.Challenge);
     }
 }

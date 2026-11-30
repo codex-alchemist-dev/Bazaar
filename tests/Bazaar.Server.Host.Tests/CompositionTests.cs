@@ -60,6 +60,15 @@ public sealed class CompositionTests
     }
 
     [Fact]
+    public async Task Loop_guard_trips_reach_the_real_psych_ward_gate_not_the_unavailable_default()
+    {
+        await using var sp = Build();
+
+        Assert.IsType<Bazaar.Server.PsychWard.PsychWardGate>(sp.GetRequiredService<Bazaar.LoopGuard.Abstractions.IPsychWardGate>());
+        Assert.NotNull(sp.GetRequiredService<Bazaar.Server.PsychWard.Abstractions.IPsychWardService>());
+    }
+
+    [Fact]
     public async Task Secret_resolver_handles_file_references_on_every_os()
     {
         await using var sp = Build();
