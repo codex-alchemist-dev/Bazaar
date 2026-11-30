@@ -23,7 +23,9 @@ public sealed class RoadmapComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vault", "kanban"],
-        Provides: ["feature:ryusei-roadmap"]);
+        Provides: ["feature:ryusei-roadmap"],
+        Description: "RyuseiFuda roadmap layer. Provides roadmap views over the planned work, stored as SQL views.",
+        Tags: ["company", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
