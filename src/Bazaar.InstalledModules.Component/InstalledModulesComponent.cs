@@ -31,6 +31,8 @@ public sealed class InstalledModulesComponent : ICdaxModule
         services.AddSingleton<IInstalledModules>(sp => new InstalledModulesService(
             sp.GetService<ShippedModules>()?.Manifests ?? [],
             sp.GetRequiredService<IInstalledModulesStore>(),
-            sp.GetService<IInstalledModulesAudit>()));
+            sp.GetService<IInstalledModulesAudit>(),
+            clock: null,
+            gates: sp.GetServices<IInstalledModulesGate>()));
     }
 }

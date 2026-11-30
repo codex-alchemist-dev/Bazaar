@@ -52,8 +52,7 @@ public class HeadLayoutTests
         Assert.NotNull(result.View);
         Assert.Equal("a", result.FirstKind);
         Assert.Equal(PlacedKind.Tabs, result.Placement!.Root!.Kind);
-        var tabs = Assert.Single(result.View!.GetLogicalDescendants().OfType<TabControl>());
-        Assert.Equal(2, tabs.ItemCount);
+        Assert.Equal(2, result.View!.GetLogicalDescendants().OfType<Button>().Count(b => b.Name == LayoutRenderer.TabName));
     }
 
     [AvaloniaFact]
