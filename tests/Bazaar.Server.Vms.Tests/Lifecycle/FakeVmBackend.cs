@@ -44,7 +44,15 @@ internal sealed class FakeVmBackend : IVmBackend
             return _calls.Count(c => c.Operation == operation);
     }
 
-    public Task<VmHandle> CreateChildAsync(ImageVersionId parent, VmSpec spec, CancellationToken ct) => CreateChildCoreAsync(ct);
+    /// <summary>The spec of every create call, in order.</summary>
+    public List<VmSpec> Specs { get; } = [];
+
+    public Task<VmHandle> CreateChildAsync(ImageVersionId parent, VmSpec spec, CancellationToken ct)
+    {
+        lock (_gate)
+            Specs.Add(spec);
+        return CreateChildCoreAsync(ct);
+    }
 
     private async Task<VmHandle> CreateChildCoreAsync(CancellationToken ct)
     {

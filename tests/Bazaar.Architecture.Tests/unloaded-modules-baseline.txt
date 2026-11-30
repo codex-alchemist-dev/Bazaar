@@ -12,7 +12,6 @@ Bazaar.Server.ColumnSeal.Postgres
 Bazaar.Server.DevSandbox.Linux.Helper
 Bazaar.Server.DevSandbox.Vm
 Bazaar.Server.Embeddings.Fake
-Bazaar.Server.GitSolarSystem
 Bazaar.Server.Godot
 Bazaar.Server.GraphRetrieval
 Bazaar.Server.GraphRetrieval.Cpu
@@ -25,11 +24,9 @@ Bazaar.Server.OpsPorts.Postgres
 Bazaar.Server.OutcomeLedger.GitHub
 Bazaar.Server.Portability.Verifier
 Bazaar.Server.Portability.Withdrawal
-Bazaar.Server.ProgramLogs
 Bazaar.Server.SchemaIdentity
 Bazaar.Server.SchemaIdentity.Postgres
 Bazaar.Server.Setup.IdentityKek
 Bazaar.Server.Tls
-Bazaar.Server.Verification
 Bazaar.Server.VmBench
 Bazaar.Server.VmBench.Display

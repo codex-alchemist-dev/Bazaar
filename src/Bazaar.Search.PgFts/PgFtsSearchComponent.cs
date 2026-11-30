@@ -18,7 +18,9 @@ public sealed class PgFtsSearchComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["search"],
-        Provides: ["provider:search.pgfts"]);
+        Provides: ["provider:search.pgfts"],
+        Description: "Postgres full-text search provider. The Search feature uses the first usable search provider it finds.",
+        Tags: ["search", "data", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

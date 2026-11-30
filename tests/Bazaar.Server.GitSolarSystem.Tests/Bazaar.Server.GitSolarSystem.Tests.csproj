@@ -15,5 +15,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Contracts\Bazaar.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GitSolarSystem\Bazaar.Server.GitSolarSystem.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GitSolarSystem.Abstractions\Bazaar.Server.GitSolarSystem.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Git.Abstractions\Bazaar.Server.Git.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Constellation.Abstractions\Bazaar.Constellation.Abstractions.csproj" />
   </ItemGroup>
 </Project>

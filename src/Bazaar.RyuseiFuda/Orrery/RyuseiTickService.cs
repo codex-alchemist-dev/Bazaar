@@ -35,7 +35,7 @@ public sealed class RyuseiTickService : IRyuseiTickPolicy
     /// them yet).
     /// </param>
     /// <param name="ward">
-    /// The Psych Ward hook for guard trips (doc 38). Null means <see cref="NoOpPsychWardAdmission"/>. It is called after the
+    /// The Psych Ward hook for guard trips (doc 38). Null means <see cref="UnavailablePsychWardAdmission"/>. It is called after the
     /// tick's transaction commits, once per trip.
     /// </param>
     public RyuseiTickService(
@@ -57,7 +57,7 @@ public sealed class RyuseiTickService : IRyuseiTickPolicy
         _zoneOf = zoneOf ?? (_ => TimeZoneInfo.Utc);
         _gcLog = gcLog;
         _gcCreate = gcCreate;
-        _ward = ward ?? new NoOpPsychWardAdmission();
+        _ward = ward ?? new UnavailablePsychWardAdmission();
         _observatory = observatory ?? NullRyuseiObservatory.Instance;
     }
 
