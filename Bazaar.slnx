@@ -336,6 +336,12 @@
     <Project Path="src/Bazaar.Server.Reimport.Abstractions/Bazaar.Server.Reimport.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Reimport/Bazaar.Server.Reimport.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.Postgres/Bazaar.Server.Reimport.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Reimport.KanbanTarget/Bazaar.Server.Reimport.KanbanTarget.csproj" />
+    <Project Path="src/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
+    <Project Path="src/Bazaar.Server.Reimport.SettingsTarget/Bazaar.Server.Reimport.SettingsTarget.csproj" />
+    <Project Path="src/Bazaar.Server.Reimport.VaultTarget/Bazaar.Server.Reimport.VaultTarget.csproj" />
+    <Project Path="src/Bazaar.Server.Backup.RestoreVerification.Abstractions/Bazaar.Server.Backup.RestoreVerification.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Backup.RestoreVerification/Bazaar.Server.Backup.RestoreVerification.csproj" />
     <Project Path="src/Bazaar.Server.MailPolicy.Abstractions/Bazaar.Server.MailPolicy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.MailPolicy/Bazaar.Server.MailPolicy.csproj" />
     <Project Path="src/Bazaar.Server.MailDns.Abstractions/Bazaar.Server.MailDns.Abstractions.csproj" />
@@ -525,6 +531,8 @@
     <Project Path="src/Bazaar.Server.ExportFramework.Postgres/Bazaar.Server.ExportFramework.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Export.Jsonl/Bazaar.Server.Export.Jsonl.csproj" />
     <Project Path="src/Bazaar.Server.Export.Csv/Bazaar.Server.Export.Csv.csproj" />
+    <Project Path="src/Bazaar.Server.Export.Xlsx/Bazaar.Server.Export.Xlsx.csproj" />
+    <Project Path="src/Bazaar.Server.Export.Markdown/Bazaar.Server.Export.Markdown.csproj" />
     <Project Path="src/Bazaar.Server.Narrative.Abstractions/Bazaar.Server.Narrative.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Narrative/Bazaar.Server.Narrative.csproj" />
     <Project Path="src/Bazaar.Server.Narrative.Postgres/Bazaar.Server.Narrative.Postgres.csproj" />
@@ -1061,6 +1069,11 @@
     <Project Path="tests/Bazaar.Server.ArchiveSync.Postgres.Tests/Bazaar.Server.ArchiveSync.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.Tests/Bazaar.Server.Reimport.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.Postgres.Tests/Bazaar.Server.Reimport.Postgres.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.Tests/Bazaar.Server.Reimport.KanbanTarget.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests/Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Reimport.SettingsTarget.Tests/Bazaar.Server.Reimport.SettingsTarget.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Reimport.VaultTarget.Tests/Bazaar.Server.Reimport.VaultTarget.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Backup.RestoreVerification.Tests/Bazaar.Server.Backup.RestoreVerification.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailPolicy.Tests/Bazaar.Server.MailPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailDns.Tests/Bazaar.Server.MailDns.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Privacy.Tests/Bazaar.Server.Privacy.Tests.csproj" />
@@ -1190,6 +1203,8 @@
     <Project Path="tests/Bazaar.Server.ExportFramework.Tests/Bazaar.Server.ExportFramework.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Export.Jsonl.Tests/Bazaar.Server.Export.Jsonl.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Export.Csv.Tests/Bazaar.Server.Export.Csv.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Export.Xlsx.Tests/Bazaar.Server.Export.Xlsx.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Export.Markdown.Tests/Bazaar.Server.Export.Markdown.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Narrative.Tests/Bazaar.Server.Narrative.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Narrative.Postgres.Tests/Bazaar.Server.Narrative.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Rubedo.Analysis.Tests/Bazaar.Rubedo.Analysis.Tests.csproj" />
