@@ -7,13 +7,13 @@ namespace Bazaar.Server.CodingEdit;
 /// <remarks>
 /// A repeated edit is refused as <see cref="EditRejectReason.NoMatch"/> once the search text is gone, so it never applies twice.
 /// </remarks>
-public sealed class SearchReplaceEditTool(IWorktreeFiles files) : IEditTool
+public sealed class SearchReplaceEditTool : IEditTool
 {
     /// <inheritdoc />
     public EditFormat Format => EditFormat.SearchReplace;
 
     /// <inheritdoc />
-    public async Task<EditResult> ApplyAsync(EditRequest request, CancellationToken ct)
+    public async Task<EditResult> ApplyAsync(EditRequest request, IWorktreeFiles files, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (request is not SearchReplaceEditRequest edit)
