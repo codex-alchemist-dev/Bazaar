@@ -23,7 +23,9 @@ public sealed class BrowserPoolGateComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["browser-pool"],
         Provides: ["browser-pool:gate"],
-        SoftDependsOn: ["security"]);
+        SoftDependsOn: ["security"],
+        Description: "Connects the browser pool to the kill switch, so no browser session starts while the gate is blocked.",
+        Tags: ["browser", "safety"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -12,19 +12,14 @@ public static class HyperVScript
 {
     /// <summary>The operations the script accepts, in the order of its <c>ValidateSet</c>.</summary>
     public static IReadOnlyList<string> Operations { get; } =
-        ["CreateDisk", "CreateVm", "Start", "Stop", "Save", "Checkpoint", "Restore", "Remove", "State"];
+        ["CreateDisk", "CreateVm", "Start", "Stop", "Save", "Checkpoint", "Restore", "Remove", "State", "CopyFile", "VmId", "GuestService"];
 
     public const string Text = """
         [CmdletBinding()]
         param(
-            [Parameter(Mandatory)][ValidateSet('CreateDisk', 'CreateVm', 'Start', 'Stop', 'Save', 'Checkpoint', 'Restore', 'Remove', 'State')][string]$Operation,
-            [Parameter(Mandatory)][ValidatePattern('^bazaar-[0-9a-f]{32}$')][string]$Name,
-            [string]$ParentPath,
-            [string]$DiskPath,
-            [ValidateSet('Windows', 'Linux')][string]$GuestOs,
-            [ValidateRange(1, 64)][int]$Vcpu = 2,
-            [ValidateRange(512, 1048576)][int]$MemoryMb = 2048,
-            [ValidatePattern('^bazaar-cp-[0-9a-f]{32}$')][string]$CheckpointName,
+            [Parameter(Mandatory)][ValidateSet('CreateDisk', 'CreateVm', 'Start', 'Stop', 'Save', 'Checkpoint', 'Restore', 'Remove', 'State', 'CopyFile', 'VmId', 'GuestService')][string]$Operation,
+            [string]$SourcePath,
+            [string]$DestinationPath,
             [Parameter(Mandatory)][ValidatePattern('(?-i)^bazaar-[0-9a-f]{32}\z')][string]$Name,
             [ValidatePattern('(?-i)^[A-Za-z]:\\(?!(.*\\)?\.\.(\\|\z))[^*?\[\]<>|"\x00-\x1f]+\.vhdx\z')][string]$ParentPath,
             [ValidatePattern('(?-i)^[A-Za-z]:\\(?!(.*\\)?\.\.(\\|\z))[^*?\[\]<>|"\x00-\x1f]+\.vhdx\z')][string]$DiskPath,
@@ -32,6 +27,7 @@ public static class HyperVScript
             [ValidateRange(1, 64)][int]$Vcpu = 2,
             [ValidateRange(512, 1048576)][int]$MemoryMb = 2048,
             [ValidatePattern('(?-i)^bazaar-cp-[0-9a-f]{32}\z')][string]$CheckpointName,
+            [switch]$Enable,
             [switch]$Force,
             [switch]$DeleteDisk
         )
@@ -91,10 +87,6 @@ public static class HyperVScript
                     Get-VMSnapshot -VMName $Name -ErrorAction SilentlyContinue | Remove-VMSnapshot -IncludeAllChildSnapshots -ErrorAction SilentlyContinue
                     Remove-VM -Name $Name -Force
                     if ($DeleteDisk) {
-                        foreach ($path in $disks) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force } }
-                    }
-                }
-                elseif ($DeleteDisk -and $DiskPath -and (Test-Path -LiteralPath $DiskPath)) {
                         foreach ($path in $disks) { if ((Test-OwnedDisk -Path $path -VmName $Name) -and (Test-Path -LiteralPath $path)) { Remove-Item -LiteralPath $path -Force } }
                     }
                 }
@@ -105,6 +97,20 @@ public static class HyperVScript
             'State' {
                 $vm = Get-VM -Name $Name -ErrorAction SilentlyContinue
                 if ($null -eq $vm) { 'Missing' } else { [string]$vm.State }
+            }
+            'CopyFile' {
+                # Host to guest only. The guest's Guest Service Interface must be enabled (see the note in CreateVm).
+                Copy-VMFile -Name $Name -SourcePath $SourcePath -DestinationPath $DestinationPath -FileSource Host -CreateFullPath -Force
+            }
+            'GuestService' {
+                # Switched on only around one nonce copy, and off again straight after (doc 16 "Guest nonce"). The service id is matched by its
+                # language-neutral component GUID, as in CreateVm.
+                $service = Get-VMIntegrationService -VMName $Name | Where-Object { ([string]$_.Id).Split('\')[-1] -eq '6C09BB55-D683-4DA0-8931-C9BF705F6480' }
+                if ($Enable) { $service | Enable-VMIntegrationService } else { $service | Disable-VMIntegrationService }
+            }
+            'VmId' {
+                $vm = Get-VM -Name $Name -ErrorAction SilentlyContinue
+                if ($null -eq $vm) { 'Missing' } else { [string]$vm.Id }
             }
         }
         """;

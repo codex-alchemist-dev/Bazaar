@@ -1,4 +1,4 @@
-using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 
 namespace Bazaar.Server.Souls;
 
@@ -6,7 +6,7 @@ namespace Bazaar.Server.Souls;
 /// The Souls binding module's health contract (doc 46 section 10, D10). The self-test is the reconciliation: any Soul stamp in
 /// the GC log that names a missing version fails it, and Kodo reports that.
 /// </summary>
-public sealed class SoulBindingsHealth(ISoulStampReconciler reconciler, TimeProvider? time = null) : IModuleHealthContract
+public sealed class SoulBindingsHealth(ISoulStampReconciler reconciler, TimeProvider? time = null) : IModuleHealth
 {
     /// <summary>The module id Kodo reports under.</summary>
     public const string Id = "souls.bindings";
@@ -17,26 +17,24 @@ public sealed class SoulBindingsHealth(ISoulStampReconciler reconciler, TimeProv
     public string ModuleId => Id;
 
     /// <inheritdoc />
-    public ValueTask<ModuleHealthCheck> LivenessAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Check(ModuleHealthStatus.Healthy, "alive"));
+    public IReadOnlyList<DependencyDeclaration> Dependencies { get; } = [];
 
     /// <inheritdoc />
-    public ValueTask<ModuleHealthCheck> ReadinessAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Check(ModuleHealthStatus.Healthy, "ready"));
+    public ValueTask<HealthResult> LivenessAsync(CancellationToken ct) => ValueTask.FromResult(HealthResult.Pass());
 
     /// <inheritdoc />
-    public ValueTask<IReadOnlyList<ModuleDependencyHealth>> DependenciesAsync(CancellationToken cancellationToken) =>
-        ValueTask.FromResult<IReadOnlyList<ModuleDependencyHealth>>([]);
+    public ValueTask<HealthResult> ReadinessAsync(CancellationToken ct) => ValueTask.FromResult(HealthResult.Pass());
 
     /// <inheritdoc />
-    public async ValueTask<ModuleHealthCheck> SelfTestAsync(ModuleSelfTestScope scope, CancellationToken cancellationToken)
+    public async ValueTask<SelfTestResult> SelfTestAsync(SelfTestScope scope, CancellationToken ct)
     {
+        var started = _time.GetTimestamp();
         try
         {
-            var dangling = await reconciler.FindDanglingAsync(ISoulStampReconciler.DefaultLimit, cancellationToken).ConfigureAwait(false);
+            var dangling = await reconciler.FindDanglingAsync(ISoulStampReconciler.DefaultLimit, ct).ConfigureAwait(false);
             return dangling.Count == 0
-                ? Check(ModuleHealthStatus.Healthy, "every Soul stamp in the GC log names a real version")
-                : Check(ModuleHealthStatus.Failing, $"{dangling.Count} Soul stamp(s) in the GC log name a missing version");
+                ? new SelfTestResult(HealthStatus.Pass, _time.GetElapsedTime(started))
+                : new SelfTestResult(HealthStatus.Fail, _time.GetElapsedTime(started), Reason: $"{dangling.Count} Soul stamp(s) in the GC log name a missing version");
         }
         catch (OperationCanceledException)
         {
@@ -44,9 +42,7 @@ public sealed class SoulBindingsHealth(ISoulStampReconciler reconciler, TimeProv
         }
         catch (Exception)
         {
-            return Check(ModuleHealthStatus.Unknown, "the reconciliation could not read the GC log");
+            return new SelfTestResult(HealthStatus.Unknown, _time.GetElapsedTime(started), Reason: "the reconciliation could not read the GC log");
         }
     }
-
-    private ModuleHealthCheck Check(ModuleHealthStatus status, string reason) => new(status, reason, _time.GetUtcNow());
 }
