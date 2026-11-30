@@ -19,6 +19,7 @@ using Bazaar.Client.Constellation;
 using Bazaar.Client.Constellation.Abstractions;
 using Bazaar.Client.Core;
 using Bazaar.Client.Core.Panes;
+using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.DefaultApp;
 using Bazaar.Client.DefaultApp.Linux;
 using Bazaar.Client.Gc;
@@ -32,7 +33,6 @@ using Bazaar.Client.Navigation;
 using Bazaar.Client.Navigation.Abstractions;
 using Bazaar.Client.PaneFeeds;
 using Bazaar.Client.Panes.Abstractions;
-using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.Posture;
 using Bazaar.Client.Preferences;
 using Bazaar.Client.Preferences.Abstractions;
@@ -196,7 +196,17 @@ internal sealed class LinuxHead : IAsyncDisposable
         Window = new MainWindow { Content = new DockPanel { Children = { _banner, _slot } } };
         _banner.Show(options.Updates.Coordinator.Notice);
         options.Updates.Coordinator.NoticeChanged += _banner.Show;
-        Show(InitialKind(options));
+        // No flag asked for a pane: the layout document places them (doc 41 section 4.12). With no layout the pager opens the initial pane, as before.
+        if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, options.Settings is not null, message => log($"Bazaar: {message}")) is { View: { } layoutView } layout)
+        {
+            _slot.Content = layoutView;
+            ShownKind = layout.FirstKind;
+        }
+        else
+        {
+            Show(InitialKind(options));
+        }
+
         RegisterAthanorCommands();
         if (FirstRunScreens.TryBuild(options.Args) is { } firstRun)
         {
@@ -307,6 +317,11 @@ internal sealed class LinuxHead : IAsyncDisposable
             await _terminalWire.DisposeAsync().ConfigureAwait(false);
         }
     }
+
+    private static bool HasPaneFlag(LinuxHeadOptions options) =>
+        options.Args.Contains(_athanorFlag, StringComparer.Ordinal)
+        || options.Args.Contains("--terminal", StringComparer.Ordinal)
+        || options.Args.Contains("--cold-archive", StringComparer.Ordinal);
 
     // With dev chat settings the window opens on the GC pane; otherwise on the Dashboard (doc 28). --terminal opens the terminal.
     private static string InitialKind(LinuxHeadOptions options) =>
