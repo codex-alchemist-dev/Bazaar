@@ -147,7 +147,14 @@ Bazaar.Server.Org
 Bazaar.Server.OutcomeLedger
 Bazaar.Server.OutcomeLedger.Postgres
 Bazaar.Server.Playtest
-Bazaar.Server.Portability
+Bazaar.Server.Playtest.Postgres
+Bazaar.Server.Portability.Importer.ChatLog
+Bazaar.Server.Portability.Importer.Docx
+Bazaar.Server.Portability.Importer.Milanote
+Bazaar.Server.Portability.Importer.Miro
+Bazaar.Server.Portability.Importer.Obsidian
+Bazaar.Server.Portability.Importer.Trello
+Bazaar.Server.Portability.KanbanTarget.RyuseiFuda
 Bazaar.Server.Portability.Postgres
 Bazaar.Server.Portability.Sandbox
 Bazaar.Server.Portability.Sandbox.Linux
@@ -248,6 +255,7 @@ Bazaar.Server.Vms.WindowsSandbox
 Bazaar.Server.Walkthrough
 Bazaar.Server.WebAdmin
 Bazaar.Server.WhatIf
+Bazaar.Server.WhatIf.Postgres
 Bazaar.Server.Wire
 Bazaar.Server.Wire.Discovery
 Bazaar.Server.WorkLife.Postgres
