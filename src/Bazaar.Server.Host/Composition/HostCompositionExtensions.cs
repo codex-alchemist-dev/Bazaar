@@ -21,12 +21,15 @@ using Bazaar.Server.Providers.Windows.Postgres;
 using Bazaar.Server.PsychWard;
 using Bazaar.Server.PsychWard.Postgres;
 using Bazaar.Server.Reputation.Postgres;
+using Bazaar.Server.ReviewLedger;
+using Bazaar.Server.ReviewLedger.Postgres;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Souls.Postgres;
 using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.WebAdmin;
+using Bazaar.Server.Remote.Wire;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
@@ -125,26 +128,6 @@ public static class HostCompositionExtensions
             services.AddSingleton<IServiceHostProvider>(serviceHost);
         }
 
-        // Sealed bootstrap file identity (doc 61): the OS provider reads file identity for imports, chosen here by OS.
-        if (OperatingSystem.IsWindows())
-        {
-            Bazaar.Server.SealedBootstrap.WindowsSealedBootstrapServices.AddWindowsSealedBootstrapProviders(services);
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            Bazaar.Server.SealedBootstrap.LinuxSealedBootstrapServices.AddLinuxSealedBootstrapProviders(services);
-        }
-
-        // Sealed passport folder access (doc 61): owner-only folders and the root check, chosen here by OS.
-        if (OperatingSystem.IsWindows())
-        {
-            Bazaar.Server.SealedPassport.Windows.SealedPassportWindowsServiceCollectionExtensions.AddSealedPassportWindows(services);
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            Bazaar.Server.SealedPassport.Linux.SealedPassportLinuxServiceCollectionExtensions.AddSealedPassportLinux(services);
-        }
-
         // Sealed storage zeroer (doc 61): the OS provider registers itself with the static wipe helpers, so it is chosen here by OS.
         if (OperatingSystem.IsWindows())
         {
@@ -173,13 +156,17 @@ public static class HostCompositionExtensions
     }
 
     /// <summary>
-    /// Wire connection manager and codec, with a fail-closed authenticator until the Identity Service supplies the real one.
-    /// The socket endpoint (<c>UseBazaarWire</c>) is not mapped yet: it waits for authentication.
+    /// Wire connection manager and codec, and the connection authenticator (doc 02, doc 32 section 5). The socket route is mapped by the wire
+    /// module's own <c>UseBazaarWire</c>. Which authenticator answers is an explicit choice, in this order: the development authenticator
+    /// only when <c>Bazaar:DevAuth:Enabled</c> registered it (<c>AddBazaarDevAuth</c> runs first); otherwise the access-token authenticator
+    /// when the remote wire part is composed (<c>AddBazaarRemoteWire</c>, from <c>AddBazaarRemoteAuth</c>); otherwise one that refuses every
+    /// credential, so nothing unauthenticated is ever accepted.
     /// </summary>
     public static IServiceCollection AddBazaarHostWire(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddBazaarWire(configuration);
-        services.TryAddSingleton<IConnectionAuthenticator, DenyAllAuthenticator>();
+        services.TryAddSingleton<IConnectionAuthenticator>(sp =>
+            sp.GetService<AccessTokenConnectionAuthenticator>() is { } production ? production : new DenyAllAuthenticator());
         return services;
     }
 
@@ -216,6 +203,9 @@ public static class HostCompositionExtensions
         services.AddReputationPostgres();
         services.AddBazaarOutcomeLedger();
         services.AddOutcomeLedgerPostgres();
+        // Peer review capture (doc 11): the Postgres store replaces the in-memory default, so the ledger never runs unbacked in the host.
+        services.AddBazaarReviewLedger();
+        services.AddBazaarReviewLedgerPostgres();
         services.AddBazaarLoopGuardPostgres();
         services.AddBazaarLoopTripHandling();
         return services;

@@ -192,3 +192,23 @@ public interface ICouncilDissentShareSource
     /// <summary>Reads the current dissent share, a fraction in (0, 1].</summary>
     Task<decimal> GetFollowupDissentShareAsync(CancellationToken ct);
 }
+
+/// <summary>One request for ballots: who must vote, in which phase, and by when.</summary>
+/// <param name="VoteId">The vote.</param>
+/// <param name="GcId">The GC the vote runs in.</param>
+/// <param name="Phase">Independent at open; follow-up when the follow-up round starts.</param>
+/// <param name="VoterIds">The eligible voters' ids (agent ids), ordered.</param>
+/// <param name="DeadlineAt">The round's deadline.</param>
+public sealed record CouncilBallotRequest(Guid VoteId, Guid GcId, BallotPhase Phase, IReadOnlyList<string> VoterIds, DateTimeOffset DeadlineAt);
+
+/// <summary>
+/// Port that asks voters for ballots when a vote opens or its follow-up round starts (doc 10, Wake: ballot requests reach
+/// voters through doc 06's inbox kind <c>vote_request</c>). Implemented by <c>Bazaar.Server.Council.AgentTools</c> over the
+/// agents' inbox. Must be idempotent per (vote, phase, voter). Without an implementation no request is sent and agents
+/// are not woken for the vote.
+/// </summary>
+public interface ICouncilVoteRequestSink
+{
+    /// <summary>Requests a ballot from each voter in <paramref name="request"/>.</summary>
+    Task RequestBallotsAsync(CouncilBallotRequest request, CancellationToken ct);
+}

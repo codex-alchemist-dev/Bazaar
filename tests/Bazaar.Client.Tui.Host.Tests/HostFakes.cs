@@ -1,4 +1,3 @@
-using Bazaar.Admin.Composition;
 using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Server.OpsPorts;
@@ -50,29 +49,10 @@ internal sealed class FakeWiring : ITuiHostWiring
 
     public int OpsOpened { get; private set; }
 
-    public int InstallOpened { get; private set; }
-
-    public bool InstallDisposed { get; private set; }
-
     public Task<OpsWiring?> OpenOpsAsync(IReadOnlyDictionary<string, string?> variables, CancellationToken ct)
     {
         OpsOpened++;
         return Task.FromResult(Ops);
-    }
-
-    public Task<InstallWiring> OpenInstallAsync(IReadOnlyDictionary<string, string?> variables, CancellationToken ct)
-    {
-        InstallOpened++;
-        return Task.FromResult(new InstallWiring(PostgresApplyGate.Closed, new Disposed(() => InstallDisposed = true)));
-    }
-
-    private sealed class Disposed(Action action) : IAsyncDisposable
-    {
-        public ValueTask DisposeAsync()
-        {
-            action();
-            return ValueTask.CompletedTask;
-        }
     }
 
     /// <summary>Ops pieces over fakes: the audit and the crash journal are returned so the test can read them.</summary>
