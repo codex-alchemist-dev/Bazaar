@@ -13,7 +13,11 @@ public sealed record PromotionOutcome(GateDecision Final, PromotionWake? Wake);
 /// does (doc 13, "Placement" and "Scored cap"). A wake the policy does not allow becomes a defer, never a drop: the message stays in the
 /// digest. The policy never turns a defer into a wake on its own.
 /// </summary>
-public sealed class PromotionPolicy(IScoredWakeLedger? ledger, ScorerOutageMonitor? outage = null, TimeProvider? time = null)
+public sealed class PromotionPolicy(
+    IScoredWakeLedger? ledger,
+    ScorerOutageMonitor? outage = null,
+    TimeProvider? time = null,
+    IAgentCurfewProbe? curfew = null)
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly ScorerOutageMonitor _outage = outage ?? new ScorerOutageMonitor();
@@ -28,6 +32,13 @@ public sealed class PromotionPolicy(IScoredWakeLedger? ledger, ScorerOutageMonit
         ObserveScorer(raw);
         var reason = ReasonOf(raw, settings);
         if (reason is null)
+        {
+            return new PromotionOutcome(live with { Decision = GateDecisions.Defer }, null);
+        }
+
+        // Curfew (doc 13, "Design"): a wake the Skimmer starts on its own does not run in an agent's curfew unless the operator allows it.
+        if (reason is PromotionReason.Scored or PromotionReason.Outage
+            && !await CurfewAllowsAsync(raw.AgentId, settings, curfew, _time, ct).ConfigureAwait(false))
         {
             return new PromotionOutcome(live with { Decision = GateDecisions.Defer }, null);
         }
@@ -107,6 +118,34 @@ public sealed class PromotionPolicy(IScoredWakeLedger? ledger, ScorerOutageMonit
             var used = await ledger.CountLiveWakesAsync(
                 agentId, _time.GetUtcNow() - PromotionSettings.CapWindow, scoredOnly: settings.MentionExemptFromScoredCap, ct).ConfigureAwait(false);
             return used < settings.ScoredWakeCapPerHour;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// True when a Skimmer-started wake may be written for the agent now. With <c>skimmer.forced_wake_in_curfew</c> true the curfew is not
+    /// asked. Otherwise the agent must be known to be outside its curfew: in curfew, no probe, or a probe that cannot tell or fails all say
+    /// no (fail closed). The wake then waits in the digest, which is delivered when the agent is next on shift.
+    /// </summary>
+    internal static async Task<bool> CurfewAllowsAsync(
+        Guid agentId, PromotionSettings settings, IAgentCurfewProbe? probe, TimeProvider time, CancellationToken ct)
+    {
+        if (settings.ForcedWakeInCurfew)
+        {
+            return true;
+        }
+
+        if (probe is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            return await probe.IsInCurfewAsync(agentId, time.GetUtcNow(), ct).ConfigureAwait(false) is false;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

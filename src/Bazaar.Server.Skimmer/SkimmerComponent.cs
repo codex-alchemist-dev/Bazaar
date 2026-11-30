@@ -75,7 +75,8 @@ public sealed class SkimmerComponent : ICdaxModule
         services.TryAddSingleton<ScorerOutageMonitor>();
         services.TryAddSingleton<IPromotionSettingsProvider>(sp => new PromotionSettingsProvider(
             sp.GetRequiredService<PromotionSettings>(), sp.GetService<ISettingStore>()));
-        services.TryAddSingleton(sp => new PromotionPolicy(sp.GetService<IScoredWakeLedger>(), sp.GetRequiredService<ScorerOutageMonitor>(), sp.GetService<TimeProvider>()));
+        services.TryAddSingleton(sp => new PromotionPolicy(
+            sp.GetService<IScoredWakeLedger>(), sp.GetRequiredService<ScorerOutageMonitor>(), sp.GetService<TimeProvider>(), sp.GetService<IAgentCurfewProbe>()));
         services.TryAddSingleton(sp => new PromotionGuard(
             sp.GetRequiredService<ShadowSettings>(),
             sp.GetService<IPromotionSink>(),

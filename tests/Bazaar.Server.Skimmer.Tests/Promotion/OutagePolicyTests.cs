@@ -28,7 +28,7 @@ public sealed class OutagePolicyTests
             new ShadowGate(new FakeScorer(steps)),
             source,
             store,
-            new PromotionPolicy(ledger ?? new FixedLedger(0)),
+            new PromotionPolicy(ledger ?? new FixedLedger(0), curfew: Outside),
             new PromotionSettingsProvider(promotion),
             sink,
             guard);

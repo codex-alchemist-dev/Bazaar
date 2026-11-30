@@ -2,6 +2,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Skimmer.Promotion;
 using Bazaar.Server.Skimmer.Shadow;
+using Bazaar.Server.WorkLife.Scheduler.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -21,7 +22,7 @@ public sealed class GcSkimmerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["skimmer", "gc"],
-        SoftDependsOn: ["agent-turns"],
+        SoftDependsOn: ["agent-turns", "work-life-scheduler"],
         Provides: ["skimmer:gc-source"],
         EnabledByDefault: false,
         Description: "GC side of the Skimmer Bouncer: reads new messages and records shadow decisions, and queues nothing yet. Off by default until enabled.",
@@ -40,6 +41,11 @@ public sealed class GcSkimmerComponent : ICdaxModule
         services.TryAddSingleton<IPromotionSink>(sp => sp.GetService<IInboxStore>() is { } inbox
             ? new InboxPromotionSink(inbox, sp.GetService<TimeProvider>())
             : UnavailablePromotionSink.Instance);
+        // The curfew probe exists only when the schedules do; without it the Skimmer treats every agent's curfew as unknown, which blocks
+        // Skimmer-started wakes unless skimmer.forced_wake_in_curfew is true.
+        services.TryAddSingleton<IAgentCurfewProbe>(sp => sp.GetService<IAgentScheduleSource>() is { } schedules
+            ? new ScheduleCurfewProbe(schedules, sp.GetService<TimeProvider>())
+            : UnknownCurfewProbe.Instance);
         services.AddSingleton(sp => new GcShadowConsumerOptions(sp.GetRequiredService<ShadowSettings>(), depth, batch, pending));
     }
 }

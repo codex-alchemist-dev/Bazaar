@@ -100,6 +100,21 @@ internal static class PromotionFakes
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
+    /// <summary>A curfew probe with a fixed answer (null is "unknown"), or one that throws.</summary>
+    public sealed class FixedCurfew(bool? inCurfew, bool throws = false) : IAgentCurfewProbe
+    {
+        public int Asked { get; private set; }
+
+        public Task<bool?> IsInCurfewAsync(Guid agentId, DateTimeOffset now, CancellationToken ct)
+        {
+            Asked++;
+            return throws ? Task.FromException<bool?>(new InvalidOperationException("no schedule store")) : Task.FromResult(inCurfew);
+        }
+    }
+
+    /// <summary>The probe most tests use: every agent is known to be outside its curfew.</summary>
+    public static FixedCurfew Outside => new(false);
+
     public static Task<ShadowMetrics> Ready() =>
         Task.FromResult(new ShadowMetrics(200, 10, 9, 1, 0, 9000, 0, 150, true));
 

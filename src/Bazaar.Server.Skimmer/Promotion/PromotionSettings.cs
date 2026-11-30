@@ -24,11 +24,16 @@ namespace Bazaar.Server.Skimmer.Promotion;
 /// How many scorer calls in a row must fail before the scorer counts as being in a full outage, default 3 [PROPOSED: doc 13 says "a full
 /// outage" and does not define it]. One success ends the outage. A value below 1 is read as 1.
 /// </param>
+/// <param name="ForcedWakeInCurfew">
+/// <c>skimmer.forced_wake_in_curfew</c>, default false (agent scope). While false, a wake the Skimmer starts on its own (scored, outage,
+/// forced) is not written for an agent in curfew, or one whose curfew cannot be read. Doc 09 owns availability.
+/// </param>
 public sealed record PromotionSettings(
     int ScoredWakeCapPerHour = 20,
     bool MentionExemptFromScoredCap = true,
     SkimmerOutagePolicy OutagePolicy = SkimmerOutagePolicy.RulesOnly,
-    int OutageFailureThreshold = 3)
+    int OutageFailureThreshold = 3,
+    bool ForcedWakeInCurfew = false)
 {
     /// <summary>The window the cap counts over: one hour (doc 13: "per agent per hour").</summary>
     public static TimeSpan CapWindow { get; } = TimeSpan.FromHours(1);
@@ -61,12 +66,22 @@ public sealed class PromotionSettingsProvider(PromotionSettings baseline, ISetti
         {
             result = result with
             {
-                MentionExemptFromScoredCap = await store.GetAsync(SkimmerSettings.MentionExemptFromScoredCapKey, scope, ct).ConfigureAwait(false),
+                MentionExemptFromScoredCap = await store.GetAsync(SkimmerSettings.MentionExemptFromScoredCapKey, scope, cancellationToken: ct).ConfigureAwait(false),
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Keep the baseline value: the doc default.
+        }
+
+        try
+        {
+            result = result with { ForcedWakeInCurfew = await store.GetAsync(SkimmerSettings.ForcedWakeInCurfewKey, scope, cancellationToken: ct).ConfigureAwait(false) };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Keep the baseline value: false, the doc default.
+            result = result with { ForcedWakeInCurfew = false };
         }
 
         try

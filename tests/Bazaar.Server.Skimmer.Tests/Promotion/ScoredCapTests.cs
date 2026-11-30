@@ -33,7 +33,7 @@ public sealed class ScoredCapTests
             new ShadowGate(scorer),
             source,
             store,
-            new PromotionPolicy(ledger, time: time),
+            new PromotionPolicy(ledger, time: time, curfew: Outside),
             new PromotionSettingsProvider(promotion ?? new PromotionSettings()),
             sink,
             guard);
@@ -161,7 +161,7 @@ public sealed class ScoredCapTests
             new ShadowGate(Scorer(30, 9500)),
             new MemSource(30),
             store,
-            new PromotionPolicy(new StoreLedger(store)),
+            new PromotionPolicy(new StoreLedger(store), curfew: Outside),
             new PromotionSettingsProvider(new PromotionSettings(ScoredWakeCapPerHour: 3)),
             sink,
             guard);
