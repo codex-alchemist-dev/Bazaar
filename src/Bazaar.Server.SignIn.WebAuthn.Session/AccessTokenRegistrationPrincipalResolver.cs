@@ -44,6 +44,13 @@ public sealed class AccessTokenRegistrationPrincipalResolver(IAccessTokenSigner 
     }
 }
 
+/// <summary>The person store's view of a principal: it must exist and be active, so a passkey is never enrolled for a principal that cannot get a device.</summary>
+public sealed class PersonStoreRegistrationPrincipalDirectory(IRefreshCredentialStore store) : IRegistrationPrincipalDirectory
+{
+    public async Task<bool> IsActivePersonAsync(Guid principalId, CancellationToken ct = default) =>
+        await store.FindHumanAsync(principalId, ct).ConfigureAwait(false) is { Status: "active" };
+}
+
 public static class SessionServiceCollectionExtensions
 {
     /// <summary>Replaces the "nobody is signed in" resolver with the access-token one. Needs the signer and <see cref="SignedInPersonLookup"/>.</summary>
@@ -52,6 +59,8 @@ public static class SessionServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.RemoveAll<IRegistrationPrincipalResolver>();
         services.AddSingleton<IRegistrationPrincipalResolver, AccessTokenRegistrationPrincipalResolver>();
+        services.RemoveAll<IRegistrationPrincipalDirectory>();
+        services.AddSingleton<IRegistrationPrincipalDirectory, PersonStoreRegistrationPrincipalDirectory>();
         return services;
     }
 }
