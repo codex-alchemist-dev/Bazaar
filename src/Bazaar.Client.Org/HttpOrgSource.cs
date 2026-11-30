@@ -20,7 +20,7 @@ public sealed class HttpOrgSource(HttpClient http, Func<string?> credential) : I
     public static HttpOrgSource Create(ServerEndpoint endpoint, HttpMessageHandler? handler = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        var http = handler is null ? endpoint.CreateHttpClient() : new HttpClient(handler) { BaseAddress = endpoint.BaseAddress };
+        var http = endpoint.CreateHttpClient(handler);
         return new HttpOrgSource(http, () => endpoint.Credential);
     }
 

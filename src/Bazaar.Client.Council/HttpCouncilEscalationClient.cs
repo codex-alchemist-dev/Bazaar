@@ -17,7 +17,7 @@ public sealed class HttpCouncilEscalationClient(HttpClient http, Func<string?> c
     public static HttpCouncilEscalationClient Create(ServerEndpoint endpoint, HttpMessageHandler? handler = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        var client = handler is null ? endpoint.CreateHttpClient() : new HttpClient(handler) { BaseAddress = endpoint.BaseAddress };
+        var client = endpoint.CreateHttpClient(handler);
         return new HttpCouncilEscalationClient(client, () => endpoint.Credential);
     }
 
