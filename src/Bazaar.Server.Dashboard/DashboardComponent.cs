@@ -17,7 +17,9 @@ public sealed class DashboardComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["dashboard:since-last-seen"]);
+        Provides: ["dashboard:since-last-seen"],
+        Description: "Assembles the start-screen since-last-seen dashboard from pluggable section sources.",
+        Tags: ["dashboard", "client-feed"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
