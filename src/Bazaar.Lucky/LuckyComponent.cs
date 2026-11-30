@@ -1,5 +1,6 @@
 using Bazaar.Sanitization;
 using Bazaar.Degradation;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -29,6 +30,7 @@ public sealed class LuckyComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var luckySettings = configuration.GetSection("Bazaar:Lucky").Get<LuckySettings>() ?? new LuckySettings();
         luckySettings.Validate();
         services.TryAddSingleton(luckySettings);

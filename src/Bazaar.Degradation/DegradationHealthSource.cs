@@ -1,3 +1,4 @@
+#if NET11_0_OR_GREATER
 using Bazaar.Server.WebAdmin;
 using Cdax.Status;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,3 +37,4 @@ public sealed class DegradationHealthSource(
         return Task.FromResult<IReadOnlyList<HealthCheck>>(checks);
     }
 }
+#endif

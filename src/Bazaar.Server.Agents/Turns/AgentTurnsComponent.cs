@@ -12,6 +12,7 @@ using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Gc.Read;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
@@ -71,6 +72,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, AgentRuntimeSettingContribution>());
@@ -242,7 +244,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<ILogger<InboxAgentScheduler>>(),
             sp.GetRequiredService<IAgentWakeGate>(),
             // Present only when the work-life Postgres provider is composed; without it every agent counts as available (doc 09).
-            sp.GetService<IAgentAvailabilityReader>());
+            sp.GetService<IAgentAvailabilityReader>(),
+            // Module gates (the Constitution acknowledgement, doc 24): none registered means no extra check.
+            sp.GetServices<IAsyncAgentWakeGate>());
     }
 
     /// <summary>The gate used when no kill switch is composed: nothing wakes.</summary>

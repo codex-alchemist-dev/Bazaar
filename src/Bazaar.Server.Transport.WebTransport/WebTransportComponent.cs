@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Discovery;
 using Bazaar.Wire.Abstractions;
 using Cdax.Core;
@@ -36,6 +37,7 @@ public sealed class WebTransportComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection("Bazaar:Wire:WebTransport");
         if (!bool.TryParse(section["Enabled"], out var enabled) || !enabled) return;
         services.AddSingleton(sp =>

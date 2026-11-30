@@ -1,4 +1,5 @@
 using Bazaar.Degradation;
+using Bazaar.Resilience;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -7,6 +8,9 @@ namespace Bazaar.Server.Security.Audit.Anchors;
 
 public static class AuditAnchorServiceCollectionExtensions
 {
+    /// <summary>The resilience client name of the external anchor targets (doc 48 "Audit anchors", doc 05 "Outbound resilience").</summary>
+    public const string HttpClientName = "audit-anchor";
+
     /// <summary>
     /// Binds <see cref="AuditAnchorOptions"/> from the <c>AuditAnchor</c> section and validates them. When anchoring is off (the
     /// default), nothing is registered: no store, no service, no target. When it is on, registers <see cref="AuditAnchorService"/>;
@@ -33,14 +37,14 @@ public static class AuditAnchorServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IGitRunner, ProcessGitRunner>();
-        services.TryAddSingleton(_ => new HttpClient());
+        services.AddBazaarHttpClient(HttpClientName, new HttpResilienceProfile { TotalTimeout = TimeSpan.FromSeconds(30), AttemptTimeout = TimeSpan.FromSeconds(15), MaxRetries = 2, MaxConcurrency = 4 });
         // Anchoring checkpoints the audit log, so without the audit module the service is absent (null) and nothing is anchored.
         services.TryAddSingletonOrNull(
             "security",
             "audit-anchor",
             [typeof(IAuditLog)],
             sp => new AuditAnchorService(
-                options.CreateTargets(sp.GetRequiredService<HttpClient>(), sp.GetRequiredService<IGitRunner>(), sp.GetRequiredService<TimeProvider>()),
+                options.CreateTargets(sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName), sp.GetRequiredService<IGitRunner>(), sp.GetRequiredService<TimeProvider>()),
                 sp.GetRequiredService<IAuditAnchorStore>(),
                 sp.GetRequiredService<IAuditLog>(),
                 sp.GetRequiredService<IAuditAnchorFailureLog>(),

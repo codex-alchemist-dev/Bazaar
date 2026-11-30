@@ -1,4 +1,9 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Gateway.Adapters;
+using Bazaar.Server.Gateway.DefaultRoutes;
+using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Secrets;
+using Cdax.Settings;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -30,6 +35,8 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         // The provider's wrapper resolves the gateway's OpenAI chat factory, which the openai_chat adapter registers, so it needs both.
         DependsOn: ["gateway", "adapter-openai-chat"],
         Provides: ["gateway:provider:freellmapi"],
+        // The secrets resolver (secrets) supplies the FreeLLMAPI key for guided setup; without it the setup is unavailable.
+        SoftDependsOn: ["secrets"],
         Description: "Connects the gateway to a FreeLLMAPI server, with its routing diagnostics, HTTP client and a start-time key check.",
         Tags: ["ai-gateway", "provider"]);
 
@@ -38,6 +45,7 @@ public sealed class FreeLlmApiComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         if (!IsEnabled(configuration))
@@ -64,6 +72,23 @@ public sealed class FreeLlmApiComponent : ICdaxModule
 
         // Wraps the openai_chat adapter that the OpenAI provider registers. Present only when FreeLLMAPI is on.
         services.AddSingleton<IOpenAiChatAdapterWrapper, FreeLlmApiOpenAiChatWrapper>();
+
+        // FreeLLMAPI can serve the delegated custom/* route (doc 05), so the default-route seeder may seed it. Present only when on.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IDelegatedRouteProvider, FreeLlmApiDelegatedRouteProvider>());
+
+        // Guided setup (doc 05, steps 1 to 7) with a durable acknowledgement store, for the admin panel and the setup host to run.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, FreeLlmApiSettingContribution>());
+        services.TryAddSingleton<IWarningAcknowledgementStore, SettingsWarningAcknowledgementStore>();
+        // Built only when the secrets resolver is registered. Otherwise the setup resolves to null and the admin panel shows it as unavailable.
+        services.TryAddSingletonOrNull<FreeLlmApiGuidedSetup>(
+            "freellmapi",
+            "guided-setup",
+            [typeof(ISecretResolver)],
+            sp => new FreeLlmApiGuidedSetup(
+                sp.GetRequiredKeyedService<HttpClient>(HttpClientKey),
+                sp.GetRequiredService<ISecretResolver>(),
+                sp.GetRequiredService<IWarningAcknowledgementStore>(),
+                sp.GetService<TimeProvider>()));
     }
 
     /// <summary>
@@ -94,4 +119,11 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         probe.ApplyManagedSidecarDefaults();
         return probe.Enabled;
     }
+}
+
+/// <summary>Tells the default-route seeder that FreeLLMAPI is installed and can serve a delegated route.</summary>
+internal sealed class FreeLlmApiDelegatedRouteProvider : IDelegatedRouteProvider
+{
+    /// <inheritdoc />
+    public string ProviderId => FreeLlmApiProvider.ProviderId;
 }

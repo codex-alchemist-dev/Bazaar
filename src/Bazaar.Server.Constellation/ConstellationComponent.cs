@@ -1,6 +1,7 @@
 using Bazaar.Degradation;
 using Bazaar.Server.Constellation.Layout;
 using Bazaar.Server.Constellation.Tiles;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Vault.Index;
 using Cdax.Core;
@@ -41,6 +42,7 @@ public sealed partial class ConstellationComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The base graph is the Vault when one is configured, else empty. Source features (gc, task, pr, commit, branch, screenshot)

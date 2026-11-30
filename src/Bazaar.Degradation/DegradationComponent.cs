@@ -1,4 +1,7 @@
+#if NET11_0_OR_GREATER
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WebAdmin;
+#endif
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -28,8 +31,13 @@ public sealed class DegradationComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+#if NET11_0_OR_GREATER
+        services.AddModuleHealth(Manifest);
+#endif
         services.TryAddSingleton<DegradedPartsRegistry>();
         services.TryAddSingleton<IDegradedParts>(sp => sp.GetRequiredService<DegradedPartsRegistry>());
+#if NET11_0_OR_GREATER
         services.AddSingleton<IAdminHealthSource, DegradationHealthSource>();
+#endif
     }
 }

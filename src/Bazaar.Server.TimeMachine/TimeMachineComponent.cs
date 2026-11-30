@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Degradation;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -31,6 +32,7 @@ public sealed class TimeMachineComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         services.AddBazaarTimeMachine();
     }
 }
