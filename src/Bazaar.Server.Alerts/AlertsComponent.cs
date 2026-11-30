@@ -1,5 +1,8 @@
+using Bazaar.Server.Gc.Read;
+using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
+using Bazaar.Server.Setup.FirstRun;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Jobs;
@@ -61,16 +64,32 @@ public sealed class AlertsComponent : ICdaxModule
             sp.GetRequiredService<AlertService>(),
             null,
             sp.GetService<TimeProvider>(),
-            sp.GetService<ILogger<AlertReminderSweep>>()));
+            sp.GetService<ILogger<AlertReminderSweep>>(),
+            sp.GetServices<IAlertReminderSink>(),
+            sp.GetRequiredService<AlertTierRegistry>()));
 
         // Reminders run on the Jobs module's recurring job; without Jobs an in-process timer takes over.
         services.AddSingleton(new RecurringJob(AlertSweepJobHandler.JobKind, TimeSpan.FromMinutes(1)));
         services.AddSingleton<IJobHandler>(sp => new AlertSweepJobHandler(sp.GetRequiredService<AlertReminderSweep>()));
         services.AddHostedService<AlertSweepFallbackService>();
 
+        // GC lines: one append-only system event per change and one folded line per GC per pass. Without the GC module there are none.
+        services.TryAddSingleton(sp => sp.GetService<IGcLogWriter>() is { } gcWriter
+            ? new AlertGcLines(gcWriter, sp.GetRequiredService<AlertTierRegistry>(), sp.GetService<IGeneralGcReader>(), sp.GetService<IGcLogReader>(), sp.GetService<AlertGcOptions>())
+            : null!);
+        services.AddSingleton<IAlertSubscriber>(sp => sp.GetService<AlertGcLines>() is { } lines ? lines : NoAuditSubscriber.Instance);
+        services.AddSingleton<IAlertReminderSink>(sp => sp.GetService<AlertGcLines>() is { } lines ? lines : NoReminderSink.Instance);
+
         // The audit copy goes to Tabula's log when it is composed; absent, alert events live only in alert_event.
         services.AddSingleton<IAlertSubscriber>(sp => sp.GetService<IAuditLog>() is { } audit ? new AlertAuditSubscriber(audit) : NoAuditSubscriber.Instance);
     }
+}
+
+internal sealed class NoReminderSink : IAlertReminderSink
+{
+    public static NoReminderSink Instance { get; } = new();
+
+    public ValueTask DeliverAsync(AlertReminderLine line, IReadOnlyList<AlertRecord> alerts, CancellationToken ct = default) => ValueTask.CompletedTask;
 }
 
 internal sealed class NoAuditSubscriber : IAlertSubscriber
