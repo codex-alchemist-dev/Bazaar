@@ -15,7 +15,9 @@ public sealed class ProjectsPostgresComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         // The project store writes its audit rows in the same transaction (ITransactionalAuditLog), so it needs audit.
         DependsOn: ["audit"],
-        Provides: ["projects:provider:postgres"]);
+        Provides: ["projects:provider:postgres"],
+        Description: "Postgres stores for projects and membership, which the host composes through its extension methods.",
+        Tags: ["company", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

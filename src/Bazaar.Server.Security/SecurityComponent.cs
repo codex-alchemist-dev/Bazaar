@@ -22,7 +22,9 @@ public sealed class SecurityComponent : ICdaxModule
         DependsOn: [],
         Provides: ["feature:security"],
         // The ward reports denials only when psych-ward is there; audit anchoring needs the audit log and is off by default.
-        SoftDependsOn: ["psych-ward", "audit"]);
+        SoftDependsOn: ["psych-ward", "audit"],
+        Description: "Owner approvals, the leased credential matcher, the agent tool policy engine and session taint tracking.",
+        Tags: ["security", "approvals"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

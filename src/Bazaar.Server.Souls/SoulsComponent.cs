@@ -34,7 +34,8 @@ public sealed class SoulsComponent : ICdaxModule
         Provides: ["feature:souls"],
         Description: "Soul charter source and writer, judgment writer and retirement coordinator.",
         SingleOwnerSeams: ["ISoulCharterSource"],
-        SoftDependsOn: ["vault", "identity", "vms"]);
+        SoftDependsOn: ["vault", "identity", "vms"],
+        Tags: ["agents", "identity"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -63,6 +64,9 @@ public sealed class SoulsComponent : ICdaxModule
             sp => new VaultSoulCharterWriter(sp.GetRequiredService<IVaultPageWriter>()),
             part => new UnavailableSouls(part));
 
+        // The decision files go to the Vault writer (doc 18). Without a configured Vault the writer is absent: the judgment writer
+        // still resolves and a judgment fails loudly when recorded.
+        services.TryAddSingleton<IDecisionFileWriter>(sp => new VaultDecisionFileWriter(sp.GetService<IVaultWriter>()));
         services.AddJudgmentWriter();
 
         Type[] retirement = [typeof(IPassportRevoker), typeof(ITokenRevoker), typeof(IVmDiskRetirer), typeof(ISoulBindings)];

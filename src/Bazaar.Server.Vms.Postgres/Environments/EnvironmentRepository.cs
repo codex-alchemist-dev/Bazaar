@@ -42,6 +42,16 @@ public sealed class EnvironmentRepository(NpgsqlDataSource dataSource) : IEnviro
         return await reader.ReadAsync(ct).ConfigureAwait(false) ? ReadImage(reader) : null;
     }
 
+    public async Task<GoldenImageRecord?> GetNewestReadyGoldenImageAsync(VmOs os, CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand(
+            $"SELECT {_imageColumns} FROM golden_image WHERE os = @os AND state = @state ORDER BY version DESC, created_at DESC LIMIT 1");
+        cmd.Parameters.AddWithValue("os", EnvironmentText.ToDb(os));
+        cmd.Parameters.AddWithValue("state", EnvironmentText.ToDb(GoldenImageState.Ready));
+        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? ReadImage(reader) : null;
+    }
+
     /// <summary>Sets a golden image's state. Returns false when no image has that id.</summary>
     public async Task<bool> SetGoldenImageStateAsync(Guid id, GoldenImageState state, CancellationToken ct = default)
     {

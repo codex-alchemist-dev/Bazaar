@@ -26,7 +26,9 @@ public sealed class WebTransportComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         // Hard: a wire transport is meaningless without the wire module and its authenticator (IWireTransportAuthenticator).
         DependsOn: ["wire"],
-        Provides: ["wire:transport:webtransport"]);
+        Provides: ["wire:transport:webtransport"],
+        Description: "Optional wire transport that serves the Bazaar protocol over WebTransport.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

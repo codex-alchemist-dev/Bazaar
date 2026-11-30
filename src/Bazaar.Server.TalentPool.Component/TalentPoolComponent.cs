@@ -31,7 +31,9 @@ public sealed class TalentPoolComponent : ICdaxModule
         Provides: ["feature:talent-pool"],
         // Soft: the Soul and gateway services only matter when a talent is instantiated. Without them the library and grants still work,
         // and instantiating a talent answers "unavailable" (docs/design/BAZAAR-COMPONENTS.md section 4.3).
-        SoftDependsOn: ["souls", "gateway"]);
+        SoftDependsOn: ["souls", "gateway"],
+        Description: "Talent Pool feature that stores agent templates for hiring, with hire and retirement run as Council motions.",
+        Tags: ["agents", "company"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

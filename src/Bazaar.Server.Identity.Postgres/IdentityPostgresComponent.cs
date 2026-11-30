@@ -20,7 +20,9 @@ public sealed class IdentityPostgresComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         // The GitHub App key store seals its keys with the KEK (IKekProvider, ISoulDekStore), so this provider needs identity-kek.
         DependsOn: ["identity-kek"],
-        Provides: ["provider:identity-postgres"]);
+        Provides: ["provider:identity-postgres"],
+        Description: "Postgres identity provider with the read-only credential directory that the identity service looks people up in.",
+        Tags: ["identity", "provider", "data"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -34,7 +34,9 @@ public sealed class VaultComponent : ICdaxModule
         Provides: ["feature:vault"],
         // Soft: the git provider is the Vault's engine. Without it the writer and the index are unavailable, and reads and search still work
         // (docs/design/BAZAAR-COMPONENTS.md section 4.3).
-        SoftDependsOn: ["git"]);
+        SoftDependsOn: ["git"],
+        Description: "Stores and indexes Markdown notes with wiki-links in a git repo, with Postgres holding only the index.",
+        Tags: ["vault", "memory"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

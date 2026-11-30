@@ -37,7 +37,9 @@ public sealed class CommunityComponent : ICdaxModule
         Provides: ["feature:community"],
         // Owner keys, the HTTP rate bucket and the connection authenticator are used when present; without them the draft decision
         // and the owner-only routes answer "unavailable" (docs/design/BAZAAR-COMPONENTS.md section 4.3).
-        SoftDependsOn: ["approvals", "wire", "http-rate-limiting"]);
+        SoftDependsOn: ["approvals", "wire", "http-rate-limiting"],
+        Description: "Community and external platforms: drafts, gates, quotas and blocklists for posting outside Bazaar.",
+        Tags: ["community", "safety"]);
 
     /// <summary>
     /// Policy entry for <c>community.propose_post</c> (doc 36 WP8, PROPOSED). The tool only stores a draft; the post needs the sponsor's

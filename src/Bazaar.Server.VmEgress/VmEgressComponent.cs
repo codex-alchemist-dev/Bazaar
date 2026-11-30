@@ -19,7 +19,9 @@ public sealed class VmEgressComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         // Hard: every egress decision is audited and the module fails closed, so it has nothing useful to do without the audit log.
         DependsOn: ["audit"],
-        Provides: ["feature:vm-egress"]);
+        Provides: ["feature:vm-egress"],
+        Description: "Controls outbound network egress from agent VMs, with the enforcer chosen per host platform.",
+        Tags: ["vm", "security"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

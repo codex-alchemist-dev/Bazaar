@@ -24,7 +24,9 @@ public sealed class OrgComponent : ICdaxModule
         DependsOn: ["gc"],
         Provides: ["feature:company-org"],
         // The names come from the agents module; without it the directory lists no agents and the Org pane still works.
-        SoftDependsOn: ["agent-turns"]);
+        SoftDependsOn: ["agent-turns"],
+        Description: "Company org chart: loans agents between teams and keeps the agent directory, with relation storage from a Postgres provider.",
+        Tags: ["company", "agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

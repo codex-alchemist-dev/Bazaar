@@ -16,7 +16,9 @@ public sealed class CodingRunnerComponent : ICdaxModule
         DependsOn: ["coding-permissions", "coding-git"],
         Provides: ["coding-runner:tools"],
         // Soft: each tool whose service is missing answers "unavailable" (docs/design/BAZAAR-COMPONENTS.md section 4.3).
-        SoftDependsOn: ["repomap", "coding-review", "subagents", "coding-store"]);
+        SoftDependsOn: ["repomap", "coding-review", "subagents", "coding-store"],
+        Description: "Tool runner for agent coding. Dispatches coding tools through the permission and git ports.",
+        Tags: ["coding", "agents"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

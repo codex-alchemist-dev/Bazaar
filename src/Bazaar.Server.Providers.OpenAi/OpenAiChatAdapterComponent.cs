@@ -23,7 +23,9 @@ public sealed class OpenAiChatAdapterComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         // An adapter for the gateway: it registers the gateway's adapter factory and model adapter registration, so it needs gateway.
         DependsOn: ["gateway"],
-        Provides: ["gateway:adapter:" + WireName]);
+        Provides: ["gateway:adapter:" + WireName],
+        Description: "Wire adapter for OpenAI-compatible chat APIs, which FreeLLMAPI routing can wrap.",
+        Tags: ["ai-gateway", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

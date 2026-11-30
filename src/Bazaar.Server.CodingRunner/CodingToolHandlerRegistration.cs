@@ -68,9 +68,9 @@ public static class CodingToolHandlerRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<ICodingToolHandler>(sp => new ShellToolHandler(sp.GetRequiredService<IGuestWorktreeSource>()));
-        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "run-checks", [typeof(Bazaar.Server.CodingStore.ICheckRunStore)]) is { } checksGap
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "run-checks", [typeof(Bazaar.Server.CodingStore.ICheckRunStore), typeof(Bazaar.Server.Verification.IChangeRules)]) is { } checksGap
             ? new UnavailableToolHandler(RunChecksToolHandler.ToolName, ToolCapabilityClass.Read, writes: true, checksGap)
-            : new RunChecksToolHandler(sp.GetRequiredService<ICheckSubjectSource>(), sp.GetRequiredService<IGuestWorktreeSource>(), sp.GetRequiredService<Bazaar.Server.CodingStore.ICheckRunStore>()));
+            : new RunChecksToolHandler(sp.GetRequiredService<ICheckSubjectSource>(), sp.GetRequiredService<IGuestWorktreeSource>(), sp.GetRequiredService<Bazaar.Server.CodingStore.ICheckRunStore>(), sp.GetRequiredService<Bazaar.Server.Verification.IChangeRules>()));
         return services;
     }
 

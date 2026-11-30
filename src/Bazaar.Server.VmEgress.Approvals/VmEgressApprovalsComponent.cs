@@ -19,7 +19,9 @@ public sealed class VmEgressApprovalsComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         // Hard: the approval gate records every growth decision in the audit log, so it has nothing useful to do without it.
         DependsOn: ["audit"],
-        Provides: ["feature:vm-egress-approvals"]);
+        Provides: ["feature:vm-egress-approvals"],
+        Description: "Approval flow for agent VM egress requests; the host still registers its services.",
+        Tags: ["vm", "approvals"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

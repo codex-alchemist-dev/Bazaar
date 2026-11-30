@@ -21,7 +21,9 @@ public sealed class LuckyComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:lucky"],
-        SoftDependsOn: ["sanitization"]);
+        SoftDependsOn: ["sanitization"],
+        Description: "The I'm Feeling Lucky module: a timed owner-started brainstorm where opted-in agents record ideas and the owner marks some for cards.",
+        Tags: ["agents", "chat"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

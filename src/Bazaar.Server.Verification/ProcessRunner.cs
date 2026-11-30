@@ -3,17 +3,13 @@ using System.Text;
 
 namespace Bazaar.Server.Verification;
 
-public sealed record ProcessResult(int ExitCode, bool TimedOut, string Output);
-
-/// <summary>Seam for running external commands; the gate never trusts an exit code it did not observe itself.</summary>
-public interface IProcessRunner
-{
-    Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken ct = default);
-}
-
+/// <summary>
+/// Runs commands directly on the host with no confinement. Registered by the module only when <c>Bazaar:Verification:AllowUnconfinedRunner</c>
+/// is true (development and the gate's own tests); production composition fails closed until a confined <see cref="IProcessRunner"/> is supplied.
+/// </summary>
 public sealed class ProcessRunner : IProcessRunner
 {
-    public async Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken ct = default)
+    public async Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, IReadOnlyDictionary<string, string>? environment = null, CancellationToken ct = default)
     {
         var info = new ProcessStartInfo(executable)
         {
@@ -22,6 +18,11 @@ public sealed class ProcessRunner : IProcessRunner
             RedirectStandardError = true,
             UseShellExecute = false,
         };
+        foreach (var (key, value) in environment ?? new Dictionary<string, string>())
+        {
+            info.Environment[key] = value;
+        }
+
         foreach (var arg in arguments)
         {
             info.ArgumentList.Add(arg);

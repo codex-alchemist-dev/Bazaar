@@ -20,7 +20,9 @@ public sealed class PortabilityKanbanTargetRyuseiFudaComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         // The import store is an adapter over the Kanban task service, so it needs kanban.
         DependsOn: ["kanban"],
-        Provides: ["portability-kanban-target:ryusei-fuda"]);
+        Provides: ["portability-kanban-target:ryusei-fuda"],
+        Description: "Writes imported tasks into the Kanban board through the RyuseiFuda task service.",
+        Tags: ["portability", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

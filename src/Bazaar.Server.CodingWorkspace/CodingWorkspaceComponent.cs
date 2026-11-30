@@ -16,7 +16,9 @@ public sealed class CodingWorkspaceComponent : ICdaxModule
         DependsOn: [],
         Provides: ["coding-workspace:tasks"],
         // Without the git service the subagent worktree allocator answers "unavailable" (docs/design/BAZAAR-COMPONENTS.md section 4.3).
-        SoftDependsOn: ["coding-git"]);
+        SoftDependsOn: ["coding-git"],
+        Description: "Coding workspace. Sets up per-task workspaces for agent coding from the operator's coding settings.",
+        Tags: ["coding", "agents"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

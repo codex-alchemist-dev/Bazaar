@@ -61,7 +61,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
         Provides: ["feature:agent-turns"],
         Description: "The agent turn loop: context assembly, tool dispatch, turn runner and wake scheduler.",
         SingleOwnerSeams: ["ITurnRunner", "TurnRunner"],
-        SoftDependsOn: ["security", "audit", "souls", "gateway"]);
+        SoftDependsOn: ["security", "audit", "souls", "gateway"],
+        Tags: ["agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -191,7 +191,7 @@ public sealed partial class GuestChannelOpener : BackgroundService
                 }
             }
 
-            if (_registry.Find(target.VmId) is not null)
+            if (_registry.Find(target.VmId) is not null || !target.Openable)
             {
                 continue;
             }
@@ -304,7 +304,7 @@ public sealed partial class GuestChannelOpener : BackgroundService
                     throw new InvalidOperationException("The hypervisor does not know the VM yet.");
                 }
 
-                var handshake = new GuestHandshake(target.VmId.ToString("D"), target.Nonce);
+                var handshake = new GuestHandshake(target.VmId.ToString("D"), target.Nonce, target.Verifier);
                 var channel = await _factory.OpenAsync(_listener, peerId, handshake, linked.Token).ConfigureAwait(false);
 
                 // The registrar disposes the channel on every refusal. It checks the VM store; the name check below is a second look at what it recorded.
@@ -465,7 +465,7 @@ public sealed partial class GuestChannelOpener : BackgroundService
         && GuestChannelRegistry.TryParseAgentId(target.AgentId, out _)
         && GuestChannelRegistry.IsValidVmName(target.BackendRef)
         && Enum.IsDefined(target.Os)
-        && !string.IsNullOrEmpty(target.Nonce);
+        && (target.Verifier is not null || !string.IsNullOrEmpty(target.Nonce));
 
     private void Release(VmWork work)
     {
