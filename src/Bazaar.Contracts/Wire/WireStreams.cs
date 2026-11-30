@@ -33,13 +33,17 @@ public static class WireStreams
     /// <summary>The stream name for a GC.</summary>
     public static string Gc(Guid gcId) => GcPrefix + gcId.ToString("D");
 
-    /// <summary>Reads the GC id out of a <c>gc:&lt;id&gt;</c> stream name.</summary>
+    /// <summary>
+    /// Reads the GC id out of a <c>gc:&lt;id&gt;</c> stream name. Only the canonical lowercase form is accepted, so one GC has
+    /// exactly one stream name; an upper-case spelling of the same id is refused rather than treated as a second stream.
+    /// </summary>
     public static bool TryParseGc(string? stream, out Guid gcId)
     {
         gcId = default;
         return stream is not null
             && stream.StartsWith(GcPrefix, StringComparison.Ordinal)
-            && Guid.TryParseExact(stream.AsSpan(GcPrefix.Length), "D", out gcId);
+            && Guid.TryParseExact(stream.AsSpan(GcPrefix.Length), "D", out gcId)
+            && string.Equals(stream, Gc(gcId), StringComparison.Ordinal);
     }
 
     /// <summary>The stream name for a terminal pane.</summary>
@@ -83,12 +87,13 @@ public static class WireStreams
     /// <summary>The stream name for a graph.</summary>
     public static string Graph(Guid graphId) => GraphPrefix + graphId.ToString("D");
 
-    /// <summary>Reads the graph id out of a <c>graph:&lt;id&gt;</c> stream name.</summary>
+    /// <summary>Reads the graph id out of a <c>graph:&lt;id&gt;</c> stream name. Only the canonical lowercase form is accepted.</summary>
     public static bool TryParseGraph(string? stream, out Guid graphId)
     {
         graphId = default;
         return stream is not null
             && stream.StartsWith(GraphPrefix, StringComparison.Ordinal)
-            && Guid.TryParseExact(stream.AsSpan(GraphPrefix.Length), "D", out graphId);
+            && Guid.TryParseExact(stream.AsSpan(GraphPrefix.Length), "D", out graphId)
+            && string.Equals(stream, Graph(graphId), StringComparison.Ordinal);
     }
 }
