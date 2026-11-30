@@ -325,6 +325,18 @@ public static class HostApplicationExtensions
             Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityServiceCollectionExtensions.AddBazaarMailBuiltInIdentity(services);
             Bazaar.Server.Mail.BuiltIn.Identity.Postgres.MailBuiltInIdentityPostgresServiceCollectionExtensions.AddBazaarMailBuiltInIdentityPostgres(services);
         }
+        // Inbound delivery and submission for the built-in server (doc 22 WP4 and WP6, PROPOSED): replaces the deferring sinks that answer 451.
+        // Not default-installed: an operator enables mail-delivery (and mail-delivery-postgres for the store) to turn it on.
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Mail.Delivery.MailDeliveryComponent.ManifestDefinition))
+        {
+            Bazaar.Server.Mail.Delivery.MailDeliveryServiceCollectionExtensions.AddBazaarMailDelivery(services);
+        }
+
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Mail.Delivery.Postgres.MailDeliveryPostgresComponent.ManifestDefinition))
+        {
+            Bazaar.Server.Mail.Delivery.Postgres.MailDeliveryPostgresServiceCollectionExtensions.AddBazaarMailDeliveryPostgres(services);
+        }
+
         services.AddBazaarMailPostgres();
         // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
         services.AddBazaarCommunityPostgres();
