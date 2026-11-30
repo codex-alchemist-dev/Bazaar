@@ -934,6 +934,7 @@
     <Project Path="src/Bazaar.Server.IssueFiler/Bazaar.Server.IssueFiler.csproj" />
     <Project Path="src/Bazaar.Server.IssueFiler.Postgres/Bazaar.Server.IssueFiler.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.IssueFiler.Sinks.GitHub/Bazaar.Server.IssueFiler.Sinks.GitHub.csproj" />
+    <Project Path="src/Bazaar.Server.IssueFiler.Sources.Crash/Bazaar.Server.IssueFiler.Sources.Crash.csproj" />
     <Project Path="src/Bazaar.Server.ProgramLogs.Abstractions/Bazaar.Server.ProgramLogs.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ProgramLogs/Bazaar.Server.ProgramLogs.csproj" />
     <Project Path="src/Bazaar.Testing/Bazaar.Testing.csproj" />
@@ -1058,6 +1059,7 @@
     <Project Path="tests/Bazaar.Server.IssueFiler.Tests/Bazaar.Server.IssueFiler.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Postgres.Tests/Bazaar.Server.IssueFiler.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Sinks.GitHub.Tests/Bazaar.Server.IssueFiler.Sinks.GitHub.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.IssueFiler.Sources.Crash.Tests/Bazaar.Server.IssueFiler.Sources.Crash.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ProgramLogs.Tests/Bazaar.Server.ProgramLogs.Tests.csproj" />
     <Project Path="tests/Bazaar.Secrets.Tests/Bazaar.Secrets.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Core.Tests/Bazaar.Client.Core.Tests.csproj" />

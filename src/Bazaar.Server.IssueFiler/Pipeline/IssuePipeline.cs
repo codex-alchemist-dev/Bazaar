@@ -149,32 +149,8 @@ public sealed class IssuePipeline : IIssueSignalIntake
         return null;
     }
 
-    private async ValueTask<ConsentMode> EffectiveModeAsync(IssueSignal signal, CancellationToken ct)
-    {
-        var rows = new List<ConsentMode>();
-        var own = await _consent.GetAsync(signal.Scope, signal.SignalKind, _options.SinkId, ct).ConfigureAwait(false);
-        if (own is not null)
-        {
-            rows.Add(own.Mode);
-        }
-
-        var install = new SignalScope("install", _options.InstallScopeId);
-        if (signal.Scope != install)
-        {
-            var row = await _consent.GetAsync(install, signal.SignalKind, _options.SinkId, ct).ConfigureAwait(false);
-            if (row is not null)
-            {
-                rows.Add(row.Mode);
-            }
-        }
-
-        if (rows.Count == 0)
-        {
-            return ConsentMode.Off;
-        }
-
-        return (ConsentMode)Math.Min((int)rows.Min(), (int)_options.DefaultMode);
-    }
+    private ValueTask<ConsentMode> EffectiveModeAsync(IssueSignal signal, CancellationToken ct) =>
+        ConsentResolution.ResolveAsync(_consent, _options, signal.Scope, signal.SignalKind, ct);
 
     private async ValueTask<IntakeResult> FileNewAsync(DateTimeOffset now, IssueSignal signal, IssueGroup group, GroupSummary summary, IIssueTemplate template, IIssueSink sink, SinkTarget target, ConsentMode mode, CancellationToken ct)
     {

@@ -10,6 +10,7 @@
     { "type": "Bazaar.Server.Settings.Component.SettingsComponent", "assembly": "Bazaar.Server.Settings.Component" },
     { "type": "Bazaar.Server.IssueFiler.IssueFilerComponent", "assembly": "Bazaar.Server.IssueFiler" },
     { "type": "Bazaar.Server.IssueFiler.Sinks.GitHub.IssueFilerSinkGitHubComponent", "assembly": "Bazaar.Server.IssueFiler.Sinks.GitHub" },
+    { "type": "Bazaar.Server.IssueFiler.Sources.Crash.IssueFilerSourceCrashComponent", "assembly": "Bazaar.Server.IssueFiler.Sources.Crash" },
     { "type": "Bazaar.Server.Setup.Host.SetupComponent", "assembly": "Bazaar.Server.Setup.Host" },
     { "type": "Bazaar.Setup.Naming.BazaarSetupNamingComponent", "assembly": "Bazaar.Setup.Naming" },
     { "type": "Bazaar.Server.Walkthrough.WalkthroughComponent", "assembly": "Bazaar.Server.Walkthrough" },
