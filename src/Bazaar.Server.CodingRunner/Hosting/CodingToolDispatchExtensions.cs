@@ -1,6 +1,8 @@
 using Bazaar.Contracts.Gateway;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.CodingEdit;
+using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
 using Bazaar.Server.Security.Policy;
@@ -164,23 +166,43 @@ public static class CodingToolDispatchExtensions
 
         services.AddBazaarCodingToolHandlers();
         // The edit format per agent is benchmark-driven (doc 17, Settings); until a model has a measured format, every agent gets the default.
-        services.AddSingleton<ICodingToolHandler>(sp => new EditToolHandler(sp.GetRequiredService<EditToolRouter>(), _ => EditFormatSetting.Default, sp.GetRequiredService<IGuestWorktreeSource>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing("coding-runner", "edit", [typeof(EditToolRouter)]) is { } editGap
+            ? new CodingToolHandlerRegistration.UnavailableToolHandler(EditToolHandler.ToolName, ToolCapabilityClass.Read, writes: true, editGap)
+            : new EditToolHandler(sp.GetRequiredService<EditToolRouter>(), _ => EditFormatSetting.Default, sp.GetRequiredService<IGuestWorktreeSource>()));
         services.AddBazaarCodingRunner();
 
+        services.AddDegradationNeed("coding-runner", "tool-bridge", typeof(ISessionTaintStore));
         foreach (var offer in Offers)
         {
             var name = offer.Capability.Name;
-            services.AddSingleton(sp => new ToolRegistration(name, new CodingToolBridge(
+            // Without the session taint store the bridge cannot label the call's trust, so the tool fails closed instead of running.
+            services.AddSingleton(sp => new ToolRegistration(
                 name,
-                sp.GetRequiredService<ICodingToolRunner>(),
-                sp.GetRequiredService<ISessionTaintStore>(),
-                sp.GetRequiredService<ICodingSessionWorktreeKeys>())));
+                sp.Missing("coding-runner", "tool-bridge", [typeof(ISessionTaintStore)]) is { } bridgeGap
+                    ? new UnavailableCodingToolBridge(bridgeGap)
+                    : new CodingToolBridge(
+                        name,
+                        sp.GetRequiredService<ICodingToolRunner>(),
+                        sp.GetRequiredService<ISessionTaintStore>(),
+                        sp.GetRequiredService<ICodingSessionWorktreeKeys>())));
             services.AddSingleton(offer.Capability);
             services.AddSingleton(new ModelToolDefinition(name, offer.Description, offer.ParametersJsonSchema));
         }
 
         return services;
     }
+}
+
+/// <summary>
+/// The tool bridge when the session taint store is not installed. Every call fails with <see cref="PartUnavailableException"/> and
+/// nothing runs, because a call without a trust label must not execute.
+/// </summary>
+/// <param name="part">What is missing.</param>
+internal sealed class UnavailableCodingToolBridge(DegradedPart part) : IContextualTool
+{
+    /// <inheritdoc />
+    public Task<string> ExecuteAsync(System.Text.Json.JsonElement args, Bazaar.Server.Agents.Turns.Tools.ToolCallContext context, CancellationToken cancellationToken) =>
+        throw new PartUnavailableException(part);
 }
 
 /// <summary>One coding tool as offered to agents: its policy entry and what the model is told.</summary>

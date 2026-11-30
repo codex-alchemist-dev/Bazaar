@@ -7,6 +7,7 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Setup.Naming\Bazaar.Setup.Naming.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Constitution.Abstractions\Bazaar.Server.Setup.Constitution.Abstractions.csproj" />

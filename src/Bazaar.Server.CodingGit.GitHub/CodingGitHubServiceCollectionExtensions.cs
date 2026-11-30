@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.Git;
@@ -12,6 +13,9 @@ namespace Bazaar.Server.CodingGit.GitHub;
 /// <summary>Registration for the GitHub provider of the coding git module (the git workspace engine and its host ports).</summary>
 public static class CodingGitHubServiceCollectionExtensions
 {
+    /// <summary>The module id, used for the degraded-part report.</summary>
+    private const string Module = "coding-git-github";
+
     /// <summary>
     /// Binds the coding git ports to the GitHub workspace: the repository directory over <c>Coding:Workspace:Repos</c>, the repository source and the
     /// <see cref="ICodingRepoDirectory"/> adapter, the <see cref="GitWorkspace"/>, the <see cref="ICodingGitEngine"/> and the
@@ -34,29 +38,52 @@ public static class CodingGitHubServiceCollectionExtensions
         // The operator's repos are also the git directory in production, so the engine's registered-clone marker, the push
         // credential source and the coding repo source all read the same installation and repository (TryAdd: a host
         // registration made first still wins).
-        services.TryAddSingleton<IGitRepositoryDirectory>(sp => new CodingWorkspaceRepoDirectory(sp.GetRequiredService<CodingWorkspaceOptions>()));
+        // Every consumer of the git directory already treats it as optional (null means "use Coding:Workspace:Repos"), so it is null
+        // when the workspace module's options are not there.
+        services.TryAddSingletonOrNull<IGitRepositoryDirectory>(
+            Module,
+            "repo-directory",
+            [typeof(CodingWorkspaceOptions)],
+            sp => new CodingWorkspaceRepoDirectory(sp.GetRequiredService<CodingWorkspaceOptions>()));
         services.AddBazaarCodingWorkspaceSources(configuration);
 
         // The workspace reads its root from the host, so the two cannot disagree. A work-share layout, when bound, supplies the
         // per-agent root (doc 16).
         services.TryAddSingleton(sp => new GitWorkspaceOptions { RootPath = workspaceRootOf(sp) });
-        services.TryAddSingleton(sp => new GitWorkspace(
-            sp.GetRequiredService<IGitProvider>(),
-            sp.GetRequiredService<GitWorkspaceOptions>(),
-            sp.GetService<IWorkShareLayout>() is { } layout ? new WorkShareLayoutRootResolver(layout) : null));
 
-        services.TryAddSingleton<ICodingGitEngine>(sp => new GitWorkspaceCodingGitEngine(
-            sp.GetRequiredService<GitWorkspace>(),
-            workspaceRootOf(sp),
-            sp.GetRequiredService<ICodingRepoDirectory>(),
-            sp.GetService<IWorkShareLayout>()));
+        // The workspace is optional for its consumers: null when the git module's provider is not installed, and the engine and
+        // push port below then answer "unavailable" instead of running a git operation.
+        services.TryAddSingletonOrNull(
+            Module,
+            "git-workspace",
+            [typeof(IGitProvider), typeof(GitWorkspaceOptions)],
+            sp => new GitWorkspace(
+                sp.GetRequiredService<IGitProvider>(),
+                sp.GetRequiredService<GitWorkspaceOptions>(),
+                sp.GetService<IWorkShareLayout>() is { } layout ? new WorkShareLayoutRootResolver(layout) : null));
 
-        services.TryAddSingleton<IHostPushPort>(sp => new GitWorkspaceHostPushPort(
-            sp.GetRequiredService<GitWorkspace>(),
-            workspaceRootOf(sp),
-            sp.GetRequiredService<IForgeRegistry>(),
-            sp.GetRequiredService<ICodingRepoDirectory>(),
-            gitHubWebBase));
+        services.TryAddSingletonOrUnavailable<ICodingGitEngine>(
+            Module,
+            "git-engine",
+            [typeof(GitWorkspace), typeof(IGitProvider), typeof(ICodingRepoDirectory)],
+            sp => new GitWorkspaceCodingGitEngine(
+                sp.GetRequiredService<GitWorkspace>(),
+                workspaceRootOf(sp),
+                sp.GetRequiredService<ICodingRepoDirectory>(),
+                sp.GetService<IWorkShareLayout>()),
+            part => new UnavailableCodingGitEngine(part));
+
+        services.TryAddSingletonOrUnavailable<IHostPushPort>(
+            Module,
+            "host-push",
+            [typeof(GitWorkspace), typeof(IGitProvider), typeof(IForgeRegistry), typeof(ICodingRepoDirectory)],
+            sp => new GitWorkspaceHostPushPort(
+                sp.GetRequiredService<GitWorkspace>(),
+                workspaceRootOf(sp),
+                sp.GetRequiredService<IForgeRegistry>(),
+                sp.GetRequiredService<ICodingRepoDirectory>(),
+                gitHubWebBase),
+            part => new UnavailableHostPushPort(part));
 
         return services;
     }
@@ -81,4 +108,26 @@ public static class CodingGitHubServiceCollectionExtensions
             sp.GetRequiredService<AgentGitIdentityOptions>()));
         return services;
     }
+}
+
+/// <summary>The git engine when the git module's provider or the repository directory is not installed. Every operation fails with <see cref="PartUnavailableException"/>.</summary>
+/// <param name="part">What is missing.</param>
+internal sealed class UnavailableCodingGitEngine(DegradedPart part) : ICodingGitEngine
+{
+    /// <inheritdoc />
+    public Task AddWorktreeAsync(AddWorktreeRequest request, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public Task<CommitId> CommitAsync(EngineCommitRequest request, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public Task<GitDiff> DiffAgainstBaseAsync(string worktreePath, string baseBranch, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
+}
+
+/// <summary>The push port when the git provider, the forge registry or the repository directory is not installed. A push fails with <see cref="PartUnavailableException"/>; nothing is pushed.</summary>
+/// <param name="part">What is missing.</param>
+internal sealed class UnavailableHostPushPort(DegradedPart part) : IHostPushPort
+{
+    /// <inheritdoc />
+    public Task<PullRequestRef> PushDraftPrAsync(HostPushRequest request, CancellationToken cancellationToken) => throw new PartUnavailableException(part);
 }

@@ -22,8 +22,7 @@ public sealed class OpenAiChatAdapterComponent : ICdaxModule
         Id: "adapter-openai-chat",
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
-        DependsOn: [],
-        SoftDependsOn: ["gateway"],
+        DependsOn: ["gateway"],
         Provides: ["gateway:adapter:" + WireName],
         Description: "Wire adapter for OpenAI-compatible chat APIs, which FreeLLMAPI routing can wrap.",
         Tags: ["ai-gateway", "provider"]);

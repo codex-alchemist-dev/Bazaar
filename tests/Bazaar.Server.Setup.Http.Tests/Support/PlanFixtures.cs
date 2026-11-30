@@ -1,4 +1,5 @@
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 namespace Bazaar.Server.Setup.Http.Tests.Support;
 
 /// <summary>Setup plans for the route tests. The valid one has a backup target, so it has no hold. Every value is fake.</summary>
@@ -18,7 +19,7 @@ public static class PlanFixtures
             "releaseChannel": "beta",
             "updatePolicy": { "security": "automatic", "other": "manual" }
           },
-          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar", "gcPartitionCount": 16 },
+          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar" },
           "custody": {
             "kekProvider": "dpapi",
             "kekRef": "dpapi:C:\\ProgramData\\Bazaar\\kek.bin",
@@ -64,5 +65,5 @@ public static class PlanFixtures
     public static string ValidHash => HashOf(Valid);
 
     /// <summary>The plan hash of <paramref name="plan"/> under the harness settings catalog.</summary>
-    public static string HashOf(string plan) => Cdax.Setup.SetupPlanLoader.Load(plan, new FakeSettingCatalog()).PlanHash!;
+    public static string HashOf(string plan) => Cdax.Setup.SetupPlanLoader.Load(plan, new FakeSettingCatalog(), BazaarSetupNaming.Options).PlanHash!;
 }

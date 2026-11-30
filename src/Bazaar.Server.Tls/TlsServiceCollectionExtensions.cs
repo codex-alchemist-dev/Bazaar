@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Secrets;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,7 +34,7 @@ public static class TlsServiceCollectionExtensions
         {
             TlsSourceKind.Pem when options.PfxPath is not null => new PfxCertificateProvider(
                 options.PfxPath,
-                serviceProvider.GetRequiredService<ISecretResolver>(),
+                serviceProvider.GetService<ISecretResolver>() ?? throw new PartUnavailableException(new DegradedPart("tls", "pfx-password", [nameof(ISecretResolver)])),
                 options.PfxPasswordReference),
             TlsSourceKind.Pem => new PemCertificateProvider(options.CertificatePath!, options.KeyPath!),
             TlsSourceKind.Acme => new AcmeCertificateProvider(),
