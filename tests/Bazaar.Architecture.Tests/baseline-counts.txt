@@ -12,12 +12,13 @@ module-server-reference-baseline 0
 npgsql-feature-baseline 0
 windows-api-scope-baseline 2
 host-os-check-baseline 5
-host-npgsql-baseline 23
+host-npgsql-baseline 21
 fake-in-production-baseline 46
-host-feature-files-baseline 70
+host-feature-files-baseline 62
 settings-doc-baseline 713
-unloaded-modules-baseline 33
+unloaded-modules-baseline 29
 single-owner-seam-baseline 3
 fake-in-production-baseline 46
 duplicate-provides-baseline 1
-manifest-metadata-baseline 264
+manifest-metadata-baseline 0
+library-target-frameworks-baseline 793

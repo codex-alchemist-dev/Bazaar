@@ -1,4 +1,5 @@
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Souls.Charter;
 using Bazaar.Server.Souls.Judgments;
 using Bazaar.Server.Souls.Retirement;
@@ -32,7 +33,8 @@ public sealed class SoulsComponent : ICdaxModule
         DependsOn: [],
         Provides: ["feature:souls"],
         Description: "Soul charter source and writer, judgment writer and retirement coordinator.",
-        SingleOwnerSeams: ["ISoulCharterSource"]);
+        SingleOwnerSeams: ["ISoulCharterSource"],
+        Tags: ["agents", "identity"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -41,6 +43,7 @@ public sealed class SoulsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton<ISoulCharterSource>(sp => new VaultSoulCharterSource(
@@ -49,6 +52,9 @@ public sealed class SoulsComponent : ICdaxModule
             sp.GetRequiredService<IVaultPageReader>()));
         services.TryAddSingleton<ISoulCharterWriter>(sp => new VaultSoulCharterWriter(sp.GetRequiredService<IVaultPageWriter>()));
 
+        // The decision files go to the Vault writer (doc 18). Without a configured Vault the writer is absent: the judgment writer
+        // still resolves and a judgment fails loudly when recorded.
+        services.TryAddSingleton<IDecisionFileWriter>(sp => new VaultDecisionFileWriter(sp.GetService<IVaultWriter>()));
         services.AddJudgmentWriter();
 
         services.TryAddSingleton(sp => new RetirementCoordinator(

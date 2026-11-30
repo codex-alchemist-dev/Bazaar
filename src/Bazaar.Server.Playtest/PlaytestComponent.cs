@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Playtest.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -23,11 +24,17 @@ public sealed class PlaytestComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:playtest"]);
+        Provides: ["feature:playtest"],
+        Description: "Playtest Mode Tier A: headless playtest runs of a project by agents, with a run store and notes; the VM runner is not bound yet.",
+        Tags: ["agents", "coding"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => AddBazaarPlaytest(services);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        AddBazaarPlaytest(services);
+    }
 
     /// <summary>Registers the runner, default settings, and a fail-closed default for every port that has no production binding.</summary>
     public static IServiceCollection AddBazaarPlaytest(IServiceCollection services)

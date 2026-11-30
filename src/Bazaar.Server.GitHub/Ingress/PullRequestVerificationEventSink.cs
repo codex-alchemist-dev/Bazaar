@@ -26,7 +26,7 @@ public sealed class PullRequestVerificationEventSink(IGitHubEventSink inner, IPu
             && e is { Number: { } number, HeadSha.Length: > 0, BaseRef.Length: > 0, RepoFullName.Length: > 0 })
         {
             await trigger.TriggerAsync(
-                new PullRequestEvent(e.RepoFullName, $"https://github.com/{e.RepoFullName}.git", number, e.BaseRef, e.HeadSha),
+                new PullRequestEvent(e.RepoFullName, $"https://github.com/{e.RepoFullName}.git", number, e.BaseRef, e.HeadSha, [$"refs/pull/{number}/head"]),
                 cancellationToken).ConfigureAwait(false);
         }
     }

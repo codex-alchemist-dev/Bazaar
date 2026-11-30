@@ -1,4 +1,5 @@
 using Bazaar.Server.BrowserPool.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,7 +18,9 @@ public sealed class SettingsCompositionComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["settings:composition"]);
+        Provides: ["settings:composition"],
+        Description: "Settings composition feature that supplies the settings-backed browser placement source.",
+        Tags: ["settings", "browser"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -26,6 +29,7 @@ public sealed class SettingsCompositionComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The pool reads browser.placement.anonymous through this port. Replace any earlier registration (the pool's fixed default);

@@ -1,4 +1,5 @@
 using Bazaar.Install.Trust;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -21,7 +22,9 @@ public sealed class InstallPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:install-postgres"]);
+        Provides: ["provider:install-postgres"],
+        Description: "Postgres provider for the module install feature, storing the trusted publisher keys in PostgreSQL.",
+        Tags: ["data", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -31,6 +34,7 @@ public sealed class InstallPostgresComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddBazaarInstallPostgres();

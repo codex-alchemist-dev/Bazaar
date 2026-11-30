@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmDisplay.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -26,13 +27,16 @@ public sealed class VmDisplayAgentToolsComponent : ICdaxModule
         // Soft: vm-display provides the display service and the host (for example vm-display-agent-targets) the agent display targets. Without
         // them this component offers nothing and the rest of the server is unaffected. Soft edges never set start order, so a provider of
         // IAgentDisplayTargets must register before this component runs; the host's composition test pins that order.
-        SoftDependsOn: ["vm-display", "vm-display-agent-targets"]);
+        SoftDependsOn: ["vm-display", "vm-display-agent-targets"],
+        Description: "Adds the screen.capture and screen.input agent tools, offered only when agent display targets are available.",
+        Tags: ["agents", "vm"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // Bind first so a bad setting fails at start even when the tools are not offered.

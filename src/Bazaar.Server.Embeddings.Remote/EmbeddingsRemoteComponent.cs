@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -16,7 +17,9 @@ public sealed class EmbeddingsRemoteComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["embeddings"],
-        Provides: ["embeddings:provider:openai-compatible"]);
+        Provides: ["embeddings:provider:openai-compatible"],
+        Description: "Embedding provider for any OpenAI-compatible HTTP endpoint, so operators can use a remote embedding model.",
+        Tags: ["memory", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -25,6 +28,7 @@ public sealed class EmbeddingsRemoteComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IEmbeddingProviderFactory, OpenAiCompatibleEmbeddingProviderFactory>());
     }
 }

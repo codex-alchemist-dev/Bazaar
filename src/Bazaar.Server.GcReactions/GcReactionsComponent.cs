@@ -1,4 +1,5 @@
 using Bazaar.Server.GcReactions.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
 using Cdax.Core;
@@ -26,13 +27,16 @@ public sealed class GcReactionsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
-        Provides: ["feature:gc-reactions", "feature:gc-typing"]);
+        Provides: ["feature:gc-reactions", "feature:gc-typing"],
+        Description: "GC reactions and typing signals, with wire handlers for adding reactions and reporting typing.",
+        Tags: ["chat"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(GcReactionsOptionsReader.Read(configuration.GetSection(GcReactionsOptions.SectionName)));

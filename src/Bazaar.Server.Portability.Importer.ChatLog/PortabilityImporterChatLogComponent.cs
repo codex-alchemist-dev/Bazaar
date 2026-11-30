@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Portability.Sandbox;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -18,7 +19,9 @@ public sealed class PortabilityImporterChatLogComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["portability-importers:chatlog"]);
+        Provides: ["portability-importers:chatlog"],
+        Description: "Imports chat-log exports into Bazaar, running only inside the parser sandbox.",
+        Tags: ["portability", "integration"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -27,6 +30,7 @@ public sealed class PortabilityImporterChatLogComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton(new ParserImporterAssembly(typeof(PortabilityImporterChatLogComponent).Assembly.Location));
     }

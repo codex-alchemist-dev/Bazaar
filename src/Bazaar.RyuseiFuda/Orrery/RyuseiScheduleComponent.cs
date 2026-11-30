@@ -4,6 +4,7 @@ using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.PsychWard.Abstractions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
@@ -37,7 +38,9 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         // gc: the event listener resolves IGcWakeSource, and attach pings use the GC log. audit: RyuseiTriggerService resolves
         // ITransactionalAuditLog. Both were used without being declared (doc 40, section 3).
         DependsOn: ["kanban", "gc", "audit"],
-        Provides: ["feature:ryusei-schedule"]);
+        Provides: ["feature:ryusei-schedule"],
+        Description: "RyuseiFuda scheduling layer (Orrery). Plans work on a timed schedule and runs its scheduled tick job.",
+        Tags: ["company", "work-life"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -59,6 +62,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var limits = ResolveLimits(configuration);
         services.TryAddSingleton(limits);
 

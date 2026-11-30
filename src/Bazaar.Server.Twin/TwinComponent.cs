@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Twin.Prose;
 using Bazaar.Server.Vault.Access;
@@ -31,13 +32,16 @@ public sealed class TwinComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:twin"],
-        SoftDependsOn: ["vault", "projects"]);
+        SoftDependsOn: ["vault", "projects"],
+        Description: "Digital Twin feature that indexes company facts and serves the twin pane payload to clients.",
+        Tags: ["company", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var repoPath = configuration.GetSection(SectionName)["VaultRepoPath"];

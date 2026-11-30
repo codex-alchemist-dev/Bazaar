@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.Security.KillSwitch;
 using Bazaar.Server.Security.Taint;
@@ -23,7 +24,9 @@ public sealed class VmDisplayGateComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["vm-display"],
-        Provides: ["vm-display:gate"]);
+        Provides: ["vm-display:gate"],
+        Description: "Replaces the display refusal default with a gate that checks Security policy before any VM screen access.",
+        Tags: ["vm", "security"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -32,6 +35,7 @@ public sealed class VmDisplayGateComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         DisplayGateOptions options = DisplayGateOptions.Bind(configuration);

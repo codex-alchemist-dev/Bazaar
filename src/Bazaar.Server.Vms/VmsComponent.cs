@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.Vms.Environments;
@@ -26,7 +27,9 @@ public sealed class VmsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:vms"]);
+        Provides: ["feature:vms"],
+        Description: "Agent VM feature: the lifecycle service that starts and retires agents' virtual machines, including their disks.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -35,6 +38,7 @@ public sealed class VmsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The vm.* settings keys, contributed to the registry the host composes.

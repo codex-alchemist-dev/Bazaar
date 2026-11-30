@@ -1,6 +1,7 @@
 using Bazaar.Server.Company;
 using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.Gateway.Postgres;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Modules.Postgres;
 using Bazaar.Server.RateLimits;
 using Bazaar.Server.Settings;
@@ -47,7 +48,9 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit", "settings"],
-        Provides: ["feature:setup"]);
+        Provides: ["feature:setup"],
+        Description: "Server setup wizard that applies first-run provisioning, exposes the setup API routes and keeps its state in Postgres.",
+        Tags: ["setup", "platform"]);
 
     /// <summary>The apply steps passed to the constructor. Empty means the component registers its default steps.</summary>
     public IReadOnlyList<ISetupStep> Steps { get; } = [.. steps ?? []];
@@ -56,6 +59,7 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         // Presence of the marker is what MapBazaarSetup checks: no component, no routes (404).
         services.TryAddSingleton<SetupComponentMarker>();
 

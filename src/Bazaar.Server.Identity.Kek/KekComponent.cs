@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -22,7 +23,9 @@ public sealed class KekComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["identity:kek:provider", "identity:dek:service", "secrets:kek"]);
+        Provides: ["identity:kek:provider", "identity:dek:service", "secrets:kek"],
+        Description: "Key encryption key (KEK) module: the provider interface that seals the data encryption keys for identity and secrets.",
+        Tags: ["identity", "secrets"]);
 
     /// <summary>The configuration key holding <c>identity.kek_provider</c>.</summary>
     public const string KekProviderKey = "Bazaar:Identity:KekProvider";
@@ -87,6 +90,7 @@ public sealed class KekComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IKekProvider>(sp =>
         {
             var kind = KekProviderFactory.NormaliseKind(configuration[KekProviderKey]);

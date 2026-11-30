@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -18,10 +19,15 @@ public sealed class KekCustodyAuditComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["identity-kek"],
-        Provides: ["identity:kek:custody-audit"]);
+        Provides: ["identity:kek:custody-audit"],
+        Description: "Installs the KEK custody audit sink on the host audit log, so every key custody event is recorded.",
+        Tags: ["identity", "audit"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IKekCustodyAuditSink>(sp => new AuditLogKekCustodyAuditSink(sp.GetRequiredService<IAuditLog>()));
+    }
 }

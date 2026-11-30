@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Discovery;
 using Bazaar.Wire.Abstractions;
 using Cdax.Core;
@@ -25,7 +26,9 @@ public sealed class WebTransportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:transport:webtransport"]);
+        Provides: ["wire:transport:webtransport"],
+        Description: "Optional wire transport that serves the Bazaar protocol over WebTransport.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -33,6 +36,7 @@ public sealed class WebTransportComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection("Bazaar:Wire:WebTransport");
         if (!bool.TryParse(section["Enabled"], out var enabled) || !enabled) return;
         services.AddSingleton(sp =>

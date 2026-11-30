@@ -1,6 +1,7 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Health;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Presence.Abstractions;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Setup.FirstRun;
@@ -28,13 +29,16 @@ public sealed class InterruptsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc", "setup"],
-        Provides: ["feature:interrupt-stack"]);
+        Provides: ["feature:interrupt-stack"],
+        Description: "Interrupt System: a stack of pending interrupts with sealed reasons, and system pushes to the company owner.",
+        Tags: ["company", "safety"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton<IInterruptReasonCipher>(sp => new GcBodyInterruptReasonCipher(sp.GetRequiredService<IGcBodyCodec>()));

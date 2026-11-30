@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -16,13 +17,16 @@ public sealed class PlaytestPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["playtest"],
-        Provides: ["feature:playtest-postgres"]);
+        Provides: ["feature:playtest-postgres"],
+        Description: "Postgres run store for Playtest Mode, which replaces the fail-closed default store.",
+        Tags: ["agents", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarPlaytestPostgres();
     }

@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Terminal.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -21,7 +22,9 @@ public sealed class TerminalModule : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:terminal"],
-        SoftDependsOn: ["vms", "audit"]);
+        SoftDependsOn: ["vms", "audit"],
+        Description: "Terminal broker for human control of VM terminals; it fails closed without a VM backend and an audit sink.",
+        Tags: ["vm", "audit"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -30,6 +33,7 @@ public sealed class TerminalModule : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarTerminal(TerminalServiceCollectionExtensions.ReadOptions(configuration));
     }
