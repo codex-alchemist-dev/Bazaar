@@ -37,6 +37,17 @@ public sealed class ModuleRebuildComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<IModuleHealth>(new ModuleRebuildHealth(ManifestDefinition));
+        if (configuration["ModuleRebuild:Build:ProjectPath"] is { Length: > 0 } project && configuration["ModuleRebuild:Build:WorkRoot"] is { Length: > 0 } work)
+        {
+            // Degrades: without the install-set service there is no module set to build, so the producer stays the unconfigured one.
+            services.TryAddSingleton<IServerBuildProducer>(sp => sp.GetService<Bazaar.InstalledModules.IInstalledModules>() is { } installed
+                ? new DotnetPublishProducer(
+                    new DotnetPublishOptions(project, work, configuration["ModuleRebuild:Build:Dotnet"] ?? "dotnet", Version: configuration["ModuleRebuild:Build:Version"] ?? "0.0.0"),
+                    installed,
+                    new SystemProcessRunner())
+                : new UnconfiguredServerBuildProducer());
+        }
+
         services.TryAddSingleton<IServerBuildProducer, UnconfiguredServerBuildProducer>();
         if (configuration["ModuleRebuild:Apply:Mode"] == "sentinel"
             && configuration["ModuleRebuild:Signer"] == "dev"
