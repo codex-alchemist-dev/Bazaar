@@ -33,6 +33,7 @@ using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.Diagnostics;
 using Bazaar.Server.Diagnostics.Adapters;
 using Bazaar.Server.Diagnostics.Postgres;
+using Bazaar.Server.IssueFiler.Postgres;
 using Bazaar.Server.Embeddings.Postgres;
 using Bazaar.Server.Engines.Postgres;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
@@ -172,6 +173,7 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.AddBazaarDiagnosticsModule(configuration);
         services.AddBazaarDiagnosticsPostgres();
+        services.AddBazaarIssueFilerPostgres();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
         services.AddBazaarRetirementLedgerPostgres();
