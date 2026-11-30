@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Host.Tests.Modularity;
+namespace Bazaar.Server.Modularity.Tests;
 
 /// <summary>
 /// The server distribution with one module removed (and the modules that hard-depend on it) still composes and builds: the

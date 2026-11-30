@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace Bazaar.Server.Host.Tests.Modularity;
+namespace Bazaar.Server.Modularity.Tests;
 
 /// <summary>
 /// Composes Cdax.Core with a chosen set of server modules and checks that the result starts and stops
@@ -72,6 +72,12 @@ internal static class ModuleHarness
     {
         var problems = new List<string>();
         var settings = modules.ToDictionary(m => $"Cdax:Modules:{m.Manifest.Id}:Enabled", _ => (string?)"true", StringComparer.Ordinal);
+
+        // The configuration every install has: a data root, and the documented development opt-out of the data volume (doc 63 section 8).
+        var root = Path.Combine(Path.GetTempPath(), "bazaar-modularity-" + Guid.NewGuid().ToString("N"));
+        settings["Bazaar:Host:DataRoot"] = root;
+        settings["Bazaar:Host:DataVolume:DevOptOut"] = "true";
+        Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Development");
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);

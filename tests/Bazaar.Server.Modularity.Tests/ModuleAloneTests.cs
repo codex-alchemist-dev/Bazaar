@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Host.Tests.Modularity;
+namespace Bazaar.Server.Modularity.Tests;
 
 /// <summary>
 /// Module principle (owner, 2026-11-30): every module works to the extent it can without its dependencies. Each module is
