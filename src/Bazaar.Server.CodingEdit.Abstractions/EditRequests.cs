@@ -25,7 +25,14 @@ public sealed record LineAnchoredEditRequest(
     int StartLine,
     int EndLine,
     string ExpectedLinesSha256,
-    string Replacement) : EditRequest(Path);
+    string Replacement) : EditRequest(Path)
+{
+    /// <summary>
+    /// Hash-free anchor: the text the model believes the range holds. When set, the hash is not required and the tool compares this text
+    /// (line endings and one trailing newline ignored) with the current lines. A stale range is still refused.
+    /// </summary>
+    public string? ExpectedText { get; init; }
+}
 
 /// <summary>
 /// Search/replace format: replaces the single occurrence of <paramref name="Search"/>. Zero occurrences and more than one
