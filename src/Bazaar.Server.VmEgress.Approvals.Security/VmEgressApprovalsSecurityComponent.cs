@@ -18,7 +18,9 @@ public sealed class VmEgressApprovalsSecurityComponent : ICdaxModule
         Id: "vm-egress-approvals-security",
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
-        DependsOn: ["security"],
+        DependsOn: [],
+        // Without security there is no approvals service: filing and consuming an egress approval throw PartUnavailableException, so the gate denies.
+        SoftDependsOn: ["security"],
         Provides: ["feature:vm-egress-approvals-security"],
         Description: "Security adapter that links VM egress approvals to the security policy.",
         Tags: ["vm", "approvals", "security"]);

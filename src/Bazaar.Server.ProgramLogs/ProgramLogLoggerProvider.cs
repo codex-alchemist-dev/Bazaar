@@ -6,7 +6,7 @@ namespace Bazaar.Server.ProgramLogs;
 
 /// <summary>
 /// The <c>ILogger</c> provider that feeds the program log buffer (doc 81 section 6.1). Each category becomes the entry's module id, so
-/// the file layout is per module. Entries below <paramref name="floor"/> are never queued.
+/// the file layout is per module. Entries below <paramref name="floor"/> are not queued, except Error and above and entries with an exception.
 /// </summary>
 public sealed class ProgramLogLoggerProvider(ProgramLogBuffer buffer, ProgramLogLevel floor) : ILoggerProvider
 {
@@ -32,7 +32,9 @@ internal sealed class ProgramLogLogger(string category, ProgramLogBuffer buffer,
     public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
     {
         ArgumentNullException.ThrowIfNull(formatter);
-        if (!IsEnabled(logLevel))
+        // Floor rule (doc 81 section 6.7): Error and above, and any entry with an exception, are never filtered by tier.
+        var level = ToProgramLevel(logLevel);
+        if (logLevel == LogLevel.None || (level < floor && exception is null && level < ProgramLogLevel.Error))
         {
             return;
         }
@@ -40,7 +42,7 @@ internal sealed class ProgramLogLogger(string category, ProgramLogBuffer buffer,
         var (template, properties) = Describe(state);
         var entry = new ProgramLogEntry(
             DateTimeOffset.UtcNow,
-            ToProgramLevel(logLevel),
+            level,
             category,
             template,
             formatter(state, exception),

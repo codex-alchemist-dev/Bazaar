@@ -92,4 +92,21 @@ public class BiometricWideningCheckTests
 
         Assert.IsType<BiometricWideningCheck>(Assert.Single(provider.GetServices<IWideningBiometricCheck>()));
     }
+
+    [Fact]
+    public async Task Without_the_biometric_module_the_check_is_registered_and_refuses_every_widening()
+    {
+        var component = new RolesBiometricComponent();
+        Assert.Equal(["biometric"], component.Manifest.SoftDependsOn);
+
+        var services = new ServiceCollection();
+        component.AddServices(services, new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+
+        // Resolving does not throw (the host starts), and the check never passes, even for an approval that carries an assertion.
+        var check = Assert.IsType<UnavailableBiometricWideningCheck>(Assert.Single(provider.GetServices<IWideningBiometricCheck>()));
+        var approval = new OwnerWideningApproval(Payload(), [1], _assertion);
+        Assert.False(await check.PassedAsync(Request(approval), approval, Ct));
+        Assert.Contains(nameof(IBiometricAssertionVerifier), check.Part.Missing);
+    }
 }

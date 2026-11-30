@@ -64,9 +64,14 @@ public static class KodoServiceCollectionExtensions
         // The Responder needs the approval services; without them every control is refused as not wired and nothing runs.
         services.TryAddSingleton<IKodoControlHandler>(sp =>
             sp.GetService<IOwnerApprovalEnqueuer>() is { } enqueuer && sp.GetService<IApprovalStore>() is { } store
-                ? new KodoResponder(enqueuer, store, sp.GetServices<IKodoActionRunner>(), sp.GetRequiredService<TimeProvider>())
+                ? new KodoResponder(enqueuer, store, sp.GetServices<IKodoActionRunner>(), sp.GetRequiredService<TimeProvider>(), options.UnattendedRecoveries)
                 : new UnwiredKodoControlHandler());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IKodoActionRunner, IsolateRunner>());
+        services.AddSingleton<IKodoActionRunner>(sp => new IncidentExitRunner(sp.GetService<Cdax.Kodo.Incidents.IncidentController>()));
+        services.TryAddSingleton<Cdax.Kodo.Responder.IApprovalGate>(sp =>
+            sp.GetService<IOwnerApprovalEnqueuer>() is { } enqueuer && sp.GetService<IApprovalStore>() is { } store
+                ? new OwnerApprovalGate(enqueuer, store, sp.GetRequiredService<TimeProvider>())
+                : throw new InvalidOperationException("The owner approval services are not registered."));
         if (!string.IsNullOrWhiteSpace(options.DataDirectory))
         {
             services.TryAddSingleton<ISentinelCommandChannel>(sp => new FileSentinelCommandChannel(options.DataDirectory, sp.GetRequiredService<TimeProvider>()));
@@ -148,6 +153,20 @@ public static class KodoServiceCollectionExtensions
         // A value that does not parse, or that loosens a floor, is ignored (the default applies) and reported; the rest still apply.
         KodoSettingsResult result = KodoSettingsValidator.Validate(operatorValues);
         List<string> errors = [.. result.Errors.Select(e => $"{e.Key}: {e.Message}")];
+        IReadOnlySet<Cdax.Kodo.Responder.UnattendedRecovery> unattended = new HashSet<Cdax.Kodo.Responder.UnattendedRecovery>();
+        if (s?.GetSection("Settings")["kodo.recover.unattended"] is { Length: > 0 } rawUnattended)
+        {
+            string[] names = rawUnattended.Split(',', StringSplitOptions.None);
+            if (Cdax.Kodo.Responder.UnattendedRecoveries.Problem(names) is { } problem)
+            {
+                errors.Add($"kodo.recover.unattended: {problem}; approval stays required.");
+            }
+            else
+            {
+                unattended = Cdax.Kodo.Responder.UnattendedRecoveries.Parse(names);
+            }
+        }
+
         KodoCheckpointOptions checkpointDefaults = new();
         KodoCheckpointOptions checkpoint = new()
         {
@@ -171,6 +190,7 @@ public static class KodoServiceCollectionExtensions
             Enabled = Bool(s, "Enabled", d.Enabled),
             DataDirectory = string.IsNullOrWhiteSpace(s?["DataDirectory"]) ? d.DataDirectory : s["DataDirectory"],
             Settings = result.Settings,
+            UnattendedRecoveries = unattended,
             SettingErrors = errors,
             TickInterval = Seconds(s, "TickSeconds", d.TickInterval),
             HeartbeatInterval = Seconds(s, "HeartbeatSeconds", d.HeartbeatInterval),
