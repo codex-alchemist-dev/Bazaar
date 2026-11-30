@@ -31,6 +31,7 @@ public static class ReaderSessionsServiceCollectionExtensions
         // IHandoverStore comes from a provider (Bazaar.Server.ReaderSessions.Postgres); no in-memory default is composed (hand-overs must survive a restart).
         services.TryAddSingleton<IHandoverIntake, HandoverIntake>();
         services.TryAddSingleton<IActorHandoverDelivery, ActorHandoverDelivery>();
+        services.AddSingleton<Bazaar.Server.Agents.Turns.Context.IContextSource>(sp => new HandoverContextSource(sp.GetRequiredService<IActorHandoverDelivery>()));
         return services;
     }
 }

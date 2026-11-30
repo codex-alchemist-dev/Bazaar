@@ -68,7 +68,7 @@ public static class DefaultMapping
     public static MappingResult Map(SourceRecord record)
     {
         ArgumentNullException.ThrowIfNull(record);
-        return MappingResult.To(ImportCommitter.TargetFor(record), record);
+        return MappingResult.To(ImportTargetRouting.TargetFor(record), record);
     }
 }
 

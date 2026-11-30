@@ -38,7 +38,7 @@ public sealed class TrelloMappingImporter : IMappingImporter
         };
         if (column is null) attributes["column_warning"] = "unknown list: " + list;
 
-        var mapped = record with { Kind = ImportCommitter.KanbanTaskKind, Attributes = attributes };
+        var mapped = record with { Kind = ImportKinds.KanbanTask, Attributes = attributes };
         return MappingResult.To(ImportTargetKind.KanbanTask, mapped);
     }
 
