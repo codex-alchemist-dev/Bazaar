@@ -44,6 +44,12 @@ public sealed partial class LinuxPoolHostOptions : IPoolHostPaths
     public string? PoolSpawnHelperPath { get; set; }
 
     /// <summary>
+    /// Marker file the pool VM image carries. A launch is refused unless it exists (doc 59 section 7: host placement is not offered).
+    /// Not a switch: there is no way to turn the check off, only to move the file.
+    /// </summary>
+    public string PoolVmMarkerPath { get; set; } = "/etc/bazaar/pool-vm";
+
+    /// <summary>
     /// Where the FIFOs for the DevTools pipes are made. It must be a root-only directory that no slot can see: it is created with mode
     /// 0700, and a launch whose argv names this directory, or any directory above or below it (a bind into the sandbox), is refused.
     /// Used only when <see cref="PoolSpawnHelperPath"/> is set.
@@ -90,6 +96,11 @@ public sealed partial class LinuxPoolHostOptions : IPoolHostPaths
         if (SlotInterfacePrefix is not null && !InterfacePrefixPattern().IsMatch(SlotInterfacePrefix))
         {
             errors.Add("SlotInterfacePrefix must be 1 to 8 letters or digits, or null.");
+        }
+
+        if (string.IsNullOrWhiteSpace(PoolVmMarkerPath) || !PoolVmMarkerPath.StartsWith('/'))
+        {
+            errors.Add("PoolVmMarkerPath must be an absolute path.");
         }
 
         if (string.IsNullOrWhiteSpace(NftPath))
@@ -174,6 +185,7 @@ public sealed partial class LinuxPoolHostOptions : IPoolHostPaths
         }
 
         o.PipeDirectory = s[nameof(PipeDirectory)] ?? o.PipeDirectory;
+        o.PoolVmMarkerPath = s[nameof(PoolVmMarkerPath)] ?? o.PoolVmMarkerPath;
         o.ProbeEnabled = ReadBool(s, nameof(ProbeEnabled), o.ProbeEnabled);
         if (s[nameof(ProbeToolPath)] is { } tool)
         {

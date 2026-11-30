@@ -3,7 +3,7 @@ namespace Bazaar.Server.SealedGit;
 /// <summary>Settings of sealed git (doc 61 Q1).</summary>
 public sealed class SealedGitOptions
 {
-    /// <summary>Where the short-lived plaintext copy is made, owner-only. Point it at tmpfs or the encrypted volume (doc 63). When null the system temp folder is used and a <c>sealgit.temp_root_default</c> warning is audited.</summary>
+    /// <summary>Where the short-lived plaintext copy is made, owner-only. Point it at tmpfs or the encrypted volume (doc 63). Required: when null every operation that needs a plaintext copy throws and nothing is written (fail closed); the system temp folder is never used.</summary>
     public string? TempRoot { get; init; }
 
     /// <summary>Absolute path of the git executable for <see cref="GitCommand"/> callers; null resolves <c>git</c> on PATH.</summary>

@@ -61,10 +61,13 @@ public sealed class EndToEndFixture : IAsyncLifetime
             ["BAZAAR_E2E_DB"] = connectionString,
             ["BAZAAR_E2E_DEV_TOKEN"] = DevToken,
             ["BAZAAR_E2E_FREELLM_KEY"] = FreeLlmKey,
+            // The harness has no encrypted volume: doc 63 section 8 allows that only in Development with the explicit, audited opt-out.
+            ["DOTNET_ENVIRONMENT"] = "Development",
         };
         string[] keys =
         [
             $"--Bazaar:Host:DataRoot={_dataRoot}",
+            "--Bazaar:Host:DataVolume:DevOptOut=true",
             "--Bazaar:Host:DatabaseConnectionReference=env:BAZAAR_E2E_DB",
             $"--Bazaar:Host:Status:Port={port}",
             "--Bazaar:DevAuth:Enabled=true",

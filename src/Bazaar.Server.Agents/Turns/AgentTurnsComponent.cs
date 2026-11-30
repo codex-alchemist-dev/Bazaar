@@ -3,6 +3,7 @@ using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
+using Bazaar.Server.Agents.Settings;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Agents.Turns.Start;
@@ -16,6 +17,7 @@ using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Wire.Sync;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -65,6 +67,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, AgentRuntimeSettingContribution>());
         services.TryAddSingleton(new TurnRunnerOptions());
         services.TryAddSingleton(new SubagentOptions());
 

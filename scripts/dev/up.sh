@@ -108,8 +108,11 @@ fi
 # Config keys: the host reads env vars as Bazaar:Section:Key; migrate reads command-line args.
 HOST_ARGS=(
   "--Bazaar:Host:DataRoot=$DATA_DIR/data"
+  "--Bazaar:Host:DataVolume:DevOptOut=true"
   "--Bazaar:Host:DatabaseConnectionReference=env:BAZAAR_DB"
 )
+# Doc 63 section 8: a dev run has no encrypted volume; the opt-out needs Development and is audited at every start.
+export DOTNET_ENVIRONMENT=Development
 export Bazaar__DevAuth__Enabled=true
 export Bazaar__DevAuth__TokenSecret=env:BAZAAR_DEV_TOKEN
 export Bazaar__DevAuth__PrincipalId="$DEV_OWNER_ID"
