@@ -31,3 +31,20 @@ public readonly record struct WireReceive(ReadOnlyMemory<byte> Frame, int? Close
     /// <summary>A close.</summary>
     public static WireReceive Closed(int code = 0) => new(default, code);
 }
+
+/// <summary>A connection that knows which transport and codec it runs (doc 90 section 1). The client reads the codec to encode and decode every frame.</summary>
+public interface IProfiledWireConnection : IWireConnection
+{
+    /// <summary>Transport id, such as <c>ws</c> or <c>grpc</c>.</summary>
+    string Transport { get; }
+
+    /// <summary>The codec chosen at connect (Mode A); a connection without a profile leaves it to <c>hello</c>.</summary>
+    string Codec { get; }
+}
+
+/// <summary>A transport factory that learns the server's offers from <c>welcome</c> (doc 90 section 4.1) and uses them on the next connect.</summary>
+public interface IWireOfferSink
+{
+    /// <summary>Called after every welcome with the server's offers; null or empty when it reported none.</summary>
+    void OffersReceived(IReadOnlyList<Bazaar.Contracts.Wire.WireOffer>? offers);
+}

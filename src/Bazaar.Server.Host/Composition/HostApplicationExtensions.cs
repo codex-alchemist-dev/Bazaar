@@ -71,7 +71,6 @@ using Bazaar.Server.Identity.Kek.Postgres;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Kodo.Postgres;
-using Bazaar.Server.Mail.BuiltIn;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
@@ -189,6 +188,8 @@ public static class HostApplicationExtensions
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
+        Bazaar.Server.Kodo.Incidents.Postgres.KodoIncidentsPostgresServiceCollectionExtensions.AddBazaarKodoIncidentsPostgres(services);
+        new Bazaar.Server.Kodo.Incidents.KodoIncidentsComponent().AddServices(services, configuration);
         services.AddBazaarSkimmerPostgres();
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
@@ -235,7 +236,6 @@ public static class HostApplicationExtensions
         services.AddBazaarTalentPoolPostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
-        Bazaar.Server.Council.SiteAccess.Postgres.CouncilSiteAccessPostgresServiceCollectionExtensions.AddBazaarCouncilSiteAccessPostgres(services);
         services.AddBazaarLegalHoldReaderPostgres();
         // The built-in person key eraser for the erasure coordinator, which the erasure component registers (doc 01 C01).
         services.AddBazaarErasurePostgres();
@@ -246,6 +246,7 @@ public static class HostApplicationExtensions
         // Coding harness (doc 17). Off unless Coding:Harness:Enabled is true. When on, the ports with no production source yet
         // (repo directory, work-share layout, worktree allocator, git identity, parent-turn directory, agent state, push session
         // records) must be bound, or the host fails at start naming the port.
+        services.AddBazaarAgentStatePorts(configuration);
         services.AddBazaarCodingHarness(configuration);
         // The forge providers (doc 52) and everything that calls them (events poller, PR wire handlers, agent tools, community bridge)
         // lease through one credential source, so it is bound whether or not the harness is on. It maps a repository to its GitHub
@@ -313,6 +314,7 @@ public static class HostApplicationExtensions
         services.AddBazaarModuleHostWiring(HostComponents.All.Select(c => c.Manifest));
         // Module selection, the rebuild queue and the catalogue snapshot the TUI reads (doc 37 section 4a, PROPOSED).
         services.AddBazaarModuleSelectionPostgres(HostComponents.All.Select(c => c.Manifest));
+        Bazaar.InstalledModules.ShippedModules.AddShippedModules(services, HostComponents.All.Select(c => c.Manifest));
         services.AddBazaarBackupOffsite();
         // Mail provider back ends (doc 22): the MimeKit parser and encoder, then the back ends. The neutral mail component
         // registers the send ledger; each provider registers its own services here, so the core never names a provider.
@@ -320,16 +322,6 @@ public static class HostApplicationExtensions
         services.AddBazaarMailGeneric();
         services.AddBazaarMailCloudflare();
         services.AddBazaarMailScamBait();
-        // The built-in SMTP server (doc 22 WP9): listeners start only when mail.backend is builtin_server, with a TLS certificate.
-        services.AddBazaarMailBuiltIn();
-        services.AddBazaarMailBuiltInPostgres();
-        // The Identity-side mailbox app credentials (doc 22 WP9, "Mailbox auth port"): replace the deny-all submission login. Without this
-        // component the built-in server still loads and receives; every submission login is refused.
-        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent.ManifestDefinition))
-        {
-            Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityServiceCollectionExtensions.AddBazaarMailBuiltInIdentity(services);
-            Bazaar.Server.Mail.BuiltIn.Identity.Postgres.MailBuiltInIdentityPostgresServiceCollectionExtensions.AddBazaarMailBuiltInIdentityPostgres(services);
-        }
         services.AddBazaarMailPostgres();
         // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
         services.AddBazaarCommunityPostgres();

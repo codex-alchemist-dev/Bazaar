@@ -82,6 +82,7 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(PostgresHandoffCodeStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresModuleSelection).Assembly),
         new EmbeddedMigrationSource(typeof(PgKodoJournalStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Kodo.Incidents.Postgres.PgIncidentStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly),
         new ComponentMigrationSource(typeof(CalendarRepository).Assembly),
         new ComponentMigrationSource(typeof(PostgresWalkthroughPrefsStore).Assembly),
