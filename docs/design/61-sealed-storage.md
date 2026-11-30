@@ -1,6 +1,6 @@
 # Sealed storage: encryption and tamper detection for on-disk data
 
-Status: DECIDED for the requirement (owner, 2026-11-19, message `cmsg_01MC1BkUhiVHzqr38uyxWzeHKwHGpbCxbmcQVzZBXGVhhR`); the mechanics below are DECIDED unless tagged otherwise.
+Status: DECIDED for the requirement (owner, 2026-11-19, message `cmsg_01MC1BkUhiVHzqr38uyxWzeHKwHGpbCxbmcQVzZBXGVhhR`); the mechanics below are DECIDED unless tagged otherwise. **Enforcement (corrected 2026-11-30, design audit): DECIDED, not yet enforced for Soul data and agent memory.** The sealed store exists, but Soul data and memory notes are still written in plaintext by their modules; routing them through the sealed ports is in progress and this line changes when it lands.
 Depends on: `14-identity-service-and-passport.md` (KEK, DEKs), `48-gap-decisions-security-identity.md` (sections 5, 6, 10), `07-soul-system.md`, `08-memory-system.md`, `18-vault.md`, `16-agent-vms-and-environments.md`
 Module: `Bazaar.Server.SealedStorage` and `Bazaar.Server.SealedStorage.Abstractions` (component id `sealed-storage`)
 
