@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval;
+namespace Bazaar.Server.Constellation.GraphRetrieval;
 
 /// <summary>A seed node with its fused score.</summary>
 public readonly record struct SeedScore(int Node, double Score);

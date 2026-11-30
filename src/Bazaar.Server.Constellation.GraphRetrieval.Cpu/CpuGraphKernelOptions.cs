@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval;
+namespace Bazaar.Server.Constellation.GraphRetrieval;
 
 /// <summary>
 /// Settings of the multi-core CPU engine. Defaults follow doc 64 section 12; where the doc is silent the default is

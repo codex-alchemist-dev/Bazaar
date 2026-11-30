@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval;
+namespace Bazaar.Server.Constellation.GraphRetrieval;
 
 /// <summary>
 /// An immutable compressed-sparse-row snapshot of the node graph (doc 64 section 5.3). Nodes are dense ints
