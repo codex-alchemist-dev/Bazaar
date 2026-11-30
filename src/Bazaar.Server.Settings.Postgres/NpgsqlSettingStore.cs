@@ -80,7 +80,7 @@ public sealed class NpgsqlSettingStore(NpgsqlDataSource dataSource, ISettingAudi
         {
             foreach (var gate in _writeGates)
             {
-                gateRefusal = await gate.RefusalAsync(definition.Name, actor.Id, cancellationToken).ConfigureAwait(false);
+                gateRefusal = await gate.RefusalAsync(definition.Name, actor.Principal.ToString(), cancellationToken).ConfigureAwait(false);
                 if (gateRefusal is not null)
                     break;
             }
