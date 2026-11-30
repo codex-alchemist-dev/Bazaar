@@ -984,6 +984,7 @@
     <Project Path="src/Bazaar.Server.IssueFiler.Sinks.GitHub/Bazaar.Server.IssueFiler.Sinks.GitHub.csproj" />
     <Project Path="src/Bazaar.Server.IssueFiler.Sources.Crash/Bazaar.Server.IssueFiler.Sources.Crash.csproj" />
     <Project Path="src/Bazaar.Server.IssueFiler.Sources.LoopGuard/Bazaar.Server.IssueFiler.Sources.LoopGuard.csproj" />
+    <Project Path="src/Bazaar.Server.IssueFiler.Sources.Kodo/Bazaar.Server.IssueFiler.Sources.Kodo.csproj" />
     <Project Path="src/Bazaar.Server.ProgramLogs.Abstractions/Bazaar.Server.ProgramLogs.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ProgramLogs/Bazaar.Server.ProgramLogs.csproj" />
     <Project Path="src/Bazaar.Testing/Bazaar.Testing.csproj" />
@@ -1120,6 +1121,7 @@
     <Project Path="tests/Bazaar.Server.IssueFiler.Sinks.GitHub.Tests/Bazaar.Server.IssueFiler.Sinks.GitHub.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Sources.Crash.Tests/Bazaar.Server.IssueFiler.Sources.Crash.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Sources.LoopGuard.Tests/Bazaar.Server.IssueFiler.Sources.LoopGuard.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.IssueFiler.Sources.Kodo.Tests/Bazaar.Server.IssueFiler.Sources.Kodo.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ProgramLogs.Tests/Bazaar.Server.ProgramLogs.Tests.csproj" />
     <Project Path="tests/Bazaar.Secrets.Tests/Bazaar.Secrets.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Core.Tests/Bazaar.Client.Core.Tests.csproj" />
