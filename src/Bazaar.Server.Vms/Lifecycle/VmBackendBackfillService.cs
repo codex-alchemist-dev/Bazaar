@@ -1,10 +1,11 @@
-using Bazaar.Server.Vms.Lifecycle;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
-namespace Bazaar.Server.Host.Startup;
+namespace Bazaar.Server.Vms.Lifecycle;
 
 /// <summary>
-/// The one-time VM backend backfill at host start. It is registered after <see cref="StartupSequence"/>, so it runs only after the lock is
-/// taken and the schema matches (migrations are applied). A failure fails the start: the backfill is not optional, and a start that
+/// The one-time VM backend backfill at host start. The vms component registers it as a hosted service, which the host starts after its startup
+/// sequence, so it runs only after the lock is taken and the schema matches (migrations are applied). A failure fails the start: the backfill is not optional, and a start that
 /// skipped it would leave NULL rows that the router refuses. Until it runs, a call on a NULL row fails closed, never misroutes.
 /// </summary>
 public sealed partial class VmBackendBackfillService(

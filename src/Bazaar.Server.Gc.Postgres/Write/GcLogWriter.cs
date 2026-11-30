@@ -59,6 +59,11 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
     // A join or a leave is a new state row keyed by its own seq (gc_member is append-only; the key includes joined_seq).
     private const string _insertmembersql = "INSERT INTO gc_member (gc_id, principal_id, role, joined_seq, left_seq) VALUES ($1, $2, $3, $4, $5)";
 
+    // [PROPOSED] The archived state changes in the transaction of the system event that records it.
+    private const string _archivesql = "UPDATE gc SET archived_at = $2 WHERE gc_id = $1";
+
+    private const string _unarchivesql = "UPDATE gc SET archived_at = NULL WHERE gc_id = $1";
+
     private const string _insertmentionssql = """
         INSERT INTO gc_mention (gc_id, seq, target_principal_id)
         SELECT $1, $2, t FROM unnest($3::uuid[]) AS t
@@ -193,6 +198,8 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
                 throw new ArgumentException("A sealed payload needs non-empty ciphertext and a key id.", nameof(requests));
             if (r.Membership is not null && r.Message is not null)
                 throw new ArgumentException("A membership event carries no message body.", nameof(requests));
+            if (r.Archive is not null && (r.Kind != GcEventKinds.System || r.Message is not null || r.Membership is not null))
+                throw new ArgumentException("An archive change rides only on a system event with no message body or membership change.", nameof(requests));
         }
 
         return gcId;
@@ -224,7 +231,8 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
             existing[(int)reader.GetInt64(0) - 1] = (reader.GetInt64(1), reader.GetGuid(2), reader.GetFieldValue<DateTimeOffset>(3), reader.IsDBNull(4) ? null : reader.GetGuid(4));
 
         // Archive blocks new events; answering a repeat of an event written before the archive stays allowed.
-        if (archived && existing.Count < requests.Count)
+        // The one exception is a request that unarchives: it is how an archived GC comes back.
+        if (archived && Enumerable.Range(0, requests.Count).Any(i => !existing.ContainsKey(i) && requests[i].Archive != GcArchiveChange.Unarchive))
             throw new GcArchivedException(gcId);
         return (head, existing);
     }
@@ -271,6 +279,13 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
                 // The state row takes the event's own seq. A leave keeps the same role and sets left_seq to that seq.
                 var left = member.Leaves ? seq : (long?)null;
                 batch.BatchCommands.Add(Cmd(_insertmembersql, P(gcId), P(member.PrincipalId), P(member.Role), P(seq), N(left)));
+            }
+
+            if (r.Archive is { } archiveChange)
+            {
+                batch.BatchCommands.Add(archiveChange == GcArchiveChange.Archive
+                    ? Cmd(_archivesql, P(gcId), P(now))
+                    : Cmd(_unarchivesql, P(gcId)));
             }
 
             results[index] = new AppendResult(gcId, seq, eventId, Duplicate: false, now, messageId);

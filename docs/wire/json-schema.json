@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.2, schema hash sha256:10fd8792d05237722e8776362c55492b75b693e482a42de68c7f8fe970950f27. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.2, schema hash sha256:0b8c17d036d7871f339519939d97dad68315ac8d3148177dd9022e2541d4c806. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
   "x-protocol": { "major": 1, "minor": 2 },
-  "x-schemaHash": "sha256:10fd8792d05237722e8776362c55492b75b693e482a42de68c7f8fe970950f27",
+  "x-schemaHash": "sha256:0b8c17d036d7871f339519939d97dad68315ac8d3148177dd9022e2541d4c806",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.card.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -18,6 +18,7 @@
     "engine.relay.request": { "$ref": "#/$defs/Bazaar.Contracts.Engines.EngineRelayRequestFrame" },
     "engine.relay.result": { "$ref": "#/$defs/Bazaar.Contracts.Engines.EngineRelayResultFrame" },
     "erasure.erase": { "$ref": "#/$defs/Bazaar.Contracts.Wire.ErasureEraseRequest" },
+    "gc.archive": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcArchive" },
     "gc.edit": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcEdit" },
     "gc.history": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcHistory" },
     "gc.list": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcListRequest" },
@@ -30,6 +31,7 @@
     "gc.read": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcRead" },
     "gc.send": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcSend" },
     "gc.typing": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcTyping" },
+    "gc.unarchive": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcUnarchive" },
     "graph.lod": { "$ref": "#/$defs/Bazaar.Contracts.Graph.GraphLodFrame" },
     "hello": { "$ref": "#/$defs/Bazaar.Contracts.Wire.Hello" },
     "hive.grant.revoke": { "$ref": "#/$defs/Bazaar.Contracts.Hive.HiveGrantChangeRequest" },
@@ -985,6 +987,22 @@
       "required": ["personId", "approvalId", "deviceId", "issuedAt", "expiresAt", "nonce", "signature"],
       "additionalProperties": true
     },
+    "Bazaar.Contracts.Wire.GcArchive": {
+      "type": "object",
+      "properties": {
+        "gcId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+      },
+      "required": ["gcId"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.GcArchiveResult": {
+      "type": "object",
+      "properties": {
+        "n": { "type": "integer" }
+      },
+      "required": ["n"],
+      "additionalProperties": true
+    },
     "Bazaar.Contracts.Wire.GcEdit": {
       "type": "object",
       "properties": {
@@ -1089,7 +1107,8 @@
     "Bazaar.Contracts.Wire.GcReactionsReply": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireReactionGroup" } }
+        "items": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireReactionGroup" } },
+        "nextAfterN": { "anyOf": [ { "type": "integer" }, { "type": "null" } ] }
       },
       "required": ["items"],
       "additionalProperties": true
@@ -1147,6 +1166,14 @@
         "accepted": { "type": "boolean" }
       },
       "required": ["accepted"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.GcUnarchive": {
+      "type": "object",
+      "properties": {
+        "gcId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+      },
+      "required": ["gcId"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Wire.Hello": {

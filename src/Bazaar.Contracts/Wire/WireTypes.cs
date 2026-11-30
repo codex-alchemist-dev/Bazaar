@@ -30,6 +30,12 @@ public static class WireTypes
     /// <summary>Client removes a principal, or leaves a GC itself. Answered with a <c>GcSendResult</c>: the membership event's seq.</summary>
     public const string GcMemberRemove = "gc.member.remove";
 
+    /// <summary>[PROPOSED] Client archives a GC (owner only). Answered with a <c>GcArchiveResult</c>: the system event's seq.</summary>
+    public const string GcArchive = "gc.archive";
+
+    /// <summary>[PROPOSED] Client unarchives a GC under <c>gc.unarchive_policy</c>. Answered with a <c>GcArchiveResult</c>: the system event's seq.</summary>
+    public const string GcUnarchive = "gc.unarchive";
+
     /// <summary>Client adds or removes an emoji reaction on a message (doc 02, "Reactions on the wire"). Answered with a <c>GcReactResult</c>.</summary>
     public const string GcReact = "gc.react";
 

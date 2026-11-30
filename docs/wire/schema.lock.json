@@ -1,6 +1,6 @@
 {
   "protocol": { "major": 1, "minor": 2 },
-  "hash": "sha256:10fd8792d05237722e8776362c55492b75b693e482a42de68c7f8fe970950f27",
+  "hash": "sha256:0b8c17d036d7871f339519939d97dad68315ac8d3148177dd9022e2541d4c806",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.card.create", "payload": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
@@ -15,6 +15,7 @@
     { "type": "engine.relay.request", "payload": "Bazaar.Contracts.Engines.EngineRelayRequestFrame" },
     { "type": "engine.relay.result", "payload": "Bazaar.Contracts.Engines.EngineRelayResultFrame" },
     { "type": "erasure.erase", "payload": "Bazaar.Contracts.Wire.ErasureEraseRequest" },
+    { "type": "gc.archive", "payload": "Bazaar.Contracts.Wire.GcArchive" },
     { "type": "gc.edit", "payload": "Bazaar.Contracts.Wire.GcEdit" },
     { "type": "gc.history", "payload": "Bazaar.Contracts.Wire.GcHistory" },
     { "type": "gc.list", "payload": "Bazaar.Contracts.Wire.GcListRequest" },
@@ -27,6 +28,7 @@
     { "type": "gc.read", "payload": "Bazaar.Contracts.Wire.GcRead" },
     { "type": "gc.send", "payload": "Bazaar.Contracts.Wire.GcSend" },
     { "type": "gc.typing", "payload": "Bazaar.Contracts.Wire.GcTyping" },
+    { "type": "gc.unarchive", "payload": "Bazaar.Contracts.Wire.GcUnarchive" },
     { "type": "graph.lod", "payload": "Bazaar.Contracts.Graph.GraphLodFrame" },
     { "type": "hello", "payload": "Bazaar.Contracts.Wire.Hello" },
     { "type": "hive.grant.revoke", "payload": "Bazaar.Contracts.Hive.HiveGrantChangeRequest" },
@@ -1070,6 +1072,22 @@
       ]
     },
     {
+      "name": "Bazaar.Contracts.Wire.GcArchive",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "gcId", "type": "guid", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.GcArchiveResult",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "n", "type": "int64", "nullable": false, "default": false }
+      ]
+    },
+    {
       "name": "Bazaar.Contracts.Wire.GcEdit",
       "kind": "record",
       "payload": true,
@@ -1175,7 +1193,8 @@
       "kind": "record",
       "payload": true,
       "fields": [
-        { "n": 1, "name": "items", "type": "list<ref:Bazaar.Contracts.Wire.WireReactionGroup>", "nullable": false, "default": false }
+        { "n": 1, "name": "items", "type": "list<ref:Bazaar.Contracts.Wire.WireReactionGroup>", "nullable": false, "default": false },
+        { "n": 2, "name": "nextAfterN", "type": "int64", "nullable": true, "default": true }
       ]
     },
     {
@@ -1231,6 +1250,14 @@
       "payload": true,
       "fields": [
         { "n": 1, "name": "accepted", "type": "bool", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.GcUnarchive",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "gcId", "type": "guid", "nullable": false, "default": false }
       ]
     },
     {
