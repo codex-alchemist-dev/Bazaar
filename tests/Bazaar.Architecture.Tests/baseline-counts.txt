@@ -16,7 +16,7 @@ host-npgsql-baseline 13
 fake-in-production-baseline 46
 host-feature-files-baseline 2
 settings-doc-baseline 616
-unloaded-modules-baseline 26
+unloaded-modules-baseline 23
 single-owner-seam-baseline 3
 fake-in-production-baseline 46
 duplicate-provides-baseline 1

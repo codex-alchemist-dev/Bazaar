@@ -482,6 +482,7 @@
     <Project Path="src/Bazaar.Server.AuditReader/Bazaar.Server.AuditReader.csproj" />
     <Project Path="src/Bazaar.Server.AuditView.Abstractions/Bazaar.Server.AuditView.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.AuditView/Bazaar.Server.AuditView.csproj" />
+    <Project Path="src/Bazaar.Server.AuditView.Postgres/Bazaar.Server.AuditView.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.AuditSinks.Abstractions/Bazaar.Server.AuditSinks.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.AuditSinks/Bazaar.Server.AuditSinks.csproj" />
     <Project Path="src/Bazaar.Server.AuditSinks.Postgres/Bazaar.Server.AuditSinks.Postgres.csproj" />
@@ -1095,6 +1096,7 @@
     <Project Path="tests/Bazaar.Server.WebAdmin.Tests/Bazaar.Server.WebAdmin.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditReader.Tests/Bazaar.Server.AuditReader.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditView.Tests/Bazaar.Server.AuditView.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.AuditView.Postgres.Tests/Bazaar.Server.AuditView.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SignIn.Postgres.Tests/Bazaar.Server.SignIn.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Roles.Biometric.Tests/Bazaar.Roles.Biometric.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AccountApproval.OwnerQueue.Tests/Bazaar.Server.AccountApproval.OwnerQueue.Tests.csproj" />
