@@ -124,7 +124,7 @@ internal sealed class BuiltInMailHostedService(
             store,
             services.GetService<IMailboxAuthenticator>() ?? new DenyAllMailboxAuthenticator(),
             services.GetService<IInboundMailSink>() ?? new DeferringMailSink(),
-            services.GetService<IMailSubmissionSink>() ?? new DeferringMailSink(),
+            new GatedMailSubmissionSink(services.GetService<IMailSubmissionSink>() ?? new DeferringMailSink(), services.GetServices<IMailSendGate>()),
             services.GetService<IMailParser>(),
             new ConnectionGate(plan.GlobalConnections, plan.ConnectionsPerIp),
             new AuthFailureLimiter(plan.AuthFailuresPerIpHour, TimeSpan.FromHours(1), clock),
