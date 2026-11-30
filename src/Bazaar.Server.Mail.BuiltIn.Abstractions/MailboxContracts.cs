@@ -13,7 +13,7 @@ public sealed record BuiltInMailbox(Guid Id, MailboxRef Address);
 /// so a store failure never widens what the listeners accept.
 /// </summary>
 /// <remarks>
-/// IMAP (a later work package) adds a read-side store keyed by <see cref="BuiltInMailbox.Id"/> next to this one. It is a separate
+/// The IMAP read side is <see cref="IMailboxReadStore"/>, keyed by <see cref="BuiltInMailbox.Id"/>. It is a separate
 /// interface on purpose: the receive and submission listeners must not gain the ability to read or change stored mail.
 /// </remarks>
 public interface IMailboxStore

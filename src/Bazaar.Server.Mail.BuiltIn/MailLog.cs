@@ -53,4 +53,16 @@ internal static partial class MailLog
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The built-in mail listeners could not bind.")]
     public static partial void BindFailed(this ILogger logger, Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "IMAP session {Session} closed: too many failed commands.")]
+    public static partial void ImapTooManyFailedCommands(this ILogger logger, Guid session);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "An IMAP command failed in the mailbox store ({Error}).")]
+    public static partial void ImapCommandFailed(this ILogger logger, string error);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Built-in mail IMAP listener on {Endpoint}.")]
+    public static partial void ImapListenerStarted(this ILogger logger, IPEndPoint endpoint);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "An IMAP TLS handshake failed ({Error}).")]
+    public static partial void ImapHandshakeFailed(this ILogger logger, string error);
 }
