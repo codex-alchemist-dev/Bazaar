@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -33,7 +34,13 @@ public static class AthanorServiceCollectionExtensions
             return new CompositeEditorWorkspaceResolver(resolvers);
         });
         services.TryAddSingleton<IEditorWorkspaceStore, DirectoryEditorWorkspaceStore>();
-        services.TryAddSingleton<IEditorAuthorizer, RolesEditorAuthorizer>();
+        // The role checker belongs to the roles module. Without it nobody can be authorised, so the editor refuses every call (fail closed).
+        services.TryAddSingletonOrUnavailable<IEditorAuthorizer>(
+            "athanor",
+            "authorizer",
+            [typeof(Bazaar.Roles.Abstractions.IPermissionChecker)],
+            sp => new RolesEditorAuthorizer(sp.GetRequiredService<Bazaar.Roles.Abstractions.IPermissionChecker>()),
+            _ => DenyAllEditorAuthorizer.Instance);
         services.TryAddSingleton<IEditorPathPolicy>(AllowAllEditorPathPolicy.Instance);
         services.TryAddSingleton<EditorOpenHandler>();
         services.TryAddSingleton<EditorSaveHandler>();
@@ -41,4 +48,13 @@ public static class AthanorServiceCollectionExtensions
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, AthanorSettingContribution>());
         return services;
     }
+}
+
+/// <summary>The editor authorizer while the roles module is missing. Every access is refused.</summary>
+internal sealed class DenyAllEditorAuthorizer : IEditorAuthorizer
+{
+    public static DenyAllEditorAuthorizer Instance { get; } = new();
+
+    public ValueTask<bool> IsAllowedAsync(EditorCaller caller, EditorWorkspaceInfo workspace, EditorAccess access, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(false);
 }

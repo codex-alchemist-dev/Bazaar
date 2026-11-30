@@ -40,7 +40,7 @@ internal static class FirstRunScreens
 
         var http = ClientServer.Current.CreateHttpClient();
         var store = LinuxClientSessions.Store;
-        var panel = new StackPanel { Spacing = 24, Margin = new Avalonia.Thickness(16) };
+        var panel = new StackPanel { Spacing = 24, Margin = new Avalonia.Thickness(16), MaxWidth = 640, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center };
 
         if (signIn)
         {

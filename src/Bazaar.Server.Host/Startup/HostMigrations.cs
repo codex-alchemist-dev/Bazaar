@@ -7,10 +7,10 @@ using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Server.Constellation.Memory;
+using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.DeviceEnrolment.Postgres;
-using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.GcReactions.Postgres;
@@ -45,6 +45,8 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly),
         new EmbeddedMigrationSource(typeof(ModuleManagerRepository).Assembly),
         new EmbeddedMigrationSource(typeof(UsageRepository).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Gateway.Catalogue.Postgres.PostgresPriceTableStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Observatory.Postgres.PostgresUsageHourStore).Assembly),
         new ComponentMigrationSource(typeof(EnvironmentRepository).Assembly),
         new ComponentMigrationSource(typeof(CouncilStore).Assembly),
         new ComponentMigrationSource(typeof(PgHiveGrantStore).Assembly),
@@ -63,6 +65,8 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(Bazaar.Server.VmGuestNonce.Postgres.PostgresGuestNonceStore).Assembly),
         new ComponentMigrationSource(typeof(PgGmtLedger).Assembly),
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.StatusIncidents.StatusIncidentsComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Support.SupportComponent).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.ReaderSessions.Postgres.PostgresHandoverStore).Assembly),
         new ComponentMigrationSource(typeof(PgMetricStore).Assembly),
         new ComponentMigrationSource(typeof(PgDecisionLinkIndex).Assembly),
@@ -91,5 +95,6 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PgMemoryGraphStore).Assembly),
         new ComponentMigrationSource(OfflineSyncPostgresServiceCollectionExtensions.MigrationAssembly),
         new ComponentMigrationSource(typeof(Bazaar.Lucky.LuckyComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.AuditSinks.Postgres.AuditSinksPostgresComponent).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresCrashStore).Assembly));
 }
