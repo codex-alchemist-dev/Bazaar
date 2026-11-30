@@ -191,8 +191,10 @@ public sealed class GcChatSession : IAsyncDisposable
             // Events are held while the snapshot loads, so a server that never answers must not hold them for good.
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
-            var reply = await _client.RequestAsync<GcReactionsRequest, GcReactionsReply>(
-                WireTypes.GcReactions, new GcReactionsRequest(_settings.GcId, null), timeout.Token);
+            var reply = await WireChatReactionSource.FetchAllAsync(
+                (after, token) => _client.RequestAsync<GcReactionsRequest, GcReactionsReply>(
+                    WireTypes.GcReactions, new GcReactionsRequest(_settings.GcId, after), token),
+                timeout.Token);
             Reactions.Load(reply);
         }
         catch (Exception ex) when (ex is WireRequestException or OperationCanceledException)
