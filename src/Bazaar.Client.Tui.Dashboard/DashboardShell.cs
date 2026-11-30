@@ -84,9 +84,11 @@ public sealed class DashboardShell
         var bodyRows = Math.Max(1, _rows - top.Count - 1 - (actionRow is null ? 0 : 1));
         var context = provisional with { Rows = bodyRows };
 
-        IReadOnlyList<string> body = CurrentScreen == DefaultMenus.Health
+        // An open menu with items (Admin) previews its highlighted item, so the body does not keep an older screen under it.
+        var shown = Menu.HighlightedItemId ?? CurrentScreen;
+        IReadOnlyList<string> body = shown == DefaultMenus.Health
             ? HealthOverviewRenderer.Render(overview, context)
-            : await OpsScreens.LoadAsync(CurrentScreen, _ports, context, LogsFilter, ct).ConfigureAwait(false);
+            : await OpsScreens.LoadAsync(shown, _ports, context, LogsFilter, ct).ConfigureAwait(false);
 
         var lines = new List<string>(top);
         lines.AddRange(body.Take(bodyRows));
