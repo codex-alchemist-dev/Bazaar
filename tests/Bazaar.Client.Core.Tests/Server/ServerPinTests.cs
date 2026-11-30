@@ -95,4 +95,11 @@ public sealed class ServerPinTests
         using var handler = ServerEndpoint.Development.CreateHandler();
         Assert.IsType<HttpClientHandler>(handler);
     }
+
+    [Fact]
+    public void The_development_endpoint_uses_the_localhost_name_the_sign_in_passkey_is_bound_to()
+    {
+        Assert.Equal("localhost", ServerEndpoint.Development.BaseAddress.Host);
+        Assert.Null(ServerEndpoint.Development.RefusalReason());
+    }
 }
