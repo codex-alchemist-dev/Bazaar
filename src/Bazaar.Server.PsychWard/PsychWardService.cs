@@ -20,7 +20,7 @@ public sealed class PsychWardService(
     IWardAvailabilityProbe? availability = null) : IPsychWardService, IDisposable
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
-    private readonly IWardJournal _journal = journal ?? new NoOpWardJournal();
+    private readonly IWardJournal _journal = journal ?? new UnavailableWardJournal();
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly PsychWardSettings _settings = Validated(settings);
 
