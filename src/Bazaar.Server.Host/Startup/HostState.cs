@@ -1,7 +1,9 @@
+using Bazaar.Server.Status;
+
 namespace Bazaar.Server.Host.Startup;
 
 /// <summary>Process-wide start facts for the status listener: when the host started and whether the startup sequence finished.</summary>
-public sealed class HostState(TimeProvider time)
+public sealed class HostState(TimeProvider time) : IHostStartState
 {
     private volatile bool _started;
 

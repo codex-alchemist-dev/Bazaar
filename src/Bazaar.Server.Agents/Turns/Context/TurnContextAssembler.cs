@@ -51,6 +51,11 @@ public sealed class TurnContextAssembler : ITurnContextAssembler
             candidates.AddRange(await source.ReadAsync(request, cancellationToken));
         }
 
+        // Two sources can carry the same inbox item (a targeted hand-over source and a sweep of pending ones). Sources run in
+        // Order, so the first one to supply an item id wins and the later copy is dropped: none is lost, none shows twice.
+        var seenInbox = new HashSet<string>(StringComparer.Ordinal);
+        candidates = candidates.Where(item => item.Section != ContextSection.Inbox || seenInbox.Add(item.ItemId)).ToList();
+
         var messages = new List<ModelMessage>();
         var manifestSections = new List<ContextManifestSection>();
         foreach (var section in Enum.GetValues<ContextSection>())

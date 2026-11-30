@@ -1,18 +1,18 @@
 using System.Globalization;
 using Bazaar.Http.RateLimiting;
-using Bazaar.Server.Analytics;
-using Bazaar.Server.Http;
 using Bazaar.Server.Wire.Connection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Analytics;
+namespace Bazaar.Server.Analytics;
 
 /// <summary>
 /// Authenticates <c>GET /analytics</c> in the same order as the other HTTP routes: TLS rule (403), bearer credential (401), the HTTP
 /// rate bucket (429). The principal kind then decides the viewer: <c>owner</c> is the owner, <c>agent</c> an agent; anything else
-/// is a plain viewer who sees company totals only.
+/// is a plain viewer who sees company totals only. The host passes this as the <c>resolve</c> of <see cref="AnalyticsRoutes"/>.
 /// </summary>
-internal static class AnalyticsHostAuth
+public static class AnalyticsAuthentication
 {
     public static async Task<AnalyticsResolution> ResolveAsync(HttpContext http)
     {
@@ -32,14 +32,20 @@ internal static class AnalyticsHostAuth
             return Unauthorized(http);
         }
 
-        var auth = await services.GetRequiredService<IConnectionAuthenticator>()
+        // Without the wire or rate-limiting modules the endpoint cannot authenticate or throttle, so it answers 503 and stays closed.
+        if (services.GetService<IConnectionAuthenticator>() is not { } authenticator || services.GetService<IHttpRateLimiter>() is not { } limiter)
+        {
+            return Fail(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
+
+        var auth = await authenticator
             .AuthenticateAsync(new HelloCredential(token), new DeviceInfo("http", "http", string.Empty), http.RequestAborted);
         if (!auth.Ok || auth.Principal is null || (auth.ExpiresAt is { } expiry && expiry <= services.GetRequiredService<TimeProvider>().GetUtcNow()))
         {
             return Unauthorized(http);
         }
 
-        if (!services.GetRequiredService<IHttpRateLimiter>().TryAcquire(auth.Principal.Id, out var retryAfter))
+        if (!limiter.TryAcquire(auth.Principal.Id, out var retryAfter))
         {
             http.Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
             return Fail(StatusCodes.Status429TooManyRequests, "rate_limited");

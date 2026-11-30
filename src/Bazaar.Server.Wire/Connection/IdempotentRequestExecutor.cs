@@ -7,7 +7,9 @@ namespace Bazaar.Server.Wire.Connection;
 /// Idempotent request layer (doc 02 WP7). A request id is the idempotency key, scoped to the principal and device: a retry with
 /// the same id gets the original reply and never runs the handler twice, and a retry that arrives while the first
 /// is still running waits for it. Server faults (<c>internal</c>) and cancellations are not remembered, so the
-/// client may retry them. Ids are kept for <c>wire.request_id_retention_h</c>.
+/// client may retry them. Ids are kept for <c>wire.request_id_retention_h</c>, and the remembered replies are bounded in bytes
+/// (<c>wire.idempotency_cache_max_mib</c>): past the cap the oldest completed ids are forgotten first, counted in
+/// <see cref="Evicted"/>. A retry of a forgotten id runs the handler again, which is the price of a bounded cache.
 /// </summary>
 public sealed class IdempotentRequestExecutor
 {
@@ -16,18 +18,32 @@ public sealed class IdempotentRequestExecutor
     private readonly ConcurrentDictionary<(Guid Principal, string Device, string Id), Entry> _entries = new();
     private readonly TimeProvider _time;
     private readonly TimeSpan _retention;
+    private readonly long _maxBytes;
+    private readonly Queue<(Guid, string, string)> _order = new();
+    private readonly Lock _gate = new();
+    private long _bytes;
+    private long _evicted;
     private long _lastSweepTicks;
+
+    private const int _entryOverheadBytes = 256;
 
     /// <summary>Creates the executor.</summary>
     public IdempotentRequestExecutor(IOptions<WireOptions> options, TimeProvider time)
     {
         _time = time;
         _retention = TimeSpan.FromHours(options.Value.RequestIdRetentionH);
+        _maxBytes = Math.Max(1, options.Value.IdempotencyCacheMaxMib) * 1024L * 1024L;
         _lastSweepTicks = time.GetUtcNow().UtcTicks;
     }
 
     /// <summary>Number of ids currently remembered (for tests and the status page).</summary>
     public int Count => _entries.Count;
+
+    /// <summary>Gauge: bytes of replies currently remembered.</summary>
+    public long Bytes => Interlocked.Read(ref _bytes);
+
+    /// <summary>Counter: remembered ids dropped early because the byte cap was reached.</summary>
+    public long Evicted => Interlocked.Read(ref _evicted);
 
     /// <summary>
     /// Runs <paramref name="execute"/> once per (principal, device, id) and returns its reply for every call. The principal is part of
@@ -71,7 +87,9 @@ public sealed class IdempotentRequestExecutor
                 else
                 {
                     entry.CompletedAtTicks = _time.GetUtcNow().UtcTicks;
+                    entry.Bytes = reply.Payload.Length + _entryOverheadBytes;
                     entry.Reply.TrySetResult(reply);
+                    Account(key, entry);
                 }
 
                 return reply;
@@ -91,8 +109,28 @@ public sealed class IdempotentRequestExecutor
         }
     }
 
-    private void Forget((Guid, string, string) key, Entry entry) =>
-        _entries.TryRemove(new KeyValuePair<(Guid, string, string), Entry>(key, entry));
+    private void Forget((Guid, string, string) key, Entry entry)
+    {
+        if (_entries.TryRemove(new KeyValuePair<(Guid, string, string), Entry>(key, entry)) && entry.Bytes > 0)
+            Interlocked.Add(ref _bytes, -entry.Bytes);
+    }
+
+    private void Account((Guid, string, string) key, Entry entry)
+    {
+        Interlocked.Add(ref _bytes, entry.Bytes);
+        lock (_gate)
+        {
+            _order.Enqueue(key);
+            while (Interlocked.Read(ref _bytes) > _maxBytes && _order.TryDequeue(out var oldest))
+            {
+                if (_entries.TryGetValue(oldest, out var old) && old.CompletedAtTicks != 0)
+                {
+                    Forget(oldest, old);
+                    Interlocked.Increment(ref _evicted);
+                }
+            }
+        }
+    }
 
     private void Sweep()
     {
@@ -118,5 +156,6 @@ public sealed class IdempotentRequestExecutor
     {
         public readonly TaskCompletionSource<WireReply> Reply = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public long CompletedAtTicks;
+        public long Bytes;
     }
 }

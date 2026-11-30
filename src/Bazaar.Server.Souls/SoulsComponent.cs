@@ -1,6 +1,7 @@
 using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Souls.Charter;
 using Bazaar.Server.Souls.Judgments;
 using Bazaar.Server.Souls.Retirement;
@@ -9,6 +10,7 @@ using Bazaar.Server.Vault.Writes;
 using Bazaar.Souls.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Jobs;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,7 +38,7 @@ public sealed class SoulsComponent : ICdaxModule
         Provides: ["feature:souls"],
         Description: "Soul charter source and writer, judgment writer and retirement coordinator.",
         SingleOwnerSeams: ["ISoulCharterSource"],
-        SoftDependsOn: ["vault", "identity", "vms"],
+        SoftDependsOn: ["identity", "security", "vault", "vms"],
         Tags: ["agents", "identity"]);
 
     /// <inheritdoc />
@@ -94,16 +96,38 @@ public sealed class SoulsComponent : ICdaxModule
             sp.GetService<IRetirementVmSource>(),
             sp.GetRequiredService<IVmRetentionPolicy>(),
             sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        // The follow-up for held disks (doc 07): an owner confirmation card and a job that releases day-window disks. Both need
+        // other modules (Security approvals, Jobs) and degrade without them: no card, no job, the owner confirms by command.
+        services.TryAddSingleton(sp => new VmRetentionFollowUp(sp.GetService<IJobStore>(), sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        Type[] observerNeeds = [.. retirement, typeof(RetirementRequestFactory)];
+        services.TryAddSingletonOrNull<SoulRetirementObserver>(
+            "souls",
+            "retirement",
+            observerNeeds,
+            sp => new SoulRetirementObserver(
+                sp.GetRequiredService<ISoulBindings>(),
+                sp.GetRequiredService<RetirementCoordinator>(),
+                sp.GetRequiredService<RetirementRequestFactory>(),
+                sp.GetRequiredService<VmRetentionFollowUp>(),
+                sp.GetService<TimeProvider>()));
         // Retirement fails closed: an agent whose credentials cannot be revoked is not reported as retired.
         services.TryAddSingletonOrUnavailable<IAgentLifecycleObserver>(
             "souls",
             "retirement",
-            retirement,
-            sp => new SoulRetirementObserver(
-                sp.GetRequiredService<ISoulBindings>(),
-                sp.GetRequiredService<RetirementCoordinator>(),
-                sp.GetRequiredService<RetirementRequestFactory>()),
+            observerNeeds,
+            sp => sp.GetRequiredService<SoulRetirementObserver>(),
             part => new UnavailableSouls(part));
+        services.TryAddSingleton(sp => sp.GetService<SoulRetirementObserver>() is { } observer
+            ? new VmRetentionSweepJobHandler(
+                observer,
+                sp.GetRequiredService<VmRetentionFollowUp>(),
+                sp.GetService<TimeProvider>() ?? TimeProvider.System,
+                sp.GetService<IOwnerApprovalEnqueuer>(),
+                sp.GetService<IApprovalStore>())
+            : null!);
+        services.AddSingleton<IJobHandler>(sp => sp.GetService<VmRetentionSweepJobHandler>() is { } handler
+            ? handler
+            : new UnavailableRetentionSweep(sp.Missing("souls", "retirement", observerNeeds)));
     }
 }
 
@@ -115,4 +139,13 @@ internal sealed class UnavailableSouls(DegradedPart part) : ISoulCharterWriter, 
 
     public Task AgentRetiredAsync(Guid agentId, CancellationToken cancellationToken) =>
         Task.FromException(new PartUnavailableException(part));
+}
+
+/// <summary>The retention sweep job while retirement is unavailable. The job fails and is retried once the missing modules are enabled.</summary>
+internal sealed class UnavailableRetentionSweep(DegradedPart? part) : IJobHandler
+{
+    public string Kind => VmRetentionFollowUp.JobKind;
+
+    public Task HandleAsync(JobRecord job, CancellationToken ct) =>
+        Task.FromException(new PartUnavailableException(part ?? new DegradedPart("souls", "retirement", [])));
 }
