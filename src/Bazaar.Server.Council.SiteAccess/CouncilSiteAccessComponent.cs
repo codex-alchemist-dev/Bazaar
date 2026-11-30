@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Bazaar.Server.Council.Service;
@@ -31,6 +32,8 @@ public sealed class CouncilSiteAccessComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+
+        services.AddModuleHealth(Manifest);
 
         services.TryAddSingleton<SiteAllowlistMotionService>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IDecidedVoteSink, SiteAllowlistVoteSink>());
