@@ -1,3 +1,4 @@
+using Bazaar.Contracts.Gc;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;
 using Bazaar.Server.Health;
@@ -29,6 +30,8 @@ internal static class CompanyReadRoutes
     public static IEndpointRouteBuilder MapBazaarCompanyReadRoutes(this IEndpointRouteBuilder routes)
     {
         routes.MapCompanyOrg(HttpSurfaceEndpoints.GuardAsync);
+        // Org writes change who reports to whom and who is on loan, so only the company owner may write (doc 24 section 2).
+        routes.MapCompanyOrgWrites(GuardOrgWriteAsync);
         routes.MapCompanyCalendar(GuardCalendarAsync);
         routes.MapBazaarProjectHealth(HttpSurfaceEndpoints.GuardAsync);
         // Pushing raw reports changes the numbers the panel shows, so only the company owner's token may do it.
@@ -68,6 +71,23 @@ internal static class CompanyReadRoutes
         return await PrincipalAsync(http) is { Kind: "owner" }
             ? null
             : Results.Json(new { error = "owner_only" }, statusCode: StatusCodes.Status403Forbidden);
+    }
+
+    /// <summary>The owner guard, plus the owner's Org actor for the module. A principal that does not resolve gets no actor, so the module refuses it.</summary>
+    private static async ValueTask<IResult?> GuardOrgWriteAsync(HttpContext http)
+    {
+        var refused = await GuardOwnerAsync(http);
+        if (refused is not null)
+        {
+            return refused;
+        }
+
+        if (await PrincipalAsync(http) is { Kind: "owner" } owner)
+        {
+            http.Items[OrgWriteRoutes.ActorItem] = new OrgActor(AuthorKind.Owner, owner.Id);
+        }
+
+        return null;
     }
 
     private static async ValueTask<IResult?> GuardInterruptsAsync(HttpContext http)

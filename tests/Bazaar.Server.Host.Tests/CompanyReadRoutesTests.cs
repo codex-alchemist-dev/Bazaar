@@ -1,7 +1,7 @@
-using Bazaar.Http.RateLimiting;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;
 using Bazaar.Server.Host.Http;
@@ -164,6 +164,43 @@ public sealed class CompanyReadRoutesTests
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
             Assert.Equal(0, doc.RootElement.GetProperty("edges").GetArrayLength());
+        }
+    }
+
+    [Theory]
+    [InlineData("/company/org/loans")]
+    [InlineData("/company/org/relations/reports-to")]
+    public async Task Org_write_routes_answer_401_without_a_bearer(string path)
+    {
+        var (app, client) = await StartAsync();
+        await using (app)
+        {
+            var none = await client.SendAsync(PostBody(path, null, "{}"), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, none.StatusCode);
+        }
+    }
+
+    [Theory]
+    [InlineData("good")]
+    [InlineData("alice")]
+    public async Task Org_write_routes_refuse_a_non_owner_with_403_before_reading_the_body(string token)
+    {
+        var (app, client) = await StartAsync();
+        await using (app)
+        {
+            var response = await client.SendAsync(PostBody("/company/org/relations/reports-to", token, "not json"), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Org_write_route_passes_the_owner_through_to_the_module_which_checks_the_body()
+    {
+        var (app, client) = await StartAsync();
+        await using (app)
+        {
+            var response = await client.SendAsync(PostBody("/company/org/relations/reports-to", "owner", "{}"), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         }
     }
 
