@@ -1,4 +1,3 @@
-using Bazaar.Server.Souls;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
@@ -11,9 +10,11 @@ using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Gc.Read;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
+using Bazaar.Server.Souls;
 using Bazaar.Server.Wire.Sync;
 using Bazaar.Server.WorkLife;
 using Cdax.Core;
@@ -57,6 +58,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["gateway", "presence-sources", "security", "souls", "thinking-gc"],
         Provides: ["feature:agent-turns"],
         Description: "The agent turn loop: context assembly, tool dispatch, turn runner and wake scheduler.",
         SingleOwnerSeams: ["ITurnRunner", "TurnRunner"],
@@ -69,6 +71,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, AgentRuntimeSettingContribution>());
@@ -149,7 +152,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             // Optional: with the Thinking GC module loaded, reasoning and steps go to the agent's Thinking GC (doc 01).
             sp.GetService<Bazaar.Server.ThinkingGc.IThinkingRecorder>(),
             // A wake with no trigger GC (a card assignment) is answered where the component that owns it says.
-            sp.GetServices<ITurnReplyTarget>()));
+            sp.GetServices<ITurnReplyTarget>(),
+            // The kill switch (doc 15): checked before each model call and before the reply is posted. Fails closed when none is composed.
+            sp.GetRequiredService<IAgentWakeGate>()));
         // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
         // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
         services.TryAddSingleton<ITurnRunner>(sp => new SessionRegisteringTurnRunner(
@@ -229,7 +234,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<ILogger<InboxAgentScheduler>>(),
             sp.GetRequiredService<IAgentWakeGate>(),
             // Present only when the work-life Postgres provider is composed; without it every agent counts as available (doc 09).
-            sp.GetService<IAgentAvailabilityReader>());
+            sp.GetService<IAgentAvailabilityReader>(),
+            // Module gates (the Constitution acknowledgement, doc 24): none registered means no extra check.
+            sp.GetServices<IAsyncAgentWakeGate>());
     }
 
     /// <summary>The gate used when no kill switch is composed: nothing wakes.</summary>

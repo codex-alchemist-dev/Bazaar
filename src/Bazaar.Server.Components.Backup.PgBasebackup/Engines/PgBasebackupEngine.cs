@@ -34,11 +34,11 @@ public sealed class PgBasebackupEngine(IProcessRunner runner, string binDirector
             null,
             ct).ConfigureAwait(false);
         if (result.ExitCode != 0)
-            throw new ProcessFailedException("pg_basebackup", result.ExitCode, result.StandardError);
+            throw ProcessFailedException.From("pg_basebackup", result);
 
         var verify = await runner.RunAsync(Path.Combine(binDirectory, ExeName("pg_verifybackup")), [destinationDirectory], null, ct).ConfigureAwait(false);
         if (verify.ExitCode != 0)
-            throw new ProcessFailedException("pg_verifybackup", verify.ExitCode, verify.StandardError);
+            throw ProcessFailedException.From("pg_verifybackup", verify);
 
         var startWal = BaseBackupParsing.ReadStartWal(destinationDirectory)
             ?? throw new InvalidDataException("backup_label has no START WAL LOCATION line.");

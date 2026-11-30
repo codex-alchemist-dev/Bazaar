@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using Avalonia.LogicalTree;
 using Bazaar.Client.Linux;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Contracts.Panes;
@@ -74,6 +75,22 @@ public sealed class LinuxHeadTests : IDisposable
 
         await head.RunCommandAsync("nav.calendar");
         Assert.Equal(PaneKinds.Calendar, head.ShownKind);
+    }
+
+    [AvaloniaFact]
+    public async Task The_default_start_places_the_panes_through_the_layout()
+    {
+        await using var head = Create();
+
+        Assert.Single(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.TabControl>());
+    }
+
+    [AvaloniaFact]
+    public async Task A_pane_flag_keeps_the_pager_and_a_single_pane()
+    {
+        await using var head = Create("--cold-archive");
+
+        Assert.Empty(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.TabControl>());
     }
 
     [AvaloniaFact]

@@ -177,6 +177,17 @@ public sealed class SearchRouteTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_nul_in_a_search_query_or_filter_is_a_400()
+    {
+        var search = new FixedSearch(_threeHits);
+        await StartAsync(search);
+
+        var response = await _client!.SendAsync(Get($"/search?gc={_readableGc}&q=hel%00lo"), Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Null(search.Last);
+    }
+
+    [Fact]
     public async Task Search_is_unavailable_without_a_search_service()
     {
         await StartAsync(search: null);

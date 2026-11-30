@@ -16,6 +16,9 @@ internal sealed class FakeLog : IGcLogReader, IGcReadAccess
 
     public int Appends { get; private set; }
 
+    /// <summary>The <c>afterSeq</c> of every read, in order.</summary>
+    public List<long> ReadStarts { get; } = [];
+
     public ValueTask<GcReadGrant> GetGrantAsync(Guid gcId, GcPrincipal viewer, CancellationToken ct) =>
         ValueTask.FromResult(gcId == GcId && Grants.TryGetValue(viewer.Id, out var g) ? g : GcReadGrant.Denied);
 
@@ -27,6 +30,7 @@ internal sealed class FakeLog : IGcLogReader, IGcReadAccess
         var grant = await GetGrantAsync(gcId, viewer, ct);
         if (!grant.Allowed)
             throw new GcAccessDeniedException(gcId);
+        ReadStarts.Add(afterSeq);
         foreach (var e in Events.Where(e => e.Seq > afterSeq && (grant.ThroughSeq is null || e.Seq <= grant.ThroughSeq)).Take(limit))
             yield return e;
     }
@@ -151,6 +155,99 @@ public class ReplayProjectorTests
         Assert.Equal(2, asAgent.Messages.Count);
         Assert.Equal(3, asOwner.Messages.Count);
         Assert.Single(asOwner.Messages, m => m.Quarantined);
+    }
+
+    [Fact]
+    public async Task A_quarantined_message_stays_quarantined_after_it_is_edited()
+    {
+        var log = Log();
+        var agent = new GcPrincipal(Guid.NewGuid(), PrincipalKind.Agent, "Agent");
+        log.Grants[agent.Id] = GcReadGrant.Full;
+        // Events 1..5: a1 (seq 1), b1, a2 (seq 3), b2, c1. Quarantine a's first version, then edit a again.
+        log.Quarantine(1);
+        var edited = log.Message(log.Events[0].MessageId!.Value, 3, "a3");
+        var projector = new ReplayProjector(log, log);
+
+        var asAgent = await projector.ProjectAsync(new ReplayCursor(log.GcId, edited.Seq), agent, CancellationToken.None);
+        var asOwner = await projector.ProjectAsync(new ReplayCursor(log.GcId, edited.Seq), _owner, CancellationToken.None);
+
+        Assert.DoesNotContain(asAgent.Messages, m => m.MessageId == edited.MessageId);
+        Assert.Equal(2, asAgent.Messages.Count);
+        var flagged = Assert.Single(asOwner.Messages, m => m.Quarantined);
+        Assert.Equal(edited.MessageId, flagged.MessageId);
+        Assert.Equal(3, flagged.Version);
+    }
+
+    [Fact]
+    public async Task A_message_whose_event_carries_quarantined_trust_is_dropped_for_agents_in_every_version()
+    {
+        var log = Log();
+        var agent = new GcPrincipal(Guid.NewGuid(), PrincipalKind.Agent, "Agent");
+        log.Grants[agent.Id] = GcReadGrant.Full;
+        var id = Guid.NewGuid();
+        log.Events.Add(log.Events[0] with { Seq = log.Events.Count + 1L, EventId = Guid.NewGuid(), MessageId = id, Version = 1, SourceTrust = SourceTrust.Quarantined });
+        var last = log.Message(id, 2, "edited");
+        var projector = new ReplayProjector(log, log);
+
+        var asAgent = await projector.ProjectAsync(new ReplayCursor(log.GcId, last.Seq), agent, CancellationToken.None);
+
+        Assert.DoesNotContain(asAgent.Messages, m => m.MessageId == id);
+    }
+
+    [Fact]
+    public async Task Scrubbing_forward_continues_from_the_last_fold_instead_of_reading_from_seq_zero()
+    {
+        var log = Log();
+        var projector = new ReplayProjector(log, log);
+
+        var first = await projector.ProjectAsync(new ReplayCursor(log.GcId, 3), _owner, CancellationToken.None);
+        log.ReadStarts.Clear();
+        var second = await projector.ProjectAsync(new ReplayCursor(log.GcId, 5), _owner, CancellationToken.None);
+
+        Assert.Equal(2, first.Messages.Count);
+        Assert.Equal(3, second.Messages.Count);
+        Assert.Equal([3L], log.ReadStarts);
+    }
+
+    [Fact]
+    public async Task A_frame_built_from_a_checkpoint_equals_one_folded_from_scratch()
+    {
+        var log = Log();
+        var warm = new ReplayProjector(log, log);
+        await warm.ProjectAsync(new ReplayCursor(log.GcId, 2), _owner, CancellationToken.None);
+        await warm.ProjectAsync(new ReplayCursor(log.GcId, 4), _owner, CancellationToken.None);
+
+        var fromCheckpoint = await warm.ProjectAsync(new ReplayCursor(log.GcId, 5), _owner, CancellationToken.None);
+        var fromScratch = await new ReplayProjector(log, log).ProjectAsync(new ReplayCursor(log.GcId, 5), _owner, CancellationToken.None);
+
+        Assert.Equal(fromScratch.Messages, fromCheckpoint.Messages);
+    }
+
+    [Fact]
+    public async Task Scrubbing_backward_never_uses_a_checkpoint_from_later_in_the_log()
+    {
+        var log = Log();
+        var projector = new ReplayProjector(log, log);
+        await projector.ProjectAsync(new ReplayCursor(log.GcId, 5), _owner, CancellationToken.None);
+
+        var back = await projector.ProjectAsync(new ReplayCursor(log.GcId, 2), _owner, CancellationToken.None);
+
+        Assert.Equal(2, back.Messages.Count);
+        Assert.All(back.Messages, m => Assert.True(m.VersionSeq <= 2));
+    }
+
+    [Fact]
+    public async Task A_narrower_grant_does_not_reuse_what_a_wider_grant_folded()
+    {
+        var log = Log();
+        var projector = new ReplayProjector(log, log);
+        await projector.ProjectAsync(new ReplayCursor(log.GcId, 5), _owner, CancellationToken.None);
+
+        log.Grants[_owner.Id] = new GcReadGrant(true, 2);
+        var narrow = await projector.ProjectAsync(new ReplayCursor(log.GcId, 5), _owner, CancellationToken.None);
+
+        Assert.Equal(2, narrow.EffectiveSeq);
+        Assert.All(narrow.Messages, m => Assert.True(m.VersionSeq <= 2));
     }
 
     private sealed class ThrowingKanban : IKanbanReplaySource

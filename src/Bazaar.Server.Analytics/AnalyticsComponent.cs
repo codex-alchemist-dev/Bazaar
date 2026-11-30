@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -20,6 +21,7 @@ public sealed class AnalyticsComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["analytics:agent-metrics"],
+        SoftDependsOn: ["http-rate-limiting", "wire"],
         Description: "Company analytics: per-agent metrics framed as helping the company. Reads work events only and cannot change reputation.",
         Tags: ["observability", "company"]);
 
@@ -27,6 +29,7 @@ public sealed class AnalyticsComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton(_ => ReadOptions(configuration));
         services.TryAddSingleton<IWorkEventSource, CompositeWorkEventSource>();
         services.AddSingleton<IAgentAnalytics, AgentAnalyticsService>();

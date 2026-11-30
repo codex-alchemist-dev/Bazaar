@@ -28,6 +28,9 @@ public interface ILuckyRunSink
     /// <summary>Enqueues one brainstorm inbox row per wake, keyed to the opening message. Returns how many rows were inserted.</summary>
     Task<int> EnqueueWakesAsync(Guid gcId, long openingSeq, IReadOnlyList<LuckyWake> wakes, CancellationToken ct);
 
-    /// <summary>Creates one Backlog card from a stored idea message. Returns the card id.</summary>
-    Task<Guid> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct);
+    /// <summary>
+    /// Creates one Backlog card from a stored idea message. Returns the card id, or null when no card writer is bound (the Kanban
+    /// bridge module is not enabled): the run still applies, it just makes no cards.
+    /// </summary>
+    Task<Guid?> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct);
 }

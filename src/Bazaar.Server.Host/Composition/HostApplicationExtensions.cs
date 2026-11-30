@@ -1,6 +1,8 @@
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
+using Bazaar.Lucky.Kanban;
+using Bazaar.Lucky.Postgres;
 using Bazaar.Roles.Postgres;
 using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Sanitization;
@@ -22,6 +24,7 @@ using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Constellation.Memory.ReadLog;
+using Bazaar.Server.Council.Hosting;
 using Bazaar.Server.Council.Postgres;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
@@ -47,11 +50,12 @@ using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Git;
+using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.GitHub.Postgres;
 using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Hive.Postgres;
-using Bazaar.Server.Host.Coding;
+
 using Bazaar.Server.Host.Components.OfflineSync;
 using Bazaar.Install.Postgres;
 using Bazaar.Server.DeviceEnrolment.Postgres;
@@ -71,6 +75,7 @@ using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
+using Bazaar.Server.Mail.Postgres;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MemberRoster.Postgres;
 using Bazaar.Server.Mentions.Postgres;
@@ -139,6 +144,7 @@ public static class HostApplicationExtensions
         services.AddBazaarHostWire(configuration);
         services.AddBazaarHostWireDiscovery();
         services.AddBazaarHostInterrupts();
+        services.AddBazaarHostConstitution();
         services.AddBazaarSync(configuration);
         services.AddBazaarAgentSafety(configuration);
         services.AddBazaarGeneticMemoryHost();
@@ -257,26 +263,12 @@ public static class HostApplicationExtensions
         // (Bazaar.Server.Sanitization.Abstractions). The host supplies the one implementation.
         services.TryAddSingleton<ITextSanitizer, TextSanitizer>();
 
-        // Lucky runs (docs/design/26-fun-systems.md, section 6): the host supplies the run store and the side-effect sink.
+        // Lucky runs (docs/design/26-fun-systems.md, section 6): the Postgres provider supplies the stores and the run sink; the Kanban
+        // bridge supplies the card writer, which degrades to no cards when the Kanban task service is not bound.
         if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id))
         {
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyRunStore>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyRunStore(sp.GetRequiredService<NpgsqlDataSource>()));
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyOptInStore>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyOptInStore(sp.GetRequiredService<NpgsqlDataSource>()));
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyCandidateSource>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyCandidateSource(sp.GetRequiredService<NpgsqlDataSource>()));
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyRunSink>(sp =>
-            {
-                var ds = sp.GetRequiredService<NpgsqlDataSource>();
-                return new Bazaar.Server.Host.Lucky.PgLuckyRunSink(
-                    ds,
-                    new Bazaar.Server.Gc.Postgres.GcCreateService(ds),
-                    sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>(),
-                    sp.GetRequiredService<Bazaar.Server.Gc.Body.IGcBodyCodec>(),
-                    sp.GetRequiredService<Bazaar.Server.Agents.Data.IInboxStore>(),
-                    sp.GetRequiredService<Bazaar.RyuseiFuda.Kanban.TaskService>());
-            });
+            services.AddBazaarLuckyPostgres();
+            services.AddBazaarLuckyKanban();
         }
 
         // The density governor's host memory port (doc 59 section 8). The governor still admits every start until the host also
@@ -333,6 +325,7 @@ public static class HostApplicationExtensions
         services.AddBazaarMailGeneric();
         services.AddBazaarMailCloudflare();
         services.AddBazaarMailScamBait();
+        services.AddBazaarMailPostgres();
         // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
         services.AddBazaarCommunityPostgres();
         // The community draft seams: GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).

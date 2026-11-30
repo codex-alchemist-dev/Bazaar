@@ -1,0 +1,37 @@
+{
+  "program": "bazaar-client-windows",
+  "entries": [
+    // Pager order: the Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda.
+    { "type": "Bazaar.Client.RyuseiFuda.RyuseiFudaPanes", "assembly": "Bazaar.Client.RyuseiFuda.Avalonia", "member": "Board" },
+    { "type": "Bazaar.Client.Dashboard.DashboardPaneModule", "assembly": "Bazaar.Client.Dashboard.Avalonia" },
+    { "type": "Bazaar.Client.Constellation.ConstellationPaneModule", "assembly": "Bazaar.Client.Constellation.Avalonia" },
+    { "type": "Bazaar.Client.Gc.GcPaneModule", "assembly": "Bazaar.Client.Gc.Avalonia" },
+    { "type": "Bazaar.Client.Vault.VaultSearchPaneModule", "assembly": "Bazaar.Client.Vault.Avalonia" },
+    { "type": "Bazaar.Client.RyuseiFuda.RyuseiFudaPanes", "assembly": "Bazaar.Client.RyuseiFuda.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Org.OrgPanes", "assembly": "Bazaar.Client.Org.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Calendar.CalendarPanes", "assembly": "Bazaar.Client.Calendar.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Interrupts.InterruptPanes", "assembly": "Bazaar.Client.Interrupts.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Kodo.Panes.KodoPanes", "assembly": "Bazaar.Client.Kodo.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.ColdArchive.ColdArchivePanes", "assembly": "Bazaar.Client.ColdArchive.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Engines.EnginePaneModule", "assembly": "Bazaar.Client.Engines.Avalonia" },
+    { "type": "Bazaar.Client.Athanor.Pane.AthanorPaneModule", "assembly": "Bazaar.Client.Athanor.Avalonia" },
+    { "type": "Bazaar.Client.GitSolarSystem.Panes.GitSolarSystemPanes", "assembly": "Bazaar.Client.GitSolarSystem.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.GitGui.GitGuiPanes", "assembly": "Bazaar.Client.GitGui.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Windows.CommunityPanes", "assembly": "Bazaar.Client.Windows", "member": "Modules" },
+    { "type": "Bazaar.Client.TalentPool.Avalonia.TalentPoolPaneModule", "assembly": "Bazaar.Client.TalentPool.Avalonia" },
+    { "type": "Bazaar.Client.Souls.SoulsPaneModule", "assembly": "Bazaar.Client.Souls.Avalonia" },
+    { "type": "Bazaar.Client.PullRequests.PullRequestsPaneModule", "assembly": "Bazaar.Client.PullRequests.Avalonia" },
+    { "type": "Bazaar.Client.Analytics.AgentAnalyticsPaneModule", "assembly": "Bazaar.Client.Analytics.Avalonia" },
+    { "type": "Bazaar.Client.Settings.SettingsPaneModule", "assembly": "Bazaar.Client.Settings.Avalonia" },
+    // Panes of the v1.0 company systems. They open with the feeds the head supplies and say so when a feed is missing.
+    { "type": "Bazaar.Client.Health.Panes.HealthPaneModule", "assembly": "Bazaar.Client.Health.Avalonia" },
+    { "type": "Bazaar.Client.Health.Panes.AnalyticsPaneModule", "assembly": "Bazaar.Client.Health.Avalonia" },
+    { "type": "Bazaar.Client.Hive.Panes.HivePaneModule", "assembly": "Bazaar.Client.Hive.Avalonia" },
+    { "type": "Bazaar.Client.Archive.Panes.ArchivePaneModule", "assembly": "Bazaar.Client.Archive.Avalonia" },
+    { "type": "Bazaar.Client.Twin.Panes.TwinPaneModule", "assembly": "Bazaar.Client.Twin.Avalonia" },
+    { "type": "Bazaar.Client.TimeMachine.TimeMachineModule", "assembly": "Bazaar.Client.TimeMachine.Avalonia", "member": "Pane" },
+    { "type": "Bazaar.Client.CompanyMemory.Panes.CompanyMemoryPaneModule", "assembly": "Bazaar.Client.CompanyMemory.Avalonia" },
+    // The terminal pane comes last in pager order (doc 55, section 7).
+    { "type": "Bazaar.Client.Calcinato.Panes.CalcinatoPanes", "assembly": "Bazaar.Client.Calcinato", "member": "Modules" }
+  ]
+}
