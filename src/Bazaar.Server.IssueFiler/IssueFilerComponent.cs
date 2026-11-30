@@ -51,6 +51,7 @@ public sealed class IssueFilerComponent : ICdaxModule
                 ? new UnconfiguredIntake()
                 : ActivatorUtilities.CreateInstance<IssuePipeline>(sp));
         services.TryAddSingleton(sp => ActivatorUtilities.CreateInstance<IssueSyncRunner>(sp));
+        services.TryAddSingleton(sp => ActivatorUtilities.CreateInstance<IssueHoldService>(sp));
         services.AddHostedService<IssueFilerWorker>();
         services.AddModuleHealth(
             Manifest,

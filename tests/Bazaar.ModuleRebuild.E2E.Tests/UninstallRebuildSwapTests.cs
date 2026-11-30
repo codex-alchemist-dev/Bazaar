@@ -2,8 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Bazaar.InstalledModules;
-using Bazaar.ModuleRebuild.Kodo;
 using Bazaar.Kodo.Sentinel;
+using Bazaar.ModuleRebuild.Kodo;
 using Cdax.Core;
 using Cdax.Kodo.Runtime;
 using Cdax.Kodo.Sentinel;
@@ -19,7 +19,7 @@ namespace Bazaar.ModuleRebuild.E2E.Tests;
 /// </summary>
 public sealed class UninstallRebuildSwapTests : IDisposable
 {
-    private const string KeyId = "dev";
+    private const string _keyId = "dev";
     private readonly string _root = Directory.CreateTempSubdirectory("e2e").FullName;
     private readonly CancellationToken _ct = TestContext.Current.CancellationToken;
 
@@ -27,7 +27,7 @@ public sealed class UninstallRebuildSwapTests : IDisposable
 
     private sealed class HashSigner : IRuntimeSigner
     {
-        public string KeyId => UninstallRebuildSwapTests.KeyId;
+        public string KeyId => UninstallRebuildSwapTests._keyId;
 
         public string Sign(ReadOnlySpan<byte> message) => Convert.ToBase64String(SHA256.HashData(message));
     }
@@ -125,14 +125,14 @@ public sealed class UninstallRebuildSwapTests : IDisposable
         // Slot A is the running build: staged by the same stager, then made active.
         var store = new DirectorySentinelFileStore(runtime);
         var writer = new DirectorySlotWriter(runtime);
-        store.ReplaceRootFile(RuntimeLayout.PointerFileName, RuntimeManifestCodec.EncodePointer(new SlotPointer(RuntimeLayout.SlotB, new string('0', 64), KeyId, "x")));
+        store.ReplaceRootFile(RuntimeLayout.PointerFileName, RuntimeManifestCodec.EncodePointer(new SlotPointer(RuntimeLayout.SlotB, new string('0', 64), _keyId, "x")));
         var first = new SlotStager(store, writer, new HashSigner()).Stage(
             new SlotBuild("0.1.0", "b0", new Dictionary<string, ReadOnlyMemory<byte>> { ["server.bin"] = Encoding.UTF8.GetBytes("old"), ["installed-modules.json"] = Encoding.UTF8.GetBytes(InstalledModulesFile.Render(0, new Dictionary<string, bool>())) }),
             out var reason) ?? throw new InvalidOperationException(reason);
         Assert.Equal(RuntimeLayout.SlotA, first.TargetSlot);
         store.ReplaceRootFile(RuntimeLayout.PointerFileName, first.CandidatePointer);
 
-        var trust = new RuntimeTrustRoot([new TrustedKey(KeyId, "test-sha256", [1], DateTimeOffset.UnixEpoch, DateTimeOffset.MaxValue)]);
+        var trust = new RuntimeTrustRoot([new TrustedKey(_keyId, "test-sha256", [1], DateTimeOffset.UnixEpoch, DateTimeOffset.MaxValue)]);
         var launcher = new Launcher(probation);
         var switcher = new SlotSwitcher(
             store,

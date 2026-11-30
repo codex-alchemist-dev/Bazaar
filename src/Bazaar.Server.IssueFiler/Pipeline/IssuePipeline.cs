@@ -192,7 +192,7 @@ public sealed class IssuePipeline : IIssueSignalIntake
             return new IntakeResult(IntakeOutcome.Accepted, "held:" + HoldReasons.ConsentAsk);
         }
 
-        if (!await TakeBudgetAsync(now, signal.SignalKind, ct).ConfigureAwait(false))
+        if (!await TakeBudgetAsync(_rates, _options, now, signal.SignalKind, ct).ConfigureAwait(false))
         {
             await _groups.SetStatusAsync(signal.Fingerprint, IssueGroupStatus.FilingDeferred, ct).ConfigureAwait(false);
             await AppendAsync(now, signal, LedgerEvents.Deferred, _self, reason: HoldReasons.RateCap, ct: ct).ConfigureAwait(false);
@@ -299,7 +299,7 @@ public sealed class IssuePipeline : IIssueSignalIntake
     private async ValueTask<IntakeResult> RefileAfterDeleteAsync(DateTimeOffset now, IssueSignal signal, GroupSummary summary, IIssueTemplate template, IIssueSink sink, SinkTarget target, CancellationToken ct)
     {
         var issue = Render(template, signal, summary);
-        if (!_gate.CheckRendered(issue).Passed || !await TakeBudgetAsync(now, signal.SignalKind, ct).ConfigureAwait(false))
+        if (!_gate.CheckRendered(issue).Passed || !await TakeBudgetAsync(_rates, _options, now, signal.SignalKind, ct).ConfigureAwait(false))
         {
             return new IntakeResult(IntakeOutcome.Accepted, "deferred:" + HoldReasons.RateCap);
         }
@@ -376,23 +376,23 @@ public sealed class IssuePipeline : IIssueSignalIntake
         }
     }
 
-    private async ValueTask<bool> TakeBudgetAsync(DateTimeOffset now, string kind, CancellationToken ct)
+    internal static async ValueTask<bool> TakeBudgetAsync(IIssueRateStore rates, IssueFilerOptions options, DateTimeOffset now, string kind, CancellationToken ct)
     {
         var utc = now.UtcDateTime;
         var dayStart = new DateTimeOffset(utc.Year, utc.Month, utc.Day, 0, 0, 0, TimeSpan.Zero);
         var hourStart = new DateTimeOffset(utc.Year, utc.Month, utc.Day, utc.Hour, 0, 0, TimeSpan.Zero);
         var hourBucket = "kind:" + kind;
-        if (await _rates.CountAsync("day", dayStart, ct).ConfigureAwait(false) >= _options.IssuesPerDay
-            || await _rates.CountAsync(hourBucket, hourStart, ct).ConfigureAwait(false) >= _options.PerKindPerHour)
+        if (await rates.CountAsync("day", dayStart, ct).ConfigureAwait(false) >= options.IssuesPerDay
+            || await rates.CountAsync(hourBucket, hourStart, ct).ConfigureAwait(false) >= options.PerKindPerHour)
         {
             return false;
         }
 
-        return await _rates.TryTakeAsync(hourBucket, hourStart, _options.PerKindPerHour, ct).ConfigureAwait(false)
-            && await _rates.TryTakeAsync("day", dayStart, _options.IssuesPerDay, ct).ConfigureAwait(false);
+        return await rates.TryTakeAsync(hourBucket, hourStart, options.PerKindPerHour, ct).ConfigureAwait(false)
+            && await rates.TryTakeAsync("day", dayStart, options.IssuesPerDay, ct).ConfigureAwait(false);
     }
 
-    private static byte[] Hash(RenderedIssue issue) => Sha(issue.Title + "\n" + issue.Body);
+    internal static byte[] Hash(RenderedIssue issue) => Sha(issue.Title + "\n" + issue.Body);
 
     private static byte[] Sha(string text) => SHA256.HashData(Encoding.UTF8.GetBytes(text));
 

@@ -263,6 +263,85 @@ public class PipelineTests
     public void Version_comparison_is_numeric_and_never_throws(string a, string b, bool expected) =>
         Assert.Equal(expected, IssuePipeline.VersionAtLeast(a, b));
 
+    [Fact]
+    public async Task A_person_approving_an_ask_hold_files_it_and_the_hold_is_decided()
+    {
+        var rig = Make(consent: ConsentMode.Ask);
+        var ct = TestContext.Current.CancellationToken;
+        await rig.Pipeline.SubmitAsync(Signal(), _by, ct);
+        var hold = rig.Holds.Items.Single();
+
+        var outcome = await rig.HoldService.DecideAsync(hold.HoldId, Principal.User("dom"), true, ct);
+
+        Assert.Equal(HoldOutcome.Filed, outcome);
+        Assert.Contains("create", rig.Sink.Calls);
+        Assert.Contains(rig.Ledger.Rows, r => r.Event == LedgerEvents.Filed && r.Actor.ToString() == "user:dom");
+        Assert.NotNull(await rig.Refs.GetAsync("fp1", rig.Options.SinkId, "acme/repo", ct));
+        Assert.Single(rig.Holds.Decided);
+    }
+
+    [Theory]
+    [InlineData("agent:charles")]
+    [InlineData("service:issue-filer")]
+    [InlineData("system:sync")]
+    public async Task Only_a_person_can_decide_a_hold(string decider)
+    {
+        var rig = Make(consent: ConsentMode.Ask);
+        var ct = TestContext.Current.CancellationToken;
+        await rig.Pipeline.SubmitAsync(Signal(), _by, ct);
+
+        var outcome = await rig.HoldService.DecideAsync(rig.Holds.Items.Single().HoldId, Principal.Parse(decider), true, ct);
+
+        Assert.Equal(HoldOutcome.NotPermitted, outcome);
+        Assert.DoesNotContain("create", rig.Sink.Calls);
+        Assert.Empty(rig.Holds.Decided);
+    }
+
+    [Fact]
+    public async Task Rejecting_sends_nothing_and_a_failed_sink_leaves_the_hold_pending()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var reject = Make(consent: ConsentMode.Ask);
+        await reject.Pipeline.SubmitAsync(Signal(), _by, ct);
+        var failing = Make(consent: ConsentMode.Ask);
+        await failing.Pipeline.SubmitAsync(Signal(), _by, ct);
+        failing.Sink.CreateResult = SinkResult.Fail(new SinkFailure("server_error", "x", true, null));
+
+        var rejected = await reject.HoldService.DecideAsync(reject.Holds.Items.Single().HoldId, Principal.User("dom"), false, ct);
+        var failed = await failing.HoldService.DecideAsync(failing.Holds.Items.Single().HoldId, Principal.User("dom"), true, ct);
+
+        Assert.Equal(HoldOutcome.Rejected, rejected);
+        Assert.DoesNotContain("create", reject.Sink.Calls);
+        Assert.Equal(HoldOutcome.Failed, failed);
+        Assert.Empty(failing.Holds.Decided);
+    }
+
+    [Fact]
+    public async Task An_unknown_or_already_decided_hold_is_not_found()
+    {
+        var rig = Make(consent: ConsentMode.Ask);
+        var ct = TestContext.Current.CancellationToken;
+        await rig.Pipeline.SubmitAsync(Signal(), _by, ct);
+        var id = rig.Holds.Items.Single().HoldId;
+        await rig.HoldService.DecideAsync(id, Principal.User("dom"), true, ct);
+
+        Assert.Equal(HoldOutcome.NotFound, await rig.HoldService.DecideAsync(id, Principal.User("dom"), true, ct));
+        Assert.Equal(HoldOutcome.NotFound, await rig.HoldService.DecideAsync(Guid.NewGuid(), Principal.User("dom"), true, ct));
+    }
+
+    [Fact]
+    public async Task A_cap_defers_an_approval_and_keeps_the_hold()
+    {
+        var rig = Make(o => { o.IssuesPerDay = 0; o.PerKindPerHour = 0; }, ConsentMode.Ask);
+        var ct = TestContext.Current.CancellationToken;
+        await rig.Pipeline.SubmitAsync(Signal(), _by, ct);
+
+        var outcome = await rig.HoldService.DecideAsync(rig.Holds.Items.Single().HoldId, Principal.User("dom"), true, ct);
+
+        Assert.Equal(HoldOutcome.Deferred, outcome);
+        Assert.Empty(rig.Holds.Decided);
+    }
+
     private sealed class Rig
     {
         public Rig(IssueFilerOptions options)
@@ -274,6 +353,7 @@ public class PipelineTests
             var opts = Microsoft.Extensions.Options.Options.Create(options);
             Pipeline = new IssuePipeline(opts, gate, Ledger, Groups, Refs, Holds, Consent, Rates, [Sink], [new FakeTemplate()], clock);
             Sync = new IssueSyncRunner(opts, Refs, Holds, Rates, Groups, Ledger, [Sink], clock);
+            HoldService = new IssueHoldService(opts, gate, Ledger, Holds, Groups, Refs, Rates, [Sink], clock);
         }
 
         public IssueFilerOptions Options { get; }
@@ -286,6 +366,7 @@ public class PipelineTests
         public FakeRates Rates { get; } = new();
         public IssuePipeline Pipeline { get; }
         public IssueSyncRunner Sync { get; }
+        public IssueHoldService HoldService { get; }
     }
 
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
@@ -413,6 +494,7 @@ public class PipelineTests
     private sealed class FakeHolds : IIssueHoldStore
     {
         public List<IssueHold> Items { get; } = [];
+        public List<Guid> Decided { get; } = [];
 
         public ValueTask CreateAsync(IssueHold hold, CancellationToken ct)
         {
@@ -420,11 +502,21 @@ public class PipelineTests
             return ValueTask.CompletedTask;
         }
 
-        public ValueTask<IssueHold?> GetAsync(Guid holdId, CancellationToken ct) => ValueTask.FromResult(Items.FirstOrDefault(h => h.HoldId == holdId));
+        public ValueTask<IssueHold?> GetAsync(Guid holdId, CancellationToken ct) =>
+            ValueTask.FromResult(Items.FirstOrDefault(h => h.HoldId == holdId && !Decided.Contains(h.HoldId)));
 
-        public ValueTask<IReadOnlyList<IssueHold>> ListPendingAsync(DateTimeOffset now, int max, CancellationToken ct) => ValueTask.FromResult<IReadOnlyList<IssueHold>>([.. Items.Take(max)]);
+        public ValueTask<IReadOnlyList<IssueHold>> ListPendingAsync(DateTimeOffset now, int max, CancellationToken ct) => ValueTask.FromResult<IReadOnlyList<IssueHold>>([.. Items.Where(h => !Decided.Contains(h.HoldId)).Take(max)]);
 
-        public ValueTask<bool> DecideAsync(Guid holdId, Principal decidedBy, HoldDecision decision, CancellationToken ct) => ValueTask.FromResult(false);
+        public ValueTask<bool> DecideAsync(Guid holdId, Principal decidedBy, HoldDecision decision, CancellationToken ct)
+        {
+            if (Decided.Contains(holdId))
+            {
+                return ValueTask.FromResult(false);
+            }
+
+            Decided.Add(holdId);
+            return ValueTask.FromResult(true);
+        }
 
         public ValueTask<int> ExpireAsync(DateTimeOffset now, CancellationToken ct) => ValueTask.FromResult(0);
     }
