@@ -94,7 +94,7 @@ public sealed class AlertTiersStepTests
     [InlineData("[\"green\",\"green\"]")]
     public void The_plan_check_refuses_a_tier_list_outside_two_to_six_distinct_keys(string json)
     {
-        var merged = SetupDoorOverlay.Merge(null, ["schemaVersion=1", "settings.alerts.tiers=" + json], _noEnvironment, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
+        var merged = SetupDoorOverlay.Merge(SetupFixtures.Valid, ["settings.alerts.tiers=" + json], _noEnvironment, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
         var load = SetupPlanLoader.Load(merged.MergedJson!, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         Assert.Contains(load.Issues, issue => issue.Path.Contains("alerts.tiers", StringComparison.Ordinal));

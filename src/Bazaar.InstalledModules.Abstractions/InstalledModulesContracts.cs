@@ -42,6 +42,12 @@ public interface IInstalledModules
     /// </summary>
     Task<InstalledChangeResult> ApplySelectionAsync(string actor, IReadOnlyCollection<string> selectedModuleIds, CancellationToken ct = default);
 
+    /// <summary>
+    /// The text of <c>installed-modules.json</c> for a selection, without writing it, so a build can carry the install set into a new runtime slot.
+    /// Returns null with the problems when the selection is invalid (same rules as <see cref="ApplySelectionAsync"/>).
+    /// </summary>
+    string? RenderSelection(IReadOnlyCollection<string> selectedModuleIds, out IReadOnlyList<string> problems);
+
     /// <summary>Commits against <paramref name="expectedRevision"/>. A refused or stale change commits nothing. <paramref name="actor"/> is the canonical <c>kind:id</c> principal.</summary>
     Task<InstalledChangeResult> SetEnabledAsync(string actor, string moduleId, bool enable, long expectedRevision, CancellationToken ct = default);
 }
