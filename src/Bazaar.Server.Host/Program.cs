@@ -13,6 +13,8 @@ using Bazaar.Server.Twin;
 using Bazaar.Server.Council.Http;
 using Bazaar.Server.Gc.Edit;
 using Bazaar.Server.DeviceEnrolment.Http;
+using Bazaar.Server.Git.Merge;
+using Bazaar.Server.Git.Reads;
 using Bazaar.Server.GitHub;
 using Bazaar.Server.Host.Analytics;
 using Bazaar.Server.Host.Auth;
@@ -120,6 +122,9 @@ app.MapArchive((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) 
 app.MapCouncilEscalations((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapBazaarAuthWhoAmI();
 app.MapBazaarGitHubRoutes(HttpSurfaceEndpoints.Guarded);
+// Neutral git module routes (doc 52, Wire and routes): the guarded reads and the owner-signed merge, the only merge path.
+app.MapBazaarGitReads(HttpSurfaceEndpoints.Guarded);
+app.MapBazaarGitMerge(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarCompanyReadRoutes();
 app.MapBazaarApprovalRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarSettingsRoutes(HttpSurfaceEndpoints.Guarded);
