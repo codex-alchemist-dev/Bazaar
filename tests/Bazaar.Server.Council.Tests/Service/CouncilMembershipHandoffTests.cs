@@ -89,7 +89,7 @@ public class CouncilMembershipHandoffTests
         Assert.Equal(VoteState.Escalated, (await VoteOf(h, id)).State);
         Assert.Empty(sink.Outcomes);
 
-        await h.CreateService().ResolveEscalationAsync(id, ApprovalChoices.No, "The owner declines.", _ct);
+        await h.CreateService().ResolveEscalationAsync(id, CouncilHarness.OwnerId, ApprovalChoices.No, "The owner declines.", _ct);
 
         var outcome = Assert.Single(sink.Outcomes);
         Assert.Equal(MembershipDecision.OwnerRejected, outcome.Decision);

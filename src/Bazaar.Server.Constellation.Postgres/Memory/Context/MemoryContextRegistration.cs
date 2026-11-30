@@ -1,8 +1,8 @@
 using Bazaar.Server.Constellation.Memory.ReadLog;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Tools;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Vault.Search;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;

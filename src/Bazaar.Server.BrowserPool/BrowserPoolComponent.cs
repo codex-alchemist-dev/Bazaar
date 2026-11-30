@@ -38,6 +38,7 @@ public sealed class BrowserPoolComponent : ICdaxModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<BrowserPoolOptions>, BrowserPoolOptionsValidator>());
 
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IBrowserPlacementSource>(new FixedBrowserPlacementSource(BrowserPlacement.PoolVm));
         services.TryAddSingleton<IPoolGate, UnconfiguredPoolGate>();
         services.TryAddSingleton<IPoolEgressPolicy, UnconfiguredPoolEgressPolicy>();
         services.TryAddSingleton<IPoolVmHost, UnconfiguredPoolVmHost>();
