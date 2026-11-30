@@ -85,5 +85,6 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PgMemoryGraphStore).Assembly),
         new ComponentMigrationSource(OfflineSyncPostgresServiceCollectionExtensions.MigrationAssembly),
         new ComponentMigrationSource(typeof(Bazaar.Lucky.LuckyComponent).Assembly),
-        new EmbeddedMigrationSource(typeof(PostgresCrashStore).Assembly));
+        new EmbeddedMigrationSource(typeof(PostgresCrashStore).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.ColumnSeal.Postgres.PostgresColumnDekStore).Assembly));
 }

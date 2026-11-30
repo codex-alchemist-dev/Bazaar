@@ -29,7 +29,7 @@ public sealed class SoulBindingTests(GcDb db) : IClassFixture<GcDb>
     private async Task<Guid> SoulWithVersionsAsync(int versions)
     {
         var soul = Guid.CreateVersion7();
-        var service = new SoulVersioningService(db.DataSource);
+        var service = new SoulVersioningService(db.DataSource, SoulDb.NewSealer());
         for (var i = 0; i < versions; i++)
             await service.AppendAsync(new SoulVersionAppend(soul, i, _sha, "{}", "tester", "test version", null), TestContext.Current.CancellationToken);
         return soul;
@@ -79,7 +79,7 @@ public sealed class SoulBindingTests(GcDb db) : IClassFixture<GcDb>
 
         Assert.Equal(new SoulRef(soul, 2), await Bindings.ResolveAsync(agent, ct));
 
-        await new SoulVersioningService(db.DataSource).AppendAsync(new SoulVersionAppend(soul, 2, _sha, "{}", "tester", "tuned", null), ct);
+        await new SoulVersioningService(db.DataSource, SoulDb.NewSealer()).AppendAsync(new SoulVersionAppend(soul, 2, _sha, "{}", "tester", "tuned", null), ct);
 
         Assert.Equal(new SoulRef(soul, 3), await Bindings.ResolveAsync(agent, ct));
     }
@@ -185,7 +185,7 @@ public sealed class SoulBindingTests(GcDb db) : IClassFixture<GcDb>
         var writer = new GcLogWriter(db.DataSource, new NullNotifier(), soulBindings: Bindings);
         var first = await writer.AppendAsync(AgentMessage(gc, agent, "k1", new SoulRef(soul, 1)), ct);
 
-        await new SoulVersioningService(db.DataSource).AppendAsync(new SoulVersionAppend(soul, 2, _sha, "{}", "tester", "tuned", null), ct);
+        await new SoulVersioningService(db.DataSource, SoulDb.NewSealer()).AppendAsync(new SoulVersionAppend(soul, 2, _sha, "{}", "tester", "tuned", null), ct);
         var repeat = await writer.AppendAsync(AgentMessage(gc, agent, "k1", new SoulRef(soul, 3)), ct);
 
         Assert.True(repeat.Duplicate);

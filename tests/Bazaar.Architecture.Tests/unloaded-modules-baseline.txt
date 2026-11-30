@@ -7,8 +7,6 @@ Bazaar.Server.AuditSinks.Postgres
 Bazaar.Server.AuditView
 Bazaar.Server.Browser
 Bazaar.Server.CodingBench
-Bazaar.Server.ColumnSeal
-Bazaar.Server.ColumnSeal.Postgres
 Bazaar.Server.DevSandbox.Linux.Helper
 Bazaar.Server.DevSandbox.Vm
 Bazaar.Server.Embeddings.Fake
@@ -30,8 +28,6 @@ Bazaar.Server.ProgramLogs
 Bazaar.Server.SchemaIdentity
 Bazaar.Server.SchemaIdentity.Postgres
 Bazaar.Server.Setup.IdentityKek
-Bazaar.Server.Terminal
-Bazaar.Server.Terminal.Vms
 Bazaar.Server.Tls
 Bazaar.Server.Transport.Grpc
 Bazaar.Server.Transport.QuicNative

@@ -264,6 +264,8 @@ public static class HostComponents
         new EmbeddingsGatewayComponent(),
         // Sealed storage (doc 61). The kernel orders them: sealed-storage, then sealed-git, then sealed-vault (after memory). sealed-vault
         // changes nothing unless Bazaar:SealedVault:Enabled is true.
+        // Column sealing (doc 63 section 9): the sealer and blind indexer; its Postgres key store is registered by AddBazaarColumnSealPostgres.
+        new Bazaar.Server.ColumnSeal.ColumnSealComponent(),
         new SealedStorageComponent(),
         new SealedGitComponent(),
         new LinuxSealedGitComponent(),
