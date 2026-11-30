@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace Bazaar.Server.CompanyMemory.Postgres;
 
-/// <summary>The index in Postgres (<c>decision_link</c>, migration components/company_memory/0002).</summary>
+/// <summary>The index in Postgres (<c>decision_links</c>, migrations components/company_memory/0002 and 0003).</summary>
 public sealed class PgDecisionLinkIndex(NpgsqlDataSource dataSource) : IDecisionLinkIndex
 {
     public async Task ReplaceAllAsync(IReadOnlyList<DecisionLink> links, CancellationToken ct)
@@ -13,7 +13,7 @@ public sealed class PgDecisionLinkIndex(NpgsqlDataSource dataSource) : IDecision
         await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var transaction = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
 
-        await using (var clear = new NpgsqlCommand("DELETE FROM decision_link", connection, transaction))
+        await using (var clear = new NpgsqlCommand("DELETE FROM decision_links", connection, transaction))
         {
             await clear.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
         }
@@ -22,7 +22,7 @@ public sealed class PgDecisionLinkIndex(NpgsqlDataSource dataSource) : IDecision
         {
             await using var insert = new NpgsqlCommand(
                 """
-                INSERT INTO decision_link (from_doc, to_doc, relation, status, from_missing, to_missing)
+                INSERT INTO decision_links (from_doc, to_doc, relation, status, from_missing, to_missing)
                 VALUES (@from, @to, @relation, @status, @from_missing, @to_missing)
                 ON CONFLICT DO NOTHING
                 """,
@@ -45,7 +45,7 @@ public sealed class PgDecisionLinkIndex(NpgsqlDataSource dataSource) : IDecision
         await using var cmd = dataSource.CreateCommand(
             """
             SELECT from_doc, to_doc, relation, status, from_missing, to_missing
-            FROM decision_link
+            FROM decision_links
             WHERE from_doc = @path OR to_doc = @path
             ORDER BY from_doc COLLATE "C", to_doc COLLATE "C"
             """);

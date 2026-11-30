@@ -18,6 +18,8 @@ public sealed class CompanyMemoryDb : PgFixture, IAsyncLifetime
             return;
         await base.InitializeAsync();
         _pool = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ConnectionString) { MaxPoolSize = 8 }.ConnectionString);
+        // The migration grants the app role access; in production common/0001 has created it first, here only this namespace runs.
+        await PgRoles.EnsureNoLoginRoleAsync(_pool, "bazaar_app");
 
         var assembly = typeof(PgDecisionLinkIndex).Assembly;
         var names = assembly.GetManifestResourceNames()
@@ -39,7 +41,7 @@ public sealed class CompanyMemoryDb : PgFixture, IAsyncLifetime
 
     public async Task ClearAsync()
     {
-        await using var cmd = DataSource.CreateCommand("TRUNCATE decision_link");
+        await using var cmd = DataSource.CreateCommand("TRUNCATE decision_links");
         await cmd.ExecuteNonQueryAsync();
     }
 }
