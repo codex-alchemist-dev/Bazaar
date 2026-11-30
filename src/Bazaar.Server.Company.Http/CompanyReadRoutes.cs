@@ -45,7 +45,8 @@ public static class CompanyReadRoutes
         services.AddSingleton<IRawRetentionSource>(sp => sp.GetService<ISettingStore>() is { } store
             ? new SettingRawRetentionSource(store)
             : new FixedRawRetentionSource(RawRetention.DefaultDays));
-        services.TryAddSingleton<IAgentDirectoryReader>(sp => sp.GetRequiredService<IAgentStore>());
+        // Without the Agents module the org directory lists nobody instead of failing.
+        services.TryAddSingleton<IAgentDirectoryReader>(sp => sp.GetService<IAgentStore>() is { } store ? store : new EmptyAgentDirectory());
         services.AddScoped(sp =>
             sp.GetRequiredService<IHttpContextAccessor>().HttpContext?.Items[_timezoneItem] as CalendarReadOptions ?? new CalendarReadOptions());
         services.AddScoped(sp =>
@@ -94,5 +95,11 @@ public static class CompanyReadRoutes
         // The calendar viewer comes from the authenticated principal; anything else is the anonymous viewer, which sees public titles only.
         http.Items[_viewerItem] = principal is { } p ? new CalendarViewer(p.Id, p.Kind == "owner") : CalendarViewer.Anonymous;
         return null;
+    }
+
+    private sealed class EmptyAgentDirectory : IAgentDirectoryReader
+    {
+        public Task<IReadOnlyList<AgentListing>> ListActiveAgentsAsync(CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<AgentListing>>([]);
     }
 }
