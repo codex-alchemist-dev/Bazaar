@@ -17,6 +17,7 @@ public sealed class PortabilitySandboxLinuxComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: ["portability-sandbox"],
         Provides: ["portability-sandbox:linux-confinement"],
+        EnabledByDefault: false,
         Description: "Linux confinement for the import parser sandbox; registers nothing on other systems, so the runner fails closed.",
         Tags: ["portability", "safety", "provider"]);
 

@@ -1,4 +1,4 @@
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
 using Npgsql;
 
 namespace Bazaar.Server.Health.Postgres;

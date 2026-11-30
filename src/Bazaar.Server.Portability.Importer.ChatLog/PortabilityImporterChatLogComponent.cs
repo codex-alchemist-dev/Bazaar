@@ -20,6 +20,7 @@ public sealed class PortabilityImporterChatLogComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["portability-importers:chatlog"],
+        EnabledByDefault: false,
         Description: "Imports chat-log exports into Bazaar, running only inside the parser sandbox.",
         Tags: ["portability", "integration"]);
 

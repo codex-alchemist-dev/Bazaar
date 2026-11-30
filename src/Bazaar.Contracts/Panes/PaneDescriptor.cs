@@ -106,4 +106,16 @@ public static class PaneKinds
 
     /// <summary>Pull requests: the server-proxied PR list and one PR's summary, with no merge on this pane (doc 21, Client PR wire; doc 29).</summary>
     public const string PullRequests = "bazaar.pull-requests";
+
+    /// <summary>Mail quarantine: the daily digest and held-message metadata, never a body (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailQuarantine = "bazaar.mail.quarantine";
+
+    /// <summary>Mail mailbox: the Bazaar-managed mailbox as plain text, no HTML and no remote content (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailMailbox = "bazaar.mail.mailbox";
+
+    /// <summary>Mail approval card: a hard-tainted outbound send waiting for the owner (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailApproval = "bazaar.mail.approval";
+
+    /// <summary>Mail DNS: the DNS checker report as rows with a status chip and fix hint (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailDns = "bazaar.mail.dns";
 }

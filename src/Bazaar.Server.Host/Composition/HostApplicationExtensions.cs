@@ -182,18 +182,6 @@ public static class HostApplicationExtensions
         services.AddSingleton<IJobStore>(sp => new PostgresJobStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.AddModuleJobs();
         services.AddBazaarPortabilityPostgres();
-        // The importer modules contribute their assemblies to the parser child, and the sandbox component builds the runner from them (doc 44 section 8.3).
-        new Bazaar.Server.Portability.KanbanTarget.RyuseiFuda.PortabilityKanbanTargetRyuseiFudaComponent().AddServices(services, configuration);
-        new PortabilityImporterDocxComponent().AddServices(services, configuration);
-        new PortabilityImporterMilanoteComponent().AddServices(services, configuration);
-        new PortabilityImporterMiroComponent().AddServices(services, configuration);
-        new PortabilityImporterObsidianComponent().AddServices(services, configuration);
-        new PortabilityImporterTrelloComponent().AddServices(services, configuration);
-        new PortabilityImporterChatLogComponent().AddServices(services, configuration);
-        new PortabilitySandboxComponent().AddServices(services, configuration);
-        // Each OS confinement provider registers itself behind its own platform guard; the Host never branches on the OS.
-        new PortabilitySandboxLinuxComponent().AddServices(services, configuration);
-        new PortabilitySandboxWindowsComponent().AddServices(services, configuration);
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
@@ -242,6 +230,7 @@ public static class HostApplicationExtensions
         services.AddBazaarTalentPoolPostgres();
         services.AddProjectsPostgres();
         services.AddBazaarAccountApprovalPostgres();
+        Bazaar.Server.Council.SiteAccess.Postgres.CouncilSiteAccessPostgresServiceCollectionExtensions.AddBazaarCouncilSiteAccessPostgres(services);
         services.AddBazaarLegalHoldReaderPostgres();
         // The built-in person key eraser for the erasure coordinator, which the erasure component registers (doc 01 C01).
         services.AddBazaarErasurePostgres();
@@ -329,6 +318,13 @@ public static class HostApplicationExtensions
         // The built-in SMTP server (doc 22 WP9): listeners start only when mail.backend is builtin_server, with a TLS certificate.
         services.AddBazaarMailBuiltIn();
         services.AddBazaarMailBuiltInPostgres();
+        // The Identity-side mailbox app credentials (doc 22 WP9, "Mailbox auth port"): replace the deny-all submission login. Without this
+        // component the built-in server still loads and receives; every submission login is refused.
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent.ManifestDefinition))
+        {
+            Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityServiceCollectionExtensions.AddBazaarMailBuiltInIdentity(services);
+            Bazaar.Server.Mail.BuiltIn.Identity.Postgres.MailBuiltInIdentityPostgresServiceCollectionExtensions.AddBazaarMailBuiltInIdentityPostgres(services);
+        }
         services.AddBazaarMailPostgres();
         // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
         services.AddBazaarCommunityPostgres();

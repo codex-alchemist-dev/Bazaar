@@ -161,6 +161,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
+            .WithCommunity(ClientServer.Current)
             .WithHiveGrants(_sharedWire.Requester)
             .WithSoulProfiles(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
