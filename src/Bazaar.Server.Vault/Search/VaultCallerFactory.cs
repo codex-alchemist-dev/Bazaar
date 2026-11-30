@@ -1,4 +1,4 @@
-using Bazaar.Server.Memory.Access;
+using Bazaar.Server.Vault.Access;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Vault.Search;

@@ -46,7 +46,7 @@ public sealed class CodingHarnessHostOptions
 /// with TryAdd and lazily (factories or concrete types), so a host registration made first always wins, and a dependency that is
 /// still unbound fails only when that service is first resolved, never opening a gate.
 /// The trace sinks are durable (the <c>tool_calls</c> table) whenever the host has registered a Postgres data source, and
-/// in-process otherwise (tests). <see cref="GuestChannelFileAdapter"/> is per guest, so it is built by the session
+/// in-process otherwise (tests). The edit file store is per worktree and per call; it is built from the guest target in the edit handler
 /// that owns the guest channel and is not registered here.
 /// </summary>
 public static class CodingHarnessHostExtensions
@@ -130,7 +130,7 @@ public static class CodingHarnessHostExtensions
 
         // GitHub side (doc 21). The token provider and the adapter are the concretes in Bazaar.Server.GitHub; their own dependencies
         // (the identity token client, the HTTP client) are the host's to bind.
-        services.TryAddSingleton<IGitHubTokenProvider, IdentityServiceGitHubTokenProvider>();
+        services.TryAddSingleton(sp => Bazaar.Server.GitHub.GitHubRegistration.CreateTokenProvider(sp));
         // The fetch and push credential seam (doc 52): a short-lived token narrowed to the one repository being fetched or pushed.
         services.AddBazaarGitHubCredentialSource();
         services.TryAddSingleton<IGitHubRateState, InMemoryGitHubRateState>();

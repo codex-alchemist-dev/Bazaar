@@ -4,13 +4,13 @@ namespace Bazaar.Server.CodingEdit;
 /// Whole-file edit (doc 17): the model sends the complete new content. A missing file is created. The content is validated before
 /// anything is written, and identical content is a no-op.
 /// </summary>
-public sealed class WholeFileEditTool(IWorktreeFiles files) : IEditTool
+public sealed class WholeFileEditTool : IEditTool
 {
     /// <inheritdoc />
     public EditFormat Format => EditFormat.WholeFile;
 
     /// <inheritdoc />
-    public async Task<EditResult> ApplyAsync(EditRequest request, CancellationToken ct)
+    public async Task<EditResult> ApplyAsync(EditRequest request, IWorktreeFiles files, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (request is not WholeFileEditRequest edit)
