@@ -67,6 +67,26 @@ public sealed class ModuleRebuildComponent : ICdaxModule
                 TimeProvider.System));
         }
 
+        if (configuration["ModuleRebuild:Apply:Mode"] == "sentinel"
+            && configuration["ModuleRebuild:Signer"] == "identity"
+            && configuration["ModuleRebuild:RuntimeRoot"] is { Length: > 0 } identityRuntimeRoot
+            && configuration["ModuleRebuild:DataRoot"] is { Length: > 0 } identityDataRoot)
+        {
+            // Production custody: the private key stays in Identity's signing service (purpose "update"); Kodo's trust root holds the public key
+            // under this key id. Degrades to the unconfigured apply when no key service is registered. The key is created by the owner, never here.
+            var identityKeyId = configuration["ModuleRebuild:IdentityKeyId"] is { Length: > 0 } id ? id : "identity-update";
+            services.TryAddSingleton<IServerSlotApply>(sp => sp.GetService<Cdax.Identity.Signing.ISigningKeyService>() is { } keys
+                ? new Bazaar.ModuleRebuild.Kodo.SentinelSlotApply(
+                    new Cdax.Kodo.Sentinel.SlotStager(
+                        new Bazaar.ModuleRebuild.Kodo.RuntimeRootReader(identityRuntimeRoot),
+                        new Bazaar.ModuleRebuild.Kodo.DirectorySlotWriter(identityRuntimeRoot),
+                        (Cdax.Kodo.Sentinel.IAsyncRuntimeSigner)new Bazaar.ModuleRebuild.Kodo.IdentityRuntimeSigner(keys, identityKeyId),
+                        sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>() is { } gate ? new GateGuard(gate) : null),
+                    identityDataRoot,
+                    TimeProvider.System)
+                : new UnconfiguredServerSlotApply());
+        }
+
         services.TryAddSingleton<IServerSlotApply, UnconfiguredServerSlotApply>();
         if (configuration["ModuleRebuild:Clients:SourceRoot"] is { Length: > 0 } sourceRoot)
         {
