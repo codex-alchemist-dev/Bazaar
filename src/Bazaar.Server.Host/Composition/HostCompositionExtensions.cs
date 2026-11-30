@@ -2,6 +2,7 @@ using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Search;
 using Bazaar.Server.Agents.LoopGuard;
+using Bazaar.Server.ColumnSeal.Postgres;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Gateway.Usage;
@@ -187,6 +188,7 @@ public static class HostCompositionExtensions
             sp.GetRequiredService<IOptions<LoopGuardOptions>>().Value));
         services.TryAddSingleton<IUsageStore, InMemoryUsageStore>();
         services.TryAddSingleton<UsageRecorder>();
+        services.AddBazaarColumnSealPostgres(configuration);
         services.AddBazaarSoulBindingsPostgres();
         services.AddBazaarSoulVersioningPostgres();
         services.AddBazaarRetirementLedgerPostgres();
