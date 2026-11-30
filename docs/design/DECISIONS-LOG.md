@@ -587,3 +587,13 @@ See doc 06 "Wake loop default" and doc 38.
 | There is one KEK contract: `IKekProvider` in `Bazaar.Server.Identity.Kek.Abstractions`, key-id aware. `KekId` names the KEK new wraps use; `UnwrapAsync(keyId, wrapped, associatedData)` refuses a wrap made under a KEK id the provider does not hold. The duplicate `Bazaar.Secrets.Abstractions.IKekProvider` is removed, and `Bazaar.Secrets` uses the Identity contract directly | DECIDED (coordinator, 2026-11-29, per doc 40 canonical KEK) | 40, 14 |
 | Every KEK provider module (file, DPAPI, TPM, OpenBao, Linux keyring, Windows secret store, software reference) implements this one contract. `SecretsKekAdapter` is removed; no bridge remains | DECIDED | 40, 14, 61 |
 | Sealing and the secret store keep one custody path under the single host KEK, so a provider switch stays one re-wrap | DECIDED | 40, 61 |
+
+## Round 42 (2026-11-30): memory lives in Constellation
+
+The round number is set at merge; other open PRs also add rounds. This entry applies DECIDED doc 19 "Agent memory governance" (owner, 2026-11-13) to the code layout. It adds no new owner ruling.
+
+| Item | Decision | Docs |
+|---|---|---|
+| Agent memory and GraphDRAG belong to the Constellation family, not a separate module. `Bazaar.Server.Memory` and `Bazaar.Server.Memory.Abstractions` are removed. Contract types are in `Bazaar.Constellation.Abstractions` (namespaces `Bazaar.Server.Constellation.Memory.*`), logic is in `Bazaar.Server.Constellation` under `Memory/`, and `IVaultAccess` and `VaultPathAccess` are in `Bazaar.Vault.Abstractions` (namespace `Bazaar.Server.Vault.Access`) | DECIDED (follows doc 19) | 19, 08 section 11, 40 |
+| There is no `memory` component id. `ConstellationComponent` (id `constellation`, also provides `feature:memory`) registers the memory vault; the `Memory:Vault:*` config keys are unchanged. Soft dependencies on `memory` become `constellation`, and `sealed-vault` depends on `constellation` | DECIDED (follows doc 19) | 08 section 11, 40 |
+| A memory note is one Vault document node in the one graph. The revision and edge tables keep append-only history and attributes keyed by `doc_id` (doc 19 requires correction and rollback to keep earlier versions); they are not a second node set | DECIDED (follows doc 19, C38) | 19, constellation-memory-graph.md |
