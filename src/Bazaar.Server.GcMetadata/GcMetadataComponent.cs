@@ -51,7 +51,7 @@ public sealed class GcMetadataComponent : ICdaxModule
             sp.GetService<TimeProvider>()));
         services.TryAddSingleton<IDmAccessService>(sp => sp.GetRequiredService<DmAccessService>());
         services.TryAddSingleton<IDmReadAuthorizer>(sp => sp.GetRequiredService<DmAccessService>());
-        services.TryAddSingleton<IGcOwnerReadAudit>(sp => new DmOwnerReadAudit(sp.GetRequiredService<IDmReadAuthorizer>()));
+        services.Replace(ServiceDescriptor.Singleton<IGcOwnerReadAudit>(sp => new DmOwnerReadAudit(sp.GetRequiredService<IDmReadAuthorizer>())));
     }
 
     internal static GcMetadataSchema ReadSchema(IConfigurationSection section)

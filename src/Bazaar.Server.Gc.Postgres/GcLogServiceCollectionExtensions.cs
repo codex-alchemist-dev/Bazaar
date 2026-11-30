@@ -64,6 +64,8 @@ public static class GcLogServiceCollectionExtensions
     public static IServiceCollection AddGcReadAccess(this IServiceCollection services)
     {
         services.AddSingleton<IGcReadAccess, GcReadAccess>();
+        // Fail closed: without the GC metadata module (which replaces this) an owner read of a DM is refused, never granted unaudited.
+        services.TryAddSingleton<IGcOwnerReadAudit, UnavailableOwnerReadAudit>();
         return services;
     }
 }

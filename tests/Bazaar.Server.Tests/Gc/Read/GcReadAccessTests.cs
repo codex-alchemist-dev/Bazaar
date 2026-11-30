@@ -232,6 +232,99 @@ public sealed class GcReadAccessTests(GcDb db) : IClassFixture<GcDb>
         Assert.Equal([4L, 5L, 6L], await ReadSeqsAsync(dm, outsider, ct));
     }
 
+    // ---------------------------------------------------------------- Owner reads of DMs
+
+    /// <summary>Records every owner read the gate reports, so a test can check the audit runs before the grant.</summary>
+    private sealed class RecordingOwnerReadAudit : IGcOwnerReadAudit
+    {
+        public readonly List<(Guid GcId, GcPrincipal Owner)> Calls = [];
+
+        public ValueTask RecordOwnerReadAsync(Guid gcId, GcPrincipal owner, CancellationToken ct)
+        {
+            Calls.Add((gcId, owner));
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class FailingOwnerReadAudit : IGcOwnerReadAudit
+    {
+        public ValueTask RecordOwnerReadAsync(Guid gcId, GcPrincipal owner, CancellationToken ct) =>
+            throw new InvalidOperationException("The owner read audit is unavailable.");
+    }
+
+    [Fact]
+    public async Task Owner_reading_a_dm_they_are_not_in_is_audited_once_before_the_grant()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var audit = new RecordingOwnerReadAudit();
+        var dm = await CreateGcAsync("dm");
+        await AddMemberAsync(dm, _humanA, "member", 0);
+
+        var grant = await new GcReadAccess(db.DataSource, audit).GetGrantAsync(dm, Owner, ct);
+
+        Assert.Equal(GcReadGrant.Full, grant);
+        var call = Assert.Single(audit.Calls);
+        Assert.Equal(dm, call.GcId);
+        Assert.Equal(Owner, call.Owner);
+    }
+
+    [Fact]
+    public async Task Owner_who_is_an_active_dm_member_reads_as_a_member_and_is_not_audited()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var audit = new RecordingOwnerReadAudit();
+        var dm = await CreateGcAsync("dm");
+        await AddMemberAsync(dm, _owner, "member", 0);
+
+        var grant = await new GcReadAccess(db.DataSource, audit).GetGrantAsync(dm, Owner, ct);
+
+        Assert.Equal(GcReadGrant.Full, grant);
+        Assert.Empty(audit.Calls);
+    }
+
+    [Fact]
+    public async Task Owner_reading_a_non_dm_gc_is_not_audited_as_an_owner_read()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var audit = new RecordingOwnerReadAudit();
+        var general = await CreateGcAsync("general");
+
+        var grant = await new GcReadAccess(db.DataSource, audit).GetGrantAsync(general, Owner, ct);
+
+        Assert.Equal(GcReadGrant.Full, grant);
+        Assert.Empty(audit.Calls);
+    }
+
+    [Fact]
+    public async Task Outsider_denied_on_a_dm_is_not_audited()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var audit = new RecordingOwnerReadAudit();
+        var dm = await CreateGcAsync("dm");
+        await AddMemberAsync(dm, _humanA, "member", 0);
+
+        var grant = await new GcReadAccess(db.DataSource, audit).GetGrantAsync(dm, Human(_humanB), ct);
+
+        Assert.Equal(GcReadGrant.Denied, grant);
+        Assert.Empty(audit.Calls);
+    }
+
+    [Fact]
+    public async Task A_failing_owner_read_audit_propagates_and_no_grant_is_returned()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var dm = await CreateGcAsync("dm");
+        await AddMemberAsync(dm, _humanA, "member", 0);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new GcReadAccess(db.DataSource, new FailingOwnerReadAudit()).GetGrantAsync(dm, Owner, ct).AsTask());
+    }
+
     // ---------------------------------------------------------------- Through the reader
 
     [Fact]
