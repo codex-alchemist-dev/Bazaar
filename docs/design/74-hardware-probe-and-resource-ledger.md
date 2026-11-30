@@ -621,3 +621,7 @@ Built in `src/` (PRs #2154, #2203-series Postgres PRs): `Bazaar.Server.HardwareP
 - `LeaseMode.Queue` is not built (no migration 0003 queue table); queue requests answer `PolicyDenied`.
 - The Vulkan provider is a port (`IVulkanDeviceSource`), because the client Vulkan library cannot be referenced from a server module.
 - Work packages 10 to 15 (VM integration, renderer mapping, inference selector, Setup step, client and Android modules, benchmark lane) are not built.
+
+### Wire routes as built (2026-11-30, PROPOSED, owner confirmation pending)
+
+`Bazaar.Server.HardwareProbe.Http`: `POST /api/hardware/v1/profile` (owner or human uploads a profile, receives a `TierReport`; device id `server` and device class `server` are refused; body, fact and note counts are capped) and `GET /api/hardware/v1/profile/{deviceId}` (owner only, per section 5.6). The caller's principal has no device binding, so a human could upload under another member's device id; binding the upload to the connection's device is an owner decision.
