@@ -231,6 +231,10 @@
     <ProjectReference Include="..\Bazaar.Server.ArchiveSync.Postgres\Bazaar.Server.ArchiveSync.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport\Bazaar.Server.Reimport.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport.Postgres\Bazaar.Server.Reimport.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget\Bazaar.Server.Reimport.KanbanTarget.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda\Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Reimport.SettingsTarget\Bazaar.Server.Reimport.SettingsTarget.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Reimport.VaultTarget\Bazaar.Server.Reimport.VaultTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Privacy\Bazaar.Server.Privacy.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MailPolicy\Bazaar.Server.MailPolicy.csproj" />
     <ProjectReference Include="..\Bazaar.Server.MailDns\Bazaar.Server.MailDns.csproj" />
