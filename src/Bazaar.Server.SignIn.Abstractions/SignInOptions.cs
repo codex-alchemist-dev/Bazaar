@@ -7,9 +7,18 @@ namespace Bazaar.Server.SignIn;
 /// Sign-in settings. <c>signin:enabled</c> turns on the native handoff (off by default, doc 32 section 4). <c>signin:adminEnabled</c>
 /// (default true) keeps the page reachable for the admin panel, which is on by default (doc 51). The routes are served when either is on.
 /// </summary>
-public sealed record SignInOptions(bool Enabled, bool AdminEnabled, string DisplayName, string? RpId, bool AllowPlaintextOverlay = false)
+public sealed record SignInOptions(bool Enabled, bool AdminEnabled, string DisplayName, string? RpId, bool AllowPlaintextOverlay = false, int RefreshMaxBodyKib = SignInOptions.DefaultRefreshMaxBodyKib)
 {
     public const string DefaultDisplayName = "Bazaar server";
+
+    /// <summary>
+    /// <c>signin:refreshMaxBodyKib</c> default: the largest <c>POST /auth/refresh</c> body the route reads, in KiB. Doc 32 gives no
+    /// size, so this is an implementation default. A setting may tighten it (1 to 16), never loosen it.
+    /// </summary>
+    public const int DefaultRefreshMaxBodyKib = 16;
+
+    /// <summary><see cref="RefreshMaxBodyKib"/> in bytes.</summary>
+    public int RefreshMaxBodyBytes => RefreshMaxBodyKib * 1024;
 
     public static SignInOptions Default { get; } = new(false, true, DefaultDisplayName, null);
 
@@ -35,6 +44,7 @@ public sealed record SignInOptions(bool Enabled, bool AdminEnabled, string Displ
             !bool.TryParse(configuration["signin:adminEnabled"], out var a) || a,
             string.IsNullOrWhiteSpace(name) || name.Length > 80 ? DefaultDisplayName : name.Trim(),
             string.IsNullOrWhiteSpace(rp) ? null : rp.Trim(),
-            plaintext);
+            plaintext,
+            int.TryParse(configuration["signin:refreshMaxBodyKib"], out var kib) && kib is >= 1 and <= DefaultRefreshMaxBodyKib ? kib : DefaultRefreshMaxBodyKib);
     }
 }

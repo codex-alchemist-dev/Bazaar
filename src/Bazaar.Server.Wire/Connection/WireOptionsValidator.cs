@@ -22,7 +22,6 @@ public sealed class WireOptionsValidator : IValidateOptions<WireOptions>
         AtMost("wire.outbound_queue_max", o.OutboundQueueMax, _floors.OutboundQueueMax);
         AtMost("wire.inflight_requests_max", o.InflightRequestsMax, _floors.InflightRequestsMax);
         AtMost("wire.max_frame_kib", o.MaxFrameKib, _floors.MaxFrameKib);
-        AtMost("wire.auth_refresh_max_body_kib", o.AuthRefreshMaxBodyKib, _floors.AuthRefreshMaxBodyKib);
         AtMost("wire.heartbeat_interval_s", o.HeartbeatIntervalS, _floors.HeartbeatIntervalS);
         if (o.HeartbeatIntervalS >= o.HeartbeatTimeoutS) errors.Add("wire.heartbeat_interval_s must be below wire.heartbeat_timeout_s.");
         if (o.RequestIdRetentionH < _floors.RequestIdRetentionH) errors.Add("wire.request_id_retention_h cannot go below 24.");

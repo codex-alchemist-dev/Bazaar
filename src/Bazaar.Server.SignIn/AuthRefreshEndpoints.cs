@@ -8,9 +8,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Http;
+namespace Bazaar.Server.SignIn;
 
 /// <summary>
 /// The refresh route of doc 32 section 5: <c>POST /auth/refresh</c> exchanges a live refresh secret for a new access token and a
@@ -24,24 +23,29 @@ public static class AuthRefreshEndpoints
     /// <summary>Maps the refresh route. The token service is looked up per request, so the route answers 503 until one is registered.</summary>
     public static IEndpointRouteBuilder MapBazaarAuthRefreshRoutes(this IEndpointRouteBuilder routes)
     {
-        routes.MapPost("/auth/refresh", (Func<HttpContext, Task<IResult>>)RefreshAsync);
+        ArgumentNullException.ThrowIfNull(routes);
+        routes.MapPost("/auth/refresh", HandleAsync).WithDisplayName("bazaar-auth-refresh");
         return routes;
     }
 
+    // A RequestDelegate keeps the route trim and AOT safe (no delegate reflection).
+    private static async Task HandleAsync(HttpContext http) => await (await RefreshAsync(http)).ExecuteAsync(http);
+
     private static async Task<IResult> RefreshAsync(HttpContext http)
     {
-        if (TransportRefusal(http) is { } refusal) return refusal;
-        var maxBytes = http.RequestServices.GetRequiredService<IOptions<WireOptions>>().Value.AuthRefreshMaxBodyBytes;
+        var options = http.RequestServices.GetService<SignInOptions>() ?? SignInOptions.Default;
+        if (TransportRefusal(http, options) is { } refusal) return refusal;
+        var maxBytes = options.RefreshMaxBodyBytes;
         if (http.Request.ContentLength is { } declared && declared > maxBytes) return TooLarge();
         var (body, oversized) = await ReadAsync(http, AuthRefreshWireContext.Default.RefreshBody, maxBytes);
         if (oversized) return TooLarge();
         if (body is null
             || string.IsNullOrWhiteSpace(body.RefreshToken)
             || string.IsNullOrWhiteSpace(body.DeviceClass))
-            return HttpSurfaceEndpoints.Error(StatusCodes.Status400BadRequest, "malformed_request");
+            return Error(StatusCodes.Status400BadRequest, "malformed_request");
 
         var tokens = http.RequestServices.GetService<ITokenService>();
-        if (tokens is null) return HttpSurfaceEndpoints.Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        if (tokens is null) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
 
         // The device id is not part of this request; the token service matches the device by its class and the secret.
         var device = new DeviceInfo(string.Empty, body.DeviceClass, body.ClientBuild ?? string.Empty);
@@ -50,31 +54,34 @@ public static class AuthRefreshEndpoints
             var pair = await tokens.RefreshAsync(body.RefreshToken, device, http.RequestAborted);
             var now = http.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
             var expiresIn = Math.Max(0, (int)(pair.AccessTokenExpiresAt - now).TotalSeconds);
-            return Json(new TokenBodyResponse(pair.AccessToken, "Bearer", expiresIn, pair.RefreshToken), StatusCodes.Status200OK);
+            return Results.Json(
+                new TokenBodyResponse(pair.AccessToken, "Bearer", expiresIn, pair.RefreshToken),
+                AuthRefreshWireContext.Default.TokenBodyResponse,
+                contentType: "application/json",
+                statusCode: StatusCodes.Status200OK);
         }
         catch (TokenRefreshException refused)
         {
             var logger = http.RequestServices.GetService<ILoggerFactory>()?.CreateLogger(_logCategory);
             if (logger is not null) AuthRefreshLog.RefreshRefused(logger, refused.Failure);
-            return HttpSurfaceEndpoints.Error(StatusCodes.Status401Unauthorized, "invalid_grant");
+            return Error(StatusCodes.Status401Unauthorized, "invalid_grant");
         }
         catch (AccessTokenIssuerUnavailableException)
         {
             // No issuer is configured on this host. The secret was not rotated, so the client may retry once one is available.
-            return HttpSurfaceEndpoints.Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
         }
     }
 
     /// <summary>The same transport rule as the device routes: 403 for plaintext off the machine.</summary>
-    private static IResult? TransportRefusal(HttpContext http)
+    private static IResult? TransportRefusal(HttpContext http, SignInOptions options)
     {
-        var wire = http.RequestServices.GetRequiredService<IOptions<WireOptions>>().Value;
         var remote = http.Connection.RemoteIpAddress;
-        var plaintextRemote = !http.Request.IsHttps && !wire.AllowPlaintextOverlay && remote is not null && !System.Net.IPAddress.IsLoopback(remote);
-        return plaintextRemote ? HttpSurfaceEndpoints.Error(StatusCodes.Status403Forbidden, "forbidden") : null;
+        var plaintextRemote = !http.Request.IsHttps && !options.AllowPlaintextOverlay && remote is not null && !System.Net.IPAddress.IsLoopback(remote);
+        return plaintextRemote ? Error(StatusCodes.Status403Forbidden, "forbidden") : null;
     }
 
-    private static IResult TooLarge() => HttpSurfaceEndpoints.Error(StatusCodes.Status413PayloadTooLarge, "payload_too_large");
+    private static IResult TooLarge() => Error(StatusCodes.Status413PayloadTooLarge, "payload_too_large");
 
     /// <summary>Reads at most <paramref name="maxBytes"/>; a longer body (also a chunked one) stops the read and reports oversized.</summary>
     private static async Task<(T? Value, bool Oversized)> ReadAsync<T>(HttpContext http, JsonTypeInfo<T> typeInfo, int maxBytes) where T : class
@@ -103,8 +110,8 @@ public static class AuthRefreshEndpoints
         }
     }
 
-    private static IResult Json<T>(T value, int status) =>
-        Results.Json(value, AuthRefreshWireContext.Default.Options, contentType: "application/json", statusCode: status);
+    private static IResult Error(int status, string code) =>
+        Results.Json(new RefreshError(code), AuthRefreshWireContext.Default.RefreshError, contentType: "application/json", statusCode: status);
 }
 
 /// <summary>Request body for <c>POST /auth/refresh</c>.</summary>
@@ -112,6 +119,9 @@ public sealed record RefreshBody(
     [property: JsonPropertyName("refresh_token")] string? RefreshToken,
     [property: JsonPropertyName("device_class")] string? DeviceClass,
     [property: JsonPropertyName("client_build")] string? ClientBuild);
+
+/// <summary>The error body, <c>{"error": "..."}</c>.</summary>
+public sealed record RefreshError([property: JsonPropertyName("error")] string Error);
 
 /// <summary>The token pair the refresh route returns (doc 32 section 5).</summary>
 public sealed record TokenBodyResponse(
@@ -124,6 +134,7 @@ public sealed record TokenBodyResponse(
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.Unspecified)]
 [JsonSerializable(typeof(RefreshBody))]
 [JsonSerializable(typeof(TokenBodyResponse))]
+[JsonSerializable(typeof(RefreshError))]
 internal sealed partial class AuthRefreshWireContext : JsonSerializerContext;
 
 /// <summary>Log lines for the refresh route. The reason is logged; the secret never is.</summary>

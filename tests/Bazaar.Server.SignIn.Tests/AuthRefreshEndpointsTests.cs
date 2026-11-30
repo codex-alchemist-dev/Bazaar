@@ -2,7 +2,6 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.Http;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -11,7 +10,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Tests.Http;
+namespace Bazaar.Server.SignIn.Tests;
 
 /// <summary>The <c>POST /auth/refresh</c> route (doc 32 section 5) over a real listener, with a fake token service.</summary>
 public sealed class AuthRefreshEndpointsTests : IAsyncLifetime
@@ -26,10 +25,8 @@ public sealed class AuthRefreshEndpointsTests : IAsyncLifetime
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>());
-        builder.Services.AddBazaarWire(builder.Configuration);
-        builder.Services.AddSingleton<IConnectionAuthenticator>(new Wire.Harness.FakeAuthenticator());
-        builder.Services.AddSingleton(TimeProvider.System);
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build();
+        new SignInComponent().AddServices(builder.Services, config);
         if (tokens is not null) builder.Services.AddSingleton(tokens);
         var app = builder.Build();
         if (tap is not null)
