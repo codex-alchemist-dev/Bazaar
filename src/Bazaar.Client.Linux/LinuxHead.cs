@@ -105,6 +105,8 @@ internal sealed class LinuxHead : IAsyncDisposable
             log($"Bazaar: {ex.Message}");
         }
 
+        LinuxClientSessions.StartCredential(log);
+
         Directory.CreateDirectory(options.Paths.StateDirectory);
         // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
         _terminalWire = options.Settings is { } server
