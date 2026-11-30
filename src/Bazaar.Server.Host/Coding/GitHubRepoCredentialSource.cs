@@ -55,7 +55,10 @@ public sealed class GitHubRepoCredentialSource(IGitRepositoryDirectory? director
             repositoryIds = [providerRepositoryId];
         }
 
-        var scope = new GitHubTokenScope(installationId, repositoryIds, PermissionsFor(operation));
+        // The lease names the agent (its App and lease) and the bare repository name for the minter's lease check. With no open agent
+        // scope the provider refuses the mint, so an unscoped caller never gets a token.
+        var bareName = repo.FullName.Contains('/') ? repo.FullName[(repo.FullName.IndexOf('/') + 1)..] : repo.FullName;
+        var scope = new GitHubTokenScope(installationId, repositoryIds, PermissionsFor(operation), GitHubAgentScope.Current, [bareName]);
         var token = await tokenProvider.GetTokenAsync(scope, cancellationToken).ConfigureAwait(false);
         return new GitCredential("x-access-token", token.Value, token.ExpiresAt);
     }
