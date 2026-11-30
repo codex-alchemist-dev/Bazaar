@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
@@ -29,6 +30,7 @@ public sealed class HyperVSocketTransportComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddBazaarVmTransportHyperVSocket();

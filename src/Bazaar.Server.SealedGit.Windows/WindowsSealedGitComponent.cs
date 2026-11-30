@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -20,6 +21,7 @@ public sealed class WindowsSealedGitComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         if (!OperatingSystem.IsWindows())
         {
             return;

@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Engines;
 using Bazaar.Server.EngineDispatch;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Wire.Sync;
 using Cdax.Core;
@@ -30,6 +31,7 @@ public sealed class EngineRelayComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddBazaarEngineRelay();

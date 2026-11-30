@@ -1,4 +1,5 @@
 using Bazaar.Server.Constellation.Tiles;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Vault.Index;
 using Cdax.Core;
@@ -37,6 +38,7 @@ public sealed partial class ConstellationComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The Vault graph wins when a Vault is configured. It is added before the empty default, so TryAdd keeps it.

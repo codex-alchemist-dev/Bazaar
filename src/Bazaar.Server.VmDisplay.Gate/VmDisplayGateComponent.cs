@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.Security.KillSwitch;
 using Bazaar.Server.Security.Taint;
@@ -32,6 +33,7 @@ public sealed class VmDisplayGateComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         DisplayGateOptions options = DisplayGateOptions.Bind(configuration);

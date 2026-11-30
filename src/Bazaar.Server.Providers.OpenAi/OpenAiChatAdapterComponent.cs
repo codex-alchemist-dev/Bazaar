@@ -1,5 +1,6 @@
 using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Gateway.Catalogue;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -28,6 +29,7 @@ public sealed class OpenAiChatAdapterComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IOpenAiChatAdapterFactory, OpenAiChatAdapterFactory>();
         services.AddSingleton(new ModelAdapterRegistration(WireName, CreateAdapter));
         services.AddSingleton<IModelListProtocol>(new OpenAiModelListProtocol());

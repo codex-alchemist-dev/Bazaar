@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SealedStorage;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -29,6 +30,7 @@ public sealed class SealedBootstrapComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         var imports = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var child in configuration.GetSection(ImportFromSection).GetChildren())

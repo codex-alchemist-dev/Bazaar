@@ -1,4 +1,5 @@
 using Bazaar.Server.Browser.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedStorage;
 using Cdax.Core;
@@ -34,6 +35,7 @@ public sealed class SealedPassportComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         var options = ReadOptions(configuration.GetSection(SealedPassportOptions.SectionName));
 

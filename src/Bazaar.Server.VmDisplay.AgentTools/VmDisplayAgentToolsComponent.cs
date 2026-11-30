@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmDisplay.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -33,6 +34,7 @@ public sealed class VmDisplayAgentToolsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // Bind first so a bad setting fails at start even when the tools are not offered.

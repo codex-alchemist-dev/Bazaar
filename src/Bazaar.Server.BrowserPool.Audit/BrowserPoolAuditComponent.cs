@@ -1,4 +1,5 @@
 using Bazaar.Server.BrowserPool.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -31,6 +32,7 @@ public sealed class BrowserPoolAuditComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton(PoolAuditOptions.Bind(configuration));

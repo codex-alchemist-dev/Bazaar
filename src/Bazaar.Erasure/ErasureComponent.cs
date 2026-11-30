@@ -1,5 +1,6 @@
 using Bazaar.Approvals;
 using Bazaar.Erasure.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -29,6 +30,7 @@ public sealed class ErasureComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddModuleHealth(Manifest);
         // The coordinator and the owner-approved route to it (doc 01 C01, doc 15 approvals). The providers are composed by the host:
         // IPersonKeyEraser (AddBazaarErasurePostgres), ILegalHoldReader (AddBazaarLegalHoldReaderPostgres) and the owner-signature
         // verifier (AddBazaarApprovals). IErasureTombstoneWriter comes from the GC module and IErasureParticipant from each subsystem

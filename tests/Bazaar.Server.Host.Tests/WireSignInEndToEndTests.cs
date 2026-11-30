@@ -192,7 +192,7 @@ public sealed class WireSignInEndToEndTests
         services.AddSingleton<IAuditLog>(audit);
         services.AddSingleton<IBootstrapCodeSink>(sink);
         services.AddSingleton<IRefreshCredentialStore>(store);
-        services.AddSingleton<IPasskeyCredentialStore, Bazaar.Server.SignIn.WebAuthn.Credentials.InMemoryPasskeyCredentialStore>();
+        services.AddSingleton<Cdax.Identity.Passkeys.IPasskeyCredentialStore, Cdax.Identity.InMemoryPasskeyCredentialStore>();
         services.AddBazaarHttpRateLimiting(config);
         new SignInComponent().AddServices(services, config);
         new SignInWebAuthnComponent().AddServices(services, config);

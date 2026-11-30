@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Vms.Retirement;
@@ -32,6 +33,7 @@ public sealed class VmsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton<IVmDiskRetirer>(sp => new VmDiskRetirer(sp.GetRequiredService<VmLifecycleService>()));
     }

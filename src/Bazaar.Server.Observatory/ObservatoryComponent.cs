@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -24,6 +25,7 @@ public sealed class ObservatoryComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(_ => ReadOptions(configuration));
         services.AddSingleton<IObservatoryService, ObservatoryService>();

@@ -1,6 +1,7 @@
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.EngineDispatch;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Policy;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,6 +29,7 @@ public sealed class EngineToolComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         services.AddSingleton(new ToolCapability(
             EngineCallTool.ToolName, ToolTier.AutonomousWithNotice, CapabilityClass.Exec, SessionRoles.Actor,
             new RateRule(120, TimeSpan.FromHours(1)), ToolResultTaint.Hard));

@@ -1,6 +1,7 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Council.Hiring;
 using Bazaar.Server.Gateway.Postgres;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Souls;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -34,6 +35,7 @@ public sealed class TalentPoolComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<ITalentModelWhitelist, GatewayTalentModelWhitelist>();
         services.TryAddSingleton<IAgentCreator>(sp => new AgentRepositoryCreator(sp.GetRequiredService<IAgentStore>()));
         services.TryAddSingleton<ISoulVersionAppender>(sp => new SoulVersionAppender(sp.GetRequiredService<ISoulVersioning>()));

@@ -1,4 +1,5 @@
 using Bazaar.Server.Git;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Index;
@@ -42,6 +43,7 @@ public sealed class VaultComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         // Read side: hybrid search, link expansion and body fetch (GET /vault/search). Needs the IVaultSearchStore the host composes (AddBazaarVaultPostgres).
         services.AddBazaarVaultSearch();

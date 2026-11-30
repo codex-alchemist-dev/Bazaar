@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -87,6 +88,7 @@ public sealed class KekComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IKekProvider>(sp =>
         {
             var kind = KekProviderFactory.NormaliseKind(configuration[KekProviderKey]);

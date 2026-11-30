@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmMounts.Containment;
 using Bazaar.Server.VmMounts.Paths;
@@ -35,8 +36,11 @@ public sealed class VmMountsComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarVmMounts(configuration);
+    }
 }
 
 /// <summary>Registration helper for the scoped-mount module.</summary>

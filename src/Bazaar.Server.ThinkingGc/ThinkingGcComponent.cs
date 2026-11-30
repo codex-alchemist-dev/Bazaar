@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +26,7 @@ public sealed class ThinkingGcComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         // Off by default. Operators turn the collapsed pointer event on with Bazaar:ThinkingGc:PointerEvent (doc 01, PROPOSED).
         var pointerOn = bool.TryParse(configuration["Bazaar:ThinkingGc:PointerEvent"], out var on) && on;
         services.TryAddSingleton<IThinkingPointerPolicy>(new StaticThinkingPointerPolicy(pointerOn));

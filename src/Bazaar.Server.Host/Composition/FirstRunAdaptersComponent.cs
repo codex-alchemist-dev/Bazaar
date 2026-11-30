@@ -3,6 +3,7 @@ using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Company;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SoulProfile;
 using Bazaar.Server.Souls;
 using Bazaar.Server.Walkthrough;
@@ -38,6 +39,7 @@ public sealed class FirstRunAdaptersComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IBearerPersonLookup>(sp =>
             sp.GetService<IAccessTokenVerifier>() is { } verifier && sp.GetService<SignedInPersonLookup>() is { } people
                 ? new WhoAmIBearerPersonLookup(verifier, people)

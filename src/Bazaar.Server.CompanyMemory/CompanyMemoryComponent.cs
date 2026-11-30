@@ -1,4 +1,5 @@
 using Bazaar.Server.Git;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Writes;
 using Cdax.Core;
@@ -37,6 +38,7 @@ public sealed class CompanyMemoryComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var repoPath = configuration.GetSection(SectionName)["VaultRepoPath"];

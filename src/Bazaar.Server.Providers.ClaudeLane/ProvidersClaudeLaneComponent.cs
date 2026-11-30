@@ -1,5 +1,6 @@
 using Bazaar.Server.Gateway.ClaudeLane;
 using Bazaar.Server.MemberRoster;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Providers.ClaudeCode;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -27,6 +28,7 @@ public sealed class ProvidersClaudeLaneComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // Doc 91 rule T5: the Claude Code lane in login mode counts the install's humans from the member roster when one is present.

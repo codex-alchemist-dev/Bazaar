@@ -32,7 +32,7 @@ public class EmbeddingsProviderSplitTests
     [Fact]
     public void Provider_projects_reference_only_abstractions_and_platform()
     {
-        var allowed = new HashSet<string>(StringComparer.Ordinal) { "Bazaar.Server.Embeddings.Abstractions", "Bazaar.Secrets.Abstractions" };
+        var allowed = new HashSet<string>(StringComparer.Ordinal) { "Bazaar.Server.Embeddings.Abstractions", "Bazaar.Secrets.Abstractions", "Bazaar.Server.Modules.Abstractions" };
         foreach (var provider in _providers)
         {
             var bad = ProjectReferences(provider).Where(r => !allowed.Contains(r) && !r.StartsWith("Cdax.", StringComparison.Ordinal)).ToArray();

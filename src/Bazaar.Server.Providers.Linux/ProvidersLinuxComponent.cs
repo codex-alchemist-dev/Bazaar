@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Secrets;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -24,6 +25,7 @@ public sealed class ProvidersLinuxComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The systemd-creds resolver is the Linux platform secret resolver (doc 03). The guard keeps a non-Linux host from registering it.

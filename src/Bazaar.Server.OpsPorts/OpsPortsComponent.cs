@@ -1,5 +1,6 @@
 using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Roles.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WebAdmin;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -35,6 +36,7 @@ public sealed class OpsPortsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var options = OpsPortsOptions.FromConfiguration(configuration);

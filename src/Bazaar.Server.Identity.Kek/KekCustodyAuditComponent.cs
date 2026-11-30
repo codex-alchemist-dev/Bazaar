@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -22,6 +23,9 @@ public sealed class KekCustodyAuditComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IKekCustodyAuditSink>(sp => new AuditLogKekCustodyAuditSink(sp.GetRequiredService<IAuditLog>()));
+    }
 }

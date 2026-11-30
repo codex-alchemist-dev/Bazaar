@@ -1,4 +1,5 @@
 using Bazaar.Server.Git;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vault.Git;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -27,6 +28,7 @@ public sealed class VaultGitComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         // The engine is wrapped so engine failures surface as the neutral GitOperationException.
         services.TryAddSingleton<LibGit2GitProvider>(sp => new LibGit2GitProvider(

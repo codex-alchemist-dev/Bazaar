@@ -1,6 +1,7 @@
 using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Identity.Leases;
 using Bazaar.Server.Identity.Retirement;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Souls.Retirement;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -34,6 +35,7 @@ public sealed class IdentityComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarIdentityLeases();
 

@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Jobs;
@@ -26,6 +27,7 @@ public sealed class RetentionComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IRetentionPolicy>(_ => new RetentionPolicyTable(ReadRows(configuration)));
         services.AddSingleton<IRetentionPlanner, RetentionPlanner>();
         services.AddSingleton<IDataInventory, DataInventory>();

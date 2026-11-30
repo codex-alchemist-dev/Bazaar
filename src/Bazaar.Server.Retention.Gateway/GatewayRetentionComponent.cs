@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Retention;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,6 +29,7 @@ public sealed class GatewayRetentionComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IDataInventoryContributor, GatewayInventory>();
     }
 
