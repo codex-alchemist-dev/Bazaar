@@ -24,4 +24,21 @@ public sealed class AgentSafetyPostgresRegistrationTests
         Assert.IsType<PostgresNonceStore>(provider.GetRequiredService<INonceStore>());
         Assert.IsType<PostgresContainmentRecordStore>(provider.GetRequiredService<IContainmentRecordStore>());
     }
+
+    [Fact]
+    public async Task The_provider_component_replaces_the_stores_the_feature_component_registered_first()
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Database=unused");
+        var configuration = new ConfigurationBuilder().Build();
+        var services = new ServiceCollection();
+        services.AddSingleton(dataSource);
+        services.AddLogging();
+        new AgentSafetyComponent().AddServices(services, configuration);
+        new AgentSafetyPostgresComponent().AddServices(services, configuration);
+        using var provider = services.BuildServiceProvider();
+
+        Assert.IsType<PostgresNonceStore>(provider.GetRequiredService<INonceStore>());
+        Assert.IsType<PostgresContainmentRecordStore>(provider.GetRequiredService<IContainmentRecordStore>());
+        Assert.Equal("agent-safety", AgentSafetyPostgresComponent.ManifestDefinition.DependsOn.Single());
+    }
 }

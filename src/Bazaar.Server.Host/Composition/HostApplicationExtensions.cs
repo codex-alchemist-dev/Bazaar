@@ -150,7 +150,6 @@ public static class HostApplicationExtensions
         services.AddBazaarHostInterrupts();
         services.AddBazaarHostConstitution();
         services.AddBazaarSync(configuration);
-        services.AddBazaarAgentSafety(configuration);
         services.AddBazaarGeneticMemoryReview();
         services.AddBazaarGeneticMemoryPostgres();
         services.AddBazaarIdentityKekPostgres();
@@ -169,16 +168,11 @@ public static class HostApplicationExtensions
         services.AddBazaarInstallPostgres();
         services.AddBazaarAgentsPostgres();
         services.AddBazaarGitHubPostgres();
-        services.AddBazaarAgentSafetyPostgres();
-        services.AddBazaarAgentSafetyModule(configuration);
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
-        services.AddBazaarDiagnosticsModule(configuration);
-        services.AddBazaarDiagnosticsPostgres();
         services.AddBazaarIssueFilerPostgres();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
-        services.AddBazaarRetirementLedgerPostgres();
         services.AddBazaarGateway();
         services.AddBazaarGatewayRetentionPostgres();
         services.AddBazaarSecretStore(configuration);
