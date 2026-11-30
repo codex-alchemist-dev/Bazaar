@@ -14,7 +14,9 @@ public sealed class SealedStorageLinuxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["sealed-storage:provider:linux"]);
+        Provides: ["sealed-storage:provider:linux"],
+        Description: "Linux provider for sealed storage that seals and opens protected data on Linux hosts.",
+        Tags: ["storage", "security", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
