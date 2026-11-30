@@ -14,7 +14,9 @@ public sealed class MailDnsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:mail-dns"]);
+        Provides: ["feature:mail-dns"],
+        Description: "Advises on SPF, DKIM, DMARC and PTR records for the mail domain. Advice only.",
+        Tags: ["mail", "dns"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
