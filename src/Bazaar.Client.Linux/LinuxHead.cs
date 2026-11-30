@@ -109,7 +109,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         // Panes and the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
         try
         {
-            ClientServer.ConnectToCompanyServer();
+            Bazaar.Client.ServerAddress.ServerAddressStartup.Connect(Bazaar.SupportBundle.ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), Environment.GetEnvironmentVariable);
         }
         catch (InvalidOperationException ex)
         {
