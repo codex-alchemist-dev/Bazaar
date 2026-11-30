@@ -18,7 +18,9 @@ public sealed class PortabilityImporterObsidianComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["portability-importers:obsidian"]);
+        Provides: ["portability-importers:obsidian"],
+        Description: "Imports Obsidian vault folders into Bazaar, running only inside the parser sandbox.",
+        Tags: ["portability", "vault"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

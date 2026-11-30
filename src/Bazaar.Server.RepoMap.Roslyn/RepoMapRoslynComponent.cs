@@ -14,7 +14,9 @@ public sealed class RepoMapRoslynComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["repomap:provider:roslyn"]);
+        Provides: ["repomap:provider:roslyn"],
+        Description: "Roslyn provider that parses C# code for the repo map.",
+        Tags: ["coding", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
