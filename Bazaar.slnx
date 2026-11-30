@@ -270,6 +270,7 @@
     <Project Path="src/Bazaar.Server.StatusProviders.Postgres/Bazaar.Server.StatusProviders.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.SchemaIdentity.Postgres/Bazaar.Server.SchemaIdentity.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.TimeMachine.Postgres/Bazaar.Server.TimeMachine.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.TimeMachine.Wire/Bazaar.Server.TimeMachine.Wire.csproj" />
     <Project Path="src/Bazaar.Server.Souls.Postgres/Bazaar.Server.Souls.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.LoopGuard.Postgres/Bazaar.Server.LoopGuard.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.PsychWard.Postgres/Bazaar.Server.PsychWard.Postgres.csproj" />
@@ -1242,6 +1243,7 @@
     <Project Path="tests/Bazaar.Server.DevSandbox.Vm.Tests/Bazaar.Server.DevSandbox.Vm.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DevSandbox.Wasm.Wasmtime.Tests/Bazaar.Server.DevSandbox.Wasm.Wasmtime.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.TimeMachine.Tests/Bazaar.Server.TimeMachine.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.TimeMachine.Wire.Tests/Bazaar.Server.TimeMachine.Wire.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Playtest.Tests/Bazaar.Server.Playtest.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WhatIf.Tests/Bazaar.Server.WhatIf.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Constellation.Tests/Bazaar.Server.Constellation.Tests.csproj" />
