@@ -617,7 +617,14 @@ All entries are PROPOSED, owner pending. They apply the DECIDED round 41 (one cu
 | `ISecretStore` over `secret_scope_key` and `secret_record` is the one secret store. `soul_dek` is retired and `credential` loses its ciphertext columns (it stays as the registry), in three steps: copy (legacy rows untouched, marked `copied_at`), switch readers, drop in a later migration that refuses while a live row is uncopied. GitHub App keys and the signing key wraps move first | PROPOSED (owner pending) | 14 |
 | The Windows CNG KEK (`Bazaar.Secrets.Windows`, TPM where present) is not selectable: `identity.kek_provider` is the DECIDED enum `dpapi`, `file`, `tpm`, `openbao`, and a fifth value is the owner's call | OPEN (owner) | 14 |
 
-## Round 45 (2026-11-30): broadcast mentions (@here, @all) [PROPOSED, owner pending]
+## Round 45 (2026-11-30): Identity gains an asymmetric signing key kind
+
+| Decision | Status | Docs |
+|---|---|---|
+| Identity holds named signing keys (purposes `export`, `status`, `update`) with create, rotate, sign, verify and public-key export. No method returns a private key. Keys are sealed under the one KEK, and rotation needs approval (floor on). Algorithms: ECDSA P-256 built in; Ed25519 is a contract value that needs a supplied engine, because the .NET base library has none | PROPOSED (owner pending) | 14, 44, 76, 77 |
+| Whether doc 77 `status.json.sig` may use ECDSA P-256 until an Ed25519 engine exists, and who holds the update signing key, are not decided here | OPEN (owner) | 46, 49, 77 |
+
+## Round 46 (2026-11-30): broadcast mentions (@here, @all) [PROPOSED, owner pending]
 
 | Decision | Detail | Docs |
 |---|---|---|

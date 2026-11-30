@@ -37,7 +37,36 @@ public sealed class ModuleRebuildComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<IModuleHealth>(new ModuleRebuildHealth(ManifestDefinition));
+        if (configuration["ModuleRebuild:Build:ProjectPath"] is { Length: > 0 } project && configuration["ModuleRebuild:Build:WorkRoot"] is { Length: > 0 } work)
+        {
+            // Degrades: without the install-set service there is no module set to build, so the producer stays the unconfigured one.
+            services.TryAddSingleton<IServerBuildProducer>(sp => sp.GetService<Bazaar.InstalledModules.IInstalledModules>() is { } installed
+                ? new DotnetPublishProducer(
+                    new DotnetPublishOptions(project, work, configuration["ModuleRebuild:Build:Dotnet"] ?? "dotnet", Version: configuration["ModuleRebuild:Build:Version"] ?? "0.0.0"),
+                    installed,
+                    new SystemProcessRunner())
+                : new UnconfiguredServerBuildProducer());
+        }
+
         services.TryAddSingleton<IServerBuildProducer, UnconfiguredServerBuildProducer>();
+        if (configuration["ModuleRebuild:Apply:Mode"] == "sentinel"
+            && configuration["ModuleRebuild:Signer"] == "dev"
+            && configuration["ModuleRebuild:RuntimeRoot"] is { Length: > 0 } runtimeRoot
+            && configuration["ModuleRebuild:DataRoot"] is { Length: > 0 } dataRoot
+            && configuration["ModuleRebuild:DevSignerKeyPath"] is { Length: > 0 } keyPath
+            && configuration["ModuleRebuild:DevSignerKeyId"] is { Length: > 0 } keyId)
+        {
+            // Development signing only. Production custody is the owner's choice and is not wired here.
+            services.TryAddSingleton<IServerSlotApply>(_ => new Bazaar.ModuleRebuild.Kodo.SentinelSlotApply(
+                new Cdax.Kodo.Sentinel.SlotStager(
+                    new Bazaar.ModuleRebuild.Kodo.RuntimeRootReader(runtimeRoot),
+                    new Bazaar.ModuleRebuild.Kodo.DirectorySlotWriter(runtimeRoot),
+                    new Bazaar.ModuleRebuild.Kodo.DevRuntimeSigner(keyId, keyPath),
+                    guard: null),
+                dataRoot,
+                TimeProvider.System));
+        }
+
         services.TryAddSingleton<IServerSlotApply, UnconfiguredServerSlotApply>();
         services.TryAddSingleton<IClientRebuild, UnconfiguredClientRebuild>();
         services.TryAddSingleton<IRebuildSource>(sp => sp.GetService<IRebuildJobs>() is { } jobs ? new RebuildJobsSource(jobs) : new NoJobsSource());

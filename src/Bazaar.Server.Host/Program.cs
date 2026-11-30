@@ -23,6 +23,7 @@ using Bazaar.Server.Company.Http;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
+using Bazaar.Server.Modules.Startup;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Mail.BuiltIn.Identity.Http;
@@ -93,10 +94,10 @@ builder.Configuration.AddVolumeHostConfig();
 builder.Configuration.AddKekHostConfig();
 
 // Doc 63 section 5: a doc 63 install without its KEK is refused with one line and exit code 78, before the service graph opens it.
-var bootRootRefusal = BootRootPreflight.Check(builder.Configuration, Console.Out);
-if (bootRootRefusal != 0)
+var preflightRefusal = StartupPreflights.Run(HostStartupPreflights.All, builder.Configuration, Console.Out);
+if (preflightRefusal != 0)
 {
-    return bootRootRefusal;
+    return preflightRefusal;
 }
 
 builder.Services.AddBazaarHostApplication(builder.Configuration);
