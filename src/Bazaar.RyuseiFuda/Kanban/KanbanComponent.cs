@@ -50,6 +50,10 @@ public sealed class KanbanComponent : ICdaxModule
 
         services.AddModuleHealth(Manifest);
         // The task service needs an IKanbanTaskStore, which the storage provider registers (Bazaar.RyuseiFuda.Postgres).
+        // The per-project kanban settings the task service applies on each call (doc 12, Settings). Without a settings store, the shipped defaults.
+        services.TryAddSingleton<ITaskPolicySource>(sp => sp.GetService<ISettingStore>() is { } store
+            ? new SettingStoreTaskPolicySource(store)
+            : new FixedTaskPolicySource(new TaskServiceOptions()));
         services.TryAddSingleton<TaskService>();
 
         // Agent tool (doc 12, WP5). The turn path builds its tool registry from every ToolRegistration, so this is what makes
