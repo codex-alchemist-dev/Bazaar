@@ -49,9 +49,19 @@ public sealed class LoopbackListener : PeerMatchedListener
 
     private sealed class LoopbackAcceptor : IPeerAcceptor
     {
-        private readonly Channel<AcceptedPeer> _peers = Channel.CreateUnbounded<AcceptedPeer>();
+        // A flood of dials cannot grow this without bound: a peer offered while 256 are waiting is refused and its stream closed.
+        private readonly Channel<AcceptedPeer> _peers = Channel.CreateBounded<AcceptedPeer>(new BoundedChannelOptions(256)
+        {
+            FullMode = BoundedChannelFullMode.DropWrite,
+        });
 
-        public void Offer(AcceptedPeer peer) => _peers.Writer.TryWrite(peer);
+        public void Offer(AcceptedPeer peer)
+        {
+            if (!_peers.Writer.TryWrite(peer))
+            {
+                peer.Stream.Dispose();
+            }
+        }
 
         public ValueTask<AcceptedPeer> AcceptAsync(CancellationToken ct) => _peers.Reader.ReadAsync(ct);
 

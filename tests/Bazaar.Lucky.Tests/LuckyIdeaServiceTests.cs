@@ -51,10 +51,10 @@ public class LuckyIdeaServiceTests
         public Task<int> EnqueueWakesAsync(Guid gcId, long openingSeq, IReadOnlyList<LuckyWake> wakes, CancellationToken ct) =>
             Task.FromResult(wakes.Count);
 
-        public Task<Guid> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct)
+        public Task<Guid?> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct)
         {
             Cards.Add((messageId, title));
-            return Task.FromResult(Guid.Parse("00000000-0000-0000-0000-0000000000dd"));
+            return Task.FromResult<Guid?>(Guid.Parse("00000000-0000-0000-0000-0000000000dd"));
         }
     }
 
