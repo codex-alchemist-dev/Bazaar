@@ -67,6 +67,7 @@ using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Kek.Postgres;
 using Bazaar.Server.Identity.Postgres;
+using Bazaar.Server.Alerts.Postgres;
 using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Kodo.Postgres;
 using Bazaar.Server.Mail.Cloudflare;
@@ -188,6 +189,7 @@ public static class HostApplicationExtensions
         services.AddBazaarKodoPostgres();
         Bazaar.Server.Kodo.Incidents.Postgres.KodoIncidentsPostgresServiceCollectionExtensions.AddBazaarKodoIncidentsPostgres(services);
         new Bazaar.Server.Kodo.Incidents.KodoIncidentsComponent().AddServices(services, configuration);
+        new Bazaar.Server.Agents.IncidentFreeze.AgentsIncidentFreezeComponent().AddServices(services, configuration);
         services.AddBazaarSkimmerPostgres();
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
@@ -217,6 +219,7 @@ public static class HostApplicationExtensions
         }
         services.AddBazaarCalendarPostgres();
         services.AddBazaarInterruptsPostgres();
+        services.AddBazaarAlertsPostgres();
         services.AddBazaarMentionsPostgres();
         services.AddBazaarAuditReaderPostgres();
         services.AddBazaarReaderSessionsPostgres();
@@ -334,7 +337,6 @@ public static class HostApplicationExtensions
             .Bind(configuration.GetSection(DevAgentSeedOptions.SectionName))
             .Validate(options => options.Agents.TrueForAll(agent => agent.AgentId != Guid.Empty), "A dev agent needs an agent id.")
             .ValidateOnStart();
-        services.AddBazaarHostAthanor(configuration);
         // Pairing and refresh services (doc 32). Their routes are mapped by MapBazaarHttpSurface in Program.cs.
         services.AddBazaarRemoteAuth(configuration);
         services.AddBazaarBlobs();
