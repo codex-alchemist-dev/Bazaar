@@ -213,7 +213,7 @@ internal static class Program
             var token = ClientCredential.Current;
             if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
             {
-                gcList.ShowStatus(GcListViewModel.StatusSignedOut);
+                gcList.ShowSignedOut();
             }
             else
             {
