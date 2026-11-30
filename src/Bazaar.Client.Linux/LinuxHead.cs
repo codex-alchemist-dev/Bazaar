@@ -412,11 +412,17 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
         else
         {
-            _slot.Content = new ScrollViewer { Content = PaneHost.Build([fallback], Registry) };
+            _slot.Content = HostPane(fallback);
         }
 
         ShownKind = paneKind;
     }
+
+    // Most panes scroll in a stack. The Constellation sizes itself to the space it is given, so it sits in the slot directly: a stack or
+    // scroll viewer would measure it with unlimited height and leave it at its minimum in the corner.
+    private Control HostPane(PaneDescriptor descriptor) => descriptor.Kind == PaneKinds.Constellation
+        ? new Border { Margin = new Thickness(16), Child = Registry.CreateView(Registry.Create(descriptor)) }
+        : new ScrollViewer { Content = PaneHost.Build([descriptor], Registry) };
 
     /// <summary>Reads the pane's model from the server off the UI thread, then replaces the loading text if the person is still on that pane.</summary>
     private async Task LoadPaneAsync(string paneKind, PaneDescriptor fallback)
@@ -425,7 +431,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             if (ShownKind != paneKind || Volatile.Read(ref _disposed) != 0) return;
-            _slot.Content = new ScrollViewer { Content = PaneHost.Build([descriptor], Registry) };
+            _slot.Content = HostPane(descriptor);
         });
     }
 

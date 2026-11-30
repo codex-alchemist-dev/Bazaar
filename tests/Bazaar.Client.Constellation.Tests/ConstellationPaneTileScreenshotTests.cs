@@ -33,7 +33,9 @@ public sealed class ConstellationPaneTileScreenshotTests
             new float[] { 0.1f, 0.2f, 0, 0.5f, 0.35f, 0, 0.55f, 0.1f, 0, 0.3f, -0.4f, 0 }, []);
         var pane = new ConstellationPaneViewModel(ConstellationTestPanes.Descriptor(PaneKinds.Constellation, model), new FixedTiles(frame), 5000);
         var view = new ConstellationPaneView(pane, null);
-        var window = new Window { Content = view, Width = 900, Height = 520 };
+        // As the head hosts it: a tab's scroll viewer, the card, the title above the pane. The pane must fill the tab, not sit at its minimum height.
+        var card = new Border { Margin = new Avalonia.Thickness(16), Padding = new Avalonia.Thickness(16), Child = new ContentControl { VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch, Content = Bazaar.Client.Panes.Avalonia.AvaloniaPaneViews.WithTitle("Constellation", view) } };
+        var window = new Window { Content = new ScrollViewer { Content = card }, Width = 900, Height = 700 };
         window.Show();
 
         for (int i = 0; i < 100 && pane.TileNodes.Count == 0; i++)
@@ -49,6 +51,7 @@ public sealed class ConstellationPaneTileScreenshotTests
         var right = pane.Camera.WorldToScreen(0.55f * 222f, 0.1f * 222f, (int)view.Bounds.Width, (int)view.Bounds.Height);
         Assert.True(right.X - left.X > 150, $"nodes span only {right.X - left.X}px");
 
+        Assert.True(view.Bounds.Height > 500, $"the pane is {view.Bounds.Height}px tall in a 700px window");
         var list = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<ListBox>().Single();
         Assert.True(list.IsVisible, "the node list is hidden");
         Assert.Equal(4, list.ItemCount);

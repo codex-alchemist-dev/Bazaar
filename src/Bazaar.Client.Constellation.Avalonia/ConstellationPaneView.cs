@@ -28,9 +28,10 @@ public sealed class ConstellationPaneView : Grid
     // cluster ids by the golden ratio, a soft glow behind each core. The Skia fallback draws the same picture the GPU path does.
     private static readonly NightSkyTheme _theme = ConstellationNodeStyles.DefaultTheme;
     private static readonly IBrush _backgroundBrush = new SolidColorBrush(ToColor(_theme.Background.R, _theme.Background.G, _theme.Background.B));
-    private static readonly IBrush _edgeBrush = new SolidColorBrush(Color.FromArgb(70, 170, 195, 255));
+    private static readonly IBrush _edgeBrush = new SolidColorBrush(Color.FromArgb(120, 170, 195, 255));
     private static readonly IBrush _focusBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
     private static readonly Pen _edgePen = new(_edgeBrush, 1);
+    private static readonly IBrush _arrowBrush = new SolidColorBrush(Color.FromArgb(235, 190, 210, 255));
     private static readonly Pen _focusRingPen = new(new SolidColorBrush(Color.FromRgb(255, 214, 120)), 1.5);
     private const double _coreRadiusPixels = 5;
     private const double _tileCoreRadiusPixels = 6;
@@ -82,6 +83,37 @@ public sealed class ConstellationPaneView : Grid
     }
 
     /// <summary>A star: soft radial glow in the cluster colour, then the bright core.</summary>
+    /// <summary>A link from <paramref name="from"/> to <paramref name="to"/>: the line, with a small arrowhead at the target end so the direction of the link shows.</summary>
+    private static void DrawLink(DrawingContext context, Point from, Point to, double targetRadius)
+    {
+        context.DrawLine(_edgePen, from, to);
+        double dx = to.X - from.X;
+        double dy = to.Y - from.Y;
+        double length = Math.Sqrt((dx * dx) + (dy * dy));
+        if (length < targetRadius * 3)
+        {
+            return;
+        }
+
+        double ux = dx / length;
+        double uy = dy / length;
+        // The tip stops at the edge of the target star, so the head is not hidden under it.
+        var tip = new Point(to.X - (ux * (targetRadius + 2)), to.Y - (uy * (targetRadius + 2)));
+        const double size = 11;
+        var left = new Point(tip.X - (ux * size) - (uy * size * 0.4), tip.Y - (uy * size) + (ux * size * 0.4));
+        var right = new Point(tip.X - (ux * size) + (uy * size * 0.4), tip.Y - (uy * size) - (ux * size * 0.4));
+        var head = new StreamGeometry();
+        using (var g = head.Open())
+        {
+            g.BeginFigure(tip, true);
+            g.LineTo(left);
+            g.LineTo(right);
+            g.EndFigure(true);
+        }
+
+        context.DrawGeometry(_arrowBrush, null, head);
+    }
+
     private static void DrawStar(DrawingContext context, Point at, Color color, double coreRadius)
     {
         double glowRadius = coreRadius * _glowScale;
@@ -177,6 +209,19 @@ public sealed class ConstellationPaneView : Grid
         };
         _placeholder.IsVisible = !_pane.HasData;
         _list.IsVisible = _pane.HasData;
+        AttachedToVisualTree += (_, _) =>
+        {
+            // The pane draws and lists its own nodes and sizes itself to the space it is given, so a scroll viewer above it must not
+            // measure it with unlimited height (it would sit at its minimum height in the corner of a tall card).
+            for (var parent = this.GetVisualParent(); parent is not null; parent = parent.GetVisualParent())
+            {
+                if (parent is ScrollViewer viewer)
+                {
+                    viewer.VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
+                    break;
+                }
+            }
+        };
     }
 
     public ConstellationPaneViewModel Pane => _pane;
@@ -439,7 +484,7 @@ public sealed class ConstellationPaneView : Grid
                 {
                     if (at.TryGetValue(pane.Nodes[pairs[e]].Id, out var from) && at.TryGetValue(pane.Nodes[pairs[e + 1]].Id, out var to))
                     {
-                        context.DrawLine(_edgePen, from, to);
+                        DrawLink(context, from, to, _tileCoreRadiusPixels);
                     }
                 }
 
@@ -491,7 +536,7 @@ public sealed class ConstellationPaneView : Grid
             var edges = pane.Scene.EdgePairs.Span;
             for (int e = 0; e + 1 < edges.Length; e += 2)
             {
-                context.DrawLine(_edgePen, screen[edges[e]], screen[edges[e + 1]]);
+                DrawLink(context, screen[edges[e]], screen[edges[e + 1]], _coreRadiusPixels);
             }
 
             var clusters = pane.Scene.ClusterIds.Span;

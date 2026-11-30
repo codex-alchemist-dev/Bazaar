@@ -180,7 +180,7 @@ public sealed class LayoutRenderer
                 return (Card(view), title);
             }
 
-            var host = new ContentControl { Content = view, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+            var host = new ContentControl { Content = view, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
             _ = ShowLiveAsync(host, live, kind, title);
             _refresh?.Register(kind, () => _liveModel!(kind) is { } reload ? ShowLiveAsync(host, reload, kind, title) : Task.CompletedTask);
             return (Card(host), title);
