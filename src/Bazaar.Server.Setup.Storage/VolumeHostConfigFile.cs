@@ -6,7 +6,7 @@ namespace Bazaar.Server.Setup.Storage;
 
 /// <summary>
 /// The host config file the volume bootstrap writes on the boot root (doc 63 section 10): <c>config/volume.json</c> with the
-/// data root, the install id, the volume id, the instance class and, when the plan names one, the identity KEK provider kind. The host reads it as configuration below environment
+/// data root, the install id, the volume id, the instance class, when the plan names one the identity KEK provider kind, and, for a production instance, the sealed Vault section (doc 61). The host reads it as configuration below environment
 /// variables. It holds no key and no secret.
 /// </summary>
 public static class VolumeHostConfigFile
@@ -42,6 +42,18 @@ public static class VolumeHostConfigFile
             {
                 writer.WriteStartObject("Identity");
                 writer.WriteString("KekProvider", kekProvider);
+                writer.WriteEndObject();
+            }
+
+            // Doc 61 and DECISIONS-LOG round 30: on a production install the Vault (Soul charters, agent memory) is sealed, and its plaintext
+            // mount lives on the encrypted volume this setup created, so setup may attest that. A development instance is left alone.
+            if (descriptor.InstanceClass == InstanceClass.Production)
+            {
+                writer.WriteStartObject("SealedVault");
+                writer.WriteBoolean("Enabled", true);
+                writer.WriteString("Name", "company");
+                writer.WriteString("MountRoot", Path.Combine(dataRoot, "vault-mount"));
+                writer.WriteBoolean("MountRootAttested", true);
                 writer.WriteEndObject();
             }
 

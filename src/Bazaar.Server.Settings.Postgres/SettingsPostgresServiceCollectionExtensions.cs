@@ -16,6 +16,7 @@ public static class SettingsPostgresServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<ISettingStore, NpgsqlSettingStore>();
+        services.TryAddSingleton<IInstallSettingValues, NpgsqlInstallSettingValues>();
         return services;
     }
 }
