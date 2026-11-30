@@ -1,6 +1,6 @@
 using Bazaar.Server.Security.Readers;
 
-namespace Bazaar.Server.Security.Tests.Readers;
+namespace Bazaar.Server.ReaderSessions.Tests;
 
 public class HandoverSchemaTests
 {
