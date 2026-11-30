@@ -197,6 +197,26 @@ public sealed class ModuleActivationHostTests
     }
 
     [Fact]
+    public async Task Modules_that_hard_depend_on_each_other_both_activate_and_one_failing_leaves_the_other_running()
+    {
+        var rig = Build(
+            [Manifest("a", ["b"]), Manifest("b", ["a"]), Manifest("c", ["a"])],
+            new Packages(Package("a", "gc.post"), Package("b", "gc.post"), Package("c", "gc.post")),
+            new Store(Approval("a", "gc.post"), Approval("b", "gc.post"), Approval("c", "gc.post")));
+
+        var states = await rig.Host.ActivateAllAsync(Ct);
+
+        Assert.All(states, s => Assert.Equal(ModuleActivationStatus.Active, s.Status));
+
+        var changed = await rig.Host.ApplyHealthAsync(
+            [Report("a", ModuleHealthStatus.Failing), Report("b", ModuleHealthStatus.Healthy), Report("c", ModuleHealthStatus.Healthy)], Ct);
+
+        Assert.Equal(["c", "a"], changed.Select(c => c.ModuleId));
+        Assert.Equal(ModuleAccessDecision.Allowed, rig.Gate.Check("b", new ModuleAccess("gc.post")));
+        Assert.Equal(ModuleAccessDecision.DeniedModuleNotRunning, rig.Gate.Check("a", new ModuleAccess("gc.post")));
+    }
+
+    [Fact]
     public async Task A_failing_module_is_deactivated_with_its_hard_dependents_and_a_healthy_one_stays()
     {
         var rig = Build(
