@@ -3,6 +3,7 @@ using Bazaar.Server.Modules.LineMove;
 using Bazaar.Server.Modules.Settings;
 using Bazaar.Server.Modules.Updates;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Modules.Tests.Settings;

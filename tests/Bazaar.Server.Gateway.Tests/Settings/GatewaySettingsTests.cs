@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;

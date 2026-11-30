@@ -2,6 +2,7 @@ using System.Text.Json;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Council;
