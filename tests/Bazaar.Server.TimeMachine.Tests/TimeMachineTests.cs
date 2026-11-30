@@ -153,6 +153,43 @@ public class ReplayProjectorTests
         Assert.Single(asOwner.Messages, m => m.Quarantined);
     }
 
+    [Fact]
+    public async Task A_quarantined_message_stays_quarantined_after_it_is_edited()
+    {
+        var log = Log();
+        var agent = new GcPrincipal(Guid.NewGuid(), PrincipalKind.Agent, "Agent");
+        log.Grants[agent.Id] = GcReadGrant.Full;
+        // Events 1..5: a1 (seq 1), b1, a2 (seq 3), b2, c1. Quarantine a's first version, then edit a again.
+        log.Quarantine(1);
+        var edited = log.Message(log.Events[0].MessageId!.Value, 3, "a3");
+        var projector = new ReplayProjector(log, log);
+
+        var asAgent = await projector.ProjectAsync(new ReplayCursor(log.GcId, edited.Seq), agent, CancellationToken.None);
+        var asOwner = await projector.ProjectAsync(new ReplayCursor(log.GcId, edited.Seq), _owner, CancellationToken.None);
+
+        Assert.DoesNotContain(asAgent.Messages, m => m.MessageId == edited.MessageId);
+        Assert.Equal(2, asAgent.Messages.Count);
+        var flagged = Assert.Single(asOwner.Messages, m => m.Quarantined);
+        Assert.Equal(edited.MessageId, flagged.MessageId);
+        Assert.Equal(3, flagged.Version);
+    }
+
+    [Fact]
+    public async Task A_message_whose_event_carries_quarantined_trust_is_dropped_for_agents_in_every_version()
+    {
+        var log = Log();
+        var agent = new GcPrincipal(Guid.NewGuid(), PrincipalKind.Agent, "Agent");
+        log.Grants[agent.Id] = GcReadGrant.Full;
+        var id = Guid.NewGuid();
+        log.Events.Add(log.Events[0] with { Seq = log.Events.Count + 1L, EventId = Guid.NewGuid(), MessageId = id, Version = 1, SourceTrust = SourceTrust.Quarantined });
+        var last = log.Message(id, 2, "edited");
+        var projector = new ReplayProjector(log, log);
+
+        var asAgent = await projector.ProjectAsync(new ReplayCursor(log.GcId, last.Seq), agent, CancellationToken.None);
+
+        Assert.DoesNotContain(asAgent.Messages, m => m.MessageId == id);
+    }
+
     private sealed class ThrowingKanban : IKanbanReplaySource
     {
         public Task<IReadOnlyList<ReplayTask>> GetAsync(Guid gcId, long seq, GcPrincipal viewer, CancellationToken ct) =>
