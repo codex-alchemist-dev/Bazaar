@@ -17,6 +17,8 @@
     <ProjectReference Include="..\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Wire.Abstractions\Bazaar.Server.Wire.Abstractions.csproj" />
+    <!-- The push alert channel wakes the owner's devices through the Notifications registry (doc 94). Contracts only. -->
+    <ProjectReference Include="..\..\external\Module.Notifications\src\Module.Notifications\Module.Notifications.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Kodo.Abstractions\Bazaar.Server.Kodo.Abstractions.csproj" />
     <!-- IAdminKodoSource (doc 51 section 5): Kodo owns the data, so it implements the port. Abstractions only. -->
     <ProjectReference Include="..\Bazaar.Server.WebAdmin.Abstractions\Bazaar.Server.WebAdmin.Abstractions.csproj" />
