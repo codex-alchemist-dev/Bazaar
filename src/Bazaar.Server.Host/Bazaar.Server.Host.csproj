@@ -124,6 +124,7 @@
     <ProjectReference Include="..\Bazaar.Server.CompanyMemory\Bazaar.Server.CompanyMemory.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CompanyMemory.Postgres\Bazaar.Server.CompanyMemory.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcReactions\Bazaar.Server.GcReactions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Constitution.Postgres\Bazaar.Server.Constitution.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcReactions.Postgres\Bazaar.Server.GcReactions.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Health.Abstractions\Bazaar.Server.Health.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Health\Bazaar.Server.Health.csproj" />
