@@ -11,7 +11,7 @@ namespace Bazaar.Install.Postgres;
 
 /// <summary>
 /// The Postgres provider of the install module's publisher trust store. It registers <see cref="PostgresTrustedKeyStore"/> as the
-/// <see cref="ITrustedKeyStore"/>. The registration is a plain add, not a try-add: the host registers an empty in-memory store as a
+/// <see cref="ITrustedKeyStore"/>. The registration is a plain add, not a try-add: the host registers an empty store as a
 /// fallback, and this one must replace it, so the last registration wins and the host's fallback never serves lookups.
 /// </summary>
 public sealed class InstallPostgresComponent : ICdaxModule
@@ -46,7 +46,7 @@ public static class InstallPostgresRegistration
 {
     /// <summary>
     /// Registers <see cref="PostgresTrustedKeyStore"/> as the <see cref="ITrustedKeyStore"/>, replacing any earlier store (the module host
-    /// wiring's empty in-memory fallback is only a try-add). Needs an <c>NpgsqlDataSource</c> in the container.
+    /// wiring's empty fallback store is only a try-add). Needs an <c>NpgsqlDataSource</c> in the container.
     /// </summary>
     public static IServiceCollection AddBazaarInstallPostgres(this IServiceCollection services)
     {
