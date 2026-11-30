@@ -113,6 +113,17 @@ public sealed class PgFtsSearchProviderTests(SearchDb db) : IClassFixture<Search
     }
 
     [Fact]
+    public async Task A_query_with_a_nul_character_matches_nothing()
+    {
+        SkipWithoutDatabase();
+        var scope = NewScope();
+        await Provider.IndexAsync(new SearchDocument("d1", scope, "budget review"), Ct);
+
+        Assert.Empty(await IdsAsync(Provider, scope, "budget\0"));
+        Assert.Empty(await IdsAsync(Provider, scope, "\0budget"));
+    }
+
+    [Fact]
     public async Task Empty_document_ids_and_scopes_are_rejected()
     {
         SkipWithoutDatabase();

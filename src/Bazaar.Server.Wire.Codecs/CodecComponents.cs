@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Discovery;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -38,6 +39,7 @@ public sealed class CborCodecComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireCodec, Bazaar.Wire.Codec.Cbor.CborWireCodec>());
         services.AddSingleton<IWireDiscoveryContribution>(new CodecDiscoveryContribution("cbor"));
     }
@@ -65,6 +67,7 @@ public sealed class MessagePackCodecComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireCodec, Bazaar.Wire.Codec.MessagePack.MsgPackWireCodec>());
         services.AddSingleton<IWireDiscoveryContribution>(new CodecDiscoveryContribution("msgpack"));
     }
@@ -92,6 +95,7 @@ public sealed class MemoryPackCodecComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireCodec, Bazaar.Wire.Codec.MemoryPack.MemoryPackWireCodec>());
         services.AddSingleton<IWireDiscoveryContribution>(new CodecDiscoveryContribution("memorypack"));
     }
@@ -119,6 +123,7 @@ public sealed class ProtobufCodecComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireCodec, Bazaar.Wire.Codec.Protobuf.ProtobufWireCodec>());
         services.AddSingleton<IWireDiscoveryContribution>(new CodecDiscoveryContribution("protobuf"));
     }

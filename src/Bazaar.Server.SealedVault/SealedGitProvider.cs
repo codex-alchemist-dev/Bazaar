@@ -168,6 +168,13 @@ public sealed class SealedGitProvider : IGitProvider, ISealedVault, IAsyncDispos
             return true;
         }, ct);
 
+    public Task UnstageAsync(string checkoutPath, IReadOnlyCollection<string> paths, CancellationToken ct) =>
+        MutateAsync(checkoutPath, async () =>
+        {
+            await _inner.UnstageAsync(checkoutPath, paths, ct).ConfigureAwait(false);
+            return true;
+        }, ct);
+
     public Task<IReadOnlyList<DiffEntry>> DiffAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) =>
         ReadAsync(repoPath, () => _inner.DiffAsync(repoPath, oldSha, newSha, ct), ct);
 

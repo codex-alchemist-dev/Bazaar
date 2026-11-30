@@ -7,10 +7,11 @@ using Bazaar.Server.Constellation.Memory.GitVault;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.GeneticMemory.Abstractions;
 using Bazaar.Server.Host.GeneticMemory;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity;
 using Bazaar.Server.Security.Taint;
+using Bazaar.Server.Status;
+using Bazaar.Server.Status.Http;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -132,12 +133,12 @@ public sealed class GeneticMemoryHostTests
         public bool IsQuarantined(string agentId) => quarantined;
     }
 
-    private static SessionChildContext Context(ISessionTaintStore? taint, IAgentStateReader? state = null)
+    private static SessionChildContext Context(ISessionTaintReader? taint, IAgentStateReader? state = null)
     {
         var services = new ServiceCollection();
         if (taint is not null)
         {
-            services.AddSingleton(taint);
+            services.AddSingleton<ISessionTaintReader>(taint);
         }
 
         if (state is not null)

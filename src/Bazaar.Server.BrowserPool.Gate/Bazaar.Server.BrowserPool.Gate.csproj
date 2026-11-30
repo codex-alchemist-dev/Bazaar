@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- An adapter between two ports. The pool's abstractions, the Security read contracts and Cdax.Core (for the component): no Bazaar.Server, no Bazaar.Server.Security. -->
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BrowserPool.Abstractions\Bazaar.Server.BrowserPool.Abstractions.csproj" />

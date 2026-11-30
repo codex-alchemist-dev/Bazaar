@@ -78,6 +78,12 @@ internal static class Program
             Environment.ExitCode = exitCode;
             return;
         }
+        // Default-app actions (doc 28, OS integration) run headless and exit. A bazaar:// launch carries its URL, never a flag.
+        if (DefaultAppComposition.TryRun(args) is { } defaultAppExit)
+        {
+            Environment.ExitCode = defaultAppExit;
+            return;
+        }
 
         var request = LaunchArgs.Parse(args);
         var pipeName = LaunchPipe.DefaultName(Environment.UserName);

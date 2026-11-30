@@ -3,6 +3,7 @@ using Bazaar.RyuseiFuda.Kanban.Health;
 using Bazaar.RyuseiFuda.Kanban.Wire;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Health;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
@@ -43,6 +44,7 @@ public sealed class KanbanComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         // The task service needs an IKanbanTaskStore, which the storage provider registers (Bazaar.RyuseiFuda.Postgres).
         services.TryAddSingleton<TaskService>();
 

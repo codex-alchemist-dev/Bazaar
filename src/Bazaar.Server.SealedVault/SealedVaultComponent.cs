@@ -1,4 +1,5 @@
 using Bazaar.Server.Git;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.Vault.Git;
@@ -56,6 +57,7 @@ public sealed class SealedVaultComponent : ICdaxModule
         // Hard edges set start order: the vault component registers the engine provider this one decorates (the memory component
         // no longer does), and the memory component supplies the repo settings.
         DependsOn: ["sealed-git", "constellation", "vault", "vault.git.libgit2"],
+        SoftDependsOn: ["sealed-storage"],
         Provides: ["security:sealed-vault"],
         Description: "Seals the Vault git repository at rest by wrapping its git provider in a sealed decorator; off until enabled.",
         Tags: ["vault", "security", "provider"]);
@@ -65,6 +67,7 @@ public sealed class SealedVaultComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         if (!bool.TryParse(configuration[EnabledKey], out var enabled) || !enabled)
         {

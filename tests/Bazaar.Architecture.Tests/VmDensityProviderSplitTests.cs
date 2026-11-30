@@ -30,7 +30,7 @@ public class VmDensityProviderSplitTests
         foreach (var provider in _providers)
         {
             var bad = ArchitectureRules.ProjectReferenceNames(RepoPaths.ProjectFile(provider))
-                .Where(r => r != _abstractions && !r.StartsWith("Cdax.", StringComparison.Ordinal))
+                .Where(r => r != _abstractions && r != "Bazaar.Server.Modules.Abstractions" && !r.StartsWith("Cdax.", StringComparison.Ordinal))
                 .ToArray();
 
             Assert.True(bad.Length == 0, $"{provider} references {string.Join(", ", bad)}; a provider references the neutral contracts only.");

@@ -1,5 +1,4 @@
 # Shrink-only host guard: host source files that are not composition (owner 2026-11-30: the host holds composition only). Each moves into its feature module; remove the line when it does.
-src/Bazaar.Server.Host/Analytics/AnalyticsHostAuth.cs
 src/Bazaar.Server.Host/Auth/AuthSignOutEndpoint.cs
 src/Bazaar.Server.Host/Auth/AuthWhoAmIEndpoint.cs
 src/Bazaar.Server.Host/Auth/AuthenticatedCallerMiddleware.cs
@@ -41,31 +40,13 @@ src/Bazaar.Server.Host/Coding/WorkShareLayoutRootResolver.cs
 src/Bazaar.Server.Host/Coding/WorktreeFilesSource.cs
 src/Bazaar.Server.Host/Components/Audit/AuditComponent.cs
 src/Bazaar.Server.Host/Components/Embeddings/SettingStoreEmbeddingSettingSource.cs
-src/Bazaar.Server.Host/Components/FreeLlmApi/FreeLlmApiSidecarComponent.cs
-src/Bazaar.Server.Host/Components/FreeLlmApi/FreeLlmApiSidecarService.cs
 src/Bazaar.Server.Host/Components/GcMetadata/SettingsDmAccessOptionsSource.cs
 src/Bazaar.Server.Host/Components/OfflineSync/HostOfflineSyncAuthenticator.cs
 src/Bazaar.Server.Host/Components/ReadAudit/ReadAuditComponent.cs
 src/Bazaar.Server.Host/Components/SealedStorage/HostSealAuditSink.cs
 src/Bazaar.Server.Host/Components/Settings/SettingsComponent.cs
-src/Bazaar.Server.Host/CouncilAdapters/CouncilGcEventsAdapter.cs
-src/Bazaar.Server.Host/CouncilAdapters/LazyCouncilService.cs
-src/Bazaar.Server.Host/CouncilAdapters/OwnerQueueCouncilOwnerNotifier.cs
-src/Bazaar.Server.Host/CouncilAdapters/PersonKeyCouncilReasoningCipher.cs
-src/Bazaar.Server.Host/CouncilAdapters/PgGcMembershipAdapter.cs
-src/Bazaar.Server.Host/CouncilAdapters/SettingsCouncilDissentShareSource.cs
-src/Bazaar.Server.Host/CouncilAdapters/SettingsCouncilOptionsProvider.cs
-src/Bazaar.Server.Host/CouncilVault/CouncilDecisionVaultAdapter.cs
 src/Bazaar.Server.Host/Display/ScreenToolPolicyExtensions.cs
 src/Bazaar.Server.Host/GeneticMemory/GeneticMemoryHost.cs
 src/Bazaar.Server.Host/Http/CompanyReadRoutes.cs
-src/Bazaar.Server.Host/Lucky/PgLuckyOptIn.cs
-src/Bazaar.Server.Host/Lucky/PgLuckyRunSink.cs
-src/Bazaar.Server.Host/Lucky/PgLuckyRunStore.cs
-src/Bazaar.Server.Host/Recovery/RecoveryHook.cs
-src/Bazaar.Server.Host/Recovery/RecoveryHostedService.cs
-src/Bazaar.Server.Host/Status/BazaarStatusOptions.cs
-src/Bazaar.Server.Host/Status/HostAdminStatus.cs
-src/Bazaar.Server.Host/Status/StatusEndpoints.cs
 src/Bazaar.Server.Host/Wire/GcForkTargetProvisioner.cs
 src/Bazaar.Server.Host/Wire/ReplayWireAdapters.cs
