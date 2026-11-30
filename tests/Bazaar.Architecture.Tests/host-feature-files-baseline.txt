@@ -51,9 +51,6 @@ src/Bazaar.Server.Host/Components/Settings/SettingsComponent.cs
 src/Bazaar.Server.Host/Display/ScreenToolPolicyExtensions.cs
 src/Bazaar.Server.Host/GeneticMemory/GeneticMemoryHost.cs
 src/Bazaar.Server.Host/Http/CompanyReadRoutes.cs
-src/Bazaar.Server.Host/Lucky/PgLuckyOptIn.cs
-src/Bazaar.Server.Host/Lucky/PgLuckyRunSink.cs
-src/Bazaar.Server.Host/Lucky/PgLuckyRunStore.cs
 src/Bazaar.Server.Host/Recovery/RecoveryHook.cs
 src/Bazaar.Server.Host/Recovery/RecoveryHostedService.cs
 src/Bazaar.Server.Host/Status/BazaarStatusOptions.cs

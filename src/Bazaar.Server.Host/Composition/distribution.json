@@ -46,6 +46,8 @@
     { "type": "Bazaar.Server.Company.Postgres.CompanyPostgresComponent", "assembly": "Bazaar.Server.Company.Postgres" },
     { "type": "Bazaar.Server.Fun.FunComponent", "assembly": "Bazaar.Server.Fun" },
     { "type": "Bazaar.Lucky.LuckyComponent", "assembly": "Bazaar.Lucky" },
+    { "type": "Bazaar.Lucky.Postgres.LuckyPostgresComponent", "assembly": "Bazaar.Lucky.Postgres" },
+    { "type": "Bazaar.Lucky.Kanban.LuckyKanbanComponent", "assembly": "Bazaar.Lucky.Kanban" },
     { "type": "Bazaar.RyuseiFuda.Kanban.KanbanComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.RyuseiFuda.Orrery.RyuseiScheduleComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.RyuseiFuda.Roadmap.RoadmapComponent", "assembly": "Bazaar.RyuseiFuda" },

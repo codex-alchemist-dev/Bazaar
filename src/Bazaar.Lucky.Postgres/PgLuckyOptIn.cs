@@ -1,7 +1,7 @@
 using Bazaar.Lucky;
 using Npgsql;
 
-namespace Bazaar.Server.Host.Lucky;
+namespace Bazaar.Lucky.Postgres;
 
 /// <summary>The Postgres <see cref="ILuckyOptInStore"/> on <c>lucky_opt_in</c>.</summary>
 public sealed class PgLuckyOptInStore(NpgsqlDataSource dataSource) : ILuckyOptInStore
