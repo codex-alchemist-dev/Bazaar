@@ -1,0 +1,36 @@
+using Bazaar.Server.Biometric;
+using Cdax.Core;
+using Cdax.Core.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Bazaar.Server.DeviceEnrolment;
+
+/// <summary>
+/// The owner device enrolment ceremony as a Bazaar Component (doc 32 section 5b). It registers the ceremony only when the relying-party
+/// id is set, the same condition as the biometric verifier it needs. The two attestors stay the refusing defaults until a hardware
+/// attestation verifier module is composed, so enrolment is refused rather than weakened.
+/// </summary>
+public sealed class DeviceEnrolmentComponent : ICdaxModule
+{
+    public static ComponentManifest ManifestDefinition { get; } = new(
+        Id: "device-enrolment",
+        Version: "0.1.0",
+        Kind: ComponentKind.Feature,
+        DependsOn: ["biometric"],
+        Provides: ["feature:device-enrolment"]);
+
+    public ComponentManifest Manifest => ManifestDefinition;
+
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (string.IsNullOrWhiteSpace(configuration[BiometricNames.RelyingPartyIdKey]))
+        {
+            return;
+        }
+
+        services.AddBazaarDeviceEnrolment();
+    }
+}

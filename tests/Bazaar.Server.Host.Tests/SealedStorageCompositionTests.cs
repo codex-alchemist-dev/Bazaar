@@ -34,6 +34,7 @@ public sealed class SealedStorageCompositionTests : IDisposable
     {
         var settings = new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = Path.Combine(_root, "data"),
             ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + _dbEnv,
             ["Memory:Vault:RepoPath"] = Path.Combine(_root, "mount", "vault"),

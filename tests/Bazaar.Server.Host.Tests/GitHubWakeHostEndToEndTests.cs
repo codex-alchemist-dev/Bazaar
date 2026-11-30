@@ -62,7 +62,8 @@ public sealed class GitHubWakeHostEndToEndTests
         {
             var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["Bazaar:Host:DataRoot"] = dataRoot,
+                ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
+            ["Bazaar:Host:DataRoot"] = dataRoot,
                 ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + _dbEnv,
                 ["Bazaar:DevAuth:Enabled"] = "true",
                 ["Bazaar:DevAuth:TokenSecret"] = "env:" + _tokenEnv,

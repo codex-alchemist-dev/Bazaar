@@ -23,7 +23,8 @@ public sealed class MemoryGraphSubcommandTests(MemoryGraphDb db) : IClassFixture
 
     private static IConfiguration Config() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
-        ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-memory-graph-test-" + Guid.NewGuid().ToString("N")),
+        ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
+            ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-memory-graph-test-" + Guid.NewGuid().ToString("N")),
         ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + _envName,
     }).Build();
 

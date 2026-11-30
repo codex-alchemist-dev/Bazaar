@@ -1,0 +1,107 @@
+using System.Security.Cryptography;
+using Bazaar.Install.Trust;
+using Npgsql;
+
+namespace Bazaar.Install.Postgres;
+
+/// <summary>
+/// The durable <see cref="ITrustedKeyStore"/> over <c>module_trusted_key</c> (doc 48 section 1). Lookups are synchronous because the
+/// interface is; they return null for an unknown id and for any failure, so a database fault reads as an unknown key and the
+/// signature verifier fails closed. Found keys are cached for a short TTL (<c>cacheTtl</c>, default 30 seconds): the store owns each
+/// <see cref="TrustedModuleKey.PublicKey"/> and disposes it when the entry is replaced, so a caller must not hold a key across that TTL.
+/// </summary>
+public sealed class PostgresTrustedKeyStore(NpgsqlDataSource dataSource, TimeProvider? timeProvider = null, TimeSpan? cacheTtl = null) : ITrustedKeyStore
+{
+    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+    private readonly TrustedKeyCache _cache = new(timeProvider ?? TimeProvider.System, cacheTtl ?? TimeSpan.FromSeconds(30));
+
+    /// <inheritdoc />
+    public TrustedModuleKey? Find(string keyId)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+        return _cache.GetOrLoad(keyId, LoadRow);
+    }
+
+    /// <summary>Adds a key. Rejects a key that is not P-256, an id that is not printable ASCII, and a duplicate id.</summary>
+    /// <exception cref="ArgumentException">The key, its id, its publisher id or its validity window is refused, or the id already exists.</exception>
+    public async Task AddAsync(TrustedModuleKey key, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        if (!ModuleText.IsToken(key.KeyId) || !ModuleText.IsToken(key.PublisherId))
+        {
+            throw new ArgumentException("Key and publisher ids must be printable ASCII without spaces, at most 256 characters.", nameof(key));
+        }
+
+        if (!TrustedKeyRow.IsNistP256(key.PublicKey))
+        {
+            throw new ArgumentException("Trusted module keys must be ECDSA P-256.", nameof(key));
+        }
+
+        if (key.NotAfter <= key.NotBefore)
+        {
+            throw new ArgumentException("A trusted key's validity must end after it begins.", nameof(key));
+        }
+
+        var spki = key.PublicKey.ExportSubjectPublicKeyInfo();
+        var revokedAt = key.Revoked ? (DateTimeOffset?)_timeProvider.GetUtcNow() : null;
+        await using var cmd = dataSource.CreateCommand(
+            "INSERT INTO module_trusted_key (key_id, publisher_id, public_key_spki, not_before, not_after, revoked_at, module_id_scopes) "
+            + "VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (key_id) DO NOTHING");
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = key.KeyId });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = key.PublisherId });
+        cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = spki });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = key.NotBefore });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = key.NotAfter });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset?> { TypedValue = revokedAt });
+        cmd.Parameters.Add(new NpgsqlParameter<string[]> { TypedValue = key.ModuleIdScopes.ToArray() });
+        if (await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) != 1)
+        {
+            throw new ArgumentException("A trusted key with this id already exists.", nameof(key));
+        }
+
+        _cache.Invalidate(key.KeyId);
+    }
+
+    /// <summary>Revokes a key. A revoked key never verifies. Returns false when the id is unknown or already revoked.</summary>
+    public async Task<bool> RevokeAsync(string keyId, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(keyId);
+        await using var cmd = dataSource.CreateCommand(
+            "UPDATE module_trusted_key SET revoked_at = $2 WHERE key_id = $1 AND revoked_at IS NULL");
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = keyId });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = _timeProvider.GetUtcNow() });
+        var changed = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+        _cache.Invalidate(keyId);
+        return changed;
+    }
+
+    /// <summary>One lookup. Any failure is a miss: the interface promises lookups never throw.</summary>
+    private TrustedModuleKey? LoadRow(string keyId)
+    {
+        try
+        {
+            using var cmd = dataSource.CreateCommand(
+                "SELECT publisher_id, public_key_spki, not_before, not_after, revoked_at IS NOT NULL, module_id_scopes "
+                + "FROM module_trusted_key WHERE key_id = $1");
+            cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = keyId });
+            using var reader = cmd.ExecuteReader();
+            if (!reader.Read())
+            {
+                return null;
+            }
+
+            return TrustedKeyRow.TryToKey(
+                keyId,
+                reader.GetString(0),
+                reader.GetFieldValue<byte[]>(1),
+                reader.GetFieldValue<DateTimeOffset>(2),
+                reader.GetFieldValue<DateTimeOffset>(3),
+                reader.GetBoolean(4),
+                reader.GetFieldValue<string[]>(5));
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+}

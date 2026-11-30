@@ -24,9 +24,12 @@ public sealed class BootRootPreflightTests : IDisposable
         .Build();
 
     [Fact]
-    public void An_install_without_a_boot_root_is_not_checked()
+    public void An_install_without_a_boot_root_is_refused_with_exit_code_78()
     {
-        Assert.Equal(0, BootRootPreflight.Check(Config(withBootRoot: false), TextWriter.Null));
+        var output = new StringWriter();
+
+        Assert.Equal(78, BootRootPreflight.Check(Config(withBootRoot: false), output));
+        Assert.Contains("data_volume_not_initialised", output.ToString(), StringComparison.Ordinal);
     }
 
     [Fact]

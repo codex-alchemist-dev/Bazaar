@@ -24,7 +24,7 @@ public sealed class KekComponentStartTests : IDisposable
     public async Task Starting_the_host_services_on_a_fresh_install_creates_the_key_file_owner_only()
     {
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { [KekComponent.DataRootKey] = _root })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Host:DataVolume:DevOptOut"] = "true", [KekComponent.DataRootKey] = _root })
             .Build();
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost"));
@@ -40,6 +40,22 @@ public sealed class KekComponentStartTests : IDisposable
         Assert.True(File.Exists(keyPath));
         if (!OperatingSystem.IsWindows())
             Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(keyPath));
+    }
+
+    [Fact]
+    public void Without_a_boot_root_and_without_the_dev_opt_out_a_start_never_creates_a_key()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { [KekComponent.DataRootKey] = _root })
+            .Build();
+        var services = new ServiceCollection();
+        services.AddSingleton(NpgsqlDataSource.Create("Host=localhost"));
+        services.AddSingleton<IKekCustodyAuditSink, NullCustodyAudit>();
+        new KekComponent().AddServices(services, configuration);
+        using var provider = services.BuildServiceProvider();
+
+        Assert.Throws<KekMissingException>(() => provider.GetRequiredService<IKekProvider>());
+        Assert.False(Directory.Exists(_root));
     }
 
     private sealed class NullCustodyAudit : IKekCustodyAuditSink

@@ -360,6 +360,7 @@ public sealed class DisplayCompositionTests
 
         var values = new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-display-" + Guid.NewGuid().ToString("N")),
             ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + dbEnv,
             ["Bazaar:DevAuth:Enabled"] = "true",

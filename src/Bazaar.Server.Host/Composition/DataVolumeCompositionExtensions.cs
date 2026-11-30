@@ -6,10 +6,9 @@ using Cdax.Setup;
 namespace Bazaar.Server.Host.Composition;
 
 /// <summary>
-/// Registers the data volume guard (doc 63 section 5) for an install that has a boot root. The rule is the one
-/// <c>KekComponent</c> already follows: with <c>Bazaar:Host:BootRoot</c> the install follows doc 63, the guard runs first in
-/// the start sequence and before PostgreSQL, and a refusal ends the process with exit code 78. Without a boot root the
-/// install predates doc 63 and starts as before until it is migrated (<c>storage migrate</c>).
+/// Registers the data volume guard (doc 63 section 5) on every start. The guard runs first in the start sequence and before
+/// PostgreSQL, and a refusal ends the process with exit code 78. A host without <c>Bazaar:Host:BootRoot</c> is refused, except for
+/// the audited development opt-out (<see cref="DataVolumeDevOptOut"/>, doc 63 section 8).
 /// </summary>
 public static class DataVolumeCompositionExtensions
 {
@@ -23,6 +22,13 @@ public static class DataVolumeCompositionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
         if (!HasBootRoot(configuration))
         {
+            // Doc 63 section 5 and 8: no boot root is a refusal, unless the explicit development opt-out is set in a Development environment.
+            if (!DataVolumeDevOptOut.IsAllowed(configuration))
+            {
+                throw DataVolumeDevOptOut.Refusal(configuration);
+            }
+
+            services.AddHostedService<DataVolumeDevOptOutAudit>();
             return services;
         }
 

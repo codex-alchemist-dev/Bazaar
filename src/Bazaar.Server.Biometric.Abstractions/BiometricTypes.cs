@@ -17,6 +17,9 @@ public enum BiometricFactor
 /// <summary>Wire names of <see cref="BiometricFactor"/> and <see cref="BiometricLiveness"/> in the signed client data.</summary>
 public static class BiometricNames
 {
+    /// <summary>Configuration key of the relying-party id, shared with the sign-in page (<c>signin:rpId</c>). Without it the biometric verifier and the enrolment ceremony are not registered (fail closed).</summary>
+    public const string RelyingPartyIdKey = "signin:rpId";
+
     public static string Name(BiometricFactor factor) => factor switch
     {
         BiometricFactor.FaceDepth => "face-depth",
