@@ -64,7 +64,8 @@ public static class SecretStoreCompositionExtensions
         services.TryAddSingleton<IAgentRegistry>(sp => new PostgresAgentRegistry(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<ITransactionalAuditLog>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ISecretRecordRepository>(sp => new PostgresSecretRecordRepository(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<ISecretAuditSink>(sp => new AuditLogSecretSink(sp.GetRequiredService<IAuditLog>()));
-        services.TryAddSingleton<ISecretPolicy>(sp => BuildPolicy(sp.GetRequiredService<IOptions<SecretStoreOptions>>().Value));
+        // Provider keys (providers.*) get their default read and import grants, nothing else does (doc 14).
+        services.TryAddSingleton<ISecretPolicy>(sp => new ProviderKeySecretPolicy(BuildPolicy(sp.GetRequiredService<IOptions<SecretStoreOptions>>().Value)));
         services.TryAddSingleton<ISecretStore>(sp => new SecretStore(
             sp.GetService<IKekProvider>() ?? throw new InvalidOperationException(
                 "The secret store needs a KEK provider and none is registered. Install the identity-kek module and the provider module for this OS "

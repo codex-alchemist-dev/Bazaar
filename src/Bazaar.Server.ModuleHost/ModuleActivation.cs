@@ -18,6 +18,12 @@ public enum ModuleActivationStatus
     /// <summary>The declared permissions are not all approved by the owner. The module does not start.</summary>
     RefusedUnapproved,
 
+    /// <summary>
+    /// The module registered no health contract, so it does not load (doc 46 section 10, MANDATORY). Nothing is in force, so the
+    /// gate refuses every access it makes, and the modules that hard-depend on it are blocked.
+    /// </summary>
+    RefusedNoHealthContract,
+
     /// <summary>A module it hard-depends on is not active, so it does not start.</summary>
     BlockedByDependency,
 
