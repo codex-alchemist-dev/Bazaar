@@ -348,13 +348,15 @@ Scope is `install` unless noted. All changes are audited. "Approval" means an ow
 | `issuefiler.max_body_bytes` | int, 1024 to 65536 | 16384 | operator | No |
 | `issuefiler.redaction_extra_patterns` | list of pattern entries | empty | operator | No (tightening only) |
 | `issuefiler.sink.github.destination` | string `owner/name` or empty | empty | operator | Yes, owner (public repo, doc 43 question 1) |
+| `issuefiler.sink.github.installation_id` | digits or empty | empty | operator | Yes, owner (PROPOSED, owner pending) |
+| `issuefiler.sink.github.act_as` | service principal id or empty | empty | operator | Yes, owner (PROPOSED, owner pending) |
 | `issuefiler.sink.github.labels` | list | `bazaar-auto` | operator | No |
 | `issuefiler.sink.email.to` | list of address ids | empty | operator | Yes, owner |
 | `issuefiler.sink.gc.target` | gc id or empty | empty | operator | No |
 | `issuefiler.source.<kind>.enabled` | bool per source | `false` | operator | Yes for `agent.loop_guard` |
 | `issuefiler.consent.show_in_dashboard` | bool | `true` | operator | No |
 
-**GitHub identity (PROPOSED, owner pending).** The GitHub sink's App identity is two operator settings under the GitHub sink, `installation_id` (int64) and `act_as` (a service principal id), both owner-approved on change. They join the table, with registrations, in the settings registry work package. The host resolves `IGitHubTokenProvider` from them (doc 21, doc 14) and asks for `issues: write` and `metadata: read` on the one destination repository. While either is empty the sink reports `token_unavailable` and nothing leaves. The module never holds a key.
+**GitHub identity (PROPOSED, owner pending).** The GitHub sink's App identity is two operator settings under the GitHub sink, `installation_id` (int64) and `act_as` (a service principal id), both owner-approved on change. Both are registered with the other keys (see the table). The host resolves `IGitHubTokenProvider` from them (doc 21, doc 14) and asks for `issues: write` and `metadata: read` on the one destination repository. While either is empty the sink reports `token_unavailable` and nothing leaves. The module never holds a key.
 
 **Floors (not settings).** Redaction and the residual scan are always on. A signal with no consent for its scope and sink files nothing. Agents cannot read or change these settings or approve a hold; a role that carries human approval cannot be granted to an agent (doc 48 section 4.1). No agent text or tool output is placed in an issue body except as an allow-listed, redacted fact. The module never holds a GitHub private key. Writes to repositories outside owner-controlled orgs also need doc 21's allowlist. Settings may tighten these, never loosen them.
 
