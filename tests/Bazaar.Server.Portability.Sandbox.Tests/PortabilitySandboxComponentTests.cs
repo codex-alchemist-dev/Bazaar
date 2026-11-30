@@ -55,7 +55,7 @@ public class PortabilitySandboxComponentTests
     public void Importer_component_contributes_exactly_one_assembly_for_the_portability_module()
     {
         var services = new ServiceCollection();
-        new PortabilityImportersComponent().AddServices(services, EmptyConfiguration());
+        new PortabilityImporterDocxComponent().AddServices(services, EmptyConfiguration());
 
         Assert.Single(services, d => d.ServiceType == typeof(ParserImporterAssembly));
         using var provider = services.BuildServiceProvider();

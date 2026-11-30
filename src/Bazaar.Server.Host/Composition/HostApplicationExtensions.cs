@@ -176,7 +176,13 @@ public static class HostApplicationExtensions
         services.AddModuleJobs();
         services.AddBazaarPortabilityPostgres();
         // The importer modules contribute their assemblies to the parser child, and the sandbox component builds the runner from them (doc 44 section 8.3).
-        new PortabilityImportersComponent().AddServices(services, configuration);
+        new Bazaar.Server.Portability.KanbanTarget.RyuseiFuda.PortabilityKanbanTargetRyuseiFudaComponent().AddServices(services, configuration);
+        new PortabilityImporterDocxComponent().AddServices(services, configuration);
+        new PortabilityImporterMilanoteComponent().AddServices(services, configuration);
+        new PortabilityImporterMiroComponent().AddServices(services, configuration);
+        new PortabilityImporterObsidianComponent().AddServices(services, configuration);
+        new PortabilityImporterTrelloComponent().AddServices(services, configuration);
+        new PortabilityImporterChatLogComponent().AddServices(services, configuration);
         new PortabilitySandboxComponent().AddServices(services, configuration);
         // Each OS confinement provider registers itself behind its own platform guard; the Host never branches on the OS.
         new PortabilitySandboxLinuxComponent().AddServices(services, configuration);
