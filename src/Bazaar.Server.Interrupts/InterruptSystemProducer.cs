@@ -18,7 +18,8 @@ public sealed partial class InterruptSystemProducer(
     IInterruptSystemTargetsReader? targets = null,
     IAgentDirectoryReader? agents = null,
     IInterruptGcResolver? gcs = null,
-    ILogger<InterruptSystemProducer>? logger = null) : IBuildBrokenListener, ITaintRaisedListener
+    ILogger<InterruptSystemProducer>? logger = null,
+    IInterruptWakeSink? wake = null) : IBuildBrokenListener, ITaintRaisedListener
 {
     private const int _maxRefLength = 64;
     private readonly ILogger _log = (ILogger?)logger ?? NullLogger.Instance;
@@ -80,7 +81,9 @@ public sealed partial class InterruptSystemProducer(
                 }
 
                 // The author is ignored for a system source; the service seals under the company owner.
-                await stack.PushAsync(agentId, Guid.Empty, source, reason, gcId, ct: ct).ConfigureAwait(false);
+                var frame = await stack.PushAsync(agentId, Guid.Empty, source, reason, gcId, ct: ct).ConfigureAwait(false);
+                if (wake is not null)
+                    await wake.OnPushedAsync(frame, ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

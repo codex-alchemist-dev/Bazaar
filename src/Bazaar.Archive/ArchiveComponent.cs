@@ -17,7 +17,9 @@ public sealed class ArchiveComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["archive:cold-storage", "archive:search"]);
+        Provides: ["archive:cold-storage", "archive:search"],
+        Description: "Cold storage for old records, packed into segment bundles on disk, with search over the archived data.",
+        Tags: ["storage", "search", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

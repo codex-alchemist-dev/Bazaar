@@ -28,7 +28,9 @@ public sealed class VmAgentDisplayTargetsComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: [],
         Provides: ["vm-display:agent-targets"],
-        SoftDependsOn: ["vms"]);
+        SoftDependsOn: ["vms"],
+        Description: "Off by default; when enabled, gives the screen tools their agent display targets over the agent VM directory.",
+        Tags: ["agents", "vm"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

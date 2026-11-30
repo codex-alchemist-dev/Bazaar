@@ -24,7 +24,9 @@ public sealed class KodoServerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:kodo-health"]);
+        Provides: ["feature:kodo-health"],
+        Description: "Kodo health module: runs a health loop over company services, keeps a journal, and serves its status read API.",
+        Tags: ["observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

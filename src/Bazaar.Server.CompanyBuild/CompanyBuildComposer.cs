@@ -5,7 +5,7 @@ namespace Bazaar.Server.CompanyBuild;
 
 /// <summary>
 /// Composes a company's build from its selected modules through Cdax.Core's graph (docs/design/BAZAAR-COMPONENTS.md section 4.1).
-/// Hard dependencies are added and must be acyclic. Soft dependencies are kept only when their module is in the plan, and never
+/// Hard dependencies are added and may be mutual (section 4.1a, PROPOSED). Soft dependencies are kept only when their module is in the plan, and never
 /// set start order.
 /// </summary>
 public static class CompanyBuildComposer
@@ -14,7 +14,7 @@ public static class CompanyBuildComposer
     /// <param name="catalogue">Every module known to the server build.</param>
     /// <param name="request">The company and its selection.</param>
     /// <exception cref="CompanyBuildException">A selected module is unknown, or the catalogue lacks a hard dependency.</exception>
-    /// <exception cref="ComponentGraphException">The selected modules' hard edges form a cycle or are otherwise invalid.</exception>
+    /// <exception cref="ComponentGraphException">The catalogue is invalid: a duplicate id, or a self or unknown dependency.</exception>
     public static CompanyBuildPlan Compose(IEnumerable<ComponentManifest> catalogue, CompanyBuildRequest request)
     {
         ArgumentNullException.ThrowIfNull(catalogue);
@@ -57,7 +57,7 @@ public static class CompanyBuildComposer
             })
             .ToList();
 
-        // Validates that the closed set's hard edges are acyclic and gives the start order.
+        // Gives the start order. The members of a cycle of mutual hard dependencies are listed together, ordered by id.
         var ordered = ComponentGraph.Order(narrowed);
 
         var added = included.Except(selected, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();

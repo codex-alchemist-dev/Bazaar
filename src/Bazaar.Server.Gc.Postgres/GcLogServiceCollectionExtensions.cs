@@ -27,6 +27,7 @@ public static class GcLogServiceCollectionExtensions
         services.AddGcReadAccess();
         services.AddBazaarGcWire();
         services.AddGcAgentPostSink();
+        services.TryAddSingleton<GcCatchUpReader>();
         services.TryAddSingleton<GcCreateService>();
         services.TryAddSingleton<IGcProvisioner>(sp => sp.GetRequiredService<GcCreateService>());
         services.TryAddSingleton<IGcEnsurer>(sp => sp.GetRequiredService<GcCreateService>());
@@ -64,6 +65,8 @@ public static class GcLogServiceCollectionExtensions
     public static IServiceCollection AddGcReadAccess(this IServiceCollection services)
     {
         services.AddSingleton<IGcReadAccess, GcReadAccess>();
+        // Fail closed: without the GC metadata module (which replaces this) an owner read of a DM is refused, never granted unaudited.
+        services.TryAddSingleton<IGcOwnerReadAudit, UnavailableOwnerReadAudit>();
         return services;
     }
 }

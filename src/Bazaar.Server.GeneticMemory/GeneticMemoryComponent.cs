@@ -24,7 +24,9 @@ public sealed class GeneticMemoryComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:genetic-memory"],
-        SoftDependsOn: ["memory", "vault"]);
+        SoftDependsOn: ["constellation", "vault"],
+        Description: "Genetic Memory Transfer: stages lessons from finished subagents as candidates for owner review, with memory as a soft dependency.",
+        Tags: ["memory", "agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

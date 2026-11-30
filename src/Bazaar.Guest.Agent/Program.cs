@@ -4,7 +4,7 @@ using Bazaar.Guest.Agent;
 GuestAgentOptions options;
 try
 {
-    options = GuestAgentOptions.Parse(args);
+    options = await GuestAgentOptions.ParseAsync(args);
 }
 catch (ArgumentException ex)
 {

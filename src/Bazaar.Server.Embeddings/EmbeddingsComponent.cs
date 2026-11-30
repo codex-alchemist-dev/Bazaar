@@ -25,7 +25,9 @@ public sealed class EmbeddingsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["embeddings:provider"]);
+        Provides: ["embeddings:provider"],
+        Description: "Embedding provider layer that picks the configured embedding back end and runs the indexer behind semantic memory search.",
+        Tags: ["memory", "search"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
