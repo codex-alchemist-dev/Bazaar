@@ -24,6 +24,7 @@ public static class GitHubAppServiceCollectionExtensions
             sp.GetRequiredService<IGitHubLeaseScope>(),
             sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(sp => new HostPushTokenProvider(sp.GetRequiredService<GitHubAppTokenMinter>()));
+        services.TryAddSingleton<IGitHubAppTokenPort>(sp => new GitHubAppTokenPort(sp.GetRequiredService<GitHubAppTokenMinter>()));
         return services;
     }
 }

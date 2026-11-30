@@ -90,13 +90,13 @@ public sealed class HostApplicationTests
     }
 
     /// <summary>
-    /// The fun systems use the sanitizer abstractions only. The host supplies the implementation while fun-systems is enabled,
-    /// and leaves it out when the component is disabled, so a disabled fun system adds no sanitizer registration.
+    /// The Psych Ward and Lucky use the sanitizer abstractions only. The host supplies the one implementation whether or not the
+    /// fun-systems component (now Sidewalk only) is enabled, because the Psych Ward is always composed.
     /// </summary>
     [Theory]
     [InlineData(null, true)]
-    [InlineData("false", false)]
-    public void The_sanitizer_is_registered_only_while_fun_systems_is_enabled(string? funEnabled, bool expected)
+    [InlineData("false", true)]
+    public void The_sanitizer_is_registered_for_the_psych_ward_regardless_of_fun_systems(string? funEnabled, bool expected)
     {
         const string dbEnv = "BAZAAR_HOST_APP_TEST_DB";
         const string tokenEnv = "BAZAAR_HOST_APP_TEST_TOKEN";

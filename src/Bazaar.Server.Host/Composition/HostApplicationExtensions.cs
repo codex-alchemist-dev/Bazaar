@@ -31,7 +31,6 @@ using Bazaar.Server.Diagnostics.Adapters;
 using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Server.Embeddings.Postgres;
 using Bazaar.Server.Engines.Postgres;
-using Bazaar.Server.Fun;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
 using Bazaar.Server.Gateway.Adapters.Gemini;
 using Bazaar.Server.Gateway.Adapters.OpenAi;
@@ -237,13 +236,9 @@ public static class HostApplicationExtensions
         services.AddBazaarGitHubCredentialSource();
         services.AddBazaarScreenToolPolicy();
 
-        // The fun systems depend on the sanitizer abstractions only (Bazaar.Server.Sanitization.Abstractions). The host supplies the
-        // implementation, and only when the fun-systems component is enabled, as before the split.
-        if (CdaxModuleRegistration.IsEnabled(configuration, FunComponent.ManifestDefinition.Id)
-            || CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id))
-        {
-            services.TryAddSingleton<ITextSanitizer, TextSanitizer>();
-        }
+        // The Psych Ward (always composed) and Lucky depend on the sanitizer abstractions only
+        // (Bazaar.Server.Sanitization.Abstractions). The host supplies the one implementation.
+        services.TryAddSingleton<ITextSanitizer, TextSanitizer>();
 
         // Lucky runs (docs/design/26-fun-systems.md, section 6): the host supplies the run store and the side-effect sink.
         if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id))
@@ -265,13 +260,6 @@ public static class HostApplicationExtensions
                     sp.GetRequiredService<Bazaar.Server.Agents.Data.IInboxStore>(),
                     sp.GetRequiredService<Bazaar.RyuseiFuda.Kanban.TaskService>());
             });
-        }
-
-        // The fun systems depend on the sanitizer abstractions only (Bazaar.Server.Sanitization.Abstractions). The host supplies the
-        // implementation, and only when the fun-systems component is enabled, as before the split.
-        if (CdaxModuleRegistration.IsEnabled(configuration, FunComponent.ManifestDefinition.Id))
-        {
-            services.TryAddSingleton<ITextSanitizer, TextSanitizer>();
         }
 
         // The density governor's host memory port (doc 59 section 8). The governor still admits every start until the host also

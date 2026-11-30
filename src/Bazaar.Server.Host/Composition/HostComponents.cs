@@ -51,6 +51,7 @@ using Bazaar.Server.Components.Backup.Restic;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Council;
+using Bazaar.Server.Council.AgentTools;
 using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.Council.Http;
 using Bazaar.Server.DevSandbox;
@@ -287,6 +288,7 @@ public static class HostComponents
         new CouncilComponent(),
         new ConstitutionComponent(),
         new CouncilHttpComponent(),
+        new CouncilAgentToolsComponent(),
         new CompanyMemoryComponent(),
         new TalentPoolComponent(),
         new LoopGuardComponent(),
