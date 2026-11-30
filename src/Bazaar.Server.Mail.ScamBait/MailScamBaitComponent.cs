@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Mail.ScamBait;
 
-/// <summary>The mail-scambait component (Feature). It registers no services yet; the feature's services are added here as they land.</summary>
+/// <summary>The mail-scambait component (Feature). It registers the bait protocol service (off by default).</summary>
 public sealed class MailScamBaitComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
