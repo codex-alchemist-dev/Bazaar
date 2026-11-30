@@ -2,7 +2,7 @@
 # Ratchet: a baseline may not grow past its count, and a PR that removes entries must lower its count here,
 # so baselines only shrink and the record stays honest. Do not raise a count to admit new entries.
 abstractions-implementation-baseline 0
-architecture-baseline 7
+architecture-baseline 6
 client-avalonia-baseline 0
 core-reference-baseline 1
 feature-abstractions-baseline 0
