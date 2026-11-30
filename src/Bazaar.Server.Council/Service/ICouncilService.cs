@@ -48,9 +48,12 @@ public interface ICouncilService
     /// <exception cref="CouncilRejectedException">The ballot is not accepted: wrong state, not eligible, bad choice or reasoning, or a duplicate.</exception>
     Task SubmitBallotAsync(Guid voteId, string voterId, Ballot ballot, CancellationToken ct);
 
-    /// <summary>The owner resolves an escalated vote with a listed option (or yes or no for approve/reject).</summary>
+    /// <summary>
+    /// The owner resolves an escalated vote with a listed option (or yes or no for approve/reject). <paramref name="ownerId"/> is the
+    /// owner's person id; the owner's reasoning is sealed under that person's key (C01) and is never written in the clear.
+    /// </summary>
     /// <exception cref="CouncilRejectedException">The vote is not escalated, or the choice is not one of its options.</exception>
-    Task ResolveEscalationAsync(Guid voteId, string optionChoice, string? reasoning, CancellationToken ct);
+    Task ResolveEscalationAsync(Guid voteId, Guid ownerId, string optionChoice, string? reasoning, CancellationToken ct);
 
     /// <summary>Applies the deadline rules to a vote whose deadline has passed. Does nothing before the deadline.</summary>
     Task ProcessDeadlineAsync(Guid voteId, CancellationToken ct);

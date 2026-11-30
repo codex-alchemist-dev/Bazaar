@@ -108,7 +108,7 @@ public sealed class CouncilEscalationTests
         var (service, queue) = Create(h);
         queue.Ids.Add(id);
 
-        await service.ResolveAsync(id, "no", "The owner declines.", _ct);
+        await service.ResolveAsync(id, CouncilHarness.OwnerId, "no", "The owner declines.", _ct);
 
         Assert.Equal(VoteState.Decided, (await h.Store.FindVoteAsync(id, _ct))!.State);
         Assert.Empty(await service.ListAwaitingAsync(_ct));
@@ -122,7 +122,7 @@ public sealed class CouncilEscalationTests
         var id = await EscalateTieAsync(h);
         var (service, _) = Create(h);
 
-        await Assert.ThrowsAsync<CouncilRejectedException>(() => service.ResolveAsync(id, "maybe", null, _ct));
+        await Assert.ThrowsAsync<CouncilRejectedException>(() => service.ResolveAsync(id, CouncilHarness.OwnerId, "maybe", null, _ct));
 
         Assert.Equal(VoteState.Escalated, (await h.Store.FindVoteAsync(id, _ct))!.State);
     }
@@ -145,7 +145,7 @@ public sealed class CouncilEscalationTests
         Assert.Equal(1, await renotifier.RunOnceAsync(_ct));
         Assert.Equal([id, id], notifier.Sent);
 
-        await service.ResolveAsync(id, "yes", null, _ct);
+        await service.ResolveAsync(id, CouncilHarness.OwnerId, "yes", null, _ct);
         h.Clock.Now = h.Clock.Now.AddHours(10);
         Assert.Equal(0, await renotifier.RunOnceAsync(_ct));
     }

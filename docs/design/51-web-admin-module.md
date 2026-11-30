@@ -1,6 +1,6 @@
 # Web admin panel (admin-only module)
 
-Status: DECIDED for the rule and scope (owner, 2026-11-16: "Allow admin-only web panel"). PLANNED for mechanics. Module names (module sides rule, owner 2026-11-17): `Bazaar.Server.WebAdmin` and `Bazaar.Server.WebAdmin.Abstractions`, component id `web-admin` [PROPOSED; the earlier provisional `Bazaar.WebAdmin` is dropped]. Section 5 holds the mechanics, all PROPOSED.
+Status: DECIDED for the rule and scope (owner, 2026-11-16: "Allow admin-only web panel"). PARTLY BUILT for mechanics: `Bazaar.Server.WebAdmin` is mapped by the Host (`MapBazaarWebAdmin` in `Program.cs`, checked 2026-11-30). Module names (module sides rule, owner 2026-11-17): `Bazaar.Server.WebAdmin` and `Bazaar.Server.WebAdmin.Abstractions`, component id `web-admin` [PROPOSED; the earlier provisional `Bazaar.WebAdmin` is dropped]. Section 5 holds the mechanics, all PROPOSED.
 Depends on: 02 (HTTP surface), 03 (listeners, bind floor), 15 (approvals, audit), 32 (roles, passkey sign-in page), 37 (company build), 41 (module selection and rebuild), 46 (Kodo health) · Used by: CLAUDE.md, 45 (setup wizard hand-off)
 
 ## Purpose

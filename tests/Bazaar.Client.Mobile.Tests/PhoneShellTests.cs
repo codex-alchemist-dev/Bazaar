@@ -20,7 +20,7 @@ public class PhoneShellTests
     {
         var shell = new PhoneShell(Registry("a", "b"));
 
-        var variant = shell.ApplyPosture(PostureKind.Unfolded, HalfOpenLayoutPolicy.UnfoldedIfWide, 900);
+        var variant = shell.ApplyPosture(Postures.Flat, HalfOpenLayoutPolicy.UnfoldedIfWide, 900);
 
         Assert.Equal(LayoutVariant.Unfolded, variant);
         Assert.Equal(LayoutVariant.Unfolded, shell.Layout);
@@ -32,8 +32,8 @@ public class PhoneShellTests
     {
         var shell = new PhoneShell(new PaneRegistry());
 
-        Assert.Equal(LayoutVariant.Folded, shell.ApplyPosture(PostureKind.HalfOpen, HalfOpenLayoutPolicy.UnfoldedIfWide, 400));
-        Assert.Equal(LayoutVariant.Unfolded, shell.ApplyPosture(PostureKind.HalfOpen, HalfOpenLayoutPolicy.UnfoldedIfWide, 700));
+        Assert.Equal(LayoutVariant.Folded, shell.ApplyPosture(Postures.HalfOpen, HalfOpenLayoutPolicy.UnfoldedIfWide, 400));
+        Assert.Equal(LayoutVariant.Unfolded, shell.ApplyPosture(Postures.HalfOpen, HalfOpenLayoutPolicy.UnfoldedIfWide, 700));
     }
 
     [AvaloniaFact]
@@ -52,7 +52,7 @@ public class PhoneShellTests
         Assert.Equal(["c"], shell.Pages[shell.SelectedPage].ToArray());
 
         // Folded page 2 shows pane "c". Unfolding must keep "c" on screen, which is unfolded page 1.
-        shell.ApplyPosture(PostureKind.Unfolded, HalfOpenLayoutPolicy.UnfoldedIfWide, 900);
+        shell.ApplyPosture(Postures.Flat, HalfOpenLayoutPolicy.UnfoldedIfWide, 900);
 
         Assert.Equal(1, shell.SelectedPage);
         Assert.Equal(["c", "d"], shell.Pages[1].ToArray());
