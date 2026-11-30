@@ -29,10 +29,10 @@ public sealed record DegradationNeed(string Module, string Part, IReadOnlyList<T
 public interface IDegradedParts
 {
     /// <summary>Records that a part fell back because <paramref name="missing"/> services were not registered.</summary>
-    /// <param name="module">The id of the owning module.</param>
+    /// <param name="moduleId">The id of the owning module.</param>
     /// <param name="part">The part's name.</param>
     /// <param name="missing">The service type names that were not available.</param>
-    void Report(string module, string part, IReadOnlyList<string> missing);
+    void Report(string moduleId, string part, IReadOnlyList<string> missing);
 
     /// <summary>The parts reported so far, one entry per module and part.</summary>
     IReadOnlyList<DegradedPart> Snapshot();

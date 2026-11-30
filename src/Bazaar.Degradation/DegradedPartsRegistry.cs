@@ -8,12 +8,12 @@ public sealed class DegradedPartsRegistry : IDegradedParts
     private readonly ConcurrentDictionary<(string Module, string Part), DegradedPart> _parts = new();
 
     /// <inheritdoc />
-    public void Report(string module, string part, IReadOnlyList<string> missing)
+    public void Report(string moduleId, string part, IReadOnlyList<string> missing)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(module);
+        ArgumentException.ThrowIfNullOrWhiteSpace(moduleId);
         ArgumentException.ThrowIfNullOrWhiteSpace(part);
         ArgumentNullException.ThrowIfNull(missing);
-        _parts[(module, part)] = new DegradedPart(module, part, missing);
+        _parts[(moduleId, part)] = new DegradedPart(moduleId, part, missing);
     }
 
     /// <inheritdoc />

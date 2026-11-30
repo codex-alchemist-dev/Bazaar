@@ -101,7 +101,7 @@ public sealed class DegradationTests
     {
         using var sp = Build(withForeign);
 
-        var check = Assert.Single(await sp.GetRequiredService<IAdminHealthSource>().GetAsync());
+        var check = Assert.Single(await sp.GetRequiredService<IAdminHealthSource>().GetAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal("demo:offered", check.Name);
         Assert.Equal(expected, check.State);
