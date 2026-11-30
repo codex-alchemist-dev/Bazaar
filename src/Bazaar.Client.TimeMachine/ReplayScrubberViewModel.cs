@@ -55,6 +55,12 @@ public sealed class ReplayScrubberViewModel : IPaneViewModel
         _delay = delay ?? Task.Delay;
     }
 
+    /// <summary>
+    /// The pane with no GC and no client: the empty state a palette open shows until a head binds a replay source.
+    /// </summary>
+    public static ReplayScrubberViewModel NotConnected(IReplayPreferences? preferences = null) =>
+        new(Guid.Empty, 0, ReplayViewMode.Current, client: null, preferences: preferences);
+
     /// <summary>Builds the view model from a pane descriptor model.</summary>
     public static ReplayScrubberViewModel FromModel(JsonElement model, IReplayClient? client, IReplayPreferences? preferences = null)
     {

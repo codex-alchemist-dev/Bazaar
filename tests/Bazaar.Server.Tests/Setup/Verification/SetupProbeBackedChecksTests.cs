@@ -2,6 +2,7 @@ using Cdax.Kodo.Probes.Host;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup.Verification;
 
@@ -172,7 +173,7 @@ public sealed class SetupProbeBackedChecksTests
             .Where(check => check.Id is not ("host.disk" or "host.clock"))
             .Select(check => (ISetupInfrastructureProbe)new FakeProbe(check.Id, healthy))
             .ToList();
-        var plan = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!;
+        var plan = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
         var ct = TestContext.Current.CancellationToken;
 
         var full = await new SetupVerifier(SetupVerificationChecks.Create(probes, readings, ["ok"])).VerifyAsync(new SetupVerificationContext(plan), ct);

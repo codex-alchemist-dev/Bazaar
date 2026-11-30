@@ -28,7 +28,7 @@ public sealed class IdentityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["security"],
+        SoftDependsOn: ["audit", "security"],
         Provides: ["feature:identity"],
         Description: "Identity Service: the credential lease store, lease service and identity options, with KEK and Postgres providers kept separate.",
         Tags: ["identity", "secrets"]);
@@ -38,7 +38,9 @@ public sealed class IdentityComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<IPassportRevoker>("passport-revoker"),
+            ModuleProbe.Resolves<ITokenRevoker>("token-revoker"));
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarIdentityLeases();
 

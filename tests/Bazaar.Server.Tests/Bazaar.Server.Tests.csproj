@@ -86,6 +86,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.GeneticMemory.Abstractions\Bazaar.Server.GeneticMemory.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GeneticMemory.Postgres\Bazaar.Server.GeneticMemory.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Setup\Bazaar.Server.Setup.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Setup.Naming\Bazaar.Setup.Naming.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Setup.Probes\Bazaar.Server.Setup.Probes.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Setup.Probes.Postgres\Bazaar.Server.Setup.Probes.Postgres.csproj" />

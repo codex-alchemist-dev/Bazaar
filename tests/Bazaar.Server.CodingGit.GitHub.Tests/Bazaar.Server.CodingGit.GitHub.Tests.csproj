@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingGit.GitHub\Bazaar.Server.CodingGit.GitHub.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingWorkspace\Bazaar.Server.CodingWorkspace.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingWorkspace.Abstractions\Bazaar.Server.CodingWorkspace.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingGit\Bazaar.Server.CodingGit.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodingGit.Abstractions\Bazaar.Server.CodingGit.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Git.Abstractions\Bazaar.Server.Git.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Git.LibGit2\Bazaar.Server.Git.LibGit2.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.GitHub\Bazaar.Server.GitHub.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
+  </ItemGroup>
+</Project>

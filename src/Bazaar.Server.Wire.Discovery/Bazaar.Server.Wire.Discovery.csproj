@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Read-only, unauthenticated, rate-limited discovery route for the wire transports, codecs and published schema (doc 90 section 6).</Description>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>

@@ -143,6 +143,8 @@ The scorer is a reader session (15; C18): no tools, no Soul, no memory, no secre
 
 **Measurement.** Labels come from owner review, agent flags and outcomes (the agent replied to or acted on the message in the window). A **miss** is should-wake, deferred, and attended after 60 minutes or never. A **false wake** is should-defer, woken. With zero misses in n should-wake labels, the 95% upper bound is about 3/n: 150 labels give 2%, 300 give 1%. Promotion of the scored path [PROPOSED]: zero shadow misses for mention, DM and critical (fixed); the scored categories must meet `skimmer.promotion_max_miss_bound_bp` (default 2%) on at least `skimmer.promotion_min_labels` (default 150). The scored wake ships only after these gates pass (C08).
 
+**Measurement wiring [PROPOSED, 2026-11-30].** `OwnerReviewService` writes `owner_review` labels `should_wake` or `should_defer` (the owner may label a correct decision, which gives the miss rate its denominator); agent flags (`missed`, `false_wake`) stay errors-only. `IShadowLabelSource` returns each shadow decision with its strongest label (owner review, then outcome, then agent flag; newest within a source), and `ShadowMetricsReport` computes `ShadowMetrics` with `skimmer.promotion_min_labels` and `skimmer.promotion_max_miss_bound_bp`. The report is advice only. The `outcome` label writer (agent replied or acted in the window) is not built yet: it needs the turn log.
+
 ## Work packages
 1. Schema for the four gate tables, via the explicit migrate command (04; C44), with real-Postgres tests. Depends on implementation plan WP2.
 2. Rules stage: pure function. Depends on Wave 0.
