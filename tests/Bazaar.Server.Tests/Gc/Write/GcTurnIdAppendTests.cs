@@ -7,19 +7,12 @@ using Npgsql;
 
 namespace Bazaar.Server.Tests.Gc.Write;
 
-/// <summary>The turn link on a message (doc 01 "Turn link on a message", PROPOSED): validation without a database, and the stored column with one.</summary>
-public sealed class GcTurnIdAppendTests(GcDb db) : IClassFixture<GcDb>
+/// <summary>Database-free checks on the turn link (doc 01 "Turn link on a message", PROPOSED). Validation runs before any connection is opened.</summary>
+public sealed class GcTurnIdAppendValidationTests
 {
     private static readonly Guid _author = Guid.CreateVersion7();
 
     private static MessageBody Body(string text) => new(Encoding.UTF8.GetBytes(text), PlaintextGcBodyCodec.PlaintextKeyId);
-
-    private sealed class NullNotifier : IGcNotifier
-    {
-        public void Notify(Guid gcId, long headSeq)
-        {
-        }
-    }
 
     [Theory]
     [InlineData(AuthorKind.Human)]
@@ -52,15 +45,21 @@ public sealed class GcTurnIdAppendTests(GcDb db) : IClassFixture<GcDb>
 
         await Assert.ThrowsAsync<ArgumentException>(() => writer.AppendAsync(request, TestContext.Current.CancellationToken));
     }
+}
 
-    // Postgres tests: they need Docker (GcTestSkip) and were not run where this was written.
+/// <summary>The stored turn link. These need Docker (<see cref="GcTestSkip"/>) and were not run where they were written.</summary>
+public sealed class GcTurnIdAppendTests(GcDb db) : IClassFixture<GcDb>
+{
+    private static readonly Guid _author = Guid.CreateVersion7();
+
+    private static MessageBody Body(string text) => new(Encoding.UTF8.GetBytes(text), PlaintextGcBodyCodec.PlaintextKeyId);
 
     [Fact]
     public async Task An_agent_message_stores_its_turn_id_and_other_messages_store_null()
     {
         GcTestSkip.WithoutDatabase();
         var gc = await db.CreateGcAsync();
-        var writer = new GcLogWriter(db.DataSource, new NullNotifier());
+        var writer = new GcLogWriter(db.DataSource, new RecordingNotifier());
         var ct = TestContext.Current.CancellationToken;
         var turn = Guid.CreateVersion7();
 
@@ -86,7 +85,7 @@ public sealed class GcTurnIdAppendTests(GcDb db) : IClassFixture<GcDb>
     {
         GcTestSkip.WithoutDatabase();
         var gc = await db.CreateGcAsync();
-        var writer = new GcLogWriter(db.DataSource, new NullNotifier());
+        var writer = new GcLogWriter(db.DataSource, new RecordingNotifier());
         var ct = TestContext.Current.CancellationToken;
         var turn = Guid.CreateVersion7();
         AppendRequest Request(Guid? t) => new(gc, GcEventKinds.Message, AuthorKind.Agent, _author, SourceTrust.Agent, "dup-1") { Message = Body("same"), TurnId = t };
