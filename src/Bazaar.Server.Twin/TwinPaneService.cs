@@ -1,6 +1,6 @@
 using Bazaar.Contracts.Panes;
-using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Twin.Prose;
+using Bazaar.Server.Vault.Access;
 
 namespace Bazaar.Server.Twin;
 
