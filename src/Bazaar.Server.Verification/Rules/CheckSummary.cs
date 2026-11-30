@@ -1,4 +1,6 @@
-namespace Bazaar.Server.Coding.Checks;
+using Bazaar.Server.Coding.Checks;
+
+namespace Bazaar.Server.Verification.Rules;
 
 /// <summary>Turns the pure check results into one pass or fail.</summary>
 public static class CheckSummary

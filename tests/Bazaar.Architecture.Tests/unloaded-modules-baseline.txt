@@ -29,6 +29,5 @@ Bazaar.Server.SchemaIdentity
 Bazaar.Server.SchemaIdentity.Postgres
 Bazaar.Server.Setup.IdentityKek
 Bazaar.Server.Tls
-Bazaar.Server.Verification
 Bazaar.Server.VmBench
 Bazaar.Server.VmBench.Display

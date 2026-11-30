@@ -1,4 +1,6 @@
-namespace Bazaar.Server.Coding.Checks;
+using Bazaar.Server.Coding.Checks;
+
+namespace Bazaar.Server.Verification.Rules;
 
 /// <summary>Test count must not drop against the base branch (doc 17, Verification step 2). Counts come from the caller.</summary>
 public static class TestCountGate

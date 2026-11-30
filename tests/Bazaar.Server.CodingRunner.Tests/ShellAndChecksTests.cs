@@ -311,7 +311,7 @@ public sealed class ShellAndChecksTests
     // ---- run_checks --------------------------------------------------------------------------------------------------
 
     private static RunChecksToolHandler Checks(IGuestChannel channel, CheckSubject? subject, Store store, RunChecksToolOptions? options = null) =>
-        new(new Subjects(subject), new Guests(channel), store, options);
+        new(new Subjects(subject), new Guests(channel), store, new Bazaar.Server.Verification.Rules.ChangeRules(), options);
 
     [Fact]
     public async Task Checks_pass_records_a_pass_with_per_tool_exit_codes_and_counts()
