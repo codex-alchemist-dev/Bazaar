@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Bazaar.Resilience;
 
 namespace Bazaar.Server.Identity.GitHubApp;
 
@@ -38,7 +39,7 @@ public sealed class HttpGitHubAppBotClient : IGitHubAppBotClient, IDisposable
         }
 
         var withSlash = address.AbsoluteUri.EndsWith('/') ? address : new Uri(address.AbsoluteUri + "/");
-        _http = new HttpClient(handler, disposeHandler: false) { BaseAddress = withSlash, Timeout = TimeSpan.FromSeconds(30) };
+        _http = ResilientHttpClient.Create("github-app-bot", HttpResilienceProfile.Api(), handler, withSlash, disposeHandler: false);
         _http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         _http.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
         _http.DefaultRequestHeaders.UserAgent.ParseAdd("Bazaar.Server");

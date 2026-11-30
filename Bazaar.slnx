@@ -183,6 +183,8 @@
     <Project Path="src/Bazaar.Server.Blobs.Postgres/Bazaar.Server.Blobs.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Blobs.Http/Bazaar.Server.Blobs.Http.csproj" />
     <Project Path="src/Bazaar.Http.RateLimiting.Abstractions/Bazaar.Http.RateLimiting.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Resilience.Abstractions/Bazaar.Resilience.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Resilience/Bazaar.Resilience.csproj" />
     <Project Path="src/Bazaar.Http.RateLimiting/Bazaar.Http.RateLimiting.csproj" />
     <Project Path="src/Bazaar.Server.Wire.Discovery.Abstractions/Bazaar.Server.Wire.Discovery.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Wire.Discovery/Bazaar.Server.Wire.Discovery.csproj" />
@@ -888,6 +890,7 @@
     <Project Path="tests/Bazaar.Server.Blobs.Tests/Bazaar.Server.Blobs.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Blobs.Http.Tests/Bazaar.Server.Blobs.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Http.RateLimiting.Tests/Bazaar.Http.RateLimiting.Tests.csproj" />
+    <Project Path="tests/Bazaar.Resilience.Tests/Bazaar.Resilience.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Calendar.Tests/Bazaar.Server.Calendar.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Athanor.Tests/Bazaar.Server.Athanor.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Athanor.Vault.Tests/Bazaar.Server.Athanor.Vault.Tests.csproj" />

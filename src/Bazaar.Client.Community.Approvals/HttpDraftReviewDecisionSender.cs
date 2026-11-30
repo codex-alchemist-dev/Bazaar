@@ -23,7 +23,7 @@ public sealed class HttpDraftReviewDecisionSender(HttpClient http, Func<string?>
     public static HttpDraftReviewDecisionSender Create(ServerEndpoint endpoint, HttpMessageHandler? handler = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        var http = handler is null ? endpoint.CreateHttpClient() : new HttpClient(handler) { BaseAddress = endpoint.BaseAddress };
+        var http = endpoint.CreateHttpClient(handler);
         return new HttpDraftReviewDecisionSender(http, () => endpoint.Credential);
     }
 
