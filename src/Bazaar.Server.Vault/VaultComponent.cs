@@ -2,6 +2,7 @@ using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Index;
+using Bazaar.Server.Vault.Reads;
 using Bazaar.Server.Vault.Search;
 using Bazaar.Server.Vault.Writes;
 using Cdax.Core;
@@ -66,5 +67,6 @@ public sealed class VaultComponent : ICdaxModule
             new GitIdentity(writerName, writerEmail),
             sp.GetService<IVaultCommitObserver>()));
         services.TryAddSingleton<IVaultWriter>(sp => sp.GetRequiredService<VaultWriter>());
+        services.TryAddSingleton<IVaultPageReader>(_ => new VaultPageReader(repoPath));
     }
 }
