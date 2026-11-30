@@ -72,7 +72,8 @@ public sealed class ClaudeCodeComponent : ICdaxModule
                     new ClaudeCodeProcessRunner(options.MaxLineChars, sp.GetService<IChildProcessContainer>()),
                     sp.GetRequiredService<ClaudeCodeLaneState>(),
                     sp.GetService<ISecretResolver>(),
-                    sp.GetService<TimeProvider>() ?? TimeProvider.System);
+                    sp.GetService<TimeProvider>() ?? TimeProvider.System,
+                    sp.GetService<IClaudeCodeHumanSource>());
             }));
     }
 }
