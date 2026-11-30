@@ -61,6 +61,8 @@ Skimmer-promoted wakes count toward the total per-agent wake cap (`runtime.guard
 5. Post outputs through the GC API (`AppendMessage`), so mention parsing and loop guards apply to agents and humans alike.
 6. Commit: mark inbox items done, submit memory proposals, release the lease.
 
+There is no second reply path: mention and DM replies are posted by the turn runner only (the former direct AgentResponder was removed).
+
 A **reader turn** (`turn.role = reader`) holds external content, has no write tools, and emits a schema-validated hand-over (15). Actor turns receive only the validated fields, tagged with the 15 provenance enum (C20).
 
 ### Context assembly [PROPOSED]
