@@ -80,6 +80,16 @@ internal sealed class FakeVmBackend : IVmBackend
 
     public Task RetireAsync(VmHandle vm, CancellationToken ct) => InvokeAsync("Retire", vm.BackendRef, ct);
 
+    /// <summary>The image versions whose parent disk was deleted, in order.</summary>
+    public List<(ImageVersionId Parent, string? Backend)> DeletedParents { get; } = [];
+
+    public Task DeleteParentImageAsync(ImageVersionId parent, string? backend, CancellationToken ct)
+    {
+        lock (_gate)
+            DeletedParents.Add((parent, backend));
+        return InvokeAsync("DeleteParent", parent.Value.ToString("N"), ct);
+    }
+
     public async Task<VmState> GetStateAsync(VmHandle vm, CancellationToken ct)
     {
         await InvokeAsync("GetState", vm.BackendRef, ct).ConfigureAwait(false);

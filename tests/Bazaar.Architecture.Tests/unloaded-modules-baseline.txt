@@ -25,6 +25,5 @@ Bazaar.Server.Portability.Withdrawal
 Bazaar.Server.SchemaIdentity
 Bazaar.Server.SchemaIdentity.Postgres
 Bazaar.Server.Setup.IdentityKek
-Bazaar.Server.Tls
 Bazaar.Server.VmBench
 Bazaar.Server.VmBench.Display

@@ -21,7 +21,7 @@ public static class TlsServiceCollectionExtensions
     /// <summary>
     /// Registers <see cref="ICertificateProvider"/> for the configured source. The options are checked now, so a bad source
     /// fails at startup and not on the first load. A PFX file needs <see cref="ISecretResolver"/> in the container.
-    /// Not called from host composition yet.
+    /// The host calls this from TlsComponent.
     /// </summary>
     public static IServiceCollection AddBazaarTls(this IServiceCollection services, TlsOptions options)
     {

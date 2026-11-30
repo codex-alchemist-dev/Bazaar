@@ -57,6 +57,12 @@ public interface IHyperVHost
     Task<HyperVVmState> GetStateAsync(string vmName, CancellationToken ct);
 
     /// <summary>
+    /// Deletes a golden image parent VHDX. The adapter accepts only a file named <c>&lt;32 hex digits&gt;.vhdx</c> that is not inside the VM
+    /// directory and not a link. A file that is already gone succeeds. The caller has checked that no child uses it.
+    /// </summary>
+    Task DeleteParentDiskAsync(string parentDiskPath, CancellationToken ct);
+
+    /// <summary>
     /// Copies a file from this host into a running guest (<c>Copy-VMFile</c>, host to guest). The guest's Guest Service Interface integration service must
     /// be enabled for the copy to succeed. Paths are validated by the adapter; the copied content is never logged by it.
     /// </summary>

@@ -481,6 +481,45 @@ public sealed class ConnectionTests
     }
 
     [Fact]
+    public async Task A_flood_of_big_events_stops_at_the_byte_budget_and_queued_bytes_stay_bounded()
+    {
+        await using var server = await WireTestServer.StartAsync(o => o.OutboundQueueMaxKib = 64);
+        await using var client = await WireTestClient.ConnectedAsync(server);
+        var connection = server.Manager.Registry.ForDevice("device-1").Single();
+        var evt = new Envelope(1, WireTypes.GcMessage, EnvelopeKind.Event, null, null, "gc:x", 1, null,
+            System.Text.Encoding.UTF8.GetBytes("\"" + new string('x', 8000) + "\""));
+
+        // 10x the budget: 640 KiB of events offered at once.
+        var refused = 0;
+        for (var i = 0; i < 80; i++)
+        {
+            if (!connection.TryEnqueueEvent(evt)) refused++;
+        }
+
+        Assert.True(refused > 0, "Nothing was refused.");
+        Assert.True(connection.QueuedBytes <= 2 * 64 * 1024, $"Queued {connection.QueuedBytes} bytes.");
+    }
+
+    [Fact]
+    public async Task A_reader_that_lets_replies_pile_up_past_the_cap_is_closed_with_4413()
+    {
+        await using var server = await WireTestServer.StartAsync(o => { o.OutboundQueueMaxKib = 1; o.OutboundQueueMax = 5; });
+        await using var client = await WireTestClient.ConnectedAsync(server);
+        var connection = server.Manager.Registry.ForDevice("device-1").Single();
+        var closed = client.WaitForCloseAsync();
+
+        // Far more control frames than the hard frame cap (5 + 1024) in one tight loop, faster than the socket can drain them.
+        var accepted = 0;
+        for (var i = 0; i < 50_000; i++)
+        {
+            if (connection.TryEnqueueLagged(new Lagged("gc:x", i))) accepted++;
+        }
+
+        Assert.True(accepted < 50_000);
+        Assert.Equal(WireCloseCodes.SlowReader, await closed);
+    }
+
+    [Fact]
     public async Task Hello_cursors_reach_the_connection()
     {
         await using var server = await WireTestServer.StartAsync();

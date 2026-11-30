@@ -1,4 +1,5 @@
 using Bazaar.Server.BrowserPool.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -29,8 +30,11 @@ public sealed class BrowserPoolImageComponent : ICdaxModule
     public ComponentManifest Manifest => ManifestDefinition;
 
     /// <inheritdoc />
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         AddServices(services, configuration, OperatingSystem.IsLinux());
+    }
 
     internal static void AddServices(IServiceCollection services, IConfiguration configuration, bool isLinux)
     {

@@ -1,0 +1,2 @@
+# Library projects under src/ that do not yet multi-target net10.0 and net11.0 (day-zero rule, CLAUDE.md). One project name per line.
+# Shrink-only: convert the project (<TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>) and delete its line.
