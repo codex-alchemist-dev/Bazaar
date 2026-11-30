@@ -1,4 +1,6 @@
-namespace Bazaar.Server.Coding.Checks;
+using Bazaar.Server.Coding.Checks;
+
+namespace Bazaar.Server.Verification.Rules;
 
 /// <summary>
 /// Flags every changed test file (doc 17, Verification step 3). Adding a test is still a change to the test suite,
