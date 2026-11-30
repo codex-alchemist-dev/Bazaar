@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Terminal.Abstractions;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
@@ -35,6 +36,7 @@ public sealed class TerminalWireComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<PaneFrameHandler>(sp => new PaneFrameHandler(
             sp.GetRequiredService<ITerminalBroker>(),
             sp.GetRequiredService<ITerminalTargetResolver>(),

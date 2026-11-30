@@ -74,6 +74,9 @@ public sealed class PaneFrameHandler : IWireRequestHandler
         var terminal = new TerminalConnection(_broker, caller, _resolver);
         var cts = CancellationTokenSource.CreateLinkedTokenSource(connection.Closed);
         var state = new State(terminal, cts);
+        // A new terminal gets a server-assigned id. Its TerminalOpened goes back on the stream the request came in on, so the client
+        // learns the id on a stream it already holds; the attach that follows uses the new id (docs/design/55, section 6.2 [PROPOSED]).
+        terminal.TerminalCreated += (requested, assigned) => state.Aliases[assigned] = requested;
         state.Pump = Task.Run(() => PumpAsync(connection, state, cts.Token));
         connection.Closed.Register(() => _ = EndAsync(connection.ConnectionId));
         return state;
@@ -92,8 +95,14 @@ public sealed class PaneFrameHandler : IWireRequestHandler
                 }
 
                 var text = Encoding.UTF8.GetString(raw.Span);
+                var streamId = decoded.Frame.TerminalId;
+                if (decoded.Frame is TerminalOpened && state.Aliases.TryRemove(streamId, out var requested))
+                {
+                    streamId = requested;
+                }
+
                 var envelope = new Envelope(
-                    1, WireTypes.PaneFrame, EnvelopeKind.Event, null, null, WireStreams.Terminal(decoded.Frame.TerminalId), null,
+                    1, WireTypes.PaneFrame, EnvelopeKind.Event, null, null, WireStreams.Terminal(streamId), null,
                     _time.GetUtcNow(), connection.Codec.EncodePayload(new PaneFrame(text)));
                 // A full queue drops the frame; the client sees the sequence gap and asks for a replay (section 6).
                 connection.TryEnqueueEvent(envelope);
@@ -133,5 +142,8 @@ public sealed class PaneFrameHandler : IWireRequestHandler
         public CancellationTokenSource Cts { get; } = cts;
 
         public Task Pump { get; set; } = Task.CompletedTask;
+
+        /// <summary>Server-assigned terminal id to the id the client asked for, until the one TerminalOpened for it is sent.</summary>
+        public ConcurrentDictionary<string, string> Aliases { get; } = new(StringComparer.Ordinal);
     }
 }

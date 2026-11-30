@@ -141,6 +141,15 @@ Terminal frames ride the connection's normal envelope, so every transport and co
 
 The client side adapter lives in the wire client module that takes the `Bazaar.Wire.Abstractions` types, not in Client.Core: a `StreamSink` extension point there takes one handler per stream prefix, with a default of "unknown stream", so Client.Core gains no terminal code. Calcinato's `IPaneStreamConnection` is implemented on that sink.
 
+### 6.2 New terminal id (PROPOSED, 2026-11-30)
+
+The server assigns the id of a terminal it creates, so a client that opens a new agent terminal cannot know the id in advance.
+
+- The client sends `TerminalOpen` on `pane:<id>` with an `id` it chose and an agent id. If that id names no terminal the caller may see, the server resolves the target and creates one under its own id.
+- The server answers with one `TerminalOpened` frame carrying the assigned `terminalId`. It is sent as a `pane.frame` event on the stream the request came in on (`pane:<id>` with the client's id), to the requesting connection only, and it is the only frame sent on that stream. A refusal is a `TerminalError` on that same stream.
+- The client then attaches the usual way: it subscribes to `pane:<assigned id>` and sends `TerminalOpen` with the assigned id and no agent id. That is an ordinary attach: the server answers on the assigned stream with `TerminalOpened`, replays from the ring, and all output and exit frames travel on the assigned stream.
+- Attaching to an existing terminal is unchanged: the id names it and the reply and output use that stream.
+
 ## 7. Registration and distribution
 
 - **Manifest.** `Bazaar.Client.Calcinato` declares module id `calcinato`, the commands it contributes (`terminal`, `newterm`, `attach`, `intr`), the `Bazaar.Ex` scope, the permission classes it needs from doc 48 section 1 (a local process class for the PTY, a network class for remote attach), and its optional dependency on `Bazaar.Client.LocalInference`. Server module id `terminal`.

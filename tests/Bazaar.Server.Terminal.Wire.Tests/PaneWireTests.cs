@@ -41,13 +41,40 @@ public sealed class PaneWireTests
         Assert.True(reply.IsOk);
 
         var opened = Assert.IsType<TerminalOpened>(await connection.NextFrameAsync());
-        Assert.Equal("pane:" + opened.TerminalId, connection.Streams.Single());
         Assert.Equal(1, rig.Handler.ActiveConnections);
 
         rig.Channel.Pty.Emit("hello");
         var output = Assert.IsType<TerminalOutput>(await connection.NextFrameAsync());
         Assert.Equal(opened.TerminalId, output.TerminalId);
+        Assert.Equal("pane:" + opened.TerminalId, connection.Streams[^1]);
         Assert.Equal("hello", Encoding.UTF8.GetString(output.Bytes));
+    }
+
+    [Fact]
+    public async Task A_new_terminal_id_comes_back_in_one_opened_frame_on_the_request_stream_to_the_requesting_connection_only()
+    {
+        using var rig = new Rig();
+        var requester = new FakeConnection("owner");
+        var other = new FakeConnection("owner");
+
+        await rig.Handler.HandleAsync(Request(requester, "pane:t1", new TerminalOpen("t1", "agent-1", 80, 24)), Ct);
+        var opened = Assert.IsType<TerminalOpened>(await requester.NextFrameAsync());
+
+        // The server assigned its own id and told the client on the stream the client already holds.
+        Assert.NotEqual("t1", opened.TerminalId);
+        Assert.Equal("pane:t1", requester.Streams.Single());
+
+        // The attach that follows is an ordinary open of the assigned id: it answers on the assigned stream, with no alias.
+        await rig.Handler.HandleAsync(Request(requester, "pane:" + opened.TerminalId, new TerminalOpen(opened.TerminalId, null, 80, 24)), Ct);
+        var attached = Assert.IsType<TerminalOpened>(await requester.NextFrameAsync());
+        Assert.Equal(opened.TerminalId, attached.TerminalId);
+        Assert.Equal(["pane:t1", "pane:" + opened.TerminalId], requester.EveryStream);
+
+        // Output follows the assigned stream, and no other connection saw any of it.
+        rig.Channel.Pty.Emit("x");
+        Assert.IsType<TerminalOutput>(await requester.NextFrameAsync());
+        Assert.Equal(["pane:t1", "pane:" + opened.TerminalId, "pane:" + opened.TerminalId], requester.EveryStream);
+        Assert.Empty(other.EveryStream);
     }
 
     [Fact]
@@ -235,6 +262,11 @@ public sealed class PaneWireTests
         public IReadOnlyList<string> Streams
         {
             get { lock (_streams) return [.. _streams.Distinct()]; }
+        }
+
+        public IReadOnlyList<string> EveryStream
+        {
+            get { lock (_streams) return [.. _streams]; }
         }
 
         public bool TryEnqueueEvent(Envelope envelope)
