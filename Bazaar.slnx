@@ -290,6 +290,7 @@
     <Project Path="src/Bazaar.Server.Kodo.Incidents.Postgres/Bazaar.Server.Kodo.Incidents.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Agents.IncidentFreeze/Bazaar.Server.Agents.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Jobs.IncidentFreeze/Bazaar.Server.Jobs.IncidentFreeze.csproj" />
+    <Project Path="src/Bazaar.Server.Mail.IncidentFreeze/Bazaar.Server.Mail.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf.Postgres/Bazaar.Server.WhatIf.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Walkthrough.Postgres/Bazaar.Server.Walkthrough.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Playtest.Postgres/Bazaar.Server.Playtest.Postgres.csproj" />
@@ -755,6 +756,14 @@
     <Project Path="src/Bazaar.Server.VmDensity/Bazaar.Server.VmDensity.csproj" />
     <Project Path="src/Bazaar.Server.VmDensity.Vms.Abstractions/Bazaar.Server.VmDensity.Vms.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmDensity.Vms/Bazaar.Server.VmDensity.Vms.csproj" />
+    <Project Path="src/Bazaar.Server.HardwareProbe/Bazaar.Server.HardwareProbe.csproj" />
+    <Project Path="src/Bazaar.Server.HardwareProbe.Abstractions/Bazaar.Server.HardwareProbe.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.HardwareProbe.Linux/Bazaar.Server.HardwareProbe.Linux.csproj" />
+    <Project Path="src/Bazaar.Server.HardwareProbe.Windows/Bazaar.Server.HardwareProbe.Windows.csproj" />
+    <Project Path="src/Bazaar.Server.HardwareProbe.Vulkan/Bazaar.Server.HardwareProbe.Vulkan.csproj" />
+    <Project Path="src/Bazaar.Server.HardwareProbe.ReportImport/Bazaar.Server.HardwareProbe.ReportImport.csproj" />
+    <Project Path="src/Bazaar.Server.ResourceLedger/Bazaar.Server.ResourceLedger.csproj" />
+    <Project Path="src/Bazaar.Server.ResourceLedger.Abstractions/Bazaar.Server.ResourceLedger.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Remote/Bazaar.Server.Remote.csproj" />
     <Project Path="src/Bazaar.Server.BrowserPool.Abstractions/Bazaar.Server.BrowserPool.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.BrowserPool/Bazaar.Server.BrowserPool.csproj" />
@@ -980,6 +989,7 @@
     <Project Path="tests/Bazaar.Server.Kodo.Incidents.Tests/Bazaar.Server.Kodo.Incidents.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Agents.IncidentFreeze.Tests/Bazaar.Server.Agents.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Jobs.IncidentFreeze.Tests/Bazaar.Server.Jobs.IncidentFreeze.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Mail.IncidentFreeze.Tests/Bazaar.Server.Mail.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BackupPolicy.Tests/Bazaar.Server.BackupPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ArchiveSync.Tests/Bazaar.Server.ArchiveSync.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.Tests/Bazaar.Server.Reimport.Tests.csproj" />
@@ -1277,6 +1287,12 @@
     <Project Path="tests/Bazaar.Server.VmDensity.Windows.Tests/Bazaar.Server.VmDensity.Windows.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmDensity.Tests/Bazaar.Server.VmDensity.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.VmDensity.Vms.Tests/Bazaar.Server.VmDensity.Vms.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.HardwareProbe.Tests/Bazaar.Server.HardwareProbe.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.HardwareProbe.Linux.Tests/Bazaar.Server.HardwareProbe.Linux.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.HardwareProbe.Windows.Tests/Bazaar.Server.HardwareProbe.Windows.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.HardwareProbe.Vulkan.Tests/Bazaar.Server.HardwareProbe.Vulkan.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.HardwareProbe.ReportImport.Tests/Bazaar.Server.HardwareProbe.ReportImport.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.ResourceLedger.Tests/Bazaar.Server.ResourceLedger.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Tests/Bazaar.Server.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.RateLimits.Tests/Bazaar.Server.RateLimits.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Layout.Tests/Bazaar.Server.Layout.Tests.csproj" />

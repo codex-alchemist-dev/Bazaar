@@ -6,7 +6,7 @@ architecture-baseline 5
 client-avalonia-baseline 0
 core-reference-baseline 1
 feature-abstractions-baseline 0
-host-durable-store-baseline 5
+host-durable-store-baseline 1
 module-manifest-baseline 0
 module-server-reference-baseline 0
 npgsql-feature-baseline 0
@@ -15,7 +15,7 @@ host-os-check-baseline 4
 host-npgsql-baseline 14
 fake-in-production-baseline 46
 host-feature-files-baseline 10
-settings-doc-baseline 670
+settings-doc-baseline 652
 unloaded-modules-baseline 23
 single-owner-seam-baseline 3
 fake-in-production-baseline 46
