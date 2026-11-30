@@ -19,7 +19,7 @@ public static class SecretsPostgresServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IAgentRegistry>(sp => new PostgresAgentRegistry(
             sp.GetRequiredService<NpgsqlDataSource>(),
-            sp.GetRequiredService<ITransactionalAuditLog>(),
+            (ITransactionalAuditLog)sp.GetRequiredService(typeof(ITransactionalAuditLog)),
             sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ISecretRecordRepository>(sp => new PostgresSecretRecordRepository(sp.GetRequiredService<NpgsqlDataSource>()));
         return services;
