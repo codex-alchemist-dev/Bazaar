@@ -10,6 +10,7 @@ using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.DeviceEnrolment.Postgres;
+using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.GcReactions.Postgres;
@@ -61,9 +62,11 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
         new ComponentMigrationSource(typeof(PgMetricStore).Assembly),
         new ComponentMigrationSource(typeof(PgDecisionLinkIndex).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Twin.Postgres.PgTwinFactStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresMirrorStore).Assembly),
         new ComponentMigrationSource(typeof(MailComponent).Assembly),
         new ComponentMigrationSource(typeof(PgGcReactionStore).Assembly),
+        new ComponentMigrationSource(typeof(PgConstitutionAckStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresAccountApprovalStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresCompanyProfileStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresFirstRunStore).Assembly),

@@ -127,42 +127,88 @@ public sealed class BundleExporterTests
     }
 
     [Fact]
-    public void Excluded_categories_are_dropped_recorded_and_their_content_never_appears()
+    public void Declared_excluded_categories_are_refused_not_dropped_and_no_content_leaks_into_the_message()
     {
         const string passportMarker = "PASSPORT-ENTRY-MARKER-7731";
-        const string cookieMarker = "SESSION-COOKIE-MARKER-7732";
-        var result = BundleFixture.Exporter().Export(BundleFixture.Request(
+        var request = BundleFixture.Request(
         [
             BundleFixture.Skill("skills/a/SKILL.md", "Keeps its place."),
             BundleFixture.Excluded("passport/entries.json", passportMarker, BundleCategories.PassportEntries),
-            BundleFixture.Excluded("profile/cookies.bin", cookieMarker, BundleCategories.SessionCookies),
-            BundleFixture.Excluded("memory/private/note.md", "private note", BundleCategories.PrivateMemory),
             BundleFixture.Excluded("vm/disk.vhdx", "disk", BundleCategories.VmDisks),
-        ]));
+        ]);
 
-        var paths = result.Files.Select(f => f.Path).ToArray();
-        Assert.DoesNotContain("passport/entries.json", paths);
-        Assert.DoesNotContain("profile/cookies.bin", paths);
-        Assert.Equal(
-            [BundleCategories.PassportEntries, BundleCategories.Preferences, BundleCategories.PrivateMemory, BundleCategories.SessionCookies, BundleCategories.VmDisks],
-            result.Manifest.Exclusions);
+        var ex = Assert.Throws<BundleExcludedMaterialException>(() => BundleFixture.Exporter().Export(request));
 
-        foreach (var file in result.Files)
-        {
-            var text = Encoding.UTF8.GetString(file.Content.Span);
-            Assert.DoesNotContain(passportMarker, text);
-            Assert.DoesNotContain(cookieMarker, text);
-        }
+        Assert.Contains(ex.Violations, v => v.Path == "passport/entries.json" && v.Category == BundleCategories.PassportEntries);
+        Assert.Contains(ex.Violations, v => v.Path == "vm/disk.vhdx" && v.Category == BundleCategories.VmDisks);
+        Assert.DoesNotContain(passportMarker, ex.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("skills/a/memory/notes.md", "plain text")]
+    [InlineData("skills/a/lessons/001.md", "plain text")]
+    [InlineData("skills/a/reputation.json", "{}")]
+    [InlineData("skills/a/Memories/x.md", "plain text")]
+    [InlineData("skills/a/embeddings.npy", "xx")]
+    [InlineData("skills/a/profile/cookies/jar.txt", "xx")]
+    public void A_file_declared_as_a_skill_is_refused_when_its_path_shows_excluded_material(string path, string text)
+    {
+        var request = BundleFixture.Request([BundleFixture.Skill(path, text)]);
+
+        Assert.Throws<BundleExcludedMaterialException>(() => BundleFixture.Exporter().Export(request));
+    }
+
+    [Theory]
+    [InlineData("---\nname: x\nkind: memory\n---\nbody")]
+    [InlineData("---\nname: x\ntype: lesson\n---\nbody")]
+    [InlineData("---\nmemory_tier: T2\n---\nbody")]
+    [InlineData("---\nreputation_score: 0.9\n---\nbody")]
+    [InlineData("{\"memory_kind\":\"episodic\",\"text\":\"x\"}")]
+    [InlineData("[{\"reputation\":{\"score\":1}}]")]
+    public void A_file_declared_as_a_skill_is_refused_when_its_content_shows_memory_or_reputation(string content)
+    {
+        var request = BundleFixture.Request([BundleFixture.Skill("skills/a/SKILL.md", content.Replace("\\n", "\n", StringComparison.Ordinal))]);
+
+        var ex = Assert.Throws<BundleExcludedMaterialException>(() => BundleFixture.Exporter().Export(request));
+        Assert.All(ex.Violations, v => Assert.Equal("skills/a/SKILL.md", v.Path));
     }
 
     [Fact]
-    public void Manifest_lists_only_exported_files_in_its_file_entries()
+    public void A_skill_that_only_mentions_memory_in_prose_still_exports()
     {
-        var result = BundleFixture.Exporter().Export(BundleFixture.Request(
-            [BundleFixture.Excluded("vm/disk.vhdx", "disk", BundleCategories.VmDisks)]));
+        var request = BundleFixture.Request([BundleFixture.Skill(
+            "skills/a/SKILL.md",
+            "---\nname: recall\ndescription: Helps an agent use its memory well.\n---\nTalk about reputation and memory here.")]);
 
-        Assert.DoesNotContain(result.Manifest.Files, f => f.Path.Contains("disk", StringComparison.Ordinal));
-        Assert.Contains(BundleCategories.VmDisks, result.Manifest.Exclusions);
+        var result = BundleFixture.Exporter().Export(request);
+
+        Assert.Contains("skills/a/SKILL.md", result.Files.Select(f => f.Path));
+    }
+
+    [Fact]
+    public void A_skill_outside_the_skills_folder_is_refused()
+    {
+        var request = BundleFixture.Request([BundleFixture.Skill("notes/SKILL.md", "x")]);
+
+        var ex = Assert.Throws<BundleExcludedMaterialException>(() => BundleFixture.Exporter().Export(request));
+        Assert.Contains("skills/", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void One_refused_file_refuses_the_whole_export_and_every_violation_is_reported()
+    {
+        var request = BundleFixture.Request(
+        [
+            BundleFixture.Skill("skills/a/SKILL.md", "fine"),
+            BundleFixture.Excluded("memory/private/note.md", "private note", BundleCategories.PrivateMemory),
+            BundleFixture.Excluded("reputation/history.json", "{}", BundleCategories.Reputation),
+        ]);
+
+        var ex = Assert.Throws<BundleExcludedMaterialException>(() => BundleFixture.Exporter().Export(request));
+
+        Assert.Contains(ex.Violations, v => v.Path == "memory/private/note.md" && v.Category == BundleCategories.PrivateMemory);
+        Assert.Contains(ex.Violations, v => v.Path == "reputation/history.json" && v.Category == BundleCategories.Reputation);
+        Assert.DoesNotContain(ex.Violations, v => v.Path == "skills/a/SKILL.md");
     }
 
     [Fact]

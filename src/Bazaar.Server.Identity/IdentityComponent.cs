@@ -1,8 +1,12 @@
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Identity.Leases;
+using Bazaar.Server.Identity.Retirement;
+using Bazaar.Server.Souls.Retirement;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Identity;
 
@@ -30,5 +34,11 @@ public sealed class IdentityComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarIdentityLeases();
+
+        // Soul retirement ports (docs/design/07, "Retirement"). Factories resolve the Identity-owned dependencies on
+        // first use, so a missing dependency fails loudly instead of resolving to a stand-in.
+        services.TryAddSingleton<IPassportRevoker>(sp => new PassportRevoker(sp.GetRequiredService<ICredentialLeaseStore>()));
+        services.TryAddSingleton<ITokenRevoker>(sp => new TokenRevoker(sp.GetRequiredService<IIdentityService>()));
+        services.AddBazaarGitHubAppTokens();
     }
 }

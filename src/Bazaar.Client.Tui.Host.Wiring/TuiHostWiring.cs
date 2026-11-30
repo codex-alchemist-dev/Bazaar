@@ -1,5 +1,4 @@
 using Bazaar.Client.Tui.Dashboard;
-using Cdax.Setup;
 
 namespace Bazaar.Client.Tui.Host;
 
@@ -21,22 +20,12 @@ public sealed class OpsWiring(OpsPorts ports, OpsSignIn signIn, IOpsCrashJournal
     public ValueTask DisposeAsync() => owner?.DisposeAsync() ?? ValueTask.CompletedTask;
 }
 
-/// <summary>What the installer applies through: the gate (open only when the durable audit store is reachable). Disposing it closes the database.</summary>
-public sealed class InstallWiring(ICliApplyGate gate, IAsyncDisposable? owner = null) : IAsyncDisposable
-{
-    public ICliApplyGate Gate => gate;
-
-    public ValueTask DisposeAsync() => owner?.DisposeAsync() ?? ValueTask.CompletedTask;
-}
-
 /// <summary>
 /// The seam between the program and the server's pieces, so the command line is tested without a database. The real implementation is
-/// <see cref="ServerTuiWiring"/>.
+/// <see cref="ServerTuiWiring"/>. The installer's pieces (the apply gate) live in the installer program, not here.
 /// </summary>
 public interface ITuiHostWiring
 {
     /// <summary>The Ops pieces, or null when the server database cannot be reached (no connection reference, or it does not answer).</summary>
     Task<OpsWiring?> OpenOpsAsync(IReadOnlyDictionary<string, string?> variables, CancellationToken ct);
-
-    Task<InstallWiring> OpenInstallAsync(IReadOnlyDictionary<string, string?> variables, CancellationToken ct);
 }
