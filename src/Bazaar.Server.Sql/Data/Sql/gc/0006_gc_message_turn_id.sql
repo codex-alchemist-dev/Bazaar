@@ -1,4 +1,4 @@
--- 0005 (gc namespace): the agent turn that wrote a message (docs/design/01 "Turn link on a message", PROPOSED; docs/design/23
+-- 0006 (gc namespace): the agent turn that wrote a message (docs/design/01 "Turn link on a message", PROPOSED; docs/design/23
 -- "the GC cost chip joins gw_usage on turn_id"; docs/design/02 badges).
 --
 -- Nullable, no backfill: messages written before this migration, and every message not written by an agent turn, stay null and
