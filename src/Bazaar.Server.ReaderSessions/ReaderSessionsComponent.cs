@@ -20,7 +20,7 @@ public sealed class ReaderSessionsComponent : ICdaxModule
         Id: "reader-sessions",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
+        DependsOn: ["gateway"],
         Provides: ["feature:reader-sessions"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
