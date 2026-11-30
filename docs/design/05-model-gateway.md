@@ -132,6 +132,8 @@ Keys are registered in doc 03's settings registry [PROPOSED]. All are install-sc
 | `gateway.long_prompt.hard_cap_tokens` | int; 0 = off | 0 | install | operator | No |
 | `gateway.freellmapi.warn_on_version_change` | bool | true | install | operator | No |
 | `gateway.usage.retention_days` | int; 0 = indefinite (needs counsel) | 0 | install | operator | Yes, owner, when set to a non-zero value |
+| `gateway.first_event_timeout_seconds` [PROPOSED] | int, 1 to 3600 | 120 | install | operator | No |
+| `gateway.idle_timeout_seconds` [PROPOSED] | int, 1 to 3600 | 60 | install | operator | No |
 | `gateway.embedding.route` [PROPOSED] | string: empty, a provider-qualified model id, or a route name (no wildcard, no auto) | empty (unset) | install | operator | No |
 | `gateway.default_preset` | lower-case slug (doc 45 step 9, `models.defaultPreset`); a name only, members come from the configured sources | `free-lane` | install | operator | No |
 | `gateway.free_tier.training_acknowledged` [PROPOSED, owner pending] | bool; true once the operator acknowledged that some free tiers train on prompts. The setup wizard writes it (audited) before it accepts a free-tier source | false | install | operator | No |

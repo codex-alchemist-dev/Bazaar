@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <RootNamespace>Bazaar.Client.Athanor.Bundle</RootNamespace>
     <!-- The bundle lands next to the assembly as athanor-bundle/ (page, bridge script and the trimmed Monaco). -->
     <BundleOutputFolder>athanor-bundle</BundleOutputFolder>

@@ -125,7 +125,7 @@ Scorer output is a closed object per agent, e.g. `{"agent":"…","category":"que
 - **Ordering:** within one GC, a wake delivers pending items in seq order. Across GCs, 06's priority applies (question 3).
 - **Idempotency:** keyed by (gc, seq, agent, prompt version); a duplicate NOTIFY makes no second wake.
 - **Edits:** a new `gc_message_version` (C09). Re-decide only if the edit adds a mention, DM target or critical category.
-- **Concurrency:** one consumer per agent; bounded queue; above `skimmer.queue_depth_limit`, rules only.
+- **Concurrency:** one consumer per agent; bounded queue; above `skimmer.queue_depth_limit`, rules only. The GC queue of the shadow host is bounded too (`Bazaar:Skimmer:MaxPendingGcs`, default 4096 distinct GCs, deduped). A GC that finds it full is counted (`Dropped`, gauge `Backlog`) and re-queued by a paged overflow sweep once there is room, so a flood delays a pass and never loses one.
 - **Failure:** the scorer times out after `skimmer.scorer_timeout_ms`, or errors, fails to parse, or the gateway is down: rules stand, unmatched items stay in the digest, and an item pending `skimmer.forced_wake_after_minutes` forces a wake. During a full outage, `skimmer.outage_policy` decides whether everything wakes instead.
 - **Scored cap and runs:** the cap in the table applies. A Lucky run (26) wakes through 06's `brainstorm` reason by default and does not use the scored cap. Only if question 7 picks the alternative does a live `gate_run_override` row exempt that agent for the run, up to `max_wakes`. Either way the override never bypasses the record or the invariant.
 - **Restart:** `gc_message` is the source of truth; missed seqs are re-decided on startup.
@@ -142,6 +142,8 @@ The scorer is a reader session (15; C18): no tools, no Soul, no memory, no secre
 - **Live eval (offline) and Avalonia.Headless:** miss, false-wake and cost per unit on labelled data; digest list and deferred badge.
 
 **Measurement.** Labels come from owner review, agent flags and outcomes (the agent replied to or acted on the message in the window). A **miss** is should-wake, deferred, and attended after 60 minutes or never. A **false wake** is should-defer, woken. With zero misses in n should-wake labels, the 95% upper bound is about 3/n: 150 labels give 2%, 300 give 1%. Promotion of the scored path [PROPOSED]: zero shadow misses for mention, DM and critical (fixed); the scored categories must meet `skimmer.promotion_max_miss_bound_bp` (default 2%) on at least `skimmer.promotion_min_labels` (default 150). The scored wake ships only after these gates pass (C08).
+
+**Measurement wiring [PROPOSED, 2026-11-30].** `OwnerReviewService` writes `owner_review` labels `should_wake` or `should_defer` (the owner may label a correct decision, which gives the miss rate its denominator); agent flags (`missed`, `false_wake`) stay errors-only. `IShadowLabelSource` returns each shadow decision with its strongest label (owner review, then outcome, then agent flag; newest within a source), and `ShadowMetricsReport` computes `ShadowMetrics` with `skimmer.promotion_min_labels` and `skimmer.promotion_max_miss_bound_bp`. The report is advice only. The `outcome` label writer (agent replied or acted in the window) is not built yet: it needs the turn log.
 
 ## Work packages
 1. Schema for the four gate tables, via the explicit migrate command (04; C44), with real-Postgres tests. Depends on implementation plan WP2.

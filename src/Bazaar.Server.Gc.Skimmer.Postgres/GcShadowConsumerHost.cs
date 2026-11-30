@@ -13,6 +13,11 @@ namespace Bazaar.Server.Gc.Skimmer.Postgres;
 /// consumer reads from its cursor and decides everything pending. After a listener reconnect, any notification may have been
 /// missed, so every GC an agent belongs to is queued once. A failure is logged and the GC is picked up by the next
 /// notification, since the cursor is the highest recorded seq. It never wakes or enqueues anything.
+/// <para>
+/// The queue is bounded (<see cref="GcShadowConsumerOptions.MaxPendingGcs"/> distinct GCs). When it is full a GC is not queued, the drop
+/// is counted and an overflow flag is set; once the worker has room it re-queues the agents' GCs in key order, a page at a time, so a
+/// dropped GC is still decided and nothing starves. The model-call and commit paths never wait on this queue.
+/// </para>
 /// </summary>
 public sealed partial class GcShadowConsumerHost(
     IGcNotificationSource notifications,
@@ -27,23 +32,56 @@ public sealed partial class GcShadowConsumerHost(
         """;
 
     private const string _gcsSql = """
-        SELECT DISTINCT gc_id FROM gc_member_current WHERE principal_id = ANY($1) AND left_seq IS NULL
+        SELECT DISTINCT gc_id FROM gc_member_current WHERE principal_id = ANY($1) AND left_seq IS NULL AND gc_id > $2
+        ORDER BY gc_id LIMIT $3
         """;
 
-    private readonly Channel<Guid> _queue = Channel.CreateUnbounded<Guid>(new UnboundedChannelOptions { SingleReader = true });
+    private readonly Channel<Guid> _queue = Channel.CreateBounded<Guid>(new BoundedChannelOptions(Math.Max(1, options.MaxPendingGcs))
+    {
+        SingleReader = true,
+        FullMode = BoundedChannelFullMode.DropWrite,
+    });
+
     private readonly HashSet<Guid> _pending = [];
     private readonly Lock _gate = new();
+    private bool _overflow;
+    private Guid _sweepAfter = Guid.Empty;
+    private long _dropped;
+    private long _overflowSweeps;
 
-    /// <summary>Queues a GC for one pass. A GC already waiting is not queued twice.</summary>
+    /// <summary>Gauge: GCs waiting for a pass.</summary>
+    public int Backlog
+    {
+        get
+        {
+            lock (_gate)
+                return _pending.Count;
+        }
+    }
+
+    /// <summary>Counter: notifications that found the queue full and were left to the overflow sweep.</summary>
+    public long Dropped => Interlocked.Read(ref _dropped);
+
+    /// <summary>Counter: overflow sweeps run.</summary>
+    public long OverflowSweeps => Interlocked.Read(ref _overflowSweeps);
+
+    /// <summary>Queues a GC for one pass. A GC already waiting is not queued twice. Never blocks; a full queue counts the drop.</summary>
     public void Enqueue(Guid gcId)
     {
         lock (_gate)
         {
-            if (!_pending.Add(gcId))
+            if (_pending.Contains(gcId))
                 return;
-        }
+            if (_pending.Count >= Math.Max(1, options.MaxPendingGcs))
+            {
+                _overflow = true;
+                Interlocked.Increment(ref _dropped);
+                return;
+            }
 
-        _queue.Writer.TryWrite(gcId);
+            _pending.Add(gcId);
+            _queue.Writer.TryWrite(gcId);
+        }
     }
 
     /// <summary>Runs every queued pass until <paramref name="ct"/> is cancelled. Exposed so a test can drive the worker.</summary>
@@ -54,6 +92,37 @@ public sealed partial class GcShadowConsumerHost(
             lock (_gate)
                 _pending.Remove(gcId);
             await RunGcAsync(gcId, ct).ConfigureAwait(false);
+            await SweepOverflowAsync(ct).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>After an overflow, re-queues the agents' GCs from where the last sweep stopped, as many as the queue has room for.</summary>
+    private async Task SweepOverflowAsync(CancellationToken ct)
+    {
+        int room;
+        lock (_gate)
+        {
+            room = Math.Max(1, options.MaxPendingGcs) - _pending.Count;
+            if (!_overflow || room < Math.Max(1, options.MaxPendingGcs) / 2)
+                return;
+        }
+
+        try
+        {
+            var more = await EnqueueAgentGcsAsync(_sweepAfter, room, ct).ConfigureAwait(false);
+            Interlocked.Increment(ref _overflowSweeps);
+            if (!more)
+            {
+                lock (_gate)
+                {
+                    _overflow = false;
+                    _sweepAfter = Guid.Empty;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogPassFailed(logger, ex, Guid.Empty);
         }
     }
 
@@ -92,7 +161,7 @@ public sealed partial class GcShadowConsumerHost(
             await foreach (var n in notifications.ReadAllAsync(stoppingToken).ConfigureAwait(false))
             {
                 if (n.Reconnected)
-                    await EnqueueAgentGcsAsync(stoppingToken).ConfigureAwait(false);
+                    await EnqueueAllAgentGcsAsync(stoppingToken).ConfigureAwait(false);
                 else
                     Enqueue(n.GcId);
             }
@@ -113,14 +182,42 @@ public sealed partial class GcShadowConsumerHost(
         }
     }
 
-    private async Task EnqueueAgentGcsAsync(CancellationToken ct)
+    /// <summary>A listener reconnect may have missed any notification: queue every agent GC, paging so a full queue is swept later.</summary>
+    private async Task EnqueueAllAgentGcsAsync(CancellationToken ct)
+    {
+        lock (_gate)
+            _sweepAfter = Guid.Empty;
+        var room = Math.Max(1, options.MaxPendingGcs);
+        if (await EnqueueAgentGcsAsync(Guid.Empty, room, ct).ConfigureAwait(false))
+        {
+            lock (_gate)
+                _overflow = true;
+        }
+    }
+
+    /// <summary>Queues up to <paramref name="limit"/> GCs after <paramref name="after"/>; true when more may remain.</summary>
+    private async Task<bool> EnqueueAgentGcsAsync(Guid after, int limit, CancellationToken ct)
     {
         var agents = await directory.ListAsync(ct).ConfigureAwait(false);
         await using var cmd = dataSource.CreateCommand(_gcsSql);
         cmd.Parameters.Add(new NpgsqlParameter<Guid[]> { TypedValue = [.. agents.Select(a => a.Agent.AgentId)] });
-        await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-            Enqueue(reader.GetGuid(0));
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = after });
+        cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = limit });
+        var count = 0;
+        var last = after;
+        await using (var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false))
+        {
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                last = reader.GetGuid(0);
+                count++;
+                Enqueue(last);
+            }
+        }
+
+        lock (_gate)
+            _sweepAfter = last;
+        return count >= limit;
     }
 
     private async Task<HashSet<Guid>> MemberAgentsAsync(Guid gcId, Guid[] agentIds, CancellationToken ct)

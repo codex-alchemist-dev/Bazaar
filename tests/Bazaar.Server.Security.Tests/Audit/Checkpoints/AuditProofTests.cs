@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Checkpoints;
+using Cdax.Kodo.Anchoring;
 
 namespace Bazaar.Server.Security.Tests.Audit.Checkpoints;
 
@@ -27,7 +28,7 @@ public class AuditProofTests
     {
         var tree = new MerkleTree(records.Select(r => r.Hash));
         var checkpoint = new AuditCheckpoint(
-            records[0].Seq, records[^1].Seq, records.Count, records[^1].Hash, tree.Root, _at.AddHours(1));
+            records[0].Seq, records[^1].Seq, records.Count, records[^1].Hash, tree.Root(), _at.AddHours(1));
         return (checkpoint, _signer.Sign(checkpoint.SignedBytes()));
     }
 

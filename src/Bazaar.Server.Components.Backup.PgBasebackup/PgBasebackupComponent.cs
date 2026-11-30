@@ -37,7 +37,7 @@ public sealed class PgBasebackupComponent : ICdaxModule
         if (!options.Enabled)
             return;
 
-        services.TryAddSingleton<IProcessRunner, SystemProcessRunner>();
+        services.AddBackupProcessRunner(configuration);
         services.TryAddSingleton<IBackupEngine>(sp => new PgBasebackupEngine(
             sp.GetRequiredService<IProcessRunner>(),
             options.PgBinDirectory,
