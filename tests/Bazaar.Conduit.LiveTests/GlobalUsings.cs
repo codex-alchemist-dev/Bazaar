@@ -2,3 +2,5 @@
 global using Bazaar.Conduit.Cloudflared;
 global using Cdax.Conduit;
 global using Cdax.Conduit.Cloudflared;
+global using Cdax.Conduit.Tailscale;
+global using Cdax.Conduit.WireGuard;

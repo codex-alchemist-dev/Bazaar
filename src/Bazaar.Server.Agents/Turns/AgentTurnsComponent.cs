@@ -176,7 +176,33 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<TurnRunner>(),
             sp.GetRequiredService<IAgentSessionRegistrar>()));
 
+        AddLoopGuard(services);
         AddScheduler(services, configuration);
+    }
+
+    /// <summary>
+    /// Binds the loop guard limits (<see cref="LoopGuardOptions.SectionName"/>) and registers the in-memory guard the wake loop and the GC post
+    /// sink check (doc 06, doc 13). Invalid limits fail when the guard is first resolved. TryAdd, so a host-supplied guard wins.
+    /// </summary>
+    private static void AddLoopGuard(IServiceCollection services)
+    {
+        services.AddOptions<LoopGuardOptions>()
+            .BindConfiguration(LoopGuardOptions.SectionName)
+            .Validate(options =>
+            {
+                try
+                {
+                    options.Validate();
+                    return true;
+                }
+                catch (ArgumentException)
+                {
+                    return false;
+                }
+            }, "Loop guard limits are invalid.");
+        services.TryAddSingleton<ILoopGuard>(sp => new LoopGuardFacade(
+            sp.GetService<TimeProvider>() ?? TimeProvider.System,
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<LoopGuardOptions>>().Value));
     }
 
     /// <summary>Reports turn activity to the presence port when a presence module registered one; null otherwise.</summary>

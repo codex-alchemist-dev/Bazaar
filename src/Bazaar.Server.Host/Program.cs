@@ -1,6 +1,7 @@
 using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
 using Bazaar.InstalledModules;
+using Bazaar.UpdateFeed;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Alerts;
@@ -23,6 +24,7 @@ using Bazaar.Server.Company.Http;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
+using Bazaar.Server.Modules.Startup;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Mail.BuiltIn.Identity.Http;
@@ -34,6 +36,8 @@ using Bazaar.Server.SignIn;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Bazaar.Server.SoulProfile;
 using Bazaar.Server.Status.Http;
+using Bazaar.Server.StatusIncidents.Http;
+using Bazaar.Server.Support.Http;
 using Bazaar.Server.TalentPool.Http;
 using Bazaar.Server.Twin;
 using Bazaar.Server.Walkthrough;
@@ -93,10 +97,10 @@ builder.Configuration.AddVolumeHostConfig();
 builder.Configuration.AddKekHostConfig();
 
 // Doc 63 section 5: a doc 63 install without its KEK is refused with one line and exit code 78, before the service graph opens it.
-var bootRootRefusal = BootRootPreflight.Check(builder.Configuration, Console.Out);
-if (bootRootRefusal != 0)
+var preflightRefusal = StartupPreflights.Run(HostStartupPreflights.All, builder.Configuration, Console.Out);
+if (preflightRefusal != 0)
 {
-    return bootRootRefusal;
+    return preflightRefusal;
 }
 
 builder.Services.AddBazaarHostApplication(builder.Configuration);
@@ -114,6 +118,7 @@ app.UseBazaarGetOnly();
 app.UseBazaarAuthenticatedCaller();
 app.MapBazaarStatus();
 app.MapBazaarWebAdmin();
+app.MapBazaarUpdateFeed();
 app.MapBazaarSignIn();
 app.MapBazaarSignInWebAuthn();
 app.MapBazaarSearchRoutes(HttpCallerGuard.Guarded);
@@ -161,6 +166,40 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, AlertsComponent.Manifest
     && CdaxModuleRegistration.IsEnabled(app.Configuration, AlertsHttpComponent.ManifestDefinition.Id))
 {
     app.MapBazaarAlertRoutes(HttpCallerGuard.Guarded);
+}
+
+// Docs 74, 75 and 76 client routes: each is mapped only when its adapter is enabled, so a server without it answers 404 and clients leave the pane out.
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Reimport.Http.ReimportHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.Reimport.Http.ReimportEndpoints.MapBazaarReimportRoutes(app, HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.HardwareProbe.Http.HardwareProbeHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.HardwareProbe.Http.HardwareProbeEndpoints.MapBazaarHardwareProbeRoutes(app, HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Watchdog.Http.WatchdogHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.Watchdog.Http.WatchdogEndpoints.MapBazaarWatchdogRoutes(app, HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.SleepWake.Http.SleepWakeHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.SleepWake.Http.SleepWakeEndpoints.MapBazaarSleepWakeRoutes(app, HttpCallerGuard.Guarded);
+}
+
+// Support and status incidents (doc 77, section 9 and 11): each route set is mapped only when its module and its HTTP adapter are on, so a server without them answers 404 and clients leave the pane out.
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Support.SupportComponent.ManifestDefinition.Id)
+    && CdaxModuleRegistration.IsEnabled(app.Configuration, SupportHttpComponent.ManifestDefinition.Id))
+{
+    app.MapBazaarSupportRoutes(HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.StatusIncidents.StatusIncidentsComponent.ManifestDefinition.Id)
+    && CdaxModuleRegistration.IsEnabled(app.Configuration, StatusIncidentsHttpComponent.ManifestDefinition.Id))
+{
+    app.MapBazaarStatusIncidentRoutes(HttpCallerGuard.Guarded);
 }
 
 app.MapBazaarSettingsRoutes(HttpCallerGuard.Guarded);

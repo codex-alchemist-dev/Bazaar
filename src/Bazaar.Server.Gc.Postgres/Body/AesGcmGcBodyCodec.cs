@@ -15,14 +15,15 @@ namespace Bazaar.Server.Gc.Postgres;
 /// <remarks>
 /// Without a KEK provider the codec fails closed: sealing throws, so no body is ever stored in plaintext. Rows written by the
 /// interim codec (key id <see cref="PlaintextGcBodyCodec.PlaintextKeyId"/>) are still read as plaintext until they are migrated.
+/// Opening goes through the optional <see cref="PersonDataKeyCache"/> (short time to live, bounded, never holds a destroyed key).
 /// </remarks>
-public sealed class AesGcmGcBodyCodec(NpgsqlDataSource dataSource, IKekProvider? kek) : IGcBodyCodec
+public sealed class AesGcmGcBodyCodec(NpgsqlDataSource dataSource, IKekProvider? kek, PersonDataKeyCache? keyCache = null) : IGcBodyCodec
 {
     // Nonce and tag sizes are fixed by the AES-GCM layout in docs/design/04, Question 2.
     private const int _nonceSize = 12;
     private const int _tagSize = 16;
 
-    private readonly PersonKeyStore? _keys = kek is null ? null : new PersonKeyStore(dataSource, kek);
+    private readonly PersonKeyStore? _keys = kek is null ? null : new PersonKeyStore(dataSource, kek, keyCache);
 
     /// <inheritdoc />
     public async ValueTask<MessageBody> SealAsync(Guid authorId, string text, CancellationToken ct)

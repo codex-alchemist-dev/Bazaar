@@ -16,23 +16,51 @@ public sealed partial class HiveGrantApprovalSweeper(
     TimeProvider time,
     ILogger<HiveGrantApprovalSweeper> log) : BackgroundService
 {
+    private int _unavailableLogged;
+
     /// <summary>How often the ledger is checked.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(10);
 
     /// <summary>Runs one pass and returns how many changes were applied.</summary>
     public async Task<int> SweepOnceAsync(CancellationToken ct)
     {
+        // Nothing waiting means nothing to resolve: the Hive applier needs the memory vault, so resolving it on every pass of an
+        // install with no vault configured would fail every ten seconds for no reason.
+        var pending = await ledger.SnapshotAsync(ct).ConfigureAwait(false);
+        if (pending.Count == 0)
+        {
+            return 0;
+        }
+
         // The approvals service and the Hive applier come from other components. Until the host has registered them there is
-        // nothing to read a decision from, so the pass does nothing and the ledger keeps its entries.
-        if (services.GetService(typeof(IApprovalStore)) is not IApprovalStore store
-            || services.GetService(typeof(ApprovalService)) is not ApprovalService approvals
-            || services.GetService(typeof(HiveGrantApplier)) is not HiveGrantApplier applier)
+        // nothing to read a decision from, so the pass does nothing and the ledger keeps its entries. An applier that cannot be
+        // built (no memory vault configured) degrades the same way, and is logged once, not every pass.
+        IApprovalStore? store;
+        ApprovalService? approvals;
+        HiveGrantApplier? applier;
+        try
+        {
+            store = services.GetService(typeof(IApprovalStore)) as IApprovalStore;
+            approvals = services.GetService(typeof(ApprovalService)) as ApprovalService;
+            applier = services.GetService(typeof(HiveGrantApplier)) as HiveGrantApplier;
+        }
+        catch (InvalidOperationException ex)
+        {
+            if (Interlocked.Exchange(ref _unavailableLogged, 1) == 0)
+            {
+                LogApplierUnavailable(ex.Message);
+            }
+
+            return 0;
+        }
+
+        if (store is null || approvals is null || applier is null)
         {
             return 0;
         }
 
         var applied = 0;
-        foreach (var (id, change) in await ledger.SnapshotAsync(ct).ConfigureAwait(false))
+        foreach (var (id, change) in pending)
         {
             var row = await store.GetAsync(id, ct).ConfigureAwait(false);
             if (row is null || row.Tool != OwnerQueueHiveGrantApprovals.ToolName)
@@ -96,6 +124,9 @@ public sealed partial class HiveGrantApprovalSweeper(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Hive grant change {Ticket} was approved but could not be applied; it will be retried.")]
     private partial void LogApplyFailed(Exception ex, Guid ticket);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Approved Hive grant changes cannot be applied: {Reason} They stay in the ledger until it is available. This is logged once.")]
+    private partial void LogApplierUnavailable(string reason);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Hive grant approval sweep failed.")]
     private partial void LogSweepFailed(Exception ex);

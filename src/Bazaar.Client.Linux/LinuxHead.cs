@@ -38,6 +38,8 @@ using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.Posture;
 using Bazaar.Client.Preferences;
 using Bazaar.Client.Preferences.Abstractions;
+using Bazaar.Client.Presence;
+using Bazaar.Client.Presence.Abstractions;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
@@ -98,6 +100,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
     private readonly SharedWireClient _sharedWire;
+    private readonly PresenceReceiver _presence;
     private PaneModelFeeds _feeds = new();
     private int _disposed;
 
@@ -116,6 +119,12 @@ internal sealed class LinuxHead : IAsyncDisposable
             log($"Bazaar: {ex.Message}");
         }
 
+        // The dev environment (BAZAAR_TOKEN) is a signed-in token for the panes too, so the pane routes and the chat agree on who is connected.
+        if (options.Settings is { Token: { Length: > 0 } devToken } && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(ChatConnectionSettings.TokenVariable)))
+        {
+            ClientCredential.Use(() => devToken);
+        }
+
         // The saved session was loaded by Program.Main before the window (LinuxClientSessions.StartCredential), so the pane feeds carry it.
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
         _feeds = ServerPaneFeeds.Create(ClientServer.Current, "linux", options.ProjectId);
@@ -123,6 +132,8 @@ internal sealed class LinuxHead : IAsyncDisposable
         Directory.CreateDirectory(options.Paths.StateDirectory);
         // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
         _sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(Path.Combine(options.Paths.StateDirectory, "panes-cursors.json")), "panes-" + Environment.MachineName.ToLowerInvariant(), "linux", options.ClientBuild);
+        // Agent presence rides the panes' socket (docs/design/23): the Presence pane and the head's other presence views read it.
+        _presence = PresenceWiring.Attach(_sharedWire.Client);
         _sharedWire.Start();
         // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
         _terminalWire = options.Settings is { } server
@@ -160,10 +171,12 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
             .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
             .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
+            .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(Bazaar.SupportBundle.ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
             .WithCommunity(ClientServer.Current)
             .WithHiveGrants(_sharedWire.Requester)
+            .With<IAgentPresenceView>(_presence)
             .WithSoulProfiles(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(_gcList);
@@ -344,6 +357,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
+        _presence.Dispose();
         await _sharedWire.DisposeAsync().ConfigureAwait(false);
         await _gcChats.DisposeAsync().ConfigureAwait(false);
 
