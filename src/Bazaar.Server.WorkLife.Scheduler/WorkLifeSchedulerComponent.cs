@@ -1,7 +1,7 @@
+using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.WorkLife.Scheduler.Abstractions;
-using Bazaar.Server.Agents.Data;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;

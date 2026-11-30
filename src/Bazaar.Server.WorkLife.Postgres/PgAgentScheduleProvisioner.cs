@@ -1,6 +1,6 @@
+using Bazaar.Server.Company;
 using Cdax.Settings;
 using Npgsql;
-using Bazaar.Server.Company;
 
 namespace Bazaar.Server.WorkLife.Postgres;
 
