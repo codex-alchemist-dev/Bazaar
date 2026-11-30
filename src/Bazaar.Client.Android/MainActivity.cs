@@ -69,6 +69,20 @@ public class MainActivity : AvaloniaMainActivity
         _posture?.Refresh();
     }
 
+    // The OS ends a backgrounded app without a clean exit, so the crash sentinel is removed while the activity is not visible
+    // and written again when it returns. A kill in the background is then not reported as a crash on the next run (doc 43 section 7.5).
+    protected override void OnStart()
+    {
+        base.OnStart();
+        BazaarAndroidApplication.CrashCapture?.Arm();
+    }
+
+    protected override void OnStop()
+    {
+        BazaarAndroidApplication.CrashCapture?.Disarm();
+        base.OnStop();
+    }
+
     // The sign-in page hands its single-use code back as bazaar://signin?code=... (doc 45 section 2.6).
     protected override void OnNewIntent(Intent? intent)
     {

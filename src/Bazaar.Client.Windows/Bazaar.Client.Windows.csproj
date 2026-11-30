@@ -40,6 +40,7 @@
     <ProjectReference Include="..\Bazaar.Client.Community.Approvals\Bazaar.Client.Community.Approvals.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Preload\Bazaar.Client.Preload.csproj" />
     <ProjectReference Include="..\Bazaar.SupportBundle\Bazaar.SupportBundle.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Diagnostics\Bazaar.Client.Diagnostics.csproj" />
     <ProjectReference Include="..\Bazaar.Ex\Bazaar.Ex.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Commands\Bazaar.Client.Commands.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Launcher\Bazaar.Client.Launcher.csproj" />

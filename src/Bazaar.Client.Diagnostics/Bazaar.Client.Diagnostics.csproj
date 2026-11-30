@@ -10,5 +10,8 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Client.Diagnostics.Tests" />
+    <!-- The head tests drive the unhandled-exception handler without raising a real failure. -->
+    <InternalsVisibleTo Include="Bazaar.Client.Windows.Tests" />
+    <InternalsVisibleTo Include="Bazaar.Client.Linux.Tests" />
   </ItemGroup>
 </Project>
