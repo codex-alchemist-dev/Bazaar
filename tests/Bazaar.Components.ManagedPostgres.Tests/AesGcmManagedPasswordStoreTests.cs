@@ -110,6 +110,60 @@ public sealed class AesGcmManagedPasswordStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task A_move_that_fails_transiently_is_retried()
+    {
+        var path = Path.Combine(_directory, "superuser.enc");
+        var calls = 0;
+        var store = new AesGcmManagedPasswordStore(path, new FixedKey(Key(1)), (from, to) =>
+        {
+            if (++calls <= 2)
+            {
+                throw calls == 1 ? new IOException("sharing violation") : new UnauthorizedAccessException("denied");
+            }
+
+            File.Move(from, to, overwrite: true);
+        }, TimeSpan.Zero);
+
+        await store.SaveAsync("pw", TestContext.Current.CancellationToken);
+
+        Assert.Equal(3, calls);
+        Assert.Equal("pw", await store.LoadAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_move_that_keeps_failing_throws_and_removes_the_temp_file()
+    {
+        var path = Path.Combine(_directory, "superuser.enc");
+        var calls = 0;
+        var store = new AesGcmManagedPasswordStore(path, new FixedKey(Key(1)), (_, _) =>
+        {
+            calls++;
+            throw new IOException("locked");
+        }, TimeSpan.Zero);
+
+        await Assert.ThrowsAsync<IOException>(() => store.SaveAsync("pw", TestContext.Current.CancellationToken));
+
+        Assert.True(calls > 1);
+        Assert.Empty(Directory.GetFileSystemEntries(_directory));
+    }
+
+    [Fact]
+    public async Task A_move_failure_that_is_not_an_io_error_is_not_retried()
+    {
+        var path = Path.Combine(_directory, "superuser.enc");
+        var calls = 0;
+        var store = new AesGcmManagedPasswordStore(path, new FixedKey(Key(1)), (_, _) =>
+        {
+            calls++;
+            throw new InvalidOperationException("boom");
+        }, TimeSpan.Zero);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => store.SaveAsync("pw", TestContext.Current.CancellationToken));
+
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
     public async Task A_key_that_is_not_32_bytes_is_refused_before_any_write()
     {
         var path = Path.Combine(_directory, "superuser.enc");

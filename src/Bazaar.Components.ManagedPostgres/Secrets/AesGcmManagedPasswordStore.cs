@@ -7,11 +7,21 @@ namespace Bazaar.Components.ManagedPostgres.Secrets;
 /// Stores the superuser password encrypted with AES-256-GCM. The file holds nonce, tag and ciphertext only; the plaintext
 /// password is never written to disk. The key comes from <see cref="IManagedStoreKeyProvider"/>.
 /// </summary>
-public sealed class AesGcmManagedPasswordStore(string path, IManagedStoreKeyProvider keys) : IManagedPasswordStore
+public sealed class AesGcmManagedPasswordStore(
+    string path,
+    IManagedStoreKeyProvider keys,
+    Action<string, string> moveFile,
+    TimeSpan retryDelay) : IManagedPasswordStore
 {
+    private const int _moveAttempts = 6;
     private const int _keySize = 32;
     private const int _nonceSize = 12;
     private const int _tagSize = 16;
+
+    public AesGcmManagedPasswordStore(string path, IManagedStoreKeyProvider keys)
+        : this(path, keys, static (from, to) => File.Move(from, to, overwrite: true), TimeSpan.FromMilliseconds(25))
+    {
+    }
 
     public async Task<string?> LoadAsync(CancellationToken cancellationToken)
     {
@@ -74,7 +84,7 @@ public sealed class AesGcmManagedPasswordStore(string path, IManagedStoreKeyProv
         try
         {
             await WriteDurablyAsync(temp, blob, cancellationToken);
-            File.Move(temp, path, overwrite: true);
+            await MoveIntoPlaceAsync(temp, cancellationToken);
         }
         catch
         {
@@ -102,6 +112,24 @@ public sealed class AesGcmManagedPasswordStore(string path, IManagedStoreKeyProv
         await stream.WriteAsync(blob, cancellationToken);
         await stream.FlushAsync(cancellationToken);
         stream.Flush(flushToDisk: true);
+    }
+
+    private async Task MoveIntoPlaceAsync(string temp, CancellationToken cancellationToken)
+    {
+        // On Windows a concurrent reader or save can hold the target open for a moment, which makes the replace fail
+        // with a sharing violation or access denied. Retry briefly before giving up.
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                moveFile(temp, path);
+                return;
+            }
+            catch (Exception ex) when (attempt < _moveAttempts && ex is IOException or UnauthorizedAccessException)
+            {
+                await Task.Delay(retryDelay * attempt, cancellationToken);
+            }
+        }
     }
 
     private static void TryDelete(string file)
