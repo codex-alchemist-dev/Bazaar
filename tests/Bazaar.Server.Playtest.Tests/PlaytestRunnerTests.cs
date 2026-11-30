@@ -159,6 +159,7 @@ public sealed class PlaytestRunnerTests
         services.AddSingleton<IEngineHeadlessHost>(new FakeHeadlessHost());
         services.AddSingleton<IProjectHasher>(new FakeProjectHasher());
         services.AddSingleton<IPlaytestNoteWriter>(new RecordingNoteWriter());
+        services.AddSingleton<IPlaytestRunStore>(new InMemoryPlaytestRunStore());
         component.AddServices(services, new ConfigurationBuilder().Build());
         using var provider = services.BuildServiceProvider();
         Assert.IsType<PlaytestRunner>(provider.GetRequiredService<IPlaytestRunner>());
