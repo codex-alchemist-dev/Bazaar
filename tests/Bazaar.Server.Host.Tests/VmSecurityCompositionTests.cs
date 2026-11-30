@@ -7,6 +7,7 @@ using Bazaar.Server.VmEgress;
 using Bazaar.Server.VmGuestNonce;
 using Bazaar.Server.VmEgress.Approvals;
 using Bazaar.Server.VmMounts.Abstractions;
+using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.VmMounts.Providers.Canaries;
 using Bazaar.Server.VmMounts.Providers.Guest;
 using Bazaar.Server.VmMounts.Providers.Local;
@@ -219,12 +220,24 @@ public sealed class VmSecurityCompositionTests : IDisposable
     }
 
     [Fact]
+    public async Task With_no_proxy_address_a_vm_that_is_not_isolated_by_construction_does_not_start()
+    {
+        var guard = Build().GetServices<IVmStartGuard>().OfType<EgressStartGuard>().Single();
+        var open = new VmStartContext(Guid.NewGuid(), Guid.NewGuid(), "ref", "hyper-v", VmGuestOs.Linux);
+
+        var refusal = await guard.CheckAsync(open, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(refusal);
+    }
+
+    [Fact]
     public void Gaps_resolve_to_their_fail_closed_defaults()
     {
         var sp = Build();
 
-        // The host composes the egress provider for its OS, but no IEgressTargetResolver is registered yet, so the enforcer stays unavailable (fail closed, doc 16 WP9).
-        Assert.IsType<UnavailableEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
+        // The host supplies the agent-to-VM port, so the OS's egress provider is the enforcer, and the start guard stands in front of every VM start.
+        Assert.IsNotType<UnavailableEgressEnforcer>(sp.GetRequiredService<IEgressEnforcer>());
+        Assert.IsType<EgressStartGuard>(Assert.Single(sp.GetServices<IVmStartGuard>()));
         Assert.IsType<UnavailableVmPauser>(sp.GetRequiredService<IVmPauser>());
         Assert.IsType<UnavailableGuestScrubber>(sp.GetRequiredService<IGuestScrubber>());
         Assert.Null(sp.GetService<IMountManager>());

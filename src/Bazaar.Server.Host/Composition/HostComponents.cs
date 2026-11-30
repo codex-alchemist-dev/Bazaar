@@ -258,6 +258,7 @@ public static class HostComponents
         new ConstellationComponent(),
         new Bazaar.Server.GitSolarSystem.GitSolarSystemComponent(),
         new LibGit2HistoryComponent(),
+        new Bazaar.Server.Constellation.GraphRetrieval.GraphRetrievalCpuComponent(),
         new BackupComponent(),
         new SearchComponent(),
         new PgFtsSearchComponent(),

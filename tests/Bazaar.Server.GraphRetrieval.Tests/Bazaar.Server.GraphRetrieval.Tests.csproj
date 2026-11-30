@@ -13,7 +13,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Bazaar.Server.GraphRetrieval\Bazaar.Server.GraphRetrieval.csproj" />
-    <ProjectReference Include="..\..\src\Bazaar.Server.GraphRetrieval.Cpu\Bazaar.Server.GraphRetrieval.Cpu.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Constellation\Bazaar.Server.Constellation.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Constellation.GraphRetrieval.Cpu\Bazaar.Server.Constellation.GraphRetrieval.Cpu.csproj" />
   </ItemGroup>
 </Project>

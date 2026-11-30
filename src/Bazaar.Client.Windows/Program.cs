@@ -157,6 +157,7 @@ internal static class Program
                 .With(WindowsConstellationGpu.Create())
                 .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
                 .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
+                .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
                 .WithGitGui(ClientServer.Current)
                 .WithCommunity(ClientServer.Current)
                 // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
