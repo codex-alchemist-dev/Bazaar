@@ -246,6 +246,27 @@ public static class HostApplicationExtensions
         // The built-in person key eraser for the erasure coordinator, which the erasure component registers (doc 01 C01).
         services.AddBazaarErasurePostgres();
         services.AddBazaarStatusProvidersPostgres();
+        // The durable stores of the hardware probe, the resource ledger, the watchdog and sleep/wake (docs 74 and 75). Each is registered only when its
+        // provider component is on, so a host that leaves them off keeps the process-local stores and no ledger (the ledger then fails closed).
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.HardwareProbe.Postgres.HardwareProbePostgresComponent.ManifestDefinition))
+        {
+            Bazaar.Server.HardwareProbe.Postgres.HardwareProbePostgresServiceCollectionExtensions.AddBazaarHardwareProbePostgres(services);
+        }
+
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.ResourceLedger.Postgres.ResourceLedgerPostgresComponent.ManifestDefinition))
+        {
+            Bazaar.Server.ResourceLedger.Postgres.ResourceLedgerPostgresServiceCollectionExtensions.AddBazaarResourceLedgerPostgres(services);
+        }
+
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Watchdog.Postgres.WatchdogPostgresComponent.ManifestDefinition))
+        {
+            Bazaar.Server.Watchdog.Postgres.WatchdogPostgresServiceCollectionExtensions.AddBazaarWatchdogPostgres(services);
+        }
+
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.SleepWake.Postgres.SleepWakePostgresComponent.ManifestDefinition))
+        {
+            Bazaar.Server.SleepWake.Postgres.SleepWakePostgresServiceCollectionExtensions.AddBazaarSleepWakePostgres(services);
+        }
 
         // The sealed-storage components (doc 61) need an audit sink from the host; there is no silent default.
         services.TryAddSingleton<ISealAuditSink, HostSealAuditSink>();
