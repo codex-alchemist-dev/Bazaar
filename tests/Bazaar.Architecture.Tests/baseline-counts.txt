@@ -18,7 +18,6 @@ host-feature-files-baseline 1
 settings-doc-baseline 616
 unloaded-modules-baseline 23
 single-owner-seam-baseline 3
-fake-in-production-baseline 45
 duplicate-provides-baseline 1
 manifest-metadata-baseline 0
 library-target-frameworks-baseline 0
