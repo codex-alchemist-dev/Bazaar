@@ -6,7 +6,6 @@ using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Settings;
 using Bazaar.Server.Agents.Turns.Context;
 using Bazaar.Server.Agents.Turns.Posting;
-using Bazaar.Server.Agents.Turns.Runner;
 using Bazaar.Server.Agents.Turns.Start;
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
@@ -127,26 +126,30 @@ public sealed class AgentTurnsComponent : ICdaxModule
         // Tool calls the model makes go through the same dispatcher as every other tool call (grants, taint, audit).
         services.TryAddSingleton(sp => new TurnRunner(
             sp.GetRequiredService<ILeaseStore>(),
+            sp.GetRequiredService<IInboxStore>(),
             sp.GetRequiredService<ITurnStore>(),
             sp.GetRequiredService<ITurnStepStore>(),
-            sp.GetRequiredService<IInboxStore>(),
             sp.GetRequiredService<IModelGateway>(),
+            sp.GetRequiredService<ITurnContextAssembler>(),
             sp.GetRequiredService<IToolDispatcher>(),
-            sp.GetRequiredService<TurnRunnerOptions>(),
+            // Every reply goes through the GC post sink, so mention parsing and loop guards apply (doc 06, "Turn loop" step 5).
+            sp.GetRequiredService<IAgentPostSink>(),
+            sp.GetService<TimeProvider>() ?? TimeProvider.System,
+            sp.GetRequiredService<TurnRunnerOptions>() with
+            {
+                // Every tool definition a component added. A turn is offered only the ones its allowlist names.
+                ToolCatalogue = ToolCatalogue.Build(sp.GetServices<ModelToolDefinition>(), sp.GetRequiredService<IToolRegistry>()),
+            },
+            sp.GetService<IRunningTurnRegistrar>(),
+            ActivityReporter(sp),
             // Optional: with the Thinking GC module loaded, reasoning and steps go to the agent's Thinking GC (doc 01).
             sp.GetService<Bazaar.Server.ThinkingGc.IThinkingRecorder>(),
-            ActivityReporter(sp)));
-        // Every run, a subagent child included, is registered in the agent session directory for as long as it runs.
+            // A wake with no trigger GC (a card assignment) is answered where the component that owns it says.
+            sp.GetServices<ITurnReplyTarget>()));
+        // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
+        // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
         services.TryAddSingleton<ITurnRunner>(sp => new SessionRegisteringTurnRunner(
-            new TurnRunAdapter(
-                sp.GetRequiredService<TurnRunner>(),
-                sp.GetRequiredService<ITurnContextAssembler>(),
-                // Every tool definition a component added. A turn is offered only the ones its allowlist names.
-                ToolCatalogue.Build(sp.GetServices<ModelToolDefinition>(), sp.GetRequiredService<IToolRegistry>()),
-                // A reply to a wake with no trigger GC (a card assignment) is posted through the GC post sink when the Gc component is present.
-                sp.GetService<IAgentPostSink>(),
-                sp.GetServices<ITurnReplyTarget>(),
-                ActivityReporter(sp)),
+            sp.GetRequiredService<TurnRunner>(),
             sp.GetRequiredService<IAgentSessionRegistrar>()));
 
         AddScheduler(services, configuration);
