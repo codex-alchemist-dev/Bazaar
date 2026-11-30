@@ -56,6 +56,14 @@ For each PR, the server runs in a fresh clone of the commit:
 
 Results go to `check_runs`. Agent reports are data. Every tool call is traced with its exit code, so a run can be replayed.
 
+### Verification clone credential [PROPOSED]
+Added 2026-11-30 on the coordinator's decision, pending the owner's confirmation. The server-run gate clones the pull request's repository, so it needs a read-only credential.
+- A dedicated **verifier principal** holds the `github:repo:<name>` credential lease. It is never the pull request author's agent, so verification borrows no author authority, and it works for any head the base repository can fetch, a fork's included, through the forge's pull request ref (`refs/pull/N/head`).
+- The token is an installation token for the one repository with `contents: read`, minted host-side through `IGitHubAppTokenPort` (doc 14; doc 21 Tokens). It reaches git only through the process environment, never the command line or the clone's config, and never enters a VM (C05).
+- The installation id comes from the GitHub App installation the operator configured (`Bazaar:GitHub:Ingress:InstallationId`); the verifier principal from `Bazaar:GitHub:Verification:VerifierPrincipalId`.
+- **Fail closed:** with no verifier principal, no installation id or no token port, the pull request is recorded as a check run with verdict `error`, nothing is cloned or built, and the log names the missing setting.
+- OPEN: where commands run. DevSandbox has no command-execution API yet, so without a confined runner nothing builds unless the operator sets `Bazaar:Verification:AllowUnconfinedRunner`.
+
 ### Git workflow [PROPOSED]
 - Engine: `IGitProvider` (C12). Worktrees, merges and concurrency are tested by S23, including where the engine runs for a VM worktree.
 - Branch `agent/<task>`; one worktree per writer.

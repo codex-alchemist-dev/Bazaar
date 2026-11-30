@@ -1,10 +1,13 @@
 using Bazaar.Server.Gateway;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Skimmer.Data;
 using Bazaar.Server.Skimmer.Rules;
 using Bazaar.Server.Skimmer.Scoring;
+using Bazaar.Server.Skimmer.Settings;
 using Bazaar.Server.Skimmer.Shadow;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -29,13 +32,17 @@ public sealed class SkimmerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["gateway"],
         Provides: ["skimmer:shadow-gate"],
-        EnabledByDefault: false);
+        EnabledByDefault: false,
+        Description: "Skimmer Bouncer in shadow mode: scores incoming chat messages and logs what it would defer, without acting on them.",
+        Tags: ["chat", "safety", "optional"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection("Bazaar:Skimmer");
         var model = section["ScorerModel"] is { Length: > 0 } m ? m : "anthropic-direct:claude-haiku-5-5";
         var mode = Enum.TryParse<SkimmerMode>(section["Mode"], ignoreCase: true, out var parsed) ? parsed : SkimmerMode.Shadow;
@@ -43,6 +50,7 @@ public sealed class SkimmerComponent : ICdaxModule
         var timeoutMs = int.TryParse(section["ScorerTimeoutMs"], out var ms) && ms > 0 ? ms : 5000;
         var dmWakes = !bool.TryParse(section["DmAlwaysWakes"], out var dm) || dm;
 
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, SkimmerSettingContribution>());
         services.AddSingleton(new ShadowSettings(mode, threshold, TimeSpan.FromMilliseconds(timeoutMs), new GateRuleSettings(dmWakes)));
         services.TryAddSingleton<IRelevanceScorer>(sp => new GatewayRelevanceScorer(sp.GetRequiredService<IModelGateway>(), GatekeeperSubject, model));
         services.TryAddSingleton(sp => new ShadowGate(sp.GetRequiredService<IRelevanceScorer>()));

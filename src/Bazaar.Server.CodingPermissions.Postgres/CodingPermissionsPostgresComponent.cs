@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +15,9 @@ public sealed class CodingPermissionsPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["coding-permissions:provider:postgres"]);
+        Provides: ["coding-permissions:provider:postgres"],
+        Description: "Postgres lookup of approved push approvals for the coding permission gate.",
+        Tags: ["coding","permissions","postgres","provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -22,6 +25,7 @@ public sealed class CodingPermissionsPostgresComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
     }

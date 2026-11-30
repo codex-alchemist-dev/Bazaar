@@ -125,7 +125,7 @@ Scorer output is a closed object per agent, e.g. `{"agent":"…","category":"que
 - **Ordering:** within one GC, a wake delivers pending items in seq order. Across GCs, 06's priority applies (question 3).
 - **Idempotency:** keyed by (gc, seq, agent, prompt version); a duplicate NOTIFY makes no second wake.
 - **Edits:** a new `gc_message_version` (C09). Re-decide only if the edit adds a mention, DM target or critical category.
-- **Concurrency:** one consumer per agent; bounded queue; above `skimmer.queue_depth_limit`, rules only.
+- **Concurrency:** one consumer per agent; bounded queue; above `skimmer.queue_depth_limit`, rules only. The GC queue of the shadow host is bounded too (`Bazaar:Skimmer:MaxPendingGcs`, default 4096 distinct GCs, deduped). A GC that finds it full is counted (`Dropped`, gauge `Backlog`) and re-queued by a paged overflow sweep once there is room, so a flood delays a pass and never loses one.
 - **Failure:** the scorer times out after `skimmer.scorer_timeout_ms`, or errors, fails to parse, or the gateway is down: rules stand, unmatched items stay in the digest, and an item pending `skimmer.forced_wake_after_minutes` forces a wake. During a full outage, `skimmer.outage_policy` decides whether everything wakes instead.
 - **Scored cap and runs:** the cap in the table applies. A Lucky run (26) wakes through 06's `brainstorm` reason by default and does not use the scored cap. Only if question 7 picks the alternative does a live `gate_run_override` row exempt that agent for the run, up to `max_wakes`. Either way the override never bypasses the record or the invariant.
 - **Restart:** `gc_message` is the source of truth; missed seqs are re-decided on startup.

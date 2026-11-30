@@ -22,25 +22,11 @@
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Tui.Abstractions\Bazaar.Client.Tui.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Tui\Bazaar.Client.Tui.csproj" />
-    <ProjectReference Include="..\Bazaar.Client.Tui.Installer\Bazaar.Client.Tui.Installer.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Tui.Dashboard\Bazaar.Client.Tui.Dashboard.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Tui.Dashboard.Abstractions\Bazaar.Client.Tui.Dashboard.Abstractions.csproj" />
-    <ProjectReference Include="..\..\external\Module.Identity\src\Module.Identity.Abstractions\Module.Identity.Abstractions.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.PrivacyAudit\Bazaar.Server.PrivacyAudit.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.WebAdmin\Bazaar.Server.WebAdmin.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.WebAdmin.Abstractions\Bazaar.Server.WebAdmin.Abstractions.csproj" />
-    <ProjectReference Include="..\Bazaar.Roles\Bazaar.Roles.csproj" />
-    <ProjectReference Include="..\Bazaar.Roles.Abstractions\Bazaar.Roles.Abstractions.csproj" />
-    <ProjectReference Include="..\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.Setup\Bazaar.Server.Setup.csproj" />
-    <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
     <!--
-      The setup apply pieces (the Postgres apply gate, the plain console prompter, the settings catalogue) live once, in bazaar-admin
-      and the setup host. This program reuses them instead of copying them (doc 58: "no wizard logic of its own"). They reach Bazaar.Server
-      only through those two projects; this project has no direct reference to Bazaar.Server.
+      The server's pieces (the Postgres stores, the admin ports, the roles and audit implementations) reach this program only through
+      the composition root, Bazaar.Client.Tui.Host.Postgres. The installer's setup pieces are in bazaar-tui-installer (doc 58 section 2a).
     -->
-    <ProjectReference Include="..\Bazaar.Admin\Bazaar.Admin.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.Setup.Host\Bazaar.Server.Setup.Host.csproj" />
-    <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />
   </ItemGroup>
 </Project>

@@ -1,9 +1,4 @@
-using Bazaar.Admin;
 using Bazaar.Client.Tui.Dashboard;
-using Bazaar.Client.Tui.Installer;
-using Bazaar.Server.Setup;
-using Bazaar.Server.Setup.Host;
-using Cdax.Setup;
 
 namespace Bazaar.Client.Tui.Host;
 
@@ -16,14 +11,13 @@ public sealed record TuiHostEnvironment(
     TerminalEnvironment TerminalEnvironment,
     IReadOnlyDictionary<string, string?> Variables,
     ITuiHostWiring Wiring,
-    ISecretValueSource? Secrets = null,
     TimeProvider? Clock = null,
     Func<TimeSpan, CancellationToken, Task>? Delay = null);
 
 /// <summary>
-/// The program (doc 58 work packages 4 and 5): the installer mode and the dashboard mode behind one entry. It picks the mode, builds
-/// the pieces through <see cref="ITuiHostWiring"/>, and hands them to the heads that already exist (<see cref="TuiInstaller"/> and
-/// <see cref="DashboardShell"/>). It adds no setup logic and no screen logic.
+/// The resident program (doc 58 section 2, Ops): the dashboard over the server's admin ports, run 24/7 after setup. It picks the
+/// full-screen or plain view, builds the pieces through <see cref="ITuiHostWiring"/>, and hands them to the head that already exists
+/// (<see cref="DashboardShell"/>). It adds no setup logic: setup is the separate installer program (<c>bazaar-tui-installer</c>).
 /// </summary>
 public static class TuiHostCommandLine
 {
@@ -40,7 +34,7 @@ public static class TuiHostCommandLine
         ArgumentNullException.ThrowIfNull(host);
 
         var parsed = TuiHostArguments.Parse(args);
-        if (parsed.Command == TuiHostCommand.Help)
+        if (parsed.Help)
         {
             host.Output.WriteLine(TuiHostArguments.Usage);
             return Ok;
@@ -53,45 +47,6 @@ public static class TuiHostCommandLine
             return UsageOrUnreachable;
         }
 
-        var command = parsed.Command;
-        if (command == TuiHostCommand.Auto)
-        {
-            command = await ChooseAsync(host, ct).ConfigureAwait(false);
-        }
-
-        return command == TuiHostCommand.Install
-            ? await InstallAsync(host, ct).ConfigureAwait(false)
-            : await OpsAsync(host, ct).ConfigureAwait(false);
-    }
-
-    /// <summary>Doc 58 section 2: install mode when no owner exists, ops mode after. No reachable database means no owner yet.</summary>
-    private static async Task<TuiHostCommand> ChooseAsync(TuiHostEnvironment host, CancellationToken ct)
-    {
-        await using var ops = await TryOpenOpsAsync(host, ct).ConfigureAwait(false);
-        if (ops is not null && await ops.OwnerExistsAsync(ct).ConfigureAwait(false))
-        {
-            return TuiHostCommand.Ops;
-        }
-
-        return TuiHostCommand.Install;
-    }
-
-    private static async Task<int> InstallAsync(TuiHostEnvironment host, CancellationToken ct)
-    {
-        await using var wiring = await host.Wiring.OpenInstallAsync(host.Variables, ct).ConfigureAwait(false);
-        var options = new TuiInstallerOptions(
-            host.TerminalEnvironment,
-            host.Terminal,
-            TuiInstaller.SharedBackend(host.Variables, wiring.Gate, RegistrySetupSettingCatalog.Known),
-            () => new ConsoleSetupPrompter(host.Input, host.Output, host.Secrets),
-            SecretWriter: new UnavailableSecretWriter(),
-            FullScreenHostFactory: TuiInstaller.TerminalGuiHostFactory());
-        var run = await TuiInstaller.RunAsync(options, ct).ConfigureAwait(false);
-        return run.Result.ExitCode;
-    }
-
-    private static async Task<int> OpsAsync(TuiHostEnvironment host, CancellationToken ct)
-    {
         await using var wiring = await TryOpenOpsAsync(host, ct).ConfigureAwait(false);
         if (wiring is null)
         {
@@ -99,6 +54,24 @@ public static class TuiHostCommandLine
             return UsageOrUnreachable;
         }
 
+        // Doc 58 section 2: the dashboard needs an owner. Before setup there is nothing to show, so the program says so and stops.
+        var owner = await OwnerExistsAsync(host, wiring, ct).ConfigureAwait(false);
+        if (owner is null)
+        {
+            return UsageOrUnreachable;
+        }
+
+        if (owner == false)
+        {
+            host.Error.WriteLine("Setup is not done: no owner exists on this server yet. Run bazaar-tui-installer on this box, then start bazaar-tui again.");
+            return UsageOrUnreachable;
+        }
+
+        return await OpsAsync(wiring, host, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<int> OpsAsync(OpsWiring wiring, TuiHostEnvironment host, CancellationToken ct)
+    {
         var clock = host.Clock ?? TimeProvider.System;
         var mode = TuiModeSelector.Select(host.TerminalEnvironment);
         var style = mode.Mode == TuiMode.FullScreen ? new TuiStyle(useColor: true) : TuiStyle.Plain;
@@ -171,6 +144,21 @@ public static class TuiHostCommandLine
         }
 
         return Crashed;
+    }
+
+    /// <summary>The owner check, the same one the installer uses. Null when the database cannot answer: the program then stops, it never guesses.</summary>
+    private static async Task<bool?> OwnerExistsAsync(TuiHostEnvironment host, OpsWiring wiring, CancellationToken ct)
+    {
+        try
+        {
+            return await wiring.OwnerExistsAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The type only: a connection error can carry the connection string.
+            host.Error.WriteLine("The server database could not be read (" + exception.GetType().Name + ").");
+            return null;
+        }
     }
 
     private static async Task<OpsWiring?> TryOpenOpsAsync(TuiHostEnvironment host, CancellationToken ct)

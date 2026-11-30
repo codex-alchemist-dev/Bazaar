@@ -105,6 +105,32 @@ public sealed class VerificationGateTests : IDisposable
     }
 
     [Fact]
+    public async Task AddedRuntimeSkipFails()
+    {
+        Write("tests/Bazaar.Server.Tests/NewTests.cs", "public class NewTests\n{\n    [Fact]\n    public void E() { Assert.SkipWhen(true, \"no database\"); }\n}\n");
+        Commit("runtime skip");
+
+        var report = await RunGateAsync();
+
+        AssertFails(report, GateCheckKind.RuntimeSkips);
+        Assert.Equal(0, report.BaseSkipCount);
+        Assert.Equal(1, report.HeadSkipCount);
+    }
+
+    [Fact]
+    public async Task RemovedRuntimeSkipPasses()
+    {
+        Write("tests/Bazaar.Server.Tests/SkipTests.cs", "public class SkipTests\n{\n    [Fact]\n    public void S() { Assert.SkipUnless(false, \"x\"); }\n}\n");
+        Commit("base skip");
+        Write("tests/Bazaar.Server.Tests/SkipTests.cs", "public class SkipTests\n{\n    [Fact]\n    public void S() { }\n}\n");
+        Commit("skip removed");
+
+        var report = await RunGateAsync(reviewerFlag: true);
+
+        Assert.DoesNotContain(report.Findings, f => f.Check == GateCheckKind.RuntimeSkips && f.Severity == GateSeverity.Fail);
+    }
+
+    [Fact]
     public async Task AddedExplicitFails()
     {
         Write("tests/Bazaar.Server.Tests/NewTests.cs", "public class NewTests\n{\n    [Fact, Explicit]\n    public void E() { }\n}\n");
@@ -206,6 +232,13 @@ public sealed class VerificationGateTests : IDisposable
     public void TestCounterCountsFactsAndTheoryRows(string source, int expected) =>
         Assert.Equal(expected, TestCounter.Count(source));
 
+    [Theory]
+    [InlineData("Assert.SkipWhen(x, \"a\"); Assert.SkipUnless(y, \"b\"); Assert.Skip(\"c\");", 3)]
+    [InlineData("[Fact(Skip = \"later\")]", 1)]
+    [InlineData("if (a == b) { }", 0)]
+    public void TestCounterCountsSkipSites(string source, int expected) =>
+        Assert.Equal(expected, TestCounter.CountSkips(source));
+
     private static void AssertFails(GateReport report, params GateCheckKind[] expected)
     {
         Assert.False(report.Passed, Describe(report));
@@ -221,7 +254,7 @@ public sealed class VerificationGateTests : IDisposable
 
     private Task<GateReport> RunGateAsync(bool reviewerFlag = false, IReadOnlyList<CommandRecord>? submittedLog = null, bool requireArtifact = false)
     {
-        var gate = new VerificationGate(new FakeBuildRunner(_git, requireArtifact));
+        var gate = new VerificationGate(new FakeBuildRunner(_git, requireArtifact), new Bazaar.Server.Verification.Rules.ChangeRules());
         var request = new GateRequest(_repo, "main~1", "main", Path.Combine(_root, "work"), "fake-build", [], TimeSpan.FromSeconds(30), reviewerFlag, submittedLog);
         return gate.RunAsync(request);
     }
@@ -249,11 +282,11 @@ public sealed class VerificationGateTests : IDisposable
     /// <summary>Real git, fake build: the build "fails" on a marker in any source, "hangs" on another, and needs obj/ when asked.</summary>
     private sealed class FakeBuildRunner(IProcessRunner git, bool requireArtifact) : IProcessRunner
     {
-        public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken ct = default)
+        public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, IReadOnlyDictionary<string, string>? environment = null, CancellationToken ct = default)
         {
             if (executable == "git")
             {
-                return git.RunAsync(executable, arguments, workingDirectory, timeout, ct);
+                return git.RunAsync(executable, arguments, workingDirectory, timeout, environment, ct);
             }
 
             var text = string.Concat(Directory.EnumerateFiles(workingDirectory, "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));

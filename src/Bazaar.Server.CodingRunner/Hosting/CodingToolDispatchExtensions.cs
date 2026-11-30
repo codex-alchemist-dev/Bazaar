@@ -164,7 +164,7 @@ public static class CodingToolDispatchExtensions
 
         services.AddBazaarCodingToolHandlers();
         // The edit format per agent is benchmark-driven (doc 17, Settings); until a model has a measured format, every agent gets the default.
-        services.AddSingleton<ICodingToolHandler>(sp => new EditToolHandler(sp.GetRequiredService<EditToolRouter>(), _ => EditFormatSetting.Default));
+        services.AddSingleton<ICodingToolHandler>(sp => new EditToolHandler(sp.GetRequiredService<EditToolRouter>(), _ => EditFormatSetting.Default, sp.GetRequiredService<IGuestWorktreeSource>()));
         services.AddBazaarCodingRunner();
 
         foreach (var offer in Offers)

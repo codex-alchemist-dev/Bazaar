@@ -1,4 +1,5 @@
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -20,12 +21,15 @@ public sealed class SealedStorageComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["identity-kek"],
-        Provides: ["security:sealed-storage"]);
+        Provides: ["security:sealed-storage"],
+        Description: "Encrypts and tamper-checks on-disk data through the active key provider, with scopes kept in the host data folder.",
+        Tags: ["security", "storage", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var dataRoot = configuration[KekComponent.DataRootKey]
             ?? throw new InvalidOperationException($"{KekComponent.DataRootKey} is required to place sealed storage.");
         services.TryAddSingleton<ISealAnchor>(_ => new FileSealAnchor(Path.Combine(dataRoot, "sealed-anchor")));

@@ -52,13 +52,14 @@ public class ComponentGraphTests
     }
 
     [Fact]
-    public void A_hard_cycle_is_rejected_even_when_soft_links_exist()
+    public void A_hard_cycle_is_allowed_and_listed_together_even_when_soft_links_exist()
     {
-        var ex = Assert.Throws<ComponentGraphException>(() => ComponentGraph.Order(
+        var ordered = ComponentGraph.Order(
             [new ComponentManifest("a", "0.1.0", ComponentKind.Feature, ["b"], [], ["c"]),
-             new ComponentManifest("b", "0.1.0", ComponentKind.Feature, ["a"], [])]));
+             new ComponentManifest("b", "0.1.0", ComponentKind.Feature, ["a"], []),
+             M("c")]);
 
-        Assert.Contains("cycle", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(["a", "b", "c"], ordered.Select(m => m.Id));
     }
 
     [Fact]
@@ -86,12 +87,13 @@ public class ComponentGraphTests
     }
 
     [Fact]
-    public void Cycle_names_every_component_in_it_and_nothing_outside_it()
+    public void Plan_puts_the_members_of_a_cycle_in_one_group_and_nothing_outside_it()
     {
-        var ex = Assert.Throws<ComponentGraphException>(() =>
-            ComponentGraph.Order([M("a", "b"), M("b", "a"), M("c")]));
+        var plan = ComponentGraph.Plan([M("a", "b"), M("b", "a"), M("c")]);
 
-        Assert.Contains("among: a, b.", ex.Message, StringComparison.Ordinal);
+        Assert.Equal([["a", "b"], ["c"]], plan.Select(g => g.Ids.ToArray()));
+        Assert.True(plan[0].IsCycle);
+        Assert.False(plan[1].IsCycle);
     }
 
     [Fact]

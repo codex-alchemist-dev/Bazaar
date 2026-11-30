@@ -1,4 +1,5 @@
 using Bazaar.Server.BrowserPool.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -23,14 +24,19 @@ public sealed class BrowserPoolLinuxHostComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["browser-pool"],
-        Provides: ["browser-pool:linux-host"]);
+        Provides: ["browser-pool:linux-host"],
+        Description: "Linux pool VM host. Runs browser sessions in Linux VMs in place of the pool's fail-closed default.",
+        Tags: ["browser", "vm"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
 
     /// <inheritdoc />
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         AddServices(services, configuration, OperatingSystem.IsLinux());
+    }
 
     internal static void AddServices(IServiceCollection services, IConfiguration configuration, bool isLinux)
     {

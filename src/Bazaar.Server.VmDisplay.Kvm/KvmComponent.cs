@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmDisplay.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -19,7 +20,9 @@ public sealed class KvmComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vm-display"],
-        Provides: ["vm-display:hypervisor-kvm"]);
+        Provides: ["vm-display:hypervisor-kvm"],
+        Description: "KVM hypervisor console adapter for VM screen display, one of several backends that can coexist.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -28,6 +31,7 @@ public sealed class KvmComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         KvmOptions options = KvmOptions.Bind(configuration);

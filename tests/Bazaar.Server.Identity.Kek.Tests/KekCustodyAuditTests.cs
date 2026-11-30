@@ -30,6 +30,7 @@ public sealed class KekCustodyAuditTests
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = Path.GetTempPath(),
             [KekComponent.KekProviderKey] = "file",
         });

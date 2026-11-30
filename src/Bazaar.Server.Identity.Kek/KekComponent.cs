@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -22,7 +23,9 @@ public sealed class KekComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["identity:kek:provider", "identity:dek:service", "secrets:kek"]);
+        Provides: ["identity:kek:provider", "identity:dek:service", "secrets:kek"],
+        Description: "Key encryption key (KEK) module: the provider interface that seals the data encryption keys for identity and secrets.",
+        Tags: ["identity", "secrets"]);
 
     /// <summary>The configuration key holding <c>identity.kek_provider</c>.</summary>
     public const string KekProviderKey = "Bazaar:Identity:KekProvider";
@@ -80,19 +83,29 @@ public sealed class KekComponent : ICdaxModule
         return KekProviderFactory.Create(configuration[KekProviderKey], bootRoot, KekOpenMode.CreateIfMissing, registrations);
     }
 
+    /// <summary>The development opt-out of doc 63 section 8 (<c>Bazaar:Host:DataVolume:DevOptOut</c> in a Development environment). Mirrors the rule in the data volume module, which this module cannot reference.</summary>
+    private static bool IsDevOptOut(IConfiguration configuration) =>
+        bool.TryParse(configuration["Bazaar:Host:DataVolume:DevOptOut"], out var optOut) && optOut
+        && string.Equals(Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT"), "Development", StringComparison.OrdinalIgnoreCase);
+
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IKekProvider>(sp =>
         {
             var kind = KekProviderFactory.NormaliseKind(configuration[KekProviderKey]);
             var registrations = sp.GetServices<IKekProviderRegistration>().ToList();
             var bootRoot = configuration[BootRootKey];
+            // A normal start never creates a KEK (doc 63 section 5). Without a boot root only the audited development opt-out
+            // (doc 63 section 8: Development environment plus the explicit key) keeps the data-root key, created on first run.
+            if (string.IsNullOrWhiteSpace(bootRoot) && !IsDevOptOut(configuration))
+                throw new KekMissingException($"{BootRootKey} is not set and the development opt-out is off. The host never creates a KEK at start (data_volume_not_initialised).");
             var root = !string.IsNullOrWhiteSpace(bootRoot)
                 ? bootRoot
                 : configuration[DataRootKey]
                     ?? throw new InvalidOperationException($"{BootRootKey} or {DataRootKey} is required to open the KEK.");
             // With a boot root the install follows doc 63: the key lives outside the encrypted data root and the host only
-            // opens it. Without one the install predates doc 63 and keeps the old location until it is migrated.
+            // opens it. The development opt-out keeps a data-root key.
             var openMode = string.IsNullOrWhiteSpace(bootRoot) ? KekOpenMode.CreateIfMissing : KekOpenMode.OpenExisting;
             // Only the file kind has custody events and a keyring; the other kinds need neither registered.
             if (kind != _fileKind)

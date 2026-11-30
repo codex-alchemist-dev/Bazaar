@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,7 +18,9 @@ public sealed class CodingGitGitHubComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["coding-git:provider:github"]);
+        Provides: ["coding-git:provider:github"],
+        Description: "Git engine, push port and repo sources for the coding harness over the git and GitHub modules.",
+        Tags: ["coding","git","github","provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -25,6 +28,7 @@ public sealed class CodingGitGitHubComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
     }

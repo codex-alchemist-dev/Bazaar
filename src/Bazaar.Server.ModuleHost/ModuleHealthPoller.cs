@@ -1,4 +1,5 @@
 using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -6,14 +7,14 @@ using Microsoft.Extensions.Logging;
 namespace Bazaar.Server.ModuleHost;
 
 /// <summary>
-/// Produces the health reports that feed <see cref="ModuleActivationHost.ApplyHealthAsync"/>. Every <see cref="IModuleHealthContract"/>
+/// Produces the health reports that feed <see cref="ModuleActivationHost.ApplyHealthAsync"/>. Every <see cref="IModuleHealth"/>
 /// the host has registered is probed for liveness and readiness (doc 46 section 7) on a timer, each probe under
 /// <see cref="ModuleHealthProbeRunner"/> so a slow or throwing probe is Failing, never a hang. A contract whose id is not a component
 /// of this host is ignored by the activation host. The interval is <c>Bazaar:ModuleHost:HealthIntervalSeconds</c> (default 30,
 /// kept between 5 and 3600).
 /// </summary>
 public sealed partial class ModuleHealthPoller(
-    IEnumerable<IModuleHealthContract> contracts,
+    IEnumerable<IModuleHealth> contracts,
     ModuleActivationHost host,
     IConfiguration configuration,
     TimeProvider time,
@@ -22,7 +23,13 @@ public sealed partial class ModuleHealthPoller(
     /// <summary>The default polling interval.</summary>
     public const int DefaultIntervalSeconds = 30;
 
-    private readonly IReadOnlyList<IModuleHealthContract> _contracts = [.. contracts];
+    // One contract per module. A module's own contract wins over the manifest-derived one the module registers as its starting point.
+    private readonly IReadOnlyList<IModuleHealth> _contracts =
+    [
+        .. contracts
+            .GroupBy(c => c.ModuleId, StringComparer.Ordinal)
+            .Select(g => g.FirstOrDefault(c => c is not ManifestModuleHealth) ?? g.First()),
+    ];
 
     /// <summary>The polling interval, from configuration.</summary>
     public TimeSpan Interval =>
@@ -38,10 +45,15 @@ public sealed partial class ModuleHealthPoller(
         }
 
         var reports = new List<ModuleHealthReport>(_contracts.Count);
-        foreach (var contract in _contracts.DistinctBy(c => c.ModuleId, StringComparer.Ordinal))
+        foreach (var contract in _contracts)
         {
-            var live = await ModuleHealthProbeRunner.RunAsync(contract.LivenessAsync, time, cancellationToken: ct).ConfigureAwait(false);
-            var ready = await ModuleHealthProbeRunner.RunAsync(contract.ReadinessAsync, time, cancellationToken: ct).ConfigureAwait(false);
+            // Doc 46 section 10.1 budgets: liveness 50 ms, readiness 500 ms. A check past its budget is Failing here, as the runner does for any probe.
+            var live = await ModuleHealthProbeRunner.RunAsync(
+                async t => ModuleHealthMapping.ToCheck(await contract.LivenessAsync(t).ConfigureAwait(false), time),
+                time, ModuleHealthBudgets.Liveness, ct).ConfigureAwait(false);
+            var ready = await ModuleHealthProbeRunner.RunAsync(
+                async t => ModuleHealthMapping.ToCheck(await contract.ReadinessAsync(t).ConfigureAwait(false), time),
+                time, ModuleHealthBudgets.Readiness, ct).ConfigureAwait(false);
             reports.Add(new ModuleHealthReport(contract.ModuleId, [live, ready]));
         }
 

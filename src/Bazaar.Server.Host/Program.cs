@@ -2,27 +2,33 @@ using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
+using Bazaar.Server.Dashboard;
 using Bazaar.Server.Approvals.Http;
+using Bazaar.Server.Components.Backup.Http;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Community.Drafts;
 using Bazaar.Server.Community.Observatory;
 using Bazaar.Server.CompanyMemory;
+using Bazaar.Server.Twin;
 using Bazaar.Server.Council.Http;
+using Bazaar.Server.Gc.Edit;
+using Bazaar.Server.DeviceEnrolment.Http;
+using Bazaar.Server.GcMetadata;
 using Bazaar.Server.GitHub;
-using Bazaar.Server.Host.Analytics;
 using Bazaar.Server.Host.Auth;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.GeneticMemory;
 using Bazaar.Server.Host.Http;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.OfflineSync;
+using Bazaar.Server.Settings.Http;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.SignIn;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Bazaar.Server.SoulProfile;
+using Bazaar.Server.Status.Http;
 using Bazaar.Server.TalentPool.Http;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
@@ -41,6 +47,11 @@ if (args.Length > 0 && args[0].Equals("migrate", StringComparison.OrdinalIgnoreC
 if (args.Length > 0 && args[0].Equals("kek", StringComparison.OrdinalIgnoreCase))
 {
     return await KekSubcommand.RunAsync(args[1..], Console.Out);
+}
+
+if (args.Length > 0 && args[0].Equals("github-app", StringComparison.OrdinalIgnoreCase))
+{
+    return await GitHubAppSubcommand.RunAsync(args[1..], Console.Out);
 }
 
 if (args.Length > 0 && args[0].Equals("db", StringComparison.OrdinalIgnoreCase))
@@ -66,13 +77,8 @@ if (args.Length > 0 && args[0].Equals("memory-graph", StringComparison.OrdinalIg
 var builder = WebApplication.CreateBuilder(args);
 LegacyModuleSettings.Apply(builder.Configuration);
 
-// Doc 63 section 10: a setup plan named at start may ask for the data volume, and it must exist before PostgreSQL starts.
-var volumeSetup = await VolumeSetupOnStart.RunAsync(builder.Configuration, Console.Out);
-if (!volumeSetup.MayStart)
-{
-    return volumeSetup.ExitCode;
-}
-
+// Doc 63 sections 3 and 5: the host never creates a key, a volume or a cluster at start; it only mounts and verifies.
+// Creation is setup: `storage init` or `storage bootstrap --setup-plan <file>`, run before the host.
 builder.Configuration.AddVolumeHostConfig();
 builder.Configuration.AddKekHostConfig();
 
@@ -91,7 +97,7 @@ builder.Services.AddWindowsService(options => options.ServiceName = "Bazaar.Serv
 builder.Services.AddSystemd();
 
 var status = builder.Configuration.GetSection(BazaarStatusOptions.SectionName).Get<BazaarStatusOptions>() ?? new BazaarStatusOptions();
-builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(status.Address, status.Port));
+builder.WebHost.ConfigureKestrel(kestrel => HostTlsListener.Listen(kestrel, status.Address, status.Port));
 
 var app = builder.Build();
 app.UseBazaarGetOnly();
@@ -102,11 +108,14 @@ app.MapBazaarSignIn();
 app.MapBazaarSignInWebAuthn();
 app.MapBazaarHttpSurface();
 app.MapBazaarSearchRoutes(HttpSurfaceEndpoints.Guarded);
+app.MapBazaarDmAccessRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarVaultRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarBlobRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarConstellationRoutes(HttpSurfaceEndpoints.Guarded);
+Bazaar.Server.GitSolarSystem.GitSolarRoutes.Map(app, HttpSurfaceEndpoints.GuardAsync);
 app.MapBazaarOfflineSync();
 app.MapBazaarGeneticMemoryHost();
+app.MapTwin((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapCompanyMemory((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id.ToString("N"))));
 app.MapArchive((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapCouncilEscalations((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
@@ -114,17 +123,26 @@ app.MapBazaarAuthWhoAmI();
 app.MapBazaarGitHubRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarCompanyReadRoutes();
 app.MapBazaarApprovalRoutes(HttpSurfaceEndpoints.Guarded);
+app.MapBazaarSettingsRoutes(HttpSurfaceEndpoints.Guarded);
+app.MapBazaarDeviceEnrolmentRoutes();
 app.MapCommunityLog();
 app.MapBazaarTalentToolGrants(route => route.RequireBazaarAuth());
 app.MapBazaarTalentLibrary(route => route.RequireBazaarAuth());
 app.MapCommunityDraftDecision();
 app.MapCommunityDraftReads();
-app.MapBazaarAnalytics(AnalyticsHostAuth.ResolveAsync);
+app.MapBazaarAnalytics(AnalyticsAuthentication.ResolveAsync);
+app.MapGcMessageHistory((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
+app.MapBazaarDashboard((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, new DashboardViewer(principal.Id, principal.Kind))));
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, BackupHttpComponent.ManifestDefinition.Id))
+{
+    app.MapBazaarRestoreRoutes();
+}
+
 app.MapBazaarSetup();
 app.MapBazaarWalkthrough();
 app.MapBazaarSoulProfile();
 app.MapBazaarAuthSignOut();
-app.UseBazaarWire();
+app.MapBazaarWireTransports();
 if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.Id))
 {
     app.MapBazaarWireDiscovery();

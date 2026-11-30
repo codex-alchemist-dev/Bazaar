@@ -1,10 +1,10 @@
-using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Roles.Abstractions;
-using Bazaar.Server.SignIn.WebAuthn.Credentials;
 using Cdax.Identity;
+using Bazaar.WebAuthn.Parsing;
+using Cdax.Identity.Passkeys;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -26,10 +26,12 @@ public sealed class WebAuthnAssertionVerifier(
     ILogger<WebAuthnAssertionVerifier>? logger = null) : IPasskeyAssertionVerifier
 {
     private const int _maxCredentialIdBytes = 1023;
-    private const int _maxAuthenticatorDataBytes = 2048;
     private const int _maxSignatureBytes = 512;
 
     private readonly byte[]? _rpIdHash = options.RpId is null ? null : SHA256.HashData(Encoding.UTF8.GetBytes(options.RpId));
+
+    /// <summary>Sign-in rules: synced passkeys are allowed, backup-flag consistency is required, and origins come from the operator list.</summary>
+    private readonly WebAuthnPolicy _policy = new() { AllowSyncedCredentials = true, RequireBackupFlagConsistency = true, IsOriginAllowed = options.IsOriginAllowed };
 
     public async Task<SignInIdentity?> VerifyAsync(string challenge, string assertionJson, CancellationToken ct = default)
     {
@@ -61,41 +63,39 @@ public sealed class WebAuthnAssertionVerifier(
 
         var rawId = WebAuthnWire.Decode(envelope.RawId, _maxCredentialIdBytes);
         var clientData = WebAuthnWire.Decode(response.ClientDataJSON, WebAuthnWire.MaxClientDataBytes);
-        var authData = WebAuthnWire.Decode(response.AuthenticatorData, _maxAuthenticatorDataBytes);
+        var authBytes = WebAuthnWire.Decode(response.AuthenticatorData, AuthenticatorData.MaxLength);
         var signature = WebAuthnWire.Decode(response.Signature, _maxSignatureBytes);
-        if (rawId is null || clientData is null || authData is null || signature is null || authData.Length < 37)
+        if (rawId is null || clientData is null || authBytes is null || signature is null
+            || !AuthenticatorData.TryParse(authBytes, out var auth))
         {
             return null;
         }
 
-        var credential = await credentials.FindByCredentialIdAsync(rawId, ct).ConfigureAwait(false);
+        var credential = await credentials.FindAsync(rawId, ct).ConfigureAwait(false);
         if (credential is null || credential.RevokedAt is not null)
         {
             return null;
         }
 
         if (!WebAuthnWire.ClientDataValid(clientData, "webauthn.get", challenge, options)
-            || !CryptographicOperations.FixedTimeEquals(authData.AsSpan(0, 32), _rpIdHash))
+            || !CryptographicOperations.FixedTimeEquals(auth.RpIdHash, _rpIdHash))
         {
             return null;
         }
 
-        var flags = authData[32];
-        if ((flags & WebAuthnWire.FlagUserPresent) == 0
-            || (flags & WebAuthnWire.FlagUserVerified) == 0
-            || ((flags & WebAuthnWire.FlagBackupState) != 0 && (flags & WebAuthnWire.FlagBackupEligible) == 0))
+        if (!auth.UserPresent || !auth.UserVerified || WebAuthnBackupFlags.Evaluate(auth, _policy) != BackupFlagResult.Accepted)
         {
             return null;
         }
 
-        if (!UserHandleMatches(response.UserHandle, credential.PrincipalId))
+        if (!UserHandleMatches(response.UserHandle, credential.HumanId))
         {
             return null;
         }
 
-        var signed = new byte[authData.Length + 32];
-        authData.CopyTo(signed, 0);
-        SHA256.HashData(clientData, signed.AsSpan(authData.Length));
+        var signed = new byte[authBytes.Length + 32];
+        authBytes.CopyTo(signed, 0);
+        SHA256.HashData(clientData, signed.AsSpan(authBytes.Length));
         using (var ecdsa = ECDsa.Create())
         {
             ecdsa.ImportSubjectPublicKeyInfo(credential.PublicKey, out _);
@@ -105,7 +105,7 @@ public sealed class WebAuthnAssertionVerifier(
             }
         }
 
-        var count = (long)BinaryPrimitives.ReadUInt32BigEndian(authData.AsSpan(33, 4));
+        var count = (long)auth.SignCount;
         if (!await AcceptSignCountAsync(credential, count, ct).ConfigureAwait(false))
         {
             // Not an exception: a rollback means the authenticator was cloned or the response replayed. Ids only, no key material.
@@ -113,10 +113,10 @@ public sealed class WebAuthnAssertionVerifier(
             return null;
         }
 
-        return new SignInIdentity(credential.PrincipalId, Cdax.Core.PrincipalKind.User, credential.DeviceId);
+        return new SignInIdentity(credential.HumanId, Cdax.Core.PrincipalKind.User, credential.DeviceId);
     }
 
-    private async Task<bool> AcceptSignCountAsync(StoredPasskeyCredential credential, long count, CancellationToken ct)
+    private async Task<bool> AcceptSignCountAsync(PasskeyCredential credential, long count, CancellationToken ct)
     {
         if (credential.SignCount == 0 && count == 0)
         {

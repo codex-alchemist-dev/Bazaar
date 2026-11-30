@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.Abstractions\Bazaar.Client.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Contracts\Bazaar.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Coding\Bazaar.Server.Coding.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Verification\Bazaar.Server.Verification.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.GitHub\Bazaar.Server.GitHub.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingWorkspace\Bazaar.Server.CodingWorkspace.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.CodingRunner\Bazaar.Server.CodingRunner.csproj" />

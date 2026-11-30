@@ -276,12 +276,12 @@ public class CouncilServiceTests
         Assert.Equal(VoteState.Escalated, (await VoteOf(h, id)).State);
 
         await Assert.ThrowsAsync<CouncilRejectedException>(() =>
-            service.ResolveEscalationAsync(id, "delta", null, CancellationToken.None));
+            service.ResolveEscalationAsync(id, CouncilHarness.OwnerId, "delta", null, CancellationToken.None));
         await Assert.ThrowsAsync<CouncilRejectedException>(() =>
-            service.ResolveEscalationAsync(id, ApprovalChoices.Yes, null, CancellationToken.None));
+            service.ResolveEscalationAsync(id, CouncilHarness.OwnerId, ApprovalChoices.Yes, null, CancellationToken.None));
         Assert.Equal(VoteState.Escalated, (await VoteOf(h, id)).State);
 
-        await service.ResolveEscalationAsync(id, "beta", "The owner sides with beta.", CancellationToken.None);
+        await service.ResolveEscalationAsync(id, CouncilHarness.OwnerId, "beta", "The owner sides with beta.", CancellationToken.None);
         Assert.Equal(VoteState.Decided, (await VoteOf(h, id)).State);
         Assert.Single(h.Writer.Writes);
         Assert.Contains("\"decided_by\":\"owner\"", h.Events.OfKind("council.decision").Single().PayloadJson);
@@ -294,7 +294,7 @@ public class CouncilServiceTests
         var h = new CouncilHarness();
         var id = await OpenThreeVoter(h);
         await Assert.ThrowsAsync<CouncilRejectedException>(() =>
-            h.CreateService().ResolveEscalationAsync(id, ApprovalChoices.Yes, null, CancellationToken.None));
+            h.CreateService().ResolveEscalationAsync(id, CouncilHarness.OwnerId, ApprovalChoices.Yes, null, CancellationToken.None));
     }
 
     [Fact]

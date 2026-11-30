@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -15,13 +16,17 @@ public sealed class HiveApprovalsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["hive"],
-        Provides: ["feature:hive-approvals"]);
+        SoftDependsOn: ["read-audit-npgsql", "security"],
+        Provides: ["feature:hive-approvals"],
+        Description: "Connects Hive Mind grant requests to the owner approvals queue.",
+        Tags: ["approvals", "memory"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

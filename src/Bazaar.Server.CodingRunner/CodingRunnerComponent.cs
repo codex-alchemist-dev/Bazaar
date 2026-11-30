@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +15,10 @@ public sealed class CodingRunnerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["coding-runner:tools"]);
+        SoftDependsOn: ["coding-git", "coding-permissions", "coding-review", "coding-store", "repomap", "subagents", "verification"],
+        Provides: ["coding-runner:tools"],
+        Description: "Tool runner for agent coding. Dispatches coding tools through the permission and git ports.",
+        Tags: ["coding", "agents"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -23,6 +27,7 @@ public sealed class CodingRunnerComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }
