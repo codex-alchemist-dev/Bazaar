@@ -34,6 +34,13 @@
     { "type": "Bazaar.Client.TimeMachine.TimeMachineModule", "assembly": "Bazaar.Client.TimeMachine.Avalonia", "member": "Pane" },
     { "type": "Bazaar.Client.GeneticMemory.Avalonia.GeneticMemoryPanes", "assembly": "Bazaar.Client.GeneticMemory.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Portability.Avalonia.PortabilityPanes", "assembly": "Bazaar.Client.Portability.Avalonia", "member": "Modules" },
+    // Optional modules (EnabledByDefault false): shipped here, loaded only when the head enables them (docs 74 to 77).
+    { "type": "Bazaar.Client.Support.SupportPaneModule", "assembly": "Bazaar.Client.Support.Avalonia" },
+    { "type": "Bazaar.Client.StatusIncidents.StatusIncidentsPaneModule", "assembly": "Bazaar.Client.StatusIncidents.Avalonia" },
+    { "type": "Bazaar.Client.Reimport.ReimportPaneModule", "assembly": "Bazaar.Client.Reimport.Avalonia" },
+    { "type": "Bazaar.Client.HardwareProbe.HardwarePaneModule", "assembly": "Bazaar.Client.HardwareProbe.Avalonia" },
+    { "type": "Bazaar.Client.Watchdog.WatchdogPaneModule", "assembly": "Bazaar.Client.Watchdog.Avalonia" },
+    { "type": "Bazaar.Client.SleepWake.SleepWakePaneModule", "assembly": "Bazaar.Client.SleepWake.Avalonia" },
     { "type": "Bazaar.Client.CompanyMemory.Panes.CompanyMemoryPaneModule", "assembly": "Bazaar.Client.CompanyMemory.Avalonia" },
     // The terminal pane comes last in pager order (doc 55, section 7).
     { "type": "Bazaar.Client.Calcinato.Panes.CalcinatoPanes", "assembly": "Bazaar.Client.Calcinato", "member": "Modules" }
