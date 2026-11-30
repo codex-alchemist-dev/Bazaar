@@ -2,13 +2,25 @@ using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.GitGui.ViewModels;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
+using Bazaar.Contracts.Modules;
 
 namespace Bazaar.Client.GitGui.Panes;
 
 /// <summary>Registers pane <c>git.view</c>. Reads <see cref="IGitRepoSource"/> from the context; without one the pane says so.</summary>
-public sealed class GitViewPaneModule : IPaneModule
+public sealed class GitViewPaneModule : IPaneModule, IClientModule
 {
     public string Id => GitGuiPaneKinds.View;
+
+    public ModuleManifest Manifest { get; } = FirstPartyManifest.Create(typeof(GitViewPaneModule), GitGuiPaneKinds.View, [GitGuiPaneKinds.View], ["ui:pane"]);
+
+    public void Register(ClientModuleBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        foreach (var kind in builder.Manifest.PaneKinds)
+        {
+            builder.AddPaneKind(kind);
+        }
+    }
 
     public void Register(PaneRegistry registry, PaneModuleContext context)
     {
@@ -19,9 +31,20 @@ public sealed class GitViewPaneModule : IPaneModule
 }
 
 /// <summary>Registers pane <c>git.prs</c>.</summary>
-public sealed class GitPrsPaneModule : IPaneModule
+public sealed class GitPrsPaneModule : IPaneModule, IClientModule
 {
     public string Id => GitGuiPaneKinds.Prs;
+
+    public ModuleManifest Manifest { get; } = FirstPartyManifest.Create(typeof(GitPrsPaneModule), GitGuiPaneKinds.Prs, [GitGuiPaneKinds.Prs], ["ui:pane"]);
+
+    public void Register(ClientModuleBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        foreach (var kind in builder.Manifest.PaneKinds)
+        {
+            builder.AddPaneKind(kind);
+        }
+    }
 
     public void Register(PaneRegistry registry, PaneModuleContext context)
     {
@@ -32,9 +55,20 @@ public sealed class GitPrsPaneModule : IPaneModule
 }
 
 /// <summary>Registers pane <c>git.pr</c>.</summary>
-public sealed class GitPrPaneModule : IPaneModule
+public sealed class GitPrPaneModule : IPaneModule, IClientModule
 {
     public string Id => GitGuiPaneKinds.Pr;
+
+    public ModuleManifest Manifest { get; } = FirstPartyManifest.Create(typeof(GitPrPaneModule), GitGuiPaneKinds.Pr, [GitGuiPaneKinds.Pr], ["ui:pane"]);
+
+    public void Register(ClientModuleBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        foreach (var kind in builder.Manifest.PaneKinds)
+        {
+            builder.AddPaneKind(kind);
+        }
+    }
 
     public void Register(PaneRegistry registry, PaneModuleContext context)
     {
@@ -45,9 +79,20 @@ public sealed class GitPrPaneModule : IPaneModule
 }
 
 /// <summary>Registers pane <c>git.diff</c>.</summary>
-public sealed class GitDiffPaneModule : IPaneModule
+public sealed class GitDiffPaneModule : IPaneModule, IClientModule
 {
     public string Id => GitGuiPaneKinds.Diff;
+
+    public ModuleManifest Manifest { get; } = FirstPartyManifest.Create(typeof(GitDiffPaneModule), GitGuiPaneKinds.Diff, [GitGuiPaneKinds.Diff], ["ui:pane"]);
+
+    public void Register(ClientModuleBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        foreach (var kind in builder.Manifest.PaneKinds)
+        {
+            builder.AddPaneKind(kind);
+        }
+    }
 
     public void Register(PaneRegistry registry, PaneModuleContext context)
     {

@@ -21,8 +21,9 @@ public sealed class SecurityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["psych-ward"],
+        SoftDependsOn: ["audit", "psych-ward"],
         Provides: ["feature:security"],
+        // The ward reports denials only when psych-ward is there; audit anchoring needs the audit log and is off by default.
         Description: "Owner approvals, the leased credential matcher, the agent tool policy engine and session taint tracking.",
         Tags: ["security", "approvals"]);
 

@@ -1,5 +1,4 @@
 using Bazaar.Server.CompanyMemory.Postgres;
-using Bazaar.Server.Knowledge.CompanyMemory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;

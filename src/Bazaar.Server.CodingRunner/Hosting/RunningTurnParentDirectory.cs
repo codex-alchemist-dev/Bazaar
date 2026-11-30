@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -36,6 +37,16 @@ public sealed class RunningTurnParentDirectory : IRuntimeSubagentParentDirectory
     }
 }
 
+/// <summary>The parent directory when the running-turn registry is not installed: no turn is running, so every spawn is refused.</summary>
+internal sealed class NoRuntimeSubagentParents : IRuntimeSubagentParentDirectory
+{
+    internal static NoRuntimeSubagentParents Instance { get; } = new();
+
+    /// <inheritdoc />
+    public ValueTask<RuntimeSubagentParent?> FindAsync(Guid parentTurnId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<RuntimeSubagentParent?>(null);
+}
+
 /// <summary>Registration for <see cref="RunningTurnParentDirectory"/>.</summary>
 public static class RunningTurnParentDirectoryExtensions
 {
@@ -47,8 +58,12 @@ public static class RunningTurnParentDirectoryExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddRunningTurnRegistry();
-        services.TryAddSingleton<IRuntimeSubagentParentDirectory>(sp =>
-            new RunningTurnParentDirectory(sp.GetRequiredService<IRunningTurnRegistry>()));
+        services.TryAddSingletonOrUnavailable<IRuntimeSubagentParentDirectory>(
+            "coding-runner",
+            "subagent-parent-directory",
+            [typeof(IRunningTurnRegistry)],
+            sp => new RunningTurnParentDirectory(sp.GetRequiredService<IRunningTurnRegistry>()),
+            _ => NoRuntimeSubagentParents.Instance);
         return services;
     }
 }

@@ -1,5 +1,6 @@
 using Bazaar.Server.Setup;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
@@ -13,7 +14,7 @@ public sealed class SecretReferencesTests
     [InlineData("systemd-creds:bazaar-kek")]
     public void Bootstrap_references_are_accepted_for_bootstrap_values(string reference)
     {
-        Assert.True(SecretReferences.IsValid(reference, SecretReferences.BootstrapFamilies));
+        Assert.True(SecretReferences.IsValid(reference, SecretReferences.BootstrapFamilies, BazaarSetupNaming.Options));
     }
 
     [Theory]
@@ -21,19 +22,19 @@ public sealed class SecretReferencesTests
     [InlineData("secret://bazaar/providers/anthropic/key")]
     public void Store_references_are_accepted_for_store_values(string reference)
     {
-        Assert.True(SecretReferences.IsValid(reference, SecretReferences.SecretStoreFamilies));
+        Assert.True(SecretReferences.IsValid(reference, SecretReferences.SecretStoreFamilies, BazaarSetupNaming.Options));
     }
 
     [Fact]
     public void A_store_reference_is_refused_for_a_bootstrap_value()
     {
-        Assert.False(SecretReferences.IsValid("secret://bazaar/kek", SecretReferences.BootstrapFamilies));
+        Assert.False(SecretReferences.IsValid("secret://bazaar/kek", SecretReferences.BootstrapFamilies, BazaarSetupNaming.Options));
     }
 
     [Fact]
     public void A_bootstrap_reference_is_refused_for_a_store_value()
     {
-        Assert.False(SecretReferences.IsValid("env:BAZAAR_KEK", SecretReferences.SecretStoreFamilies));
+        Assert.False(SecretReferences.IsValid("env:BAZAAR_KEK", SecretReferences.SecretStoreFamilies, BazaarSetupNaming.Options));
     }
 
     [Theory]
@@ -52,15 +53,15 @@ public sealed class SecretReferencesTests
     [InlineData("")]
     public void Literal_values_and_malformed_references_are_refused(string text)
     {
-        Assert.False(SecretReferences.IsValid(text, SecretReferences.BootstrapFamilies));
-        Assert.False(SecretReferences.IsValid(text, SecretReferences.SecretStoreFamilies));
+        Assert.False(SecretReferences.IsValid(text, SecretReferences.BootstrapFamilies, BazaarSetupNaming.Options));
+        Assert.False(SecretReferences.IsValid(text, SecretReferences.SecretStoreFamilies, BazaarSetupNaming.Options));
     }
 
     [Fact]
     public void Classify_names_the_family_and_none_for_plain_text()
     {
-        Assert.Equal(SecretReferenceFamily.Dpapi, SecretReferences.Classify("dpapi:C:\\x"));
-        Assert.Equal(SecretReferenceFamily.SecretStore, SecretReferences.Classify("secret://bazaar/a"));
-        Assert.Equal(SecretReferenceFamily.None, SecretReferences.Classify(SetupFixtures.Canary));
+        Assert.Equal(SecretReferenceFamily.Dpapi, SecretReferences.Classify("dpapi:C:\\x", BazaarSetupNaming.Options));
+        Assert.Equal(SecretReferenceFamily.SecretStore, SecretReferences.Classify("secret://bazaar/a", BazaarSetupNaming.Options));
+        Assert.Equal(SecretReferenceFamily.None, SecretReferences.Classify(SetupFixtures.Canary, BazaarSetupNaming.Options));
     }
 }

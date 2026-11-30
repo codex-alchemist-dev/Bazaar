@@ -1,7 +1,15 @@
+using System.Text.Json;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
+using Bazaar.Client.Council;
+using Bazaar.Client.Kodo;
 using Bazaar.Client.Linux;
+using Bazaar.Client.GeneticMemory.Avalonia;
 using Bazaar.Client.Linux.Updates;
+using Bazaar.Client.Portability.Avalonia;
+using Bazaar.Client.Presence;
+using Bazaar.Client.TimeMachine;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Linux.Tests;
@@ -36,9 +44,13 @@ public sealed class LinuxHeadTests : IDisposable
 
         string[] expected =
         [
-            PaneKinds.Dashboard, PaneKinds.VaultSearch, PaneKinds.Org, PaneKinds.Calendar,
+            PaneKinds.Dashboard, PaneKinds.VaultSearch, PaneKinds.Org, PaneKinds.Council, PaneKinds.Calendar,
             PaneKinds.InterruptStack, PaneKinds.ColdArchive, PaneKinds.Terminal,
-            PaneKinds.AgentAnalytics, PaneKinds.Settings, PaneKinds.GitSolarSystem, "git.view", "git.prs", "git.pr", "git.diff",
+            PaneKinds.AgentAnalytics, PaneKinds.Presence, PaneKinds.KodoStatus, PaneKinds.KodoFleet,
+            PaneKinds.Settings, PaneKinds.GitSolarSystem, "git.view", "git.prs", "git.pr", "git.diff",
+            PaneKinds.Health, PaneKinds.Twin, PaneKinds.Archive, PaneKinds.CompanyMemory, PaneKinds.Hive,
+            PaneKinds.TalentPool, PaneKinds.Souls, PaneKinds.PullRequests,
+            ReplayScrubberViewModel.PaneKind, GeneticMemoryReviewPaneViewModel.PaneKind, PortabilityImportPaneViewModel.PaneKind,
         ];
         foreach (var kind in expected)
         {
@@ -46,6 +58,77 @@ public sealed class LinuxHeadTests : IDisposable
         }
 
         Assert.Equal(head.Registry.Kinds.Count, head.Registry.Kinds.Distinct(StringComparer.Ordinal).Count());
+        // The phone approvals pane is not a desktop pane, and bazaar.analytics duplicates bazaar.agent-analytics (doc 25, Modules and client panels).
+        Assert.False(head.Registry.Contains(PaneKinds.Approvals));
+        Assert.False(head.Registry.Contains(PaneKinds.Analytics));
+        Assert.Contains(head.Loaded.Loaded, manifest => manifest.Id == PaneKinds.Hive);
+    }
+
+    [AvaloniaFact]
+    public async Task Kodo_council_and_presence_commands_open_their_panes_and_show_the_unavailable_state()
+    {
+        await using var head = Create();
+
+        (string CommandId, string Kind)[] panes =
+        [
+            (KodoMnemonics.StatusCommandId, PaneKinds.KodoStatus),
+            (KodoMnemonics.FleetCommandId, PaneKinds.KodoFleet),
+            (CouncilPaneModule.OpenCommandId, PaneKinds.Council),
+            (PresencePaneModule.OpenCommandId, PaneKinds.Presence),
+        ];
+        foreach (var (commandId, kind) in panes)
+        {
+            await head.RunCommandAsync(commandId);
+            Assert.Equal(kind, head.ShownKind);
+
+            var pane = head.Registry.Create(new PaneDescriptor(kind, kind, string.Empty, JsonSerializer.SerializeToElement(new { })));
+            Assert.True(head.Registry.TryBuildView(pane, out var view), kind);
+            Assert.IsAssignableFrom<Avalonia.Controls.Control>(view);
+        }
+
+        Assert.IsType<KodoStatusPane>(head.Registry.Create(new PaneDescriptor(PaneKinds.KodoStatus, "Kodo status", string.Empty, JsonSerializer.SerializeToElement(new { }))));
+    }
+
+    [AvaloniaFact]
+    public async Task Kodo_council_and_presence_commands_are_in_the_palette_with_their_mnemonics()
+    {
+        await using var head = Create();
+
+        var commands = head.Loaded.Commands;
+        Assert.Contains(commands, c => c.Id == KodoMnemonics.StatusCommandId && c.Mnemonic == "kstat");
+        Assert.Contains(commands, c => c.Id == KodoMnemonics.FleetCommandId && c.Mnemonic == "kfleet");
+        Assert.Contains(commands, c => c.Id == CouncilPaneModule.OpenCommandId && c.Mnemonic == "council");
+        Assert.Contains(commands, c => c.Id == PresencePaneModule.OpenCommandId && c.Mnemonic == "presence");
+    }
+
+    [AvaloniaFact]
+    public async Task Talent_souls_and_pull_requests_open_from_their_palette_commands()
+    {
+        await using var head = Create();
+
+        await head.RunCommandAsync("nav.talent");
+        Assert.Equal(PaneKinds.TalentPool, head.ShownKind);
+
+        await head.RunCommandAsync("nav.souls");
+        Assert.Equal(PaneKinds.Souls, head.ShownKind);
+
+        await head.RunCommandAsync("nav.pulls");
+        Assert.Equal(PaneKinds.PullRequests, head.ShownKind);
+    }
+
+    [AvaloniaFact]
+    public async Task The_time_machine_genetic_memory_and_import_palette_commands_open_their_panes()
+    {
+        await using var head = Create();
+
+        await head.RunCommandAsync(TimeMachineModule.OpenCommandId);
+        Assert.Equal(ReplayScrubberViewModel.PaneKind, head.ShownKind);
+
+        await head.RunCommandAsync(GeneticMemoryReviewPaneModule.ReviewCommandId);
+        Assert.Equal(GeneticMemoryReviewPaneViewModel.PaneKind, head.ShownKind);
+
+        await head.RunCommandAsync(PortabilityImportPaneModule.ImportCommandId);
+        Assert.Equal(PortabilityImportPaneViewModel.PaneKind, head.ShownKind);
     }
 
     [AvaloniaFact]

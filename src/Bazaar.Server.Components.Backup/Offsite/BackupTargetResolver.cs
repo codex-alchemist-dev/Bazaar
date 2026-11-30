@@ -28,7 +28,7 @@ public sealed class BackupTargetResolver(
 
     public async Task<IBackupTarget> ResolveAsync(CancellationToken ct)
     {
-        var current = await options.GetAsync(ct).ConfigureAwait(false);
+        var current = BackupTargetLocation.Apply(await options.GetAsync(ct).ConfigureAwait(false));
         switch (current.Target)
         {
             case OffsiteTargetKind.None:

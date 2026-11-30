@@ -1,8 +1,8 @@
+using Bazaar.Client.Kodo.Panes;
 using System.Net;
 using System.Text;
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Client.Kodo.Live;
-using Bazaar.Client.Kodo.Panes;
 using Bazaar.Client.Kodo.Wire;
 using Bazaar.Contracts.Panes;
 using Bazaar.Contracts.Wire;
@@ -96,10 +96,10 @@ public class KodoControlClientTests
     {
         var session = new KodoStreamSession(new FakeTimeProvider());
         var handler = new Handler(_ => Reply(HttpStatusCode.Conflict, "control_not_offered", "Frozen by an incident"));
-        var module = new KodoPaneModule(session, new KodoAllPermissions(), TimeProvider.System, null, Client(handler));
-        var registry = Bazaar.Client.Panes.Abstractions.PaneRegistry.Compose([module]);
+        var module = new KodoLiveSource(session, new KodoAllPermissions(), TimeProvider.System, null, Client(handler));
+        var registry = Bazaar.Client.Panes.Abstractions.PaneRegistry.Compose(KodoPanes.ModulesFor(module));
         var pane = (KodoStatusPane)registry.Create(new PaneDescriptor(PaneKinds.KodoStatus, "t", string.Empty, System.Text.Json.JsonElement.Parse("{}")));
-        pane.Model.Controls = [new KodoControlRow(KodoControl.Restart, "Restart", true, null)];
+        pane.Model!.Controls = [new KodoControlRow(KodoControl.Restart, "Restart", true, null)];
         session.Apply(new KodoFrameWire(1, "snapshot", DateTimeOffset.UnixEpoch, null, new KodoSnapshotWire(1, 1, DateTimeOffset.UnixEpoch, "healthy", "healthy", 90, null, [])));
 
         Assert.True(pane.Model.RequestControl(KodoControl.Restart));

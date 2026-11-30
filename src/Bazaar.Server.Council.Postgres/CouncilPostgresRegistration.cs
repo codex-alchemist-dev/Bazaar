@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Council.Health;
 using Bazaar.Server.Council.Service;
@@ -26,12 +27,28 @@ public static class CouncilPostgresRegistration
             sp.GetRequiredService<NpgsqlDataSource>(),
             sp.GetRequiredService<ICouncilReasoningCipher>()));
         services.TryAddSingleton<IGcMembership>(sp => new PgGcMembershipAdapter(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<ICouncilReasoningCipher>(sp => new PersonKeyCouncilReasoningCipher(
-            new PersonKeyStore(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IKekProvider>())));
+        // The cipher needs the KEK provider (identity-kek, a soft dependency). Without it every seal and open fails closed.
+        services.TryAddSingletonOrUnavailable<ICouncilReasoningCipher>(
+            "council-postgres",
+            "reasoning-cipher",
+            [typeof(IKekProvider)],
+            sp => new PersonKeyCouncilReasoningCipher(
+                new PersonKeyStore(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IKekProvider>())),
+            part => new UnavailableCouncilReasoningCipher(part));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHealthFactSource, CouncilHealthFactSource>(sp =>
             new CouncilHealthFactSource(sp.GetRequiredService<NpgsqlDataSource>())));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHealthProjectSource, CouncilHealthProjectSource>(sp =>
             new CouncilHealthProjectSource(sp.GetRequiredService<NpgsqlDataSource>())));
         return services;
     }
+}
+
+/// <summary>The reasoning cipher while the KEK provider is missing. Sealing and opening fail with <see cref="PartUnavailableException"/>, so nothing is stored in clear.</summary>
+internal sealed class UnavailableCouncilReasoningCipher(DegradedPart part) : ICouncilReasoningCipher
+{
+    public ValueTask<ReasoningCiphertext> SealAsync(string voterId, string plaintext, CancellationToken ct) =>
+        new(Task.FromException<ReasoningCiphertext>(new PartUnavailableException(part)));
+
+    public ValueTask<string> OpenAsync(string voterId, ReasoningCiphertext sealedText, CancellationToken ct) =>
+        new(Task.FromException<string>(new PartUnavailableException(part)));
 }

@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.Subagents;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +13,7 @@ public static class CodingWorkspaceServiceCollectionExtensions
     /// Registers the shipped sources with TryAdd, so an earlier registration (the VM mounts share source, the Git module's
     /// repository directory) wins: <see cref="IAgentWorkShareSource"/>, <see cref="IWorkShareLayout"/>, <see cref="ICodingRepoNameRules"/>, <see cref="ICodingRepoSource"/>
     /// and <see cref="ISubagentWorktreeAllocator"/>. <see cref="ISubagentParentWorkSource"/> is not registered: the host binds it.
-    /// <see cref="CodingGitService"/> must be registered (<c>AddBazaarCodingGit</c>) before the allocator is resolved.
+    /// <see cref="CodingGitService"/> is needed (<c>AddBazaarCodingGit</c>); without it the allocator answers "unavailable" (section 4.3).
     /// </summary>
     public static IServiceCollection AddBazaarCodingWorkspace(this IServiceCollection services, Action<CodingWorkspaceOptions>? configure = null)
     {
@@ -26,10 +27,15 @@ public static class CodingWorkspaceServiceCollectionExtensions
         services.TryAddSingleton<ICodingRepoSource>(sp => new ConfiguredCodingRepoSource(
             sp.GetRequiredService<CodingWorkspaceOptions>(),
             sp.GetRequiredService<ICodingRepoNameRules>()));
-        services.TryAddSingleton<ISubagentWorktreeAllocator>(sp => new GitSubagentWorktreeAllocator(
-            sp.GetRequiredService<CodingGitService>(),
-            sp.GetRequiredService<IWorkShareLayout>(),
-            sp.GetRequiredService<ISubagentParentWorkSource>()));
+        services.TryAddSingletonOrUnavailable<ISubagentWorktreeAllocator>(
+            "coding-workspace",
+            "worktrees",
+            [typeof(CodingGitService), typeof(ISubagentParentWorkSource)],
+            sp => new GitSubagentWorktreeAllocator(
+                sp.GetRequiredService<CodingGitService>(),
+                sp.GetService<IWorkShareLayout>() ?? new WorkShareLayout(sp.GetRequiredService<IAgentWorkShareSource>()),
+                sp.GetRequiredService<ISubagentParentWorkSource>()),
+            part => new UnavailableSubagentWorktreeAllocator(part));
         return services;
     }
 }

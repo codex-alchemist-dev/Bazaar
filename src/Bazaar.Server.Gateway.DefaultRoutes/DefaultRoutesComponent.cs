@@ -1,3 +1,5 @@
+using Bazaar.Server.Gateway.Postgres;
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -20,6 +22,8 @@ public sealed class DefaultRoutesComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["settings"],
         Provides: ["gateway:default-routes"],
+        // Soft: the gateway repositories hold the routes. Without them the seeder is idle (health: gateway-default-routes:seeder degraded).
+        SoftDependsOn: ["gateway"],
         Description: "Seeds the default custom/* delegated routes when FreeLLMAPI is installed.",
         Tags: ["gateway", "routing"]);
 
@@ -43,7 +47,7 @@ public static class DefaultRoutesServiceCollectionExtensions
         services.TryAddSingleton<IDelegatedWhitelistSource, SettingsDelegatedWhitelistSource>();
         services.TryAddSingleton<IDelegatedRouteStore, RepositoryDelegatedRouteStore>();
         services.TryAddSingleton<DefaultDelegatedRouteSeeder>();
-        services.AddHostedService(sp => sp.GetRequiredService<DefaultDelegatedRouteSeeder>());
+        services.AddHostedServiceOrIdle("gateway-default-routes", "seeder", [typeof(GatewayDirectoryRepository)], sp => sp.GetRequiredService<DefaultDelegatedRouteSeeder>());
         return services;
     }
 }

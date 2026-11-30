@@ -15,12 +15,12 @@ host-os-check-baseline 4
 host-npgsql-baseline 14
 fake-in-production-baseline 46
 host-feature-files-baseline 20
-settings-doc-baseline 713
-unloaded-modules-baseline 25
+settings-doc-baseline 712
+unloaded-modules-baseline 23
 single-owner-seam-baseline 3
 fake-in-production-baseline 46
 duplicate-provides-baseline 1
 manifest-metadata-baseline 0
 library-target-frameworks-baseline 0
-distribution-coverage-baseline 49
+distribution-coverage-baseline 22
 concept-owners-baseline 14

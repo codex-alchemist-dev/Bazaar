@@ -17,7 +17,8 @@ public sealed class ReadAuditNpgsqlComponent : ICdaxModule
         Id: "read-audit-npgsql",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        // The audited data source wraps the read-audit auditor, so this provider needs read-audit.
+        DependsOn: ["read-audit"],
         Provides: ["read-audit:data-source:npgsql"],
         Description: "Npgsql provider for read audit that records reads of Postgres data into the audit trail.",
         Tags: ["audit", "data", "provider"]);
