@@ -21,6 +21,8 @@ using Bazaar.Server.Providers.Windows.Postgres;
 using Bazaar.Server.PsychWard;
 using Bazaar.Server.PsychWard.Postgres;
 using Bazaar.Server.Reputation.Postgres;
+using Bazaar.Server.ReviewLedger;
+using Bazaar.Server.ReviewLedger.Postgres;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
@@ -201,6 +203,9 @@ public static class HostCompositionExtensions
         services.AddReputationPostgres();
         services.AddBazaarOutcomeLedger();
         services.AddOutcomeLedgerPostgres();
+        // Peer review capture (doc 11): the Postgres store replaces the in-memory default, so the ledger never runs unbacked in the host.
+        services.AddBazaarReviewLedger();
+        services.AddBazaarReviewLedgerPostgres();
         services.AddBazaarLoopGuardPostgres();
         services.AddBazaarLoopTripHandling();
         return services;
