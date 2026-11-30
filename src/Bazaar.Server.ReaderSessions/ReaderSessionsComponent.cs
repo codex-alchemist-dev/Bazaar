@@ -2,6 +2,7 @@ using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.ReaderSessions;
 
@@ -32,6 +33,8 @@ public sealed class ReaderSessionsComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.TryAddSingleton(new ReaderRouteSettings(
+            string.IsNullOrWhiteSpace(configuration[ReaderRouteSettings.ConfigurationKey]) ? ReaderRouteSettings.DefaultRoute : configuration[ReaderRouteSettings.ConfigurationKey]!));
         services.AddBazaarReaderSessions();
     }
 }

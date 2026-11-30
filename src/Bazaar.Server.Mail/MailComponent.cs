@@ -1,3 +1,4 @@
+using Bazaar.Server.ReaderSessions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -21,7 +22,7 @@ public sealed class MailComponent : ICdaxModule
         Id: "mail",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
+        DependsOn: ["reader-sessions"],
         Provides: ["feature:mail"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
@@ -31,5 +32,8 @@ public sealed class MailComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton<ISendLedger, SendLedger>();
+        // Inbound mail text goes to a reader session; the actor sees the validated mail_triage fields only (doc 22 step 5, doc 15).
+        services.AddSingleton(MailTriageSchema.Schema);
+        services.TryAddSingleton<IMailTriage>(sp => new MailTriage(sp.GetRequiredService<IHandoverIntake>(), sp.GetRequiredService<ReaderRouteSettings>()));
     }
 }

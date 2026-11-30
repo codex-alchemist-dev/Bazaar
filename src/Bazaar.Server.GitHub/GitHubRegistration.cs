@@ -50,6 +50,10 @@ public static class GitHubRegistration
         // The in-memory default; the Postgres provider (Bazaar.Server.GitHub.Postgres) replaces it when a database exists.
         services.TryAddSingleton<IGitHubRateState, InMemoryGitHubRateState>();
 
+        // External issue and pull-request text goes to a reader session; the woken agent gets the validated github_item_triage hand-over (doc 21, doc 15).
+        services.AddSingleton(Bazaar.Server.GitHub.Ingress.GitHubItemTriageSchema.Schema);
+        // The sink builds the triage route itself when a reader exists (the reader-sessions component composed); without one it never wakes on a stranger's text.
+
         // Events poller (doc 21, Ingress). Off until Ingress:InstallationId, Ingress:Repositories and a real sink exist.
         services.TryAddSingleton(section.GetSection("Ingress").Get<GitHubIngressOptions>() ?? new GitHubIngressOptions());
         // The real sink needs the GC writer, and the durable directory and inbox writer the Postgres provider registers (AddBazaarGitHubPostgres);
@@ -58,7 +62,10 @@ public static class GitHubRegistration
             sp.GetService<Bazaar.Server.Gc.Write.IGcLogWriter>() is { } writer
             && sp.GetService<IGitHubInboxWriter>() is not null && sp.GetService<IGitHubGcDirectory>() is not null
                 ? GitHubPrGcRegistration.Decorate(sp, GitHubIssueGcRegistration.Decorate(sp, new GitHubGcEventSink(writer, sp.GetRequiredService<IGitHubInboxWriter>(), sp.GetRequiredService<IGitHubGcDirectory>(),
-                    sp.GetRequiredService<GitHubIngressOptions>(), sp.GetRequiredService<ILogger<GitHubGcEventSink>>())))
+                    sp.GetRequiredService<GitHubIngressOptions>(), sp.GetRequiredService<ILogger<GitHubGcEventSink>>(),
+                    sp.GetService<Bazaar.Server.ReaderSessions.IHandoverIntake>() is { } intake
+                        ? new Bazaar.Server.GitHub.Ingress.GitHubItemTriage(intake, sp.GetService<Bazaar.Server.ReaderSessions.ReaderRouteSettings>() ?? new Bazaar.Server.ReaderSessions.ReaderRouteSettings())
+                        : null)))
                 : new UnwiredGitHubEventSink());
         services.AddBazaarGitHubPrGc(configuration);
         // No-op defaults; the Postgres provider replaces them when a database exists.
