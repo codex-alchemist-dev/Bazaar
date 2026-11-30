@@ -1,0 +1,88 @@
+using Bazaar.Server.Skimmer.Digest;
+using Bazaar.Server.Skimmer.Rules;
+
+namespace Bazaar.Server.Skimmer.Promotion;
+
+/// <summary>The result of applying the live policy to one raw gate decision.</summary>
+/// <param name="Final">The decision to record. <c>Shadow</c> is false: this is what the gate did.</param>
+/// <param name="Wake">The wake to write before recording, or null when the message only waits in the digest.</param>
+public sealed record PromotionOutcome(GateDecision Final, PromotionWake? Wake);
+
+/// <summary>
+/// Turns one raw gate decision (the rules stage and the scorer, as <see cref="Shadow.ShadowGate"/> computed them) into what the live gate
+/// does (doc 13, "Placement" and "Scored cap"). A wake the policy does not allow becomes a defer, never a drop: the message stays in the
+/// digest. The policy never turns a defer into a wake on its own.
+/// </summary>
+public sealed class PromotionPolicy(IScoredWakeLedger? ledger, TimeProvider? time = null)
+{
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+
+    /// <summary>Applies the policy to one raw decision.</summary>
+    public async Task<PromotionOutcome> ApplyAsync(GateDecision raw, PromotionSettings settings, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(raw);
+        ArgumentNullException.ThrowIfNull(settings);
+
+        var live = raw with { Shadow = false };
+        var reason = ReasonOf(raw);
+        if (reason is null)
+        {
+            return new PromotionOutcome(live with { Decision = GateDecisions.Defer }, null);
+        }
+
+        if (!await WithinCapAsync(reason.Value, raw.AgentId, settings, ct).ConfigureAwait(false))
+        {
+            return new PromotionOutcome(live with { Decision = GateDecisions.Defer }, null);
+        }
+
+        return new PromotionOutcome(live, new PromotionWake(raw.AgentId, raw.GcId, raw.Seq, reason.Value));
+    }
+
+    /// <summary>The wake reason a raw decision asks for, or null when it asks for none.</summary>
+    private static PromotionReason? ReasonOf(GateDecision raw)
+    {
+        if (raw.Decision != GateDecisions.Wake)
+        {
+            return null;
+        }
+
+        return raw.Path switch
+        {
+            GatePaths.Mention => PromotionReason.Mention,
+            GatePaths.Dm => PromotionReason.Dm,
+            GatePaths.Critical => PromotionReason.Critical,
+            GatePaths.Scored => PromotionReason.Scored,
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// The scored cap (doc 13): <c>skimmer.scored_wake_cap_per_hour</c> live scored wakes per agent per hour. Mention-class wakes are exempt
+    /// while <c>skimmer.mention_exempt_from_scored_cap</c> is true; when it is false they share the cap. Without a ledger the cap cannot be
+    /// counted, so a scored wake is not allowed (fail closed); an exempt mention-class wake needs no count.
+    /// </summary>
+    private async Task<bool> WithinCapAsync(PromotionReason reason, Guid agentId, PromotionSettings settings, CancellationToken ct)
+    {
+        var mentionClass = reason is PromotionReason.Mention or PromotionReason.Dm or PromotionReason.Critical;
+        if (mentionClass && settings.MentionExemptFromScoredCap)
+        {
+            return true;
+        }
+
+        if (ledger is null || settings.ScoredWakeCapPerHour <= 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            var used = await ledger.CountLiveWakesAsync(
+                agentId, _time.GetUtcNow() - PromotionSettings.CapWindow, scoredOnly: settings.MentionExemptFromScoredCap, ct).ConfigureAwait(false);
+            return used < settings.ScoredWakeCapPerHour;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+}

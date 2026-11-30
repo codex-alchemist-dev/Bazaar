@@ -1,0 +1,64 @@
+using Bazaar.Server.Settings;
+using Bazaar.Server.Skimmer.Settings;
+using Cdax.Settings;
+
+namespace Bazaar.Server.Skimmer.Promotion;
+
+/// <summary>
+/// The settings the live (promotion) path reads (doc 13, "Settings"). Defaults match the settings table. Nothing here turns promotion on:
+/// <c>skimmer.mode</c> does, and only while <see cref="PromotionGuard"/> agrees.
+/// </summary>
+/// <param name="ScoredWakeCapPerHour">
+/// <c>skimmer.scored_wake_cap_per_hour</c>, default 20. Zero or less allows no scored wake. The key is not in the settings registry yet
+/// (doc 13 conflicts with doc 06 and doc 15 on its name), so it comes from <c>Bazaar:Skimmer:ScoredWakeCapPerHour</c> [PROPOSED].
+/// </param>
+/// <param name="MentionExemptFromScoredCap">
+/// <c>skimmer.mention_exempt_from_scored_cap</c>, default true. When false the mention, DM and critical wakes count toward the cap and
+/// are deferred over it.
+/// </param>
+public sealed record PromotionSettings(
+    int ScoredWakeCapPerHour = 20,
+    bool MentionExemptFromScoredCap = true)
+{
+    /// <summary>The window the cap counts over: one hour (doc 13: "per agent per hour").</summary>
+    public static TimeSpan CapWindow { get; } = TimeSpan.FromHours(1);
+}
+
+/// <summary>Resolves <see cref="PromotionSettings"/> for an agent.</summary>
+public interface IPromotionSettingsProvider
+{
+    /// <summary>The settings in force for the agent. Never throws: an unreadable setting falls back to its default.</summary>
+    ValueTask<PromotionSettings> GetAsync(Guid agentId, CancellationToken ct);
+}
+
+/// <summary>
+/// Reads the agent-scoped keys from the settings registry when a store is registered, and the rest from the config baseline. A store that
+/// is missing or fails gives the doc defaults, which are the tightest values (the cap defaults to 20 and mentions stay exempt).
+/// </summary>
+public sealed class PromotionSettingsProvider(PromotionSettings baseline, ISettingStore? store = null) : IPromotionSettingsProvider
+{
+    /// <inheritdoc />
+    public async ValueTask<PromotionSettings> GetAsync(Guid agentId, CancellationToken ct)
+    {
+        var result = baseline;
+        if (store is null)
+        {
+            return result;
+        }
+
+        var scope = agentId.ToString("D");
+        try
+        {
+            result = result with
+            {
+                MentionExemptFromScoredCap = await store.GetAsync(SkimmerSettings.MentionExemptFromScoredCapKey, scope, ct).ConfigureAwait(false),
+            };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Keep the baseline value: the doc default.
+        }
+
+        return result;
+    }
+}

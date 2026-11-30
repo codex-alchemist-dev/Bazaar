@@ -1,9 +1,12 @@
+using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Skimmer.Promotion;
 using Bazaar.Server.Skimmer.Shadow;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Gc.Skimmer;
 
@@ -18,6 +21,7 @@ public sealed class GcSkimmerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["skimmer", "gc"],
+        SoftDependsOn: ["agent-turns"],
         Provides: ["skimmer:gc-source"],
         EnabledByDefault: false,
         Description: "GC side of the Skimmer Bouncer: reads new messages and records shadow decisions, and queues nothing yet. Off by default until enabled.",
@@ -32,6 +36,10 @@ public sealed class GcSkimmerComponent : ICdaxModule
         var depth = int.TryParse(section["QueueDepthLimit"], out var d) && d >= 1 ? d : 200;
         var batch = int.TryParse(section["BatchSize"], out var b) && b >= 1 ? b : 50;
         var pending = int.TryParse(section["MaxPendingGcs"], out var p) && p >= 1 ? p : 4096;
+        // The wake writer exists only when the agent inbox does; without it the Skimmer guard says "not allowed" and nothing wakes early.
+        services.TryAddSingleton<IPromotionSink>(sp => sp.GetService<IInboxStore>() is { } inbox
+            ? new InboxPromotionSink(inbox, sp.GetService<TimeProvider>())
+            : UnavailablePromotionSink.Instance);
         services.AddSingleton(sp => new GcShadowConsumerOptions(sp.GetRequiredService<ShadowSettings>(), depth, batch, pending));
     }
 }
