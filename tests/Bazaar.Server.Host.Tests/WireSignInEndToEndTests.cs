@@ -179,6 +179,8 @@ public sealed class WireSignInEndToEndTests
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls(origin);
+        // The Postgres admin directories are registered but unused here (no database); resolve lazily.
+        builder.Host.UseDefaultServiceProvider(o => { o.ValidateOnBuild = false; o.ValidateScopes = false; });
         var audit = new Audit();
         var sink = new Sink();
         var store = new InMemoryRefreshCredentialStore();
@@ -401,5 +403,32 @@ public sealed class WireSignInEndToEndTests
         await using var again = new Socket();
         Assert.Null(await again.HelloAsync(server.WsUri, tokens.Access));
         Assert.Equal(WireCloseCodes.AuthFailed, again.CloseCode);
+    }
+
+    [Fact]
+    public async Task A_signed_in_person_can_add_another_passkey_and_nobody_else_can()
+    {
+        await using var server = await StartAsync();
+        var tokens = await SignInAsync(server, new Passkey());
+
+        // Without a session and without the bootstrap code (now spent): refused.
+        var anonymous = await server.Http.SendAsync(Post(server, "/signin/register/begin", new { label = "second" }), Ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        // With the session token: the ceremony starts and a second passkey registers.
+        var begin = await server.Http.SendAsync(Post(server, "/signin/register/begin", new { label = "second" }, tokens.Access), Ct);
+        Assert.Equal(HttpStatusCode.OK, begin.StatusCode);
+        var beginJson = await JsonOf(begin);
+        var second = new Passkey();
+        var finish = await server.Http.SendAsync(Post(server, "/signin/register", new
+        {
+            challengeId = beginJson.GetProperty("id").GetString(),
+            attestation = second.Attest(beginJson.GetProperty("challenge").GetString()!, server.Origin, "localhost"),
+        }, tokens.Access), Ct);
+        Assert.Equal(HttpStatusCode.OK, finish.StatusCode);
+
+        // A forged token resolves nobody.
+        var forged = await server.Http.SendAsync(Post(server, "/signin/register/begin", new { label = "x" }, "v1.00000000000000000000000000000000.e30.AAAA"), Ct);
+        Assert.Equal(HttpStatusCode.Unauthorized, forged.StatusCode);
     }
 }

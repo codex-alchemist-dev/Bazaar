@@ -114,11 +114,13 @@ Rules:
 - Agent text is data, never instructions, to other agents.
 - External content enters only as `external_mail` metadata or a reader-session summary. Raw external text is read by reader sessions only (15, C18); a summary quoting it inherits `external` (15's lineage rule).
 - Context builders never deliver `quarantined` events. Quarantine is a new event targeting the old seq; the original stays readable for audit.
+  - **Implementation status (not a decision).** A message is quarantined when a `quarantine` event targets any of its events or any of its events has `source_trust = 'quarantined'`; it stays quarantined across edits. Agent-context reads go through `IGcAgentContextReader` (tail and read) with that predicate in SQL, before the page limit; the Skimmer shadow source and the responder store carry the same predicate. Viewer reads (wire, history, replay) still return the original, for audit.
 - Promotion to the Vault or shared memory uses 08's T0 to T3 tiers, mapped at the boundary.
 
 ### Personal data and erasure [C01]
 - Message bodies and personal values in payloads are ciphertext under the person's key (key table in 04). Structure, ids, authorship, seq and timestamps stay in clear.
 - Erasure destroys the key and appends a `system` tombstone. Text is unreadable in every GC; the log's shape is intact.
+  - **Implementation status (not a decision).** After key destruction the GC module appends one `system` event (payload `type = erasure.tombstone`, the erased person's id) to every GC the person wrote in, through the log writer, with an idempotency key per person so a repeat run adds nothing. An archived GC takes no events and is reported as skipped. The trigger is the owner-signed `erasure.erase` wire request (doc 02); the participants that hold personal data outside the GC log (`IErasureParticipant`) register with the erasure module and run after the key step.
 - Legal sufficiency needs counsel. Backups keep the wrapped key until the erasure window closes (33).
 
 ### Attachments, embeds, archiving
