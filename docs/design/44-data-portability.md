@@ -1,6 +1,6 @@
 # Data Portability: Export, Import and Importer Modules
 
-Status: DRAFT (2026-11-13). Principles are DECIDED (owner, 2026-11-13). Formats and pipeline are PROPOSED. Named importers are PLANNED.
+Status: DRAFT (2026-11-13). Principles are DECIDED (owner, 2026-11-13). Formats and pipeline are PROPOSED. Named importers: importer code exists in `src/Bazaar.Server.Portability` for Milanote, Miro, Trello and Obsidian (checked 2026-11-30). The format details in this doc remain PLANNED.
 Owner questions: 6 (section 14).
 Depends on: 01-gc-data-model.md, 04-postgres-schema-and-migrations.md, 07-soul-system.md, 08-memory-system.md, 11-reputation-and-peer-review.md, 12-kanban-and-dependencies.md, 14-identity-service-and-passport.md, 15-security-taint-and-approvals.md, 18-vault.md, 19-constellation-and-git-solar-system.md, 23-observatory-and-usage.md, 33-backup-dr-and-export.md
 Used by: 33 (instance bundle), 32 (data-subject tools), 42 (module contract, planned), 46 (module health contract, planned), 48 (erasure, planned)

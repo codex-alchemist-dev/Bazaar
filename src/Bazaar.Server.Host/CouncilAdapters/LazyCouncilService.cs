@@ -17,7 +17,7 @@ internal sealed class LazyCouncilService(Func<ICouncilService> create) : ICounci
 
     public Task SubmitBallotAsync(Guid voteId, string voterId, Ballot ballot, CancellationToken ct) => _inner.Value.SubmitBallotAsync(voteId, voterId, ballot, ct);
 
-    public Task ResolveEscalationAsync(Guid voteId, string optionChoice, string? reasoning, CancellationToken ct) => _inner.Value.ResolveEscalationAsync(voteId, optionChoice, reasoning, ct);
+    public Task ResolveEscalationAsync(Guid voteId, Guid ownerId, string optionChoice, string? reasoning, CancellationToken ct) => _inner.Value.ResolveEscalationAsync(voteId, ownerId, optionChoice, reasoning, ct);
 
     public Task ProcessDeadlineAsync(Guid voteId, CancellationToken ct) => _inner.Value.ProcessDeadlineAsync(voteId, ct);
 
