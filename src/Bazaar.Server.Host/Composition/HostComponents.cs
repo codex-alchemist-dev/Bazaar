@@ -21,6 +21,8 @@ using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Analytics.Git;
 using Bazaar.Server.Analytics.Postgres;
+using Bazaar.Server.Dashboard;
+using Bazaar.Server.Dashboard.Gc;
 using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Athanor.Vault;
 using Bazaar.Server.AuditReader;
@@ -303,6 +305,8 @@ public static class HostComponents
         new AnalyticsComponent(),
         new AnalyticsPostgresComponent(),
         new AnalyticsGitComponent(),
+        new DashboardComponent(),
+        new DashboardGcComponent(),
         new AccountApprovalComponent(),
         new OwnerQueueComponent(),
         // Provider manifests for the Postgres stores (kind Provider). The host still composes each store where it is needed.
