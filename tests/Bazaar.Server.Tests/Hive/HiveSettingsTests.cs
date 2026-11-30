@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Hive;
@@ -19,8 +20,8 @@ namespace Bazaar.Server.Tests.Hive;
 /// </summary>
 public sealed class HiveSettingsTests(SettingsDb db) : IClassFixture<SettingsDb>
 {
-    private static readonly SettingActor _operator = new("operator:dom", SettingRole.Operator);
-    private static readonly SettingActor _agent = new("agent:charles", SettingRole.Agent);
+    private static readonly SettingActor _operator = new(Principal.User("operator-dom"), SettingRole.Operator);
+    private static readonly SettingActor _agent = new(Principal.User("agent-charles"), SettingRole.None);
     private static readonly LessonRef _lesson = new("atlas", "agents/a/memory/procedural/retry.md", HiveKind.Procedure);
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

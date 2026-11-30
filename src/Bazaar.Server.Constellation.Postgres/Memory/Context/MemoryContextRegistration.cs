@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Constellation.Memory.ReadLog;
 using Bazaar.Server.Constellation.Memory.Tools;
 using Bazaar.Server.Security.Audit;
@@ -63,16 +64,23 @@ public static class MemoryContextRegistration
             sp.GetRequiredService<IVaultAccess>(),
             sp.GetRequiredService<MemoryVectorSeedRegistration>().Source,
             sp.GetService<IMemoryReadLog>()));
-        services.TryAddSingleton<IMemoryContextService>(sp => new MemoryContextService(
-            sp.GetRequiredService<MemoryGraphRetriever>(),
-            sp.GetRequiredService<IMemoryContextReader>(),
-            sp.GetRequiredService<IVaultAccess>(),
-            sp.GetRequiredService<IAuditLog>(),
-            sp.GetRequiredService<IMemoryContextLimitsSource>(),
-            sp.GetService<TimeProvider>(),
-            host.Options,
-            sp.GetService<IMemoryAccessLog>(),
-            host.VaultId));
+        // Every retrieval writes an audit entry, so the service needs the audit log (audit module, a soft dependency). Without it the
+        // stand-in refuses with "unavailable" and returns no memory (fail closed). IVaultAccess is registered above by default.
+        services.TryAddSingletonOrUnavailable<IMemoryContextService>(
+            "constellation-postgres",
+            "memory-context",
+            [typeof(IAuditLog), typeof(IVaultAccess)],
+            sp => new MemoryContextService(
+                sp.GetRequiredService<MemoryGraphRetriever>(),
+                sp.GetRequiredService<IMemoryContextReader>(),
+                sp.GetRequiredService<IVaultAccess>(),
+                sp.GetRequiredService<IAuditLog>(),
+                sp.GetRequiredService<IMemoryContextLimitsSource>(),
+                sp.GetService<TimeProvider>(),
+                host.Options,
+                sp.GetService<IMemoryAccessLog>(),
+                host.VaultId),
+            part => new UnavailableMemoryContextService(part));
         services.AddSingleton<IWireRequestHandler, MemoryContextWireHandler>();
         return services;
     }

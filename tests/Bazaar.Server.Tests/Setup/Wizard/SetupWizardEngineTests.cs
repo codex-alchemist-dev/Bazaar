@@ -2,6 +2,7 @@ using Bazaar.Admin.Composition;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup.Wizard;
 
@@ -18,7 +19,7 @@ public sealed class SetupWizardEngineTests
 
     private static readonly string[] _mainAnswers =
     [
-        "Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "", "", "", "", "", "",
+        "Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     ];
 
     private static readonly string[] _mainFlags =
@@ -35,7 +36,7 @@ public sealed class SetupWizardEngineTests
         "backups.target=" + _backup,
         "network.statusBind=loopback",
         "network.statusPort=8443",
-        "modules=[\"Bazaar.GC\"]",
+        "modules=[]",
         "models.sources=[]",
         "models.defaultPreset=free-lane",
     ];
@@ -52,7 +53,7 @@ public sealed class SetupWizardEngineTests
 
         // Email is off by default, so the questions that depend on it (back end, scam-mail protocol) are not asked.
         var modelIds = SetupWizardSteps.Create().SelectMany(step => step.Questions)
-            .Where(question => question.Id is not ("email.backend" or "scamMail.consider" or "scamMail.acknowledge"))
+            .Where(question => question.Id is not ("email.backend" or "scamMail.consider" or "scamMail.acknowledge" or AlertTiersStep.TiersQuestionId))
             .Select(question => question.Id);
         Assert.Equal([.. modelIds, SetupWizardSteps.PlanHashQuestionId], prompter.AskedIds);
     }
@@ -235,8 +236,8 @@ public sealed class SetupWizardEngineTests
 
     private static string HashOf(IEnumerable<string> flags)
     {
-        var merged = SetupDoorOverlay.Merge(null, flags.ToList(), _noEnvironment, RegistrySetupSettingCatalog.Known);
-        return SetupPlanLoader.Load(merged.MergedJson!, RegistrySetupSettingCatalog.Known).PlanHash ?? string.Empty;
+        var merged = SetupDoorOverlay.Merge(null, flags.ToList(), _noEnvironment, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
+        return SetupPlanLoader.Load(merged.MergedJson!, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).PlanHash ?? string.Empty;
     }
 
     /// <summary>The overlay, loader and hash of the real doors, with the apply recorded instead of run.</summary>
@@ -254,13 +255,13 @@ public sealed class SetupWizardEngineTests
         {
             DryRuns++;
             _text.AddRange(setArguments.Where(flag => !flag.StartsWith("custody.kekRef=", StringComparison.Ordinal)));
-            var merged = SetupDoorOverlay.Merge(null, setArguments, _noEnvironment, RegistrySetupSettingCatalog.Known);
+            var merged = SetupDoorOverlay.Merge(null, setArguments, _noEnvironment, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
             if (merged.MergedJson is null)
             {
                 return new SetupWizardReview((int)SetupExitCode.InvalidInput, null, ["Error"]);
             }
 
-            var load = SetupPlanLoader.Load(merged.MergedJson, RegistrySetupSettingCatalog.Known);
+            var load = SetupPlanLoader.Load(merged.MergedJson, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
             var lines = new List<string> { $"Plan hash: {load.PlanHash}" };
             lines.AddRange(load.Issues.Select(issue => $"{issue.Severity} at {issue.Path}"));
             return new SetupWizardReview((int)load.ExitCode, load.Plan is null ? null : load.PlanHash, lines);

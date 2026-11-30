@@ -1,6 +1,7 @@
 using System.Net;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Probes;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup.Probes;
@@ -65,8 +66,8 @@ public sealed class ReachabilityProbeTests
     {
         var plan = ModelPlan("freellmapi", "ollama");
 
-        var up = await new ModelSourcesReachableProbe(ModelSourceCatalogue.Default, new FakeReachability(_ => true)).ProbeAsync(ProbeTestPlans.Context(plan), Ct);
-        var down = await new ModelSourcesReachableProbe(ModelSourceCatalogue.Default, new FakeReachability(_ => false)).ProbeAsync(ProbeTestPlans.Context(plan), Ct);
+        var up = await new ModelSourcesReachableProbe(BazaarSetupNaming.ModelSources, new FakeReachability(_ => true)).ProbeAsync(ProbeTestPlans.Context(plan), Ct);
+        var down = await new ModelSourcesReachableProbe(BazaarSetupNaming.ModelSources, new FakeReachability(_ => false)).ProbeAsync(ProbeTestPlans.Context(plan), Ct);
 
         Assert.Equal(SetupProbeOutcome.Healthy, up.Outcome);
         Assert.Equal(SetupProbeOutcome.Failed, down.Outcome);
@@ -78,7 +79,7 @@ public sealed class ReachabilityProbeTests
         var plan = ModelPlan("freellmapi", "ollama", "operator-custom-endpoint");
         var client = new FakeReachability(url => url.Port != 11434);
 
-        var reading = await new ModelSourcesReachableProbe(ModelSourceCatalogue.Default, client).ProbeAsync(ProbeTestPlans.Context(plan), Ct);
+        var reading = await new ModelSourcesReachableProbe(BazaarSetupNaming.ModelSources, client).ProbeAsync(ProbeTestPlans.Context(plan), Ct);
 
         Assert.Equal(SetupProbeOutcome.Degraded, reading.Outcome);
         Assert.Contains("ollama", reading.Message, StringComparison.Ordinal);
@@ -90,7 +91,7 @@ public sealed class ReachabilityProbeTests
     [Fact]
     public async Task A_plan_with_no_known_model_source_is_unavailable()
     {
-        var reading = await new ModelSourcesReachableProbe(ModelSourceCatalogue.Default, new FakeReachability(_ => true))
+        var reading = await new ModelSourcesReachableProbe(BazaarSetupNaming.ModelSources, new FakeReachability(_ => true))
             .ProbeAsync(ProbeTestPlans.Context(ModelPlan("operator-custom-endpoint")), Ct);
 
         Assert.Equal(SetupProbeOutcome.Unavailable, reading.Outcome);

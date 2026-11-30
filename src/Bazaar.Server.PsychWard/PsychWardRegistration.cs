@@ -38,7 +38,8 @@ public static class PsychWardRegistration
         services.TryAddSingleton<IPsychWardService, PsychWardService>();
         services.TryAddSingleton<IVentService, VentService>();
         services.TryAddSingleton<IWardTriggerIntake, WardTriggerIntake>();
-        services.TryAddSingleton<IPsychWardGate, PsychWardGate>();
+        // Replace, not TryAdd: the loop-guard module registers an unavailable gate by TryAdd, and this one must win whichever component runs first.
+        services.Replace(ServiceDescriptor.Singleton<IPsychWardGate, PsychWardGate>());
         return services;
     }
 }

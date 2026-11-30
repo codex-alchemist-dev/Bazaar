@@ -1,6 +1,6 @@
 using System.Globalization;
-using Avalonia.Controls;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Bazaar.Client.Chat.Abstractions;
@@ -42,7 +42,8 @@ public sealed class GcListViewHeadlessTests
         Assert.Equal(2, listBox.ItemCount);
         Assert.Contains("DM", texts);
         Assert.Contains("group", texts);
-        Assert.Contains(texts, t => t.Contains("2 unread", StringComparison.Ordinal));
+        Assert.Contains("2", texts);
+        Assert.Contains("2 members", texts);
         window.Close();
     }
 

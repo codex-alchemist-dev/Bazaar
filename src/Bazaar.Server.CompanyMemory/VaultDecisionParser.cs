@@ -1,4 +1,3 @@
-using Bazaar.Server.Knowledge.CompanyMemory;
 using Bazaar.Server.Vault.Markdown;
 using YamlDotNet.Core;
 using YamlDotNet.Serialization;

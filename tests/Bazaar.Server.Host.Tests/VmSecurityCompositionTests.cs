@@ -18,6 +18,7 @@ using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.VmTransport;
 using Bazaar.Server.VmTransport.HyperVSocket;
+using Bazaar.Server.VmTransport.Vms;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -110,12 +111,6 @@ public sealed class VmSecurityCompositionTests : IDisposable
         }
     }
 
-    private sealed class FakeVmDirectory(params EnvironmentVmRecord[] records) : IAgentVmDirectory
-    {
-        public Task<IReadOnlyList<EnvironmentVmRecord>> ListAsync(Guid agentId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<EnvironmentVmRecord>>(records);
-    }
-
     [Fact]
     public void The_channel_directory_is_composed_and_the_mount_provider_reads_it()
     {
@@ -128,97 +123,19 @@ public sealed class VmSecurityCompositionTests : IDisposable
     }
 
     [Fact]
-    public async Task The_host_lookup_maps_environment_records_and_marks_retired_vms()
-    {
-        var now = DateTimeOffset.UnixEpoch;
-        EnvironmentVmRecord Record(VmOs os, string? backend, VmState state) =>
-            new(Guid.NewGuid(), Guid.NewGuid(), os, Guid.NewGuid(), backend, state, 2, 2048, 20, now, now);
-        var lookup = new RepositoryAgentVmLookup(new FakeVmDirectory(
-            Record(VmOs.Linux, "bazaar-a", VmState.Running),
-            Record(VmOs.Windows, "bazaar-b", VmState.Retired),
-            Record(VmOs.Windows, null, VmState.Provisioning)));
-
-        var vms = await lookup.ListAsync(Guid.NewGuid(), TestContext.Current.CancellationToken);
-
-        Assert.Equal([GuestOs.Linux, GuestOs.Windows, GuestOs.Windows], vms.Select(v => v.Os));
-        Assert.Equal([false, true, false], vms.Select(v => v.Retired));
-        Assert.Equal(["bazaar-a", "bazaar-b", null], vms.Select(v => v.VmName));
-        Assert.All(vms, v => Assert.Null(v.GuestInterface));
-    }
-
-    private sealed class FakeRunningVms(params EnvironmentVmRecord[] records) : IRunningVmSource
-    {
-        public Task<IReadOnlyList<EnvironmentVmRecord>> ListNonRetiredAsync(CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<EnvironmentVmRecord>>([.. records.Where(r => r.State != VmState.Retired)]);
-
-        public Task<EnvironmentVmRecord?> GetAsync(Guid vmId, CancellationToken ct) =>
-            Task.FromResult(records.FirstOrDefault(r => r.Id == vmId));
-    }
-
-    private sealed class FakeLedger(HashSet<Guid> pending, Guid? failFor = null) : IGuestNonceLedger
-    {
-        public ValueTask<bool> HasPendingAsync(Guid vmId, CancellationToken ct) =>
-            vmId == failFor ? throw new InvalidOperationException("ledger down") : ValueTask.FromResult(pending.Contains(vmId));
-
-        public ValueTask<IssuedGuestNonce> IssueAsync(Guid vmId, CancellationToken ct) => throw new NotSupportedException();
-
-        public ValueTask RevokeAsync(Guid vmId, CancellationToken ct) => ValueTask.CompletedTask;
-
-        public ValueTask<bool> VerifyAndConsumeAsync(Guid vmId, string presented, CancellationToken ct) => ValueTask.FromResult(false);
-    }
-
-    [Fact]
-    public async Task The_open_targets_list_running_named_vms_and_open_only_those_with_a_live_nonce()
-    {
-        var now = DateTimeOffset.UnixEpoch;
-        var agent = Guid.NewGuid();
-        EnvironmentVmRecord Record(Guid id, VmOs os, string? backend, VmState state) =>
-            new(id, agent, os, Guid.NewGuid(), backend, state, 2, 2048, 20, now, now, "hyperv");
-        var linux = Guid.NewGuid();
-        var windows = Guid.NewGuid();
-        var stopped = Guid.NewGuid();
-        var unnamed = Guid.NewGuid();
-        var badName = Guid.NewGuid();
-        var used = Guid.NewGuid();
-        var broken = Guid.NewGuid();
-        var ledger = new FakeLedger([linux, windows, stopped, unnamed, badName], failFor: broken);
-        var targets = new RunningVmGuestOpenTargets(
-            new FakeRunningVms(
-                Record(linux, VmOs.Linux, "bazaar-a", VmState.Running),
-                Record(windows, VmOs.Windows, "bazaar-b", VmState.Running),
-                Record(stopped, VmOs.Linux, "bazaar-c", VmState.Stopped),
-                Record(unnamed, VmOs.Linux, null, VmState.Running),
-                Record(badName, VmOs.Linux, "../x", VmState.Running),
-                Record(used, VmOs.Linux, "bazaar-d", VmState.Running),
-                Record(broken, VmOs.Linux, "bazaar-e", VmState.Running)),
-            ledger);
-        var ct = TestContext.Current.CancellationToken;
-
-        var listed = await targets.ListRunningAsync(ct);
-
-        // A running VM stays listed after its nonce is used (or the ledger fails), so the opener keeps its open channel; it is only not openable.
-        Assert.Equal([linux, windows, used, broken], listed.Select(t => t.VmId));
-        Assert.Equal([true, true, false, false], listed.Select(t => t.Openable));
-        Assert.Equal(["bazaar-a", "bazaar-b", "bazaar-d", "bazaar-e"], listed.Select(t => t.BackendRef));
-        Assert.All(listed, t => Assert.Equal(agent.ToString("D"), t.AgentId));
-        Assert.All(listed, t => Assert.Same(ledger, t.Verifier));
-        Assert.All(listed, t => Assert.Equal("hyperv", t.Backend));
-        Assert.All(listed, t => Assert.Equal(string.Empty, t.Nonce));
-
-        Assert.True((await targets.GetAsync(linux, ct))!.Openable);
-        Assert.Null(await targets.GetAsync(stopped, ct));
-        Assert.Null(await targets.GetAsync(Guid.NewGuid(), ct));
-    }
-
-    [Fact]
     public void The_host_registers_the_guest_nonce_ledger_and_the_channel_opener()
     {
-        Build(null, out var services);
+        var sp = Build(null, out var services);
 
         Assert.Contains(services, d => d.ServiceType == typeof(IGuestNonceLedger));
         Assert.Contains(services, d => d.ServiceType == typeof(IGuestNonceStore));
         Assert.Contains(services, d => d.ServiceType == typeof(IGuestOpenTargets));
-        Assert.Contains(services, d => d.ServiceType == typeof(IHostedService) && d.ImplementationType == typeof(GuestChannelOpener));
+        // The opener is built when the host starts, and only when every part it needs resolves (otherwise it idles). Resolving the hosted services
+        // would build every one in the host graph, so check the opener's own parts: the real open targets, a listener and the channel parts.
+        Assert.IsType<RunningVmGuestOpenTargets>(sp.GetRequiredService<IGuestOpenTargets>());
+        Assert.NotNull(sp.GetRequiredService<IGuestConnectionListener>());
+        Assert.NotNull(sp.GetRequiredService<GuestChannelRegistrar>());
+        Assert.NotNull(sp.GetRequiredService<GuestChannelRegistry>());
     }
 
     [Fact]

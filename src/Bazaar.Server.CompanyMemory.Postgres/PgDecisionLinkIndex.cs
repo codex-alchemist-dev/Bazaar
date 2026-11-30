@@ -1,4 +1,3 @@
-using Bazaar.Server.Knowledge.CompanyMemory;
 using Npgsql;
 
 namespace Bazaar.Server.CompanyMemory.Postgres;

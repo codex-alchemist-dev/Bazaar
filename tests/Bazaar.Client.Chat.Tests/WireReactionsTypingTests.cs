@@ -18,6 +18,37 @@ public class WireChatReactionSourceTests
     private static WireChatReactionSource Source(Guid? me = null) => new(_gc, () => me ?? _me);
 
     [Fact]
+    public async Task FetchAll_follows_next_after_n_and_merges_the_pages()
+    {
+        var asked = new List<long?>();
+        GcReactionsReply Page(long? after) => after switch
+        {
+            null => new([new WireReactionGroup(1, "a", [_me])], 1),
+            1 => new([new WireReactionGroup(2, "b", [_me])], 2),
+            _ => new([new WireReactionGroup(3, "c", [_me])]),
+        };
+
+        var all = await WireChatReactionSource.FetchAllAsync(
+            (after, _) => { asked.Add(after); return Task.FromResult(Page(after)); }, CancellationToken.None);
+
+        Assert.Equal([null, 1L, 2L], asked);
+        Assert.Equal([1L, 2L, 3L], all.Items.Select(i => i.TargetN));
+        Assert.Null(all.NextAfterN);
+    }
+
+    [Fact]
+    public async Task FetchAll_stops_when_the_cursor_does_not_advance()
+    {
+        var calls = 0;
+        var all = await WireChatReactionSource.FetchAllAsync(
+            (_, _) => { calls++; return Task.FromResult(new GcReactionsReply([new WireReactionGroup(1, "a", [_me])], 5)); },
+            CancellationToken.None);
+
+        Assert.Equal(2, calls);
+        Assert.Equal(2, all.Items.Count);
+    }
+
+    [Fact]
     public void Add_events_build_chips_with_counts_and_the_own_flag()
     {
         var source = Source();

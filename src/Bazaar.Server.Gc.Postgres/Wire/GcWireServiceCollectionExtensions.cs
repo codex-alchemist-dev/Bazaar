@@ -34,16 +34,22 @@ public static class GcWireServiceCollectionExtensions
 
         // Per-person AES-256-GCM bodies (docs/design/04 Question 2). The KEK provider is optional at registration: without one the
         // codec fails closed when it seals, so no body is stored in plaintext (see AesGcmGcBodyCodec).
+        // Opened data keys are cached briefly and boundedly (Bazaar:Gc:KeyCacheTtlSeconds, default 15, 0 = off; Bazaar:Gc:KeyCacheMaxEntries,
+        // default 1024). A shred in this process calls IDataKeyInvalidator; a shred elsewhere takes effect within the time to live.
+        services.TryAddSingleton(sp => CreateKeyCache(sp.GetService<Microsoft.Extensions.Configuration.IConfiguration>(), sp.GetService<TimeProvider>()));
+        services.TryAddSingleton<IDataKeyInvalidator>(sp => sp.GetRequiredService<PersonDataKeyCache>());
         services.TryAddSingleton<IGcBodyCodec>(sp => new AesGcmGcBodyCodec(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>(),
-            sp.GetService<Bazaar.Server.Identity.Kek.IKekProvider>()));
+            sp.GetService<Bazaar.Server.Identity.Kek.IKekProvider>(),
+            sp.GetRequiredService<PersonDataKeyCache>()));
 
         // The operator's settings store. The settings component registers the registry and the audited store first; this fallback
         // only fills the store when the host did not register one.
         services.TryAddSingleton<Cdax.Settings.ISettingStore>(sp => new Bazaar.Server.Settings.Postgres.NpgsqlSettingStore(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>(),
             sp.GetService<Cdax.Settings.ISettingAuditSink>() ?? new Cdax.Settings.InMemorySettingAuditSink(),
-            sp.GetRequiredService<Cdax.Settings.SettingRegistry>()));
+            sp.GetRequiredService<Cdax.Settings.SettingRegistry>(),
+            sp.GetServices<Bazaar.Server.Settings.ISettingWriteGate>()));
 
         services.TryAddSingleton<Bazaar.Server.Gc.Mentions.IInboxRowWriter>(sp => new InboxRowWriter(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
@@ -61,7 +67,8 @@ public static class GcWireServiceCollectionExtensions
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>(), sp.GetRequiredService<IGcBodyCodec>()));
         services.TryAddSingleton<Bazaar.Erasure.Abstractions.IErasureTombstoneWriter>(sp => new PgGcErasureTombstoneWriter(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>(),
-            sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>()));
+            sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>(),
+            sp.GetService<IDataKeyInvalidator>()));
         services.TryAddSingleton<IGcAgentContextReader>(sp => sp.GetRequiredService<PgGcStreamSource>());
         services.TryAddSingleton<IGcAccessPolicy>(sp => new GcStreamAccessPolicy(sp.GetRequiredService<IGcReadAccess>()));
         services.TryAddSingleton<IGcNotificationSource>(sp => new GcNotificationSource(sp.GetRequiredService<GcNotifyListener>()));
@@ -75,10 +82,24 @@ public static class GcWireServiceCollectionExtensions
         services.TryAddSingleton<Bazaar.Server.Gc.Members.IGcMembershipSource>(sp => sp.GetRequiredService<PgGcMembershipSource>());
         services.AddSingleton<IWireRequestHandler, GcMemberAddHandler>();
         services.AddSingleton<IWireRequestHandler, GcMemberRemoveHandler>();
+        services.AddSingleton<IWireRequestHandler, GcArchiveHandler>();
+        services.AddSingleton<IWireRequestHandler, GcUnarchiveHandler>();
         services.AddSingleton<IWireRequestHandler, GcHistoryHandler>();
         services.TryAddSingleton<Bazaar.Server.Gc.Members.IGcMemberListSource>(sp => new PgGcMemberListSource(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
         services.AddSingleton<IWireRequestHandler, GcListHandler>();
         return services;
+    }
+
+    private static PersonDataKeyCache CreateKeyCache(Microsoft.Extensions.Configuration.IConfiguration? configuration, TimeProvider? time)
+    {
+        var section = configuration?.GetSection("Bazaar:Gc");
+        var ttl = double.TryParse(section?["KeyCacheTtlSeconds"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds)
+            ? TimeSpan.FromSeconds(Math.Clamp(seconds, 0, PersonDataKeyCache.MaxTtl.TotalSeconds))
+            : PersonDataKeyCache.DefaultTtl;
+        var max = int.TryParse(section?["KeyCacheMaxEntries"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n)
+            ? n
+            : PersonDataKeyCache.DefaultMaxEntries;
+        return new PersonDataKeyCache(ttl, max, time);
     }
 }

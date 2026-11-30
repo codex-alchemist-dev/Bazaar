@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -13,7 +14,11 @@ namespace Bazaar.Client.Settings.Tests;
 
 public class HttpSettingsClientTests
 {
-    private static readonly ServerEndpoint _endpoint = new(new Uri("http://localhost:5000/"), "tok");
+    // The resilience breaker is keyed by client name and authority and shared process-wide, so a test that answers 401/403
+    // would open it for every later test on the same authority. Each test gets its own port, hence its own breaker.
+    private static int _nextPort = 5000;
+
+    private static ServerEndpoint NewEndpoint() => new(new Uri($"http://localhost:{Interlocked.Increment(ref _nextPort)}/"), "tok");
 
     private const string _body = """
         {"actor":{"id":"abc","roles":["owner","operator"]},"settings":[
@@ -28,14 +33,14 @@ public class HttpSettingsClientTests
     public async Task Lists_with_the_bearer_token_and_parses_the_snapshot()
     {
         var handler = new StubHandler(HttpStatusCode.OK, _body);
-        var client = HttpSettingsClient.Create(_endpoint, handler);
+        var client = HttpSettingsClient.Create(NewEndpoint(), handler);
 
         var snapshot = await client.ListAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpMethod.Get, handler.Method);
         Assert.Equal("/settings", handler.Path);
         Assert.Equal("Bearer tok", handler.Authorization);
-        Assert.Equal("abc", snapshot.Actor.Id);
+        Assert.Equal("abc", snapshot.Actor.Principal.Id);
         Assert.Equal(SettingRole.Owner | SettingRole.Operator, snapshot.Actor.Roles);
         Assert.Equal(["host.flag", "backup.days", "host.mode", "host.allowed"], snapshot.Entries.Select(e => e.Definition.Name).ToArray());
 
@@ -52,7 +57,7 @@ public class HttpSettingsClientTests
     [Fact]
     public async Task Get_finds_one_key_and_returns_null_for_an_unknown_one()
     {
-        var client = HttpSettingsClient.Create(_endpoint, new StubHandler(HttpStatusCode.OK, _body));
+        var client = HttpSettingsClient.Create(NewEndpoint(), new StubHandler(HttpStatusCode.OK, _body));
 
         Assert.Equal("true", (await client.GetAsync("host.flag", TestContext.Current.CancellationToken))?.ValueJson);
         Assert.Null(await client.GetAsync("nope", TestContext.Current.CancellationToken));
@@ -62,7 +67,7 @@ public class HttpSettingsClientTests
     public async Task A_change_is_sent_as_a_put_with_the_bearer_and_the_answer_is_mapped()
     {
         var handler = new StubHandler(HttpStatusCode.OK, "{\"key\":\"host.flag\",\"outcome\":\"accepted\",\"reason\":null}");
-        var client = HttpSettingsClient.Create(_endpoint, handler);
+        var client = HttpSettingsClient.Create(NewEndpoint(), handler);
 
         var result = await client.SetAsync("host.flag", "false", TestContext.Current.CancellationToken);
 
@@ -80,7 +85,7 @@ public class HttpSettingsClientTests
     [InlineData(HttpStatusCode.Forbidden, "", SettingWriteOutcome.Rejected, HttpSettingsClient.ChangesUnavailableText)]
     public async Task Server_answers_map_to_outcomes(HttpStatusCode status, string body, SettingWriteOutcome outcome, string reason)
     {
-        var client = HttpSettingsClient.Create(_endpoint, new StubHandler(status, body));
+        var client = HttpSettingsClient.Create(NewEndpoint(), new StubHandler(status, body));
 
         var result = await client.SetAsync("host.flag", "false", TestContext.Current.CancellationToken);
 
@@ -91,7 +96,7 @@ public class HttpSettingsClientTests
     [Fact]
     public async Task A_server_error_on_a_change_throws()
     {
-        var client = HttpSettingsClient.Create(_endpoint, new StubHandler(HttpStatusCode.InternalServerError, "{}"));
+        var client = HttpSettingsClient.Create(NewEndpoint(), new StubHandler(HttpStatusCode.InternalServerError, "{}"));
 
         await Assert.ThrowsAsync<HttpRequestException>(async () => await client.SetAsync("host.flag", "false", TestContext.Current.CancellationToken));
     }
@@ -99,14 +104,14 @@ public class HttpSettingsClientTests
     [Fact]
     public async Task The_registry_definition_accepts_a_change_only_for_a_client_writable_key_the_actor_may_change()
     {
-        var client = HttpSettingsClient.Create(_endpoint, new StubHandler(HttpStatusCode.OK, _body));
+        var client = HttpSettingsClient.Create(NewEndpoint(), new StubHandler(HttpStatusCode.OK, _body));
         var snapshot = await client.ListAsync(TestContext.Current.CancellationToken);
 
         // host.flag is marked clientWritable; backup.days is not (no flag means read-only); host.mode is writable and Tier 2.
         Assert.Equal(SettingWriteOutcome.Accepted, snapshot.Entries[0].Definition.Evaluate(snapshot.Actor, JsonElement.Parse("false")).Outcome);
         Assert.Equal(SettingWriteOutcome.Rejected, snapshot.Entries[1].Definition.Evaluate(snapshot.Actor, JsonElement.Parse("3")).Outcome);
         Assert.Equal(SettingWriteOutcome.PendingApproval, snapshot.Entries[2].Definition.Evaluate(snapshot.Actor, JsonElement.Parse("\"loud_mode\"")).Outcome);
-        var agent = new SettingActor("a", SettingRole.Agent);
+        var agent = new SettingActor(Principal.Agent("x"), SettingRole.None);
         Assert.Equal(SettingWriteOutcome.Rejected, snapshot.Entries[0].Definition.Evaluate(agent, JsonElement.Parse("false")).Outcome);
     }
 
@@ -115,7 +120,7 @@ public class HttpSettingsClientTests
     [InlineData(HttpStatusCode.Forbidden)]
     public async Task A_non_200_answer_throws(HttpStatusCode status)
     {
-        var client = HttpSettingsClient.Create(_endpoint, new StubHandler(status, "{}"));
+        var client = HttpSettingsClient.Create(NewEndpoint(), new StubHandler(status, "{}"));
 
         await Assert.ThrowsAsync<HttpRequestException>(async () => await client.ListAsync(TestContext.Current.CancellationToken));
     }
@@ -123,7 +128,7 @@ public class HttpSettingsClientTests
     [Fact]
     public async Task The_pane_lists_the_items_and_shows_a_refusal_for_a_read_only_key()
     {
-        var client = HttpSettingsClient.Create(_endpoint, new StubHandler(HttpStatusCode.OK, _body));
+        var client = HttpSettingsClient.Create(NewEndpoint(), new StubHandler(HttpStatusCode.OK, _body));
         var pane = new SettingsPaneViewModel(new PaneDescriptor(PaneKinds.Settings, "Settings", string.Empty, JsonElement.Parse("{}")), client);
 
         await pane.LoadAsync(TestContext.Current.CancellationToken);
@@ -143,7 +148,7 @@ public class HttpSettingsClientTests
     [AvaloniaFact]
     public async Task The_headless_view_lists_the_items_from_the_http_client()
     {
-        var client = HttpSettingsClient.Create(_endpoint, new StubHandler(HttpStatusCode.OK, _body));
+        var client = HttpSettingsClient.Create(NewEndpoint(), new StubHandler(HttpStatusCode.OK, _body));
         var pane = new SettingsPaneViewModel(new PaneDescriptor(PaneKinds.Settings, "Settings", string.Empty, JsonElement.Parse("{}")), client);
         await pane.LoadAsync(TestContext.Current.CancellationToken);
 

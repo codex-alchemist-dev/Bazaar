@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Git;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SealedGit;
@@ -54,9 +55,10 @@ public sealed class SealedVaultComponent : ICdaxModule
         Id: "sealed-vault",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        // Hard edges set start order: the vault component registers the engine provider this one decorates (the memory component
-        // no longer does), and the memory component supplies the repo settings.
-        DependsOn: ["sealed-git", "sealed-storage", "constellation", "vault", "vault.git.libgit2"],
+        // Hard: the vault and libgit2 providers register the engine this decorates (start order); sealed-storage holds the audit sink the Development opt-out must write (an unaudited opt-out is refused), so the module is meaningless without it.
+        DependsOn: ["vault", "vault.git.libgit2", "sealed-storage"],
+        // Without sealed-git the Vault git calls refuse (fail closed, never plaintext); constellation only supplies Memory:Vault:* keys; git owns the IGitProvider it decorates.
+        SoftDependsOn: ["sealed-git", "constellation", "git"],
         Provides: ["security:sealed-vault"],
         Description: "Seals the Vault git repository at rest by wrapping its git provider in a sealed decorator; off until enabled.",
         Tags: ["vault", "security", "provider"]);
@@ -77,6 +79,14 @@ public sealed class SealedVaultComponent : ICdaxModule
                 services.AddHostedService<SealedVaultDevOptOutAudit>();
             }
 
+            return;
+        }
+
+        // Setup enables the sealed Vault on every production install, but the Vault repo path is an install fact (doc 08 host configuration)
+        // that setup does not choose. With no Vault configured there is no plaintext to seal, so the start must not fail: the stores stay
+        // loaded, and the guard above still refuses a Vault that is configured later without being sealed.
+        if (configuration[_repoPathKey] is not { Length: > 0 })
+        {
             return;
         }
 
@@ -102,14 +112,21 @@ public sealed class SealedVaultComponent : ICdaxModule
             services.Remove(descriptor);
         }
 
+        // The sealed services come from other modules (sealed-git, sealed-storage), resolved at first use. When any is missing the
+        // Vault git calls refuse instead of running unsealed (BAZAAR-COMPONENTS.md 4.3); calls on other repositories pass through.
+        Type[] needs = [typeof(ISealedGitRepoFactory), typeof(ISealAuditSink)];
+        services.AddDegradationNeed(ManifestDefinition.Id, "sealed-git", needs);
         services.AddSingleton(sp => new SealedGitProvider(
             CreateEngine(sp, engine),
             sp.GetRequiredService<ISealedGitRepoFactory>().Open(options.Name),
             options,
             sp.GetRequiredService<ISealAuditSink>(),
             sp.GetService<IMountRootVerifier>() ?? new ProcMountsRootVerifier(attested)));
-        services.AddSingleton<IGitProvider>(sp => sp.GetRequiredService<SealedGitProvider>());
-        services.AddSingleton<ISealedVault>(sp => sp.GetRequiredService<SealedGitProvider>());
+        services.AddSingleton<IGitProvider>(sp => sp.Missing(ManifestDefinition.Id, "sealed-git", needs) is { } part
+            ? new UnavailableSealedGitProvider(CreateEngine(sp, engine), options, part)
+            : sp.GetRequiredService<SealedGitProvider>());
+        services.AddSingleton<ISealedVault>(sp => sp.GetRequiredService<IGitProvider>() as ISealedVault
+            ?? sp.GetRequiredService<SealedGitProvider>());
     }
 
     /// <summary>

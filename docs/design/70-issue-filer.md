@@ -190,7 +190,9 @@ create unique index issue_ledger_filed_once
 -- Append-only: triggers reject UPDATE and DELETE. Correction is a new row.
 ```
 
-- **Hash chain.** `row_hash = SHA-256(canonical fields || prev_hash)`, the same recipe as the Kodo journal (doc 46 section 6.5). The ledger rides on the audit checkpoints of doc 48 section 5.2 where available: the chain head is included in the audit checkpoint as a registered chain, so anchoring and Merkle proofs are inherited and not rebuilt (OPEN: confirm with the audit owner, question 5).
+**Amendment (PROPOSED, 2026-11-30, owner confirmation pending).** The `prev_hash` and `row_hash` columns above and the "Hash chain" bullet below are superseded by doc 48 section 5.5a, which keeps every audit hash chain in Cdax.Tabula (architecture guard `AuditHashChainGuardTests`). As built (work package 2), `issue_ledger` has one `digest` column (SHA-256 over the row's fields, no previous-hash link), and every append writes an `issuefiler.ledger.appended` audit entry (seq, event, fingerprint, digest) through `ITransactionalAuditLog` in the same transaction. The Tabula chain gives the ordering and anchoring; `IIssueLedgerReader.ProveAsync` re-checks the stored digest against the row's fields. This also settles open question 5 in favour of Tabula.
+
+- **Hash chain (superseded by the amendment above).** `row_hash = SHA-256(canonical fields || prev_hash)`, the same recipe as the Kodo journal (doc 46 section 6.5). The ledger rides on the audit checkpoints of doc 48 section 5.2 where available: the chain head is included in the audit checkpoint as a registered chain, so anchoring and Merkle proofs are inherited and not rebuilt (OPEN: confirm with the audit owner, question 5).
 - **What is not stored.** The redacted body is not kept in the ledger. Its hash is, so an auditor can match a sink's content to the ledger. The body lives at the sink, and a short-lived copy lives in `issue_hold` only while held.
 - **Live state is never cached as truth.** Resibo's rule, kept: open or closed and linked PRs are read from the sink on demand (`ReadStateAsync`) with a `checked_at`, and the pane shows the age. A cached projection (`issue_ref`, section 6.5) exists to drive the pipeline, and the pane labels it with its last sync time.
 
@@ -346,11 +348,15 @@ Scope is `install` unless noted. All changes are audited. "Approval" means an ow
 | `issuefiler.max_body_bytes` | int, 1024 to 65536 | 16384 | operator | No |
 | `issuefiler.redaction_extra_patterns` | list of pattern entries | empty | operator | No (tightening only) |
 | `issuefiler.sink.github.destination` | string `owner/name` or empty | empty | operator | Yes, owner (public repo, doc 43 question 1) |
+| `issuefiler.sink.github.installation_id` | digits or empty | empty | operator | Yes, owner (PROPOSED, owner pending) |
+| `issuefiler.sink.github.act_as` | service principal id or empty | empty | operator | Yes, owner (PROPOSED, owner pending) |
 | `issuefiler.sink.github.labels` | list | `bazaar-auto` | operator | No |
 | `issuefiler.sink.email.to` | list of address ids | empty | operator | Yes, owner |
 | `issuefiler.sink.gc.target` | gc id or empty | empty | operator | No |
 | `issuefiler.source.<kind>.enabled` | bool per source | `false` | operator | Yes for `agent.loop_guard` |
 | `issuefiler.consent.show_in_dashboard` | bool | `true` | operator | No |
+
+**GitHub identity (PROPOSED, owner pending).** The GitHub sink's App identity is two operator settings under the GitHub sink, `installation_id` (int64) and `act_as` (a service principal id), both owner-approved on change. Both are registered with the other keys (see the table). The host resolves `IGitHubTokenProvider` from them (doc 21, doc 14) and asks for `issues: write` and `metadata: read` on the one destination repository. While either is empty the sink reports `token_unavailable` and nothing leaves. The module never holds a key.
 
 **Floors (not settings).** Redaction and the residual scan are always on. A signal with no consent for its scope and sink files nothing. Agents cannot read or change these settings or approve a hold; a role that carries human approval cannot be granted to an agent (doc 48 section 4.1). No agent text or tool output is placed in an issue body except as an allow-listed, redacted fact. The module never holds a GitHub private key. Writes to repositories outside owner-controlled orgs also need doc 21's allowlist. Settings may tighten these, never loosen them.
 

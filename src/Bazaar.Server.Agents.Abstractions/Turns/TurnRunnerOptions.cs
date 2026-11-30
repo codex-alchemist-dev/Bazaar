@@ -13,6 +13,12 @@ public sealed record TurnRunnerOptions
     /// <summary>Most gateway-reported tokens one turn may use. Counted from usage events, cached tokens included.</summary>
     public long TokenCeiling { get; init; } = 200_000;
 
+    /// <summary>
+    /// Most UTF-8 bytes one turn's final reply may hold. A longer reply is refused, not truncated, and nothing is posted (doc 06
+    /// setting <c>runtime.turn_post_max_bytes</c>). Used when the operator's setting cannot be read.
+    /// </summary>
+    public int MaxPostBytes { get; init; } = 65_536;
+
     /// <summary>Longest time one turn may run, measured on the runner's <see cref="TimeProvider"/>.</summary>
     public TimeSpan WallClock { get; init; } = TimeSpan.FromMinutes(10);
 
@@ -34,6 +40,7 @@ public sealed record TurnRunnerOptions
     public void Validate()
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(StepCap, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxPostBytes, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(TokenCeiling, 1L);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(WallClock, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(LeaseDuration, TimeSpan.Zero);

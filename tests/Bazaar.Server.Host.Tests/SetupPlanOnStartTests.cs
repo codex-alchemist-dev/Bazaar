@@ -1,7 +1,8 @@
-using Bazaar.Server.Host.Components.Settings;
+using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,7 +28,7 @@ public sealed class SetupPlanOnStartTests : IDisposable
             "releaseChannel": "beta",
             "updatePolicy": { "security": "automatic", "other": "manual" }
           },
-          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar", "gcPartitionCount": 16 },
+          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar" },
           "custody": {
             "kekProvider": "dpapi",
             "kekRef": "dpapi:C:\\ProgramData\\Bazaar\\kek.bin",
@@ -68,7 +69,7 @@ public sealed class SetupPlanOnStartTests : IDisposable
         return path;
     }
 
-    private static string PlanHash() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known).PlanHash!;
+    private static string PlanHash() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).PlanHash!;
 
     private sealed class Rig
     {

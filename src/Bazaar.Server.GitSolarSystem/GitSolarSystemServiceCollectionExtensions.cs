@@ -1,4 +1,5 @@
 using Bazaar.Server.Constellation.Layout;
+using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Git;
 using Bazaar.Server.GitSolarSystem.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,6 +29,7 @@ public static class GitSolarSystemServiceCollectionExtensions
                 ? new OrbitLayoutAdapter(orbit)
                 : throw new InvalidOperationException("The Git Solar System needs an IConstellationOrbitLayout; load the Constellation component."));
         services.TryAddSingleton<GitSolarFeedService>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConstellationGraphContributor, GitGraphContributor>());
         return services;
     }
 }

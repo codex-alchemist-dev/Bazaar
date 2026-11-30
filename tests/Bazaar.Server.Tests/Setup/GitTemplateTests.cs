@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using Bazaar.Server.Setup;
+using Bazaar.Setup.Naming;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
 
@@ -301,7 +302,7 @@ public sealed class GitTemplateTests
             var catalog = new GitTemplateCatalog([NewEntry()], fetcher, new GitTemplateOptions { CacheRoot = cache });
             var plan = new SetupPlan { Company = new SetupCompanySection { Source = "template:starter@1.0.0" } };
 
-            var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+            var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
             Assert.Equal(SetupExitCode.InvalidInput, result.ExitCode);
             Assert.Contains(result.Issues, issue => issue.Path == "company.source" && issue.Message.Contains("pinned commit", StringComparison.Ordinal));
@@ -435,7 +436,7 @@ public sealed class GitTemplateTests
             var catalog = new GitTemplateCatalog([entry], new GitCliFetcher(options), options);
             var plan = new SetupPlan { Company = new SetupCompanySection { Source = "template:starter@1.0.0" } };
 
-            var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+            var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
             Assert.Equal(SetupExitCode.Ok, result.ExitCode);
             Assert.Equal(expected, result.TemplateHash);
@@ -463,7 +464,7 @@ public sealed class GitTemplateTests
             var catalog = new GitTemplateCatalog([entry], new GitCliFetcher(options), options);
             var plan = new SetupPlan { Company = new SetupCompanySection { Source = "template:starter@1.0.0" } };
 
-            var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
+            var result = await new TemplateResolver(catalog, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
             Assert.Equal(SetupExitCode.InvalidInput, result.ExitCode);
             Assert.Null(result.Template);

@@ -16,7 +16,7 @@ namespace Bazaar.Server.SignIn;
 /// Maps the sign-in page under <c>/signin</c> (doc 32 section 4). Nothing is served unless <c>signin:enabled</c> or
 /// <c>signin:adminEnabled</c> is on. Every failure answers the same generic body, so a caller cannot tell an unknown credential from a
 /// bad one. Passkey enrolment is <c>/signin/register/begin</c> and <c>/signin/register</c> in the WebAuthn module; a bare
-/// <c>/signin/register</c> and <c>/signin/recover</c> are separate slices and answer 501 with a generic body.
+/// <c>/signin/recover</c> is a separate slice and answers 501 with a generic body. <c>/signin/register</c> is owned by the WebAuthn module.
 /// </summary>
 public static class SignInEndpoints
 {
@@ -100,7 +100,6 @@ public static class SignInEndpoints
                 }
 
                 return;
-            case "/signin/register":
             case "/signin/recover":
                 // Recovery-code sign-in is a separate work package; the routes are reserved and say nothing else.
                 await ErrorAsync(ctx, StatusCodes.Status501NotImplemented, "Not available.");

@@ -1,6 +1,6 @@
 {
-  "protocol": { "major": 1, "minor": 1 },
-  "hash": "sha256:0c51eca42eda51147ac31f74f3145678298563cfc257a0d9c9bf12aabd04e4f7",
+  "protocol": { "major": 1, "minor": 3 },
+  "hash": "sha256:763edd5926a04b475e529a0d66c146bba5c27bdd9582164db34a7f0ac2773b20",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -12,6 +12,7 @@
     { "type": "engine.relay.request", "payload": "Bazaar.Contracts.Engines.EngineRelayRequestFrame" },
     { "type": "engine.relay.result", "payload": "Bazaar.Contracts.Engines.EngineRelayResultFrame" },
     { "type": "erasure.erase", "payload": "Bazaar.Contracts.Wire.ErasureEraseRequest" },
+    { "type": "gc.archive", "payload": "Bazaar.Contracts.Wire.GcArchive" },
     { "type": "gc.edit", "payload": "Bazaar.Contracts.Wire.GcEdit" },
     { "type": "gc.history", "payload": "Bazaar.Contracts.Wire.GcHistory" },
     { "type": "gc.list", "payload": "Bazaar.Contracts.Wire.GcListRequest" },
@@ -24,6 +25,7 @@
     { "type": "gc.read", "payload": "Bazaar.Contracts.Wire.GcRead" },
     { "type": "gc.send", "payload": "Bazaar.Contracts.Wire.GcSend" },
     { "type": "gc.typing", "payload": "Bazaar.Contracts.Wire.GcTyping" },
+    { "type": "gc.unarchive", "payload": "Bazaar.Contracts.Wire.GcUnarchive" },
     { "type": "graph.lod", "payload": "Bazaar.Contracts.Graph.GraphLodFrame" },
     { "type": "hello", "payload": "Bazaar.Contracts.Wire.Hello" },
     { "type": "hive.grant.revoke", "payload": "Bazaar.Contracts.Hive.HiveGrantChangeRequest" },
@@ -47,6 +49,8 @@
     { "type": "ryusei.trigger.resume", "payload": "Bazaar.Contracts.Ryusei.RyuseiTriggerChangeRequest" },
     { "type": "stream.revoked", "payload": "Bazaar.Contracts.Wire.StreamRevoked" },
     { "type": "subscribe", "payload": "Bazaar.Contracts.Wire.Subscribe" },
+    { "type": "ui.changed", "payload": "Bazaar.Contracts.Wire.UiChanged" },
+    { "type": "ui.get", "payload": "Bazaar.Contracts.Wire.UiGet" },
     { "type": "unsubscribe", "payload": "Bazaar.Contracts.Wire.Unsubscribe" },
     { "type": "welcome", "payload": "Bazaar.Contracts.Wire.Welcome" }
   ],
@@ -1004,6 +1008,22 @@
       ]
     },
     {
+      "name": "Bazaar.Contracts.Wire.GcArchive",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "gcId", "type": "guid", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.GcArchiveResult",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "n", "type": "int64", "nullable": false, "default": false }
+      ]
+    },
+    {
       "name": "Bazaar.Contracts.Wire.GcEdit",
       "kind": "record",
       "payload": true,
@@ -1109,7 +1129,8 @@
       "kind": "record",
       "payload": true,
       "fields": [
-        { "n": 1, "name": "items", "type": "list<ref:Bazaar.Contracts.Wire.WireReactionGroup>", "nullable": false, "default": false }
+        { "n": 1, "name": "items", "type": "list<ref:Bazaar.Contracts.Wire.WireReactionGroup>", "nullable": false, "default": false },
+        { "n": 2, "name": "nextAfterN", "type": "int64", "nullable": true, "default": true }
       ]
     },
     {
@@ -1168,6 +1189,14 @@
       ]
     },
     {
+      "name": "Bazaar.Contracts.Wire.GcUnarchive",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "gcId", "type": "guid", "nullable": false, "default": false }
+      ]
+    },
+    {
       "name": "Bazaar.Contracts.Wire.Hello",
       "kind": "record",
       "payload": true,
@@ -1180,7 +1209,8 @@
         { "n": 6, "name": "deviceClass", "type": "string", "nullable": false, "default": false },
         { "n": 7, "name": "clientBuild", "type": "string", "nullable": false, "default": false },
         { "n": 8, "name": "credential", "type": "string", "nullable": true, "default": false },
-        { "n": 9, "name": "cursors", "type": "list<ref:Bazaar.Contracts.Wire.StreamCursor>", "nullable": true, "default": false }
+        { "n": 9, "name": "cursors", "type": "list<ref:Bazaar.Contracts.Wire.StreamCursor>", "nullable": true, "default": false },
+        { "n": 10, "name": "transports", "type": "list<string>", "nullable": true, "default": true }
       ]
     },
     {
@@ -1308,6 +1338,111 @@
       ]
     },
     {
+      "name": "Bazaar.Contracts.Wire.UiChanged",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "revision", "type": "int64", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.UiCommand",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "id", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "title", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "mnemonic", "type": "string", "nullable": true, "default": false },
+        { "n": 4, "name": "keywords", "type": "list<string>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.UiGet",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "deviceClass", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "viewport", "type": "ref:Bazaar.Contracts.Wire.UiViewport", "nullable": false, "default": false },
+        { "n": 3, "name": "posture", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.UiLayoutNode",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "id", "type": "int32", "nullable": false, "default": false },
+        { "n": 2, "name": "parentId", "type": "int32", "nullable": true, "default": false },
+        { "n": 3, "name": "container", "type": "string", "nullable": true, "default": false },
+        { "n": 4, "name": "paneKind", "type": "string", "nullable": true, "default": false },
+        { "n": 5, "name": "paneId", "type": "string", "nullable": true, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.UiNavItem",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "id", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "title", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "paneKind", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.UiProfile",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "revision", "type": "int64", "nullable": false, "default": false },
+        { "n": 2, "name": "deviceClass", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "theme", "type": "ref:Bazaar.Contracts.Wire.UiThemeRef", "nullable": false, "default": false },
+        { "n": 4, "name": "variants", "type": "list<ref:Bazaar.Contracts.Wire.UiVariant>", "nullable": false, "default": false },
+        { "n": 5, "name": "startScreen", "type": "list<ref:Bazaar.Contracts.Wire.UiWidget>", "nullable": false, "default": false },
+        { "n": 6, "name": "navigation", "type": "list<ref:Bazaar.Contracts.Wire.UiNavItem>", "nullable": false, "default": false },
+        { "n": 7, "name": "commands", "type": "list<ref:Bazaar.Contracts.Wire.UiCommand>", "nullable": false, "default": false },
+        { "n": 8, "name": "overrides", "type": "list<ref:Bazaar.Contracts.Wire.UiSetting>", "nullable": false, "default": false },
+        { "n": 9, "name": "preferences", "type": "list<ref:Bazaar.Contracts.Wire.UiSetting>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.UiSetting",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "key", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "value", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.UiThemeRef",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "name", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "revision", "type": "int64", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.UiVariant",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "posture", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "nodes", "type": "list<ref:Bazaar.Contracts.Wire.UiLayoutNode>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.UiViewport",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "width", "type": "int32", "nullable": false, "default": false },
+        { "n": 2, "name": "height", "type": "int32", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.UiWidget",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "id", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "kind", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "config", "type": "string", "nullable": true, "default": false }
+      ]
+    },
+    {
       "name": "Bazaar.Contracts.Wire.Unsubscribe",
       "kind": "record",
       "payload": true,
@@ -1334,7 +1469,8 @@
         { "n": 12, "name": "minimumBuild", "type": "string", "nullable": true, "default": false },
         { "n": 13, "name": "schemaVersion", "type": "string", "nullable": true, "default": true },
         { "n": 14, "name": "previousMajorSupported", "type": "bool", "nullable": true, "default": true },
-        { "n": 15, "name": "offers", "type": "list<ref:Bazaar.Contracts.Wire.WireOffer>", "nullable": true, "default": true }
+        { "n": 15, "name": "offers", "type": "list<ref:Bazaar.Contracts.Wire.WireOffer>", "nullable": true, "default": true },
+        { "n": 16, "name": "offerHash", "type": "string", "nullable": true, "default": true }
       ]
     },
     {

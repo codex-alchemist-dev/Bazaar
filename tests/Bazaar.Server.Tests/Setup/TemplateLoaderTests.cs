@@ -1,5 +1,6 @@
 using System.Text;
 using Bazaar.Server.Setup;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
@@ -27,9 +28,9 @@ public sealed class TemplateLoaderTests
         Assert.Equal("starter", template.Id);
         Assert.Equal("1.0.0", template.Version);
         Assert.Equal(["Bazaar.Calendar", "Bazaar.GC"], template.Modules);
-        Assert.Equal(["project", "standup"], template.GcTypes);
+        Assert.Equal(["project", "standup"], BazaarTemplateSections.GcTypes(template));
         Assert.Equal(["gc.read", "review.write"], template.Roles[0].Permissions);
-        Assert.Equal(["Backlog", "Ready", "In progress", "Review", "Done"], template.KanbanColumns);
+        Assert.Equal(["Backlog", "Ready", "In progress", "Review", "Done"], BazaarTemplateSections.KanbanColumns(template));
         Assert.Matches("^[0-9a-f]{64}$", result.TemplateHash);
         Assert.Equal(3, result.Seeds.Count);
         Assert.Equal(TemplateFixtures.ConstitutionText, Encoding.UTF8.GetString(result.Seeds[TemplateFixtures.ConstitutionPath]));
@@ -43,7 +44,7 @@ public sealed class TemplateLoaderTests
         var result = await LoadManifest(manifest);
 
         Assert.Empty(result.Issues);
-        Assert.Equal(SetupTemplateConstants.DefaultKanbanColumns, result.Template!.KanbanColumns);
+        Assert.Equal(BazaarTemplateSections.DefaultKanbanColumns, BazaarTemplateSections.KanbanColumns(result.Template!));
     }
 
     [Fact]
@@ -282,8 +283,8 @@ public sealed class TemplateLoaderTests
     }
 
     [Theory]
-    [InlineData("\"Backlog\", \"Blocked\"", "kanbanColumns[1]")]
-    [InlineData("\"Backlog\", \"BLOCKED\"", "kanbanColumns[1]")]
+    [InlineData("\"Backlog\", \"Blocked\"", "extensions.kanbanColumns[1]")]
+    [InlineData("\"Backlog\", \"BLOCKED\"", "extensions.kanbanColumns[1]")]
     public async Task Blocked_is_never_a_listed_kanban_column(string columns, string path)
     {
         var result = await LoadManifest(TemplateFixtures.With("\"Backlog\", \"Ready\", \"In progress\", \"Review\", \"Done\"", columns + ", \"Ready\", \"Done\""));
@@ -297,7 +298,7 @@ public sealed class TemplateLoaderTests
     {
         var result = await LoadManifest(TemplateFixtures.With("[\"Backlog\", \"Ready\", \"In progress\", \"Review\", \"Done\"]", "[]"));
 
-        Assert.True(HasError(result, "kanbanColumns"));
+        Assert.True(HasError(result, "extensions.kanbanColumns"));
     }
 
     [Fact]
@@ -305,7 +306,7 @@ public sealed class TemplateLoaderTests
     {
         var result = await LoadManifest(TemplateFixtures.With("\"Ready\", \"In progress\"", "\"Ready\", \"ready\""));
 
-        Assert.True(HasError(result, "kanbanColumns[2]"));
+        Assert.True(HasError(result, "extensions.kanbanColumns[2]"));
     }
 
     [Fact]
@@ -314,7 +315,7 @@ public sealed class TemplateLoaderTests
         var result = await LoadManifest(TemplateFixtures.With("[\"Backlog\", \"Ready\", \"In progress\", \"Review\", \"Done\"]", "[\"Done\", \"Backlog\"]"));
 
         Assert.Empty(result.Issues);
-        Assert.Equal(["Done", "Backlog"], result.Template!.KanbanColumns);
+        Assert.Equal(["Done", "Backlog"], BazaarTemplateSections.KanbanColumns(result.Template!));
     }
 
     [Fact]
@@ -359,8 +360,8 @@ public sealed class TemplateLoaderTests
         var gcTypes = await LoadManifest(TemplateFixtures.With("[\"standup\", \"project\"]", "[\"standup\", \"standup\"]"));
         var soul = await LoadManifest(TemplateFixtures.With("[\"cautious-reviewer\"]", "[\"Not A Slug\"]"));
 
-        Assert.True(HasError(gcTypes, "gcTypes[1]"));
-        Assert.True(HasError(soul, "soulPresets[0]"));
+        Assert.True(HasError(gcTypes, "extensions.gcTypes[1]"));
+        Assert.True(HasError(soul, "extensions.soulPresets[0]"));
     }
 
     [Fact]
@@ -368,7 +369,7 @@ public sealed class TemplateLoaderTests
     {
         var result = await LoadManifest(TemplateFixtures.With("\"workdayHours\": 8", "\"workdayHours\": { \"start\": 9 }"));
 
-        Assert.True(HasError(result, "calendarPresets.standard.workdayHours"));
+        Assert.True(HasError(result, "extensions.calendarPresets.standard.workdayHours"));
     }
 
     [Fact]
@@ -377,8 +378,8 @@ public sealed class TemplateLoaderTests
         var name = await LoadManifest(TemplateFixtures.With("\"small\": {", "\"Small Set\": {"));
         var key = await LoadManifest(TemplateFixtures.With("\"messagesPerDay\": 500", "\"9lives\": 500"));
 
-        Assert.True(HasError(name, "quotaPresets.Small Set"));
-        Assert.True(HasError(key, "quotaPresets.small.9lives"));
+        Assert.True(HasError(name, "extensions.quotaPresets.Small Set"));
+        Assert.True(HasError(key, "extensions.quotaPresets.small.9lives"));
     }
 
     [Fact]
@@ -387,8 +388,8 @@ public sealed class TemplateLoaderTests
         var nullValue = await LoadManifest(TemplateFixtures.With("\"gcTypes\": [\"standup\", \"project\"]", "\"gcTypes\": null"));
         var nullItem = await LoadManifest(TemplateFixtures.With("\"gcTypes\": [\"standup\", \"project\"]", "\"gcTypes\": [\"standup\", null]"));
 
-        Assert.True(HasError(nullValue, "gcTypes"));
-        Assert.True(HasError(nullItem, "gcTypes[1]"));
+        Assert.True(HasError(nullValue, "extensions.gcTypes"));
+        Assert.True(HasError(nullItem, "extensions.gcTypes[1]"));
     }
 
     [Fact]

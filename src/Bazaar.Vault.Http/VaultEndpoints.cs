@@ -18,7 +18,7 @@ public static class VaultEndpoints
     private const int _maxQueryLength = 200;
 
     /// <summary>
-    /// Maps both routes behind the host's guard (<c>HttpSurfaceEndpoints.Guarded</c>: plaintext refusal, bearer check, rate
+    /// Maps both routes behind the host's guard (<c>HttpCallerGuard.Guarded</c>: plaintext refusal, bearer check, rate
     /// bucket), which runs the route with the signed-in principal. Services are looked up per request, so a missing one answers 503.
     /// </summary>
     public static IEndpointRouteBuilder MapBazaarVaultRoutes(

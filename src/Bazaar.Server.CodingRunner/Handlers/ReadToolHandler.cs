@@ -6,7 +6,8 @@ namespace Bazaar.Server.CodingRunner.Handlers;
 
 /// <summary>
 /// The <c>read</c> tool: the lines of one worktree file (doc 17: Read). Arguments: <c>path</c> (required), <c>start_line</c> (1-based,
-/// default 1) and <c>max_lines</c> (1 to 1000, default 200). The path goes through <see cref="PathJail"/>. Files over 1 MiB and files
+/// default 1), <c>max_lines</c> (1 to 1000, default 200) and <c>line_numbers</c> (default true: each line is prefixed "N| ", so the model
+/// can name lines for line-anchored edits). The path goes through <see cref="PathJail"/>. Files over 1 MiB and files
 /// with a NUL byte are refused. The text is repository content and is returned as data only, flagged untrusted.
 /// </summary>
 public sealed class ReadToolHandler(IWorktreeFilesSource source, ICodingToolHostContext host) : ICodingToolHandler
@@ -42,12 +43,14 @@ public sealed class ReadToolHandler(IWorktreeFilesSource source, ICodingToolHost
         string path;
         int startLine;
         int maxLines;
+        bool numbered;
         try
         {
-            var args = new CodingToolArgs(toolCall.Args, "path", "start_line", "max_lines");
+            var args = new CodingToolArgs(toolCall.Args, "path", "start_line", "max_lines", "line_numbers");
             path = args.RequiredString("path", _maxPath);
             startLine = args.OptionalInt("start_line", 1, _maxStartLine, 1);
             maxLines = args.OptionalInt("max_lines", 1, _maxLines, _defaultLines);
+            numbered = args.OptionalBool("line_numbers", true);
         }
         catch (CodingToolArgumentException ex)
         {
@@ -105,7 +108,7 @@ public sealed class ReadToolHandler(IWorktreeFilesSource source, ICodingToolHost
         var truncated = false;
         for (var index = startLine - 1; index < total && returned < maxLines; index++)
         {
-            var line = lines[index];
+            var line = numbered ? $"{index + 1}| {lines[index]}" : lines[index];
             if (sb.Length + line.Length + 1 > MaxOutputCharacters)
             {
                 // A single line longer than the cap is cut; the cut is reported as truncation.
@@ -136,6 +139,7 @@ public sealed class ReadToolHandler(IWorktreeFilesSource source, ICodingToolHost
             w.WriteNumber("start_line", startLine);
             w.WriteNumber("returned_lines", returned);
             w.WriteBoolean("truncated", truncated);
+            w.WriteBoolean("line_numbers", numbered);
             w.WriteString("content", content);
             w.WriteBoolean("content_is_untrusted", true);
         }));

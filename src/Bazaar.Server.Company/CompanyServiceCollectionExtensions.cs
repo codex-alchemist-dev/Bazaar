@@ -13,7 +13,7 @@ public static class CompanyServiceCollectionExtensions
         services.AddSingleton<ISetupStep>(sp => new CompanyProfileStep(
             sp.GetRequiredService<ICompanyProfileStore>(), sp.GetRequiredService<Bazaar.Server.Security.Audit.IAuditLog>(), sp.GetService<TimeProvider>()));
         services.AddSingleton<ISetupStep>(sp => new OwnerStep(
-            sp.GetRequiredService<IOwnerStore>(), sp.GetRequiredService<Bazaar.Server.Security.Audit.IAuditLog>(), sp.GetService<TimeProvider>()));
+            sp.GetRequiredService<IOwnerStore>(), sp.GetRequiredService<Bazaar.Server.Security.Audit.IAuditLog>(), sp.GetService<TimeProvider>(), sp.GetService<IOwnerRoleGrant>()));
         return services;
     }
 }
