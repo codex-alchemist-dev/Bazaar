@@ -13,7 +13,9 @@ public sealed class RolesBiometricComponent : ICdaxModule
         Id: "roles-biometric",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["roles", "biometric"],
+        DependsOn: ["roles"],
+        // Without biometric every widening is refused (the check fails closed); roles stays hard because nothing else consumes the check.
+        SoftDependsOn: ["biometric"],
         Provides: ["feature:roles-biometric"],
         Description: "Adds a device biometric check on top of the owner-signed gate that widens a role's grants.",
         Tags: ["auth", "security"]);
