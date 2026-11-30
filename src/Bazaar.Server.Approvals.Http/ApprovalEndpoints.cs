@@ -22,7 +22,7 @@ public static class ApprovalEndpoints
     private const string _ownerKind = "owner";
 
     /// <summary>
-    /// Maps both routes behind the host's own guard (<c>HttpSurfaceEndpoints.Guarded</c>: plaintext refusal, bearer check, rate
+    /// Maps both routes behind the host's own guard (<c>HttpCallerGuard.Guarded</c>: plaintext refusal, bearer check, rate
     /// bucket), which runs the route with the signed-in principal. The module then lets only the owner through. Services are
     /// looked up per request, so a missing one answers 503.
     /// </summary>

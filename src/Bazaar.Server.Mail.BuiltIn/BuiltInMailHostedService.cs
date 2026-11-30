@@ -176,7 +176,7 @@ internal sealed class BuiltInMailHostedService(
         var imap = new ImapListener(
             options,
             certificate.Certificate,
-            new ImapServices(store, readStore, shared.Authenticator, shared.Gate, shared.AuthLimiter, logger));
+            new ImapServices(store, readStore, shared.Authenticator, shared.Gate, shared.AuthLimiter, logger, services.GetService<IImapMessageStructureReader>()));
         try
         {
             imap.Start();

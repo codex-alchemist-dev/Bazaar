@@ -61,8 +61,7 @@ public static class LedgerEvents
 /// <param name="Reason">A machine reason code.</param>
 /// <param name="Actor">Canonical <c>Principal</c> text.</param>
 /// <param name="DetailHash">SHA-256 of the exact redacted body sent.</param>
-/// <param name="PrevHash">The previous row's hash.</param>
-/// <param name="RowHash">This row's hash.</param>
+/// <param name="Digest">SHA-256 over this row's fields. The audit log anchors it, so tampering shows there.</param>
 public sealed record LedgerEntry(
     long Seq,
     DateTimeOffset At,
@@ -78,8 +77,7 @@ public sealed record LedgerEntry(
     string? Reason,
     string Actor,
     ReadOnlyMemory<byte> DetailHash,
-    ReadOnlyMemory<byte> PrevHash,
-    ReadOnlyMemory<byte> RowHash);
+    ReadOnlyMemory<byte> Digest);
 
 /// <summary>A ledger filter. Null fields match everything.</summary>
 /// <param name="Fingerprint">Only this fingerprint.</param>
@@ -88,9 +86,8 @@ public sealed record LedgerEntry(
 /// <param name="Limit">At most this many rows.</param>
 public sealed record LedgerQuery(string? Fingerprint = null, string? Event = null, long AfterSeq = 0, int Limit = 200);
 
-/// <summary>A chain proof for one row.</summary>
-/// <param name="Seq">The row proved.</param>
-/// <param name="RowHash">Its hash.</param>
-/// <param name="HeadSeq">The chain head position.</param>
-/// <param name="HeadHash">The chain head hash.</param>
-public sealed record LedgerProof(long Seq, ReadOnlyMemory<byte> RowHash, long HeadSeq, ReadOnlyMemory<byte> HeadHash);
+/// <summary>The integrity check for one row.</summary>
+/// <param name="Seq">The row checked.</param>
+/// <param name="Digest">The stored digest.</param>
+/// <param name="DigestMatches">True when the digest recomputed from the stored fields equals the stored one.</param>
+public sealed record LedgerProof(long Seq, ReadOnlyMemory<byte> Digest, bool DigestMatches);

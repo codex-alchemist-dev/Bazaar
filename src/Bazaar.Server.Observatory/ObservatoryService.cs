@@ -1,5 +1,6 @@
 using System.Globalization;
 using Bazaar.Contracts.Gateway;
+using Bazaar.Server.Gateway.Usage;
 
 namespace Bazaar.Server.Observatory;
 
@@ -12,10 +13,27 @@ public sealed class ObservatoryService(
     IUsageCostCalculator prices,
     ILaneReader lanes,
     ObservatoryOptions options,
-    TimeProvider clock) : IObservatoryService
+    TimeProvider clock,
+    IUsageHourReader? hours = null) : IObservatoryService
 {
     public async ValueTask<UsageSummary> SummarizeAsync(DateTimeOffset start, DateTimeOffset until, CancellationToken ct)
     {
+        // Whole-hour windows read the usage_hour rollup (doc 23); a window with no rollup rows yet falls back to gw_usage.
+        if (hours is not null && start.Minute == 0 && start.Second == 0 && start.Millisecond == 0 && until.Minute == 0 && until.Second == 0 && until.Millisecond == 0)
+        {
+            var rolled = await hours.ReadAsync(start, until, ct).ConfigureAwait(false);
+            if (rolled.Count > 0)
+            {
+                return new UsageSummary(
+                    start,
+                    until,
+                    GroupHours("total", rolled),
+                    GroupHoursBy(rolled, r => r.AgentId),
+                    GroupHoursBy(rolled, r => $"{r.ProviderId}:{r.ModelId}"),
+                    GroupHoursBy(rolled, r => SourceLabel(r.Identity)));
+            }
+        }
+
         var rows = await usage.ReadRangeAsync(start, until, ct).ConfigureAwait(false);
         return new UsageSummary(
             start,
@@ -168,6 +186,42 @@ public sealed class ObservatoryService(
             else
             {
                 unpriced++;
+            }
+        }
+
+        return new UsageGroup(key, calls, new GatewayTokenUsage(input, w5, w1, read, output, thinking), errors, estimated, cost, unpriced);
+    }
+
+    private IReadOnlyList<UsageGroup> GroupHoursBy(IReadOnlyList<UsageHourRow> rows, Func<UsageHourRow, string> key) =>
+        [.. rows.GroupBy(key, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => GroupHours(g.Key, g))];
+
+    /// <summary>Totals a set of rollup rows. Cost is linear in tokens, so each row is priced as one synthetic record at its hour.</summary>
+    private UsageGroup GroupHours(string key, IEnumerable<UsageHourRow> rows)
+    {
+        int calls = 0, errors = 0, estimated = 0, unpriced = 0;
+        decimal cost = 0m;
+        long input = 0, w5 = 0, w1 = 0, read = 0, output = 0, thinking = 0;
+        foreach (var r in rows)
+        {
+            calls += r.Calls;
+            errors += r.ErrorCalls;
+            estimated += r.EstimatedCalls;
+            input += r.Tokens.Input;
+            w5 += r.Tokens.CacheWrite5m;
+            w1 += r.Tokens.CacheWrite1h;
+            read += r.Tokens.CacheRead;
+            output += r.Tokens.Output;
+            thinking += r.Tokens.Thinking;
+            var synthetic = new GatewayUsageRecord(
+                Guid.Empty, r.Hour, r.AgentId, null, r.ProviderId, string.Empty, r.ModelId, null, r.Identity, r.Tokens, 0,
+                UsageStatus.Success, null, null, r.EstimatedCalls > 0, null);
+            if (prices.Price(synthetic) is { } p)
+            {
+                cost += p;
+            }
+            else
+            {
+                unpriced += r.Calls;
             }
         }
 

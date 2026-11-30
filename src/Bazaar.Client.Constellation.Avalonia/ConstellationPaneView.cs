@@ -62,9 +62,12 @@ public sealed class ConstellationPaneView : Grid
             Text = "No graph data yet. The view fills in once the server sends a graph snapshot.",
             Margin = new Thickness(16),
             TextWrapping = Avalonia.Media.TextWrapping.Wrap,
-            VerticalAlignment = VerticalAlignment.Top,
+            MaxWidth = 420,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
             Opacity = 0.7,
         };
+        Grid.SetColumnSpan(_placeholder, 2);
         _list = new ListBox
         {
             Margin = new Thickness(8, 0, 0, 0),
@@ -86,6 +89,7 @@ public sealed class ConstellationPaneView : Grid
             Resize((int)(Bounds.Width * scale), (int)(Bounds.Height * scale));
         };
         _placeholder.IsVisible = !_pane.HasData;
+        _list.IsVisible = _pane.HasData;
     }
 
     public ConstellationPaneViewModel Pane => _pane;
@@ -229,6 +233,7 @@ public sealed class ConstellationPaneView : Grid
     {
         _list.ItemsSource = AccessibleRows();
         _placeholder.IsVisible = !_pane.HasData;
+        _list.IsVisible = _pane.HasData;
         _canvas.InvalidateVisual();
     }
 
