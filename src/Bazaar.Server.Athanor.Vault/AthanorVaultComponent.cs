@@ -14,7 +14,9 @@ public sealed class AthanorVaultComponent : ICdaxModule
         Id: "athanor-vault",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["vault", "git", "athanor"],
+        DependsOn: [],
+        // Without vault or git the Vault workspace answers unavailable (editor.unavailable); without athanor there is no editor to adapt and it stays idle.
+        SoftDependsOn: ["athanor", "vault", "git"],
         Provides: ["feature:athanor-vault"],
         EnabledByDefault: false,
         Description: "Vault-backed storage for the Athanor editor. Registers the vault workspace of the editor when a vault checkout is configured.",

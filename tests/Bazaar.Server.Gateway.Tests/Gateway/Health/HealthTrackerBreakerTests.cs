@@ -1,10 +1,41 @@
+using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Health;
+using BreakerState = Cdax.Kodo.Probes.BreakerState;
+using KodoBreaker = Cdax.Kodo.Probes.CircuitBreaker;
 using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gateway.Health;
 
-public class CircuitBreakerTests
+public class HealthTrackerBreakerTests
 {
+    // The behaviour of the Gateway's ticketless breaker API, now carried by HealthTracker over Kodo's CircuitBreaker (doc 85).
+    private static readonly ProviderKey _key = new("provider-a", "secret://bazaar/providers/a/key");
+    private static readonly ModelEvent _done = new ModelEvent.Done(StopReason.EndTurn, "served-model");
+    private static readonly ModelEvent _failure = new ModelEvent.Failure("provider_error", "The upstream returned HTTP 500.");
+
+    private sealed class CircuitBreaker(BreakerOptions options, TimeProvider clock)
+    {
+        private readonly HealthTracker _tracker = new(options, clock);
+
+        public BreakerState State => _tracker.GetState(_key).State;
+
+        public bool TryAcquire() => _tracker.TryAcquire(_key);
+
+        public bool WouldAllow() => _tracker.IsAvailable(_key);
+
+        public void RecordSuccess() => _tracker.Observe(_key, _done);
+
+        public void RecordFailure() => _tracker.Observe(_key, _failure);
+
+        public void Abandon() => _tracker.Abandon(_key);
+
+        public (BreakerState State, int ConsecutiveFailures, DateTimeOffset LastChangedAt) Snapshot()
+        {
+            var s = _tracker.GetState(_key);
+            return (s.State, s.ConsecutiveFailures, s.LastChangedAt);
+        }
+    }
+
     private static CircuitBreaker Breaker(FakeClock clock, BreakerOptions? options = null) =>
         new(options ?? new BreakerOptions(), clock);
 

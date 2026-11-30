@@ -76,7 +76,7 @@ public sealed class MemoryComponentTests : IDisposable
     }
 
     [Fact]
-    public async Task With_a_graph_store_the_sink_also_projects_the_note()
+    public async Task Without_an_audit_log_the_vault_commit_succeeds_but_nothing_is_projected_unaudited()
     {
         var graph = new RecordingGraphStore();
         using var provider = Build(graph);
@@ -84,9 +84,7 @@ public sealed class MemoryComponentTests : IDisposable
         var result = await provider.GetRequiredService<IMemoryBatchSink>().CommitAsync(Batch(), CancellationToken.None);
 
         Assert.True(result.Succeeded, result.FailureReason);
-        var revision = Assert.Single(graph.Stored);
-        Assert.Equal(NoteFixtures.NoteId, revision.NoteId);
-        Assert.Equal("alpha", revision.ScopeAgentId);
+        Assert.Empty(graph.Stored);
     }
 
     [Fact]
