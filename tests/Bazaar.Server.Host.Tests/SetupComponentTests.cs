@@ -1,8 +1,13 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Bazaar.Server.BackupPolicy;
 using Bazaar.Server.Host.Components.Settings;
+using Bazaar.Server.Settings;
+using Cdax.Settings;
+using Npgsql;
+using System.Text.Json;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.Modules;
 using Bazaar.Server.Security.Audit;
@@ -10,6 +15,7 @@ using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Http;
 using Bazaar.Server.Wire.Connection;
+using Bazaar.Setup.Naming;
 using Cdax.Core;
 using Cdax.Setup;
 using Microsoft.AspNetCore.Builder;
@@ -45,7 +51,7 @@ public sealed class SetupComponentTests
             "releaseChannel": "beta",
             "updatePolicy": { "security": "automatic", "other": "manual" }
           },
-          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar", "gcPartitionCount": 16 },
+          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar" },
           "custody": {
             "kekProvider": "dpapi",
             "kekRef": "dpapi:C:\\ProgramData\\Bazaar\\kek.bin",
@@ -97,7 +103,9 @@ public sealed class SetupComponentTests
             builder.WebHost.UseTestServer();
             var services = builder.Services;
             services.AddSingleton(TimeProvider.System);
-            services.AddSingleton<IAuditLog>(new ListAuditLog(Audit));
+            var audit = new ListAuditLog(Audit);
+            services.AddSingleton<IAuditLog>(audit);
+            services.AddSingleton<ITransactionalAuditLog>(audit);
             services.AddSingleton<IOptions<WireOptions>>(Options.Create(new WireOptions()));
             services.AddSingleton<IConnectionAuthenticator>(new TokenAuthenticator());
             // Durable stores replaced by fakes, so no database is needed. The component's TryAdd leaves them in place.
@@ -109,6 +117,11 @@ public sealed class SetupComponentTests
             if (UseComponent)
             {
                 var configuration = new ConfigurationBuilder().Build();
+                // The settings store is Postgres-backed in the host; these routes never read setting values, so a stub stands in.
+                // The composed components resolve NpgsqlDataSource for their stores. Nothing here opens a connection, so an unconnected source is enough.
+                services.AddSingleton(NpgsqlDataSource.Create("Host=unused.invalid;Database=unused"));
+                services.AddSingleton<ISettingStore>(new UnusedSettingStore());
+                services.AddSingleton<IInstallSettingValues>(new EmptyInstallSettingValues());
                 new SettingsComponent().AddServices(services, configuration);
                 // The keys a plan projects from modules, composed as the host does (HostComponents).
                 new ModuleManagerComponent().AddServices(services, configuration);
@@ -150,13 +163,34 @@ public sealed class SetupComponentTests
         }
     }
 
-    private sealed class ListAuditLog(List<AuditEntry> rows) : IAuditLog
+    private sealed class UnusedSettingStore : ISettingStore
+    {
+        public Task<T> GetAsync<T>(SettingKey<T> key, string scopeId = "", CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("The setup routes under test do not read setting values.");
+
+        public Task<SettingWriteResult> SetAsync<T>(SettingKey<T> key, T value, SettingActor actor, string scopeId = "", CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("The setup routes under test do not write setting values.");
+
+        public Task<SettingWriteResult> SetJsonAsync(string key, JsonElement value, SettingActor actor, string scopeId = "", CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("The setup routes under test do not write setting values.");
+    }
+
+    private sealed class EmptyInstallSettingValues : IInstallSettingValues
+    {
+        public Task<IReadOnlyDictionary<string, string>> ReadAllAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
+    }
+
+    private sealed class ListAuditLog(List<AuditEntry> rows) : ITransactionalAuditLog
     {
         public Task AppendAsync(AuditEntry e, CancellationToken ct = default)
         {
             lock (rows) rows.Add(e);
             return Task.CompletedTask;
         }
+
+        public Task AppendInTransactionAsync(DbConnection conn, DbTransaction tx, AuditEntry e, CancellationToken ct = default) =>
+            AppendAsync(e, ct);
     }
 
     private sealed class TokenAuthenticator : IConnectionAuthenticator
@@ -238,7 +272,7 @@ public sealed class SetupComponentTests
             Task.FromResult(SetupStepResult.Ok);
     }
 
-    private static string PlanHash() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known).PlanHash!;
+    private static string PlanHash() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).PlanHash!;
 
     [Fact]
     public void The_manifest_is_valid_and_the_component_is_in_the_host_list()
