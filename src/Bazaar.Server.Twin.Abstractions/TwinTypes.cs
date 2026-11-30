@@ -138,6 +138,50 @@ public interface ITwinPane
     Task<Bazaar.Contracts.Panes.PaneDescriptor> BuildAsync(TwinViewer viewer, CancellationToken ct);
 }
 
+/// <summary>Fact kinds written by the Twin extractors in this slice of doc 25 WP3.</summary>
+public static class TwinFactKinds
+{
+    /// <summary>A package version pinned in a repo's central package file. Subject is the package id, value the version as written.</summary>
+    public const string Dependency = "dependency";
+
+    /// <summary>The state of a pull request. Subject is the PR node id; value is <c>open</c>, <c>merged</c> or <c>closed</c>.</summary>
+    public const string PullRequestState = "pr-state";
+
+    /// <summary>The result of a CI run. Subject is the run id; value is <c>passed</c> or <c>failed</c>.</summary>
+    public const string CiRun = "ci-run";
+}
+
+/// <summary>Source kinds a <see cref="TwinSourceRef"/> can name.</summary>
+public static class TwinSourceKinds
+{
+    /// <summary>A text file at a commit in a repo, read through <c>IGitProvider</c>. Ref is the repo path.</summary>
+    public const string RepoFile = "repo-file";
+
+    /// <summary>A forge event (doc 21). Ref is the event id.</summary>
+    public const string ForgeEvent = "forge-event";
+
+    /// <summary>A completed CI run (doc 21). Ref is the run id.</summary>
+    public const string CiRun = "ci-run";
+}
+
+/// <summary>
+/// A pull request event as the Twin receives it. The forge adapter (doc 21) maps its own event type into this record, so the Twin
+/// does not depend on the GitHub assembly. <paramref name="Action"/> is the forge action such as <c>opened</c> or <c>closed</c>.
+/// </summary>
+/// <param name="EventId">The forge's event id. Used as the source reference.</param>
+/// <param name="PrNodeId">The PR's stable node id. Used as the fact subject.</param>
+/// <param name="Action">The forge action name.</param>
+/// <param name="Merged">True when a <c>closed</c> PR was merged rather than closed.</param>
+/// <param name="At">When the event happened, UTC.</param>
+/// <param name="HeadSha">The head commit at the event, when known.</param>
+public sealed record PullRequestEventFact(string EventId, string PrNodeId, string Action, bool Merged, DateTimeOffset At, string? HeadSha = null);
+
+/// <summary>A completed CI run as the Twin receives it. The forge adapter maps its own run type into this record.</summary>
+/// <param name="RunId">The run id. Used as the fact subject and the source reference.</param>
+/// <param name="CompletedAt">When the run finished, UTC.</param>
+/// <param name="Passed">True when the run concluded successfully.</param>
+public sealed record TwinCiRun(string RunId, DateTimeOffset CompletedAt, bool Passed);
+
 /// <summary>What changed in a Twin source (doc 25 Digital Twin row: PR merged, tag created, CI done, Kanban edit).</summary>
 public enum TwinChangeKind
 {
@@ -207,4 +251,30 @@ public interface ITwinChangeSignal
 {
     /// <summary>Records that a source of <paramref name="projectId"/> changed.</summary>
     Task NotifyAsync(string projectId, TwinChangeKind kind, CancellationToken ct);
+}
+
+/// <summary>A text file read from a project's repository at a commit.</summary>
+/// <param name="Commit">The commit the file was read at.</param>
+/// <param name="Text">The file text.</param>
+public sealed record TwinRepoFile(string Commit, string Text);
+
+/// <summary>Reads a repo file of a project (doc 25 Digital Twin sources: repo and project files, via the Git port). Provided by the module that owns the project's repository.</summary>
+public interface ITwinRepoFileSource
+{
+    /// <summary>The file at the repo path on the default branch, or null when the project or the file does not exist.</summary>
+    Task<TwinRepoFile?> ReadAsync(string projectId, string path, CancellationToken ct);
+}
+
+/// <summary>The pull request events of a project (doc 25 sources: PR, release and CI events). Provided by the forge module, which maps its own event type.</summary>
+public interface ITwinPullRequestEventSource
+{
+    /// <summary>The events the forge has recorded for the project.</summary>
+    Task<IReadOnlyList<PullRequestEventFact>> ListAsync(string projectId, CancellationToken ct);
+}
+
+/// <summary>The completed CI runs of a project. Provided by the forge module, which maps its own run type.</summary>
+public interface ITwinCiRunSource
+{
+    /// <summary>The completed runs the forge has recorded for the project.</summary>
+    Task<IReadOnlyList<TwinCiRun>> ListAsync(string projectId, CancellationToken ct);
 }

@@ -1,5 +1,5 @@
-using Bazaar.Server.Knowledge.Health;
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health;
+using Bazaar.Server.Health.Metrics;
 
 namespace Bazaar.Server.Health;
 

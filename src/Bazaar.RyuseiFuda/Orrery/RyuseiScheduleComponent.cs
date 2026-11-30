@@ -134,6 +134,9 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
             timeProvider: sp.GetRequiredService<TimeProvider>(),
             logger: sp.GetRequiredService<ILogger<RyuseiEventListener>>()));
         services.AddHostedServiceOrIdle("ryusei", "event-listener", [typeof(IGcWakeSource)], sp => sp.GetRequiredService<RyuseiEventListener>());
+        // The door for event sources outside this module: the Vault and GitHub modules publish vault.changed and pr.* here.
+        services.TryAddSingleton<IRyuseiExternalEventSink>(sp => new RyuseiExternalEventSink(
+            sp.GetRequiredService<RyuseiEventBridge>(), sp.GetRequiredService<TimeProvider>()));
 
         // Agent tools (doc 38, WP-R9). They need the project the directory is built for, and the directory has no project
         // link in the database yet (see SqlRyuseiAgentDirectory in the storage provider, which registers the directory when

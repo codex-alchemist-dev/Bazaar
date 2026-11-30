@@ -9,7 +9,7 @@ src/Bazaar.Server.AgentSafety/AutoContainment/AutoContainmentServiceCollectionEx
 src/Bazaar.Server.Agents/Turns/AgentTurnsComponent.cs:InMemoryRateBucketStore
 src/Bazaar.Server.BrowserPool/BrowserPoolComponent.cs:NoOpPoolAuditSink
 src/Bazaar.Server.Community/CommunityComponent.cs:InMemoryCommunityFreezeStore
-src/Bazaar.Server.CompanyKnowledge/CompanyKnowledgeComponent.cs:NullCompanyKnowledgeAudit
+src/Bazaar.Server.CompanyMemory/CompanyMemoryComponent.cs:NullCompanyKnowledgeAudit
 src/Bazaar.Server.Components.Backup/BackupComponent.cs:InMemoryBackupRunLog
 src/Bazaar.Server.Diagnostics.Adapters/DiagnosticsModule.cs:InMemoryPendingAttachmentStore
 src/Bazaar.Server.GeneticMemory/GeneticMemoryComponent.cs:InMemoryGmtLedger
