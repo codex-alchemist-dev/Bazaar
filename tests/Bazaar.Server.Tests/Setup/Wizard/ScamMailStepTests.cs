@@ -14,7 +14,7 @@ public sealed class ScamMailStepTests
     private const string _backup = "file:/mnt/backup/bazaar";
 
     private static readonly string[] _beforeEmail =
-        ["Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", ""];
+        ["Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", ""];
 
     private static string[] Answers(params string[] emailAndScamMail) =>
         [.. _beforeEmail, .. emailAndScamMail, "", "", "", ""];

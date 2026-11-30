@@ -1,4 +1,5 @@
 using Bazaar.Server.Git;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Writes;
 using Bazaar.Server.Constellation.Memory.Tools;
@@ -35,7 +36,7 @@ public sealed class CompanyMemoryComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:company-memory", "feature:company-knowledge"],
-        SoftDependsOn: ["vault", "constellation"],
+        SoftDependsOn: ["vault", "constellation", "git", "identity"],
         Description: "Company memory and company knowledge tier. Records decision chains and stages, checks and admits company notes in the Vault.",
         Tags: ["company", "memory", "vault"]);
 
@@ -44,6 +45,7 @@ public sealed class CompanyMemoryComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var repoPath = configuration.GetSection(SectionName)["VaultRepoPath"];

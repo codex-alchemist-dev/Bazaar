@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Twin.Prose;
 using Bazaar.Server.Vault.Access;
@@ -40,6 +41,7 @@ public sealed class TwinComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var repoPath = configuration.GetSection(SectionName)["VaultRepoPath"];
