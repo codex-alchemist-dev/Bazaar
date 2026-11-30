@@ -38,8 +38,16 @@ public sealed class IdentitySigningComponent : ICdaxModule
         services.AddSingleton(sp => new SigningServiceHolder(sp.GetService<ISigningKeyService>() ?? SigningServiceHolder.TryBuild(sp)));
         services.AddSingleton<Bazaar.Server.StatusIncidents.Abstractions.ISnapshotSigner>(sp =>
             sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new StatusSnapshotSigner(keys) : new RefusingStatusSigner());
+        services.AddSingleton<Bazaar.UpdateFeed.IUpdateFeedSigner>(sp =>
+            sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new UpdateFeedSigner(keys) : new RefusingFeedSigner());
         services.AddSingleton<ISnapshotSigner>(sp =>
             sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new ExportSnapshotSigner(keys) : NullSnapshotSigner.Instance);
+    }
+
+    private sealed class RefusingFeedSigner : Bazaar.UpdateFeed.IUpdateFeedSigner
+    {
+        public Task<Bazaar.UpdateFeed.UpdateFeedSignature> SignAsync(ReadOnlyMemory<byte> digest, CancellationToken ct = default) =>
+            throw new Bazaar.UpdateFeed.UpdateFeedSigningException("No signing key service is registered.");
     }
 
     private sealed class RefusingStatusSigner : Bazaar.Server.StatusIncidents.Abstractions.ISnapshotSigner
