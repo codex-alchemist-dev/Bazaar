@@ -16,7 +16,7 @@ public class CouncilDeadlineSweeperTests
     private static (CouncilService Service, CrashingGcEvents Crash) CrashingService(CouncilHarness h)
     {
         var crash = new CrashingGcEvents(h.Events, "council.decision");
-        return (new CouncilService(h.Store, crash, h.Membership, h.Options, h.Clock, h.Writer), crash);
+        return (new CouncilService(h.Store, crash, h.Membership, h.Options, h.Clock, h.Writer, cipher: h.Store.Cipher), crash);
     }
 
     private static async Task<CouncilVoteRecord> VoteOf(CouncilHarness h, Guid voteId) =>
@@ -192,7 +192,7 @@ public class CouncilDeadlineSweeperTests
         await service.SubmitBallotAsync(id, "eve", Ballots.FollowUp("eve", "gamma"), CancellationToken.None);
         Assert.Equal(VoteState.Escalated, (await VoteOf(h, id)).State);
         await Assert.ThrowsAsync<IOException>(() =>
-            service.ResolveEscalationAsync(id, "beta", "The owner sides with beta.", CancellationToken.None));
+            service.ResolveEscalationAsync(id, CouncilHarness.OwnerId, "beta", "The owner sides with beta.", CancellationToken.None));
         Assert.Equal(VoteState.Decided, (await VoteOf(h, id)).State);
 
         crash.Armed = false;
@@ -201,7 +201,7 @@ public class CouncilDeadlineSweeperTests
         var decision = Assert.Single(h.Events.OfKind("council.decision"));
         Assert.Contains("\"decided_by\":\"owner\"", decision.PayloadJson);
         Assert.Contains("\"choice\":\"beta\"", decision.PayloadJson);
-        Assert.Contains("\"owner_reasoning\":null", decision.PayloadJson);
+        Assert.Contains("\"has_owner_reasoning\":false", decision.PayloadJson);
     }
 
     [Fact]
@@ -347,8 +347,8 @@ public class CouncilDeadlineSweeperTests
 
         public Task RedriveDecisionAsync(Guid voteId, CancellationToken ct) => inner.RedriveDecisionAsync(voteId, ct);
 
-        public Task ResolveEscalationAsync(Guid voteId, string optionChoice, string? reasoning, CancellationToken ct) =>
-            inner.ResolveEscalationAsync(voteId, optionChoice, reasoning, ct);
+        public Task ResolveEscalationAsync(Guid voteId, Guid ownerId, string optionChoice, string? reasoning, CancellationToken ct) =>
+            inner.ResolveEscalationAsync(voteId, ownerId, optionChoice, reasoning, ct);
 
         public Task WithdrawAsync(Guid voteId, string actorId, CancellationToken ct) =>
             inner.WithdrawAsync(voteId, actorId, ct);

@@ -1,8 +1,8 @@
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Security.Audit.Db;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Testing.Postgres;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
