@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -26,7 +27,7 @@ public sealed class KodoIncidentsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["kodo", "security"],
+        SoftDependsOn: ["kodo", "kodo-incidents-postgres", "security"],
         Provides: ["feature:kodo-incidents"],
         Description: "Kodo incident mode: durable incident records, the freeze fan-out and the owner-approved exit.",
         Tags: ["observability"]);
@@ -51,14 +52,30 @@ public sealed class KodoIncidentsComponent : ICdaxModule
             sp.GetServices<Bazaar.Server.Kodo.Incidents.IKodoFreezeListener>(),
             sp.GetRequiredService<ILogger<FanOutFreezeSink>>()));
         services.AddHostedService<IncidentRecoveryService>();
-        // The controller needs a store; with none registered it is not built and the exit control stays unsupported.
-        services.TryAddSingleton<IncidentController>(sp => new IncidentController(
-            sp.GetRequiredService<IIncidentStore>(),
-            sp.GetRequiredService<IIncidentJournal>(),
+        // The controller needs a store, a journal and the approval gate. When any is absent it resolves to null (never throws), so the exit
+        // control answers no_incident_support and health names what is missing.
+        services.AddDegradationNeed(Manifest.Id, "controller", typeof(IIncidentStore), typeof(IIncidentJournal), typeof(IApprovalGate));
+        services.TryAddSingleton<IncidentController>(sp => BuildController(sp)!);
+    }
+
+    /// <summary>Builds the controller, or returns null (reported as degraded) when the store, journal or approval gate is not available.</summary>
+    internal static IncidentController? BuildController(IServiceProvider sp)
+    {
+        IIncidentStore? store = sp.GetOptional<IIncidentStore>("kodo-incidents", "controller");
+        IIncidentJournal? journal = sp.GetOptional<IIncidentJournal>("kodo-incidents", "controller");
+        IApprovalGate? gate = sp.GetOptional<IApprovalGate>("kodo-incidents", "controller");
+        if (store is null || journal is null || gate is null)
+        {
+            return null;
+        }
+
+        return new IncidentController(
+            store,
+            journal,
             sp.GetRequiredService<IIncidentFreezeSink>(),
-            sp.GetRequiredService<IApprovalGate>(),
+            gate,
             sp.GetRequiredService<IncidentOptions>(),
-            sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<TimeProvider>());
     }
 
     /// <summary>Reads <c>CriticalRedGraceSeconds</c>, <c>StabilityWindowSeconds</c>, <c>EnterRequiresStepUp</c>, <c>JournalLookBackSeconds</c> and <c>ConfigAllowlist</c> (comma list). A bad value throws at start.</summary>
