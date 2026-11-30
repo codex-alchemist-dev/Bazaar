@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Bazaar.Contracts.HardwareProbe;
+using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Microsoft.AspNetCore.Builder;
@@ -14,7 +15,8 @@ namespace Bazaar.Server.HardwareProbe.Http;
 /// The hardware probe routes (docs/design/74 section 5.6). The host guard authenticates the caller (<c>HttpCallerGuard.Guarded</c>).
 /// <c>POST /api/hardware/v1/profile</c>: the owner and human members upload the profile of a client device and get its
 /// <see cref="TierReport"/>; the service records it with the caller as the audit actor (<c>hardware.profile.recorded</c>). The device
-/// id <c>server</c> is reserved for the host's own probe and is refused. <c>GET /api/hardware/v1/profile/{deviceId}</c>: owner only,
+/// id <c>server</c> is reserved for the host's own probe and is refused. The upload must name the device the connection is bound to
+/// (<see cref="HttpCallerItems.BoundDeviceId"/>); a mismatch or a missing binding is a 403 with no write, audited as <c>hardware.upload.denied</c>. <c>GET /api/hardware/v1/profile/{deviceId}</c>: owner only,
 /// because a profile is a device fingerprint that is shown to the owner and to no one else (doc 74 section 5.6). Errors are
 /// <see cref="HardwareProbeErrorDto"/> bodies.
 /// </summary>
@@ -105,7 +107,19 @@ public static partial class HardwareProbeEndpoints
             return Error(StatusCodes.Status400BadRequest, "bad_request");
         }
 
-        var run = await service.RecordClientProfileAsync(Principal.User(principal.Id.ToString("N")), profile, http.RequestAborted).ConfigureAwait(false);
+        // The upload is accepted only for the device the authenticated connection is bound to (docs/design/74 section 5.6), so a member
+        // cannot write another device's fingerprint. A caller whose credential carries no device binding fails closed: the owner gets no
+        // exemption, because the enrolled-device store can only answer "does this device row match this human and class", not list
+        // devices, so "an enrolled device of the owner" cannot be checked from here. Refusals are audited, with no write.
+        var actor = Principal.User(principal.Id.ToString("N"));
+        var bound = HttpCallerItems.BoundDeviceId(http);
+        if (bound is null || !string.Equals(bound, dto.DeviceId, StringComparison.OrdinalIgnoreCase))
+        {
+            await service.RecordUploadDeniedAsync(actor, dto.DeviceId, bound, bound is null ? "device_unbound" : "device_mismatch", http.RequestAborted).ConfigureAwait(false);
+            return Error(StatusCodes.Status403Forbidden, bound is null ? "device_unbound" : "device_mismatch");
+        }
+
+        var run = await service.RecordClientProfileAsync(actor, profile, http.RequestAborted).ConfigureAwait(false);
         return Results.Json(HardwareDtoMapper.ToReport(run.Tiers), HardwareProbeJsonContext.Default.TierReport);
     }
 
