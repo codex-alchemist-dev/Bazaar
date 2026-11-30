@@ -24,6 +24,27 @@ public sealed class AdapterTests
     }
 
     [Fact]
+    public async Task Login_mode_refuses_when_the_install_has_more_than_one_human()
+    {
+        using var h = new Harness(humans: new FixedHumans(2));
+        h.Play(Lines.HappyPath);
+        var events = await h.RunAsync();
+        var failure = Assert.IsType<ModelEvent.Failure>(Assert.Single(events));
+        Assert.Contains("T5", failure.Message, StringComparison.Ordinal);
+        Assert.Equal(0, h.Runner.Starts);
+    }
+
+    [Fact]
+    public async Task Login_mode_fails_closed_without_a_way_to_count_humans()
+    {
+        using var h = new Harness(noHumanSource: true);
+        h.Play(Lines.HappyPath);
+        var events = await h.RunAsync();
+        Assert.IsType<ModelEvent.Failure>(Assert.Single(events));
+        Assert.Equal(0, h.Runner.Starts);
+    }
+
+    [Fact]
     public async Task Bazaars_system_prompt_replaces_the_default_one_exactly()
     {
         using var h = new Harness();

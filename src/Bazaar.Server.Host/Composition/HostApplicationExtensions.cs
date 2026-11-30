@@ -51,6 +51,8 @@ using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Host.Coding;
 using Bazaar.Server.Host.Components.OfflineSync;
+using Bazaar.Install.Postgres;
+using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.Host.Components.SealedStorage;
 using Bazaar.Server.Host.Display;
 using Bazaar.Server.Host.GeneticMemory;
@@ -151,6 +153,10 @@ public static class HostApplicationExtensions
         services.AddBazaarVmSecurity(configuration);
         // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
         services.AddApprovalsPostgres();
+        // The owner device enrolment stores and the durable publisher trust store (doc 32 section 5b, doc 48 section 1). Both are idempotent, and
+        // the components of the same name call them too.
+        services.AddBazaarDeviceEnrolmentPostgres();
+        services.AddBazaarInstallPostgres();
         services.AddBazaarAgentsPostgres();
         services.AddBazaarGitHubPostgres();
         services.AddBazaarAgentSafetyPostgres();
