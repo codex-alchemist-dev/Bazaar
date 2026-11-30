@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Souls.Charter;
 using Bazaar.Server.Souls.Judgments;
@@ -32,7 +33,8 @@ public sealed class SoulsComponent : ICdaxModule
         DependsOn: [],
         Provides: ["feature:souls"],
         Description: "Soul charter source and writer, judgment writer and retirement coordinator.",
-        SingleOwnerSeams: ["ISoulCharterSource"]);
+        SingleOwnerSeams: ["ISoulCharterSource"],
+        SoftDependsOn: ["vault", "identity", "vms"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -43,23 +45,58 @@ public sealed class SoulsComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.TryAddSingleton<ISoulCharterSource>(sp => new VaultSoulCharterSource(
-            sp.GetRequiredService<ISoulBindings>(),
-            sp.GetRequiredService<ISoulVersioning>(),
-            sp.GetRequiredService<IVaultPageReader>()));
-        services.TryAddSingleton<ISoulCharterWriter>(sp => new VaultSoulCharterWriter(sp.GetRequiredService<IVaultPageWriter>()));
+        // The charter is stored in the Vault and the retirement steps revoke Passport, tokens and VM disks. Each of those is another
+        // module, so each part is built only when its services are there and answers "unavailable" when not (BAZAAR-COMPONENTS.md 4.3).
+        services.TryAddSingletonOrUnavailable<ISoulCharterSource>(
+            "souls",
+            "charter-read",
+            [typeof(ISoulBindings), typeof(ISoulVersioning), typeof(IVaultPageReader)],
+            sp => new VaultSoulCharterSource(
+                sp.GetRequiredService<ISoulBindings>(),
+                sp.GetRequiredService<ISoulVersioning>(),
+                sp.GetRequiredService<IVaultPageReader>()),
+            part => new UnavailableSouls(part));
+        services.TryAddSingletonOrUnavailable<ISoulCharterWriter>(
+            "souls",
+            "charter-write",
+            [typeof(IVaultPageWriter)],
+            sp => new VaultSoulCharterWriter(sp.GetRequiredService<IVaultPageWriter>()),
+            part => new UnavailableSouls(part));
 
         services.AddJudgmentWriter();
 
-        services.TryAddSingleton(sp => new RetirementCoordinator(
-            sp.GetRequiredService<IPassportRevoker>(),
-            sp.GetRequiredService<ITokenRevoker>(),
-            sp.GetRequiredService<IVmDiskRetirer>(),
-            sp.GetRequiredService<IRetirementLedger>(),
-            sp.GetService<TimeProvider>() ?? TimeProvider.System,
-            sp.GetService<ISoulBindingAdmin>()));
-        services.TryAddSingleton<IAgentLifecycleObserver>(sp => new SoulRetirementObserver(
-            sp.GetRequiredService<ISoulBindings>(),
-            sp.GetRequiredService<RetirementCoordinator>()));
+        Type[] retirement = [typeof(IPassportRevoker), typeof(ITokenRevoker), typeof(IVmDiskRetirer), typeof(ISoulBindings)];
+        services.TryAddSingletonOrNull(
+            "souls",
+            "retirement",
+            retirement,
+            sp => new RetirementCoordinator(
+                sp.GetRequiredService<IPassportRevoker>(),
+                sp.GetRequiredService<ITokenRevoker>(),
+                sp.GetRequiredService<IVmDiskRetirer>(),
+                sp.GetRequiredService<IRetirementLedger>(),
+                sp.GetService<TimeProvider>() ?? TimeProvider.System,
+                sp.GetService<ISoulBindingAdmin>()));
+        // Retirement fails closed: an agent whose credentials cannot be revoked is not reported as retired.
+        services.TryAddSingletonOrUnavailable<IAgentLifecycleObserver>(
+            "souls",
+            "retirement",
+            retirement,
+            sp => new SoulRetirementObserver(
+                sp.GetRequiredService<ISoulBindings>(),
+                sp.GetRequiredService<RetirementCoordinator>()),
+            part => new UnavailableSouls(part));
     }
+}
+
+/// <summary>The stand-in while the Vault, Passport, token or VM services are missing. A charter reads as absent; every write or retirement fails closed.</summary>
+internal sealed class UnavailableSouls(DegradedPart part) : ISoulCharterSource, ISoulCharterWriter, IAgentLifecycleObserver
+{
+    public ValueTask<string?> ReadCharterAsync(Guid agentId, CancellationToken cancellationToken) => ValueTask.FromResult<string?>(null);
+
+    public Task<string> WriteCharterAsync(Guid agentId, string charterText, string author, CancellationToken cancellationToken) =>
+        Task.FromException<string>(new PartUnavailableException(part));
+
+    public Task AgentRetiredAsync(Guid agentId, CancellationToken cancellationToken) =>
+        Task.FromException(new PartUnavailableException(part));
 }

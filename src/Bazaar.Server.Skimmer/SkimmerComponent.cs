@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Skimmer.Data;
 using Bazaar.Server.Skimmer.Rules;
@@ -32,7 +33,8 @@ public sealed class SkimmerComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["skimmer:shadow-gate"],
-        EnabledByDefault: false);
+        EnabledByDefault: false,
+        SoftDependsOn: ["gateway"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -47,14 +49,19 @@ public sealed class SkimmerComponent : ICdaxModule
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, SkimmerSettingContribution>());
         services.AddSingleton(new ShadowSettings(mode, threshold, TimeSpan.FromMilliseconds(timeoutMs), new GateRuleSettings(dmWakes)));
-        services.TryAddSingleton<IRelevanceScorer>(sp => new GatewayRelevanceScorer(sp.GetRequiredService<IModelGateway>(), GatekeeperSubject, model));
+        services.TryAddSingletonOrUnavailable<IRelevanceScorer>(
+            "skimmer",
+            "scoring",
+            [typeof(IModelGateway)],
+            sp => new GatewayRelevanceScorer(sp.GetRequiredService<IModelGateway>(), GatekeeperSubject, model),
+            part => new UnavailableRelevanceScorer(part));
         services.TryAddSingleton(sp => new ShadowGate(sp.GetRequiredService<IRelevanceScorer>()));
         services.TryAddSingleton(sp => new ShadowConsumer(
             sp.GetRequiredService<ShadowGate>(),
             sp.GetRequiredService<IShadowMessageSource>(),
             sp.GetRequiredService<IShadowDecisionStore>(),
             model));
-        services.AddHostedService(sp => new GatekeeperPolicySeeder(sp.GetRequiredService<IGatekeeperPolicySeed>(), model));
+        services.AddHostedServiceOrIdle("skimmer", "policy-seed", [typeof(IGatekeeperPolicySeed)], sp => new GatekeeperPolicySeeder(sp.GetRequiredService<IGatekeeperPolicySeed>(), model));
     }
 }
 
@@ -64,4 +71,11 @@ internal sealed class GatekeeperPolicySeeder(IGatekeeperPolicySeed seed, string 
     public Task StartAsync(CancellationToken cancellationToken) => seed.EnsureAsync(model, cancellationToken);
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+/// <summary>The stand-in while the gateway is missing: scoring fails closed, so nothing is promoted on a guess.</summary>
+internal sealed class UnavailableRelevanceScorer(DegradedPart part) : IRelevanceScorer
+{
+    public Task<IReadOnlyList<RelevanceResult>> ScoreAsync(ScoreRequest request, CancellationToken ct) =>
+        Task.FromException<IReadOnlyList<RelevanceResult>>(new PartUnavailableException(part));
 }
