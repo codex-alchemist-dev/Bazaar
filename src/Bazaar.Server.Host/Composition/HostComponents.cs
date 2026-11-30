@@ -356,6 +356,7 @@ public static class HostComponents
         new Bazaar.ModulePermissions.Audit.ModulePermissionsAuditComponent(),
         new BackupPolicyComponent(),
         new MailPolicyComponent(),
+        new Bazaar.Server.Privacy.PrivacyComponent(),
         new ConduitComponent(),
         new WireDiscoveryComponent(),
         // Doc 90: every transport and codec is its own optional module; the connection layer offers whatever is installed.

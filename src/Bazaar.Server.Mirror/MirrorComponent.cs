@@ -17,7 +17,9 @@ public sealed class MirrorComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["mirror:profile", "mirror:annotate"]);
+        Provides: ["mirror:profile", "mirror:annotate"],
+        Description: "Mirror Agent that reviews a Soul's own signals and can offer rewrite proposals, using a local or approved hosted model.",
+        Tags: ["agents", "work-life"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
