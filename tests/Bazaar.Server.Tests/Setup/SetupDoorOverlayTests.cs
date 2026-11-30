@@ -3,6 +3,7 @@ using Bazaar.Admin.Composition;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
@@ -18,7 +19,7 @@ public sealed class SetupDoorOverlayTests
     private static readonly Dictionary<string, string?> _noEnvironment = [];
 
     private static SetupOverlayResult Merge(string? file, IReadOnlyList<string>? sets = null, IReadOnlyDictionary<string, string?>? environment = null) =>
-        SetupDoorOverlay.Merge(file, sets ?? [], environment ?? _noEnvironment, RegistrySetupSettingCatalog.Known);
+        SetupDoorOverlay.Merge(file, sets ?? [], environment ?? _noEnvironment, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
     private static Dictionary<string, string?> Env(params (string Name, string? Value)[] variables)
     {
@@ -35,7 +36,7 @@ public sealed class SetupDoorOverlayTests
     private static SetupLoadResult Load(SetupOverlayResult overlay)
     {
         Assert.False(overlay.HasErrors, string.Join("; ", overlay.Issues.Select(issue => issue.Path + " " + issue.Message)));
-        return SetupPlanLoader.Load(overlay.MergedJson!, RegistrySetupSettingCatalog.Known);
+        return SetupPlanLoader.Load(overlay.MergedJson!, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
     }
 
     private static bool HasError(SetupOverlayResult overlay, string path) =>
@@ -284,7 +285,7 @@ public sealed class SetupDoorOverlayTests
 
         Assert.Equal(SetupDoors.File, overlay.Doors);
         Assert.Equal("Example Studio", Load(overlay).Plan!.Install.CompanyName);
-        Assert.False(SetupDoorOverlay.HasEnvironmentOverrides(environment));
+        Assert.False(SetupDoorOverlay.HasEnvironmentOverrides(environment, BazaarSetupNaming.Options));
     }
 
     [Fact]
@@ -296,14 +297,14 @@ public sealed class SetupDoorOverlayTests
 
         Assert.False(overlay.HasErrors);
         Assert.Equal(broken, overlay.MergedJson);
-        Assert.Equal(SetupExitCode.InvalidInput, SetupPlanLoader.Load(overlay.MergedJson!, RegistrySetupSettingCatalog.Known).ExitCode);
+        Assert.Equal(SetupExitCode.InvalidInput, SetupPlanLoader.Load(overlay.MergedJson!, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).ExitCode);
     }
 
     [Fact]
     public void Without_a_file_the_document_starts_empty_and_the_loader_asks_for_the_required_keys()
     {
         var overlay = Merge(null, ["schemaVersion=1"]);
-        var result = SetupPlanLoader.Load(overlay.MergedJson!, RegistrySetupSettingCatalog.Known);
+        var result = SetupPlanLoader.Load(overlay.MergedJson!, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         Assert.Equal(SetupExitCode.InvalidInput, result.ExitCode);
         Assert.Contains(result.Issues, issue => issue.Path == "install" && issue.Message == "is required.");
@@ -360,7 +361,7 @@ public sealed class SetupDoorOverlayTests
         var fromEnvironment = Load(Merge(null, environment: environment));
         var fromFlags = Load(Merge(null, flags));
 
-        Assert.Equal(fromFile.PlanHash, SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).PlanHash);
+        Assert.Equal(fromFile.PlanHash, SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).PlanHash);
         Assert.Equal(fromFile.PlanHash, fromEnvironment.PlanHash);
         Assert.Equal(fromFile.PlanHash, fromFlags.PlanHash);
         Assert.Equal(SetupEntryPath.File, Merge(SetupFixtures.Valid).EntryPath);
@@ -390,9 +391,9 @@ public sealed class SetupDoorOverlayTests
     [Fact]
     public void Environment_variable_presence_is_detected_only_for_non_empty_prefixed_values()
     {
-        Assert.True(SetupDoorOverlay.HasEnvironmentOverrides(Env(("bazaar__setup__install__companyname", "x"))));
-        Assert.False(SetupDoorOverlay.HasEnvironmentOverrides(Env(("BAZAAR__SETUP__INSTALL__COMPANYNAME", ""))));
-        Assert.False(SetupDoorOverlay.HasEnvironmentOverrides(Env(("PATH", "/usr/bin"))));
+        Assert.True(SetupDoorOverlay.HasEnvironmentOverrides(Env(("bazaar__setup__install__companyname", "x")), BazaarSetupNaming.Options));
+        Assert.False(SetupDoorOverlay.HasEnvironmentOverrides(Env(("BAZAAR__SETUP__INSTALL__COMPANYNAME", "")), BazaarSetupNaming.Options));
+        Assert.False(SetupDoorOverlay.HasEnvironmentOverrides(Env(("PATH", "/usr/bin")), BazaarSetupNaming.Options));
     }
 
     /// <summary>A leaf value as the operator would type it: a string without its JSON quotes, anything else as its JSON text.</summary>

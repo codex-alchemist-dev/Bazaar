@@ -3,6 +3,7 @@ using Bazaar.Server.Security.Audit;
 using Cdax.Setup;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Bazaar.Setup.Naming;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -68,7 +69,7 @@ public sealed class SetupPlanOnStartTests : IDisposable
         return path;
     }
 
-    private static string PlanHash() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known).PlanHash!;
+    private static string PlanHash() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).PlanHash!;
 
     private sealed class Rig
     {

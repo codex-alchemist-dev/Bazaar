@@ -1,4 +1,5 @@
 using Bazaar.Server.Setup;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Admin;
@@ -21,7 +22,7 @@ internal static class KodoCommands
             return Refused(read.Issue);
         }
 
-        var load = SetupPlanLoader.Load(read.Text!, settings);
+        var load = SetupPlanLoader.Load(read.Text!, settings, BazaarSetupNaming.Options);
         if (load.Plan is null)
         {
             return Refused(load.Issues.Select(SetupChangeView.ToIssue).ToList());

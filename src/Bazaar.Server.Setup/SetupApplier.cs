@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Bazaar.Server.Security.Audit;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Setup;
 
@@ -89,7 +90,7 @@ public sealed class SetupApplier
 
         // b. Validation normalizes the plan in place, as the loader does. Errors refuse with 1, holds with 2. Held plans never apply.
         var issues = new List<SetupValidationIssue>();
-        SetupPlanValidator.Validate(request.Plan, _registry, issues);
+        SetupPlanValidator.Validate(request.Plan, _registry, issues, BazaarSetupNaming.Options);
         var validation = SetupExitCodes.ForIssues(issues);
         if (validation != SetupExitCode.Ok)
         {
@@ -377,7 +378,7 @@ public sealed class SetupApplier
         JsonNode entry = new JsonObject
         {
             ["name"] = name,
-            ["family"] = SecretReferences.Classify(text).ToString().ToLowerInvariant(),
+            ["family"] = SecretReferences.Classify(text, BazaarSetupNaming.Options).ToString().ToLowerInvariant(),
             ["status"] = "unresolved",
         };
         references.Add(entry);

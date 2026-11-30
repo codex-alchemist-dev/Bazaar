@@ -1,4 +1,5 @@
 using Bazaar.Server.Setup;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Admin;
@@ -26,7 +27,7 @@ internal static class SecretCommands
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(source);
 
-        if (!SecretReferences.IsValid(reference, SecretReferences.SecretStoreFamilies))
+        if (!SecretReferences.IsValid(reference, SecretReferences.SecretStoreFamilies, BazaarSetupNaming.Options))
         {
             stderr.WriteLine($"The name must be a secret reference that starts with secret://bazaar/, for example {_referenceExample}.");
             return (int)SetupExitCode.InvalidInput;

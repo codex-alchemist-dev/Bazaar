@@ -3,6 +3,7 @@ using Bazaar.Admin.Composition;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup.Verification;
 
@@ -72,7 +73,7 @@ public sealed class SetupPureChecksTests
     [Fact]
     public async Task Fixture_plan_passes_every_pure_check()
     {
-        var plan = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!;
+        var plan = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
         foreach (var check in SetupVerificationChecks.Pure)
         {
@@ -163,7 +164,7 @@ public sealed class SetupPureChecksTests
     [Fact]
     public async Task Secret_references_are_green_when_all_are_well_formed()
     {
-        var result = await Run(new SecretReferenceSyntaxCheck(), PlanWith());
+        var result = await Run(new SecretReferenceSyntaxCheck(BazaarSetupNaming.Options), PlanWith());
 
         Assert.Equal(SetupCheckStatus.Green, result.Status);
         Assert.Contains("None is resolved here", result.Message);
@@ -180,7 +181,7 @@ public sealed class SetupPureChecksTests
             MergeCredential = ValidCustody().MergeCredential,
         };
 
-        var result = await Run(new SecretReferenceSyntaxCheck(), PlanWith(custody: custody));
+        var result = await Run(new SecretReferenceSyntaxCheck(BazaarSetupNaming.Options), PlanWith(custody: custody));
 
         Assert.Equal(SetupCheckStatus.Red, result.Status);
         Assert.Contains("custody.kekRef", result.Message);
@@ -199,7 +200,7 @@ public sealed class SetupPureChecksTests
             MergeCredential = ValidCustody().MergeCredential,
         };
 
-        var result = await Run(new SecretReferenceSyntaxCheck(), PlanWith(custody: custody));
+        var result = await Run(new SecretReferenceSyntaxCheck(BazaarSetupNaming.Options), PlanWith(custody: custody));
 
         Assert.Equal(SetupCheckStatus.Red, result.Status);
         Assert.Contains("custody.kekRef", result.Message);
@@ -216,7 +217,7 @@ public sealed class SetupPureChecksTests
             MergeCredential = new SetupMergeCredentialSection { Kind = "owner_app", AppIdRef = null },
         };
 
-        var result = await Run(new SecretReferenceSyntaxCheck(), PlanWith(custody: custody));
+        var result = await Run(new SecretReferenceSyntaxCheck(BazaarSetupNaming.Options), PlanWith(custody: custody));
 
         Assert.Equal(SetupCheckStatus.Red, result.Status);
         Assert.Contains("custody.mergeCredential.appIdRef", result.Message);
@@ -233,7 +234,7 @@ public sealed class SetupPureChecksTests
             MergeCredential = new SetupMergeCredentialSection { Kind = "owner_linked", AppIdRef = null },
         };
 
-        var result = await Run(new SecretReferenceSyntaxCheck(), PlanWith(custody: custody));
+        var result = await Run(new SecretReferenceSyntaxCheck(BazaarSetupNaming.Options), PlanWith(custody: custody));
 
         Assert.Equal(SetupCheckStatus.Green, result.Status);
     }
@@ -246,7 +247,7 @@ public sealed class SetupPureChecksTests
             Sources = [new SetupModelSource { Id = "freellmapi", KeyRef = SetupFixtures.Canary }],
         };
 
-        var result = await Run(new SecretReferenceSyntaxCheck(), PlanWith(models: models));
+        var result = await Run(new SecretReferenceSyntaxCheck(BazaarSetupNaming.Options), PlanWith(models: models));
 
         Assert.Equal(SetupCheckStatus.Red, result.Status);
         Assert.Contains("models.sources[0].keyRef", result.Message);
@@ -261,7 +262,7 @@ public sealed class SetupPureChecksTests
             Sources = [new SetupModelSource { Id = "freellmapi", KeyRef = "file:/etc/bazaar/key" }],
         };
 
-        var result = await Run(new SecretReferenceSyntaxCheck(), PlanWith(models: models));
+        var result = await Run(new SecretReferenceSyntaxCheck(BazaarSetupNaming.Options), PlanWith(models: models));
 
         Assert.Equal(SetupCheckStatus.Red, result.Status);
     }
@@ -274,7 +275,7 @@ public sealed class SetupPureChecksTests
             Sources = [new SetupModelSource { Id = "local-runtime", KeyRef = null }],
         };
 
-        var result = await Run(new SecretReferenceSyntaxCheck(), PlanWith(models: models));
+        var result = await Run(new SecretReferenceSyntaxCheck(BazaarSetupNaming.Options), PlanWith(models: models));
 
         Assert.Equal(SetupCheckStatus.Green, result.Status);
     }
@@ -284,7 +285,7 @@ public sealed class SetupPureChecksTests
     {
         var settings = new Dictionary<string, JsonElement> { ["host.api_token"] = Text(SetupFixtures.Canary) };
 
-        var result = await Run(new SecretReferenceSyntaxCheck(), PlanWith(settings: settings));
+        var result = await Run(new SecretReferenceSyntaxCheck(BazaarSetupNaming.Options), PlanWith(settings: settings));
 
         Assert.Equal(SetupCheckStatus.Red, result.Status);
         Assert.Contains("settings.host.api_token", result.Message);
@@ -296,7 +297,7 @@ public sealed class SetupPureChecksTests
     {
         var settings = new Dictionary<string, JsonElement> { ["host.api_token"] = Text("secret://bazaar/host/api-token") };
 
-        var result = await Run(new SecretReferenceSyntaxCheck(), PlanWith(settings: settings));
+        var result = await Run(new SecretReferenceSyntaxCheck(BazaarSetupNaming.Options), PlanWith(settings: settings));
 
         Assert.Equal(SetupCheckStatus.Green, result.Status);
     }
@@ -387,7 +388,7 @@ public sealed class SetupVerificationCatalogueTests
     public async Task The_fixture_report_is_amber_with_every_placeholder_as_an_amber_item()
     {
         var verifier = new SetupVerifier(SetupVerificationChecks.All);
-        var plan = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!;
+        var plan = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
         var report = await verifier.VerifyAsync(new SetupVerificationContext(plan), TestContext.Current.CancellationToken);
 
@@ -402,7 +403,7 @@ public sealed class SetupVerificationCatalogueTests
     public async Task The_fixture_report_completes_only_when_every_amber_item_is_acknowledged()
     {
         var verifier = new SetupVerifier(SetupVerificationChecks.All);
-        var plan = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!;
+        var plan = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
         var report = await verifier.VerifyAsync(new SetupVerificationContext(plan), TestContext.Current.CancellationToken);
 
         Assert.False(report.CanComplete([]));

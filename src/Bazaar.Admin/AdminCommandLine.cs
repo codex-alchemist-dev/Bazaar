@@ -3,6 +3,7 @@ using Bazaar.Admin.Composition;
 using Bazaar.Admin.Placeholders;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Admin;
@@ -46,7 +47,7 @@ public static class AdminCommandLine
         ParsedArguments parsed;
         try
         {
-            parsed = AdminArgumentParser.Parse(args, SetupDoorOverlay.HasEnvironmentOverrides(variables));
+            parsed = AdminArgumentParser.Parse(args, SetupDoorOverlay.HasEnvironmentOverrides(variables, BazaarSetupNaming.Options));
         }
         catch (AdminUsageException exception)
         {

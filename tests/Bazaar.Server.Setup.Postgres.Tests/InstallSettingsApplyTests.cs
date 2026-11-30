@@ -8,6 +8,7 @@ using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
 using Bazaar.Testing.Postgres;
 using Npgsql;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Setup.Postgres.Tests;
 
@@ -60,7 +61,7 @@ public sealed class InstallSettingsApplyTests
         }
         """;
 
-    private static SetupPlan Plan() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known).Plan!;
+    private static SetupPlan Plan() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
     private static SetupApplier Applier(NpgsqlDataSource dataSource, params ISetupStep[] extra)
     {

@@ -7,6 +7,7 @@ using Bazaar.Server.Security.Audit;
 using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Http;
+using Bazaar.Setup.Naming;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
@@ -76,7 +77,7 @@ public sealed class SetupHostEndpointsTests
         await using var app = await StartAsync();
         using var client = app.GetTestClient();
         var ct = TestContext.Current.CancellationToken;
-        var hash = SetupPlanLoader.Load(SetupComponentTests._plan, RegistrySetupSettingCatalog.Known).PlanHash!;
+        var hash = SetupPlanLoader.Load(SetupComponentTests._plan, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).PlanHash!;
 
         // No owner yet and no code: refused, never 404 and never an open route.
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.SendAsync(Post("/setup/plans", null), ct)).StatusCode);

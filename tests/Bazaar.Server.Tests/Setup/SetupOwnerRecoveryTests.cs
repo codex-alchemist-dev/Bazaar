@@ -1,6 +1,7 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
@@ -14,7 +15,7 @@ public sealed class SetupOwnerRecoveryTests
 
     private static string WithRecovery(string recoveryJson) => SetupFixtures.With(_recoveryOld, $"\"recovery\": {recoveryJson}");
 
-    private static SetupLoadResult Load(string json) => SetupPlanLoader.Load(json, RegistrySetupSettingCatalog.Known);
+    private static SetupLoadResult Load(string json) => SetupPlanLoader.Load(json, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
     private static IEnumerable<string> RequestedIds(SetupPlan plan) => SetupPlanSections.Requested(plan).Select(section => section.Id);
 

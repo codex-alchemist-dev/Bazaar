@@ -1,13 +1,14 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
 /// <summary>The backups and email sections of the plan (doc 45 steps 8 and 11) against the real registry: shape, approval holds and duplicates.</summary>
 public sealed class SetupStoresValidationTests
 {
-    private static SetupLoadResult Load(string json) => SetupPlanLoader.Load(json, RegistrySetupSettingCatalog.Known);
+    private static SetupLoadResult Load(string json) => SetupPlanLoader.Load(json, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
     private static string WithBackups(string backups) =>
         SetupFixtures.With("\"backups\": { \"target\": \"file:/mnt/backup/bazaar\", \"drillIntervalDays\": 30, \"acknowledgeNoTarget\": false }", "\"backups\": " + backups);

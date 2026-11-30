@@ -1,5 +1,6 @@
 using Bazaar.Server.Setup.Http;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -118,7 +119,7 @@ public sealed partial class SetupPlanOnStartService(
             return (int)SetupExitCode.InvalidInput;
         }
 
-        var loaded = SetupPlanLoader.Load(text, catalog);
+        var loaded = SetupPlanLoader.Load(text, catalog, BazaarSetupNaming.Options);
         if (loaded.Plan is null || loaded.PlanHash is null)
         {
             LogInvalid(logger, (int)loaded.ExitCode, string.Join("; ", loaded.Issues.Select(Describe)));

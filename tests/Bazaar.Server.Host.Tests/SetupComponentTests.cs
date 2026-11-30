@@ -11,6 +11,7 @@ using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Http;
 using Bazaar.Server.Wire.Connection;
+using Bazaar.Setup.Naming;
 using Cdax.Core;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
@@ -238,7 +239,7 @@ public sealed class SetupComponentTests
             Task.FromResult(SetupStepResult.Ok);
     }
 
-    private static string PlanHash() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known).PlanHash!;
+    private static string PlanHash() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).PlanHash!;
 
     [Fact]
     public void The_manifest_is_valid_and_the_component_is_in_the_host_list()

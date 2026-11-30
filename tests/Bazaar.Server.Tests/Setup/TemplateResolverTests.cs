@@ -4,13 +4,14 @@ using Bazaar.Server.Settings;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
 /// <summary>The company source: exact lookup through the catalog, the overlay into the plan, and the refusals.</summary>
 public sealed class TemplateResolverTests
 {
-    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!;
+    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
     /// <summary>A plan whose only meaningful field for the resolver is its company source. Used for refusals, which never reach the overlay.</summary>
     private static SetupPlan PlanWithSource(string source) => new() { Company = new SetupCompanySection { Source = source } };
@@ -59,7 +60,7 @@ public sealed class TemplateResolverTests
         await new TemplateResolver(StarterCatalog(), RegistrySetupSettingCatalog.Known).ResolveAsync(plan, TestContext.Current.CancellationToken);
 
         var issues = new List<SetupValidationIssue>();
-        SetupPlanValidator.Validate(plan, RegistrySetupSettingCatalog.Known, issues);
+        SetupPlanValidator.Validate(plan, RegistrySetupSettingCatalog.Known, issues, BazaarSetupNaming.Options);
 
         Assert.DoesNotContain(issues, issue => issue.Severity == SetupIssueSeverity.Error);
     }

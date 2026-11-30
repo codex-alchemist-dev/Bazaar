@@ -2,6 +2,7 @@ using System.Text.Json;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
@@ -15,7 +16,7 @@ public sealed class SetupStoresTests
     private static readonly string[] _adapters = ["openai_chat", "anthropic_messages", "gemini_generate_content"];
     private static readonly string[] _kinds = ["first_party", "aggregator", "gateway", "reverse_proxy", "local"];
 
-    private static SetupLoadResult Load(string json) => SetupPlanLoader.Load(json, RegistrySetupSettingCatalog.Known);
+    private static SetupLoadResult Load(string json) => SetupPlanLoader.Load(json, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
     private static bool HasError(SetupLoadResult result, string path) =>
         result.Issues.Any(issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == path);

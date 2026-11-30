@@ -1,4 +1,5 @@
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 namespace Bazaar.Server.Setup;
 
 /// <summary>
@@ -14,7 +15,7 @@ public static class SetupVerificationChecks
         new StatusBindCheck(),
         new BackupTargetCheck(),
         new OwnerSecondFactorCheck(),
-        new SecretReferenceSyntaxCheck(),
+        new SecretReferenceSyntaxCheck(BazaarSetupNaming.Options),
         new AuditAnchorTargetCheck(),
         new IdentityKekCustodyCheck(),
     ];

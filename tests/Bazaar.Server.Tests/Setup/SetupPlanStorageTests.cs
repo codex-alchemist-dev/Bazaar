@@ -1,6 +1,7 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
@@ -12,7 +13,7 @@ public sealed class SetupPlanStorageTests
     private static SetupLoadResult Load(string storage, string? database = null) =>
         SetupPlanLoader.Load(
             SetupFixtures.With(_database, (database ?? _database) + " \"storage\": " + storage + ","),
-            RegistrySetupSettingCatalog.Known);
+            RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
     private static bool HasError(SetupLoadResult result, string path) =>
         result.Issues.Any(issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == path);
@@ -20,7 +21,7 @@ public sealed class SetupPlanStorageTests
     [Fact]
     public void A_plan_without_the_section_asks_for_no_volume()
     {
-        var result = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known);
+        var result = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         Assert.Empty(result.Issues);
         Assert.Equal("", result.Plan!.Storage.Volume.Provider);

@@ -3,6 +3,7 @@ using Bazaar.Admin.Composition;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup.Verification;
 
@@ -23,7 +24,7 @@ public sealed class SetupVerifierTests
     private static ScriptedCheck Returns(string id, SetupCheckStatus status) =>
         new ScriptedCheck(id, () => new SetupCheckResult(status, $"{id} reports {status}."));
 
-    private static SetupVerificationContext Context() => new(SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!);
+    private static SetupVerificationContext Context() => new(SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!);
 
     [Fact]
     public void Red_wins_over_amber_and_not_evaluated()

@@ -1,13 +1,14 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
 /// <summary>The section registry: every plan leaf has exactly one owner, defaults are not requested, and the message names steps only.</summary>
 public sealed class SetupPlanSectionsTests
 {
-    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!;
+    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
     [Fact]
     public void Every_leaf_of_a_plan_belongs_to_exactly_one_section()
