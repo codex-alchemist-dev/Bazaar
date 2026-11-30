@@ -24,6 +24,9 @@ public sealed class PostgresReimportSessionStore(NpgsqlDataSource dataSource) : 
     private const string _getSession =
         "SELECT snapshot_id, submitted_by, state, fields_applied, conflicts_total, conflicts_open, source_sha256, created_at, expires_at, error " +
         "FROM reimport_session WHERE session_id = $1";
+    private const string _listOpenIds =
+        "SELECT session_id FROM reimport_session WHERE submitted_by = $1 AND state IN ('diffed', 'awaiting_review') " +
+        "ORDER BY created_at DESC, session_id";
     private const string _listRejected =
         "SELECT target_kind, target_id, field, raw_value, reason FROM reimport_rejected_field WHERE session_id = $1 " +
         "ORDER BY target_kind COLLATE \"C\", target_id COLLATE \"C\", field COLLATE \"C\"";
@@ -133,6 +136,33 @@ public sealed class PostgresReimportSessionStore(NpgsqlDataSource dataSource) : 
         }
 
         return session with { Rejected = rejected };
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<ReimportSession>> ListOpenAsync(Principal submittedBy, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(submittedBy);
+        var ids = new List<Guid>();
+        await using (var cmd = dataSource.CreateCommand(_listOpenIds))
+        {
+            cmd.Parameters.Add(P(submittedBy.ToString()));
+            await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                ids.Add(reader.GetGuid(0));
+            }
+        }
+
+        var sessions = new List<ReimportSession>(ids.Count);
+        foreach (var id in ids)
+        {
+            if (await GetSessionAsync(id, ct).ConfigureAwait(false) is { } session)
+            {
+                sessions.Add(session);
+            }
+        }
+
+        return sessions;
     }
 
     /// <inheritdoc />
