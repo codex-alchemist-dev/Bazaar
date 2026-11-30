@@ -1,7 +1,7 @@
 Golden frame: EngineGrantVerifyRequest
 Codec: json (text)
-Protocol: 1.2
-Schema hash: sha256:fbeef628178842fc9d164d28420e8f9e4958ed70461dabcabff1ffbddf36fdb6
+Protocol: 1.3
+Schema hash: sha256:763edd5926a04b475e529a0d66c146bba5c27bdd9582164db34a7f0ac2773b20
 Payload record: Bazaar.Contracts.Engines.EngineGrantVerifyRequest
 Envelope: v=1 t=engine.grant.verify k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 208 bytes

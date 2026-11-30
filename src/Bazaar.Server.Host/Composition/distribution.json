@@ -212,6 +212,7 @@
     { "type": "Bazaar.Server.Modules.ModuleManagerComponent", "assembly": "Bazaar.Server.Modules" },
     { "type": "Bazaar.Install.InstallComponent", "assembly": "Bazaar.Install" },
     { "type": "Bazaar.InstalledModules.InstalledModulesComponent", "assembly": "Bazaar.InstalledModules.Component" },
+    { "type": "Bazaar.UpdateFeed.UpdateFeedComponent", "assembly": "Bazaar.UpdateFeed.Component" },
     { "type": "Bazaar.ModuleRebuild.ModuleRebuildComponent", "assembly": "Bazaar.ModuleRebuild.Component" },
     { "type": "Bazaar.ModulePermissions.ModulePermissionsComponent", "assembly": "Bazaar.ModulePermissions" },
     { "type": "Bazaar.ModulePermissions.Audit.ModulePermissionsAuditComponent", "assembly": "Bazaar.ModulePermissions.Audit" },
