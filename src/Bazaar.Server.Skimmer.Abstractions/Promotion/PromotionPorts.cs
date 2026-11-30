@@ -70,6 +70,11 @@ public sealed record OverdueDigestItem(Guid AgentId, Guid GcId, long Seq);
 /// <summary>Finds digest items that have been pending since before a cutoff and have not been force-woken yet (doc 13, "Failure"). The GC side implements it.</summary>
 public interface IOverdueDigestSource
 {
-    /// <summary>Up to <paramref name="limit"/> pending digest items enqueued at or before <paramref name="createdBefore"/>, oldest first, with no forced wake yet.</summary>
-    Task<IReadOnlyList<OverdueDigestItem>> ListOverdueAsync(DateTimeOffset createdBefore, int limit, CancellationToken ct);
+    /// <summary>
+    /// Up to <paramref name="limit"/> pending digest items enqueued at or before <paramref name="createdBefore"/>, oldest first, with no forced
+    /// wake yet, for agents not in <paramref name="excludedAgents"/> (the caller skips an agent it cannot wake now, so one blocked agent
+    /// cannot starve the rest).
+    /// </summary>
+    Task<IReadOnlyList<OverdueDigestItem>> ListOverdueAsync(
+        DateTimeOffset createdBefore, int limit, IReadOnlyCollection<Guid> excludedAgents, CancellationToken ct);
 }

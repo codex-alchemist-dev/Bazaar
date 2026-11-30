@@ -15,6 +15,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Skimmer\Bazaar.Server.Skimmer.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Skimmer.Postgres\Bazaar.Server.Skimmer.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Gc.Skimmer\Bazaar.Server.Gc.Skimmer.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Gc.Skimmer.Postgres\Bazaar.Server.Gc.Skimmer.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server\Bazaar.Server.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations.Abstractions\Bazaar.Server.Data.Migrations.Abstractions.csproj" />

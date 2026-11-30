@@ -82,6 +82,13 @@ public sealed class SkimmerComponent : ICdaxModule
             sp.GetService<IPromotionSink>(),
             ct => sp.GetRequiredService<ShadowMetricsReport>().ComputeAsync(ct),
             sp.GetService<TimeProvider>()));
+        services.TryAddSingleton(sp => new ForcedWakeSweeper(
+            sp.GetService<IOverdueDigestSource>(),
+            sp.GetService<IPromotionSink>(),
+            sp.GetService<IAgentCurfewProbe>(),
+            sp.GetRequiredService<IPromotionSettingsProvider>(),
+            sp.GetRequiredService<PromotionGuard>(),
+            sp.GetService<TimeProvider>()));
         services.TryAddSingleton(sp => new PromotionConsumer(
             sp.GetRequiredService<ShadowGate>(),
             sp.GetRequiredService<IShadowMessageSource>(),

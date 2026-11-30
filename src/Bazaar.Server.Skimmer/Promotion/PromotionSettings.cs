@@ -28,13 +28,21 @@ namespace Bazaar.Server.Skimmer.Promotion;
 /// <c>skimmer.forced_wake_in_curfew</c>, default false (agent scope). While false, a wake the Skimmer starts on its own (scored, outage,
 /// forced) is not written for an agent in curfew, or one whose curfew cannot be read. Doc 09 owns availability.
 /// </param>
+/// <param name="ForcedWakeAfter">
+/// <c>skimmer.forced_wake_after_minutes</c>, default 60 (install scope). A digest item still pending this long is woken on, whatever the
+/// scorer said, so a deferral never hides a message for longer.
+/// </param>
 public sealed record PromotionSettings(
     int ScoredWakeCapPerHour = 20,
     bool MentionExemptFromScoredCap = true,
     SkimmerOutagePolicy OutagePolicy = SkimmerOutagePolicy.RulesOnly,
     int OutageFailureThreshold = 3,
-    bool ForcedWakeInCurfew = false)
+    bool ForcedWakeInCurfew = false,
+    TimeSpan? ForcedWakeAfter = null)
 {
+    /// <summary>The forced-wake age: 60 minutes unless set.</summary>
+    public TimeSpan EffectiveForcedWakeAfter => ForcedWakeAfter is { } after && after > TimeSpan.Zero ? after : TimeSpan.FromMinutes(60);
+
     /// <summary>The window the cap counts over: one hour (doc 13: "per agent per hour").</summary>
     public static TimeSpan CapWindow { get; } = TimeSpan.FromHours(1);
 }
@@ -82,6 +90,16 @@ public sealed class PromotionSettingsProvider(PromotionSettings baseline, ISetti
         {
             // Keep the baseline value: false, the doc default.
             result = result with { ForcedWakeInCurfew = false };
+        }
+
+        try
+        {
+            var minutes = await store.GetAsync(SkimmerSettings.ForcedWakeAfterMinutesKey, cancellationToken: ct).ConfigureAwait(false);
+            result = result with { ForcedWakeAfter = TimeSpan.FromMinutes(minutes) };
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Keep the baseline value: 60 minutes, the doc default.
         }
 
         try

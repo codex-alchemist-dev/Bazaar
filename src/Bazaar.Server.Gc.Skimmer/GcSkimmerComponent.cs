@@ -46,6 +46,7 @@ public sealed class GcSkimmerComponent : ICdaxModule
         services.TryAddSingleton<IAgentCurfewProbe>(sp => sp.GetService<IAgentScheduleSource>() is { } schedules
             ? new ScheduleCurfewProbe(schedules, sp.GetService<TimeProvider>())
             : UnknownCurfewProbe.Instance);
-        services.AddSingleton(sp => new GcShadowConsumerOptions(sp.GetRequiredService<ShadowSettings>(), depth, batch, pending));
+        var sweep = int.TryParse(section["ForcedWakeSweepSeconds"], out var sw) && sw >= 1 ? sw : 60;
+        services.AddSingleton(sp => new GcShadowConsumerOptions(sp.GetRequiredService<ShadowSettings>(), depth, batch, pending, sweep));
     }
 }
