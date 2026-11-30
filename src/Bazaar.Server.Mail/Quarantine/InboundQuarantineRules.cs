@@ -23,6 +23,8 @@ public sealed record LinkInfo(string VisibleText, string Target);
 /// <param name="MessageBytes">The raw message size in bytes.</param>
 /// <param name="Attachments">Every attachment in the message.</param>
 /// <param name="Links">Every link in the message body.</param>
+/// <param name="Subject">The subject, for the scam heuristics. Null when unknown; the other screens do not use it.</param>
+/// <param name="TextBody">The body as text, for the scam heuristics. Null when unknown. It is read in memory and never stored.</param>
 public sealed record InboundHeaders(
     string? From,
     string? SpfResult,
@@ -30,7 +32,9 @@ public sealed record InboundHeaders(
     string? DmarcResult,
     long MessageBytes,
     IReadOnlyList<AttachmentInfo> Attachments,
-    IReadOnlyList<LinkInfo> Links);
+    IReadOnlyList<LinkInfo> Links,
+    string? Subject = null,
+    string? TextBody = null);
 
 /// <summary>
 /// The thresholds for the size and attachment screens. Defaults are the shipped values of doc 22's settings
@@ -112,6 +116,12 @@ public static class InboundQuarantineRules
         if (headers.Links.Any(LinkMismatches))
         {
             reasons.Add(QuarantineReason.LinkTextMismatch);
+        }
+
+        // Scam mail is held whether or not the optional scam-baiting protocol is on. Nothing here reads a setting.
+        if (ScamMailClassifier.IsScamSuspected(headers.Subject, headers.TextBody))
+        {
+            reasons.Add(QuarantineReason.ScamSuspected);
         }
 
         if (headers.MessageBytes > options.MaxMessageBytes)

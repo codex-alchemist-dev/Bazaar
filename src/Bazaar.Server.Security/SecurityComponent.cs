@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.Security.Policy;
 using Cdax.Core;
@@ -29,6 +30,7 @@ public sealed class SecurityComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The host registers the secret store and ISecretPolicy before components run, so the grant wrap below sees them.

@@ -5,6 +5,7 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <!-- An adapter between two ports: the terminal module's guest PTY seam and the guest transport's channel directory. No Bazaar.Server, no Bazaar.Server.Terminal, no Bazaar.Server.Vms. -->    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Terminal.Abstractions\Bazaar.Server.Terminal.Abstractions.csproj" />

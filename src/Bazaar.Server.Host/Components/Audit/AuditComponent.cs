@@ -1,4 +1,5 @@
 using Bazaar.Server.Host.Startup;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Anchors;
 using Bazaar.Server.Security.Audit.Db;
@@ -30,6 +31,7 @@ public sealed class AuditComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton(sp => SharedDataSource(sp));
         services.TryAddSingleton<PostgresAuditLog>();
         services.TryAddSingleton<IAuditLog>(sp => sp.GetRequiredService<PostgresAuditLog>());

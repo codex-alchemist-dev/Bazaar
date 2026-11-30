@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Discovery;
 using Bazaar.Wire.Abstractions;
 using Cdax.Core;
@@ -37,6 +38,7 @@ public sealed class QuicTransportComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection("Bazaar:Wire:Quic");
         var listen = section["Listen"];
         var certificatePath = section["CertificatePath"];

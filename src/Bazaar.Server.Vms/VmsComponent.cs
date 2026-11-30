@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.Vms.Environments;
@@ -37,6 +38,7 @@ public sealed class VmsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The vm.* settings keys, contributed to the registry the host composes.

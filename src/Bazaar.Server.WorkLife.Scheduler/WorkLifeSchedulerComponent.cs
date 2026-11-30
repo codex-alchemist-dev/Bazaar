@@ -1,5 +1,6 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gateway.Pipeline;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.WorkLife.Scheduler.Abstractions;
 using Cdax.Core;
@@ -30,8 +31,11 @@ public sealed class WorkLifeSchedulerComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarWorkLifeScheduler(configuration);
+    }
 }
 
 /// <summary>Registers the shift scheduler.</summary>
