@@ -207,6 +207,31 @@ public sealed class ReimportService : IReimportService, IDisposable
     }
 
     /// <inheritdoc />
+    public async ValueTask<IReadOnlyList<ReimportSession>> ListOpenAsync(Principal submittedBy, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(submittedBy);
+        await _gate.WaitAsync(ct);
+        try
+        {
+            var open = new List<ReimportSession>();
+            foreach (var session in await _sessions.ListOpenAsync(submittedBy, ct))
+            {
+                var current = await ExpireIfDueAsync(session, ct);
+                if (current.State is ReimportSessionState.Diffed or ReimportSessionState.AwaitingReview)
+                {
+                    open.Add(current);
+                }
+            }
+
+            return open;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <inheritdoc />
     public async ValueTask<ReimportSession?> GetAsync(Guid sessionId, CancellationToken ct)
     {
         await _gate.WaitAsync(ct);

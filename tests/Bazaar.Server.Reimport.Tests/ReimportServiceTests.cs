@@ -441,4 +441,18 @@ public sealed class ReimportServiceTests
         Assert.Single(again.Conflicts);
         Assert.Null(await env.Service.GetAsync(Guid.NewGuid(), TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public async Task Open_sessions_are_listed_for_their_submitter_only_and_leave_once_expired()
+    {
+        var (env, s) = await ConflictedAsync();
+        var ct = TestContext.Current.CancellationToken;
+
+        Assert.Equal(s.SessionId, Assert.Single(await env.Service.ListOpenAsync(Alice, ct)).SessionId);
+        Assert.Empty(await env.Service.ListOpenAsync(Owner, ct));
+
+        env.Clock.Now = Start.AddDays(31);
+        Assert.Empty(await env.Service.ListOpenAsync(Alice, ct));
+        Assert.Contains(env.Audit.Entries, e => e.Kind == ReimportAuditKinds.SessionAbandoned);
+    }
 }
