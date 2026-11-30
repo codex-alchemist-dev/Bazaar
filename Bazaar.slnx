@@ -109,6 +109,8 @@
     <Project Path="src/Bazaar.Client.PaneFeeds/Bazaar.Client.PaneFeeds.csproj" />
     <Project Path="src/Bazaar.Client.Org.Avalonia/Bazaar.Client.Org.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Org.Abstractions/Bazaar.Client.Org.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Client.Projects/Bazaar.Client.Projects.csproj" />
+    <Project Path="src/Bazaar.Client.Projects.Abstractions/Bazaar.Client.Projects.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Calendar/Bazaar.Client.Calendar.csproj" />
     <Project Path="src/Bazaar.Client.Calendar.Avalonia/Bazaar.Client.Calendar.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Calendar.Abstractions/Bazaar.Client.Calendar.Abstractions.csproj" />
@@ -1006,6 +1008,7 @@
     <Project Path="tests/Bazaar.Client.Calcinato.Tests/Bazaar.Client.Calcinato.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Calcinato.Avalonia.Tests/Bazaar.Client.Calcinato.Avalonia.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Org.Tests/Bazaar.Client.Org.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Projects.Tests/Bazaar.Client.Projects.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Calendar.Tests/Bazaar.Client.Calendar.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Interrupts.Tests/Bazaar.Client.Interrupts.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Rubedo.Playground.Tests/Bazaar.Client.Rubedo.Playground.Tests.csproj" />
