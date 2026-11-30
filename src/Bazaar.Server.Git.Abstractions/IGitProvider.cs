@@ -83,6 +83,13 @@ public interface IGitProvider
     /// </summary>
     Task AbortMergeAsync(string checkoutPath, CancellationToken ct);
 
+    /// <summary>
+    /// Resets the index entries of <paramref name="paths"/> (repository-relative, '/' separated) to HEAD, leaving the working
+    /// tree alone. A writer calls it after it restored the files of a failed write, so nothing of that write stays staged.
+    /// The default does nothing, for engines that keep no index.
+    /// </summary>
+    Task UnstageAsync(string checkoutPath, IReadOnlyCollection<string> paths, CancellationToken ct) => Task.CompletedTask;
+
     /// <summary>Lists the files that differ between two commits.</summary>
     Task<IReadOnlyList<DiffEntry>> DiffAsync(string repoPath, string oldSha, string newSha, CancellationToken ct);
 
