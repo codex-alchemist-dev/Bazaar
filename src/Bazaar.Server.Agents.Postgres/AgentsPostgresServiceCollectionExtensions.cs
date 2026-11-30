@@ -2,6 +2,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Recovery;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.Gc.Edit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
@@ -31,6 +32,8 @@ public static class AgentsPostgresServiceCollectionExtensions
         services.TryAddSingleton<IInboxStore>(sp => sp.GetRequiredService<InboxRepository>());
         services.TryAddSingleton<ITurnStore>(sp => sp.GetRequiredService<TurnRepository>());
         services.TryAddSingleton<ITurnStepStore>(sp => sp.GetRequiredService<TurnStepRepository>());
+
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IGcMessageUseSource>(sp => new InboxMessageUseSource(sp.GetRequiredService<NpgsqlDataSource>())));
 
         services.TryAddSingleton<AgentLeaseRecovery>();
         services.TryAddSingleton<IAgentLeaseRecovery>(sp => sp.GetRequiredService<AgentLeaseRecovery>());
