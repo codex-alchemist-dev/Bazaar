@@ -1,12 +1,11 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc.Create;
-using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.TimeMachine;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-namespace Bazaar.Server.Host.Wire;
+namespace Bazaar.Server.Gc.Postgres;
 
 /// <summary>
 /// Binds the Time Machine's fork seam to the GC module (docs/design/26, section 4, fork target decisions). It creates one empty

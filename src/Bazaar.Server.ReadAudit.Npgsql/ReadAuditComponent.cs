@@ -1,11 +1,10 @@
 using Bazaar.Server.Modules.Health;
-using Bazaar.Server.ReadAudit.Npgsql;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Host.Components.ReadAudit;
+namespace Bazaar.Server.ReadAudit.Npgsql;
 
 /// <summary>
 /// Read audit coverage (doc 48 section 5.1) as a Bazaar Component. Registers <see cref="AuditedDbDataSource"/> over the shared
