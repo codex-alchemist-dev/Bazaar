@@ -42,6 +42,12 @@ public sealed class PriceTable
         }
     }
 
+    /// <summary>Every entry, ordered by provider, model and effective date. Used to persist the table.</summary>
+    public IEnumerable<PriceEntry> Entries => _byModel
+        .OrderBy(pair => pair.Key.ProviderId, StringComparer.Ordinal)
+        .ThenBy(pair => pair.Key.ModelId, StringComparer.Ordinal)
+        .SelectMany(pair => pair.Value);
+
     /// <summary>The <c>price_version</c> written on usage rows priced from this table.</summary>
     public string Version { get; }
 
