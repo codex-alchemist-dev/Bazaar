@@ -11,8 +11,10 @@ public sealed class InstalledModulesService(
     IEnumerable<ComponentManifest> manifests,
     IInstalledModulesStore store,
     IInstalledModulesAudit? audit = null,
-    TimeProvider? clock = null) : IInstalledModules
+    TimeProvider? clock = null,
+    IEnumerable<IInstalledModulesGate>? gates = null) : IInstalledModules
 {
+    private readonly IInstalledModulesGate[] _gates = gates is null ? [] : [.. gates];
     private readonly Dictionary<string, ComponentManifest> _byId = manifests.ToDictionary(m => m.Id, StringComparer.Ordinal);
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
@@ -32,7 +34,11 @@ public sealed class InstalledModulesService(
     }
 
     /// <inheritdoc />
-    public InstalledChangePreview Preview(string moduleId, bool enable) => Preview(moduleId, enable, store.Read().Choices);
+    public InstalledChangePreview Preview(string moduleId, bool enable)
+    {
+        var preview = Preview(moduleId, enable, store.Read().Choices);
+        return Held() is { } held ? Blocked(preview, held) : preview;
+    }
 
     /// <inheritdoc />
     public async Task<InstalledChangeResult> SetEnabledAsync(string actor, string moduleId, bool enable, long expectedRevision, CancellationToken ct = default)
@@ -40,6 +46,11 @@ public sealed class InstalledModulesService(
         ArgumentException.ThrowIfNullOrWhiteSpace(actor);
         var current = store.Read();
         var preview = Preview(moduleId, enable, current.Choices);
+        if (Held() is { } held)
+        {
+            return new InstalledChangeResult(false, current.Revision, Blocked(preview, held), false);
+        }
+
         if (!preview.Allowed || current.Revision != expectedRevision)
         {
             return new InstalledChangeResult(false, current.Revision, preview, false);
@@ -75,6 +86,11 @@ public sealed class InstalledModulesService(
         ArgumentException.ThrowIfNullOrWhiteSpace(actor);
         ArgumentNullException.ThrowIfNull(selectedModuleIds);
         var current = store.Read();
+        if (Held() is { } held)
+        {
+            return new InstalledChangeResult(false, current.Revision, new InstalledChangePreview("*", true, false, [held], [], held), false);
+        }
+
         var wanted = new HashSet<string>(selectedModuleIds, StringComparer.Ordinal);
         var next = new Dictionary<string, bool>(StringComparer.Ordinal);
         foreach (var m in _byId.Values)
@@ -118,6 +134,12 @@ public sealed class InstalledModulesService(
 
         return new InstalledChangeResult(true, written.Revision, preview, RestartRequired: true);
     }
+
+    /// <summary>The first gate's refusal reason, or null when every gate allows changes.</summary>
+    private string? Held() => _gates.Select(g => g.Refusal()).FirstOrDefault(r => r is not null);
+
+    private static InstalledChangePreview Blocked(InstalledChangePreview preview, string reason) =>
+        preview with { Allowed = false, Blockers = [.. preview.Blockers, reason], Reason = reason };
 
     private InstalledChangePreview Preview(string moduleId, bool enable, IReadOnlyDictionary<string, bool> choices)
     {
