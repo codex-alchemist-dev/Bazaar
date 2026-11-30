@@ -216,6 +216,7 @@ public class HostedServiceTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddBazaarMailBuiltIn();
+        new MailBuiltInComponent().AddServices(services, new ConfigurationBuilder().Build());
         await using var provider = services.BuildServiceProvider();
 
         Assert.IsType<DenyAllMailboxAuthenticator>(provider.GetRequiredService<IMailboxAuthenticator>());

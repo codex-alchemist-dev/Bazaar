@@ -69,6 +69,7 @@ using Bazaar.Server.Identity.Kek.Postgres;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Kodo.Postgres;
+using Bazaar.Server.Mail.BuiltIn;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;

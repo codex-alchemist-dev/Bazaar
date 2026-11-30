@@ -1,8 +1,10 @@
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Kodo.Modules;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Mail.BuiltIn;
 
@@ -19,6 +21,7 @@ public sealed class MailBuiltInComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["mail"],
         Provides: ["mail:provider:builtin"],
         Description: "Built-in SMTP receive and submission for the mail subsystem. Needs a mailbox store and a TLS certificate.",
         Tags: ["mail", "smtp"]);
@@ -32,5 +35,8 @@ public sealed class MailBuiltInComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton<ISettingContribution, BuiltInMailSettingContribution>();
+        // Doc 46 section 10: the module reports its own health (a missing certificate shows as failing), not the manifest-derived one.
+        services.TryAddSingleton<BuiltInMailState>();
+        services.AddSingleton<IModuleHealth>(sp => new BuiltInMailHealth(sp.GetRequiredService<BuiltInMailState>()));
     }
 }
