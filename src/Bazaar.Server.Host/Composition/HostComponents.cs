@@ -43,7 +43,6 @@ using Bazaar.Server.Company;
 using Bazaar.Server.Company.Constitution;
 using Bazaar.Server.CompanyBuild;
 using Bazaar.Server.CompanyMemory;
-using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Twin;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.DirectoryTarget;
@@ -277,7 +276,6 @@ public static class HostComponents
         new Bazaar.Server.SealedBootstrap.SealedBootstrapWindowsComponent(),
         new HiveComponent(),
         new HiveApprovalsComponent(),
-        new CompanyKnowledgeComponent(),
         new GeneticMemoryComponent(),
         new ProjectsComponent(),
         new HealthServerComponent(),
@@ -309,6 +307,7 @@ public static class HostComponents
         new CouncilHttpComponent(),
         new CouncilAgentToolsComponent(),
         new CompanyMemoryComponent(),
+        new Bazaar.Archive.Book.ArchiveBookComponent(),
         new TwinComponent(),
         new TalentPoolComponent(),
         new LoopGuardComponent(),

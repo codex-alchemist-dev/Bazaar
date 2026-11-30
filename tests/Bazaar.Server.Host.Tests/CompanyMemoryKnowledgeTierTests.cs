@@ -1,5 +1,4 @@
 using Bazaar.Server.CompanyMemory;
-using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Constellation.Memory.Tools;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Vault.Access;
@@ -8,20 +7,20 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Host.Tests;
 
-public sealed class CompanyKnowledgeComponentTests
+public sealed class CompanyMemoryKnowledgeTierTests
 {
     private static ServiceProvider Build(params (string Key, string Value)[] values)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(values.ToDictionary(v => v.Key, v => (string?)v.Value)).Build();
         var services = new ServiceCollection();
-        new CompanyKnowledgeComponent().AddServices(services, configuration);
+        new CompanyMemoryComponent().AddServices(services, configuration);
         return services.BuildServiceProvider();
     }
 
     [Fact]
     public void Component_is_listed_and_registers_the_registry_as_the_candidate_source()
     {
-        Assert.Contains(HostComponents.All, c => c is CompanyKnowledgeComponent);
+        Assert.Contains(HostComponents.All, c => c is CompanyMemoryComponent);
         using var provider = Build();
         Assert.Same(provider.GetRequiredService<CompanyCandidateRegistry>(), provider.GetRequiredService<ICompanyCandidateProposers>());
         Assert.True(provider.GetRequiredService<ICompanyAgentQuarantine>().IsQuarantined("anyone"));
