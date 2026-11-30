@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Http.RateLimiting;
 using System.Globalization;
 using Bazaar.Server.Wire.Connection;
@@ -28,12 +29,17 @@ internal static class CommunityHttpGuard
         var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header[7..].Trim() : null;
         if (string.IsNullOrEmpty(token)) return Unauthorized(http);
 
-        var auth = await services.GetRequiredService<IConnectionAuthenticator>()
-            .AuthenticateAsync(new HelloCredential(token), new DeviceInfo("http", "http", string.Empty), http.RequestAborted);
+        // The wire module authenticates connections; without it no owner route can be served (section 4.3 degrade).
+        var authenticator = services.GetOptional<IConnectionAuthenticator>("community", "owner-routes");
+        if (authenticator is null) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+
+        var auth = await authenticator.AuthenticateAsync(new HelloCredential(token), new DeviceInfo("http", "http", string.Empty), http.RequestAborted);
         if (!auth.Ok || auth.Principal is null || (auth.ExpiresAt is { } expiry && expiry <= services.GetRequiredService<TimeProvider>().GetUtcNow()))
             return Unauthorized(http);
 
-        if (!services.GetRequiredService<IHttpRateLimiter>().TryAcquire(auth.Principal.Id, out var retryAfter))
+        var limiter = services.GetOptional<IHttpRateLimiter>("community", "owner-routes");
+        if (limiter is null) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        if (!limiter.TryAcquire(auth.Principal.Id, out var retryAfter))
         {
             http.Response.Headers.RetryAfter = retryAfter.ToString(CultureInfo.InvariantCulture);
             return Error(StatusCodes.Status429TooManyRequests, "rate_limited");

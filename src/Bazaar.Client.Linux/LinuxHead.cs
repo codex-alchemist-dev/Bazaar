@@ -25,6 +25,7 @@ using Bazaar.Client.DefaultApp.Linux;
 using Bazaar.Client.Gc;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
+using Bazaar.Client.Hive;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Modules;
 using Bazaar.Client.Motion;
@@ -38,7 +39,9 @@ using Bazaar.Client.Preferences;
 using Bazaar.Client.Preferences.Abstractions;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
+using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
+using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Views;
@@ -93,6 +96,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly AthanorEditorServices? _athanor;
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
+    private readonly SharedWireClient _sharedWire;
     private PaneModelFeeds _feeds = new();
     private int _disposed;
 
@@ -116,6 +120,9 @@ internal sealed class LinuxHead : IAsyncDisposable
         _feeds = ServerPaneFeeds.Create(ClientServer.Current, "linux", options.ProjectId);
 
         Directory.CreateDirectory(options.Paths.StateDirectory);
+        // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
+        _sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(Path.Combine(options.Paths.StateDirectory, "panes-cursors.json")), "panes-" + Environment.MachineName.ToLowerInvariant(), "linux", options.ClientBuild);
+        _sharedWire.Start();
         // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
         _terminalWire = options.Settings is { } server
             ? ServerTerminalConnection.Create(new TerminalWireEndpoint(server.Server, server.Token, "linux", options.ClientBuild))
@@ -154,6 +161,8 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
+            .WithHiveGrants(_sharedWire.Requester)
+            .WithSoulProfiles(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(_gcList);
         if (_gcChats.Current is { } running)
@@ -163,7 +172,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
         Loaded = ClientModuleHost.Load(
-            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()),
+            modules.OfType<IClientModule>().Append(new LinuxHeadModule()).Append(new SupportBundleClientModule()).Append(new SharedWireModule()),
             ClientHostFacts.Current(),
             log);
         if (showAthanor)
@@ -302,6 +311,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
+        await _sharedWire.DisposeAsync().ConfigureAwait(false);
         await _gcChats.DisposeAsync().ConfigureAwait(false);
 
         if (_athanor is not null)

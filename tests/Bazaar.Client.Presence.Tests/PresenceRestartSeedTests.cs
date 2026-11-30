@@ -17,12 +17,14 @@ public class PresenceRestartSeedTests
     private static readonly Guid _agent = Guid.Parse("0196a6f0-0000-7000-8000-0000000000a3");
     private static readonly DateTimeOffset _t = new(2026, 11, 22, 9, 0, 0, TimeSpan.Zero);
 
-    private sealed class DirectPublisher(PresenceReceiver receiver, IPresenceStore store) : IPresencePublisher
+    /// <summary>Applies each delta to the receiver and signals <paramref name="published"/> after the first one lands.</summary>
+    private sealed class DirectPublisher(PresenceReceiver receiver, IPresenceStore store, TaskCompletionSource published) : IPresencePublisher
     {
         public ValueTask PublishDeltaAsync(PresenceRow row, CancellationToken ct)
         {
             var wire = PresencePublisher.ToWire(row);
             receiver.Apply(new PresenceUpdate(PresenceKinds.Agent, wire.AgentId, wire.Revision, wire));
+            published.TrySetResult();
             return ValueTask.CompletedTask;
         }
 
@@ -45,7 +47,8 @@ public class PresenceRestartSeedTests
         var options = new PresenceOptions { IdleLabel = "idle" };
         var store = new InMemoryPresenceStore();
         var receiver = new PresenceReceiver(_ => Task.FromResult(new PresenceSnapshot([])));
-        var projector = new ActivityProjector(store, new DirectPublisher(receiver, store), time, options);
+        var published = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var projector = new ActivityProjector(store, new DirectPublisher(receiver, store, published), time, options);
 
         var registry = new PresenceAdornmentRegistry();
         using var adornment = new PresenceChipAdornment(receiver);
@@ -57,7 +60,9 @@ public class PresenceRestartSeedTests
         await service.StartAsync(ct);
         try
         {
-            await Task.Delay(50, ct);
+            // The rebuild runs on the hosted service's own task. Wait for its first publish instead of sleeping; the
+            // timeout is only a failure bound, and the clock under test is still the fake one.
+            await published.Task.WaitAsync(TimeSpan.FromSeconds(30), ct);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Assert.Equal(PresenceAvailability.OnShift, (await store.GetAsync(_agent, ct))!.Availability);
             Assert.Equal(["thinking"], Texts(chip));

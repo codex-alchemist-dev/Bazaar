@@ -1,6 +1,5 @@
-using Bazaar.Server.Terminal.Abstractions;
 
-namespace Bazaar.Server.Terminal.Stream;
+namespace Bazaar.Server.Terminal.Abstractions;
 
 /// <summary>Where a new terminal is opened: the agent it belongs to and the VM that hosts the shell.</summary>
 /// <param name="AgentId">Agent id the broker files the terminal under.</param>

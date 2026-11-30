@@ -16,11 +16,11 @@ public class KodoPaneModuleTests
     [Fact]
     public void The_module_registers_the_status_and_fleet_panes_under_their_kinds()
     {
-        var registry = PaneRegistry.Compose(KodoPanes.Modules);
+        var registry = PaneRegistry.Compose(Bazaar.Client.Kodo.Panes.KodoPanes.Modules);
 
         Assert.True(registry.Contains(PaneKinds.KodoStatus));
         Assert.True(registry.Contains(PaneKinds.KodoFleet));
-        Assert.Equal("kodo", Assert.Single(KodoPanes.Modules).Id);
+        Assert.Equal("kodo", Assert.Single(Bazaar.Client.Kodo.Panes.KodoPanes.Modules).Id);
     }
 
     [Fact]

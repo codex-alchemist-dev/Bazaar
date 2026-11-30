@@ -1,4 +1,6 @@
+using Bazaar.Degradation;
 using Bazaar.Server.CodingGit;
+using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingReview;
 using Bazaar.Server.CodingRunner.Handlers;
 using Bazaar.Server.RepoMap;
@@ -10,6 +12,9 @@ namespace Bazaar.Server.CodingRunner;
 /// <summary>Registration of the coding tool handlers (doc 17, WP15 follow-up: search, repo map, git, review, subagent spawn).</summary>
 public static class CodingToolHandlerRegistration
 {
+    /// <summary>The module id, used for the degraded-part report.</summary>
+    private const string Module = "coding-runner";
+
     /// <summary>
     /// Registers one <see cref="ICodingToolHandler"/> per tool: <c>read</c>, <c>list</c>, <c>search</c>, <c>repo_map</c>, <c>git_diff</c>,
     /// <c>git_commit</c>, <c>git_push_draft_pr</c>, <c>review</c> and <c>subagent_spawn</c>, <c>shell</c> and <c>run_checks</c>. The services they wrap, the
@@ -26,8 +31,12 @@ public static class CodingToolHandlerRegistration
         services.AddSingleton<ICodingToolHandler>(sp => new ListToolHandler(
             sp.GetRequiredService<IWorktreeFilesSource>(),
             sp.GetRequiredService<ICodingToolHostContext>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new SearchToolHandler(sp.GetRequiredService<ISearchTool>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new RepoMapToolHandler(sp.GetRequiredService<IRepoMapBuilder>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "search", [typeof(ISearchTool)]) is { } searchGap
+            ? new UnavailableToolHandler(SearchToolHandler.ToolName, ToolCapabilityClass.Read, writes: false, searchGap)
+            : new SearchToolHandler(sp.GetRequiredService<ISearchTool>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "repo-map", [typeof(IRepoMapBuilder)]) is { } repoMapGap
+            ? new UnavailableToolHandler(RepoMapToolHandler.ToolName, ToolCapabilityClass.Read, writes: false, repoMapGap)
+            : new RepoMapToolHandler(sp.GetRequiredService<IRepoMapBuilder>()));
         services.AddSingleton<ICodingToolHandler>(sp => new GitDiffToolHandler(
             sp.GetRequiredService<CodingGitService>(),
             sp.GetRequiredService<ICodingToolHostContext>()));
@@ -37,12 +46,16 @@ public static class CodingToolHandlerRegistration
         services.AddSingleton<ICodingToolHandler>(sp => new GitPushDraftPrToolHandler(
             sp.GetRequiredService<CodingGitService>(),
             sp.GetRequiredService<ICodingToolHostContext>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new ReviewToolHandler(
-            sp.GetRequiredService<ReviewService>(),
-            sp.GetRequiredService<ICodingToolHostContext>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new SubagentSpawnToolHandler(
-            sp.GetRequiredService<ISubagentSpawner>(),
-            sp.GetRequiredService<ICodingToolHostContext>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "review", [typeof(ReviewService)]) is { } reviewGap
+            ? new UnavailableToolHandler(ReviewToolHandler.ToolName, ToolCapabilityClass.Post, writes: false, reviewGap)
+            : new ReviewToolHandler(
+                sp.GetRequiredService<ReviewService>(),
+                sp.GetRequiredService<ICodingToolHostContext>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "subagent", [typeof(ISubagentSpawner)]) is { } subagentGap
+            ? new UnavailableToolHandler(SubagentSpawnToolHandler.ToolName, ToolCapabilityClass.Exec, writes: false, subagentGap)
+            : new SubagentSpawnToolHandler(
+                sp.GetRequiredService<ISubagentSpawner>(),
+                sp.GetRequiredService<ICodingToolHostContext>()));
         return services;
     }
 
@@ -55,7 +68,29 @@ public static class CodingToolHandlerRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton<ICodingToolHandler>(sp => new ShellToolHandler(sp.GetRequiredService<IGuestWorktreeSource>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new RunChecksToolHandler(sp.GetRequiredService<ICheckSubjectSource>(), sp.GetRequiredService<IGuestWorktreeSource>(), sp.GetRequiredService<Bazaar.Server.CodingStore.ICheckRunStore>(), sp.GetRequiredService<Bazaar.Server.Verification.IChangeRules>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "run-checks", [typeof(Bazaar.Server.CodingStore.ICheckRunStore), typeof(Bazaar.Server.Verification.IChangeRules)]) is { } checksGap
+            ? new UnavailableToolHandler(RunChecksToolHandler.ToolName, ToolCapabilityClass.Read, writes: true, checksGap)
+            : new RunChecksToolHandler(sp.GetRequiredService<ICheckSubjectSource>(), sp.GetRequiredService<IGuestWorktreeSource>(), sp.GetRequiredService<Bazaar.Server.CodingStore.ICheckRunStore>(), sp.GetRequiredService<Bazaar.Server.Verification.IChangeRules>()));
         return services;
+    }
+
+    /// <summary>
+    /// The stand-in for a tool whose service is owned by a module that is not installed. It answers "unavailable" as a failed
+    /// call and runs nothing, so the model is told and the runner keeps serving the other tools.
+    /// </summary>
+    internal sealed class UnavailableToolHandler(string name, ToolCapabilityClass capabilityClass, bool writes, DegradedPart part) : ICodingToolHandler
+    {
+        /// <inheritdoc />
+        public string Name => name;
+
+        /// <inheritdoc />
+        public ToolCapabilityClass CapabilityClass => capabilityClass;
+
+        /// <inheritdoc />
+        public bool WritesWorktree => writes;
+
+        /// <inheritdoc />
+        public Task<CodingToolOutput> ExecuteAsync(CodingToolCall toolCall, CancellationToken cancellationToken) =>
+            Task.FromResult(new CodingToolOutput(new ExecOutcome(ExitCode: 1), $"{{\"error\":\"unavailable\",\"part\":\"{part.Name}\"}}"));
     }
 }
