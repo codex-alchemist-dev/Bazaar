@@ -175,7 +175,6 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.AddBazaarDiagnosticsModule(configuration);
         services.AddBazaarDiagnosticsPostgres();
-        services.AddBazaarIssueFilerPostgres();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
         services.AddBazaarRetirementLedgerPostgres();
@@ -227,7 +226,6 @@ public static class HostApplicationExtensions
         }
         services.AddBazaarCalendarPostgres();
         services.AddBazaarInterruptsPostgres();
-        services.AddBazaarAlertsPostgres();
         services.AddBazaarMentionsPostgres();
         services.AddBazaarAuditReaderPostgres();
         // The audit sinks' cursor store and chain reader (doc 40). No sink is enabled by default, so nothing dispatches from them yet.
