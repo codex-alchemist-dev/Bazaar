@@ -17,7 +17,7 @@ public sealed class ModuleOwnedSettingsTests
         var names = BuiltInSettingRegistries.Known.Definitions.Select(d => d.Name).ToHashSet(StringComparer.Ordinal);
 
         IReadOnlyList<SettingDefinition> owned =
-        [.. HiveSettings.All, .. AnalyticsSettings.All, .. HealthSettings.All, .. ArchiveBookSettings.All, .. CouncilSharedSettings.All, .. GmtSettings.All];
+        [.. HiveReviewWindowSettings.All, .. AnalyticsSettings.All, .. HealthSettings.All, .. ArchiveBookSettings.All, .. CouncilSharedSettings.All, .. GmtSettings.All];
         Assert.Equal(owned.Count, owned.Count(d => names.Contains(d.Name)));
         Assert.Contains("hive.grant_review_days", names);
         Assert.Contains("analytics.agent_metrics_visibility", names);
@@ -35,7 +35,7 @@ public sealed class ModuleOwnedSettingsTests
     [Fact]
     public void Defaults_match_the_doc_25_table()
     {
-        Assert.Equal("30", HiveSettings.GrantReviewDays.DefaultValueJson);
+        Assert.Equal("30", HiveReviewWindowSettings.GrantReviewDays.DefaultValueJson);
         Assert.Equal("\"owner_plus_self\"", AnalyticsSettings.AgentMetricsVisibilityKey.DefaultValueJson);
         Assert.Equal("2", HealthSettings.CoverageDropPoints.DefaultValueJson);
         Assert.Equal("3", HealthSettings.BuildFailureStreak.DefaultValueJson);
@@ -62,8 +62,8 @@ public sealed class ModuleOwnedSettingsTests
     [Fact]
     public void Hive_review_window_rejects_values_outside_0_to_365()
     {
-        Assert.NotNull(HiveSettings.GrantReviewDays.CheckValue(Json("366")));
-        Assert.Null(HiveSettings.GrantReviewDays.CheckValue(Json("0")));
+        Assert.NotNull(HiveReviewWindowSettings.GrantReviewDays.CheckValue(Json("366")));
+        Assert.Null(HiveReviewWindowSettings.GrantReviewDays.CheckValue(Json("0")));
     }
 
     [Fact]

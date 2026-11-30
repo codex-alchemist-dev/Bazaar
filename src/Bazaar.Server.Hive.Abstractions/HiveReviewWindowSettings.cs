@@ -3,7 +3,7 @@ using Cdax.Settings;
 namespace Bazaar.Server.Hive.Abstractions;
 
 /// <summary>The Hive review window key of doc 25. <c>hive.grants</c> and <c>hive.allowed_kinds</c> belong to doc 08, not here.</summary>
-public static class HiveSettings
+public static class HiveReviewWindowSettings
 {
     public static readonly SettingKey<int> GrantReviewDays = new(
         "hive.grant_review_days", 30, SettingScope.Install, SettingRole.Owner,

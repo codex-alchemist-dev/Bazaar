@@ -19,7 +19,9 @@ public sealed class ArchiveBookComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:archive-book"],
-        SoftDependsOn: ["vault"]);
+        SoftDependsOn: ["vault"],
+        Description: "Writes the Archive chapter book (doc 25) as validated Vault pages.",
+        Tags: ["knowledge", "archive", "optional"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

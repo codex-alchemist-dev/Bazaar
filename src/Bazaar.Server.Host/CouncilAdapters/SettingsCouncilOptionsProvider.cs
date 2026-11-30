@@ -1,3 +1,4 @@
+using Bazaar.Server.Council;
 using Bazaar.Server.Council.Pilot;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;

@@ -48,12 +48,9 @@ public sealed class TwinComponent : ICdaxModule
             sp.GetService<IProjectStore>() is { } projects ? new ProjectStoreTitles(projects) : new NoTwinProjectTitles());
         services.TryAddSingleton(sp => new TwinFactExtractor(sp.GetService<TimeProvider>()));
         // One producer per extractor (doc 25 WP3). Each yields nothing until the module that owns its source registers the port.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITwinFactProducer>(sp =>
-            new RepoDependencyFactProducer(sp.GetRequiredService<TwinFactExtractor>(), sp.GetService<ITwinRepoFileSource>())));
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITwinFactProducer>(sp =>
-            new PullRequestStateFactProducer(sp.GetRequiredService<TwinFactExtractor>(), sp.GetService<ITwinPullRequestEventSource>())));
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITwinFactProducer>(sp =>
-            new CiRunFactProducer(sp.GetRequiredService<TwinFactExtractor>(), sp.GetService<ITwinCiRunSource>())));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITwinFactProducer, RepoDependencyFactProducer>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITwinFactProducer, PullRequestStateFactProducer>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITwinFactProducer, CiRunFactProducer>());
         services.TryAddSingleton<ITwinFactSource>(sp => new StoreTwinFactSource(sp.GetRequiredService<ITwinFactStore>()));
         services.TryAddSingleton(sp => ReadRebuildOptions(configuration));
         services.TryAddSingleton<ITwinBuilder>(sp => new TwinBuilder(

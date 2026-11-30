@@ -1,5 +1,4 @@
 using Bazaar.Server.Health;
-using Bazaar.Server.Health;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
 
