@@ -19,7 +19,8 @@ public sealed record OpsPorts(
     IAdminDeviceDirectory? Devices = null,
     IAdminAuditReader? Audit = null,
     IAdminApprovalSource? Approvals = null,
-    IAdminModuleSelection? Modules = null);
+    IAdminModuleSelection? Modules = null,
+    IOpsAlertSource? OpenAlerts = null);
 
 /// <summary>Small helpers for colour that is only ever an addition to text (doc 58 section 4).</summary>
 public static class Ansi
