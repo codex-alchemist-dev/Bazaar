@@ -18,7 +18,7 @@ public sealed class DeviceEnrolmentComponent : ICdaxModule
         Id: "device-enrolment",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["biometric"],
+        DependsOn: ["biometric", "remote"],
         Provides: ["feature:device-enrolment"],
         Description: "Owner device enrolment ceremony that uses the biometric verifier; attestation stays refused until a hardware verifier is composed.",
         Tags: ["identity", "security"]);
