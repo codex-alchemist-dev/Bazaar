@@ -44,6 +44,7 @@ public class PsychWardTests
             services.AddSingleton(publisher);
         }
 
+        services.AddInMemoryWardStores();
         services.AddBazaarPsychWard();
         return services.BuildServiceProvider();
     }
