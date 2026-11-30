@@ -188,4 +188,8 @@ Without a client write path, `kanban_project`, `tasks` and `task_edges` stay emp
 
 Agents keep their own paths (the pin through the GC bridge, edges through tools); widening these commands to other principals needs the board membership decision (doc 93), not a flag.
 
+### Client board commands [PROPOSED, owner name pending]
+
+The RyuseiFuda client modules give the three owner commands a client. `Bazaar.Client.RyuseiFuda` holds `IKanbanBoardCommandClient` (create or rename a board, pin a card, add or remove an edge) with one result type per reply status, and `WireKanbanBoardCommandClient`, modelled on `WireKanbanBoardClient`: a `bad_request` wire error becomes an invalid result, any other wire error is thrown. `KanbanBoardCommandsViewModel` is the pane view model (pane kind `bazaar.ryusei-board-commands`); the blocker and blocked pickers are filled from the cards of the current board snapshot. The pane shows the server's answer, including a cycle refusal that names the cards on the cycle, and never changes the board itself: the cards come from the next snapshot, and the head fetches it when the pane reports an applied command. `Bazaar.Client.RyuseiFuda.Avalonia` registers the pane with the palette commands `ryusei.board.create`, `ryusei.board.pin` and `ryusei.board.edge` (mnemonics `boardnew`, `boardpin`, `boardedge`; no Ctrl chords) and the manifest permissions `wire:kanban.read` and `wire:kanban.write`. The head supplies the wire client through the pane module context; without one the commands report that they are not connected.
+
 Docs section this implements: this section; doc 02 (message types).
