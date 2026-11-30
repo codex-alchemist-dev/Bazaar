@@ -3,20 +3,20 @@ using Bazaar.Server.DataVolume;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
-using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Storage;
+using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Host.Tests;
 
-/// <summary>The host side of the plan's storage section (doc 63 section 10): the volume is created before the host is built, and the guard is on only with a boot root.</summary>
-public sealed class VolumeSetupOnStartTests : IDisposable
+/// <summary>The host side of the plan's storage section (doc 63 section 10): the volume is created by the explicit storage bootstrap command, never at host start, and the guard is on only with a boot root.</summary>
+public sealed class StorageBootstrapSubcommandTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "bazaar-volume-start-" + Guid.NewGuid().ToString("N"));
 
-    public VolumeSetupOnStartTests() => Directory.CreateDirectory(_root);
+    public StorageBootstrapSubcommandTests() => Directory.CreateDirectory(_root);
 
     private string BootRoot => Path.Combine(_root, "boot");
 
@@ -87,7 +87,7 @@ public sealed class VolumeSetupOnStartTests : IDisposable
     [Fact]
     public async Task No_plan_asks_for_nothing_and_the_host_may_start()
     {
-        var result = await VolumeSetupOnStart.RunAsync(Config(withPlan: false).Build(), TextWriter.Null, (_, _) => throw new InvalidOperationException("not expected"), Ct);
+        var result = await StorageBootstrapSubcommand.ExecuteAsync(Config(withPlan: false).Build(), TextWriter.Null, (_, _) => throw new InvalidOperationException("not expected"), Ct);
 
         Assert.Equal(StorageBootstrapOutcome.NotRequested, result.Outcome);
         Assert.True(result.MayStart);
@@ -96,9 +96,9 @@ public sealed class VolumeSetupOnStartTests : IDisposable
     [Fact]
     public async Task A_plan_that_cannot_be_read_or_is_not_valid_is_left_to_the_apply()
     {
-        var missing = await VolumeSetupOnStart.RunAsync(Config().Build(), TextWriter.Null, (_, _) => throw new InvalidOperationException("not expected"), Ct);
+        var missing = await StorageBootstrapSubcommand.ExecuteAsync(Config().Build(), TextWriter.Null, (_, _) => throw new InvalidOperationException("not expected"), Ct);
         File.WriteAllText(PlanPath, "{ not json");
-        var broken = await VolumeSetupOnStart.RunAsync(Config().Build(), TextWriter.Null, (_, _) => throw new InvalidOperationException("not expected"), Ct);
+        var broken = await StorageBootstrapSubcommand.ExecuteAsync(Config().Build(), TextWriter.Null, (_, _) => throw new InvalidOperationException("not expected"), Ct);
 
         Assert.Equal(StorageBootstrapOutcome.NotRequested, missing.Outcome);
         Assert.Equal(StorageBootstrapOutcome.NotRequested, broken.Outcome);
@@ -106,11 +106,49 @@ public sealed class VolumeSetupOnStartTests : IDisposable
     }
 
     [Fact]
+    public async Task The_command_without_a_plan_prints_usage_and_creates_nothing()
+    {
+        var output = new StringWriter();
+
+        var code = await StorageBootstrapSubcommand.RunAsync([], output, new ConfigurationBuilder().AddInMemoryCollection().Build(), Ct);
+
+        Assert.Equal(64, code);
+        Assert.Contains("usage: storage bootstrap", output.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_command_creates_the_volume_from_the_plan_and_returns_zero()
+    {
+        WritePlan(_devPlain);
+
+        var code = await StorageBootstrapSubcommand.RunAsync([], TextWriter.Null, Config().Build(), Ct);
+
+        Assert.Equal(0, code);
+        Assert.True(File.Exists(Path.Combine(BootRoot, "volume", "descriptor.json")));
+    }
+
+    [Fact]
+    public void The_serving_host_never_runs_the_bootstrap_at_start()
+    {
+        // Doc 63 sections 3 and 5: the host never creates keys, volumes or clusters at start.
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Bazaar.slnx")))
+            dir = dir.Parent;
+        Assert.NotNull(dir);
+        var program = File.ReadAllText(Path.Combine(dir!.FullName, "src", "Bazaar.Server.Host", "Program.cs"));
+        var beforeServing = program[..program.IndexOf("WebApplication.CreateBuilder", StringComparison.Ordinal)];
+        var afterServing = program[beforeServing.Length..];
+
+        Assert.DoesNotContain("StorageBootstrap", afterServing, StringComparison.Ordinal);
+        Assert.DoesNotContain("OpenOrCreate", afterServing, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_plan_without_a_storage_section_creates_nothing()
     {
         WritePlan("");
 
-        var result = await VolumeSetupOnStart.RunAsync(Config().Build(), TextWriter.Null, cancellationToken: Ct);
+        var result = await StorageBootstrapSubcommand.ExecuteAsync(Config().Build(), TextWriter.Null, cancellationToken: Ct);
 
         Assert.Equal(StorageBootstrapOutcome.NotRequested, result.Outcome);
         Assert.False(Directory.Exists(BootRoot));
@@ -123,7 +161,7 @@ public sealed class VolumeSetupOnStartTests : IDisposable
         var output = new StringWriter();
         var refused = new StorageBootstrapResult(StorageBootstrapOutcome.Refused, 78, "data_volume_already_initialised", "A volume exists.");
 
-        var result = await VolumeSetupOnStart.RunAsync(Config().Build(), output, (_, _) => new FixedBootstrap(refused), Ct);
+        var result = await StorageBootstrapSubcommand.ExecuteAsync(Config().Build(), output, (_, _) => new FixedBootstrap(refused), Ct);
 
         Assert.False(result.MayStart);
         Assert.Equal(78, result.ExitCode);
@@ -135,7 +173,7 @@ public sealed class VolumeSetupOnStartTests : IDisposable
     {
         WritePlan(_devPlain);
 
-        var result = await VolumeSetupOnStart.RunAsync(Config(withBootRoot: false).Build(), TextWriter.Null, cancellationToken: Ct);
+        var result = await StorageBootstrapSubcommand.ExecuteAsync(Config(withBootRoot: false).Build(), TextWriter.Null, cancellationToken: Ct);
 
         Assert.Equal(StorageBootstrapOutcome.Refused, result.Outcome);
         Assert.Equal(78, result.ExitCode);
@@ -147,8 +185,8 @@ public sealed class VolumeSetupOnStartTests : IDisposable
         WritePlan(_devPlain);
         var builder = Config();
 
-        var first = await VolumeSetupOnStart.RunAsync(builder.Build(), TextWriter.Null, cancellationToken: Ct);
-        var second = await VolumeSetupOnStart.RunAsync(builder.Build(), TextWriter.Null, cancellationToken: Ct);
+        var first = await StorageBootstrapSubcommand.ExecuteAsync(builder.Build(), TextWriter.Null, cancellationToken: Ct);
+        var second = await StorageBootstrapSubcommand.ExecuteAsync(builder.Build(), TextWriter.Null, cancellationToken: Ct);
         var configuration = builder.AddVolumeHostConfig().Build();
 
         Assert.Equal(StorageBootstrapOutcome.Created, first.Outcome);
