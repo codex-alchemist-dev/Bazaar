@@ -17,7 +17,7 @@ public sealed class VmMountsProvidersComponent : ICdaxModule
         Id: "vm-mounts-providers",
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
-        DependsOn: [],
+        DependsOn: ["vm-mounts", "audit"],
         Provides: ["feature:vm-mounts-providers"]);
 
     /// <inheritdoc />
