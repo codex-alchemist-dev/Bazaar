@@ -1,6 +1,6 @@
-using Bazaar.Server.Memory.GitVault;
-using Bazaar.Server.Memory.Tools;
-using Bazaar.Server.Memory.Write;
+using Bazaar.Server.Constellation.Memory.GitVault;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

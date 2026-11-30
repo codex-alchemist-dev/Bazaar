@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using Bazaar.Client.GeneticMemory;
+using Bazaar.Server.Constellation.Memory.GitVault;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.GeneticMemory.Abstractions;
-using Bazaar.Server.Memory;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -26,18 +26,18 @@ public sealed class GmtRoutesTests : IAsyncLifetime
             });
     }
 
-    private sealed class NullSink : Bazaar.Server.Memory.Write.IMemoryBatchSink
+    private sealed class NullSink : Bazaar.Server.Constellation.Memory.Write.IMemoryBatchSink
     {
         public Dictionary<string, string> Files { get; } = [];
 
-        public Task<Bazaar.Server.Memory.Write.MemoryCommitResult> CommitAsync(Bazaar.Server.Memory.Write.MemoryBatch batch, CancellationToken ct)
+        public Task<Bazaar.Server.Constellation.Memory.Write.MemoryCommitResult> CommitAsync(Bazaar.Server.Constellation.Memory.Write.MemoryBatch batch, CancellationToken ct)
         {
             foreach (var item in batch.Items)
             {
                 Files[item.Path] = item.Content;
             }
 
-            return Task.FromResult(Bazaar.Server.Memory.Write.MemoryCommitResult.Success("sha"));
+            return Task.FromResult(Bazaar.Server.Constellation.Memory.Write.MemoryCommitResult.Success("sha"));
         }
     }
 
