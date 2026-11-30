@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Bazaar.Server.Security.Readers;
+namespace Bazaar.Server.ReaderSessions;
 
 /// <summary>Checks a reader's hand-over payload against a registered schema. Pure: the same input always gives the same result.</summary>
 public interface IHandoverValidator

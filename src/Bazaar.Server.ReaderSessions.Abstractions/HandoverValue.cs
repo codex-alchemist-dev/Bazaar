@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-namespace Bazaar.Server.Security.Readers;
+namespace Bazaar.Server.ReaderSessions;
 
 /// <summary>A validated field value. Only the validator creates these, so every value has passed its schema's limits.</summary>
 public abstract record HandoverValue;

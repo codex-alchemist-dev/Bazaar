@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Bazaar.Server.Security.Taint;
 
-namespace Bazaar.Server.Security.Readers;
+namespace Bazaar.Server.ReaderSessions;
 
 /// <summary>Why a payload was refused. Stable codes for the audit log and for tests.</summary>
 public enum HandoverRejectCode

@@ -4,7 +4,7 @@ using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Security.Readers;
 using Bazaar.Server.Security.Taint;
 
-namespace Bazaar.Server.Tests.ReaderSessions;
+namespace Bazaar.Server.ReaderSessions.Tests;
 
 /// <summary>Reader-session primitive (doc 15 WP5): purge, zero tools, hard taint, quarantine, refusals, gateway failure.</summary>
 public sealed class ReaderSessionRunnerTests
