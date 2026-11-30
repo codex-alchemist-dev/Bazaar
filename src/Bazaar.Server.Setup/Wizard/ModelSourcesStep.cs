@@ -1,5 +1,6 @@
 using System.Text;
 using Bazaar.Server.Gateway.FreeLlmApi;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Setup;
@@ -7,7 +8,7 @@ namespace Bazaar.Server.Setup;
 /// <summary>
 /// The "Model sources" step of the setup wizard (doc 45 step 9, screen 6 of section 1.16.4). It shows the free-tier warnings of the
 /// FreeLLMAPI guided setup (doc 05), asks for a recorded acknowledgement before any free-tier source is accepted, lists the sources of
-/// <see cref="ModelSourceCatalogue.Default"/>, refuses subscription logins with the reason, and writes the default routing preset.
+/// <see cref="BazaarSetupNaming.ModelSources"/> (the neutral defaults plus FreeLLMAPI), refuses subscription logins with the reason, and writes the default routing preset.
 /// </summary>
 /// <remarks>
 /// The acknowledgement is the registry setting <c>gateway.free_tier.training_acknowledged</c>, so it is stored by the plan's settings
@@ -57,7 +58,7 @@ public static class ModelSourcesStep
     ];
 
     /// <summary>The step, ready to add to the wizard's step list.</summary>
-    public static WizardStep Create() => new(StepId, "Model sources", Questions(ModelSourceCatalogue.Default));
+    public static WizardStep Create() => new(StepId, "Model sources", Questions(BazaarSetupNaming.ModelSources));
 
     /// <summary>
     /// True when a source needs the free-tier acknowledgement before it is accepted: every source except the owner's own Anthropic

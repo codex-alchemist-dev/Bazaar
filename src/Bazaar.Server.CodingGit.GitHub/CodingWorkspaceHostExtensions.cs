@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.CodingWorkspace;
 using Bazaar.Server.Git;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +26,23 @@ public sealed class CodingRepoDirectoryAdapter(ICodingRepoSource source) : ICodi
     }
 }
 
+/// <summary>
+/// The repository source and directory when the workspace module is not installed. It knows no repository: a null result refuses the
+/// call, so no git operation runs against an unknown repository.
+/// </summary>
+internal sealed class NoCodingRepoSource : ICodingRepoSource, ICodingRepoDirectory
+{
+    internal static NoCodingRepoSource Instance { get; } = new();
+
+    /// <inheritdoc />
+    ValueTask<CodingRepoRecord?> ICodingRepoSource.FindAsync(string repoId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<CodingRepoRecord?>(null);
+
+    /// <inheritdoc />
+    ValueTask<CodingRepoBinding?> ICodingRepoDirectory.FindAsync(string repoId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<CodingRepoBinding?>(null);
+}
+
 /// <summary>Registers the coding workspace sources for the harness (doc 17, "Workspace sources").</summary>
 public static class CodingWorkspaceHostExtensions
 {
@@ -48,9 +66,14 @@ public static class CodingWorkspaceHostExtensions
         // Chosen at resolution time so module registration order does not matter: the Git module's directory when it is
         // registered, else the operator's Coding:Workspace:Repos list. TryAdd, so a host registration made first still wins.
         var defaultBranch = configuration!["Coding:Workspace:DefaultBranch"] ?? "main";
-        services.TryAddSingleton<ICodingRepoSource>(sp => sp.GetService<IGitRepositoryDirectory>() is { } directory
-            ? new GitDirectoryCodingRepoSource(directory, sp.GetRequiredService<CodingWorkspaceOptions>(), defaultBranch)
-            : new ConfiguredCodingRepoSource(sp.GetRequiredService<CodingWorkspaceOptions>(), sp.GetRequiredService<ICodingRepoNameRules>()));
+        services.TryAddSingletonOrUnavailable<ICodingRepoSource>(
+            "coding-git-github",
+            "repo-source",
+            [typeof(CodingWorkspaceOptions), typeof(ICodingRepoNameRules)],
+            sp => sp.GetService<IGitRepositoryDirectory>() is { } directory
+                ? new GitDirectoryCodingRepoSource(directory, sp.GetRequiredService<CodingWorkspaceOptions>(), defaultBranch)
+                : new ConfiguredCodingRepoSource(sp.GetRequiredService<CodingWorkspaceOptions>(), sp.GetRequiredService<ICodingRepoNameRules>()),
+            _ => NoCodingRepoSource.Instance);
         services.AddBazaarCodingWorkspace(options =>
         {
             options.Root = configuration!["Coding:Workspace:Root"];
@@ -68,7 +91,12 @@ public static class CodingWorkspaceHostExtensions
                 });
             }
         });
-        services.TryAddSingleton<ICodingRepoDirectory>(sp => new CodingRepoDirectoryAdapter(sp.GetRequiredService<ICodingRepoSource>()));
+        services.TryAddSingletonOrUnavailable<ICodingRepoDirectory>(
+            "coding-git-github",
+            "repo-directory-adapter",
+            [typeof(ICodingRepoSource)],
+            sp => new CodingRepoDirectoryAdapter(sp.GetRequiredService<ICodingRepoSource>()),
+            _ => NoCodingRepoSource.Instance);
         return services;
     }
 }

@@ -31,6 +31,21 @@ public class CrashActionDispatcherTests
     }
 
     [Fact]
+    public async Task A_body_that_still_holds_a_secret_is_never_sent_and_is_held_with_a_reason()
+    {
+        await Intake().ProcessAsync(new IngestionSubmission(TestReports.Report()), TestContext.Current.CancellationToken);
+        // The gate's redactor treats the exception type as a secret value, so the rendered body is residual.
+        var dispatcher = new CrashActionDispatcher(_store, _store, _filer, _audit, _clock, _options, new Redactor(["InvalidOperationException"]));
+
+        var summary = await dispatcher.RunOnceAsync(ct: TestContext.Current.CancellationToken);
+
+        Assert.Empty(_filer.Created);
+        Assert.Equal(1, summary.DeadLettered);
+        Assert.Contains("crash.action.redaction_held", _audit.Kinds);
+        Assert.DoesNotContain("InvalidOperationException", string.Join(' ', _audit.Kinds));
+    }
+
+    [Fact]
     public async Task File_row_creates_the_issue_with_marker_and_records_the_number()
     {
         var fingerprint = await FileFirstGroupAsync();

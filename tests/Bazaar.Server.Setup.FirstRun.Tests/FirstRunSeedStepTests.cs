@@ -1,3 +1,4 @@
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 namespace Bazaar.Server.Setup.FirstRun.Tests;
 
@@ -89,7 +90,7 @@ public class FirstRunSeedStepTests
         new(hash, SetupEntryPath.Api, "setup:bootstrap", null, null, SetupStateSnapshot.Empty, []);
 
     private static SetupPlan Plan(bool accept = false, bool gc = true, bool agent = true) =>
-        new() { FirstRun = new SetupFirstRunSection { AcceptConstitution = accept, SeedGeneralGc = gc, SeedDefaultAgent = agent } };
+        new() { Extensions = { [FirstRunPlanExtension.KeyName] = BazaarPlanSections.ToExtensionValue(new BazaarFirstRunSection { AcceptConstitution = accept, SeedGeneralGc = gc, SeedDefaultAgent = agent }) } };
 
     private static FirstRunSeedStep Step(FakeWorld world) => new(world, world, world, world, world);
 
@@ -166,12 +167,12 @@ public class FirstRunSeedStepTests
     public async Task The_requested_sources_reach_the_route_port_and_the_default_name_is_Claude()
     {
         var world = new FakeWorld();
-        var plan = new SetupPlan { FirstRun = new SetupFirstRunSection { DefaultAgentSources = ["anthropic-api", "freellmapi"] } };
+        var plan = new SetupPlan { Extensions = { [FirstRunPlanExtension.KeyName] = BazaarPlanSections.ToExtensionValue(new BazaarFirstRunSection { DefaultAgentSources = ["anthropic-api", "freellmapi"] }) } };
 
         await Step(world).ApplyAsync(plan, Context(), CancellationToken.None);
 
         Assert.Equal(["anthropic-api", "freellmapi"], world.RequestedSources);
-        Assert.Equal("Claude", new SetupFirstRunSection().DefaultAgentName);
+        Assert.Equal("Claude", new BazaarFirstRunSection().DefaultAgentName);
         Assert.Equal("balanced", world.Profile);
     }
 
@@ -231,7 +232,7 @@ public class FirstRunSeedStepTests
     public async Task Messages_and_results_carry_no_names_or_ids()
     {
         var world = new FakeWorld();
-        var plan = new SetupPlan { FirstRun = new SetupFirstRunSection { DefaultAgentName = "CanaryAgentName", GeneralGcTitle = "CanaryTitle" } };
+        var plan = new SetupPlan { Extensions = { [FirstRunPlanExtension.KeyName] = BazaarPlanSections.ToExtensionValue(new BazaarFirstRunSection { DefaultAgentName = "CanaryAgentName", GeneralGcTitle = "CanaryTitle" }) } };
 
         var result = await Step(world).ApplyAsync(plan, Context(), CancellationToken.None);
 
@@ -255,7 +256,7 @@ public class FirstRunPlanSectionTests
          FIRSTRUN}
         """;
 
-    private static SetupLoadResult Load(string firstRun) => SetupPlanLoader.Load(_base.Replace("FIRSTRUN", firstRun), TestSettingCatalog.Instance);
+    private static SetupLoadResult Load(string firstRun) => SetupPlanLoader.Load(_base.Replace("FIRSTRUN", firstRun), TestSettingCatalog.Instance, BazaarSetupNaming.Options);
 
     [Fact]
     public void The_section_may_be_left_out_and_its_defaults_apply()
@@ -263,28 +264,28 @@ public class FirstRunPlanSectionTests
         var loaded = Load("");
 
         Assert.Equal(SetupExitCode.Ok, loaded.ExitCode);
-        Assert.True(loaded.Plan!.FirstRun.SeedGeneralGc);
-        Assert.True(loaded.Plan.FirstRun.SeedDefaultAgent);
-        Assert.False(loaded.Plan.FirstRun.AcceptConstitution);
-        Assert.Equal("General", loaded.Plan.FirstRun.GeneralGcTitle);
+        Assert.True(BazaarPlanSections.FirstRun(loaded.Plan!).SeedGeneralGc);
+        Assert.True(BazaarPlanSections.FirstRun(loaded.Plan!).SeedDefaultAgent);
+        Assert.False(BazaarPlanSections.FirstRun(loaded.Plan!).AcceptConstitution);
+        Assert.Equal("General", BazaarPlanSections.FirstRun(loaded.Plan!).GeneralGcTitle);
     }
 
     [Fact]
     public void Acceptance_is_read_and_changes_the_plan_hash()
     {
         var off = Load("").PlanHash;
-        var on = Load(",\"firstRun\":{\"acceptConstitution\":true}");
+        var on = Load(",\"extensions\":{\"firstRun\":{\"acceptConstitution\":true}}");
 
-        Assert.True(on.Plan!.FirstRun.AcceptConstitution);
+        Assert.True(BazaarPlanSections.FirstRun(on.Plan!).AcceptConstitution);
         Assert.NotEqual(off, on.PlanHash);
     }
 
     [Fact]
     public void Unknown_keys_and_blank_names_are_rejected()
     {
-        Assert.Equal(SetupExitCode.InvalidInput, Load(",\"firstRun\":{\"nope\":1}").ExitCode);
-        Assert.Contains(Load(",\"firstRun\":{\"defaultAgentName\":\" \"}").Issues, i => i.Path == "firstRun.defaultAgentName");
-        Assert.Contains(Load(",\"firstRun\":{\"defaultAgentSources\":[\"A b\"]}").Issues, i => i.Path == "firstRun.defaultAgentSources[0]");
-        Assert.Contains(Load(",\"firstRun\":{\"defaultAgentSources\":[\"x\",\"x\"]}").Issues, i => i.Path == "firstRun.defaultAgentSources[1]");
+        Assert.Equal(SetupExitCode.InvalidInput, Load(",\"extensions\":{\"firstRun\":{\"nope\":1}}").ExitCode);
+        Assert.Contains(Load(",\"extensions\":{\"firstRun\":{\"defaultAgentName\":\" \"}}").Issues, i => i.Path == "extensions.firstRun.defaultAgentName");
+        Assert.Contains(Load(",\"extensions\":{\"firstRun\":{\"defaultAgentSources\":[\"A b\"]}}").Issues, i => i.Path == "extensions.firstRun.defaultAgentSources[0]");
+        Assert.Contains(Load(",\"extensions\":{\"firstRun\":{\"defaultAgentSources\":[\"x\",\"x\"]}}").Issues, i => i.Path == "extensions.firstRun.defaultAgentSources[1]");
     }
 }
