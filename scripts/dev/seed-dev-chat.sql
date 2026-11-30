@@ -10,6 +10,11 @@ INSERT INTO agent (agent_id, name, state)
 VALUES (:'agent_id', 'Charles', 'active')
 ON CONFLICT (agent_id) DO NOTHING;
 
+-- Free-text role and model labels (doc 06, doc 24 Org directory): the GC reads them for the role and model badges on the agent's
+-- messages. Only filled when empty, so an operator's edit is kept.
+UPDATE agent SET role = COALESCE(role, 'engineer'), model = COALESCE(model, 'Sonnet 5.5')
+WHERE agent_id = :'agent_id' AND (role IS NULL OR model IS NULL);
+
 INSERT INTO gc_member (gc_id, principal_id, role, joined_seq)
 SELECT :'gc_id', m.principal_id, 'member', 0
 FROM (VALUES (:'owner_id'::uuid), (:'agent_id'::uuid)) AS m(principal_id)
