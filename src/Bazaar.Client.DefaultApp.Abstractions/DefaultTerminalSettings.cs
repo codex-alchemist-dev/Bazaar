@@ -1,4 +1,4 @@
-namespace Bazaar.Client.DefaultApp.Linux;
+namespace Bazaar.Client.DefaultApp;
 
 /// <summary>
 /// Settings for the default-terminal registrar (doc 30 section 1). Validation reuses <see cref="DefaultAppSettings"/> so the

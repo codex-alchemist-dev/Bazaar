@@ -1,0 +1,92 @@
+using System.Text;
+using Bazaar.Contracts.Gc;
+using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Edit;
+using Bazaar.Server.Gc.Model;
+using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Settings;
+using Bazaar.Server.Tests.Settings;
+using Cdax.Settings;
+
+namespace Bazaar.Server.Tests.Gc.Edit;
+
+/// <summary>The edit path asks the registered use sources, and writes the "source edited after use" note when one says yes (doc 01, Edits).</summary>
+public class GcMessageEditorUseSourceTests
+{
+    private static readonly Guid _gc = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid _message = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    private static readonly Guid _author = Guid.Parse("33333333-3333-3333-3333-333333333333");
+
+    private static async Task<GcMessageEditPlanResult> PlanAsync(params IGcMessageUseSource[] sources)
+    {
+        var editor = new GcMessageEditor(
+            writer: null!,
+            new PlaintextGcBodyCodec(),
+            new FixedSource(),
+            new InMemorySettingStore(BuiltInSettingRegistries.Known, new InMemorySettingAuditSink()),
+            useSources: sources);
+        return await editor.PlanAsync([new GcMessageEdit(_gc, _message, _author, PrincipalKind.Human, "new text", "req-1")], CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task No_use_source_means_no_note()
+    {
+        var planned = Assert.IsType<GcMessageEditPlanned>(await PlanAsync());
+
+        Assert.Single(planned.Rows);
+    }
+
+    [Fact]
+    public async Task A_source_that_says_the_message_was_acted_on_adds_the_note_in_the_same_batch()
+    {
+        var source = new Source(true);
+
+        var planned = Assert.IsType<GcMessageEditPlanned>(await PlanAsync(new Source(false), source));
+
+        Assert.Equal(2, planned.Rows.Count);
+        var note = planned.Rows[1];
+        Assert.Equal(GcEventKinds.System, note.Kind);
+        Assert.Equal(7, note.TargetSeq);
+        Assert.Contains("source edited after use", note.PayloadJson);
+        Assert.Equal(5, source.FirstSeqSeen);
+    }
+
+    [Fact]
+    public async Task A_failing_source_never_blocks_the_edit()
+    {
+        var planned = Assert.IsType<GcMessageEditPlanned>(await PlanAsync(new ThrowingSource()));
+
+        Assert.Single(planned.Rows);
+    }
+
+    private sealed class Source(bool actedOn) : IGcMessageUseSource
+    {
+        public long FirstSeqSeen { get; private set; }
+
+        public Task<bool> WasActedOnAsync(Guid gcId, Guid messageId, long firstSeq, CancellationToken ct)
+        {
+            FirstSeqSeen = firstSeq;
+            return Task.FromResult(actedOn);
+        }
+    }
+
+    private sealed class ThrowingSource : IGcMessageUseSource
+    {
+        public Task<bool> WasActedOnAsync(Guid gcId, Guid messageId, long firstSeq, CancellationToken ct) => throw new InvalidOperationException("down");
+    }
+
+    private sealed class FixedSource : IGcEditSource
+    {
+        public Task<GcEditSnapshot?> LoadAsync(Guid gcId, Guid messageId, CancellationToken ct) =>
+            Task.FromResult<GcEditSnapshot?>(new GcEditSnapshot(
+                new GcRecord(gcId, null, "general", null),
+                _author,
+                DateTimeOffset.UnixEpoch,
+                Version: 1,
+                VersionSeq: 7,
+                Encoding.UTF8.GetBytes("old text"),
+                PlaintextGcBodyCodec.PlaintextKeyId,
+                ReadOnlyMemory<byte>.Empty,
+                FirstSeq: 5));
+    }
+}

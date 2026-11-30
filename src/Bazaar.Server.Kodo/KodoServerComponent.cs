@@ -1,4 +1,5 @@
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Audit;
 using Cdax.Kodo.Anchoring;
 using Cdax.Kodo.Probes.Host;
 using Cdax.Kodo.Settings;
@@ -85,6 +86,11 @@ public static class KodoServiceCollectionExtensions
             sp.GetRequiredService<IKodoStreamAccess>(),
             sp.GetRequiredService<TimeProvider>()));
         services.AddHostedService<KodoMonitorService>();
+        services.AddHostedService(sp => new SentinelAuditRelay(
+            options,
+            sp.GetService<IAuditLog>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<ILogger<SentinelAuditRelay>>()));
         if (options.CheckpointsEnabled && options.UseJournalStore)
         {
             if (options.AnchorFilePath is { } anchorFile)
