@@ -11,7 +11,17 @@ public interface IGitHubTokenProvider
 }
 
 /// <summary>Repositories and permissions one token is narrowed to.</summary>
-public sealed record GitHubTokenScope(long InstallationId, IReadOnlyList<long> RepositoryIds, IReadOnlyDictionary<string, string> Permissions);
+/// <param name="InstallationId">The App installation that holds the repositories.</param>
+/// <param name="RepositoryIds">Provider repository ids, for the provider's own checks.</param>
+/// <param name="Permissions">GitHub permission name to access level.</param>
+/// <param name="AgentId">The agent whose App and lease the token is minted for. Null refuses the mint (fail closed).</param>
+/// <param name="RepositoryNames">Bare repository names for the minter's lease check. Null or empty refuses the mint.</param>
+public sealed record GitHubTokenScope(
+    long InstallationId,
+    IReadOnlyList<long> RepositoryIds,
+    IReadOnlyDictionary<string, string> Permissions,
+    string? AgentId = null,
+    IReadOnlyList<string>? RepositoryNames = null);
 
 /// <summary>An installation token. <see cref="ToString"/> never prints the value.</summary>
 public sealed record GitHubToken(string Value, DateTimeOffset ExpiresAt)

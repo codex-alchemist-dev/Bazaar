@@ -7,6 +7,7 @@ using Bazaar.Server.GitHub.Issues;
 using Bazaar.Server.GitHub.Pr;
 using Bazaar.Server.GitHub.Processing;
 using Bazaar.Server.GitHub.Wire;
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,6 +28,18 @@ public static class GitHubRegistration
     /// <c>Bazaar:GitHub:IdentityService:BaseAddress</c> is set; otherwise the token provider fails closed, so nothing is sent.
     /// Every registration is TryAdd, so a host or a test can substitute a part first.
     /// </summary>
+    /// <summary>
+    /// The GitHub installation token provider over the in-process Identity port. With no <see cref="IGitHubAppTokenPort"/> registered it is
+    /// <see cref="UnconfiguredGitHubTokenProvider"/>, which fails every call.
+    /// </summary>
+    public static IGitHubTokenProvider CreateTokenProvider(IServiceProvider provider)
+    {
+        ArgumentNullException.ThrowIfNull(provider);
+        return provider.GetService<IGitHubAppTokenPort>() is { } port
+            ? new IdentityServiceGitHubTokenProvider(new InProcessIdentityServiceTokenClient(port), provider.GetService<TimeProvider>())
+            : new UnconfiguredGitHubTokenProvider();
+    }
+
     public static IServiceCollection AddBazaarGitHub(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -86,20 +99,9 @@ public static class GitHubRegistration
         }));
         services.TryAddSingleton(section.GetSection("Webhook").Get<Bazaar.Server.GitHub.Webhooks.GitHubWebhookOptions>() ?? new Bazaar.Server.GitHub.Webhooks.GitHubWebhookOptions());
 
-        var identityBase = section["IdentityService:BaseAddress"];
-        if (string.IsNullOrWhiteSpace(identityBase))
-        {
-            services.TryAddSingleton<IGitHubTokenProvider, UnconfiguredGitHubTokenProvider>();
-        }
-        else
-        {
-            var identityOptions = section.GetSection("IdentityService").Get<IdentityServiceGitHubTokenOptions>() ?? new IdentityServiceGitHubTokenOptions();
-            var identityUri = new Uri(identityBase, UriKind.Absolute);
-            services.TryAddSingleton<IIdentityServiceTokenClient>(_ =>
-                new HttpIdentityServiceTokenClient(new HttpClient { BaseAddress = identityUri }, identityOptions));
-            services.TryAddSingleton<IGitHubTokenProvider>(sp =>
-                new IdentityServiceGitHubTokenProvider(sp.GetRequiredService<IIdentityServiceTokenClient>(), sp.GetService<TimeProvider>()));
-        }
+        // Installation tokens come from the Identity Service in-process (IGitHubAppTokenPort, doc 14). Without that port the
+        // provider refuses every call (fail closed), so the service graph still resolves.
+        services.TryAddSingleton(sp => CreateTokenProvider(sp));
 
         // One adapter serves the public IGitHubAdapter and the internal merge executor.
         services.TryAddSingleton(sp => new GitHubAdapter(

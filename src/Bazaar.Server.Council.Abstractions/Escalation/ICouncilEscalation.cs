@@ -18,5 +18,5 @@ public interface ICouncilEscalation
     /// <summary>Resolves an escalated vote with a listed option. The caller must already have checked that the principal is the owner.</summary>
     /// <exception cref="CouncilRejectedException">The vote is not escalated, or the choice is not one of its options.</exception>
     /// <exception cref="ConcurrencyException">The vote kept changing under the service; the caller may retry later.</exception>
-    Task ResolveAsync(Guid voteId, string choice, string? reasoning, CancellationToken ct);
+    Task ResolveAsync(Guid voteId, Guid ownerId, string choice, string? reasoning, CancellationToken ct);
 }
