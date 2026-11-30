@@ -33,6 +33,10 @@
     <Project Path="src/Bazaar.Client.Constellation.Abstractions/Bazaar.Client.Constellation.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Analytics/Bazaar.Client.Analytics.csproj" />
     <Project Path="src/Bazaar.Client.Analytics.Avalonia/Bazaar.Client.Analytics.Avalonia.csproj" />
+    <Project Path="src/Bazaar.Client.Alerts/Bazaar.Client.Alerts.csproj" />
+    <Project Path="src/Bazaar.Client.Alerts.Avalonia/Bazaar.Client.Alerts.Avalonia.csproj" />
+    <Project Path="tests/Bazaar.Client.Alerts.Tests/Bazaar.Client.Alerts.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Alerts.Avalonia.Tests/Bazaar.Client.Alerts.Avalonia.Tests.csproj" />
     <Project Path="src/Bazaar.Client.Settings.Abstractions/Bazaar.Client.Settings.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Settings/Bazaar.Client.Settings.csproj" />
     <Project Path="src/Bazaar.Client.Settings.Avalonia/Bazaar.Client.Settings.Avalonia.csproj" />
@@ -230,6 +234,8 @@
     <Project Path="src/Bazaar.Server.Alerts.Abstractions/Bazaar.Server.Alerts.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Alerts/Bazaar.Server.Alerts.csproj" />
     <Project Path="src/Bazaar.Server.Alerts.Postgres/Bazaar.Server.Alerts.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Alerts.Http/Bazaar.Server.Alerts.Http.csproj" />
+    <Project Path="tests/Bazaar.Server.Alerts.Http.Tests/Bazaar.Server.Alerts.Http.Tests.csproj" />
     <Project Path="src/Bazaar.Server.Interrupts.Abstractions/Bazaar.Server.Interrupts.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.GcDigest.Abstractions/Bazaar.Server.GcDigest.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.GcDigest/Bazaar.Server.GcDigest.csproj" />
@@ -292,6 +298,7 @@
     <Project Path="src/Bazaar.Server.Jobs.IncidentFreeze/Bazaar.Server.Jobs.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Mail.IncidentFreeze/Bazaar.Server.Mail.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Settings.IncidentFreeze/Bazaar.Server.Settings.IncidentFreeze.csproj" />
+    <Project Path="src/Bazaar.Server.InstalledModules.IncidentFreeze/Bazaar.Server.InstalledModules.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf.Postgres/Bazaar.Server.WhatIf.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Walkthrough.Postgres/Bazaar.Server.Walkthrough.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Playtest.Postgres/Bazaar.Server.Playtest.Postgres.csproj" />
@@ -1005,6 +1012,7 @@
     <Project Path="tests/Bazaar.Server.Jobs.IncidentFreeze.Tests/Bazaar.Server.Jobs.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.IncidentFreeze.Tests/Bazaar.Server.Mail.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Settings.IncidentFreeze.Tests/Bazaar.Server.Settings.IncidentFreeze.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.InstalledModules.IncidentFreeze.Tests/Bazaar.Server.InstalledModules.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BackupPolicy.Tests/Bazaar.Server.BackupPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Watchdog.Tests/Bazaar.Server.Watchdog.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SleepWake.Tests/Bazaar.Server.SleepWake.Tests.csproj" />
@@ -1030,6 +1038,7 @@
     <Project Path="tests/Bazaar.Server.Identity.Kek.OpenBao.Tests/Bazaar.Server.Identity.Kek.OpenBao.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ColumnSeal.Tests/Bazaar.Server.ColumnSeal.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Abstractions.Tests/Bazaar.Server.IssueFiler.Abstractions.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.IssueFiler.Tests/Bazaar.Server.IssueFiler.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Postgres.Tests/Bazaar.Server.IssueFiler.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ProgramLogs.Tests/Bazaar.Server.ProgramLogs.Tests.csproj" />
     <Project Path="tests/Bazaar.Secrets.Tests/Bazaar.Secrets.Tests.csproj" />
