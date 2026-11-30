@@ -1,5 +1,5 @@
-; Bazaar wire payloads for the CBOR codec, protocol 1.0 (RFC 8610).
-; Schema hash sha256:3ddac17ec62964e5b256bc33f4b71d2811bfcf8899c401eee0b7676761c1895e.
+; Bazaar wire payloads for the CBOR codec, protocol 1.1 (RFC 8610).
+; Schema hash sha256:0c51eca42eda51147ac31f74f3145678298563cfc257a0d9c9bf12aabd04e4f7.
 ; Map keys are text. Absent keys mean null or the default. Readers ignore unknown keys. Generated; do not edit.
 
 envelope = {
@@ -284,7 +284,7 @@ graph-edge = {
   ? kind: graph-edge-kind,  ; 3
   * tstr => any
 }
-graph-edge-kind = "unspecified" / "dependsOn" / "phaseMembership" / "wikiLink"
+graph-edge-kind = "unspecified" / "dependsOn" / "phaseMembership" / "wikiLink" / "mentions" / "implements" / "parent" / "merges"
 graph-lod-edge = {
   a: -2147483648..2147483647,  ; 1
   b: -2147483648..2147483647,  ; 2
@@ -317,7 +317,7 @@ graph-node = {
   ? kind: graph-node-kind,  ; 2
   * tstr => any
 }
-graph-node-kind = "unspecified" / "objective" / "phase" / "vault"
+graph-node-kind = "unspecified" / "objective" / "phase" / "vault" / "gc" / "task" / "pr" / "commit" / "branch" / "screenshot"
 graph-snapshot = {
   graphVersion: int,  ; 1
   nodes: [* graph-node],  ; 2
@@ -824,6 +824,7 @@ welcome = {
   ? minimumBuild: tstr,  ; 12
   ? schemaVersion: tstr,  ; 13
   ? previousMajorSupported: bool,  ; 14
+  ? offers: [* wire-offer],  ; 15
   * tstr => any
 }
 wire-error = {
@@ -844,6 +845,10 @@ wire-gc-message = {
   mentions: [* uuid-text],  ; 9
   ? replyToN: int,  ; 10
   ? withdrawn: bool,  ; 11
+  ? authorRole: tstr,  ; 12
+  ? authorModel: tstr,  ; 13
+  ? costAmount: decimal-fraction,  ; 14
+  ? costUnit: tstr,  ; 15
   * tstr => any
 }
 wire-gc-reaction = {
@@ -859,6 +864,13 @@ wire-limits = {
   maxFrameBytes: -2147483648..2147483647,  ; 1
   inflightRequestsMax: -2147483648..2147483647,  ; 2
   replayPageSize: -2147483648..2147483647,  ; 3
+  * tstr => any
+}
+wire-offer = {
+  transport: tstr,  ; 1
+  endpoint: tstr,  ; 2
+  ? alpn: tstr,  ; 3
+  codecs: [* tstr],  ; 4
   * tstr => any
 }
 wire-presence-row = {

@@ -16,7 +16,9 @@ public sealed class DevSandboxWasmtimeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["dev-sandbox"],
-        Provides: ["feature:dev-sandbox-wasmtime"]);
+        Provides: ["feature:dev-sandbox-wasmtime"],
+        Description: "Wasmtime runtime for the developer sandbox WebAssembly engine, with fuel metering and a memory cap.",
+        Tags: ["coding", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -1,6 +1,6 @@
 {
-  "protocol": { "major": 1, "minor": 0 },
-  "hash": "sha256:3ddac17ec62964e5b256bc33f4b71d2811bfcf8899c401eee0b7676761c1895e",
+  "protocol": { "major": 1, "minor": 1 },
+  "hash": "sha256:0c51eca42eda51147ac31f74f3145678298563cfc257a0d9c9bf12aabd04e4f7",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -450,7 +450,11 @@
         { "name": "unspecified", "value": 0 },
         { "name": "dependsOn", "value": 1 },
         { "name": "phaseMembership", "value": 2 },
-        { "name": "wikiLink", "value": 3 }
+        { "name": "wikiLink", "value": 3 },
+        { "name": "mentions", "value": 4 },
+        { "name": "implements", "value": 5 },
+        { "name": "parent", "value": 6 },
+        { "name": "merges", "value": 7 }
       ]
     },
     {
@@ -509,7 +513,13 @@
         { "name": "unspecified", "value": 0 },
         { "name": "objective", "value": 1 },
         { "name": "phase", "value": 2 },
-        { "name": "vault", "value": 3 }
+        { "name": "vault", "value": 3 },
+        { "name": "gc", "value": 4 },
+        { "name": "task", "value": 5 },
+        { "name": "pr", "value": 6 },
+        { "name": "commit", "value": 7 },
+        { "name": "branch", "value": 8 },
+        { "name": "screenshot", "value": 9 }
       ]
     },
     {
@@ -1323,7 +1333,8 @@
         { "n": 11, "name": "upgradeRequired", "type": "bool", "nullable": true, "default": false },
         { "n": 12, "name": "minimumBuild", "type": "string", "nullable": true, "default": false },
         { "n": 13, "name": "schemaVersion", "type": "string", "nullable": true, "default": true },
-        { "n": 14, "name": "previousMajorSupported", "type": "bool", "nullable": true, "default": true }
+        { "n": 14, "name": "previousMajorSupported", "type": "bool", "nullable": true, "default": true },
+        { "n": 15, "name": "offers", "type": "list<ref:Bazaar.Contracts.Wire.WireOffer>", "nullable": true, "default": true }
       ]
     },
     {
@@ -1351,7 +1362,11 @@
         { "n": 8, "name": "edited", "type": "bool", "nullable": false, "default": false },
         { "n": 9, "name": "mentions", "type": "list<guid>", "nullable": false, "default": false },
         { "n": 10, "name": "replyToN", "type": "int64", "nullable": true, "default": false },
-        { "n": 11, "name": "withdrawn", "type": "bool", "nullable": false, "default": true }
+        { "n": 11, "name": "withdrawn", "type": "bool", "nullable": false, "default": true },
+        { "n": 12, "name": "authorRole", "type": "string", "nullable": true, "default": true },
+        { "n": 13, "name": "authorModel", "type": "string", "nullable": true, "default": true },
+        { "n": 14, "name": "costAmount", "type": "decimal", "nullable": true, "default": true },
+        { "n": 15, "name": "costUnit", "type": "string", "nullable": true, "default": true }
       ]
     },
     {
@@ -1374,6 +1389,16 @@
         { "n": 1, "name": "maxFrameBytes", "type": "int32", "nullable": false, "default": false },
         { "n": 2, "name": "inflightRequestsMax", "type": "int32", "nullable": false, "default": false },
         { "n": 3, "name": "replayPageSize", "type": "int32", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Wire.WireOffer",
+      "kind": "record",
+      "fields": [
+        { "n": 1, "name": "transport", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "endpoint", "type": "string", "nullable": false, "default": false },
+        { "n": 3, "name": "alpn", "type": "string", "nullable": true, "default": false },
+        { "n": 4, "name": "codecs", "type": "list<string>", "nullable": false, "default": false }
       ]
     },
     {

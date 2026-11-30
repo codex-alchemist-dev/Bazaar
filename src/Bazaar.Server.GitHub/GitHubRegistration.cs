@@ -55,11 +55,23 @@ public static class GitHubRegistration
         // The real sink needs the GC writer, and the durable directory and inbox writer the Postgres provider registers (AddBazaarGitHubPostgres);
         // the bridge principal is seeded, see GitHubBridgePrincipal. Otherwise the poller stays off (Unwired).
         services.TryAddSingleton<IGitHubEventSink>(sp =>
-            sp.GetService<Bazaar.Server.Gc.Write.IGcLogWriter>() is { } writer
-            && sp.GetService<IGitHubInboxWriter>() is not null && sp.GetService<IGitHubGcDirectory>() is not null
-                ? GitHubPrGcRegistration.Decorate(sp, GitHubIssueGcRegistration.Decorate(sp, new GitHubGcEventSink(writer, sp.GetRequiredService<IGitHubInboxWriter>(), sp.GetRequiredService<IGitHubGcDirectory>(),
-                    sp.GetRequiredService<GitHubIngressOptions>(), sp.GetRequiredService<ILogger<GitHubGcEventSink>>())))
-                : new UnwiredGitHubEventSink());
+        {
+            if (sp.GetService<Bazaar.Server.Gc.Write.IGcLogWriter>() is not { } writer
+                || sp.GetService<IGitHubInboxWriter>() is null || sp.GetService<IGitHubGcDirectory>() is null)
+                return new UnwiredGitHubEventSink();
+            var sink = GitHubPrGcRegistration.Decorate(sp, GitHubIssueGcRegistration.Decorate(sp, new GitHubGcEventSink(writer, sp.GetRequiredService<IGitHubInboxWriter>(), sp.GetRequiredService<IGitHubGcDirectory>(),
+                sp.GetRequiredService<GitHubIngressOptions>(), sp.GetRequiredService<ILogger<GitHubGcEventSink>>())));
+            // Server-side PR verification (doc 17): present only when the verification module is installed.
+            return sp.GetService<Bazaar.Server.Verification.IPullRequestVerificationTrigger>() is { } verification
+                ? new PullRequestVerificationEventSink(sink, verification)
+                : sink;
+        });
+        // Clone credential for server-side verification: a dedicated verifier principal, fail closed when unconfigured (PROPOSED, doc 17).
+        services.TryAddSingleton(new GitHubVerificationOptions { VerifierPrincipalId = section["Verification:VerifierPrincipalId"] ?? string.Empty });
+        services.TryAddSingleton<Bazaar.Server.Verification.IVerificationCloneAuth>(sp => new GitHubVerificationCloneAuth(
+            sp.GetService<Bazaar.Server.Identity.GitHubApp.IGitHubAppTokenPort>(),
+            sp.GetRequiredService<GitHubVerificationOptions>(),
+            sp.GetRequiredService<GitHubIngressOptions>()));
         services.AddBazaarGitHubPrGc(configuration);
         // No-op defaults; the Postgres provider replaces them when a database exists.
         services.TryAddSingleton<IGitHubPrLookup, NoGitHubPrLookup>();

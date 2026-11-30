@@ -17,7 +17,9 @@ public sealed class WindowsDataVolumeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["data-volume"],
-        Provides: ["storage:data-volume:provider:bitlocker-vhdx"]);
+        Provides: ["storage:data-volume:provider:bitlocker-vhdx"],
+        Description: "Windows provider for the encrypted data volume, using a BitLocker VHDX container.",
+        Tags: ["storage", "security", "provider"]);
 
     private readonly Func<bool> _isWindows;
 

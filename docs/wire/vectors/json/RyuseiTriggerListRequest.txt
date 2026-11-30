@@ -1,7 +1,7 @@
 Golden frame: RyuseiTriggerListRequest
 Codec: json (text)
-Protocol: 1.0
-Schema hash: sha256:3ddac17ec62964e5b256bc33f4b71d2811bfcf8899c401eee0b7676761c1895e
+Protocol: 1.1
+Schema hash: sha256:0c51eca42eda51147ac31f74f3145678298563cfc257a0d9c9bf12aabd04e4f7
 Payload record: Bazaar.Contracts.Ryusei.RyuseiTriggerListRequest
 Envelope: v=1 t=ryusei.trigger.list k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 205 bytes

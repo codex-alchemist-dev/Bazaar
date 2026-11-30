@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Server.SignIn.WebAuthn.Cbor;
+using Bazaar.WebAuthn.Parsing;
 
 namespace Bazaar.Server.SignIn.WebAuthn.Registration;
 
@@ -67,11 +68,11 @@ public sealed class AttestationVerifier(WebAuthnOptions options)
         }
 
         var flags = authData[32];
-        if ((flags & WebAuthnWire.FlagUserPresent) == 0
-            || (flags & WebAuthnWire.FlagUserVerified) == 0
-            || (flags & WebAuthnWire.FlagAttested) == 0
-            || (flags & WebAuthnWire.FlagExtensions) != 0
-            || ((flags & WebAuthnWire.FlagBackupState) != 0 && (flags & WebAuthnWire.FlagBackupEligible) == 0))
+        if ((flags & WebAuthnFlags.UserPresent) == 0
+            || (flags & WebAuthnFlags.UserVerified) == 0
+            || (flags & WebAuthnFlags.AttestedCredentialData) == 0
+            || (flags & WebAuthnFlags.Extensions) != 0
+            || ((flags & WebAuthnFlags.BackupState) != 0 && (flags & WebAuthnFlags.BackupEligible) == 0))
         {
             return null;
         }
