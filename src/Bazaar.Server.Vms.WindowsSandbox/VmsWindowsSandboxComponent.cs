@@ -1,9 +1,11 @@
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.Vms.Lifecycle;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Vms.WindowsSandbox;
 
@@ -36,6 +38,7 @@ public sealed class VmsWindowsSandboxComponent : ICdaxModule
         if (WindowsSandboxBackendFactory.TryCreate(configuration) is { } backend)
         {
             services.AddVmBackend(VmBackendKeys.WindowsSandbox, _ => backend);
+            services.TryAddEnumerable(ServiceDescriptor.Singleton<IVmNetworkIsolation>(new WindowsSandboxNetworkIsolation(WindowsSandboxBackendFactory.NetworkingOf(configuration))));
         }
     }
 }

@@ -7,13 +7,13 @@ public sealed record GitChange(char Status, string Path);
 public sealed record AddedLine(string Path, string Text);
 
 /// <summary>Thin git CLI wrapper used by the gate. Every call goes through <see cref="IProcessRunner"/>.</summary>
-public sealed class GitRepo(IProcessRunner runner, string directory)
+public sealed class GitRepo(IProcessRunner runner, string directory, IReadOnlyDictionary<string, string>? environment = null)
 {
     private static readonly TimeSpan _gitTimeout = TimeSpan.FromMinutes(5);
 
     public async Task<string> RunAsync(params string[] args)
     {
-        var result = await runner.RunAsync("git", args, directory, _gitTimeout);
+        var result = await runner.RunAsync("git", args, directory, _gitTimeout, environment);
         if (result.TimedOut || result.ExitCode != 0)
         {
             throw new InvalidOperationException($"git {string.Join(' ', args)} failed in {directory}: {result.Output}");
@@ -24,7 +24,7 @@ public sealed class GitRepo(IProcessRunner runner, string directory)
 
     /// <summary>Fetches one ref or commit from origin so a pull request head that no branch names is present. A failure is ignored: checkout reports the real problem.</summary>
     public async Task TryFetchAsync(string gitRef) =>
-        await runner.RunAsync("git", ["fetch", "--quiet", "origin", gitRef], directory, _gitTimeout);
+        await runner.RunAsync("git", ["fetch", "--quiet", "origin", gitRef], directory, _gitTimeout, environment);
 
     public async Task<IReadOnlyList<GitChange>> ChangedFilesAsync(string baseRef, string headRef)
     {

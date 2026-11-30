@@ -29,7 +29,9 @@ public sealed class CborCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:cbor"]);
+        Provides: ["wire:codec:cbor"],
+        Description: "Optional wire codec that encodes Bazaar frames as CBOR.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -55,7 +57,9 @@ public sealed class MessagePackCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:msgpack"]);
+        Provides: ["wire:codec:msgpack"],
+        Description: "Optional wire codec that encodes Bazaar frames as MessagePack.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -81,7 +85,9 @@ public sealed class MemoryPackCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:memorypack"]);
+        Provides: ["wire:codec:memorypack"],
+        Description: "Optional wire codec that encodes Bazaar frames as MemoryPack.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -107,7 +113,9 @@ public sealed class ProtobufCodecComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:codec:protobuf"]);
+        Provides: ["wire:codec:protobuf"],
+        Description: "Optional wire codec that encodes Bazaar frames as Protobuf.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

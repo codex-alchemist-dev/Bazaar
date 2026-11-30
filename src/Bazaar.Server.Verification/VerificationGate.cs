@@ -18,9 +18,16 @@ public sealed partial class VerificationGate(IProcessRunner runner, IChangeRules
 
         var cloneDir = Path.Combine(request.WorkDirectory, "clone-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(request.WorkDirectory);
-        var work = new GitRepo(runner, request.WorkDirectory);
+        // The credential reaches git only through its environment: not the command line, and not the clone's config.
+        var gitEnvironment = GitEnvironment(request.Credential);
+        var work = new GitRepo(runner, request.WorkDirectory, gitEnvironment);
         await work.RunAsync("clone", "--quiet", "--no-hardlinks", request.RepoPath, cloneDir);
-        var clone = new GitRepo(runner, cloneDir);
+        var clone = new GitRepo(runner, cloneDir, gitEnvironment);
+        foreach (var extra in request.ExtraFetchRefs ?? [])
+        {
+            await clone.TryFetchAsync(extra);
+        }
+
         await clone.TryFetchAsync(request.HeadRef);
         await clone.RunAsync("checkout", "--quiet", "--detach", request.HeadRef);
 
@@ -45,10 +52,31 @@ public sealed partial class VerificationGate(IProcessRunner runner, IChangeRules
         return new GateReport(findings, commands, baseCount, headCount, baseSkips, headSkips, baseSha, headSha, flags);
     }
 
+    /// <summary>
+    /// Git configuration through the environment (<c>GIT_CONFIG_COUNT</c> and friends) that sends a basic authorization header to one URL prefix.
+    /// Returns null when there is no credential.
+    /// </summary>
+    internal static IReadOnlyDictionary<string, string>? GitEnvironment(CloneCredential? credential)
+    {
+        if (credential is null)
+        {
+            return null;
+        }
+
+        var basic = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes($"{credential.Username}:{credential.Token}"));
+        return new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["GIT_CONFIG_COUNT"] = "1",
+            ["GIT_CONFIG_KEY_0"] = $"http.{credential.UrlPrefix}.extraheader",
+            ["GIT_CONFIG_VALUE_0"] = $"AUTHORIZATION: basic {basic}",
+            ["GIT_TERMINAL_PROMPT"] = "0",
+        };
+    }
+
     private async Task CheckBuildAsync(GateRequest request, string cloneDir, List<GateFinding> findings, List<CommandRecord> commands, CancellationToken ct)
     {
         var display = $"{request.BuildExecutable} {string.Join(' ', request.BuildArguments)}";
-        var result = await runner.RunAsync(request.BuildExecutable, request.BuildArguments, cloneDir, request.BuildTimeout, ct);
+        var result = await runner.RunAsync(request.BuildExecutable, request.BuildArguments, cloneDir, request.BuildTimeout, ct: ct);
         var ok = result.ExitCode == 0 && !result.TimedOut;
         commands.Add(new CommandRecord(display, result.ExitCode, result.TimedOut, ok, result.Output));
         if (result.TimedOut)

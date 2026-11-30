@@ -25,7 +25,9 @@ public sealed class LibGit2HistoryComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:git-history-libgit2"]);
+        Provides: ["provider:git-history-libgit2"],
+        Description: "Reads git commit history through LibGit2Sharp for the git module.",
+        Tags: ["git", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
