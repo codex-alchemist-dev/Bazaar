@@ -1,8 +1,8 @@
 using Bazaar.Server.CompanyKnowledge;
 using Bazaar.Server.CompanyKnowledge.Abstractions;
+using Bazaar.Server.Constellation.Memory.Tools;
 using Bazaar.Server.Host.Composition;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Tools;
+using Bazaar.Server.Vault.Access;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

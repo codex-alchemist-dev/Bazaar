@@ -16,6 +16,7 @@ using Bazaar.Server.Calendar.Postgres;
 using Bazaar.Server.Community.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
+using Bazaar.Server.Twin.Postgres;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Constellation.Memory.Context;
@@ -41,6 +42,7 @@ using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Skimmer;
 using Bazaar.Server.Gc.Skimmer.Postgres;
 using Bazaar.Server.GcMetadata.Postgres;
+using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.GcReactions.Postgres;
 using Bazaar.Server.GeneticMemory.Postgres;
 using Bazaar.Server.Git;
@@ -191,6 +193,7 @@ public static class HostApplicationExtensions
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
         services.AddBazaarGcReactionsPostgres();
+        services.AddBazaarConstitutionPostgres();
         // The RyuseiFuda stores (Kanban, schedule, roadmap) are one provider; compose it when any of the three components is enabled.
         if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.RyuseiFuda.Kanban.KanbanComponent.ManifestDefinition.Id)
             || CdaxModuleRegistration.IsEnabled(configuration, Bazaar.RyuseiFuda.Orrery.RyuseiScheduleComponent.ManifestDefinition.Id)
@@ -218,6 +221,7 @@ public static class HostApplicationExtensions
         services.AddBazaarMentionsPostgres();
         services.AddBazaarAuditReaderPostgres();
         services.AddBazaarCompanyMemoryPostgres();
+        services.AddBazaarTwinPostgres();
         services.AddBazaarOrgPostgres();
         services.AddBazaarWalkthroughPostgres();
         services.AddBazaarWhatIfPostgres();
