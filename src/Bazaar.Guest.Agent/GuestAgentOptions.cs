@@ -161,7 +161,7 @@ public sealed record GuestAgentOptions
                     maxExecs = ParsePositive(name, value);
                     break;
                 case "--heartbeat-seconds":
-                    heartbeatSeconds = ParsePositive(name, value);
+                    heartbeatSeconds = ParsePositive(name, value, MaxTimerSeconds);
                     break;
                 case "--transport":
                     transport = value switch
@@ -184,7 +184,7 @@ public sealed record GuestAgentOptions
                     vsockCid = (uint)ParsePositive(name, value);
                     break;
                 case "--connect-timeout-seconds":
-                    connectSeconds = ParsePositive(name, value);
+                    connectSeconds = ParsePositive(name, value, MaxTimerSeconds);
                     break;
                 default:
                     throw new ArgumentException($"Unknown option '{name}'.");
@@ -380,10 +380,15 @@ public sealed record GuestAgentOptions
             ? number
             : throw new ArgumentException($"--nonce-wait-seconds must be a whole number from 1 to {MaxNonceWaitSeconds}.");
 
-    private static int ParsePositive(string name, string value) =>
-        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0
+    /// <summary>The most seconds a timer accepts (its due time is at most 4,294,967,294 ms); longer values are refused at the command line.</summary>
+    private const int MaxTimerSeconds = 4_294_967;
+
+    private static int ParsePositive(string name, string value, int max = int.MaxValue) =>
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0 && number <= max
             ? number
-            : throw new ArgumentException($"{name} must be a positive whole number.");
+            : throw new ArgumentException(max == int.MaxValue
+                ? $"{name} must be a positive whole number."
+                : $"{name} must be a positive whole number of at most {max}.");
 }
 
 /// <summary>Where the agent reads and clears the nonce environment variable. A seam so tests leave the process environment alone.</summary>
