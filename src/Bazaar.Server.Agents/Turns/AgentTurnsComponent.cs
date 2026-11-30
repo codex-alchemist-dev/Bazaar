@@ -10,6 +10,7 @@ using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Gc.Read;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
@@ -57,6 +58,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["gateway", "presence-sources", "security", "souls", "thinking-gc"],
         Provides: ["feature:agent-turns"],
         Description: "The agent turn loop: context assembly, tool dispatch, turn runner and wake scheduler.",
         SingleOwnerSeams: ["ITurnRunner", "TurnRunner"],
@@ -69,6 +71,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, AgentRuntimeSettingContribution>());

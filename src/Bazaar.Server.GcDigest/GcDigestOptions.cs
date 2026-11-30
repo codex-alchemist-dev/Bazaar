@@ -15,10 +15,17 @@ public sealed class GcDigestOptions
     /// <summary>Most messages read for one GC per notification.</summary>
     public int BatchSize { get; set; } = 200;
 
+    /// <summary>
+    /// How far back, in hours, a GC with no stored cursor is read (a new GC, or one from before the cursor was kept). Older messages
+    /// are skipped so a first run does not turn a whole history into digest rows. A GC with a stored cursor is always read to its head.
+    /// </summary>
+    public double CatchUpWindowHours { get; set; } = 48;
+
     /// <summary>Throws when a value cannot run the producer.</summary>
     public void Validate()
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(IntervalHours, 0d);
         ArgumentOutOfRangeException.ThrowIfLessThan(BatchSize, 1);
+        ArgumentOutOfRangeException.ThrowIfNegative(CatchUpWindowHours);
     }
 }

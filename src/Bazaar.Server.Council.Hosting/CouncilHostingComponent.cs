@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -18,7 +19,7 @@ public sealed class CouncilHostingComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["council", "gc"],
         Provides: ["feature:council-hosting"],
-        SoftDependsOn: ["vault", "approvals"],
+        SoftDependsOn: ["vault", "approvals", "security"],
         Description: "Adapters that connect the Council to GC events, the owner queue, settings and the vault.",
         Tags: ["council", "adapter"]);
 
@@ -27,6 +28,7 @@ public sealed class CouncilHostingComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,7 +29,11 @@ public sealed class SignInWebAuthnComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarSignInWebAuthn(configuration);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarSignInWebAuthn(configuration);
+    }
 }
 
 public static class SignInWebAuthnServiceCollectionExtensions

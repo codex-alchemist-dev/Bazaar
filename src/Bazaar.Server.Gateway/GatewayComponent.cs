@@ -1,4 +1,5 @@
 using Bazaar.Resilience;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -35,6 +36,7 @@ public sealed class GatewayComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarHttpClient(HttpClientName, HttpResilienceProfile.Llm());
         services.TryAddSingleton(sp => sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName));
