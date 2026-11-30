@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Wire\Bazaar.Server.Wire.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Host\Bazaar.Server.Host.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Transport.Grpc\Bazaar.Client.Transport.Grpc.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Hive.Postgres\Bazaar.Server.Hive.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security\Bazaar.Server.Security.csproj" />

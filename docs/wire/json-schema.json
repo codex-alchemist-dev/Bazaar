@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.0, schema hash sha256:1b3ed49d8ee3c9ae36a6b0f2e4a7f968975decd0fff7abad67027cb2fce096bf. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.0, schema hash sha256:6a1e16361d7aab49ef46618aed9c2b8f4f4b7df469bd8b8fe78c16423e734fff. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
   "x-protocol": { "major": 1, "minor": 0 },
-  "x-schemaHash": "sha256:1b3ed49d8ee3c9ae36a6b0f2e4a7f968975decd0fff7abad67027cb2fce096bf",
+  "x-schemaHash": "sha256:6a1e16361d7aab49ef46618aed9c2b8f4f4b7df469bd8b8fe78c16423e734fff",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -1223,7 +1223,8 @@
         "upgradeRequired": { "anyOf": [ { "type": "boolean" }, { "type": "null" } ] },
         "minimumBuild": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
         "schemaVersion": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
-        "previousMajorSupported": { "anyOf": [ { "type": "boolean" }, { "type": "null" } ] }
+        "previousMajorSupported": { "anyOf": [ { "type": "boolean" }, { "type": "null" } ] },
+        "offers": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireOffer" } }, { "type": "null" } ] }
       },
       "required": ["version", "minor", "codec", "principalId", "serverTime", "heartbeatIntervalS", "heartbeatTimeoutS", "limits", "capabilities", "uiRevision"],
       "additionalProperties": true
@@ -1277,6 +1278,17 @@
         "replayPageSize": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }
       },
       "required": ["maxFrameBytes", "inflightRequestsMax", "replayPageSize"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.WireOffer": {
+      "type": "object",
+      "properties": {
+        "transport": { "type": "string" },
+        "endpoint": { "type": "string" },
+        "alpn": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "codecs": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["transport", "endpoint", "codecs"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Wire.WirePresenceRow": {

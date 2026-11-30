@@ -34,6 +34,13 @@ public sealed record Hello(
 /// <param name="ReplayPageSize">Entries per replay page.</param>
 public sealed record WireLimits(int MaxFrameBytes, int InflightRequestsMax, int ReplayPageSize);
 
+/// <summary>One way to reach the server, as <see cref="Welcome.Offers"/> lists it (doc 90 section 4.3). No secret belongs here.</summary>
+/// <param name="Transport">Transport id: <c>ws</c>, <c>quic</c>, <c>grpc</c>, <c>grpc-web</c> or <c>webtransport</c>.</param>
+/// <param name="Endpoint">URL, <c>host:port</c> or a path relative to the address the client already uses.</param>
+/// <param name="Alpn">ALPN or subprotocol family, or null.</param>
+/// <param name="Codecs">Codec names usable over this offer, in server preference order.</param>
+public sealed record WireOffer(string Transport, string Endpoint, string? Alpn, IReadOnlyList<string> Codecs);
+
 /// <summary>Server answer to <see cref="Hello"/>.</summary>
 /// <param name="Version">Chosen protocol major.</param>
 /// <param name="Minor">Server's protocol minor.</param>
@@ -55,6 +62,10 @@ public sealed record WireLimits(int MaxFrameBytes, int InflightRequestsMax, int 
 /// Minor addition. The effective value of setting <c>wire.previous_major_supported</c>: whether the server also accepts the
 /// previous protocol major. Null when the server does not report it.
 /// </param>
+/// <param name="Offers">
+/// Minor addition (doc 90 section 4.3). Every transport the server has installed and enabled, with the codecs usable over it.
+/// The same ids also ride in <paramref name="Capabilities"/> as <c>transports:ws,grpc</c> and <c>codecs:json,cbor</c>. Null when the server does not report it.
+/// </param>
 [WirePayload(WireTypes.Welcome)]
 public sealed record Welcome(
     int Version,
@@ -70,4 +81,5 @@ public sealed record Welcome(
     bool? UpgradeRequired,
     string? MinimumBuild,
     string? SchemaVersion = null,
-    bool? PreviousMajorSupported = null);
+    bool? PreviousMajorSupported = null,
+    IReadOnlyList<WireOffer>? Offers = null);

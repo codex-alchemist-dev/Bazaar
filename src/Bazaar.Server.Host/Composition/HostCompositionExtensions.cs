@@ -173,7 +173,7 @@ public static class HostCompositionExtensions
 
     /// <summary>
     /// Wire connection manager and codec, with a fail-closed authenticator until the Identity Service supplies the real one.
-    /// The socket endpoint (<c>UseBazaarWire</c>) is not mapped yet: it waits for authentication.
+    /// The socket endpoint is mapped by each transport module (WireTransportEndpoints).
     /// </summary>
     public static IServiceCollection AddBazaarHostWire(this IServiceCollection services, IConfiguration configuration)
     {

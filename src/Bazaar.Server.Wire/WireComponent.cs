@@ -1,3 +1,4 @@
+using Bazaar.Server.Wire.Discovery;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -24,5 +25,15 @@ public sealed class WireComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        // The JSON floor codec lives in Bazaar.Contracts and is registered by AddBazaarWire; this module advertises it (doc 90 section 6).
+        services.AddSingleton<IWireDiscoveryContribution>(new JsonDiscoveryContribution());
     }
+}
+
+/// <summary>Adds the floor codec <c>json</c> to the discovery route.</summary>
+internal sealed class JsonDiscoveryContribution : IWireDiscoveryContribution
+{
+    public IReadOnlyList<string> Transports { get; } = [];
+
+    public IReadOnlyList<string> Codecs { get; } = ["json"];
 }
