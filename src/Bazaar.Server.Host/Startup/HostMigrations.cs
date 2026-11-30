@@ -7,10 +7,10 @@ using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Server.Constellation.Memory;
+using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.DeviceEnrolment.Postgres;
-using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.GcReactions.Postgres;
@@ -95,5 +95,6 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(PgMemoryGraphStore).Assembly),
         new ComponentMigrationSource(OfflineSyncPostgresServiceCollectionExtensions.MigrationAssembly),
         new ComponentMigrationSource(typeof(Bazaar.Lucky.LuckyComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.AuditSinks.Postgres.AuditSinksPostgresComponent).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresCrashStore).Assembly));
 }

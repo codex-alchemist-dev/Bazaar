@@ -151,3 +151,33 @@ public sealed class LineAnchoredEditToolTests
         Assert.Equal(_source, _files.GetText("notes.txt"));
     }
 }
+
+public sealed class LineAnchoredExpectedTextTests
+{
+    private readonly InMemoryWorktreeFiles _files = new();
+
+    public LineAnchoredExpectedTextTests() => _files.SetText("A.cs", "a\r\nb\r\nc\r\n");
+
+    private Task<EditResult> Edit(string expected) =>
+        new LineAnchoredEditTool().ApplyAsync(
+            new LineAnchoredEditRequest("A.cs", 2, 2, string.Empty, "B") { ExpectedText = expected },
+            _files,
+            CancellationToken.None);
+
+    [Fact]
+    public async Task Expected_text_replaces_the_hash_and_ignores_line_endings()
+    {
+        var result = await Edit("b");
+        Assert.True(result.Applied, result.Detail);
+        Assert.Equal("a\r\nB\r\nc\r\n", _files.GetText("A.cs"));
+    }
+
+    [Fact]
+    public async Task A_stale_expected_text_is_refused_with_a_hint_to_read_again()
+    {
+        var result = await Edit("x");
+        Assert.False(result.Applied);
+        Assert.Equal(EditRejectReason.AnchorMismatch, result.Reason);
+        Assert.Contains("read the file again", result.Detail);
+    }
+}
