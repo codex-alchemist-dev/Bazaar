@@ -47,7 +47,7 @@ public sealed class GcComponent : ICdaxModule
         services.AddSingleton<IContextSource>(sp => new GcContextSource(
             sp.GetRequiredService<IGcAgentContextReader>(),
             sp.GetRequiredService<IGcReadAccess>(),
-            sp.GetRequiredService<GcContextOptions>()));
+            sp.GetService<GcContextOptions>() ?? new GcContextOptions()));
 
         // The Gc settings keys, contributed to the registry the host composes.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, GcSettingContribution>());

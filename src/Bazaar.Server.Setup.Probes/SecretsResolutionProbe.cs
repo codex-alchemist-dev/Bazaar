@@ -1,4 +1,5 @@
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 namespace Bazaar.Server.Setup.Probes;
 
 /// <summary>
@@ -22,14 +23,14 @@ public sealed class SecretsResolutionProbe(Func<string, bool>? environmentVariab
         ArgumentNullException.ThrowIfNull(context);
         var plan = context.Plan;
         var kekRef = plan.Custody.KekRef;
-        var family = SecretReferences.Classify(kekRef);
+        var family = SecretReferences.Classify(kekRef, BazaarSetupNaming.Options);
         var storeRefs = plan.Models.Sources.Count(source => source.KeyRef is not null)
             + (plan.Custody.MergeCredential.AppIdRef is null ? 0 : 1);
 
         var bootstrapFound = family switch
         {
-            SecretReferenceFamily.Env => _envSet(kekRef[SecretReferences.PrefixOf(family).Length..]),
-            SecretReferenceFamily.File => _fileHasContent(kekRef[SecretReferences.PrefixOf(family).Length..]),
+            SecretReferenceFamily.Env => _envSet(kekRef[SecretReferences.PrefixOf(family, BazaarSetupNaming.Options).Length..]),
+            SecretReferenceFamily.File => _fileHasContent(kekRef[SecretReferences.PrefixOf(family, BazaarSetupNaming.Options).Length..]),
             _ => (bool?)null,
         };
 

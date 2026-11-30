@@ -202,13 +202,28 @@ public class SettingsTests
     }
 
     [Fact]
+    public void The_imap_limit_settings_can_only_tighten_the_floors()
+    {
+        Assert.NotNull(Check(BuiltInMailSettings.ImapMaxFetchMessages, "5001"));
+        Assert.Null(Check(BuiltInMailSettings.ImapMaxFetchMessages, "10"));
+        Assert.NotNull(Check(BuiltInMailSettings.ImapMaxSessionMinutes, "31"));
+        Assert.NotNull(Check(BuiltInMailSettings.ImapMaxSessionMinutes, "0"));
+        Assert.NotNull(Check(BuiltInMailSettings.ImapPort, "0"));
+        Assert.Null(Check(BuiltInMailSettings.ImapPort, "993"));
+    }
+
+    [Fact]
     public void The_contribution_registers_every_key_once_under_the_mail_builtin_prefix()
     {
         var keys = new BuiltInMailSettingContribution().Settings.Select(s => s.Name).ToArray();
 
         Assert.Equal(keys.Length, keys.Distinct(StringComparer.Ordinal).Count());
         Assert.All(keys, name => Assert.StartsWith("mail.builtin.", name, StringComparison.Ordinal));
-        Assert.Equal(6, keys.Length);
+        Assert.Equal(9, keys.Length);
+        Assert.Contains("mail.builtin.imap_port", keys);
+        Assert.Equal(993, BuiltInMailSettings.ImapPort.Default);
+        Assert.Equal(5000, BuiltInMailSettings.ImapMaxFetchMessages.Default);
+        Assert.Equal(30, BuiltInMailSettings.ImapMaxSessionMinutes.Default);
         Assert.NotNull(new SettingRegistry(new BuiltInMailSettingContribution().Settings));
     }
 }

@@ -1,14 +1,20 @@
 using Bazaar.Client.Calcinato.Mnemonics;
 using Bazaar.Client.Constellation;
+using Bazaar.Client.Council;
 using Bazaar.Client.Gc;
+using Bazaar.Client.GeneticMemory.Avalonia;
 using Bazaar.Client.GitGui;
+using Bazaar.Client.Kodo;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Portability.Avalonia;
+using Bazaar.Client.Presence;
 using Bazaar.Client.PullRequests;
 using Bazaar.Client.RyuseiFuda.Panes;
 using Bazaar.Client.Settings;
 using Bazaar.Client.Souls;
 using Bazaar.Client.TalentPool.Avalonia;
+using Bazaar.Client.TimeMachine;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 
@@ -54,6 +60,10 @@ public sealed class LinuxHeadModule : IClientModule
         [GcPaneModule.FirstCommandId] = GcPaneViewModel.PaneKind,
         [GcPaneModule.TopCommandId] = GcPaneViewModel.PaneKind,
         [ConstellationPaneModule.OpenCommandId] = PaneKinds.Constellation,
+        // The three panes below own their palette commands (the module manifests); the head only maps each one to its pane.
+        [TimeMachineModule.OpenCommandId] = ReplayScrubberViewModel.PaneKind,
+        [GeneticMemoryReviewPaneModule.ReviewCommandId] = GeneticMemoryReviewPaneViewModel.PaneKind,
+        [PortabilityImportPaneModule.ImportCommandId] = PortabilityImportPaneViewModel.PaneKind,
         [SettingsPaneModule.OpenCommandId] = PaneKinds.Settings,
         // The three client panes with no navigation of their own here: the Linux context has no command router, so the head maps their commands.
         [TalentPoolPaneModule.OpenCommandId] = PaneKinds.TalentPool,
@@ -63,6 +73,11 @@ public sealed class LinuxHeadModule : IClientModule
         ["nav.dashboard"] = PaneKinds.Dashboard,
         [KanbanPaneModule.OpenCommandId] = PaneKinds.Kanban,
         [RoadmapPaneModule.OpenCommandId] = PaneKinds.Roadmap,
+        // The Kodo, Council and Presence modules own their commands; the head only maps them to their panes, as above.
+        [KodoMnemonics.StatusCommandId] = PaneKinds.KodoStatus,
+        [KodoMnemonics.FleetCommandId] = PaneKinds.KodoFleet,
+        [CouncilPaneModule.OpenCommandId] = PaneKinds.Council,
+        [PresencePaneModule.OpenCommandId] = PaneKinds.Presence,
         // The unread list lives on the Dashboard (doc 28, start screen).
         ["nav.unread"] = PaneKinds.Dashboard,
     };

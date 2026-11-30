@@ -65,6 +65,7 @@
     { "type": "Bazaar.Server.Community.GitHub.Bridge.CommunityGitHubBridgeComponent", "assembly": "Bazaar.Server.Community.GitHub.Bridge" },
     { "type": "Bazaar.Server.MemberRoster.MemberRosterComponent", "assembly": "Bazaar.Server.MemberRoster" },
     { "type": "Bazaar.Server.StatusProviders.StatusProvidersComponent", "assembly": "Bazaar.Server.StatusProviders" },
+    { "type": "Bazaar.Degradation.DegradationComponent", "assembly": "Bazaar.Degradation" },
     { "type": "Bazaar.Server.Status.Http.StatusHttpComponent", "assembly": "Bazaar.Server.Status.Http" },
     { "type": "Bazaar.Server.Constellation.ConstellationComponent", "assembly": "Bazaar.Server.Constellation" },
     { "type": "Bazaar.Server.GitSolarSystem.GitSolarSystemComponent", "assembly": "Bazaar.Server.GitSolarSystem" },
@@ -148,6 +149,7 @@
     { "type": "Bazaar.Server.Approvals.Http.ApprovalsHttpComponent", "assembly": "Bazaar.Server.Approvals.Http" },
     { "type": "Bazaar.Server.Council.CouncilComponent", "assembly": "Bazaar.Server.Council" },
     { "type": "Bazaar.Server.Company.Constitution.ConstitutionComponent", "assembly": "Bazaar.Server.Constitution" },
+    { "type": "Bazaar.Server.Council.Postgres.CouncilPostgresComponent", "assembly": "Bazaar.Server.Council.Postgres" },
     { "type": "Bazaar.Server.Council.Http.CouncilHttpComponent", "assembly": "Bazaar.Server.Council.Http" },
     { "type": "Bazaar.Server.Council.Hosting.CouncilHostingComponent", "assembly": "Bazaar.Server.Council.Hosting" },
     { "type": "Bazaar.Server.Council.AgentTools.CouncilAgentToolsComponent", "assembly": "Bazaar.Server.Council.AgentTools" },
@@ -167,6 +169,7 @@
     { "type": "Bazaar.Server.ReaderSessions.ReaderSessionsComponent", "assembly": "Bazaar.Server.ReaderSessions" },
     { "type": "Bazaar.Server.Modules.ModuleManagerComponent", "assembly": "Bazaar.Server.Modules" },
     { "type": "Bazaar.Install.InstallComponent", "assembly": "Bazaar.Install" },
+    { "type": "Bazaar.InstalledModules.InstalledModulesComponent", "assembly": "Bazaar.InstalledModules.Component" },
     { "type": "Bazaar.ModulePermissions.ModulePermissionsComponent", "assembly": "Bazaar.ModulePermissions" },
     { "type": "Bazaar.ModulePermissions.Audit.ModulePermissionsAuditComponent", "assembly": "Bazaar.ModulePermissions.Audit" },
     { "type": "Bazaar.Server.BackupPolicy.BackupPolicyComponent", "assembly": "Bazaar.Server.BackupPolicy" },
@@ -251,6 +254,8 @@
     // backend that provides the channel the broker keeps failing closed.
     { "type": "Bazaar.Server.Terminal.TerminalModule", "assembly": "Bazaar.Server.Terminal" },
     { "type": "Bazaar.Server.Terminal.Vms.TerminalVmsComponent", "assembly": "Bazaar.Server.Terminal.Vms" },
+    // The pane.frame handler and the owner-only pane: stream gate (doc 55, section 6.1). Without it the broker is not reachable over the wire.
+    { "type": "Bazaar.Server.Terminal.Wire.TerminalWireComponent", "assembly": "Bazaar.Server.Terminal.Wire" },
     { "type": "Bazaar.Server.BrowserPool.BrowserPoolComponent", "assembly": "Bazaar.Server.BrowserPool" },
     { "type": "Bazaar.Server.BrowserPool.Display.BrowserPoolDisplayComponent", "assembly": "Bazaar.Server.BrowserPool.Display" },
     { "type": "Bazaar.Server.BrowserPool.Linux.BrowserPoolLinuxHostComponent", "assembly": "Bazaar.Server.BrowserPool.Linux" },

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns.Start;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingWorkspace;
@@ -16,6 +17,24 @@ public sealed class CodingWorktreeRegistryRegistrar(CodingWorktreeRegistry regis
 
     /// <inheritdoc />
     public IDisposable Register(string worktreeKey, CodingWorktree worktree) => _registry.Register(worktreeKey, worktree);
+}
+
+/// <summary>
+/// The task workspace when the workspace or git modules are not installed. It opens no worktree: every open fails with
+/// <see cref="PartUnavailableException"/>, so a task never runs without its isolated worktree. Closing is a no-op.
+/// </summary>
+/// <param name="part">What is missing.</param>
+internal sealed class UnavailableCodingTaskWorkspace(DegradedPart part) : ICodingTaskWorkspace
+{
+    /// <inheritdoc />
+    public Task<CodingTaskWorktree> OpenAsync(string agentId, string taskId, string? repoId = null, string? gcId = null, CancellationToken cancellationToken = default) =>
+        throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public Task CloseAsync(string worktreeKey, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task DiscardAsync(string worktreeKey, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 
 /// <summary>Registers the per-task worktree flow and reads the default repo (doc 17, "Default repo and per-task worktree flow").</summary>
@@ -62,12 +81,17 @@ public static partial class CodingTaskWorkspaceHostExtensions
         services.TryAddSingleton<CodingWorktreeRegistry>();
         services.TryAddSingleton<ICodingWorktreeDirectory>(sp => sp.GetRequiredService<CodingWorktreeRegistry>());
         services.TryAddSingleton<ICodingWorktreeRegistrar>(sp => new CodingWorktreeRegistryRegistrar(sp.GetRequiredService<CodingWorktreeRegistry>()));
-        services.TryAddSingleton<ICodingTaskWorkspace>(sp => new CodingTaskWorkspace(
-            sp.GetRequiredService<CodingGitService>(),
-            sp.GetRequiredService<ICodingRepoSource>(),
-            sp.GetRequiredService<IWorkShareLayout>(),
-            sp.GetRequiredService<ICodingWorktreeRegistrar>(),
-            repo));
+        services.TryAddSingletonOrUnavailable<ICodingTaskWorkspace>(
+            "coding-runner",
+            "task-workspace",
+            [typeof(CodingGitService), typeof(ICodingRepoSource), typeof(IWorkShareLayout), typeof(ICodingWorktreeRegistrar)],
+            sp => new CodingTaskWorkspace(
+                sp.GetRequiredService<CodingGitService>(),
+                sp.GetRequiredService<ICodingRepoSource>(),
+                sp.GetRequiredService<IWorkShareLayout>(),
+                sp.GetRequiredService<ICodingWorktreeRegistrar>(),
+                repo),
+            part => new UnavailableCodingTaskWorkspace(part));
         services.TryAddSingleton<CodingSessionWorktreeKeys>();
         services.TryAddSingleton<ICodingSessionWorktreeKeys>(sp => sp.GetRequiredService<CodingSessionWorktreeKeys>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ITaskSessionHook, CodingTaskSessionHook>());
