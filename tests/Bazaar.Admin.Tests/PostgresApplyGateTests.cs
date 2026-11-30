@@ -60,7 +60,7 @@ public sealed class PostgresApplyGateTests
     [Fact]
     public void The_gate_covers_the_first_run_section_like_the_host_does()
     {
-        Assert.Contains("firstRun", PostgresApplyGate.Closed.CoveredSections);
+        Assert.Contains("extensions.firstRun", PostgresApplyGate.Closed.CoveredSections);
         Assert.Contains("install.identity", PostgresApplyGate.Closed.CoveredSections);
         Assert.Contains("owner", PostgresApplyGate.Closed.CoveredSections);
         Assert.Contains("owner.recovery", PostgresApplyGate.Closed.CoveredSections);

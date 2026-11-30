@@ -134,11 +134,21 @@ Sequence numbers start at 1 per terminal and never repeat. The `pane` stream is 
 Terminal frames ride the connection's normal envelope, so every transport and codec in doc 90 carries them unchanged. One new message type, `pane.frame` (`WireTypes.PaneFrame`), used on stream `pane:<terminalId>`:
 
 - Server to client: an `event` envelope, `s` = `pane:<terminalId>`, payload `{ "frame": <string> }`, the terminal frame as JSON text. A future binary form would be a new optional field (for example `frameBin`), never a change to `frame`, so old peers keep working.
-- Client to server: a `request` envelope with the same type and payload. The server answers `ok` once the frame is accepted or an `error` envelope with a `TerminalError` code. Request ids make a resent frame idempotent after a reconnect (doc 02).
+- Client to server: a `request` envelope with the same type and payload. The server answers `ok` once the frame is accepted for processing [PROPOSED, changed 2026-11-30: a refusal or fault arrives as a `TerminalError` frame on the stream, not as an `error` envelope, so one path carries every outcome]. A request that is malformed, names no pane stream, or comes from a principal that is not the owner is answered with an `error` envelope (`bad_request` or `not_found`). Request ids make a resent frame idempotent after a reconnect (doc 02).
 - The frame stays JSON text inside the payload, so the codec of the connection (JSON, CBOR, MessagePack and others) only has to carry one string field and a terminal never depends on the connection codec.
 - When a transport maps each subscription to its own stream (doc 90 `stream_per_subscription`, not built yet) the envelope stays identical and only the carrier changes. Subscribe, unsubscribe, `lagged` and `stream.revoked` work as for any stream. The pane stream is state: the server ignores the cursor and a resubscribe is answered by the client sending `TerminalReplay`.
+- **Stream gate and handler** [PROPOSED, 2026-11-30]. The `pane:` prefix is owned by one prefix gate (`IStreamPrefixGate`, one gate per prefix, deny by default; an exact-name `IStreamGate` still wins). The terminal wire module registers that gate for the owner only and for valid terminal ids; a human member or an agent is `denied`. The same module registers the `pane.frame` request handler, which feeds the connection's terminal layer. The caller is the connection's principal, never a frame field. `ITerminalTargetResolver` maps a `TerminalOpen`'s agent id to a VM through the guest channel directory (the agent's Linux guest, else its Windows guest) and resolves nothing, so the open is refused, when the directory is missing, the id is not a GUID or the agent has no single open guest. Without the VM module the terminal module still loads and every open is refused.
 
 The client side adapter lives in the wire client module that takes the `Bazaar.Wire.Abstractions` types, not in Client.Core: a `StreamSink` extension point there takes one handler per stream prefix, with a default of "unknown stream", so Client.Core gains no terminal code. Calcinato's `IPaneStreamConnection` is implemented on that sink.
+
+### 6.2 New terminal id (PROPOSED, 2026-11-30)
+
+The server assigns the id of a terminal it creates, so a client that opens a new agent terminal cannot know the id in advance.
+
+- The client sends `TerminalOpen` on `pane:<id>` with an `id` it chose and an agent id. If that id names no terminal the caller may see, the server resolves the target and creates one under its own id.
+- The server answers with one `TerminalOpened` frame carrying the assigned `terminalId`. It is sent as a `pane.frame` event on the stream the request came in on (`pane:<id>` with the client's id), to the requesting connection only, and it is the only frame sent on that stream. A refusal is a `TerminalError` on that same stream.
+- The client then attaches the usual way: it subscribes to `pane:<assigned id>` and sends `TerminalOpen` with the assigned id and no agent id. That is an ordinary attach: the server answers on the assigned stream with `TerminalOpened`, replays from the ring, and all output and exit frames travel on the assigned stream.
+- Attaching to an existing terminal is unchanged: the id names it and the reply and output use that stream.
 
 ## 7. Registration and distribution
 

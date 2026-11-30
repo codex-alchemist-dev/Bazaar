@@ -12,6 +12,9 @@ public static class WireCloseCodes
     /// <summary>The device or session was revoked.</summary>
     public const int Revoked = 4403;
 
+    /// <summary>The peer reads too slowly and its outbound queue passed the byte or frame cap (PROPOSED, doc 02 Backpressure).</summary>
+    public const int SlowReader = 4413;
+
     /// <summary>No <c>hello</c> within the timeout.</summary>
     public const int HelloTimeout = 4408;
 

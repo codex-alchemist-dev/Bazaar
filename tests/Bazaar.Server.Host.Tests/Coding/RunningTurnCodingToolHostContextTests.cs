@@ -2,9 +2,11 @@ using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingGit.Fakes;
+using Bazaar.Server.CodingGit.GitHub;
+using Bazaar.Server.CodingPermissions.Git;
 using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
-using Bazaar.Server.Host.Coding;
+using Bazaar.Server.Host.Composition;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

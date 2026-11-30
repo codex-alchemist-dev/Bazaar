@@ -1,5 +1,6 @@
 using System.Net;
-using Bazaar.Server.Host.Status;
+using Bazaar.Server.Status;
+using Bazaar.Server.Status.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 

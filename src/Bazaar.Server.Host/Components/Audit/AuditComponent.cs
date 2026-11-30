@@ -31,7 +31,9 @@ public sealed class AuditComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest,
+            ModuleProbe.Resolves<IAuditLog>("audit-log"),
+            ModuleProbe.Resolves<ITransactionalAuditLog>("transactional-audit-log"));
         services.TryAddSingleton(sp => SharedDataSource(sp));
         services.TryAddSingleton<PostgresAuditLog>();
         services.TryAddSingleton<IAuditLog>(sp => sp.GetRequiredService<PostgresAuditLog>());

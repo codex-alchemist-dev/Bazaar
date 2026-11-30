@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Client.GeneticMemory.Avalonia\Bazaar.Client.GeneticMemory.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Commands\Bazaar.Client.Commands.csproj" />
   </ItemGroup>
 </Project>

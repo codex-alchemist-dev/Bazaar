@@ -38,7 +38,9 @@ public class HandlerTests
         _log.Messages.UnionWith([3L, 4L]);
     }
 
-    private GcReactHandler React() => new(_log, _access, _log, _broadcaster, _limiter, _options);
+    private Cdax.Settings.ISettingStore? _settings;
+
+    private GcReactHandler React() => new(_log, _access, _log, _broadcaster, _limiter, _options, _settings);
 
     private GcReactionsHandler Reactions() => new(_access, _log);
 
@@ -59,6 +61,46 @@ public class HandlerTests
 
     private async Task<WireReply> ReactAsync(FakeConnection who, long target, string emoji, bool add = true, string id = "req-1") =>
         await React().HandleAsync(Context(who, WireTypes.GcReact, new GcReact(_gc, target, emoji, add), id), CancellationToken.None);
+
+    [Fact]
+    public async Task The_settings_registry_owns_the_reaction_limits_when_a_store_is_registered()
+    {
+        var ada = Connect(_ada);
+        _settings = new ReactionSettingsStore(enabled: false);
+
+        var off = await ReactAsync(ada, 3, "👍");
+
+        Assert.False(off.IsOk);
+        Assert.Empty(_log.Appended);
+
+        _settings = new ReactionSettingsStore(enabled: true);
+        Assert.True((await ReactAsync(ada, 3, "👍")).IsOk);
+    }
+
+    [Fact]
+    public async Task A_settings_store_that_cannot_answer_leaves_the_configured_limits()
+    {
+        _settings = new ReactionSettingsStore(enabled: false, fail: true);
+
+        Assert.True((await ReactAsync(Connect(_ada), 3, "👍")).IsOk);
+    }
+
+    private sealed class ReactionSettingsStore(bool enabled, bool fail = false) : Cdax.Settings.ISettingStore
+    {
+        public Task<T> GetAsync<T>(Cdax.Settings.SettingKey<T> key, string scopeId = "", CancellationToken cancellationToken = default)
+        {
+            if (fail)
+                throw new InvalidOperationException("down");
+            object value = key.Name == GcReactionSettings.EnabledKey.Name ? enabled : key.Default!;
+            return Task.FromResult((T)value);
+        }
+
+        public Task<Cdax.Settings.SettingWriteResult> SetAsync<T>(Cdax.Settings.SettingKey<T> key, T value, Cdax.Settings.SettingActor actor, string scopeId = "", CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<Cdax.Settings.SettingWriteResult> SetJsonAsync(string key, System.Text.Json.JsonElement value, Cdax.Settings.SettingActor actor, string scopeId = "", CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+    }
 
     [Fact]
     public async Task A_member_adds_a_reaction_as_one_event_with_the_message_as_its_target()
