@@ -14,7 +14,9 @@ public sealed class SealedBootstrapWindowsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-bootstrap"],
-        Provides: ["sealed-bootstrap:provider:windows"]);
+        Provides: ["sealed-bootstrap:provider:windows"],
+        Description: "Windows file identity reader for sealed bootstrap; registers nothing on other systems.",
+        Tags: ["security", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
