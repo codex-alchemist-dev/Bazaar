@@ -5,6 +5,7 @@ using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Mentions;
+using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Souls.Abstractions;
@@ -37,6 +38,33 @@ public sealed class GcAgentPostSinkTests
         await sink.PostAsync(_agentId, _turnId, _gcId.ToString("D"), "Stamped.", TestContext.Current.CancellationToken);
 
         Assert.Equal(_soul, Assert.Single(log.Requests).Soul);
+    }
+
+    [Fact]
+    public async Task A_post_over_the_message_byte_cap_is_refused_and_the_limit_can_only_tighten()
+    {
+        var log = new RecordingGcLogWriter();
+        var ct = TestContext.Current.CancellationToken;
+        var gc = _gcId.ToString("D");
+
+        // Multi-byte text: 20,000 characters is 40,000 bytes, over the 32 KiB ceiling although under the old 64K-character cap.
+        var plain = new GcAgentPostSink(log, new PlaintextGcBodyCodec(), new ScriptedLoopGuard(), Souls);
+        await Assert.ThrowsAsync<ArgumentException>(() => plain.PostAsync(_agentId, _turnId, gc, new string('\u00e9', 20_000), ct));
+
+        // A tighter setting applies; a looser one is held at the ceiling.
+        var tight = new GcAgentPostSink(log, new PlaintextGcBodyCodec(), new ScriptedLoopGuard(), Souls, limit: new FixedLimit(10));
+        await Assert.ThrowsAsync<ArgumentException>(() => tight.PostAsync(_agentId, _turnId, gc, "more than ten bytes", ct));
+        var loose = new GcAgentPostSink(log, new PlaintextGcBodyCodec(), new ScriptedLoopGuard(), Souls, limit: new FixedLimit(int.MaxValue));
+        await Assert.ThrowsAsync<ArgumentException>(() => loose.PostAsync(_agentId, _turnId, gc, new string('a', GcLimits.MaxMessageBytes + 1), ct));
+        Assert.Empty(log.Requests);
+
+        await plain.PostAsync(_agentId, _turnId, gc, new string('a', GcLimits.MaxMessageBytes), ct);
+        Assert.Single(log.Requests);
+    }
+
+    private sealed class FixedLimit(int bytes) : IGcMessageLimit
+    {
+        public ValueTask<int> MaxBytesAsync(CancellationToken ct) => ValueTask.FromResult(bytes);
     }
 
     [Fact]
