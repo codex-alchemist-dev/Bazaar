@@ -97,6 +97,29 @@ public sealed class PostgresReaderSessionsTests
     }
 
     [Fact]
+    public async Task Undelivered_listing_skips_delivered_quarantined_and_other_agents_rows_and_keeps_the_first_delivery_time()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, ReaderSessionsDatabase.Skip);
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await ReaderSessionsDatabase.CreateAsync(ct);
+        var store = new PostgresHandoverStore(db.DataSource);
+        var pending = Row();
+        var delivered = Row();
+        await store.SaveAsync(pending, ct);
+        await store.SaveAsync(delivered, ct);
+        await store.SaveAsync(Row(HandoverStatus.Quarantined), ct);
+        await store.SaveAsync(Row(agent: "agent-2"), ct);
+        var first = new DateTimeOffset(2026, 11, 30, 5, 0, 0, TimeSpan.Zero);
+        await store.MarkDeliveredAsync(delivered.HandoverId, first, ct);
+        await store.MarkDeliveredAsync(delivered.HandoverId, first.AddHours(1), ct);
+
+        var list = await store.ListUndeliveredAsync("agent-1", 10, ct);
+
+        Assert.Equal(pending.HandoverId, Assert.Single(list).HandoverId);
+        Assert.Equal(first, (await store.GetAsync(delivered.HandoverId, ct))!.DeliveredAt);
+    }
+
+    [Fact]
     public async Task Scratch_is_per_session_purged_completely_and_refuses_later_writes()
     {
         Assert.SkipWhen(PgSource.IsUnsupportedHost, ReaderSessionsDatabase.Skip);

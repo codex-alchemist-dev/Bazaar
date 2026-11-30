@@ -15,7 +15,7 @@ namespace Bazaar.Server.Terminal.Vms;
 /// </summary>
 /// <remarks>
 /// The terminal module registers its own fail-closed channel with <c>TryAdd</c>, so this component depends on <c>terminal</c> to start after
-/// it and then replaces that registration. It is not part of the host composition yet: the host does not compose the terminal module.
+/// it and then replaces that registration.
 /// </remarks>
 public sealed class TerminalVmsComponent : ICdaxModule
 {

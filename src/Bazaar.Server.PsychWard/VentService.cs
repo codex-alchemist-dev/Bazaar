@@ -16,7 +16,7 @@ public sealed class VentService(
     TimeProvider? time = null,
     IWardJournal? journal = null) : IVentService
 {
-    private readonly IWardJournal _journal = journal ?? new NoOpWardJournal();
+    private readonly IWardJournal _journal = journal ?? new UnavailableWardJournal();
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
     /// <inheritdoc />

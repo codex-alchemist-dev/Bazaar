@@ -3,15 +3,16 @@ using System.Text.RegularExpressions;
 namespace Bazaar.Architecture.Tests;
 
 /// <summary>
-/// Single-owner seams (audit 2026-11-30, finding on duplicate seams; docs/design/32 and 05). <c>single-owner-seams.txt</c> lists the
-/// seams that must have one owner: <c>interface:IName</c> (one non-decorator class implements it) or <c>type:Name</c> (one class has
-/// that name). A seam with more than one owner is a violation, and its keys are the offenders. <c>single-owner-seam-baseline.txt</c>
-/// lists the current offenders. The baseline only shrinks: a new second implementation fails, and a listed entry that no longer
-/// offends fails until its line is removed. The scan is regex-based, not Roslyn, so it is a ratchet rather than a proof.
+/// Single-owner seams (audit 2026-11-30, finding on duplicate seams; docs/design/32 and 05). A component declares the seams it owns in
+/// its manifest (<c>SingleOwnerSeams</c>, Cdax.Core), and the seam list is the union of those declarations. A seam name that starts
+/// with <c>I</c> and an uppercase letter is an interface seam, <c>interface:IName</c> (one non-decorator class implements it); any
+/// other name is a type seam, <c>type:Name</c> (one class has that name). A seam with more than one owner is a violation, and its
+/// keys are the offenders. <c>single-owner-seam-baseline.txt</c> lists the current offenders. The baseline only shrinks: a new second
+/// implementation fails, and a listed entry that no longer offends fails until its line is removed. A seam declared by two manifests
+/// is never baselined. The scan is regex-based, not Roslyn, so it is a ratchet rather than a proof.
 /// </summary>
 public sealed class SingleOwnerSeamTests
 {
-    private const string _seamFile = "tests/Bazaar.Architecture.Tests/single-owner-seams.txt";
     private const string _baselineFile = "tests/Bazaar.Architecture.Tests/single-owner-seam-baseline.txt";
 
     /// <summary>A class or record declaration at the start of a line, with its modifiers and name.</summary>
@@ -20,7 +21,8 @@ public sealed class SingleOwnerSeamTests
         RegexOptions.CultureInvariant | RegexOptions.Multiline);
 
     private static readonly Regex _where = new(@"\bwhere\b", RegexOptions.CultureInvariant);
-    private static readonly Regex _seamLine = new(@"^(?:interface|type):[A-Za-z_]\w*$", RegexOptions.CultureInvariant);
+    private static readonly Regex _interfaceSeam = new(@"^I[A-Z]\w*$", RegexOptions.CultureInvariant);
+    private static readonly Regex _identifier = new(@"^[A-Za-z_]\w*$", RegexOptions.CultureInvariant);
     private static readonly Regex _abstractModifier = new(@"\babstract\b", RegexOptions.CultureInvariant);
 
     /// <summary>True for a test source path (a Tests or tests folder, or a *.Tests project), which the seam scan skips.</summary>
@@ -243,41 +245,65 @@ public sealed class SingleOwnerSeamTests
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal);
 
-    /// <summary>Parses seam-file lines into (seam, reason). Comment and blank lines are skipped; a line without '|' has an empty reason.</summary>
-    internal static IEnumerable<(string Seam, string Reason)> ParseSeams(IEnumerable<string> lines) =>
-        lines
-            .Select(l => l.Trim())
-            .Where(l => l.Length > 0 && !l.StartsWith('#'))
-            .Select(l =>
-            {
-                var bar = l.IndexOf('|');
-                return bar < 0 ? (l, string.Empty) : (l[..bar].Trim(), l[(bar + 1)..].Trim());
-            });
+    /// <summary>The seam key used by <see cref="SeamEntries"/>: <c>interface:IName</c> for an interface seam, <c>type:Name</c> otherwise.</summary>
+    internal static string SeamKey(string seam) => _interfaceSeam.IsMatch(seam) ? "interface:" + seam : "type:" + seam;
 
-    /// <summary>Findings for malformed seam lines: a bad seam name, a missing reason, or a duplicate seam.</summary>
-    internal static IEnumerable<string> SeamFormatFindings(IEnumerable<string> lines)
+    /// <summary>The distinct seam keys of a claim list, in name order.</summary>
+    internal static IEnumerable<string> SeamKeys(IEnumerable<(string Project, string Seam)> claims) =>
+        claims.Select(c => SeamKey(c.Seam)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Seams declared by more than one project, with those projects in claim order. A seam must have one owner manifest, so each entry
+    /// is a violation (and is never baselined).
+    /// </summary>
+    internal static Dictionary<string, List<string>> DuplicateSeamOwners(IEnumerable<(string Project, string Seam)> claims)
     {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (seam, reason) in ParseSeams(lines))
+        var owners = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var (project, seam) in claims)
         {
-            if (!_seamLine.IsMatch(seam))
+            if (!owners.TryGetValue(seam, out var list))
             {
-                yield return $"{seam}: must be interface:IName or type:Name";
-            }
-            else if (!seen.Add(seam))
-            {
-                yield return $"{seam}: listed more than once";
+                list = [];
+                owners[seam] = list;
             }
 
-            if (reason.Length == 0)
+            if (!list.Contains(project, StringComparer.Ordinal))
             {
-                yield return $"{seam}: needs a reason after '|'";
+                list.Add(project);
+            }
+        }
+
+        return owners
+            .Where(kv => kv.Value.Count > 1)
+            .ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Declared seams that match no real declaration in the sources: an interface seam needs an <c>interface IName</c>, a type seam
+    /// needs a <c>class</c>, <c>record</c> or <c>struct</c> named that. A name that is not a C# identifier is reported too.
+    /// </summary>
+    internal static IEnumerable<string> UnresolvedSeams(IEnumerable<string> seams, IEnumerable<(string Path, string Text)> sources)
+    {
+        var texts = sources.Select(s => s.Text).ToArray();
+        foreach (var seam in seams.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+        {
+            if (!_identifier.IsMatch(seam))
+            {
+                yield return $"{seam}: not a C# identifier";
+                continue;
+            }
+
+            var kind = _interfaceSeam.IsMatch(seam) ? "interface" : "class|record|struct";
+            var declaration = new Regex($@"\b(?:{kind})\s+{Regex.Escape(seam)}\b", RegexOptions.CultureInvariant);
+            if (!texts.Any(declaration.IsMatch))
+            {
+                yield return $"{seam}: no {(_interfaceSeam.IsMatch(seam) ? "interface" : "class, record or struct")} of that name in src";
             }
         }
     }
 
-    private static IEnumerable<string> SeamIds() =>
-        ParseSeams(File.ReadAllLines(Path.Combine(RepoPaths.Root, _seamFile))).Select(s => s.Seam);
+    private static IEnumerable<(string Project, string Seam)> DeclaredClaims() =>
+        ComponentManifestScan.SeamClaims(ProductionSources());
 
     private static IEnumerable<(string Path, string Text)> ProductionSources() =>
         ArchitectureRules.SourceFiles(
@@ -285,13 +311,24 @@ public sealed class SingleOwnerSeamTests
                 .Where(d => !Path.GetFileName(d).EndsWith(".Tests", StringComparison.Ordinal)))
         .Where(s => !IsTestPath(s.Path));
 
+    /// <summary>
+    /// Where a seam's type may be declared: src, plus the external submodules (a seam can be an interface from a dependency, such as
+    /// the passkey verifier in Module.Identity). Test sources are excluded.
+    /// </summary>
+    private static IEnumerable<(string Path, string Text)> DeclarationSources() =>
+        ProductionSources().Concat(
+            ArchitectureRules.SourceFiles(
+                Directory.EnumerateDirectories(Path.Combine(RepoPaths.Root, "external"))
+                    .Where(d => !Path.GetFileName(d).EndsWith(".Tests", StringComparison.Ordinal)))
+            .Where(s => !IsTestPath(s.Path)));
+
     private static HashSet<string> Baseline() =>
         File.ReadAllLines(Path.Combine(RepoPaths.Root, _baselineFile))
             .Select(l => l.Trim())
             .Where(l => l.Length > 0 && !l.StartsWith('#'))
             .ToHashSet(StringComparer.Ordinal);
 
-    private static IEnumerable<string> CurrentOffenders() => SeamOffenders(SeamIds(), ProductionSources());
+    private static IEnumerable<string> CurrentOffenders() => SeamOffenders(SeamKeys(DeclaredClaims()), ProductionSources());
 
     /// <summary>A second owner for a seam is a new violation unless its entry is already in the baseline.</summary>
     [Fact]
@@ -302,7 +339,7 @@ public sealed class SingleOwnerSeamTests
 
         Assert.True(
             added.Length == 0,
-            "A seam in single-owner-seams.txt must have one owner. Merge the second implementation into the existing one (or make it a "
+            "A seam declared in a component manifest (SingleOwnerSeams) must have one owner. Merge the second implementation into the existing one (or make it a "
             + "decorator that takes the interface). New offenders:\n" + string.Join('\n', added));
     }
 
@@ -319,13 +356,27 @@ public sealed class SingleOwnerSeamTests
             + string.Join('\n', stale));
     }
 
-    /// <summary>Every seam line names an interface or type, states a reason, and appears once.</summary>
+    /// <summary>A seam is declared by one manifest only. Two manifests that both claim it fail, and the message names both projects.</summary>
     [Fact]
-    public void Seam_file_entries_are_well_formed_with_reasons()
+    public void Each_seam_has_one_owner_manifest()
     {
-        var findings = SeamFormatFindings(File.ReadAllLines(Path.Combine(RepoPaths.Root, _seamFile))).ToArray();
+        var duplicates = DuplicateSeamOwners(DeclaredClaims());
 
-        Assert.True(findings.Length == 0, "Fix these lines in tests/Bazaar.Architecture.Tests/single-owner-seams.txt:\n" + string.Join('\n', findings));
+        Assert.True(
+            duplicates.Count == 0,
+            "A seam may be declared in one component manifest only. Seams declared by more than one project:\n"
+            + string.Join('\n', duplicates.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key}: {string.Join(", ", kv.Value)}")));
+    }
+
+    /// <summary>Every declared seam names a real interface (for an I-prefixed seam) or class, record or struct in src or external, so a typo fails.</summary>
+    [Fact]
+    public void Every_declared_seam_matches_a_real_declaration()
+    {
+        var unresolved = UnresolvedSeams(DeclaredClaims().Select(c => c.Seam), DeclarationSources()).ToArray();
+
+        Assert.True(
+            unresolved.Length == 0,
+            "Fix the SingleOwnerSeams names in the component manifests (a seam must name a type in src or external):\n" + string.Join('\n', unresolved));
     }
 
     /// <summary>Seeded self-check: two implementations violate, one implementation and a decorator are clean, and same-named types violate.</summary>
@@ -354,12 +405,55 @@ public sealed class SingleOwnerSeamTests
         Assert.Equal(new List<string> { "IDup:Solo" }, SeamEntries(["interface:IDup"], [("src/Bazaar.Seeded/Solo.cs", "public sealed class Solo : IDup { }")])["interface:IDup"]);
         Assert.Empty(SeamEntries(["interface:IDup"], [("src/Bazaar.Seeded/Wrap.cs", "public sealed class Wrap(IDup inner) : IDup { }")])["interface:IDup"]);
 
+        Assert.Equal("interface:IDup", SeamKey("IDup"));
+        Assert.Equal("type:TurnRunner", SeamKey("TurnRunner"));
+        Assert.Equal("type:Item", SeamKey("Item"));
+    }
+
+    /// <summary>Seeded self-check: manifest seam claims are read, a seam declared by two projects is reported, and a typo does not resolve.</summary>
+    [Fact]
+    public void Seeded_manifests_declare_seams_that_must_resolve_and_have_one_owner()
+    {
+        const string manifestA = """
+            public static ComponentManifest ManifestDefinition { get; } = new(
+                Id: "seeded-a",
+                Version: "0.1.0",
+                Kind: ComponentKind.Feature,
+                DependsOn: [],
+                Provides: ["feature:seeded-a"],
+                Description: "Seeded.",
+                SingleOwnerSeams: ["IDup", "Widget"]);
+            """;
+        const string manifestB = """
+            public static ComponentManifest ManifestDefinition { get; } = new(
+                Id: "seeded-b",
+                Version: "0.1.0",
+                Kind: ComponentKind.Feature,
+                DependsOn: [],
+                Provides: ["feature:seeded-b"],
+                SingleOwnerSeams: ["IDup", "IMissng"]);
+            """;
+        var sources = new (string Path, string Text)[]
+        {
+            ("src/Bazaar.Seeded.A/A.cs", manifestA),
+            ("src/Bazaar.Seeded.B/B.cs", manifestB),
+            ("src/Bazaar.Seeded.A/Impl.cs", "public sealed class Impl : IDup { }\npublic sealed record Widget(int X);"),
+            ("src/Bazaar.Seeded.A/IDup.cs", "public interface IDup { }"),
+        };
+
+        var claims = ComponentManifestScan.SeamClaims(sources).ToArray();
         Assert.Equal(
-            [
-                "type:Y: needs a reason after '|'",
-                "bad seam: must be interface:IName or type:Name",
-                "interface:IX: listed more than once",
-            ],
-            SeamFormatFindings(["# comment", "interface:IX | reason", "type:Y", "bad seam | reason", "interface:IX | again"]).ToArray());
+            [("Bazaar.Seeded.A", "IDup"), ("Bazaar.Seeded.A", "Widget"), ("Bazaar.Seeded.B", "IDup"), ("Bazaar.Seeded.B", "IMissng")],
+            claims);
+
+        Assert.Equal(["Bazaar.Seeded.A", "Bazaar.Seeded.B"], DuplicateSeamOwners(claims)["IDup"]);
+        Assert.Single(DuplicateSeamOwners(claims));
+
+        Assert.Equal(["IMissng: no interface of that name in src"], UnresolvedSeams(["IDup", "Widget", "IMissng"], sources).ToArray());
+        Assert.Equal(
+            ["Widget: no class, record or struct of that name in src"],
+            UnresolvedSeams(["Widget"], [("src/Bazaar.Seeded.A/Other.cs", "public sealed class Other { }")]).ToArray());
+        Assert.Equal(["Bad-Name: not a C# identifier"], UnresolvedSeams(["Bad-Name"], sources).ToArray());
+        Assert.Empty(UnresolvedSeams(["IDup", "Widget"], sources));
     }
 }

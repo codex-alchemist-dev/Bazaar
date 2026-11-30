@@ -89,21 +89,3 @@ public sealed class ImportKanbanTarget(IImportGcSink gcSink, IImportTaskStore ta
             ? board
             : item.Record.Attributes.TryGetValue("source", out var source) ? source : "import";
 }
-
-/// <summary>Production task store: pins the task to the message with the system actor, as the Kanban module does for pins.</summary>
-public sealed class TaskServiceImportStore(TaskService tasks) : IImportTaskStore
-{
-    public async Task<Guid?> CreateFromMessageAsync(Guid projectId, Guid gcId, Guid messageId, string title, string importJobId, CancellationToken ct)
-    {
-        var result = await tasks.CreateFromMessageAsync(projectId, gcId, messageId, title, TaskActor.SystemActor, importJobId, ct).ConfigureAwait(false);
-        return result.TaskId;
-    }
-
-    public async Task<bool> MoveToReadyAsync(Guid taskId, CancellationToken ct)
-    {
-        var task = await tasks.GetTaskAsync(taskId, ct).ConfigureAwait(false);
-        if (task is null) return false;
-        var result = await tasks.TransitionAsync(taskId, TaskState.Ready, TaskActor.SystemActor, "imported", task.Version, ct).ConfigureAwait(false);
-        return result.Status == TransitionStatus.Applied;
-    }
-}

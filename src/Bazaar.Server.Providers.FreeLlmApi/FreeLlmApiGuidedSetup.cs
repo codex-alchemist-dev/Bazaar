@@ -171,14 +171,14 @@ public sealed class FreeLlmApiGuidedSetup(
         if (string.IsNullOrWhiteSpace(keyReference))
         {
             return (new(FreeLlmApiSetupStep.Endpoint, FreeLlmApiStepStatus.Failed,
-                "The key is required as a secret reference (env:NAME or file:PATH)."), baseUrl);
+                "The key is required as a secret reference (secret://bazaar/providers/freellmapi/key, or a legacy env:NAME or file:PATH imported once)."), baseUrl);
         }
 
         // A literal key is refused and never shown.
         if (!FreeLlmApiOptionsValidator.IsSecretReference(keyReference.Trim()))
         {
             return (new(FreeLlmApiSetupStep.Endpoint, FreeLlmApiStepStatus.Failed,
-                "The key must be a secret reference (env:NAME or file:PATH). A literal key is refused and not shown."), baseUrl);
+                "The key must be a secret reference (secret://bazaar/providers/freellmapi/key, or a legacy env:NAME or file:PATH imported once). A literal key is refused and not shown."), baseUrl);
         }
 
         return (new(FreeLlmApiSetupStep.Endpoint, FreeLlmApiStepStatus.Ok,

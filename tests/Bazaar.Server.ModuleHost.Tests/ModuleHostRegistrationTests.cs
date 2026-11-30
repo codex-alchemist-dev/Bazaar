@@ -50,6 +50,7 @@ public sealed class ModuleHostRegistrationTests
         services.AddSingleton<IOwnerApprovalVerifier, RefuseOwner>();
         services.AddSingleton<IModulePermissionDenialSink, NullSink>();
         services.AddBazaarModulePermissions();
+        services.AddSingleton<Cdax.Kodo.Modules.IModuleHealth>(new TestModuleHealth("gc"));
         services.AddBazaarModuleHost([new ComponentManifest("gc", "1.0.0", ComponentKind.Feature, [], [])]);
 
         await using var provider = services.BuildServiceProvider();
@@ -60,5 +61,28 @@ public sealed class ModuleHostRegistrationTests
         await hosted.StopAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(ModuleActivationStatus.NotPackaged, state.Status);
+    }
+
+    [Fact]
+    public async Task A_component_with_no_registered_health_contract_does_not_load()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+        services.AddSingleton(typeof(Microsoft.Extensions.Logging.ILogger<>), typeof(NullLogger<>));
+        services.AddSingleton<IModuleInstallStore, EmptyStore>();
+        services.AddSingleton<Bazaar.Install.Trust.IModuleSignatureVerifier, NoSignatures>();
+        services.AddSingleton<IOwnerApprovalVerifier, RefuseOwner>();
+        services.AddSingleton<IModulePermissionDenialSink, NullSink>();
+        services.AddBazaarModulePermissions();
+        services.AddBazaarModuleHost([new ComponentManifest("gc", "1.0.0", ComponentKind.Feature, [], [])]);
+
+        await using var provider = services.BuildServiceProvider();
+        var hosted = Assert.Single(provider.GetServices<IHostedService>().OfType<ModuleActivationHostedService>());
+
+        await hosted.StartAsync(TestContext.Current.CancellationToken);
+        var state = Assert.Single(provider.GetRequiredService<ModuleActivationHost>().Snapshot());
+        await hosted.StopAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(ModuleActivationStatus.RefusedNoHealthContract, state.Status);
     }
 }
