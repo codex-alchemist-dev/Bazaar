@@ -232,6 +232,22 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.I
 // Resolve before RunAsync: the container is disposed when the host stops, so resolving afterwards throws.
 var exitCode = app.Services.GetRequiredService<HostExitCode>();
 
+// Doc 63 section 5: the data volume is verified before the host builds anything else. Hosted services are all constructed when the
+// host starts, and some of them read the database while they are built, so waiting for StartupSequence would open the database first.
+// The guards need only the KEK (custody events go to the local spool), never the database. StartupSequence still runs them again.
+foreach (var guard in app.Services.GetServices<Bazaar.Server.DataVolume.IDataVolumeGuard>())
+{
+    try
+    {
+        await guard.VerifyAsync(CancellationToken.None);
+    }
+    catch (Bazaar.Server.DataVolume.DataVolumeRefusedException refusal)
+    {
+        Console.Out.WriteLine($"data volume refused ({refusal.Code}): {refusal.Message}");
+        return Bazaar.Server.DataVolume.DataVolumeRefusedException.ExitCode;
+    }
+}
+
 var setupStart = app.Services.GetService<SetupPlanStartOutcome>();
 
 try
