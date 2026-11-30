@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Subagents;
@@ -124,6 +125,15 @@ public sealed class RuntimeSubagentAdapter : IRuntimeSubagentPort
     };
 }
 
+/// <summary>The subagent port when the agent runtime's subagent runner is not installed: every run fails with <see cref="PartUnavailableException"/>.</summary>
+/// <param name="part">What is missing.</param>
+internal sealed class UnavailableRuntimeSubagentPort(DegradedPart part) : IRuntimeSubagentPort
+{
+    /// <inheritdoc />
+    public Task<ModuleResult> RunAsync(RuntimeSubagentCall invocation, CancellationToken cancellationToken) =>
+        throw new PartUnavailableException(part);
+}
+
 /// <summary>Registration for <see cref="RuntimeSubagentAdapter"/>.</summary>
 public static class RuntimeSubagentAdapterRegistration
 {
@@ -134,9 +144,14 @@ public static class RuntimeSubagentAdapterRegistration
     public static IServiceCollection AddBazaarCodingRuntimeSubagentPort(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<IRuntimeSubagentPort>(sp => new RuntimeSubagentAdapter(
-            sp.GetRequiredService<SubagentRunner>(),
-            sp.GetRequiredService<IRuntimeSubagentParentDirectory>()));
+        services.TryAddSingletonOrUnavailable<IRuntimeSubagentPort>(
+            "coding-runner",
+            "runtime-subagent-port",
+            [typeof(SubagentRunner)],
+            sp => new RuntimeSubagentAdapter(
+                sp.GetRequiredService<SubagentRunner>(),
+                sp.GetRequiredService<IRuntimeSubagentParentDirectory>()),
+            part => new UnavailableRuntimeSubagentPort(part));
         return services;
     }
 }

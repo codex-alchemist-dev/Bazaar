@@ -1,6 +1,6 @@
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
 
-namespace Bazaar.Server.Knowledge.Tests.Metrics;
+namespace Bazaar.Server.Health.Tests.Metrics;
 
 public sealed class MetricsTests
 {

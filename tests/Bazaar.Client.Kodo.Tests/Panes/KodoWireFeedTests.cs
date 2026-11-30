@@ -1,6 +1,6 @@
+using Bazaar.Client.Kodo.Panes;
 using System.Text;
 using Bazaar.Client.Abstractions.Wire;
-using Bazaar.Client.Kodo.Panes;
 using Bazaar.Client.Kodo.Wire;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
@@ -68,12 +68,12 @@ public class KodoWireFeedTests
     public void The_module_starts_its_feed_once_and_only_when_a_status_pane_is_opened()
     {
         int starts = 0;
-        var module = new KodoPaneModule(new KodoStreamSession(new FakeTimeProvider()), new KodoViewOnlyPermissions(), TimeProvider.System, _ =>
+        var module = new KodoLiveSource(new KodoStreamSession(new FakeTimeProvider()), new KodoViewOnlyPermissions(), TimeProvider.System, _ =>
         {
             starts++;
             return null;
         });
-        var registry = Bazaar.Client.Panes.Abstractions.PaneRegistry.Compose([module]);
+        var registry = Bazaar.Client.Panes.Abstractions.PaneRegistry.Compose(KodoPanes.ModulesFor(module));
 
         Assert.Equal(0, starts);
         registry.Create(new Bazaar.Contracts.Panes.PaneDescriptor(Bazaar.Contracts.Panes.PaneKinds.KodoStatus, "t", string.Empty, System.Text.Json.JsonElement.Parse("{}")));

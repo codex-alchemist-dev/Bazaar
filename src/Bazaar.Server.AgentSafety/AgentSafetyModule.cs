@@ -1,4 +1,5 @@
 using Bazaar.Approvals;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.AgentSafety.Anomaly;
 using Bazaar.Server.AgentSafety.AutoContainment;
@@ -38,6 +39,8 @@ namespace Bazaar.Server.AgentSafety;
 /// </remarks>
 public static class AgentSafetyModule
 {
+    private const string Module = "agent-safety";
+
     /// <summary>Registers the module. Expects the shared <c>NpgsqlDataSource</c> and the Identity lease store to be registered already.</summary>
     public static IServiceCollection AddBazaarAgentSafetyModule(this IServiceCollection services, IConfiguration configuration)
     {
@@ -49,7 +52,21 @@ public static class AgentSafetyModule
         services.TryAddSingleton<ITokenBudgetStore, PostgresTokenBudgetStore>();
         services.AddBazaarApprovals();
         services.TryAddSingleton<IAgentContainmentCheck, StoreAgentContainmentCheck>();
-        services.TryAddSingleton<IAgentTokenRevoker>(sp => new LeaseTokenRevoker(sp.GetRequiredService<ICredentialLeaseStore>()));
+        // Without audit the kill switch records an engage nowhere and refuses a resume (a stop is never lifted without a record).
+        services.TryAddSingletonOrUnavailable<IKillSwitchAuditSink>(
+            Module,
+            "kill-switch-audit",
+            [typeof(IAuditLog)],
+            sp => new KillSwitchAuditAdapter(sp.GetRequiredService<IAuditLog>()),
+            part => new UnavailableKillSwitchAuditSink(part));
+        // Without identity's lease store tokens cannot be revoked: contain throws, so the stop stays in force and the gap is visible.
+        services.TryAddSingletonOrUnavailable<IAgentTokenRevoker>(
+            Module,
+            "token-revoke",
+            [typeof(ICredentialLeaseStore)],
+            sp => new LeaseTokenRevoker(sp.GetRequiredService<ICredentialLeaseStore>()),
+            _ => new UnavailableTokenRevoker());
+        services.AddDegradationNeed(Module, "vm-pause", typeof(VmLifecycleService), typeof(IVmBackend), typeof(IAgentVmDirectory));
         services.TryAddSingleton<IVmPauser>(sp =>
             sp.GetService<VmLifecycleService>() is { } lifecycle
             && sp.GetService<IVmBackend>() is { } backend
@@ -64,11 +81,25 @@ public static class AgentSafetyModule
         // services.Configure.
         services.AddOptions<GuestScrubOptions>();
         services.AddOptions<ContainmentOptions>();
+        // Without the audit log or the owner key registry the real adapter cannot be built: the stand-in contains as far as it can,
+        // throws, never issues a release challenge and denies every release.
+        Type[] containmentNeeds = [typeof(IAuditLog), typeof(IOwnerKeyRegistry), typeof(INonceStore), typeof(IContainmentStateStore), typeof(IAgentTokenRevoker), typeof(IVmPauser)];
+        services.AddDegradationNeed(Module, "containment", containmentNeeds);
         services.Replace(ServiceDescriptor.Singleton<IAgentContainment>(sp =>
         {
             var revoker = sp.GetRequiredService<IAgentTokenRevoker>();
-            var audit = sp.GetRequiredService<IAuditLog>();
             var time = sp.GetService<TimeProvider>();
+            if (sp.Missing(Module, "containment", containmentNeeds) is { } degraded)
+            {
+                return new UnavailableAgentContainment(
+                    degraded,
+                    sp.GetRequiredService<IContainmentStateStore>(),
+                    revoker,
+                    sp.GetRequiredService<IVmPauser>(),
+                    time);
+            }
+
+            var audit = sp.GetRequiredService<IAuditLog>();
             var adapter = new AgentContainmentAdapter(
                 sp.GetRequiredService<IVmPauser>(),
                 revoker,
@@ -93,21 +124,43 @@ public static class AgentSafetyModule
                 : new UnavailableGuestScrubber()));
 
         services.AddAgentSafety(configuration);
-        services.TryAddSingleton<ICanarySink, CanaryContainmentSink>();
-        services.AddHostedService<KillSwitchStartupGate>();
+        // A canary report is never dropped: without the kill switch engine the sink throws.
+        services.TryAddSingletonOrUnavailable<ICanarySink>(
+            Module,
+            "canary",
+            [typeof(KillSwitchEngine)],
+            sp => ActivatorUtilities.CreateInstance<CanaryContainmentSink>(sp),
+            part => new UnavailableCanarySink(part));
 
-        // After the gate: re-applies containment for agents that were contained before this start.
-        services.AddHostedService(sp => new ContainmentEnforcer(
-            sp.GetRequiredService<IContainmentStateStore>(),
-            sp.GetRequiredService<IAgentTokenRevoker>(),
-            sp.GetRequiredService<IVmPauser>(),
-            sp.GetRequiredService<ILogger<ContainmentEnforcer>>(),
-            sp.GetService<TimeProvider>(),
-            releaseGuard: sp.GetService<ContainmentReleaseGuard>()));
+        // Without the kill switch engine there is nothing to wait for, so the gate idles; the wake gate below denies every wake.
+        services.AddHostedServiceOrIdle(
+            Module,
+            "startup-gate",
+            [typeof(KillSwitchEngine)],
+            sp => new KillSwitchStartupGate(sp.GetRequiredService<KillSwitchEngine>()));
+
+        // After the gate: re-applies containment for agents that were contained before this start. A background sweeper, so it idles
+        // when its stores are missing; nothing it could contain is known then.
+        services.AddHostedServiceOrIdle(
+            Module,
+            "containment-enforcer",
+            [typeof(IContainmentStateStore), typeof(IAgentTokenRevoker), typeof(IVmPauser)],
+            sp => new ContainmentEnforcer(
+                sp.GetRequiredService<IContainmentStateStore>(),
+                sp.GetRequiredService<IAgentTokenRevoker>(),
+                sp.GetRequiredService<IVmPauser>(),
+                sp.GetRequiredService<ILogger<ContainmentEnforcer>>(),
+                sp.GetService<TimeProvider>(),
+                releaseGuard: sp.GetService<ContainmentReleaseGuard>()));
         services.AddBazaarAnomalyDetection();
         services.AddBazaarAutoContainment();
         // The wake loop (doc 06) asks the kill switch before every wake. Replace, so the answer does not depend on registration order.
-        services.Replace(ServiceDescriptor.Singleton<IAgentWakeGate>(sp => new KillSwitchWakeGate(sp.GetRequiredService<KillSwitchEngine>())));
+        // Without the engine every wake is denied.
+        services.AddDegradationNeed(Module, "wake-gate", typeof(KillSwitchEngine));
+        services.Replace(ServiceDescriptor.Singleton<IAgentWakeGate>(sp =>
+            sp.Missing(Module, "wake-gate", [typeof(KillSwitchEngine)]) is { } degraded
+                ? new UnavailableWakeGate(degraded)
+                : new KillSwitchWakeGate(sp.GetRequiredService<KillSwitchEngine>())));
         return services;
     }
 }

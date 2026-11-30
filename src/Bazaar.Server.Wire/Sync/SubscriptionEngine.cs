@@ -16,14 +16,36 @@ public sealed class SubscriptionEngine(
     SyncOptions options,
     TimeProvider? time = null,
     IGraphLodSource? graphLod = null,
-    IEnumerable<IStreamGate>? gates = null)
+    IEnumerable<IStreamGate>? gates = null,
+    IEnumerable<IStreamPrefixGate>? prefixGates = null)
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly IStreamGate[] _gates = gates is null ? [] : [.. gates];
+    private readonly IStreamPrefixGate[] _prefixGates = CheckPrefixes(prefixGates);
+
+    private static IStreamPrefixGate[] CheckPrefixes(IEnumerable<IStreamPrefixGate>? prefixGates)
+    {
+        var all = prefixGates is null ? [] : prefixGates.ToArray();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var gate in all)
+        {
+            if (string.IsNullOrEmpty(gate.Prefix))
+            {
+                throw new InvalidOperationException("A stream prefix gate must name a non-empty prefix.");
+            }
+
+            if (!seen.Add(gate.Prefix))
+            {
+                throw new InvalidOperationException($"More than one stream gate is registered for the prefix '{gate.Prefix}'.");
+            }
+        }
+
+        return all;
+    }
 
     /// <summary>Creates the per-connection state. Dispose it when the socket closes.</summary>
     public SubscriptionSession CreateSession(Guid principalId, PrincipalKind principalKind, IWireCodec codec, IConnectionOutbound outbound) =>
-        new(principalId, principalKind, source, access, dispatcher, options, new SyncFrames(codec, options, _time), outbound, graphLod, _gates);
+        new(principalId, principalKind, source, access, dispatcher, options, new SyncFrames(codec, options, _time), outbound, graphLod, _gates, _prefixGates);
 }
 
 /// <summary>One connection's subscriptions. Thread-safe: <c>subscribe</c> requests may overlap.</summary>
@@ -39,6 +61,7 @@ public sealed class SubscriptionSession : ISubscriptionSession
     private readonly IConnectionOutbound _outbound;
     private readonly IGraphLodSource? _graphLod;
     private readonly IStreamGate[] _gates;
+    private readonly IStreamPrefixGate[] _prefixGates;
     private readonly HashSet<string> _gated = [];
     private readonly CancellationTokenSource _cts = new();
     private readonly object _gate = new();
@@ -46,7 +69,7 @@ public sealed class SubscriptionSession : ISubscriptionSession
 
     internal SubscriptionSession(
         Guid principalId, PrincipalKind principalKind, IGcStreamSource source, IGcAccessPolicy access, GcDispatcher dispatcher,
-        SyncOptions options, SyncFrames frames, IConnectionOutbound outbound, IGraphLodSource? graphLod, IStreamGate[] gates)
+        SyncOptions options, SyncFrames frames, IConnectionOutbound outbound, IGraphLodSource? graphLod, IStreamGate[] gates, IStreamPrefixGate[] prefixGates)
     {
         _principalId = principalId;
         _principalKind = principalKind;
@@ -58,6 +81,7 @@ public sealed class SubscriptionSession : ISubscriptionSession
         _outbound = outbound;
         _graphLod = graphLod;
         _gates = gates;
+        _prefixGates = prefixGates;
     }
 
     /// <summary>Streams this connection is subscribed to.</summary>
@@ -154,7 +178,12 @@ public sealed class SubscriptionSession : ISubscriptionSession
     private async Task<(string Status, Func<Task>? Start)> SubscribeGatedAsync(string stream, CancellationToken ct)
     {
         var gate = Array.Find(_gates, g => string.Equals(g.Stream, stream, StringComparison.Ordinal));
-        if (gate is null || !await gate.CanSubscribeAsync(_principalId, _principalKind, ct).ConfigureAwait(false))
+        if (gate is null)
+        {
+            return await SubscribePrefixedAsync(stream, ct).ConfigureAwait(false);
+        }
+
+        if (!await gate.CanSubscribeAsync(_principalId, _principalKind, ct).ConfigureAwait(false))
         {
             return (SubscribeStatuses.Denied, null);
         }
@@ -167,6 +196,42 @@ public sealed class SubscriptionSession : ISubscriptionSession
         }
 
         return (SubscribeStatuses.Ok, () => OpenGatedAsync(gate, stream));
+    }
+
+    /// <summary>A stream no exact gate names may belong to one prefix gate; with none the answer is <c>denied</c>.</summary>
+    private async Task<(string Status, Func<Task>? Start)> SubscribePrefixedAsync(string stream, CancellationToken ct)
+    {
+        var gate = Array.Find(_prefixGates, g => stream.StartsWith(g.Prefix, StringComparison.Ordinal));
+        if (gate is null || !await gate.CanSubscribeAsync(_principalId, _principalKind, stream, ct).ConfigureAwait(false))
+        {
+            return (SubscribeStatuses.Denied, null);
+        }
+
+        lock (_gate)
+        {
+            _gated.Add(stream);
+        }
+
+        return (SubscribeStatuses.Ok, () => OpenPrefixedAsync(gate, stream));
+    }
+
+    private async Task OpenPrefixedAsync(IStreamPrefixGate gate, string stream)
+    {
+        try
+        {
+            if (await gate.OpenAsync(_principalId, _principalKind, stream, _cts.Token).ConfigureAwait(false) is { } opening)
+            {
+                await _outbound.EnqueueAsync(_frames.Opening(stream, opening), _cts.Token).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Unsubscribed or the connection closed.
+        }
+        catch (Exception)
+        {
+            // The opening event could not be built: the client keeps the subscription and recovers on its next subscribe.
+        }
     }
 
     private async Task OpenGatedAsync(IStreamGate gate, string stream)

@@ -1,5 +1,6 @@
 using Bazaar.Server.Setup.Probes;
 using Bazaar.Server.Setup.Probes.Postgres;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -42,7 +43,7 @@ public static class SetupVerificationProbeSet
 
         var reachability = services.GetService<IReachabilityClient>() ?? new HttpReachabilityClient();
         yield return new AuditAnchorReachableProbe(reachability);
-        yield return new ModelSourcesReachableProbe(services.GetService<IModelSourceCatalogue>() ?? ModelSourceCatalogue.Default, reachability);
+        yield return new ModelSourcesReachableProbe(services.GetService<IModelSourceCatalogue>() ?? BazaarSetupNaming.ModelSources, reachability);
 
         var postgres = services.GetService<IPostgresServerReader>()
             ?? (services.GetService<NpgsqlDataSource>() is { } dataSource ? new NpgsqlPostgresServerReader(dataSource) : null);

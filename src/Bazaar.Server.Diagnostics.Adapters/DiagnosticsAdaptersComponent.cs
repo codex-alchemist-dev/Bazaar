@@ -14,7 +14,8 @@ public sealed class DiagnosticsAdaptersComponent : ICdaxModule
         Id: "diagnostics-adapters",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        // Crash intake writes audit entries and the intake factory takes the audit log as a required service (section 4.3, case A).
+        DependsOn: ["audit"],
         Provides: ["diagnostics:provider:adapters"],
         Description: "Crash diagnostics adapters that handle crash submissions, file them as GitHub issues, and manage their attachments and erasure.",
         Tags: ["observability", "provider"]);

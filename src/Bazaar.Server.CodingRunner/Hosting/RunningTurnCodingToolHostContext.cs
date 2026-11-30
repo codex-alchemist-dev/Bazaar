@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingRunner;
@@ -204,6 +205,26 @@ public sealed class RunningTurnCodingToolHostContext : ICodingToolHostContext
     }
 }
 
+/// <summary>
+/// The tool host context when the running-turn index (agent turns module) is not installed. It finds no worktree and no parent, so
+/// every tool that needs one refuses the call, and it names no model, so a commit fails with <see cref="PartUnavailableException"/>.
+/// </summary>
+/// <param name="part">What is missing.</param>
+internal sealed class UnavailableCodingToolHostContext(DegradedPart part) : ICodingToolHostContext
+{
+    /// <inheritdoc />
+    public CodingWorktree? FindWorktree(string worktreeKey) => null;
+
+    /// <inheritdoc />
+    public ModelIdentity CommitModelFor(string agentId) => throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public string ModelIdFor(string agentId) => throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public ParentContext? ParentFor(CodingToolCall toolCall) => null;
+}
+
 /// <summary>Registration for the worktree-files source and the tool host context.</summary>
 public static class CodingToolHostContextExtensions
 {
@@ -221,10 +242,15 @@ public static class CodingToolHostContextExtensions
         services.TryAddSingleton<ICodingWorktreeDirectory>(sp => sp.GetRequiredService<CodingWorktreeRegistry>());
         services.TryAddSingleton<ICodingAgentModels>(models);
         services.TryAddSingleton<IWorktreeFilesSource>(sp => new WorktreeFilesSource(sp.GetRequiredService<IWorkShareLayout>()));
-        services.TryAddSingleton<ICodingToolHostContext>(sp => new RunningTurnCodingToolHostContext(
-            sp.GetRequiredService<IRunningTurnIndex>(),
-            sp.GetRequiredService<ICodingWorktreeDirectory>(),
-            sp.GetRequiredService<ICodingAgentModels>()));
+        services.TryAddSingletonOrUnavailable<ICodingToolHostContext>(
+            "coding-runner",
+            "tool-host-context",
+            [typeof(IRunningTurnIndex)],
+            sp => new RunningTurnCodingToolHostContext(
+                sp.GetRequiredService<IRunningTurnIndex>(),
+                sp.GetRequiredService<ICodingWorktreeDirectory>(),
+                sp.GetRequiredService<ICodingAgentModels>()),
+            part => new UnavailableCodingToolHostContext(part));
         return services;
     }
 }
