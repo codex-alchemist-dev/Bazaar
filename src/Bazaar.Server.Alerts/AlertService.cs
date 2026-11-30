@@ -39,6 +39,11 @@ public sealed class AlertService(
             var now = _time.GetUtcNow();
             var existing = await store.FindOpenByFingerprintAsync(publication.Fingerprint, ct).ConfigureAwait(false);
             var result = lifecycle.Publish(existing, publication, Guid.NewGuid(), now);
+            if (existing is not null && !result.Created && !result.TierRaised && Unchanged(existing, result.Alert))
+            {
+                return result; // a repeat that changes nothing writes nothing, so a polling producer cannot grow the history
+            }
+
             var kind = result.Created ? "opened" : result.TierRaised ? "raised" : "refreshed";
             var change = new AlertEvent(result.Alert.AlertId, kind, AlertActorKind.System, publication.Producer, now, $"tier={result.Alert.TierKey}");
             try
@@ -95,6 +100,12 @@ public sealed class AlertService(
         await FanOutAsync(next, change, ct).ConfigureAwait(false);
         return next;
     }
+
+    private static bool Unchanged(AlertRecord before, AlertRecord after) =>
+        before.PayloadIds.Count == after.PayloadIds.Count
+        && before.PayloadIds.All(p => after.PayloadIds.TryGetValue(p.Key, out var v) && string.Equals(v, p.Value, StringComparison.Ordinal))
+        && before.ExpiresAt == after.ExpiresAt
+        && before.SourceTrust == after.SourceTrust;
 
     private async ValueTask<AlertRecord> GetAsync(Guid id, CancellationToken ct) =>
         await store.GetAsync(id, ct).ConfigureAwait(false) ?? throw new AlertRuleException("No such alert.");

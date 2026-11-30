@@ -8,6 +8,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Wire.Abstractions\Bazaar.Server.Wire.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Module.Identity\src\Module.Identity.Abstractions\Module.Identity.Abstractions.csproj" />
   </ItemGroup>
 </Project>

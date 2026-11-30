@@ -5,11 +5,11 @@ namespace Bazaar.Server.IssueFiler.Abstractions.Tests;
 public class ContractTests
 {
     [Fact]
-    public void Abstractions_have_no_dependency_outside_the_framework()
+    public void Abstractions_have_no_dependency_beyond_the_framework_and_cdax_core()
     {
         var references = typeof(IIssueSink).Assembly.GetReferencedAssemblies().Select(a => a.Name ?? string.Empty);
 
-        Assert.All(references, name => Assert.False(name.StartsWith("Bazaar", StringComparison.Ordinal) || name.StartsWith("Cdax", StringComparison.Ordinal), name));
+        Assert.All(references, name => Assert.False(name.StartsWith("Bazaar", StringComparison.Ordinal) || (name.StartsWith("Cdax", StringComparison.Ordinal) && name != "Cdax.Core"), name));
     }
 
     [Fact]

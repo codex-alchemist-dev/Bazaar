@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "calibration": "uncalibrated",
+  "npu_equivalent_gb": 2,
+  "vm_pair_mb": 6144,
+  "vm_host_reserve_mb": 4096,
+  "axes": {
+    "compute":        { "metric": "logical_threads", "light": 4,   "standard": 8,   "heavy": 16,   "max": 32 },
+    "memory":         { "metric": "ram_gb",          "light": 8,   "standard": 16,  "heavy": 32,   "max": 64 },
+    "graphics":       { "metric": "vram_gb",         "light": 1,   "standard": 4,   "heavy": 8,    "max": 16 },
+    "accelerator":    { "metric": "accel_gb",        "light": 2,   "standard": 6,   "heavy": 12,   "max": 24 },
+    "storage":        { "metric": "disk_gb",         "light": 128, "standard": 512, "heavy": 1024, "max": 2048 },
+    "virtualization": { "metric": "vm_pairs",        "light": 1,   "standard": 2,   "heavy": 4,    "max": 8 }
+  }
+}

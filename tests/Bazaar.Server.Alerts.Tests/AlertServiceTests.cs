@@ -109,4 +109,16 @@ public sealed class AlertServiceTests
     [Fact]
     public async Task Acting_on_an_unknown_alert_is_refused() =>
         await Assert.ThrowsAsync<AlertRuleException>(async () => await ((IAlertActions)Service()).AcknowledgeAsync(Guid.NewGuid(), AlertActor.Owner("o"), TestContext.Current.CancellationToken));
+    [Fact]
+    public async Task A_repeat_that_changes_nothing_writes_nothing_and_a_changed_payload_does()
+    {
+        var s = Service();
+        await s.PublishAsync(Pub(), TestContext.Current.CancellationToken);
+        var events = _store.Events.Count;
+        await s.PublishAsync(Pub(), TestContext.Current.CancellationToken);
+        Assert.Equal(events, _store.Events.Count);
+        await s.PublishAsync(Pub() with { PayloadIds = new Dictionary<string, string> { ["vote"] = "2" } }, TestContext.Current.CancellationToken);
+        Assert.Equal(events + 1, _store.Events.Count);
+        Assert.Equal("refreshed", _store.Events[^1].Kind);
+    }
 }
