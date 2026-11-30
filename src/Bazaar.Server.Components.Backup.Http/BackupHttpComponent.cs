@@ -20,7 +20,9 @@ public sealed class BackupHttpComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: ["backup"],
         SoftDependsOn: ["wire"],
-        Provides: ["backup:restore:http"]);
+        Provides: ["backup:restore:http"],
+        Description: "Owner-only HTTP routes for the restore wizard; answers 503 until a restore wizard factory is registered.",
+        Tags: ["backup", "http"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -47,3 +47,4 @@ server: Bazaar.Server.VmTransport.HyperVSocket.HyperVSocketTransportComponent
 server: Bazaar.Server.VmTransport.Vsock.VsockTransportComponent
 server: Bazaar.Wire.Schema.WireSchemaComponent
 server: Bazaar.Server.VmGuestNonce.VmGuestNonceComponent
+server: Bazaar.Server.VmEgress.Enforcers.EgressEnforcersComponent

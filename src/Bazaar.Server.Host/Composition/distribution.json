@@ -142,6 +142,7 @@
     { "type": "Bazaar.Server.Council.CouncilComponent", "assembly": "Bazaar.Server.Council" },
     { "type": "Bazaar.Server.Company.Constitution.ConstitutionComponent", "assembly": "Bazaar.Server.Constitution" },
     { "type": "Bazaar.Server.Council.Http.CouncilHttpComponent", "assembly": "Bazaar.Server.Council.Http" },
+    { "type": "Bazaar.Server.Council.Hosting.CouncilHostingComponent", "assembly": "Bazaar.Server.Council.Hosting" },
     { "type": "Bazaar.Server.Council.AgentTools.CouncilAgentToolsComponent", "assembly": "Bazaar.Server.Council.AgentTools" },
     { "type": "Bazaar.Server.CompanyMemory.CompanyMemoryComponent", "assembly": "Bazaar.Server.CompanyMemory" },
     { "type": "Bazaar.Server.Twin.TwinComponent", "assembly": "Bazaar.Server.Twin" },
@@ -190,6 +191,7 @@
     { "type": "Bazaar.Server.Valkey.ValkeyComponent", "assembly": "Bazaar.Server.Valkey" },
     { "type": "Bazaar.Server.Garnet.GarnetComponent", "assembly": "Bazaar.Server.Garnet" },
     { "type": "Bazaar.Server.Gateway.SystemPolicy.SystemPolicyComponent", "assembly": "Bazaar.Server.Gateway.SystemPolicy" },
+    { "type": "Bazaar.Server.Gateway.DefaultRoutes.DefaultRoutesComponent", "assembly": "Bazaar.Server.Gateway.DefaultRoutes" },
     // The one host IRateLimiter, counted in the cache provider above and falling back to an in-process limiter (doc 15, PROPOSED). It
     // replaces the limiters other components register with TryAdd, so it wins whatever the order.
     { "type": "Bazaar.RateLimits.Cache.RateLimitsCacheComponent", "assembly": "Bazaar.RateLimits.Cache" },

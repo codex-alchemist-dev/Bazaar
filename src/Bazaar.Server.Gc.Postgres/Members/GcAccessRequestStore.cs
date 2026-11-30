@@ -16,11 +16,36 @@ public sealed class GcAccessRequestStore(NpgsqlDataSource dataSource) : IGcAcces
         RETURNING id
         """;
 
-    private const string _listSql = """
-        SELECT id, gc_id, requester, status, created_at
+    private const string _columns = "id, gc_id, requester, status, created_at, decided_by, decided_seq, decided_at";
+
+    private const string _listSql = $"""
+        SELECT {_columns}
         FROM gc_access_request
         WHERE gc_id = $1 AND status = 'pending'
         ORDER BY created_at, id
+        """;
+
+    private const string _listAllSql = $"""
+        SELECT {_columns}
+        FROM gc_access_request
+        WHERE gc_id = $1 AND status <> 'withdrawn'
+        ORDER BY created_at, id
+        """;
+
+    private const string _getSql = $"SELECT {_columns} FROM gc_access_request WHERE id = $1";
+
+    // Set once: a resolved request keeps the first seq it was given.
+    private const string _setSeqSql = """
+        UPDATE gc_access_request SET decided_seq = $2
+        WHERE id = $1 AND status IN ('approved', 'denied') AND decided_seq IS NULL
+        """;
+
+    // Only an approved request can be revoked, and only once.
+    private const string _revokeSql = """
+        UPDATE gc_access_request
+        SET status = 'revoked', revoked_by = $2, revoked_at = $3
+        WHERE id = $1 AND status = 'approved'
+        RETURNING id
         """;
 
     // The status = 'pending' guard makes the transition happen once; a second resolve matches no row.
@@ -44,10 +69,40 @@ public sealed class GcAccessRequestStore(NpgsqlDataSource dataSource) : IGcAcces
     }
 
     /// <inheritdoc />
-    public async Task<IReadOnlyList<GcAccessRequestRecord>> ListPendingAsync(Guid gcId, CancellationToken ct)
+    public Task<IReadOnlyList<GcAccessRequestRecord>> ListPendingAsync(Guid gcId, CancellationToken ct) => ReadAsync(_listSql, gcId, ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<GcAccessRequestRecord>> ListAsync(Guid gcId, CancellationToken ct) => ReadAsync(_listAllSql, gcId, ct);
+
+    /// <inheritdoc />
+    public async Task<GcAccessRequestRecord?> GetAsync(Guid requestId, CancellationToken ct) =>
+        (await ReadAsync(_getSql, requestId, ct).ConfigureAwait(false)) is { Count: > 0 } rows ? rows[0] : null;
+
+    /// <inheritdoc />
+    public async Task SetDecidedSeqAsync(Guid requestId, long seq, CancellationToken ct)
     {
-        await using var cmd = dataSource.CreateCommand(_listSql);
-        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = gcId });
+        await using var cmd = dataSource.CreateCommand(_setSeqSql);
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = requestId });
+        cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = seq });
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> RevokeAsync(Guid requestId, Guid revokedBy, DateTimeOffset revokedAt, CancellationToken ct)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(revokedBy, Guid.Empty);
+
+        await using var cmd = dataSource.CreateCommand(_revokeSql);
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = requestId });
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = revokedBy });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = revokedAt });
+        return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) is not null;
+    }
+
+    private async Task<IReadOnlyList<GcAccessRequestRecord>> ReadAsync(string sql, Guid id, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand(sql);
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = id });
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
 
         var rows = new List<GcAccessRequestRecord>();
@@ -58,7 +113,10 @@ public sealed class GcAccessRequestStore(NpgsqlDataSource dataSource) : IGcAcces
                 reader.GetGuid(1),
                 reader.GetGuid(2),
                 reader.GetString(3),
-                reader.GetFieldValue<DateTimeOffset>(4)));
+                reader.GetFieldValue<DateTimeOffset>(4),
+                reader.IsDBNull(5) ? null : reader.GetGuid(5),
+                reader.IsDBNull(6) ? null : reader.GetInt64(6),
+                reader.IsDBNull(7) ? null : reader.GetFieldValue<DateTimeOffset>(7)));
         }
 
         return rows;
