@@ -29,6 +29,7 @@
     { "type": "Bazaar.Server.Export.Jsonl.ExportJsonlComponent", "assembly": "Bazaar.Server.Export.Jsonl" },
     { "type": "Bazaar.Server.Export.Csv.ExportCsvComponent", "assembly": "Bazaar.Server.Export.Csv" },
     { "type": "Bazaar.Server.Narrative.NarrativeComponent", "assembly": "Bazaar.Server.Narrative" },
+    { "type": "Bazaar.Server.Narrative.Postgres.NarrativePostgresComponent", "assembly": "Bazaar.Server.Narrative.Postgres" },
     { "type": "Bazaar.Server.Retention.Gateway.GatewayRetentionComponent", "assembly": "Bazaar.Server.Retention.Gateway" },
     { "type": "Bazaar.Server.Gateway.Catalogue.CatalogueComponent", "assembly": "Bazaar.Server.Gateway.Catalogue" },
     { "type": "Bazaar.Server.Identity.Kek.KekComponent", "assembly": "Bazaar.Server.Identity.Kek" },
@@ -214,6 +215,8 @@
     // Doc 76: optional re-import and offsite-sync modules. Both are off by default (manifest EnabledByDefault false); their ports fail closed until bound.
     { "type": "Bazaar.Server.Reimport.ReimportComponent", "assembly": "Bazaar.Server.Reimport" },
     { "type": "Bazaar.Server.ArchiveSync.ArchiveSyncComponent", "assembly": "Bazaar.Server.ArchiveSync" },
+    { "type": "Bazaar.Server.ArchiveSync.Postgres.ArchiveSyncPostgresComponent", "assembly": "Bazaar.Server.ArchiveSync.Postgres" },
+    { "type": "Bazaar.Server.Reimport.Postgres.ReimportPostgresComponent", "assembly": "Bazaar.Server.Reimport.Postgres" },
     { "type": "Bazaar.Server.MailPolicy.MailPolicyComponent", "assembly": "Bazaar.Server.MailPolicy" },
     { "type": "Bazaar.Server.MailDns.MailDnsComponent", "assembly": "Bazaar.Server.MailDns" },
     { "type": "Bazaar.Server.Privacy.PrivacyComponent", "assembly": "Bazaar.Server.Privacy" },

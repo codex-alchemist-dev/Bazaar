@@ -12,6 +12,7 @@ using Bazaar.Server.AccountApproval.Postgres;
 using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.AgentSafety;
 using Bazaar.Server.AgentSafety.Postgres;
+using Bazaar.Server.ArchiveSync.Postgres;
 using Bazaar.Server.Alerts.Postgres;
 using Bazaar.Server.AuditReader.Postgres;
 using Bazaar.Server.AuditSinks.Postgres;
@@ -76,6 +77,7 @@ using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.Postgres;
+using Bazaar.Server.Narrative.Postgres;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MemberRoster.Postgres;
 using Bazaar.Server.Mentions.Postgres;
@@ -86,6 +88,7 @@ using Bazaar.Server.Org.Postgres;
 using Bazaar.Server.Portability;
 using Bazaar.Server.Portability.Postgres;
 using Bazaar.Server.Portability.Sandbox;
+using Bazaar.Server.Reimport.Postgres;
 using Bazaar.Server.Presence.Postgres;
 using Bazaar.Server.Projects.Postgres;
 using Bazaar.Server.ReaderSessions.Postgres;
@@ -185,6 +188,10 @@ public static class HostApplicationExtensions
         // The job queue is a Cdax module (Module.Jobs repository); its Bazaar component owns the Postgres store, the poller and the health contract (doc 82, doc 46 section 10).
         new Bazaar.Server.Jobs.JobsComponent().AddServices(services, configuration);
         services.AddBazaarPortabilityPostgres();
+        // Doc 76: the durable stores of the optional re-import, offsite-sync and narrative modules. TryAdd, so they win over those modules' fail-closed or in-process defaults.
+        services.AddBazaarReimportPostgres();
+        services.AddBazaarArchiveSyncPostgres();
+        services.AddBazaarNarrativePostgres();
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();

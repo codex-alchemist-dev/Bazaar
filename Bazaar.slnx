@@ -327,8 +327,10 @@
     <Project Path="src/Bazaar.Server.SleepWake.Systemd/Bazaar.Server.SleepWake.Systemd.csproj" />
     <Project Path="src/Bazaar.Server.ArchiveSync.Abstractions/Bazaar.Server.ArchiveSync.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ArchiveSync/Bazaar.Server.ArchiveSync.csproj" />
+    <Project Path="src/Bazaar.Server.ArchiveSync.Postgres/Bazaar.Server.ArchiveSync.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Reimport.Abstractions/Bazaar.Server.Reimport.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Reimport/Bazaar.Server.Reimport.csproj" />
+    <Project Path="src/Bazaar.Server.Reimport.Postgres/Bazaar.Server.Reimport.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.MailPolicy.Abstractions/Bazaar.Server.MailPolicy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.MailPolicy/Bazaar.Server.MailPolicy.csproj" />
     <Project Path="src/Bazaar.Server.MailDns.Abstractions/Bazaar.Server.MailDns.Abstractions.csproj" />
@@ -518,6 +520,7 @@
     <Project Path="src/Bazaar.Server.Export.Csv/Bazaar.Server.Export.Csv.csproj" />
     <Project Path="src/Bazaar.Server.Narrative.Abstractions/Bazaar.Server.Narrative.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Narrative/Bazaar.Server.Narrative.csproj" />
+    <Project Path="src/Bazaar.Server.Narrative.Postgres/Bazaar.Server.Narrative.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.ReaderSessions/Bazaar.Server.ReaderSessions.csproj" />
     <Project Path="src/Bazaar.Server.ReaderSessions.Abstractions/Bazaar.Server.ReaderSessions.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ReaderSessions.Postgres/Bazaar.Server.ReaderSessions.Postgres.csproj" />
@@ -1041,7 +1044,9 @@
     <Project Path="tests/Bazaar.Server.SleepWake.ActivationProxy.Tests/Bazaar.Server.SleepWake.ActivationProxy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SleepWake.Systemd.Tests/Bazaar.Server.SleepWake.Systemd.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ArchiveSync.Tests/Bazaar.Server.ArchiveSync.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.ArchiveSync.Postgres.Tests/Bazaar.Server.ArchiveSync.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Reimport.Tests/Bazaar.Server.Reimport.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Reimport.Postgres.Tests/Bazaar.Server.Reimport.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailPolicy.Tests/Bazaar.Server.MailPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailDns.Tests/Bazaar.Server.MailDns.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Privacy.Tests/Bazaar.Server.Privacy.Tests.csproj" />
@@ -1169,6 +1174,7 @@
     <Project Path="tests/Bazaar.Server.Export.Jsonl.Tests/Bazaar.Server.Export.Jsonl.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Export.Csv.Tests/Bazaar.Server.Export.Csv.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Narrative.Tests/Bazaar.Server.Narrative.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Narrative.Postgres.Tests/Bazaar.Server.Narrative.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Rubedo.Analysis.Tests/Bazaar.Rubedo.Analysis.Tests.csproj" />
     <Project Path="tests/Bazaar.Rubedo.Docs.Tests/Bazaar.Rubedo.Docs.Tests.csproj" />
     <Project Path="tests/Bazaar.Rubedo.LanguageServer.Tests/Bazaar.Rubedo.LanguageServer.Tests.csproj" />
