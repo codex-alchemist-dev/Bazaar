@@ -83,7 +83,6 @@ public static class GatewayCompositionExtensions
         services.AddBazaarAgentGrantRepair();
 
         services.TryAddSingleton(new BreakerOptions());
-        services.TryAddSingleton<HttpClient>(_ => new HttpClient());
         services.TryAddSingleton<ICatalogueSchedule>(sp =>
             sp.GetService<ISettingStore>() is { } store ? new SettingCatalogueSchedule(store) : new NoCatalogueSchedule());
         services.TryAddSingleton<HealthTracker>(sp =>

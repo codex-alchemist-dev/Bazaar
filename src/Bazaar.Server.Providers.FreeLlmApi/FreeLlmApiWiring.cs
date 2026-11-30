@@ -1,3 +1,4 @@
+using Bazaar.Resilience;
 using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Gateway.Policy;
@@ -21,7 +22,9 @@ public static class FreeLlmApiWiring
     public static HttpClient CreateHttpClient(FreeLlmApiOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return new HttpClient { Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds) };
+        var profile = HttpResilienceProfile.Llm();
+        profile.AttemptTimeout = TimeSpan.FromSeconds(Math.Max(1, options.TimeoutSeconds));
+        return ResilientHttpClient.Create("freellmapi", profile);
     }
 
     /// <summary>
