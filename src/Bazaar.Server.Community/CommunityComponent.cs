@@ -1,4 +1,5 @@
 using Bazaar.Approvals;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Community;
 using Bazaar.Server.Community.Actions;
@@ -33,7 +34,10 @@ public sealed class CommunityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:community"]);
+        Provides: ["feature:community"],
+        // Owner keys, the HTTP rate bucket and the connection authenticator are used when present; without them the draft decision
+        // and the owner-only routes answer "unavailable" (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+        SoftDependsOn: ["approvals", "wire", "http-rate-limiting"]);
 
     /// <summary>
     /// Policy entry for <c>community.propose_post</c> (doc 36 WP8, PROPOSED). The tool only stores a draft; the post needs the sponsor's
@@ -67,7 +71,7 @@ public sealed class CommunityComponent : ICdaxModule
         services.TryAddSingleton(new CommunityDraftOptions());
         services.TryAddSingleton(sp => new CommunityDraftDecisionHandler(
             sp.GetRequiredService<ICommunityDraftStore>(),
-            sp.GetRequiredService<IOwnerKeyRegistry>(),
+            RequireOwnerKeys(sp),
             sp.GetServices<ICommunityAdapter>(),
             sp.GetRequiredService<CommunityActionStore>(),
             sp.GetRequiredService<ICommunityPolicySource>(),
@@ -111,4 +115,12 @@ public sealed class CommunityComponent : ICdaxModule
         services.AddSingleton(ProposePostCapability);
         services.AddSingleton(CommunityProposePostTool.Definition);
     }
+
+    /// <summary>
+    /// The owner's device keys for a draft decision. Without the approvals module the decision is "unavailable": the draft routes
+    /// already answer <see cref="InvalidOperationException"/> from this factory as 503, and <see cref="PartUnavailableException"/> is one.
+    /// </summary>
+    private static IOwnerKeyRegistry RequireOwnerKeys(IServiceProvider services) =>
+        services.GetOptional<IOwnerKeyRegistry>("community", "draft-decision")
+        ?? throw new PartUnavailableException(new DegradedPart("community", "draft-decision", [nameof(IOwnerKeyRegistry)]));
 }
