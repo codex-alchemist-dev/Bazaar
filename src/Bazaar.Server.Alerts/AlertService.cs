@@ -13,13 +13,16 @@ public sealed class AlertService(
     IEnumerable<IAlertSubscriber> subscribers,
     TimeProvider? time = null,
     ILogger<AlertService>? logger = null,
-    int publishPerMinute = 60) : IAlertPublisher, IAlertActions
+    int publishPerMinute = 60,
+    AlertRuntimeSettings? runtime = null) : IAlertPublisher, IAlertActions
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly IAlertSubscriber[] _subscribers = subscribers.ToArray();
     private readonly Dictionary<string, (long Minute, int Count)> _window = new(StringComparer.Ordinal);
     private readonly Lock _gate = new();
     private long _overflow;
+
+    private int Cap => runtime?.PublishPerMinute ?? publishPerMinute;
 
     /// <summary>Publications refused by the per-producer rate cap since start. The pane shows it, so overflow is never silent.</summary>
     public long OverflowCount => Interlocked.Read(ref _overflow);
@@ -30,7 +33,7 @@ public sealed class AlertService(
         if (!TryTake(publication.Producer))
         {
             Interlocked.Increment(ref _overflow);
-            if (logger is not null) AlertLog.PublishRefused(logger, publication.Producer, publishPerMinute);
+            if (logger is not null) AlertLog.PublishRefused(logger, publication.Producer, Cap);
             return null;
         }
 
@@ -133,7 +136,7 @@ public sealed class AlertService(
             var (m, c) = _window.GetValueOrDefault(producer);
             c = m == minute ? c + 1 : 1;
             _window[producer] = (minute, c);
-            return c <= publishPerMinute;
+            return c <= Cap;
         }
     }
 }

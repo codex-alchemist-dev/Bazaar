@@ -7,7 +7,10 @@ using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Skimmer;
 using Bazaar.Server.Gc.Skimmer.Postgres;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Skimmer.Data;
 using Bazaar.Server.Skimmer.Digest;
+using Bazaar.Server.Skimmer.Labels;
+using Bazaar.Server.Skimmer.Rules;
 using Bazaar.Server.Skimmer.Scoring;
 using Bazaar.Server.Skimmer.Shadow;
 using Bazaar.Server.Wire.Sync;
@@ -106,22 +109,54 @@ public sealed class GcSkimmerTests(GcDb db) : IClassFixture<GcDb>
     }
 
     [Fact]
-    public async Task A_quarantined_message_is_never_read_for_scoring_or_promotion()
+    public async Task A_quarantined_message_is_flagged_for_the_rules_and_its_text_is_never_opened()
     {
-        // Doc 01, "Provenance and trust": quarantined events are never delivered, and the digest path must not promote them.
+        // Doc 01, "Provenance and trust": quarantined events are never delivered. Doc 13: the rules stage records a quarantine defer,
+        // so the message comes back flagged (SenderQuarantined) with no text, and the scorer can never see it.
         GcTestSkip.WithoutDatabase();
         var ct = TestContext.Current.CancellationToken;
         var agent = new GcPrincipal(Guid.NewGuid(), PrincipalKind.Agent, "Charles");
         var gc = await NewGcAsync("general", ct, agent);
         var kept = await PostAsync(gc, _owner, "fine", [], ct);
-        var bad = await PostAsync(gc, _owner, "poisoned", [], ct);
+        var bad = await PostAsync(gc, _owner, "poisoned", [agent.Id], ct);
         await Writer().AppendAsync(
             new AppendRequest(gc, GcEventKinds.Quarantine, AuthorKind.System, Guid.Empty, SourceTrust.System, "q1") { TargetSeq = bad }, ct);
         var entry = Agent(agent.Id, "charles");
 
         var messages = await new PgShadowMessageSource(db.DataSource, Texts(), new Directory(entry)).ReadAfterAsync(gc, entry.Agent, 0, 10, ct);
 
-        Assert.Equal([kept], messages.Select(m => m.Message.Seq));
+        Assert.Equal([kept, bad], messages.Select(m => m.Message.Seq));
+        Assert.False(messages[0].Facts.SenderQuarantined);
+        Assert.True(messages[1].Facts.SenderQuarantined);
+        Assert.Equal(string.Empty, messages[1].Message.Text);
+        var decision = RulesStage.Evaluate(messages[1].Facts, new GateRuleSettings());
+        Assert.Equal((GatePaths.Quarantine, GateDecisions.Defer), (decision.Path, decision.Decision));
+    }
+
+    [Fact]
+    public async Task Critical_comes_from_the_optional_port_and_a_missing_or_throwing_port_means_not_critical()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var agent = new GcPrincipal(Guid.NewGuid(), PrincipalKind.Agent, "Charles");
+        var gc = await NewGcAsync("general", ct, agent);
+        var seq = await PostAsync(gc, _owner, "please decide", [], ct);
+        var entry = Agent(agent.Id, "charles");
+
+        var without = await new PgShadowMessageSource(db.DataSource, Texts(), new Directory(entry)).ReadAfterAsync(gc, entry.Agent, 0, 10, ct);
+        var yes = await new PgShadowMessageSource(db.DataSource, Texts(), new Directory(entry), new CriticalPort(true)).ReadAfterAsync(gc, entry.Agent, 0, 10, ct);
+        var throwing = await new PgShadowMessageSource(db.DataSource, Texts(), new Directory(entry), new CriticalPort(null)).ReadAfterAsync(gc, entry.Agent, 0, 10, ct);
+
+        Assert.False(Assert.Single(without).Facts.IsCritical);
+        Assert.True(Assert.Single(yes).Facts.IsCritical);
+        Assert.False(Assert.Single(throwing).Facts.IsCritical);
+        Assert.Equal(seq, yes[0].Message.Seq);
+    }
+
+    private sealed class CriticalPort(bool? answer) : IShadowCriticalSource
+    {
+        public Task<bool> IsCriticalAsync(Guid gcId, long seq, Guid agentId, CancellationToken ct) =>
+            answer is { } a ? Task.FromResult(a) : throw new InvalidOperationException("port down");
     }
 
     [Fact]
@@ -160,5 +195,46 @@ public sealed class GcSkimmerTests(GcDb db) : IClassFixture<GcDb>
         Assert.True(decision.Shadow);
         Assert.Equal("wake", decision.Decision);
         Assert.Equal(0, await host.RunGcAsync(gc, ct));
+    }
+
+    [Fact]
+    public async Task A_pass_labels_outcomes_and_a_failing_label_source_does_not_fail_the_pass()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var member = new GcPrincipal(Guid.NewGuid(), PrincipalKind.Agent, "Member");
+        var gc = await NewGcAsync("general", ct, member);
+        await PostAsync(gc, _owner, "please look", [member.Id], ct);
+        var directory = new Directory(Agent(member.Id, "member"));
+        var consumer = new ShadowConsumer(new ShadowGate(new FakeScorer([])), new PgShadowMessageSource(db.DataSource, Texts(), directory), new MemoryStore());
+        var options = new GcShadowConsumerOptions(new ShadowSettings());
+        var outcomes = new CountingOutcomes();
+
+        var labelled = new GcShadowConsumerHost(
+            new NoNotifications(), directory, consumer, db.DataSource, options, NullLogger<GcShadowConsumerHost>.Instance,
+            new OutcomeLabelService(new NullLabels(), outcomes));
+        Assert.Equal(1, await labelled.RunGcAsync(gc, ct));
+        Assert.Equal([gc], outcomes.Gcs);
+
+        var broken = new GcShadowConsumerHost(
+            new NoNotifications(), directory, consumer, db.DataSource, options, NullLogger<GcShadowConsumerHost>.Instance,
+            new OutcomeLabelService(new NullLabels(), new CountingOutcomes(fail: true)));
+        Assert.Equal(0, await broken.RunGcAsync(gc, ct));
+    }
+
+    private sealed class NullLabels : IGateLabelStore
+    {
+        public Task InsertAsync(NewGateLabel label, CancellationToken ct) => Task.CompletedTask;
+    }
+
+    private sealed class CountingOutcomes(bool fail = false) : IShadowOutcomeSource
+    {
+        public List<Guid> Gcs { get; } = [];
+
+        public Task<IReadOnlyList<OutcomeCandidate>> ListDueAsync(Guid gcId, TimeSpan window, DateTimeOffset now, int limit, CancellationToken ct)
+        {
+            Gcs.Add(gcId);
+            return fail ? throw new InvalidOperationException("outcome source down") : Task.FromResult<IReadOnlyList<OutcomeCandidate>>([]);
+        }
     }
 }

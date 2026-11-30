@@ -77,8 +77,9 @@ public sealed class ShadowGate(IRelevanceScorer scorer)
             {
                 var agent = agents[i];
                 var result = results?.FirstOrDefault(r => r.AgentId == agent.Facts.AgentId);
+                // No results at all, or none for this agent, means the scorer failed: record it apart from a plain defer.
                 decisions[i] = result is null
-                    ? Record(agent, GatePaths.Default, GateDecisions.Defer, null, null)
+                    ? Record(agent, GatePaths.ScorerFailed, GateDecisions.Defer, null, null)
                     : result.ScoreBasisPoints >= settings.ThresholdBasisPoints
                         ? Record(agent, GatePaths.Scored, GateDecisions.Wake, result.Category, result.ScoreBasisPoints)
                         : Record(agent, GatePaths.Default, GateDecisions.Defer, result.Category, result.ScoreBasisPoints);
