@@ -118,3 +118,49 @@ public sealed class IsolateRunner(IEnumerable<IKodoIsolationTarget> targets) : I
             : KodoActionResult.Failed("isolate_failed", "Could not isolate: " + string.Join(", ", failed));
     }
 }
+
+/// <summary>
+/// Closes the active incident (doc 46 section 16.3: exit is never automatic and needs the exit control with step-up). The incident controller
+/// owns the approval, through the Kodo approval gate, so the Responder does not ask a second time. With no controller or no active incident
+/// there is nothing to close and it says so.
+/// </summary>
+public sealed class IncidentExitRunner(Cdax.Kodo.Incidents.IncidentController? controller) : IKodoActionRunner
+{
+    /// <inheritdoc />
+    public string Control => "incidentExit";
+
+    /// <inheritdoc />
+    public bool OwnsApproval => true;
+
+    /// <inheritdoc />
+    public async ValueTask<KodoActionResult> RunAsync(KodoActionRequest request, CancellationToken cancellationToken)
+    {
+        if (controller is null)
+        {
+            return KodoActionResult.Failed("no_incident_support", "Incident handling is not set up on this server.");
+        }
+
+        Cdax.Kodo.Incidents.IncidentRecord? active = await controller.ActiveAsync(cancellationToken).ConfigureAwait(false);
+        if (active is null)
+        {
+            return KodoActionResult.Failed("no_active_incident", "There is no open incident to close.");
+        }
+
+        Cdax.Kodo.Incidents.IncidentResult result = await controller.AdvanceAsync(
+            new Cdax.Kodo.Incidents.IncidentAdvanceRequest(
+                active.Id,
+                Cdax.Kodo.Incidents.IncidentPhase.Closed,
+                "owner-" + request.Caller.Id.ToString("N"),
+                "owner_exit",
+                new HashSet<string>(StringComparer.Ordinal) { Cdax.Kodo.Responder.KodoControls.IncidentExit },
+                null),
+            cancellationToken).ConfigureAwait(false);
+
+        return result switch
+        {
+            { Ok: true } => KodoActionResult.Handed("The incident was closed and the freeze lifted."),
+            { Code: "approval_pending" } => KodoActionResult.AwaitingApproval("Waiting for the owner to approve closing the incident. Send the same request again after approving."),
+            _ => KodoActionResult.Failed(result.Code, "The incident was not closed."),
+        };
+    }
+}
