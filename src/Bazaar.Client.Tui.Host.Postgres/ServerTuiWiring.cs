@@ -31,12 +31,6 @@ namespace Bazaar.Client.Tui.Host;
 /// </summary>
 public sealed class ServerTuiWiring : ITuiHostWiring
 {
-    public async Task<InstallWiring> OpenInstallAsync(IReadOnlyDictionary<string, string?> variables, CancellationToken ct)
-    {
-        var gate = await PostgresApplyGate.FromEnvironmentAsync(variables, ct).ConfigureAwait(false);
-        return new InstallWiring(gate, gate);
-    }
-
     public async Task<OpsWiring?> OpenOpsAsync(IReadOnlyDictionary<string, string?> variables, CancellationToken ct)
     {
         var gate = await PostgresApplyGate.FromEnvironmentAsync(variables, ct).ConfigureAwait(false);

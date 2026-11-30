@@ -6,7 +6,7 @@ architecture-baseline 7
 client-avalonia-baseline 0
 core-reference-baseline 1
 feature-abstractions-baseline 0
-host-durable-store-baseline 7
+host-durable-store-baseline 5
 module-manifest-baseline 0
 module-server-reference-baseline 0
 npgsql-feature-baseline 0
