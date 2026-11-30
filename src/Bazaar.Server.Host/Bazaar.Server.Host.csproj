@@ -173,6 +173,9 @@
     <ProjectReference Include="..\Bazaar.Server.GitHub\Bazaar.Server.GitHub.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GitHub.Postgres\Bazaar.Server.GitHub.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Roles\Bazaar.Roles.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Notifications\Bazaar.Server.Notifications.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Notifications.Fcm\Bazaar.Server.Notifications.Fcm.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Notifications.UnifiedPush\Bazaar.Server.Notifications.UnifiedPush.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Garnet\Bazaar.Server.Garnet.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Valkey\Bazaar.Server.Valkey.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WebAdmin\Bazaar.Server.WebAdmin.csproj" />
