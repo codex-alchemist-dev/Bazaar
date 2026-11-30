@@ -31,6 +31,7 @@ public sealed class GcSkimmerComponent : ICdaxModule
         var section = configuration.GetSection("Bazaar:Skimmer");
         var depth = int.TryParse(section["QueueDepthLimit"], out var d) && d >= 1 ? d : 200;
         var batch = int.TryParse(section["BatchSize"], out var b) && b >= 1 ? b : 50;
-        services.AddSingleton(sp => new GcShadowConsumerOptions(sp.GetRequiredService<ShadowSettings>(), depth, batch));
+        var pending = int.TryParse(section["MaxPendingGcs"], out var p) && p >= 1 ? p : 4096;
+        services.AddSingleton(sp => new GcShadowConsumerOptions(sp.GetRequiredService<ShadowSettings>(), depth, batch, pending));
     }
 }
