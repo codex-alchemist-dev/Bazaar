@@ -33,7 +33,7 @@ public sealed record LinuxUpdaterSettings
     /// <summary>Setting <c>update.channel</c>: one of <see cref="ReleaseChannels.All"/>. Default Stable.</summary>
     public string Channel { get; init; } = ReleaseChannels.Stable;
 
-    /// <summary>True on the owner's install. <see cref="ReleaseChannels.LatestCommit"/> is refused everywhere else (doc 30 section 5).</summary>
+    /// <summary>True on the owner's install. <see cref="ReleaseChannels.Nightly"/> is refused everywhere else until the owner decides otherwise (doc 30 section 5).</summary>
     public bool IsOwnerInstall { get; init; }
 
     /// <summary>Setting <c>update.skip_versions</c>: SemVer versions that are never offered or installed. Default empty.</summary>

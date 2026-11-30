@@ -10,6 +10,7 @@
     { "type": "Bazaar.Client.RyuseiFuda.RyuseiFudaPanes", "assembly": "Bazaar.Client.RyuseiFuda.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Org.OrgPanes", "assembly": "Bazaar.Client.Org.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Calendar.CalendarPanes", "assembly": "Bazaar.Client.Calendar.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Mail.MailPanes", "assembly": "Bazaar.Client.Mail.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Interrupts.InterruptPanes", "assembly": "Bazaar.Client.Interrupts.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Kodo.Panes.KodoPanes", "assembly": "Bazaar.Client.Kodo.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Council.CouncilPanes", "assembly": "Bazaar.Client.Council.Avalonia", "member": "Modules" },

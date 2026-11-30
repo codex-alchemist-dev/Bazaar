@@ -30,7 +30,7 @@ public static class SetupWizardSteps
     private const string _windowsProvider = "dpapi";
     private const string _requiredMessage = "This answer is required.";
 
-    private static readonly string[] _releaseChannels = ["alpha", "beta", "stable", "ltsc", "latest-commit"];
+    private static readonly string[] _releaseChannels = ["ltsc", "stable", "beta", "nightly"];
     private static readonly string[] _kekProviders = ["env", "file", "dpapi", "systemd-creds"];
     private static readonly string[] _identityKekProviders = ["file", "dpapi", "openbao", "tpm"];
     private static readonly string[] _statusBinds = ["loopback", "lan", "tailscale"];
