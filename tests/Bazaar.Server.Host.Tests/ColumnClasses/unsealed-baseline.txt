@@ -1,0 +1,27 @@
+# Registry columns classified A, B or C that are still stored in plaintext (doc 63 section 9). The list only shrinks: when a column is sealed, set sealed=true in the registry and delete its line here.
+approval.payload
+approval.target
+bot_profile.contact
+community_action.body
+constellation_memory_revision.title
+device.label
+entry_ref.snapshot
+gc.metadata
+gc.title
+gc_event.payload
+gw_provider.headers
+human.display_name
+job.last_error
+job.payload
+mail_message.auth_json
+mail_message.from_addr
+privacy_settings.contact
+ryusei_fire.cause
+ryusei_trigger.spec
+session_taint.sources
+soul_versions.preferences
+task_events.payload
+tasks.title
+turn.context_manifest
+turn_step.response
+vault_docs.title

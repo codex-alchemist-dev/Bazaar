@@ -44,8 +44,24 @@ public sealed record WireGcMessage(
 /// <param name="Text">Message text.</param>
 /// <param name="Mentions">Principals mentioned.</param>
 /// <param name="ReplyToN">Sequence number replied to.</param>
+/// <param name="MentionSpans">
+/// [PROPOSED, wire 1.4] Structured mention spans over <paramref name="Text"/> (docs/design/01 "Mentions"). When present, the
+/// server derives the message's mentions from the valid spans and ignores <paramref name="Mentions"/>; an invalid span is
+/// dropped and its text stays plain. When null the id-only behaviour of <paramref name="Mentions"/> is unchanged.
+/// </param>
 [WirePayload(WireTypes.GcSend)]
-public sealed record GcSend(Guid GcId, string Text, IReadOnlyList<Guid>? Mentions, long? ReplyToN);
+public sealed record GcSend(Guid GcId, string Text, IReadOnlyList<Guid>? Mentions, long? ReplyToN, IReadOnlyList<WireMentionSpan>? MentionSpans = null);
+
+/// <summary>
+/// [PROPOSED, wire 1.4] One structured mention in a <c>gc.send</c> body: the text slice <c>[Start, Start + Length)</c> is the
+/// mention (it begins with <c>@</c>) and names <c>PrincipalId</c>. Offsets count UTF-16 code units of <c>Text</c> exactly as sent
+/// (the unit of .NET and JavaScript string indexes), so an emoji outside the BMP counts as two.
+/// </summary>
+/// <param name="Start">Zero-based UTF-16 offset of the first unit of the mention text.</param>
+/// <param name="Length">Number of UTF-16 units the mention covers.</param>
+/// <param name="PrincipalId">The stable principal id the client resolved the handle to.</param>
+[WirePayload]
+public sealed record WireMentionSpan(int Start, int Length, Guid PrincipalId);
 
 /// <summary>Request <c>gc.edit</c>: replaces the text of a message the sender wrote. The envelope <c>id</c> is the idempotency key.</summary>
 /// <param name="GcId">The group chat.</param>

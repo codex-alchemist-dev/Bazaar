@@ -10,9 +10,13 @@ namespace Bazaar.Server.SleepWake;
 /// </summary>
 public sealed class AuditSleepWakeEventSink(IAuditLog audit) : ISleepWakeEventSink
 {
-    /// <summary>The audit kind of an event kind (<c>policy_changed</c> is <c>sleepwake.policy.changed</c>).</summary>
-    public static string AuditKind(string eventKind) =>
-        eventKind == SleepWakeEventKinds.PolicyChanged ? "sleepwake.policy.changed" : "sleepwake." + eventKind;
+    /// <summary>The audit kind of an event kind (<c>policy_changed</c> is <c>sleepwake.policy.changed</c>, <c>action_denied</c> is <c>sleepwake.action.denied</c>).</summary>
+    public static string AuditKind(string eventKind) => eventKind switch
+    {
+        SleepWakeEventKinds.PolicyChanged => "sleepwake.policy.changed",
+        SleepWakeEventKinds.ActionDenied => "sleepwake.action.denied",
+        _ => "sleepwake." + eventKind,
+    };
 
     /// <inheritdoc />
     public async ValueTask PublishAsync(SleepWakeEvent evt, CancellationToken ct)

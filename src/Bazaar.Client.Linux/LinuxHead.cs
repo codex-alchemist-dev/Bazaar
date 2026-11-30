@@ -176,6 +176,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
             .WithCommunity(ClientServer.Current)
+            .WithOptionalPanes(ClientServer.Current, options.Paths.StateDirectory, options.ClientBuild)
             .WithHiveGrants(_sharedWire.Requester)
             .With<PaneRefresh>(_paneRefresh)
             .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(_sharedWire.Requester))

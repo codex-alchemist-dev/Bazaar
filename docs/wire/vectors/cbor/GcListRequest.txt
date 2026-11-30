@@ -1,7 +1,7 @@
 Golden frame: GcListRequest
 Codec: cbor (binary)
-Protocol: 1.2
-Schema hash: sha256:0b8c17d036d7871f339519939d97dad68315ac8d3148177dd9022e2541d4c806
+Protocol: 1.4
+Schema hash: sha256:80f81911618b7c2ea886292ad507ecedc4f776c84bb0b6533b80b759dcbeffe2
 Payload record: Bazaar.Contracts.Wire.GcListRequest
 Envelope: v=1 t=gc.list k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 136 bytes
