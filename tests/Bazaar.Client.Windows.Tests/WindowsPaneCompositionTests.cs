@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Client.Core.Panes;
+using Bazaar.Client.GitGui;
 using Bazaar.Client.Hive;
 using Bazaar.Client.Hive.Grants;
 using Bazaar.Client.Modules;
@@ -57,6 +58,25 @@ public sealed class WindowsPaneCompositionTests
         var shipped = loaded.Only(modules);
 
         foreach (var (kind, _) in _validModels)
+        {
+            Assert.Contains(shipped, module => module.Id == kind);
+        }
+    }
+
+    [Fact]
+    public void Git_community_and_terminal_panes_load_through_the_loader_path()
+    {
+        // These panes were silently dropped on Windows: the head keeps only IClientModule entries (ClientModuleLoadResult.Only).
+        string[] kinds =
+        [
+            GitGuiPaneKinds.View, GitGuiPaneKinds.Prs, GitGuiPaneKinds.Pr, GitGuiPaneKinds.Diff,
+            PaneKinds.CommunityDrafts, PaneKinds.CommunityLog, PaneKinds.Terminal,
+        ];
+        var modules = WindowsModules.Create();
+        var loaded = ClientModuleHost.Load(modules.OfType<IClientModule>(), ClientHostFacts.Current(), _ => { });
+        var shipped = loaded.Only(modules);
+
+        foreach (var kind in kinds)
         {
             Assert.Contains(shipped, module => module.Id == kind);
         }
