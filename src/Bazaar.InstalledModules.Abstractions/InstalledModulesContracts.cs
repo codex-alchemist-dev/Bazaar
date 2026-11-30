@@ -36,6 +36,12 @@ public interface IInstalledModules
     /// <summary>Dry run. Writes nothing.</summary>
     InstalledChangePreview Preview(string moduleId, bool enable);
 
+    /// <summary>
+    /// Writes the install set for a whole selection: every shipped module in <paramref name="selectedModuleIds"/> is on, every other is off.
+    /// Ids the build does not ship are ignored. A selection that leaves an enabled module without a hard dependency is refused and writes nothing.
+    /// </summary>
+    Task<InstalledChangeResult> ApplySelectionAsync(string actor, IReadOnlyCollection<string> selectedModuleIds, CancellationToken ct = default);
+
     /// <summary>Commits against <paramref name="expectedRevision"/>. A refused or stale change commits nothing. <paramref name="actor"/> is the canonical <c>kind:id</c> principal.</summary>
     Task<InstalledChangeResult> SetEnabledAsync(string actor, string moduleId, bool enable, long expectedRevision, CancellationToken ct = default);
 }
