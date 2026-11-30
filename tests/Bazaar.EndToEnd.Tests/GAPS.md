@@ -1,6 +1,6 @@
 # End-to-end gaps
 
-Found while building the smoke harness (`Bazaar.EndToEnd.Tests`). Each gap is also a skipped test in `GapTests.cs`. The harness
+Found while building the smoke harness (`Bazaar.EndToEnd.Tests`). Each gap is also a test in `GapTests.cs` that fails if its row here is dropped (no skips, doc 34). The harness
 does not work around a gap silently: where it has to stand in for a missing step, the stand-in is named here.
 
 What the harness proves today, on every Linux CI run: the real `Bazaar.Server.Host` process migrates an empty Postgres database,
@@ -29,3 +29,14 @@ Open follow-ups for the push lead: gaps 2 and 3 block "create a company" and "si
 that a client works end to end.
 
 The Claude Code provider (#1066) has a fake CLI under `tests/Bazaar.Server.Providers.ClaudeCode.FakeCli`; the harness uses the FreeLLMAPI stub instead, which needs no merged PR. A second run on the `claude-code` route can be added after #1066 merges.
+
+## Skips that need hardware or a database (tracked, doc 34)
+
+A skip passes without proving anything, so the verification gate counts skip sites (`Skip =`, `Assert.Skip`, `Assert.SkipWhen`,
+`Assert.SkipUnless`) at base and head and fails a change that raises the count. Remaining known skips:
+
+- Database tests skip only on Windows with no PostgreSQL available. Run `scripts/get-test-postgres.ps1` once (installs to
+  `V:\TOOL\postgres`) or set `BAZAAR_TEST_PG`; then they run, and the test process prints
+  `[bazaar-test-pg] origin=...; test databases created=N` so the run shows how many database tests ran.
+- Needs a real Hyper-V host (the NUC): `HyperVEgressEnforcerTests` real-host test, `RealHostTests` in `Bazaar.Server.VmMounts.Providers.Tests`.
+- Needs a real network or terminal: `WebTransportRealNetTests`, `CalcinatoPtySmokeTests`.

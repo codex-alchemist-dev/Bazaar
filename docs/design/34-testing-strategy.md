@@ -75,6 +75,7 @@ The checker runs in a clean clone, not in the agent's working tree. It stores ex
 | Test count | Head has fewer tests than base |
 | Test edits | Test files changed without a reviewer flag |
 | Skips | New `Skip` or `Explicit` attribute |
+| Skip sites | Count of `Skip =`, `Assert.Skip`, `Assert.SkipWhen` and `Assert.SkipUnless` rises from base to head |
 | Timeouts | A timed-out command is recorded as success |
 | UI change | A UI file changed with no Headless test change |
 | Behaviour change | Source changed with no test change (warning, not a gate) |
