@@ -2,6 +2,7 @@ using Bazaar.Degradation;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Skimmer.Data;
+using Bazaar.Server.Skimmer.Promotion;
 using Bazaar.Server.Skimmer.Rules;
 using Bazaar.Server.Skimmer.Scoring;
 using Bazaar.Server.Skimmer.Settings;
@@ -64,6 +65,38 @@ public sealed class SkimmerComponent : ICdaxModule
             sp.GetRequiredService<ShadowGate>(),
             sp.GetRequiredService<IShadowMessageSource>(),
             sp.GetRequiredService<IShadowDecisionStore>(),
+            model));
+
+        // Promotion (doc 13): off unless skimmer.mode is defer AND the promotion gate passes AND an inbox sink is registered (PromotionGuard). With the
+        // default mode nothing below is ever called; every missing piece makes the guard say no, so nothing wakes early.
+        var cap = int.TryParse(section["ScoredWakeCapPerHour"], out var capValue) ? capValue : 20;
+        var outageThreshold = int.TryParse(section["OutageFailureThreshold"], out var ot) && ot >= 1 ? ot : 3;
+        services.AddSingleton(new PromotionSettings(ScoredWakeCapPerHour: cap, OutageFailureThreshold: outageThreshold));
+        services.TryAddSingleton<ScorerOutageMonitor>();
+        services.TryAddSingleton<IPromotionSettingsProvider>(sp => new PromotionSettingsProvider(
+            sp.GetRequiredService<PromotionSettings>(), sp.GetService<ISettingStore>()));
+        services.TryAddSingleton(sp => new PromotionPolicy(
+            sp.GetService<IScoredWakeLedger>(), sp.GetRequiredService<ScorerOutageMonitor>(), sp.GetService<TimeProvider>(), sp.GetService<IAgentCurfewProbe>()));
+        services.TryAddSingleton(sp => new PromotionGuard(
+            sp.GetRequiredService<ShadowSettings>(),
+            sp.GetService<IPromotionSink>(),
+            ct => sp.GetRequiredService<ShadowMetricsReport>().ComputeAsync(ct),
+            sp.GetService<TimeProvider>()));
+        services.TryAddSingleton(sp => new ForcedWakeSweeper(
+            sp.GetService<IOverdueDigestSource>(),
+            sp.GetService<IPromotionSink>(),
+            sp.GetService<IAgentCurfewProbe>(),
+            sp.GetRequiredService<IPromotionSettingsProvider>(),
+            sp.GetRequiredService<PromotionGuard>(),
+            sp.GetService<TimeProvider>()));
+        services.TryAddSingleton(sp => new PromotionConsumer(
+            sp.GetRequiredService<ShadowGate>(),
+            sp.GetRequiredService<IShadowMessageSource>(),
+            sp.GetRequiredService<IShadowDecisionStore>(),
+            sp.GetRequiredService<PromotionPolicy>(),
+            sp.GetRequiredService<IPromotionSettingsProvider>(),
+            sp.GetService<IPromotionSink>() ?? UnavailablePromotionSink.Instance,
+            sp.GetRequiredService<PromotionGuard>(),
             model));
 
         // Measurement (doc 13): the flag and owner-review writers and the promotion-gate report. Each resolves its provider when asked,

@@ -234,6 +234,10 @@
     { "type": "Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda.ReimportKanbanTargetRyuseiFudaComponent", "assembly": "Bazaar.Server.Reimport.KanbanTarget.RyuseiFuda" },
     { "type": "Bazaar.Server.Reimport.SettingsTarget.ReimportSettingsTargetComponent", "assembly": "Bazaar.Server.Reimport.SettingsTarget" },
     { "type": "Bazaar.Server.Reimport.VaultTarget.ReimportVaultTargetComponent", "assembly": "Bazaar.Server.Reimport.VaultTarget" },
+    // Client route adapters for the doc 75 and doc 76 panes. Off by default; the host maps their routes only when they are enabled.
+    { "type": "Bazaar.Server.Reimport.Http.ReimportHttpComponent", "assembly": "Bazaar.Server.Reimport.Http" },
+    { "type": "Bazaar.Server.Watchdog.Http.WatchdogHttpComponent", "assembly": "Bazaar.Server.Watchdog.Http" },
+    { "type": "Bazaar.Server.SleepWake.Http.SleepWakeHttpComponent", "assembly": "Bazaar.Server.SleepWake.Http" },
     { "type": "Bazaar.Server.Backup.RestoreVerification.RestoreVerificationComponent", "assembly": "Bazaar.Server.Backup.RestoreVerification" },
     { "type": "Bazaar.Server.MailPolicy.MailPolicyComponent", "assembly": "Bazaar.Server.MailPolicy" },
     { "type": "Bazaar.Server.MailDns.MailDnsComponent", "assembly": "Bazaar.Server.MailDns" },
@@ -319,6 +323,7 @@
     { "type": "Bazaar.Server.HardwareProbe.Windows.HardwareProbeWindowsComponent", "assembly": "Bazaar.Server.HardwareProbe.Windows", "os": ["windows"] },
     { "type": "Bazaar.Server.HardwareProbe.Vulkan.HardwareProbeVulkanComponent", "assembly": "Bazaar.Server.HardwareProbe.Vulkan" },
     { "type": "Bazaar.Server.HardwareProbe.ReportImport.HardwareProbeReportImportComponent", "assembly": "Bazaar.Server.HardwareProbe.ReportImport" },
+    { "type": "Bazaar.Server.HardwareProbe.Http.HardwareProbeHttpComponent", "assembly": "Bazaar.Server.HardwareProbe.Http" },
     { "type": "Bazaar.Server.ResourceLedger.ResourceLedgerComponent", "assembly": "Bazaar.Server.ResourceLedger" },
     { "type": "Bazaar.Server.ResourceLedger.Postgres.ResourceLedgerPostgresComponent", "assembly": "Bazaar.Server.ResourceLedger.Postgres" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },

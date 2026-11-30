@@ -18,7 +18,7 @@ public sealed partial class SleepCoordinator
             throw new SleepRefusedException(serviceId, "no sleep profile is registered, so the service never sleeps.");
         }
 
-        var refusal = await TrySleepAsync(rt, by, "manual", ct).ConfigureAwait(false);
+        var refusal = await TrySleepAsync(rt, by, "manual", ct, reason).ConfigureAwait(false);
         if (refusal is not null)
         {
             throw new SleepRefusedException(serviceId, refusal);
@@ -88,8 +88,8 @@ public sealed partial class SleepCoordinator
         }
     }
 
-    /// <summary>Returns null when the service slept, otherwise the reason it did not.</summary>
-    private async Task<string?> TrySleepAsync(ServiceRuntime rt, Principal actor, string trigger, CancellationToken ct)
+    /// <summary>Returns null when the service slept, otherwise the reason it did not. <paramref name="reason"/> is the manual caller's stated reason, written to the audit entry.</summary>
+    private async Task<string?> TrySleepAsync(ServiceRuntime rt, Principal actor, string trigger, CancellationToken ct, string? reason = null)
     {
         var id = rt.Profile.ServiceId;
         lock (rt.Gate)
@@ -175,7 +175,7 @@ public sealed partial class SleepCoordinator
             var elapsed = _clock.GetElapsedTime(started);
             await RecordAsync(rt, SleepState.Draining, SleepState.Sleeping, trigger, actor, elapsed, ct).ConfigureAwait(false);
             await PublishAsync(
-                new SleepWakeEvent(SleepWakeEventKinds.Slept, id, null, trigger, actor, _clock.GetUtcNow(), null, (int)elapsed.TotalMilliseconds), ct)
+                new SleepWakeEvent(SleepWakeEventKinds.Slept, id, null, trigger, actor, _clock.GetUtcNow(), reason, (int)elapsed.TotalMilliseconds), ct)
                 .ConfigureAwait(false);
             return null;
         }
