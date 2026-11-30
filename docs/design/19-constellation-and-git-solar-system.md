@@ -104,6 +104,11 @@ Every row is a plain value or view choice, so it is a setting rather than a ques
 
 Not covered yet: the `graph:<id>` level-of-detail feed (`ConstellationGraphLodSource`) still reads the whole snapshot behind an unregistered access policy. It must take the same viewer before it is registered, so that its graph version agrees with the tile's.
 
+## Graph read route [PROPOSED, 2026-11-30; owner name pending]
+The pane needs the graph version and its first nodes before it can ask for tiles, and the `graph:<id>` stream that would carry them is not served yet. `POST /constellation/graph` (no body) returns the same per-viewer projection the tile route lays out, in the pane's model shape: `{ "graphVersion", "clustersOnly", "nodeCount", "nodes": [ { "id", "label", "kind" } ], "edges": [ { "from", "to", "kind" } ] }`. The version is the one tiles for that viewer carry, because both routes read `IConstellationGraphSource.GetSnapshotAsync(viewer)`. Above `constellation.node_cap` the answer is `clustersOnly: true` with the count and no nodes or edges (see Limits). The viewer rule is the tile route's: owner, an agent by the Vault grants, anyone else an empty graph. The client's server pane feed for the Constellation pane calls this route, and the pane reads `graphVersion` from its model so tile requests start without a stream. The `graph:<id>` stream stays the live-update path and is unchanged.
+
+Docs section this implements: this section.
+
 ## Scale and level of detail (owner, 2026-10-30; [PROPOSED] numbers)
 Full design, budgets and benchmark plan: `constellation-scale-and-lod.md`.
 - **Target scale.** Millions of nodes company-wide, with billions as the design ceiling. Only the visible, aggregated set reaches the GPU per frame.

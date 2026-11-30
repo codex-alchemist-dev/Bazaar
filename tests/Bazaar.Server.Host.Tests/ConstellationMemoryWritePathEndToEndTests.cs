@@ -206,6 +206,11 @@ public sealed class ConstellationMemoryWritePathEndToEndTests
             var request = new Bazaar.Contracts.Graph.ViewportRequest("e2e", after.GraphVersion, Bazaar.Contracts.Graph.ZoomTier.Near, -1e6f, -1e6f, -1e6f, 1e6f, 1e6f, 1e6f, 100);
             var tile = await handler.HandleAsync(request, ct);
             Assert.Equal(200, tile.StatusCode);
+
+            // The graph read route the pane loads from serves the same graph and the same version as the tile for the owner.
+            var read = await sp.GetRequiredService<IConstellationGraphReadHandler>().ReadAsync(Bazaar.Server.Constellation.Tiles.GraphViewer.Owner, ct);
+            Assert.Equal(after.GraphVersion, read.GraphVersion);
+            Assert.Equal(after.Nodes.Count, read.Nodes.Count);
         }
         finally
         {

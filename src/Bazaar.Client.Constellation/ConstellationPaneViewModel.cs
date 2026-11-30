@@ -102,6 +102,17 @@ public sealed class ConstellationPaneViewModel : IPaneViewModel, INotifyProperty
         }
 
         SkippedEdgeCount = skipped;
+
+        // The graph read route (POST /constellation/graph) hands over the graph version the tiles for this viewer carry, so tile
+        // requests can start without a LOD stream; a model without it (a static model) leaves the pane at "no version yet".
+        if (descriptor.Model.ValueKind == JsonValueKind.Object &&
+            descriptor.Model.TryGetProperty("graphVersion", out var version) && version.ValueKind == JsonValueKind.Number &&
+            version.TryGetInt64(out var versionNumber) && versionNumber >= 0)
+        {
+            _graphVersion = versionNumber;
+            _clustersOnly = descriptor.Model.TryGetProperty("clustersOnly", out var clusters) && clusters.ValueKind == JsonValueKind.True;
+        }
+
         Scene = new ConstellationScene(nodes.Count, pairs.ToArray(), ReadOnlyMemory<int>.Empty);
     }
 
