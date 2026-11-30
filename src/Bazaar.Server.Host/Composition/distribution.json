@@ -159,6 +159,7 @@
     { "type": "Bazaar.Server.CompanyMemory.CompanyMemoryComponent", "assembly": "Bazaar.Server.CompanyMemory" },
     { "type": "Bazaar.Server.Twin.TwinComponent", "assembly": "Bazaar.Server.Twin" },
     { "type": "Bazaar.Server.Twin.Vault.TwinVaultComponent", "assembly": "Bazaar.Server.Twin.Vault" },
+    { "type": "Bazaar.Server.Twin.Kanban.TwinKanbanComponent", "assembly": "Bazaar.Server.Twin.Kanban" },
     { "type": "Bazaar.Server.TalentPool.Component.TalentPoolComponent", "assembly": "Bazaar.Server.TalentPool.Component" },
     { "type": "Bazaar.Server.LoopGuard.LoopGuardComponent", "assembly": "Bazaar.Server.LoopGuard" },
     { "type": "Bazaar.Server.OutcomeLedger.OutcomeLedgerComponent", "assembly": "Bazaar.Server.OutcomeLedger" },

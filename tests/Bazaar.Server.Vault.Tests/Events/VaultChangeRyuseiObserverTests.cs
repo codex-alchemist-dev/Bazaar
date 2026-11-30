@@ -195,6 +195,8 @@ public sealed class VaultChangeRyuseiObserverTests
                 : null);
         }
 
+        public Task<ProjectRecord?> GetByIdAsync(Guid id, CancellationToken ct = default) => throw new NotSupportedException();
+
         public Task<ProjectWriteResult> CreateAsync(ProjectActor actor, string slug, string title, CancellationToken ct = default) => throw new NotSupportedException();
 
         public Task<ProjectWriteResult> AddMemberAsync(ProjectActor actor, string slug, ProjectPrincipalKind kind, Guid principalId, ProjectRole role, CancellationToken ct = default) => throw new NotSupportedException();
