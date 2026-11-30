@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.ReaderSessions\Bazaar.Server.ReaderSessions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.ReaderSessions.Abstractions\Bazaar.Server.ReaderSessions.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Security\Bazaar.Server.Security.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Twin\Bazaar.Server.Twin.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Twin.Prose\Bazaar.Server.Twin.Prose.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.TestKit\Bazaar.Server.Gateway.TestKit.csproj" />

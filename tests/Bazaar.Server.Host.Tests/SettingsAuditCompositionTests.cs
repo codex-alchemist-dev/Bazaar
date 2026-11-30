@@ -36,6 +36,7 @@ public sealed class SettingsAuditCompositionTests : IDisposable
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = _dataRoot,
             ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + _envName,
         }).Build();

@@ -73,6 +73,7 @@ public sealed class ClaudeCodeComponent : ICdaxModule
                     sp.GetRequiredService<ClaudeCodeLaneState>(),
                     sp.GetService<ISecretResolver>(),
                     sp.GetService<TimeProvider>() ?? TimeProvider.System,
+                    sp.GetService<IClaudeCodeHumanSource>(),
                     sp.GetService<IProviderKeyReferences>());
             }));
     }
