@@ -49,11 +49,18 @@ public static class VolumeHostConfigFile
             // mount lives on the encrypted volume this setup created, so setup may attest that. A development instance is left alone.
             if (descriptor.InstanceClass == InstanceClass.Production)
             {
+                var mountRoot = Path.Combine(dataRoot, "vault-mount");
                 writer.WriteStartObject("SealedVault");
                 writer.WriteBoolean("Enabled", true);
                 writer.WriteString("Name", "company");
-                writer.WriteString("MountRoot", Path.Combine(dataRoot, "vault-mount"));
+                writer.WriteString("MountRoot", mountRoot);
                 writer.WriteBoolean("MountRootAttested", true);
+                writer.WriteEndObject();
+
+                // Sealed git makes its short-lived plaintext working copies only under TempRoot and fails closed when it is unset
+                // (doc 61 invariant 1), so the sealed Vault could not run on a production install without it. It sits inside the mount root.
+                writer.WriteStartObject("SealedGit");
+                writer.WriteString("TempRoot", Path.Combine(mountRoot, "tmp"));
                 writer.WriteEndObject();
             }
 

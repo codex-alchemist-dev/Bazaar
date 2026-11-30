@@ -14,7 +14,7 @@ public sealed class ReleaseEligibilityTests
     [InlineData(ReleaseChannel.Stable)]
     [InlineData(ReleaseChannel.Beta)]
     [InlineData(ReleaseChannel.Nightly)]
-    [InlineData(ReleaseChannel.Lts)]
+    [InlineData(ReleaseChannel.Ltsc)]
     public void Install_is_eligible_for_a_candidate_on_its_own_channel(ReleaseChannel channel)
     {
         Assert.True(ReleaseEligibility.IsEligible(channel, channel));

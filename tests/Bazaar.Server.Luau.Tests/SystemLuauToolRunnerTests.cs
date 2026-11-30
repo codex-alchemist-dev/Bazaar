@@ -76,7 +76,7 @@ public class SystemLuauToolRunnerTests
 
         Assert.IsType<LuauChecker>(provider.GetRequiredService<ILuauChecker>());
         Assert.Same(options, provider.GetRequiredService<LuauToolOptions>());
-        Assert.IsType<SystemLuauToolRunner>(provider.GetRequiredService<IProcessRunner>());
+        Assert.IsType<SystemLuauToolRunner>(provider.GetRequiredKeyedService<IProcessRunner>(LuauServiceCollectionExtensions.ProcessRunnerKey));
     }
 
     [Fact]

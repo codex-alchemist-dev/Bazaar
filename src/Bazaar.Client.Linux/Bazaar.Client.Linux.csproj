@@ -26,8 +26,12 @@
     <InternalsVisibleTo Include="Bazaar.Client.Linux.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Transport.WebSocket\Bazaar.Client.Transport.WebSocket.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Chat.Avalonia\Bazaar.Client.Chat.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Preload\Bazaar.Client.Preload.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Community\Bazaar.Client.Community.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Community.Avalonia\Bazaar.Client.Community.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Community.Approvals\Bazaar.Client.Community.Approvals.csproj" />
     <ProjectReference Include="..\Bazaar.Distribution\Bazaar.Distribution.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Archive.Avalonia\Bazaar.Client.Archive.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.CompanyMemory.Avalonia\Bazaar.Client.CompanyMemory.Avalonia.csproj" />
@@ -101,6 +105,8 @@
     <ProjectReference Include="..\Bazaar.Client.Presence.Avalonia\Bazaar.Client.Presence.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calendar\Bazaar.Client.Calendar.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calendar.Avalonia\Bazaar.Client.Calendar.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Mail\Bazaar.Client.Mail.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Mail.Avalonia\Bazaar.Client.Mail.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Kodo\Bazaar.Client.Kodo.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Kodo.Avalonia\Bazaar.Client.Kodo.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.ColdArchive\Bazaar.Client.ColdArchive.csproj" />

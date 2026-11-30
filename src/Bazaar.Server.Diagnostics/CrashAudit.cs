@@ -81,6 +81,14 @@ internal static class CrashAudit
             w.WriteNumber("attempts", attempts);
         });
 
+    public static AuditEntry RedactionHeld(DateTimeOffset now, string fingerprint, string action, int fields) =>
+        Entry(now, "crash.action.redaction_held", w =>
+        {
+            w.WriteString("fingerprint", fingerprint);
+            w.WriteString("action", action);
+            w.WriteNumber("fields", fields);
+        });
+
     private static AuditEntry Entry(DateTimeOffset now, string kind, Action<Utf8JsonWriter> write)
     {
         using var stream = new MemoryStream();

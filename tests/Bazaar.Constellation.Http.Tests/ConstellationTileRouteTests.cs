@@ -60,7 +60,7 @@ public sealed class ConstellationTileRouteTests : IAsyncLifetime
         await _app.DisposeAsync();
     }
 
-    // Stands in for HttpSurfaceEndpoints.Guarded: "alice" runs the route as the owner, "bob" as a plain member, anything else answers 401.
+    // Stands in for HttpCallerGuard.Guarded: "alice" runs the route as the owner, "bob" as a plain member, anything else answers 401.
     private static Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run) =>
         http.Request.Headers.Authorization.ToString() is "Bearer alice" or "Bearer bob"
             ? run(http, new PrincipalRef(_alice, http.Request.Headers.Authorization.ToString() == "Bearer alice" ? "owner" : "human"))
