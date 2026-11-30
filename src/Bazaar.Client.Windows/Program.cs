@@ -107,6 +107,8 @@ internal static class Program
 
         // Panes come from the first-party registry; the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
         ClientServer.ConnectToCompanyServer();
+        // Every pane client sends the saved session's access token, refreshed before it expires (doc 32 section 5).
+        ClientSessions.StartCredential(Console.Error.WriteLine);
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
         var athanorModule = new AthanorPaneModule();
         var modules = WindowsModules.Create(athanorModule);

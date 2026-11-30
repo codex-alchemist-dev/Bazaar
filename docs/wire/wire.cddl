@@ -1,5 +1,5 @@
 ; Bazaar wire payloads for the CBOR codec, protocol 1.0 (RFC 8610).
-; Schema hash sha256:ab286b2ffd52b3ecd04e74a9f3a99fdf42b09bec0b790a2ca7bbe407e929949d.
+; Schema hash sha256:1f8be066285dec814908f061c4f08d9d3dd06b2323a9eceec713ff81f31b584e.
 ; Map keys are text. Absent keys mean null or the default. Readers ignore unknown keys. Generated; do not edit.
 
 envelope = {
@@ -824,6 +824,7 @@ welcome = {
   ? minimumBuild: tstr,  ; 12
   ? schemaVersion: tstr,  ; 13
   ? previousMajorSupported: bool,  ; 14
+  ? offers: [* wire-offer],  ; 15
   * tstr => any
 }
 wire-error = {
@@ -859,6 +860,13 @@ wire-limits = {
   maxFrameBytes: -2147483648..2147483647,  ; 1
   inflightRequestsMax: -2147483648..2147483647,  ; 2
   replayPageSize: -2147483648..2147483647,  ; 3
+  * tstr => any
+}
+wire-offer = {
+  transport: tstr,  ; 1
+  endpoint: tstr,  ; 2
+  ? alpn: tstr,  ; 3
+  codecs: [* tstr],  ; 4
   * tstr => any
 }
 wire-presence-row = {
