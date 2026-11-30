@@ -2,6 +2,7 @@ using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
+using Bazaar.Server.Dashboard;
 using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Community.Drafts;
@@ -44,6 +45,11 @@ if (args.Length > 0 && args[0].Equals("migrate", StringComparison.OrdinalIgnoreC
 if (args.Length > 0 && args[0].Equals("kek", StringComparison.OrdinalIgnoreCase))
 {
     return await KekSubcommand.RunAsync(args[1..], Console.Out);
+}
+
+if (args.Length > 0 && args[0].Equals("github-app", StringComparison.OrdinalIgnoreCase))
+{
+    return await GitHubAppSubcommand.RunAsync(args[1..], Console.Out);
 }
 
 if (args.Length > 0 && args[0].Equals("db", StringComparison.OrdinalIgnoreCase))
@@ -104,6 +110,7 @@ app.MapBazaarDmAccessRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarVaultRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarBlobRoutes(HttpSurfaceEndpoints.Guarded);
 app.MapBazaarConstellationRoutes(HttpSurfaceEndpoints.Guarded);
+Bazaar.Server.GitSolarSystem.GitSolarRoutes.Map(app, HttpSurfaceEndpoints.GuardAsync);
 app.MapBazaarOfflineSync();
 app.MapBazaarGeneticMemoryHost();
 app.MapTwin((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
@@ -121,11 +128,12 @@ app.MapBazaarTalentLibrary(route => route.RequireBazaarAuth());
 app.MapCommunityDraftDecision();
 app.MapCommunityDraftReads();
 app.MapBazaarAnalytics(AnalyticsHostAuth.ResolveAsync);
+app.MapBazaarDashboard((http, run) => HttpSurfaceEndpoints.Guarded(http, (h, principal) => run(h, new DashboardViewer(principal.Id, principal.Kind))));
 app.MapBazaarSetup();
 app.MapBazaarWalkthrough();
 app.MapBazaarSoulProfile();
 app.MapBazaarAuthSignOut();
-app.UseBazaarWire();
+app.MapBazaarWireTransports();
 if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.Id))
 {
     app.MapBazaarWireDiscovery();

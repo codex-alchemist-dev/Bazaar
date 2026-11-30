@@ -28,6 +28,7 @@ public static class GcLogServiceCollectionExtensions
         services.AddGcReadAccess();
         services.AddBazaarGcWire();
         services.AddGcAgentPostSink();
+        services.TryAddSingleton<GcCatchUpReader>();
         services.TryAddSingleton<GcCreateService>();
         services.TryAddSingleton<IGcProvisioner>(sp => sp.GetRequiredService<GcCreateService>());
         services.TryAddSingleton<IGcEnsurer>(sp => sp.GetRequiredService<GcCreateService>());

@@ -65,4 +65,31 @@ public sealed class PostgresGitHubAppCredentialRows(NpgsqlDataSource dataSource)
 
         await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
+
+    private const string _listActive =
+        "SELECT handle FROM credential WHERE service = 'github_app' AND kind = 'app_key' AND soul_id IS NULL AND status = 'active' ORDER BY handle";
+    private const string _markCopied =
+        "UPDATE credential SET copied_at = $2 " +
+        "WHERE service = 'github_app' AND kind = 'app_key' AND handle = $1 AND soul_id IS NULL AND status = 'active'";
+
+    public async ValueTask<IReadOnlyList<string>> ListActiveAgentsAsync(CancellationToken cancellationToken)
+    {
+        await using var cmd = dataSource.CreateCommand(_listActive);
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        var agents = new List<string>();
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            agents.Add(reader.GetString(0));
+        }
+
+        return agents;
+    }
+
+    public async ValueTask MarkCopiedAsync(string agentId, DateTimeOffset copiedAt, CancellationToken cancellationToken)
+    {
+        await using var cmd = dataSource.CreateCommand(_markCopied);
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = agentId });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = copiedAt });
+        await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
 }

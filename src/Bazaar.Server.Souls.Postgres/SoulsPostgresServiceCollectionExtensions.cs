@@ -1,4 +1,4 @@
-using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 using Bazaar.Server.Souls;
 using Bazaar.Souls.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +23,7 @@ public static class SoulsPostgresServiceCollectionExtensions
         services.AddSingleton<SoulStampReconciler>();
         services.AddSingleton<ISoulStampReconciler>(sp => sp.GetRequiredService<SoulStampReconciler>());
         services.AddSingleton<SoulBindingsHealth>();
-        services.AddSingleton<IModuleHealthContract>(sp => sp.GetRequiredService<SoulBindingsHealth>());
+        services.AddSingleton<IModuleHealth>(sp => sp.GetRequiredService<SoulBindingsHealth>());
         return services;
     }
 
