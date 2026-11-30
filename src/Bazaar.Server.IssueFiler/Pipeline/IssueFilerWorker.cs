@@ -15,6 +15,11 @@ internal sealed partial class IssueFilerWorker(IServiceProvider services, IOptio
         {
             do
             {
+                if (Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<IIssueFilerSettingsRefresher>(services) is { } refresher)
+                {
+                    await refresher.RefreshAsync(stoppingToken).ConfigureAwait(false);
+                }
+
                 if (options.Value.Enabled && Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<IssueSyncRunner>(services) is { } runner)
                 {
                     try
