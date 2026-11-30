@@ -6,6 +6,7 @@ using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Host.Startup;
+using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Host.Wire;
 using Bazaar.Server.TimeMachine;
 using Bazaar.Server.Wire.Connection;

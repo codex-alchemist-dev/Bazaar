@@ -15,3 +15,8 @@ public interface ISearchTool
     /// </summary>
     Task<SearchResult> SearchAsync(SearchRequest request, CancellationToken ct);
 }
+
+/// <summary>
+/// A search request the tool cannot run, with a fixed message that never echoes the pattern or glob, so it is safe to show the model.
+/// </summary>
+public sealed class SearchRequestException(string message) : ArgumentException(message);
