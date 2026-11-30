@@ -13,7 +13,7 @@ public sealed class GatewayCataloguePostgresComponent : ICdaxModule
         Id: "gateway-catalogue-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        DependsOn: ["gateway"],
         Provides: ["gateway:provider:catalogue-postgres"]);
 
     /// <inheritdoc />

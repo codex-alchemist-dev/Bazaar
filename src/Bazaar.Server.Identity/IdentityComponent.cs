@@ -27,7 +27,8 @@ public sealed class IdentityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:identity"]);
+        Provides: ["feature:identity"],
+        SoftDependsOn: ["audit"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -17,7 +17,7 @@ public sealed class KekCustodyAuditComponent : ICdaxModule
         Id: "identity-kek-custody-audit",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["identity-kek"],
+        DependsOn: ["identity-kek", "audit"],
         Provides: ["identity:kek:custody-audit"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
