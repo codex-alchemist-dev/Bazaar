@@ -55,7 +55,8 @@ public static class RyuseiSchedule
         var latestDue = grid.LatestIndexAtOrBefore(now);
         var firstUndone = lastScheduledFor is null ? 0 : grid.LatestIndexAtOrBefore(lastScheduledFor.Value) + 1;
         var dueCount = latestDue - firstUndone + 1;
-        var nextRunAt = grid.Occurrence(latestDue + 1);
+        // An occurrence past DateTimeOffset.MaxValue never comes, so the next run is the latest instant the clock can hold.
+        var nextRunAt = grid.OccurrenceOrMax(latestDue + 1);
 
         return dueCount > 0
             ? new RyuseiFireSchedule(nextRunAt, IsDue: true, ScheduledFor: grid.Occurrence(latestDue), MissedCount: dueCount - 1)
@@ -104,6 +105,26 @@ public static class RyuseiSchedule
                 ? ToInstant(_anchorLocal.AddDays((double)k * _wallDays))
                 : _anchor.AddTicks(checked(k * _every.Ticks));
 
+        /// <summary>Occurrence(k), or <see cref="DateTimeOffset.MaxValue"/> when that instant cannot be represented.</summary>
+        public DateTimeOffset OccurrenceOrMax(long k)
+        {
+            try
+            {
+                return Occurrence(k);
+            }
+            catch (Exception ex) when (ex is OverflowException or ArgumentOutOfRangeException)
+            {
+                return DateTimeOffset.MaxValue;
+            }
+        }
+
+        /// <summary>True when occurrence k exists and is at or before <paramref name="instant"/>.</summary>
+        private bool HasHappened(long k, DateTimeOffset instant)
+        {
+            var at = OccurrenceOrMax(k);
+            return at != DateTimeOffset.MaxValue && at <= instant;
+        }
+
         /// <summary>The largest k with Occurrence(k) at or before <paramref name="instant"/>, or -1 when none has happened yet.</summary>
         public long LatestIndexAtOrBefore(DateTimeOffset instant)
         {
@@ -118,12 +139,12 @@ public static class RyuseiSchedule
                 : elapsed.Ticks / _every.Ticks;
 
             // The estimate can be off by one day across DST, so step to the exact answer.
-            while (k > 0 && Occurrence(k) > instant)
+            while (k > 0 && !HasHappened(k, instant))
             {
                 k--;
             }
 
-            while (Occurrence(k + 1) <= instant)
+            while (HasHappened(k + 1, instant))
             {
                 k++;
             }
