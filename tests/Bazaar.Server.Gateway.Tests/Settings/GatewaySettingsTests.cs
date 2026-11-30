@@ -48,7 +48,7 @@ public sealed class GatewaySettingsTests
             .Select(d => d.Name)
             .ToList();
 
-        Assert.Equal(17, gateway.Count);
+        Assert.Equal(19, gateway.Count);
         Assert.Equal(expected.OrderBy(n => n, StringComparer.Ordinal), gateway.OrderBy(n => n, StringComparer.Ordinal));
         Assert.Equal(gateway.Count, gateway.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(GatewaySettings.All.Count, gateway.Count);
