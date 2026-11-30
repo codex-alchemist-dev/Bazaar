@@ -181,3 +181,100 @@ public sealed record PullRequestEventFact(string EventId, string PrNodeId, strin
 /// <param name="CompletedAt">When the run finished, UTC.</param>
 /// <param name="Passed">True when the run concluded successfully.</param>
 public sealed record TwinCiRun(string RunId, DateTimeOffset CompletedAt, bool Passed);
+
+/// <summary>What changed in a Twin source (doc 25 Digital Twin row: PR merged, tag created, CI done, Kanban edit).</summary>
+public enum TwinChangeKind
+{
+    /// <summary>A pull request was merged.</summary>
+    PullRequestMerged,
+
+    /// <summary>A tag or release was created.</summary>
+    TagCreated,
+
+    /// <summary>A CI run finished.</summary>
+    CiCompleted,
+
+    /// <summary>A Kanban card changed. Rebuilds for these are debounced (default 10 minutes), because boards change in bursts.</summary>
+    KanbanEdited,
+
+    /// <summary>A Vault file the Twin reads changed.</summary>
+    VaultChanged,
+
+    /// <summary>A rebuild was asked for by hand.</summary>
+    Manual,
+}
+
+/// <summary>
+/// A source of Twin facts: one deterministic extractor over one kind of input (repo files, forge events, CI runs, the Kanban graph).
+/// A producer is optional; the Twin works with the producers that are installed and does not require any one of them.
+/// </summary>
+public interface ITwinFactProducer
+{
+    /// <summary>A stable name for logs and rebuild results, such as <c>repo-dependencies</c>.</summary>
+    string Name { get; }
+
+    /// <summary>The facts this source currently yields for the project. Throws when the source cannot be read; the builder records a gap.</summary>
+    Task<IReadOnlyList<TwinFactEntry>> ProduceAsync(string projectId, CancellationToken ct);
+}
+
+/// <summary>Why a rebuild did or did not replace the project's facts.</summary>
+public enum TwinRebuildOutcome
+{
+    /// <summary>No producer is installed. The store was not touched.</summary>
+    NoProducers,
+
+    /// <summary>Every producer answered. The project's facts were replaced; facts no producer yields are superseded.</summary>
+    Replaced,
+
+    /// <summary>At least one producer failed. The facts of the producers that answered were upserted and nothing was superseded, because a failed source's facts must not look gone.</summary>
+    Partial,
+}
+
+/// <summary>The result of one rebuild.</summary>
+/// <param name="Outcome">What the rebuild did.</param>
+/// <param name="FactCount">Facts written.</param>
+/// <param name="FailedProducers">Names of producers that threw.</param>
+public sealed record TwinRebuildResult(TwinRebuildOutcome Outcome, int FactCount, IReadOnlyList<string> FailedProducers);
+
+/// <summary>Rebuilds the fact index of a project from the installed producers (doc 25 <c>ITwinBuilder</c>).</summary>
+public interface ITwinBuilder
+{
+    /// <summary>Rebuilds one project. Never throws for a failing producer; cancellation propagates.</summary>
+    Task<TwinRebuildResult> RebuildAsync(string projectId, CancellationToken ct);
+}
+
+/// <summary>
+/// The event side: a forge, Kanban or Vault adapter calls this when a source changed. The Twin marks the project's facts stale at once
+/// and schedules a rebuild (debounced for <see cref="TwinChangeKind.KanbanEdited"/>). Adapters never call the builder directly.
+/// </summary>
+public interface ITwinChangeSignal
+{
+    /// <summary>Records that a source of <paramref name="projectId"/> changed.</summary>
+    Task NotifyAsync(string projectId, TwinChangeKind kind, CancellationToken ct);
+}
+
+/// <summary>A text file read from a project's repository at a commit.</summary>
+/// <param name="Commit">The commit the file was read at.</param>
+/// <param name="Text">The file text.</param>
+public sealed record TwinRepoFile(string Commit, string Text);
+
+/// <summary>Reads a repo file of a project (doc 25 Digital Twin sources: repo and project files, via the Git port). Provided by the module that owns the project's repository.</summary>
+public interface ITwinRepoFileSource
+{
+    /// <summary>The file at the repo path on the default branch, or null when the project or the file does not exist.</summary>
+    Task<TwinRepoFile?> ReadAsync(string projectId, string path, CancellationToken ct);
+}
+
+/// <summary>The pull request events of a project (doc 25 sources: PR, release and CI events). Provided by the forge module, which maps its own event type.</summary>
+public interface ITwinPullRequestEventSource
+{
+    /// <summary>The events the forge has recorded for the project.</summary>
+    Task<IReadOnlyList<PullRequestEventFact>> ListAsync(string projectId, CancellationToken ct);
+}
+
+/// <summary>The completed CI runs of a project. Provided by the forge module, which maps its own run type.</summary>
+public interface ITwinCiRunSource
+{
+    /// <summary>The completed runs the forge has recorded for the project.</summary>
+    Task<IReadOnlyList<TwinCiRun>> ListAsync(string projectId, CancellationToken ct);
+}

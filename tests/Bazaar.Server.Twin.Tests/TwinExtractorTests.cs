@@ -224,39 +224,33 @@ public sealed class TwinExtractorTests
     }
 }
 
-public sealed class TwinFactRebuilderTests
+public sealed class TwinFactProducerTests
 {
-    [Fact]
-    public async Task Rebuild_stores_every_extracted_fact_and_supersedes_the_rest()
+    private sealed class OneFile(TwinRepoFile? file) : ITwinRepoFileSource
     {
-        var store = new InMemoryTwinFactStore();
-        var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 8, 12, 0, 0, TimeSpan.Zero));
-        var rebuilder = new TwinFactRebuilder(new TwinFactExtractor(time), store);
-        var at = new DateTimeOffset(2026, 11, 7, 0, 0, 0, TimeSpan.Zero);
-
-        var count = await rebuilder.RebuildAsync(
-            "bazaar",
-            new TwinRebuildSources(
-                "Directory.Packages.props",
-                "0123456789abcdef0123456789abcdef01234567",
-                "<Project><ItemGroup><PackageVersion Include=\"Npgsql\" Version=\"10.0.1\" /></ItemGroup></Project>",
-                [new PullRequestEventFact("e1", "PR_1", "opened", false, at)],
-                [new TwinCiRun("run-1", at, true)]),
-            CancellationToken.None);
-
-        Assert.Equal(3, count);
-        var stored = await store.ListAsync("bazaar", CancellationToken.None);
-        Assert.Equal(["ci-run", "dependency", "pr-state"], stored.Select(f => f.Kind).ToArray());
-        Assert.All(stored, f => Assert.Equal(TwinFactState.Active, f.State));
+        public Task<TwinRepoFile?> ReadAsync(string projectId, string path, CancellationToken ct) => Task.FromResult(file);
     }
 
     [Fact]
-    public async Task Malformed_package_xml_throws_and_leaves_the_old_facts()
+    public async Task Without_a_source_every_producer_yields_nothing()
     {
-        var store = new InMemoryTwinFactStore();
-        var rebuilder = new TwinFactRebuilder(new TwinFactExtractor(), store);
-        await Assert.ThrowsAsync<System.Xml.XmlException>(() => rebuilder.RebuildAsync(
-            "bazaar", new TwinRebuildSources("p.props", "abc", "<Project>", [], []), CancellationToken.None));
-        Assert.Empty(await store.ListAsync("bazaar", CancellationToken.None));
+        var extractor = new TwinFactExtractor();
+        Assert.Empty(await new RepoDependencyFactProducer(extractor).ProduceAsync("p", CancellationToken.None));
+        Assert.Empty(await new PullRequestStateFactProducer(extractor).ProduceAsync("p", CancellationToken.None));
+        Assert.Empty(await new CiRunFactProducer(extractor).ProduceAsync("p", CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Dependency_producer_reads_the_package_file_through_the_port()
+    {
+        var producer = new RepoDependencyFactProducer(
+            new TwinFactExtractor(),
+            new OneFile(new TwinRepoFile("abc", "<Project><ItemGroup><PackageVersion Include=\"Npgsql\" Version=\"10.0.1\" /></ItemGroup></Project>")));
+
+        var facts = await producer.ProduceAsync("bazaar", CancellationToken.None);
+
+        var fact = Assert.Single(facts);
+        Assert.Equal(("dependency", "Npgsql", "10.0.1"), (fact.Kind, fact.Subject, fact.Value));
+        Assert.Equal(TwinTrust.UntrustedDerived, fact.Trust);
     }
 }
