@@ -50,7 +50,7 @@ public class CouncilMirrorFeedTests
         var feed = new FakeFeed();
         var (h, id) = await EscalatedOptionVoteAsync(feed);
 
-        await h.CreateService().ResolveEscalationAsync(id, "beta", "beta is simpler", CancellationToken.None);
+        await h.CreateService().ResolveEscalationAsync(id, CouncilHarness.OwnerId, "beta", "beta is simpler", CancellationToken.None);
 
         var tie = Assert.Single(feed.TieBreaks);
         Assert.Equal($"council:{id:D}", tie.VoteRef);
@@ -64,7 +64,7 @@ public class CouncilMirrorFeedTests
     {
         var (h, id) = await EscalatedOptionVoteAsync(new FakeFeed(throws: true));
 
-        await h.CreateService().ResolveEscalationAsync(id, "gamma", null, CancellationToken.None);
+        await h.CreateService().ResolveEscalationAsync(id, CouncilHarness.OwnerId, "gamma", null, CancellationToken.None);
 
         Assert.Single(h.Events.OfKind("council.decision"));
     }
@@ -75,7 +75,7 @@ public class CouncilMirrorFeedTests
         var (h, id) = await EscalatedOptionVoteAsync(new FakeFeed());
         h.Mirror = null;
 
-        await h.CreateService().ResolveEscalationAsync(id, "alpha", null, CancellationToken.None);
+        await h.CreateService().ResolveEscalationAsync(id, CouncilHarness.OwnerId, "alpha", null, CancellationToken.None);
 
         Assert.Single(h.Events.OfKind("council.decision"));
     }

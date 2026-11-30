@@ -6,7 +6,11 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Hand-over, taint and trust types still live in Bazaar.Server (Security.*); this reference moves with them. -->
+    <!-- The hand-over constructor (AcceptedHandover.Create) stays internal; only the validator in the implementation may build one. -->
+    <InternalsVisibleTo Include="Bazaar.Server.ReaderSessions" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Taint, trust and owner types stay in Security.Abstractions; hand-over and reader primitives live here (doc 15 WP5). -->
     <ProjectReference Include="..\Bazaar.Server.Gateway.Abstractions\Bazaar.Server.Gateway.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
   </ItemGroup>
