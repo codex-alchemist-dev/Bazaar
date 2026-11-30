@@ -211,18 +211,61 @@ public sealed class StorageBootstrapSubcommandTests : IDisposable
     }
 
     [Fact]
-    public void The_guard_and_the_setup_step_are_registered_only_with_a_boot_root()
+    public void The_guard_and_the_setup_step_are_registered_with_a_boot_root()
     {
-        var without = new ServiceCollection();
-        without.AddBazaarDataVolume(Config(withBootRoot: false, withPlan: false).Build());
-
         var with = new ServiceCollection();
         with.AddBazaarDataVolume(Config(withPlan: false).Build());
 
-        Assert.DoesNotContain(without, d => d.ServiceType == typeof(IDataVolumeGuard) || d.ServiceType == typeof(ISetupStep));
         Assert.Contains(with, d => d.ServiceType == typeof(IDataVolumeGuard));
         Assert.Contains(with, d => d.ServiceType == typeof(ISetupStep));
         Assert.Contains(with, d => d.ServiceType == typeof(IDataVolumeProvider));
+    }
+
+    [Fact]
+    public void A_host_without_a_boot_root_is_refused()
+    {
+        var ex = Assert.Throws<DataVolumeRefusedException>(() =>
+            new ServiceCollection().AddBazaarDataVolume(Config(withBootRoot: false, withPlan: false).Build()));
+
+        Assert.Equal(DataVolumeRefusal.NotInitialised, ex.Reason);
+    }
+
+    [Fact]
+    public void The_dev_opt_out_alone_is_refused_outside_Development()
+    {
+        var configuration = Config(withBootRoot: false, withPlan: false).AddInMemoryCollection(new Dictionary<string, string?> { [DataVolumeDevOptOut.Key] = "true" }).Build();
+        var previous = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+        try
+        {
+            Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Production");
+            Assert.Throws<DataVolumeRefusedException>(() => new ServiceCollection().AddBazaarDataVolume(configuration));
+            Assert.Equal(78, BootRootPreflight.Check(configuration, TextWriter.Null));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", previous);
+        }
+    }
+
+    [Fact]
+    public void The_dev_opt_out_in_Development_registers_the_audit_and_no_guard()
+    {
+        var configuration = Config(withBootRoot: false, withPlan: false).AddInMemoryCollection(new Dictionary<string, string?> { [DataVolumeDevOptOut.Key] = "true" }).Build();
+        var previous = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+        try
+        {
+            Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Development");
+            var services = new ServiceCollection();
+            services.AddBazaarDataVolume(configuration);
+
+            Assert.Equal(0, BootRootPreflight.Check(configuration, TextWriter.Null));
+            Assert.Contains(services, d => d.ImplementationType == typeof(DataVolumeDevOptOutAudit));
+            Assert.DoesNotContain(services, d => d.ServiceType == typeof(IDataVolumeGuard));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", previous);
+        }
     }
 
     private sealed class FixedBootstrap(StorageBootstrapResult result) : IStorageVolumeBootstrap

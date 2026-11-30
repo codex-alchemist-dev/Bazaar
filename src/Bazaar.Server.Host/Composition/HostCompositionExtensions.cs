@@ -25,6 +25,7 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Souls.Postgres;
+using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;
@@ -124,26 +125,6 @@ public static class HostCompositionExtensions
             services.AddSingleton<IServiceHostProvider>(serviceHost);
         }
 
-        // Sealed bootstrap file identity (doc 61): the OS provider reads file identity for imports, chosen here by OS.
-        if (OperatingSystem.IsWindows())
-        {
-            Bazaar.Server.SealedBootstrap.WindowsSealedBootstrapServices.AddWindowsSealedBootstrapProviders(services);
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            Bazaar.Server.SealedBootstrap.LinuxSealedBootstrapServices.AddLinuxSealedBootstrapProviders(services);
-        }
-
-        // Sealed passport folder access (doc 61): owner-only folders and the root check, chosen here by OS.
-        if (OperatingSystem.IsWindows())
-        {
-            Bazaar.Server.SealedPassport.Windows.SealedPassportWindowsServiceCollectionExtensions.AddSealedPassportWindows(services);
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            Bazaar.Server.SealedPassport.Linux.SealedPassportLinuxServiceCollectionExtensions.AddSealedPassportLinux(services);
-        }
-
         // Sealed storage zeroer (doc 61): the OS provider registers itself with the static wipe helpers, so it is chosen here by OS.
         if (OperatingSystem.IsWindows())
         {
@@ -209,6 +190,7 @@ public static class HostCompositionExtensions
         services.TryAddSingleton<UsageRecorder>();
         services.AddBazaarSoulBindingsPostgres();
         services.AddBazaarSoulVersioningPostgres();
+        services.AddBazaarRetirementLedgerPostgres();
         services.AddBazaarPsychWard();
         services.AddBazaarPsychWardPostgres();
         services.AddReputationPostgres();
