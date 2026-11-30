@@ -7,7 +7,12 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\Bazaar.Server.CodingStore.Abstractions\Bazaar.Server.CodingStore.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CodingPermissions.Abstractions\Bazaar.Server.CodingPermissions.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Subagents.Abstractions\Bazaar.Server.Subagents.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
