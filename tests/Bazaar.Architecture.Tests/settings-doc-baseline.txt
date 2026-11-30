@@ -364,7 +364,6 @@ mail.backend
 mail.enabled
 mail.footer.wording
 mail.max_attachments
-mail.max_message_bytes
 mail.new_recipients_per_agent_day
 mail.owner_forward_to_inbox
 mail.quarantine.raw_retention_days

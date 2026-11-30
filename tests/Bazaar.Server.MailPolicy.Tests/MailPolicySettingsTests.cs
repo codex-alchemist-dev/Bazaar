@@ -22,11 +22,11 @@ public sealed class MailPolicySettingsTests
     }
 
     [Fact]
-    public void The_contribution_registers_exactly_the_two_keys()
+    public void The_contribution_registers_exactly_the_three_keys()
     {
         var names = new MailPolicySettingContribution().Settings.Select(d => d.Name).Order(StringComparer.Ordinal).ToArray();
 
-        Assert.Equal(["mail.backend", "mail.enabled"], names);
+        Assert.Equal(["mail.backend", "mail.enabled", "mail.max_message_bytes"], names);
         foreach (var definition in MailPolicySettings.All)
         {
             Assert.True(_known.Contains(definition), definition.Name);
@@ -94,6 +94,72 @@ public sealed class MailPolicySettingsTests
         using var provider = services.BuildServiceProvider();
         Assert.Single(provider.GetServices<ISettingContribution>());
         Assert.Empty(MailPolicyComponent.ManifestDefinition.DependsOn);
+    }
+
+    [Theory]
+    [InlineData("10485760", SettingWriteOutcome.Accepted)]
+    [InlineData("1", SettingWriteOutcome.Accepted)]
+    [InlineData("26214400", SettingWriteOutcome.Accepted)]
+    [InlineData("26214401", SettingWriteOutcome.Rejected)] // above the 25 MiB cap
+    [InlineData("0", SettingWriteOutcome.Rejected)]
+    [InlineData("-5", SettingWriteOutcome.Rejected)]
+    [InlineData("\"big\"", SettingWriteOutcome.Rejected)]
+    public void The_message_size_may_be_lowered_and_never_pass_25_mib(string json, SettingWriteOutcome expected)
+    {
+        Assert.Equal(expected, Eval("mail.max_message_bytes", json).Outcome);
+        Assert.Equal(10 * 1024 * 1024, MailPolicySettings.MaxMessageBytes.Default);
+    }
+
+    [Theory]
+    [InlineData(true, MailBackendKind.BuiltinServer, true)]
+    [InlineData(true, MailBackendKind.Cloudflare, false)]
+    [InlineData(true, MailBackendKind.None, false)]
+    [InlineData(false, MailBackendKind.BuiltinServer, false)]
+    public async Task The_built_in_server_is_active_only_when_mail_is_on_and_the_back_end_is_builtin_server(bool enabled, MailBackendKind backend, bool expected)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<ISettingStore>(new FixedStore(enabled, backend));
+        services.AddSingleton<Bazaar.Server.Mail.BuiltIn.IBuiltInMailActivation, SettingStoreBuiltInMailActivation>();
+        using var provider = services.BuildServiceProvider();
+
+        var choice = await provider.GetRequiredService<Bazaar.Server.Mail.BuiltIn.IBuiltInMailActivation>().GetAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, choice.Active);
+        Assert.Equal(10 * 1024 * 1024, choice.MaxMessageBytes);
+    }
+
+    [Fact]
+    public async Task Without_a_setting_store_the_built_in_server_is_inactive()
+    {
+        var activation = new SettingStoreBuiltInMailActivation(new ServiceCollection().BuildServiceProvider());
+
+        Assert.False((await activation.GetAsync(TestContext.Current.CancellationToken)).Active);
+    }
+
+    [Fact]
+    public void The_component_registers_the_activation_once_and_keeps_an_earlier_one()
+    {
+        var services = new ServiceCollection();
+        new MailPolicyComponent().AddServices(services, new ConfigurationBuilder().Build());
+
+        Assert.Single(services, d => d.ServiceType == typeof(Bazaar.Server.Mail.BuiltIn.IBuiltInMailActivation));
+    }
+
+    private sealed class FixedStore(bool enabled, MailBackendKind backend) : ISettingStore
+    {
+        public Task<T> GetAsync<T>(SettingKey<T> key, string scopeId = "", CancellationToken cancellationToken = default) =>
+            Task.FromResult(key.Name switch
+            {
+                "mail.enabled" => (T)(object)enabled,
+                "mail.backend" => (T)(object)backend,
+                _ => key.Default,
+            });
+
+        public Task<SettingWriteResult> SetAsync<T>(SettingKey<T> key, T value, SettingActor actor, string scopeId = "", CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<SettingWriteResult> SetJsonAsync(string key, JsonElement value, SettingActor actor, string scopeId = "", CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 
     private static string Snake(MailBackendKind kind) => kind switch
