@@ -18,13 +18,13 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Constellation.Postgres\Bazaar.Server.Constellation.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Constellation.Algorithms\Bazaar.Server.Constellation.Algorithms.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
-    <ProjectReference Include="..\..\src\Bazaar.Server.Memory\Bazaar.Server.Memory.csproj" />
-    <ProjectReference Include="..\..\src\Bazaar.Server.Memory.Abstractions\Bazaar.Server.Memory.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Hive\Bazaar.Server.Hive.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Gateway\Bazaar.Server.Gateway.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Constellation.Abstractions\Bazaar.Constellation.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security\Bazaar.Server.Security.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security.Postgres\Bazaar.Server.Security.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault.Testing\Bazaar.Server.Vault.Testing.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.Memory.Tests\Bazaar.Server.Memory.Tests.csproj" />
   </ItemGroup>
 </Project>

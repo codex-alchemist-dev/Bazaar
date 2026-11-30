@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -16,13 +17,18 @@ public sealed class GitSolarSystemComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:git-solar-system"]);
+        Provides: ["feature:git-solar-system"],
+        // The layout comes from the Constellation and the history from the git module's reader; the module loads without them.
+        SoftDependsOn: ["constellation", "git"],
+        Description: "Git Solar System feed that turns repository activity into the solar-system view of projects.",
+        Tags: ["git", "constellation"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddBazaarGitSolarSystem();

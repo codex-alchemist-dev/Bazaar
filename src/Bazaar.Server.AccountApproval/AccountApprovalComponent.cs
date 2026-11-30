@@ -1,4 +1,5 @@
 using Bazaar.Server.AccountApproval.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -26,6 +27,7 @@ public sealed class AccountApprovalComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddOptions<AccountApprovalOptions>()
             .BindConfiguration(AccountApprovalOptions.SectionName)
             .Validate(o => o.Validate().Count == 0, "Account approval settings are invalid (peer quorum below two, bad expiry or blank approver ids).");

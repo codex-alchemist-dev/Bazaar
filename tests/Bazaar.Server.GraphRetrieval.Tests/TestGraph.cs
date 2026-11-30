@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval.Tests;
+namespace Bazaar.Server.Constellation.GraphRetrieval.Tests;
 
 /// <summary>Small helper: build a snapshot from named nodes and look indices up by name.</summary>
 public sealed class TestGraph

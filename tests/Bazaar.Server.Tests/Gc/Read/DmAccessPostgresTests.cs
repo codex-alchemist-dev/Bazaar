@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc;
+using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
@@ -65,7 +66,7 @@ public sealed class DmAccessPostgresTests(GcDb db) : IClassFixture<GcDb>
         await writer.AppendManyAsync(Enumerable.Range(0, 3).Select(i => GcTestData.System(dm, $"before{i}")).ToList(), ct);
 
         var audit = new MemoryAudit();
-        var service = new DmAccessService(new PgDmDirectory(db.DataSource), new PgDmAccessLedger(db.DataSource), new GcDmAccessEvents(writer), audit);
+        var service = new DmAccessService(new PgDmDirectory(db.DataSource), new GcAccessRequestStore(db.DataSource), new GcDmAccessEvents(writer), audit);
         var access = new GcReadAccess(db.DataSource);
         var reader = new GcLogReader(db.DataSource, access);
         var carolPrincipal = new GcPrincipal(carol.Id, PrincipalKind.Human, "human");
@@ -109,22 +110,67 @@ public sealed class DmAccessPostgresTests(GcDb db) : IClassFixture<GcDb>
     }
 
     [Fact]
-    public async Task Ledger_resolves_once_and_keeps_the_first_decided_seq()
+    public async Task Store_resolves_once_and_keeps_the_first_decided_seq()
     {
         GcTestSkip.WithoutDatabase();
         var ct = TestContext.Current.CancellationToken;
         var dm = await CreateDmAsync(Guid.CreateVersion7());
-        var ledger = new PgDmAccessLedger(db.DataSource);
+        var store = new GcAccessRequestStore(db.DataSource);
         var requester = Guid.CreateVersion7();
-        var row = await ledger.CreateAsync(dm, requester, DateTimeOffset.UtcNow, ct);
+        var id = await store.CreateAsync(dm, requester, ct);
 
-        Assert.True(await ledger.ResolveAsync(row.Id, DmAccessStatus.Approved, _owner, DateTimeOffset.UtcNow, ct));
-        Assert.False(await ledger.ResolveAsync(row.Id, DmAccessStatus.Denied, _owner, DateTimeOffset.UtcNow, ct));
-        await ledger.SetDecidedSeqAsync(row.Id, 5, ct);
-        await ledger.SetDecidedSeqAsync(row.Id, 9, ct);
+        Assert.True(await store.ResolveAsync(id, GcAccessDecision.Approved, _owner, DateTimeOffset.UtcNow, ct));
+        Assert.False(await store.ResolveAsync(id, GcAccessDecision.Denied, _owner, DateTimeOffset.UtcNow, ct));
+        await store.SetDecidedSeqAsync(id, 5, ct);
+        await store.SetDecidedSeqAsync(id, 9, ct);
 
-        var read = await ledger.GetAsync(row.Id, ct);
-        Assert.Equal(DmAccessStatus.Approved, read!.Status);
+        var read = await store.GetAsync(id, ct);
+        Assert.Equal(GcAccessStatus.Approved, read!.Status);
         Assert.Equal(5L, read.DecidedSeq);
+        Assert.Equal(_owner, read.DecidedBy);
+    }
+
+    [Fact]
+    public async Task A_revoked_grant_stops_the_read_and_the_row_is_kept()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var alice = Guid.CreateVersion7();
+        var carol = new DmActor(Guid.CreateVersion7(), PrincipalKind.Human);
+        var owner = new DmActor(_owner, PrincipalKind.Owner);
+        var dm = await CreateDmAsync(alice);
+        var writer = new GcLogWriter(db.DataSource, new RecordingNotifier());
+        var store = new GcAccessRequestStore(db.DataSource);
+        var service = new DmAccessService(new PgDmDirectory(db.DataSource), store, new GcDmAccessEvents(writer), new MemoryAudit());
+        var access = new GcReadAccess(db.DataSource);
+        var carolPrincipal = new GcPrincipal(carol.Id, PrincipalKind.Human, "human");
+
+        var request = (await service.RequestAsync(carol, dm, ct)).Request!;
+        Assert.False((await access.GetGrantAsync(dm, carolPrincipal, ct)).Allowed);
+        await service.DecideAsync(owner, request.Id, approve: true, ct);
+        Assert.True((await access.GetGrantAsync(dm, carolPrincipal, ct)).Allowed);
+
+        Assert.Equal(DmAccessOutcome.Revoked, (await service.RevokeAsync(owner, request.Id, ct)).Outcome);
+
+        Assert.False((await access.GetGrantAsync(dm, carolPrincipal, ct)).Allowed);
+        var row = await store.GetAsync(request.Id, ct);
+        Assert.Equal(GcAccessStatus.Revoked, row!.Status);
+        Assert.Equal(1, await db.ScalarAsync<long>("SELECT count(*) FROM gc_access_request WHERE id = $1 AND revoked_by IS NOT NULL", request.Id));
+    }
+
+    [Fact]
+    public async Task A_denied_request_grants_no_read()
+    {
+        GcTestSkip.WithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var carol = new DmActor(Guid.CreateVersion7(), PrincipalKind.Human);
+        var dm = await CreateDmAsync(Guid.CreateVersion7());
+        var writer = new GcLogWriter(db.DataSource, new RecordingNotifier());
+        var service = new DmAccessService(new PgDmDirectory(db.DataSource), new GcAccessRequestStore(db.DataSource), new GcDmAccessEvents(writer), new MemoryAudit());
+
+        var request = (await service.RequestAsync(carol, dm, ct)).Request!;
+        await service.DecideAsync(new DmActor(_owner, PrincipalKind.Owner), request.Id, approve: false, ct);
+
+        Assert.False((await new GcReadAccess(db.DataSource).GetGrantAsync(dm, new GcPrincipal(carol.Id, PrincipalKind.Human, "human"), ct)).Allowed);
     }
 }

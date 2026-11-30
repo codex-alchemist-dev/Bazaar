@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Kodo.Anchoring;
 using Cdax.Kodo.Probes.Host;
 using Cdax.Kodo.Settings;
@@ -24,11 +25,18 @@ public sealed class KodoServerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:kodo-health"]);
+        SoftDependsOn: ["wire"],
+        Provides: ["feature:kodo-health"],
+        Description: "Kodo health module: runs a health loop over company services, keeps a journal, and serves its status read API.",
+        Tags: ["observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarKodo(configuration);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarKodo(configuration);
+    }
 }
 
 /// <summary>Composition for Bazaar.Server.Kodo.</summary>

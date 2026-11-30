@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -16,7 +17,9 @@ public sealed class PsychWardComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:psych-ward"]);
+        Provides: ["feature:psych-ward"],
+        Description: "The Psych Ward, where agents that trip a loop guard are sent, along with the vent post feature.",
+        Tags: ["agents", "safety"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -24,5 +27,6 @@ public sealed class PsychWardComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+    services.AddModuleHealth(Manifest);
     }
 }

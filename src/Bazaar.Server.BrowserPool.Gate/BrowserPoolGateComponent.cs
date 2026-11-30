@@ -1,4 +1,5 @@
 using Bazaar.Server.BrowserPool.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.KillSwitch;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -23,7 +24,9 @@ public sealed class BrowserPoolGateComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["browser-pool"],
         Provides: ["browser-pool:gate"],
-        SoftDependsOn: ["security"]);
+        SoftDependsOn: ["security"],
+        Description: "Connects the browser pool to the kill switch, so no browser session starts while the gate is blocked.",
+        Tags: ["browser", "safety"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -32,6 +35,7 @@ public sealed class BrowserPoolGateComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton(PoolGateOptions.Bind(configuration));

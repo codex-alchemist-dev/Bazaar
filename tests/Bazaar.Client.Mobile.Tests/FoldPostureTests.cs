@@ -1,37 +1,14 @@
 using Bazaar.Client.Mobile;
+using Bazaar.Client.Posture;
 
 namespace Bazaar.Client.Mobile.Tests;
 
 public class FoldPostureTests
 {
-    [Theory]
-    [InlineData(FoldState.Flat, true, true)]
-    [InlineData(FoldState.Flat, false, false)]
-    [InlineData(FoldState.HalfOpened, true, false)]
-    [InlineData(FoldState.HalfOpened, false, false)]
-    public void Without_a_folding_feature_the_posture_is_folded(FoldState state, bool horizontal, bool separating)
-    {
-        Assert.Equal(PostureKind.Folded, FoldPosture.Map(false, state, horizontal, separating));
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Flat_fold_is_unfolded(bool hingeIsHorizontal)
-    {
-        Assert.Equal(PostureKind.Unfolded, FoldPosture.Map(true, FoldState.Flat, hingeIsHorizontal, false));
-    }
-
     [Fact]
-    public void Half_opened_with_a_horizontal_hinge_is_half_open()
+    public void No_folding_feature_reads_as_flat_so_the_width_decides()
     {
-        Assert.Equal(PostureKind.HalfOpen, FoldPosture.Map(true, FoldState.HalfOpened, true, false));
-    }
-
-    [Fact]
-    public void Half_opened_with_a_vertical_hinge_is_half_open_because_no_hinge_posture_exists()
-    {
-        Assert.Equal(PostureKind.HalfOpen, FoldPosture.Map(true, FoldState.HalfOpened, false, false));
+        Assert.Equal(PostureState.Flat, FoldPosture.ToState(FoldSnapshot.NoFold));
     }
 
     [Theory]
@@ -39,8 +16,32 @@ public class FoldPostureTests
     [InlineData(FoldState.Flat, false)]
     [InlineData(FoldState.HalfOpened, true)]
     [InlineData(FoldState.HalfOpened, false)]
-    public void A_separating_feature_is_folded_whatever_the_state(FoldState state, bool horizontal)
+    public void A_separating_feature_is_the_cover_screen_and_has_no_hinge(FoldState state, bool horizontal)
     {
-        Assert.Equal(PostureKind.Folded, FoldPosture.Map(true, state, horizontal, true));
+        Assert.Equal(PostureState.Flat, FoldPosture.ToState(true, state, horizontal, hingeIsSeparating: true));
+    }
+
+    [Fact]
+    public void Flat_inner_screen_reads_as_flat()
+    {
+        Assert.Equal(PostureState.Flat, FoldPosture.ToState(true, FoldState.Flat, false, false));
+    }
+
+    [Fact]
+    public void Half_open_with_a_vertical_hinge_is_book()
+    {
+        Assert.Equal(DevicePosture.Book, FoldPosture.ToState(true, FoldState.HalfOpened, false, false).Posture);
+    }
+
+    [Fact]
+    public void Half_open_with_a_horizontal_hinge_is_tabletop()
+    {
+        Assert.Equal(DevicePosture.Tabletop, FoldPosture.ToState(true, FoldState.HalfOpened, true, false).Posture);
+    }
+
+    [Fact]
+    public void The_snapshot_overload_matches_the_four_argument_rules()
+    {
+        Assert.Equal(FoldPosture.ToState(true, FoldState.HalfOpened, true, false), FoldPosture.ToState(new FoldSnapshot(true, FoldState.HalfOpened, true, false)));
     }
 }

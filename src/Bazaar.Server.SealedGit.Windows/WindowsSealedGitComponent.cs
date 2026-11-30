@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -14,12 +15,15 @@ public sealed class WindowsSealedGitComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-git"],
-        Provides: ["security:sealed-git:platform"]);
+        Provides: ["security:sealed-git:platform"],
+        Description: "Windows owner-only ACL folders and file identity for sealed git; registers nothing on other systems.",
+        Tags: ["git", "security", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         if (!OperatingSystem.IsWindows())
         {
             return;

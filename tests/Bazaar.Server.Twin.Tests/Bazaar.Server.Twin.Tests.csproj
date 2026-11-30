@@ -9,11 +9,16 @@
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Git\Bazaar.Server.Vault.Git.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Twin\Bazaar.Server.Twin.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Twin.Abstractions\Bazaar.Server.Twin.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.Twin\Bazaar.Client.Twin.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Twin.Prose\Bazaar.Server.Twin.Prose.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Vault\Bazaar.Server.Vault.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault.Testing\Bazaar.Server.Vault.Testing.csproj" />

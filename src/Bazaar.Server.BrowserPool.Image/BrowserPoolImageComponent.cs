@@ -1,4 +1,5 @@
 using Bazaar.Server.BrowserPool.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -21,14 +22,19 @@ public sealed class BrowserPoolImageComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["browser-pool", "browser-pool-linux-host"],
-        Provides: ["browser-pool:image-readiness"]);
+        Provides: ["browser-pool:image-readiness"],
+        Description: "Checks the Linux pool VM image before each browser session and refuses sessions on an image that is not ready.",
+        Tags: ["browser", "vm"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
 
     /// <inheritdoc />
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         AddServices(services, configuration, OperatingSystem.IsLinux());
+    }
 
     internal static void AddServices(IServiceCollection services, IConfiguration configuration, bool isLinux)
     {

@@ -16,7 +16,7 @@ public sealed class RetirementCoordinatorTests
     private static VmParentDisk Parent(int otherChildren = 0, bool retired = true) => new("parent-image-1", "parent-disk-1", otherChildren, retired);
 
     private static RetirementRequest Full(SoulRetirementSubject? subject = null) =>
-        new(subject ?? Subject(), Child(_now.AddDays(-1)), Parent());
+        new(subject ?? Subject(), [Child(_now.AddDays(-1))], [Parent()]);
 
     private static RetirementStepResult Step(RetirementReport report, RetirementStepKind kind) =>
         report.Steps.Single(s => s.Step == kind);
@@ -158,7 +158,7 @@ public sealed class RetirementCoordinatorTests
     public async Task Parent_with_other_live_children_is_refused_and_never_deleted()
     {
         var rig = new RetirementRig(_now);
-        var request = new RetirementRequest(Subject(), Child(_now.AddDays(-1)), Parent(otherChildren: 2));
+        var request = new RetirementRequest(Subject(), [Child(_now.AddDays(-1))], [Parent(otherChildren: 2)]);
 
         var report = await rig.Coordinator.RetireAsync(request, TestContext.Current.CancellationToken);
 
@@ -174,7 +174,7 @@ public sealed class RetirementCoordinatorTests
     public async Task Parent_whose_image_is_not_retired_is_refused_and_never_deleted()
     {
         var rig = new RetirementRig(_now);
-        var request = new RetirementRequest(Subject(), Child(_now.AddDays(-1)), Parent(retired: false));
+        var request = new RetirementRequest(Subject(), [Child(_now.AddDays(-1))], [Parent(retired: false)]);
 
         var report = await rig.Coordinator.RetireAsync(request, TestContext.Current.CancellationToken);
 
@@ -198,7 +198,7 @@ public sealed class RetirementCoordinatorTests
     {
         var rig = new RetirementRig(_now);
         var retainUntil = _now.AddDays(30);
-        var request = new RetirementRequest(Subject(), Child(retainUntil));
+        var request = new RetirementRequest(Subject(), [Child(retainUntil)]);
 
         var first = await rig.Coordinator.RetireAsync(request, TestContext.Current.CancellationToken);
 
@@ -250,10 +250,156 @@ public sealed class RetirementCoordinatorTests
         var rig = new RetirementRig(_now);
         var subject = Subject();
 
-        await rig.Coordinator.RetireAsync(new RetirementRequest(subject, Child(_now.AddDays(30))), TestContext.Current.CancellationToken);
+        await rig.Coordinator.RetireAsync(new RetirementRequest(subject, [Child(_now.AddDays(30))]), TestContext.Current.CancellationToken);
         var recorded = await rig.Ledger.ReadAsync(subject, TestContext.Current.CancellationToken);
 
         Assert.Equal(RetirementStepStatus.Deferred, recorded.Single(r => r.Step == RetirementStepKind.VmChildDiskDelete).Status);
         Assert.Equal(RetirementStepStatus.Done, recorded.Single(r => r.Step == RetirementStepKind.PassportRevocation).Status);
+    }
+
+    private static VmChildDisk ChildOf(string image, DateTimeOffset retainUntil) => new(Guid.NewGuid(), "child-" + image, image, retainUntil);
+
+    private static VmParentDisk ParentOf(string image) => new(image, image, 0, true);
+
+    [Fact]
+    public async Task Both_vms_of_an_agent_are_stopped_and_deleted_and_both_parents_are_considered()
+    {
+        var rig = new RetirementRig(_now);
+        var past = _now.AddDays(-1);
+        var request = new RetirementRequest(
+            Subject(),
+            [ChildOf("windows-image", past), ChildOf("linux-image", past)],
+            [ParentOf("windows-image"), ParentOf("linux-image")]);
+
+        var report = await rig.Coordinator.RetireAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, rig.Disks.Stop.Calls);
+        Assert.Equal(2, rig.Disks.ChildDelete.Calls);
+        Assert.Equal(2, rig.Disks.ParentDelete.Calls);
+        Assert.True(report.IsComplete);
+        Assert.Single(report.Steps, s => s.Step == RetirementStepKind.VmChildDiskDelete);
+    }
+
+    [Fact]
+    public async Task Disks_held_until_the_owner_confirms_are_kept_and_the_parent_waits()
+    {
+        var rig = new RetirementRig(_now);
+        var held = DateTimeOffset.MaxValue;
+        var request = new RetirementRequest(
+            Subject(),
+            [ChildOf("windows-image", held), ChildOf("linux-image", held)],
+            [ParentOf("windows-image")]);
+
+        var report = await rig.Coordinator.RetireAsync(request, TestContext.Current.CancellationToken);
+
+        var child = Step(report, RetirementStepKind.VmChildDiskDelete);
+        Assert.Equal(RetirementStepStatus.Deferred, child.Status);
+        Assert.Contains("owner confirms", child.Reason);
+        Assert.Equal(RetirementStepStatus.Deferred, Step(report, RetirementStepKind.VmParentDiskDelete).Status);
+        Assert.Equal(2, rig.Disks.Stop.Calls);
+        Assert.Equal(0, rig.Disks.ChildDelete.Calls);
+        Assert.Equal(0, rig.Disks.ParentDelete.Calls);
+        Assert.False(report.IsComplete);
+    }
+
+    [Fact]
+    public async Task The_owners_confirmation_deletes_held_disks_and_does_not_repeat_the_stop()
+    {
+        var rig = new RetirementRig(_now);
+        var held = DateTimeOffset.MaxValue;
+        var children = new[] { ChildOf("windows-image", held), ChildOf("linux-image", held) };
+        await rig.Coordinator.RetireAsync(new RetirementRequest(Subject(), children, [ParentOf("windows-image")]), TestContext.Current.CancellationToken);
+
+        var report = await rig.Coordinator.RetireAsync(
+            new RetirementRequest(Subject(), children, [ParentOf("windows-image")], OwnerConfirmedVmDeletion: true),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(RetirementStepStatus.AlreadyDone, Step(report, RetirementStepKind.VmStop).Status);
+        Assert.Equal(RetirementStepStatus.Done, Step(report, RetirementStepKind.VmChildDiskDelete).Status);
+        Assert.Equal(RetirementStepStatus.Done, Step(report, RetirementStepKind.VmParentDiskDelete).Status);
+        Assert.Equal(2, rig.Disks.Stop.Calls);
+        Assert.Equal(2, rig.Disks.ChildDelete.Calls);
+        Assert.True(report.IsComplete);
+    }
+
+    [Fact]
+    public async Task A_disk_inside_its_window_stays_while_a_due_one_is_deleted_and_a_later_run_finishes_the_job()
+    {
+        var rig = new RetirementRig(_now);
+        var due = ChildOf("windows-image", _now.AddDays(-1));
+        var later = ChildOf("linux-image", _now.AddDays(10));
+        var request = new RetirementRequest(Subject(), [due, later]);
+
+        var first = await rig.Coordinator.RetireAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(RetirementStepStatus.Deferred, Step(first, RetirementStepKind.VmChildDiskDelete).Status);
+        Assert.Equal(1, rig.Disks.ChildDelete.Calls);
+
+        rig.Clock.Now = _now.AddDays(11);
+        var second = await rig.Coordinator.RetireAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(RetirementStepStatus.Done, Step(second, RetirementStepKind.VmChildDiskDelete).Status);
+        Assert.Equal(3, rig.Disks.ChildDelete.Calls);
+        Assert.True(second.IsComplete);
+    }
+
+    [Fact]
+    public async Task One_failing_vm_does_not_stop_the_other_and_the_step_is_retried()
+    {
+        var rig = new RetirementRig(_now);
+        var request = new RetirementRequest(Subject(), [ChildOf("windows-image", _now.AddDays(-1)), ChildOf("linux-image", _now.AddDays(-1))]);
+        rig.Disks.Stop.Fail = new InvalidOperationException("hypervisor busy");
+
+        var first = await rig.Coordinator.RetireAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(RetirementStepStatus.Failed, Step(first, RetirementStepKind.VmStop).Status);
+        Assert.Contains("hypervisor busy", Step(first, RetirementStepKind.VmStop).Reason);
+        Assert.Equal(2, rig.Disks.Stop.Calls);
+
+        rig.Disks.Stop.Fail = null;
+        var second = await rig.Coordinator.RetireAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(RetirementStepStatus.Done, Step(second, RetirementStepKind.VmStop).Status);
+        Assert.True(second.IsComplete);
+    }
+
+    [Fact]
+    public void Retention_is_held_until_the_owner_confirms_by_default_and_by_the_window_otherwise()
+    {
+        Assert.Equal(DateTimeOffset.MaxValue, VmRetention.Default.RetainUntil(_now));
+        Assert.Equal(_now.AddDays(30), new VmRetention(false, TimeSpan.FromDays(30)).RetainUntil(_now));
+    }
+
+    [Fact]
+    public async Task The_request_factory_builds_one_child_per_vm_with_the_default_hold_and_one_parent_per_image()
+    {
+        var windows = new RetirementVm(Guid.NewGuid(), "w-ref", "windows-image", 0, true);
+        var linux = new RetirementVm(Guid.NewGuid(), "l-ref", "linux-image", 2, true);
+        var factory = new RetirementRequestFactory(new ListedVms(windows, linux), new DefaultVmRetentionPolicy(), new ManualClock(_now));
+
+        var request = await factory.BuildAsync(Subject(), ownerConfirmed: false, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, request.ChildDisks!.Count);
+        Assert.All(request.ChildDisks, c => Assert.Equal(DateTimeOffset.MaxValue, c.RetainUntil));
+        Assert.Equal(["windows-image", "linux-image"], request.ParentDisks!.Select(p => p.ImageId));
+        Assert.Equal(2, request.ParentDisks!.Single(p => p.ImageId == "linux-image").OtherLiveChildren);
+        Assert.False(request.OwnerConfirmedVmDeletion);
+    }
+
+    [Fact]
+    public async Task Without_a_vm_source_the_factory_asks_for_no_vm_steps()
+    {
+        var factory = new RetirementRequestFactory(null, new DefaultVmRetentionPolicy(), new ManualClock(_now));
+
+        var request = await factory.BuildAsync(Subject(), ownerConfirmed: true, TestContext.Current.CancellationToken);
+
+        Assert.Null(request.ChildDisks);
+        Assert.True(request.OwnerConfirmedVmDeletion);
+    }
+
+    private sealed class ListedVms(params RetirementVm[] vms) : IRetirementVmSource
+    {
+        public Task<IReadOnlyList<RetirementVm>> ListAsync(Guid agentId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<RetirementVm>>(vms);
     }
 }

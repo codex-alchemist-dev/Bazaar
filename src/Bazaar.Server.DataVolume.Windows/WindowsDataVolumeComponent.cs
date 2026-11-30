@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,7 +18,9 @@ public sealed class WindowsDataVolumeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["data-volume"],
-        Provides: ["storage:data-volume:provider:bitlocker-vhdx"]);
+        Provides: ["storage:data-volume:provider:bitlocker-vhdx"],
+        Description: "Windows provider for the encrypted data volume, using a BitLocker VHDX container.",
+        Tags: ["storage", "security", "provider"]);
 
     private readonly Func<bool> _isWindows;
 
@@ -33,6 +36,7 @@ public sealed class WindowsDataVolumeComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         if (!_isWindows())
             return;
 

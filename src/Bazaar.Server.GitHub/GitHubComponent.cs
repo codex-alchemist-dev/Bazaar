@@ -1,4 +1,5 @@
 using Bazaar.Server.GitHub.Tools;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -18,10 +19,16 @@ public sealed class GitHubComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["git", "git-github"],
-        Provides: ["feature:github", "forge:github"]);
+        SoftDependsOn: ["identity", "secrets", "verification"],
+        Provides: ["feature:github", "forge:github"],
+        Description: "GitHub forge integration for pull requests and merges, using GitHub App identity.",
+        Tags: ["git", "integration"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarGitHub(configuration).AddBazaarGitHubAgentTools(configuration);
+    }
 }
