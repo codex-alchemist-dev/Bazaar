@@ -91,6 +91,8 @@ public class SectionFGuardTests
         // implements IExportProvider from Bazaar.Server.ExportFramework.Abstractions, which is their one abstractions project. They own no contracts.
         "Bazaar.Server.Export.Csv",
         "Bazaar.Server.Export.Jsonl",
+        "Bazaar.Server.Export.Markdown",
+        "Bazaar.Server.Export.Xlsx",
     ];
 
     /// <summary>True for a provider project: its last dot segment is a provider suffix, or it is a &lt;Neutral&gt;.Module.&lt;Provider&gt; project.</summary>
