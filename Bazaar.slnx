@@ -71,8 +71,6 @@
     <Project Path="src/Bazaar.Server.Hive/Bazaar.Server.Hive.csproj" />
     <Project Path="src/Bazaar.Server.Hive.Approvals/Bazaar.Server.Hive.Approvals.csproj" />
     <Project Path="src/Bazaar.Server.Hive.Abstractions/Bazaar.Server.Hive.Abstractions.csproj" />
-    <Project Path="src/Bazaar.Server.CompanyKnowledge/Bazaar.Server.CompanyKnowledge.csproj" />
-    <Project Path="src/Bazaar.Server.CompanyKnowledge.Abstractions/Bazaar.Server.CompanyKnowledge.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.GeneticMemory/Bazaar.Server.GeneticMemory.csproj" />
     <Project Path="src/Bazaar.Server.GeneticMemory.Abstractions/Bazaar.Server.GeneticMemory.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.GcMetadata.Abstractions/Bazaar.Server.GcMetadata.Abstractions.csproj" />
@@ -238,8 +236,6 @@
     <Project Path="src/Bazaar.Server.ReviewLedger/Bazaar.Server.ReviewLedger.csproj" />
     <Project Path="src/Bazaar.Server.PsychWard.Abstractions/Bazaar.Server.PsychWard.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.PsychWard/Bazaar.Server.PsychWard.csproj" />
-    <Project Path="src/Bazaar.Server.Knowledge.Abstractions/Bazaar.Server.Knowledge.Abstractions.csproj" />
-    <Project Path="src/Bazaar.Server.Knowledge/Bazaar.Server.Knowledge.csproj" />
     <Project Path="src/Bazaar.Server.Health.Abstractions/Bazaar.Server.Health.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Health/Bazaar.Server.Health.csproj" />
     <Project Path="external/Module.Kodo/src/Kodo/Kodo.csproj" />
@@ -465,6 +461,8 @@
     <Project Path="src/Bazaar.SupportBundle/Bazaar.SupportBundle.csproj" />
     <Project Path="src/Bazaar.Archive.Abstractions/Bazaar.Archive.Abstractions.csproj" />
     <Project Path="src/Bazaar.Archive/Bazaar.Archive.csproj" />
+    <Project Path="src/Bazaar.Archive.Book/Bazaar.Archive.Book.csproj" />
+    <Project Path="src/Bazaar.Archive.Book.Abstractions/Bazaar.Archive.Book.Abstractions.csproj" />
     <Project Path="src/Bazaar.Archive.Gc/Bazaar.Archive.Gc.csproj" />
     <Project Path="src/Bazaar.Archive.Http/Bazaar.Archive.Http.csproj" />
     <Project Path="src/Bazaar.Server.Gc.Archive/Bazaar.Server.Gc.Archive.csproj" />
@@ -876,7 +874,6 @@
     <Project Path="tests/Bazaar.Server.Walkthrough.Tests/Bazaar.Server.Walkthrough.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.IdentityKek.Tests/Bazaar.Server.Setup.IdentityKek.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Agents.Tests/Bazaar.Server.Agents.Tests.csproj" />
-    <Project Path="tests/Bazaar.Server.Knowledge.Tests/Bazaar.Server.Knowledge.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.Postgres.Tests/Bazaar.Server.Setup.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Components.ManagedPostgres.Tests/Bazaar.Components.ManagedPostgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Valkey.Tests/Bazaar.Server.Valkey.Tests.csproj" />
@@ -924,7 +921,6 @@
     <Project Path="tests/Bazaar.Server.Calendar.Tests/Bazaar.Server.Calendar.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Athanor.Tests/Bazaar.Server.Athanor.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Athanor.Vault.Tests/Bazaar.Server.Athanor.Vault.Tests.csproj" />
-    <Project Path="tests/Bazaar.Server.CompanyKnowledge.Tests/Bazaar.Server.CompanyKnowledge.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Org.Tests/Bazaar.Server.Org.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Interrupts.Tests/Bazaar.Server.Interrupts.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.GcDigest.Tests/Bazaar.Server.GcDigest.Tests.csproj" />
@@ -1040,6 +1036,7 @@
     <Project Path="tests/Bazaar.Client.Athanor.Bundle.Tests/Bazaar.Client.Athanor.Bundle.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Athanor.WebView2.Tests/Bazaar.Client.Athanor.WebView2.Tests.csproj" />
     <Project Path="tests/Bazaar.Archive.Tests/Bazaar.Archive.Tests.csproj" />
+    <Project Path="tests/Bazaar.Archive.Book.Tests/Bazaar.Archive.Book.Tests.csproj" />
     <Project Path="tests/Bazaar.Archive.Gc.Tests/Bazaar.Archive.Gc.Tests.csproj" />
     <Project Path="tests/Bazaar.Archive.Http.Tests/Bazaar.Archive.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Council.Http.Tests/Bazaar.Server.Council.Http.Tests.csproj" />

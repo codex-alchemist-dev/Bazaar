@@ -1,5 +1,4 @@
 using Bazaar.Server.Git;
-using Bazaar.Server.Knowledge.CompanyMemory;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Writes;
 

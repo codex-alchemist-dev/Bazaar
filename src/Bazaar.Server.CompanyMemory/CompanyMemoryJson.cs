@@ -1,6 +1,5 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Bazaar.Server.Knowledge.CompanyMemory;
 
 namespace Bazaar.Server.CompanyMemory;
 
