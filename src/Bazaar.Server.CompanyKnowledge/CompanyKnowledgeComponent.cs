@@ -26,7 +26,9 @@ public sealed class CompanyKnowledgeComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:company-knowledge"],
-        SoftDependsOn: ["constellation", "vault", "identity"]);
+        SoftDependsOn: ["constellation", "vault", "identity"],
+        Description: "Company knowledge tier. Stages, checks and admits company notes; distillation runs as a separate model job.",
+        Tags: ["company", "memory"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -15,7 +15,9 @@ public sealed class AgentSafetyComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["approvals", "identity", "security", "vm-egress", "vm-mounts", "vms"],
-        Provides: ["feature:agent-safety"]);
+        Provides: ["feature:agent-safety"],
+        Description: "Agent kill switch and containment. Stops agents on a kill-switch event and gates agent startup.",
+        Tags: ["safety", "agents"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

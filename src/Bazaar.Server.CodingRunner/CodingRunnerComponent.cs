@@ -14,8 +14,10 @@ public sealed class CodingRunnerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        SoftDependsOn: ["coding-git", "coding-permissions", "coding-review", "coding-store", "repomap", "subagents"],
-        Provides: ["coding-runner:tools"]);
+        SoftDependsOn: ["coding-git", "coding-permissions", "coding-review", "coding-store", "repomap", "subagents", "verification"],
+        Provides: ["coding-runner:tools"],
+        Description: "Tool runner for agent coding. Dispatches coding tools through the permission and git ports.",
+        Tags: ["coding", "agents"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

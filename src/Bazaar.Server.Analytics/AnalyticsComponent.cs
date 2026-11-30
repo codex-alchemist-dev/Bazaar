@@ -19,7 +19,9 @@ public sealed class AnalyticsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["analytics:agent-metrics"]);
+        Provides: ["analytics:agent-metrics"],
+        Description: "Company analytics: per-agent metrics framed as helping the company. Reads work events only and cannot change reputation.",
+        Tags: ["observability", "company"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

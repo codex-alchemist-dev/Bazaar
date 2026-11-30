@@ -34,7 +34,9 @@ public sealed class CommunityComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["approvals", "http-rate-limiting", "wire"],
-        Provides: ["feature:community"]);
+        Provides: ["feature:community"],
+        Description: "Community and external platforms: drafts, gates, quotas and blocklists for posting outside Bazaar.",
+        Tags: ["community", "safety"]);
 
     /// <summary>
     /// Policy entry for <c>community.propose_post</c> (doc 36 WP8, PROPOSED). The tool only stores a draft; the post needs the sponsor's

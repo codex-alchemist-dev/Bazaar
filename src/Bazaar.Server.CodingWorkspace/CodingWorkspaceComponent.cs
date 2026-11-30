@@ -15,7 +15,9 @@ public sealed class CodingWorkspaceComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["coding-git"],
-        Provides: ["coding-workspace:tasks"]);
+        Provides: ["coding-workspace:tasks"],
+        Description: "Coding workspace. Sets up per-task workspaces for agent coding from the operator's coding settings.",
+        Tags: ["coding", "agents"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

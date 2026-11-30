@@ -14,7 +14,9 @@ public sealed class RolesBiometricComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["roles"],
         SoftDependsOn: ["biometric"],
-        Provides: ["feature:roles-biometric"]);
+        Provides: ["feature:roles-biometric"],
+        Description: "Adds a device biometric check on top of the owner-signed gate that widens a role's grants.",
+        Tags: ["auth", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

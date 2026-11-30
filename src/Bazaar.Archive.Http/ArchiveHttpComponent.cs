@@ -15,7 +15,9 @@ public sealed class ArchiveHttpComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["archive"],
-        Provides: ["archive:provider:http"]);
+        Provides: ["archive:provider:http"],
+        Description: "HTTP provider for the archive feature. Registers no services yet; its routes will be added as they land.",
+        Tags: ["storage", "wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

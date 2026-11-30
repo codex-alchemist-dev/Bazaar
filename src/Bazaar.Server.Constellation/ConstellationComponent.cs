@@ -1,3 +1,4 @@
+using Bazaar.Server.Constellation.Layout;
 using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Vault.Index;
@@ -50,6 +51,8 @@ public sealed partial class ConstellationComponent : ICdaxModule
                 : new ConstellationEmptyGraphSource();
             return new CompositeGraphSource(baseSource, sp.GetServices<IConstellationGraphContributor>());
         });
+        // The deterministic orbit layout, for consumers that depend on the contract only (the Git Solar System, doc 19).
+        services.TryAddSingleton<IConstellationOrbitLayout, SolarOrbitLayoutService>();
         services.TryAddSingleton<IConstellationTileSource, LayoutTileSource>();
         services.TryAddSingleton<IGraphViewerFactory, VaultGraphViewerFactory>();
 

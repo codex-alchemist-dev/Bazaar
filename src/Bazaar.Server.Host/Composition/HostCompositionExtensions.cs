@@ -128,15 +128,7 @@ public static class HostCompositionExtensions
             services.AddSingleton<IServiceHostProvider>(serviceHost);
         }
 
-        // Sealed storage zeroer (doc 61): the OS provider registers itself with the static wipe helpers, so it is chosen here by OS.
-        if (OperatingSystem.IsWindows())
-        {
-            Bazaar.Server.SealedStorage.Windows.WindowsSealedStorageExtensions.AddSecureFileZeroer(services);
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            Bazaar.Server.SealedStorage.Linux.LinuxSealedStorageExtensions.AddSecureFileZeroer(services);
-        }
+        // The sealed storage file zeroer is registered by the sealed-storage OS provider components (doc 61), each behind its own OS guard.
 
         if (OperatingSystem.IsWindows())
         {
@@ -156,8 +148,8 @@ public static class HostCompositionExtensions
     }
 
     /// <summary>
-    /// Wire connection manager and codec, and the connection authenticator (doc 02, doc 32 section 5). The socket route is mapped by the wire
-    /// module's own <c>UseBazaarWire</c>. Which authenticator answers is an explicit choice, in this order: the development authenticator
+    /// Wire connection manager and codec, and the connection authenticator (doc 02, doc 32 section 5). The socket route is mapped by each transport
+    /// module (<c>WireTransportEndpoints</c>). Which authenticator answers is an explicit choice, in this order: the development authenticator
     /// only when <c>Bazaar:DevAuth:Enabled</c> registered it (<c>AddBazaarDevAuth</c> runs first); otherwise the access-token authenticator
     /// when the remote wire part is composed (<c>AddBazaarRemoteWire</c>, from <c>AddBazaarRemoteAuth</c>); otherwise one that refuses every
     /// credential, so nothing unauthenticated is ever accepted.

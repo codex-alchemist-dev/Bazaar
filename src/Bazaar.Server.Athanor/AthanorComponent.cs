@@ -15,7 +15,9 @@ public sealed class AthanorComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["git"],
-        Provides: ["feature:athanor"]);
+        Provides: ["feature:athanor"],
+        Description: "Athanor, the built-in code editor. Declares its module boundaries and host contract, which the host composes.",
+        Tags: ["coding", "platform"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

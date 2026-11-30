@@ -23,7 +23,9 @@ public sealed class BrowserPoolEgressComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["browser-pool"],
         SoftDependsOn: ["vm-egress"],
-        Provides: ["browser-pool:egress"]);
+        Provides: ["browser-pool:egress"],
+        Description: "Connects the browser pool to the per-agent egress proxy, so browsers reach only allowed destinations.",
+        Tags: ["browser", "security"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
