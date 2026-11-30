@@ -247,6 +247,16 @@ internal static class Program
                 window.ShowPanes([RyuseiFudaPanes.WindowPane, ConstellationPaneModule.WindowPane], registry);
                 paneView = window.Content as Control;
             }
+            else if (window.Content == chatView)
+            {
+                // No flag and no first-run screen chose the panes: the layout document places them (doc 41 section 4.12).
+                // With no layout the window keeps its plain start content, as before.
+                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, message => Console.Error.WriteLine($"Bazaar: {message}")).View is { } layoutView)
+                {
+                    window.Content = layoutView;
+                    paneView = layoutView;
+                }
+            }
 
             // Mica or acrylic on the window chrome and a flat desktop posture; the chat and panes are content and stay opaque (doc 93).
             // The person's theme, materials, density and motion level come from the client settings file; the OS reduced-motion flag
