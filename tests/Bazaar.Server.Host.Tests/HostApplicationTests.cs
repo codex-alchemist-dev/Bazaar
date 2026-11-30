@@ -115,6 +115,12 @@ public sealed class HostApplicationTests
                 values["Cdax:Modules:fun-systems:Enabled"] = funEnabled;
                 // Lucky runs also need the sanitizer, so it is switched off with the fun systems.
                 values["Cdax:Modules:" + Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id + ":Enabled"] = funEnabled;
+                // Every module that depends on Lucky (Lucky Kanban, the Postgres store and so on) goes off with it.
+                var luckyId = Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id;
+                foreach (var dependent in HostComponents.All.Where(c => c.Manifest.DependsOn.Contains(luckyId)))
+                {
+                    values["Cdax:Modules:" + dependent.Manifest.Id + ":Enabled"] = funEnabled;
+                }
             }
 
             var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
