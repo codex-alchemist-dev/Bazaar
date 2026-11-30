@@ -1,12 +1,12 @@
 using System.Buffers;
 using System.Collections.Concurrent;
 using System.Net.WebSockets;
-using Bazaar.Wire.Abstractions;
 using System.Threading.Channels;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.SchemaIdentity;
 using Bazaar.Server.Wire.Sync;
+using Bazaar.Wire.Abstractions;
 using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Wire.Connection;

@@ -1,3 +1,4 @@
+using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Wire.Abstractions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -6,7 +7,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
-using Bazaar.Contracts.Wire.Codec;
 
 namespace Bazaar.Server.Transport.WebSocket;
 

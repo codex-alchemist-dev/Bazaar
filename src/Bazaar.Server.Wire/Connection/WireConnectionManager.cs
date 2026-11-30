@@ -1,8 +1,8 @@
 using Bazaar.Contracts.Wire;
-using Bazaar.Wire.Abstractions;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.SchemaIdentity;
 using Bazaar.Server.Wire.Sync;
+using Bazaar.Wire.Abstractions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
