@@ -34,7 +34,7 @@ public sealed class WireDiscoveryHostTests
         builder.Configuration.AddInMemoryCollection(config ?? []);
         builder.Services.AddSingleton<IWireDiscoverySettingsReader>(reader);
         builder.Services.AddBazaarHostWireDiscovery();
-        builder.Services.AddCdaxModules(builder.Configuration, [HostComponents.All.Single(c => c.Manifest.Id == WireDiscoveryComponent.Id)]);
+        builder.Services.AddCdaxModules(builder.Configuration, [.. HostComponents.All.Where(c => c.Manifest.Id is WireDiscoveryComponent.Id or "wire" or "wire-transport-websocket")]);
         builder.Services.Configure<WireDiscoveryOptions>(o => o.SettingsRefreshInterval = TimeSpan.FromMilliseconds(50));
         var app = builder.Build();
         if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.Id))
