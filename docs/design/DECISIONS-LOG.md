@@ -430,7 +430,7 @@ Note: this round is numbered 23 as the owner asked. Rounds 23 (2026-11-11) and 2
 
 | Decision | Status | Docs |
 |---|---|---|
-| Soul data, agent memory working copies, cookie and Passport profiles and host bootstrap values are encrypted on disk with authenticated encryption under the KEK, and edits from outside Bazaar are detected on read and fail closed. Owner message `cmsg_01MC1BkUhiVHzqr38uyxWzeHKwHGpbCxbmcQVzZBXGVhhR` (2026-11-19): "soul data should be encrypted in their folders and shouldn't be able to be manually edited from the outside ... as well as any data that needs security like that." | DECIDED (owner) | 61, 07, 14 |
+| Soul data, agent memory working copies, cookie and Passport profiles and host bootstrap values are encrypted on disk with authenticated encryption under the KEK, and edits from outside Bazaar are detected on read and fail closed. Owner message `cmsg_01MC1BkUhiVHzqr38uyxWzeHKwHGpbCxbmcQVzZBXGVhhR` (2026-11-19): "soul data should be encrypted in their folders and shouldn't be able to be manually edited from the outside ... as well as any data that needs security like that." | DECIDED (owner); **not yet enforced for Soul data and agent memory as of 2026-11-30** (those modules still write plaintext; the sealed ports exist, wiring in progress) | 61, 07, 14 |
 | Module `Bazaar.Server.SealedStorage` + `.Abstractions` (component id `sealed-storage`), reusing `IKekProvider`; not a new KEK, secret store or Vault. Security floor, not a setting. | DECIDED (follows the requirement) | 61, 40 |
 | Format and manifest mechanics (AES-256-GCM, path and generation in the AAD, sealed manifest, anchor) | PROPOSED | 61 |
 | Company Vault git history is sealed too; the KEK key file is sealed with an OS keyring where available (owner standing rules, relayed 2026-11-20) | DECIDED (mechanics PROPOSED) | 61 Q1, Q2 |
@@ -587,3 +587,10 @@ See doc 06 "Wake loop default" and doc 38.
 | There is one KEK contract: `IKekProvider` in `Bazaar.Server.Identity.Kek.Abstractions`, key-id aware. `KekId` names the KEK new wraps use; `UnwrapAsync(keyId, wrapped, associatedData)` refuses a wrap made under a KEK id the provider does not hold. The duplicate `Bazaar.Secrets.Abstractions.IKekProvider` is removed, and `Bazaar.Secrets` uses the Identity contract directly | DECIDED (coordinator, 2026-11-29, per doc 40 canonical KEK) | 40, 14 |
 | Every KEK provider module (file, DPAPI, TPM, OpenBao, Linux keyring, Windows secret store, software reference) implements this one contract. `SecretsKekAdapter` is removed; no bridge remains | DECIDED | 40, 14, 61 |
 | Sealing and the secret store keep one custody path under the single host KEK, so a provider switch stays one re-wrap | DECIDED | 40, 61 |
+
+## Round 42 (2026-11-30): required data volume, owner approval verifier
+
+| Item | Decision | Docs |
+|---|---|---|
+| The data volume guard is on for every host start. No boot root means refusal, exit 78. The only exception is the development opt-out (`DOTNET_ENVIRONMENT=Development` plus `Bazaar:Host:DataVolume:DevOptOut=true`), which is audited at every start | PROPOSED (owner approval pending). It applies the DECIDED owner requirement of 2026-11-19 (hard install requirement, refuse to start); the opt-out is new | 63 sections 5, 8, 10 |
+| Stored module permission approvals are verified through `Bazaar.Install.OwnerApproval` over the owner device key registry; the publisher trust store is durable in `Bazaar.Install.Postgres` | PROPOSED (owner approval pending). It implements the DECIDED rule D9; the adapter and store layout are build detail | 42 D9, 48 section 1, 32 section 5a |
