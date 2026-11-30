@@ -2,6 +2,7 @@ using System.Text;
 using Bazaar.Admin.Composition;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
@@ -28,11 +29,13 @@ internal static class TemplateFixtures
           "roles": [
             { "id": "reviewer", "displayName": "Reviewer", "permissions": ["review.write", "gc.read"] }
           ],
-          "gcTypes": ["standup", "project"],
-          "kanbanColumns": ["Backlog", "Ready", "In progress", "Review", "Done"],
-          "calendarPresets": { "standard": { "workdayHours": 8, "timezoneNote": "per agent" } },
-          "quotaPresets": { "small": { "messagesPerDay": 500 } },
-          "soulPresets": ["cautious-reviewer"],
+          "extensions": {
+            "gcTypes": ["standup", "project"],
+            "kanbanColumns": ["Backlog", "Ready", "In progress", "Review", "Done"],
+            "soulPresets": ["cautious-reviewer"],
+            "calendarPresets": { "standard": { "workdayHours": 8, "timezoneNote": "per agent" } },
+            "quotaPresets": { "small": { "messagesPerDay": 500 } }
+          },
           "seeds": {
             "constitutionDraft": "seeds/constitution.md",
             "roleCharters": ["seeds/charters/reviewer.md"],
@@ -43,7 +46,7 @@ internal static class TemplateFixtures
 
     /// <summary>Loads a template from <paramref name="source"/> with the test's cancellation token and the shipped registry.</summary>
     public static Task<TemplateLoadResult> Load(ITemplateSource source) =>
-        TemplateLoader.LoadAsync(source, RegistrySetupSettingCatalog.Known, cancellationToken: TestContext.Current.CancellationToken);
+        TemplateLoader.LoadAsync(source, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options, cancellationToken: TestContext.Current.CancellationToken);
 
     /// <summary>The source that holds <see cref="Manifest"/> and its three seeds.</summary>
     public static InMemoryTemplateSource Starter() => Source(Manifest);

@@ -817,6 +817,7 @@
     <Project Path="src/Bazaar.Client.FirstTask.Abstractions/Bazaar.Client.FirstTask.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.FirstTask/Bazaar.Client.FirstTask.csproj" />
     <Project Path="src/Bazaar.Client.FirstTask.Avalonia/Bazaar.Client.FirstTask.Avalonia.csproj" />
+    <Project Path="src/Bazaar.Setup.Naming/Bazaar.Setup.Naming.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Constitution/Bazaar.Server.Setup.Constitution.csproj" />
     <Project Path="src/Bazaar.Server.Setup.Constitution.Abstractions/Bazaar.Server.Setup.Constitution.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Company/Bazaar.Server.Company.csproj" />
@@ -887,6 +888,7 @@
     <Project Path="tests/Bazaar.Client.Approvals.Desktop.Tests/Bazaar.Client.Approvals.Desktop.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Walkthrough.Tests/Bazaar.Client.Walkthrough.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.FirstTask.Tests/Bazaar.Client.FirstTask.Tests.csproj" />
+    <Project Path="tests/Bazaar.Setup.Naming.Tests/Bazaar.Setup.Naming.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.Constitution.Tests/Bazaar.Server.Setup.Constitution.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Company.Tests/Bazaar.Server.Company.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Setup.Storage.Tests/Bazaar.Server.Setup.Storage.Tests.csproj" />
