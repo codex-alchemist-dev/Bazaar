@@ -48,6 +48,26 @@ The owner's module principle: everything is a module, modules may depend on each
 - `DependsOn` for what it cannot start without, `SoftDependsOn` for what it uses when present. A module that resolves another module's service (`GetRequiredService`, `GetService` and their siblings) names that module's component in one of the two lists. The default is soft: the module degrades without the other one. Soft edges never reorder or block start, may form cycles and may point at a component that is not installed. No rule forbids mutual dependencies. Checked by `ModuleFactsTests` (the server host project is the composition root and is exempt from the scan until its own components move out).
 - `SingleOwnerSeams` for the extension points it owns alone (checked by `SingleOwnerSeamTests`; there is no side list).
 
+### 2.2a One manifest type (PROPOSED, 2026-11-30, coordinator proposal, owner decision pending)
+
+Three record types are called a module manifest today, and each describes a different part of the same module:
+
+| Type | Where | What it holds |
+|---|---|---|
+| `ComponentManifest` | `Cdax.Core` | Id, version, kind, `DependsOn`, `SoftDependsOn`, `Provides`, `Description`, `Tags`, `SingleOwnerSeams`, `Family`, `DataAuthority`. The runtime graph the host loads. |
+| `ModuleManifest` | `Bazaar.Contracts/Modules` (docs 41 and 41b) | The client pane module: pane kinds, commands, setting keys, capabilities, isolation, host requirements, dependencies. |
+| `ModuleManifest` | Kodo, `Cdax.Kodo.Manifest` (doc 46) | The on-disk file: name, kind, kodo contract, dependencies, health budgets, probes, runbooks, permissions, signature. |
+
+Proposal (option 1 of three; the other two were "keep Kodo's file type as the owner" and "keep all three and map between them"): `ComponentManifest` is the single manifest type, because it is the one the host already loads and the one section 2.2 says holds every module fact. The other two stop being separate concepts:
+
+1. **Client pane facts** (pane kinds, commands, setting keys, capabilities, isolation, host requirements) become optional fields of `ComponentManifest`, grouped in one `Client` section. `Bazaar.Contracts.ModuleManifest` and its validator stay as a read-only projection of that section until the client modules move, then are removed. This needs the owner's say because docs 41 and 41b place the client manifest in `Bazaar.Contracts`.
+2. **Kodo file facts** (health budgets, probes, runbooks, permissions, signature) become optional fields in one `Health` and one `Trust` section. Kodo's loader reads the manifest file and produces a `ComponentManifest`; the Kodo file type is internal to the loader. A module with no file still gets a default manifest, as today.
+3. **Absent sections degrade, never fail** (section 4.3): a module with no `Client` section has no panes; a module with no `Health` section gets the manifest default health.
+
+Not changed by this proposal: the manifest stays in `Cdax.Core` (no feature code in Core; the new fields are data), the wire format of the existing manifest file stays readable, and `ManifestMetadataTests` keeps checking `Description` and `Tags`.
+
+Open for the owner: whether the client manifest may move out of `Bazaar.Contracts`; whether signature and permissions belong in the manifest at all or in a separate trust file (doc 37 S-B3 is open on the signing key).
+
 ### 2.3 Distribution manifests (PROPOSED)
 
 The list of modules a program ships is data, not C#. Each program has a `distribution.json` embedded in its project: `bazaar-server` (`src/Bazaar.Server.Host/Composition/`), `bazaar-client-windows`, `bazaar-client-linux` and `bazaar-client-android` (the root of each head). The TUI heads carry no pane list; their one composed component (`OpsPortsComponent`, in `ServerTuiWiring`) is not in a manifest yet.

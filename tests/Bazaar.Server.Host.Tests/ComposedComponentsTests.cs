@@ -32,6 +32,8 @@ public sealed class ComposedComponentsTests
         "settings-composition",
         "agent-safety",
         "athanor",
+        "athanor-wire",
+        "athanor-vault",
     ];
 
     [Fact]
@@ -40,6 +42,8 @@ public sealed class ComposedComponentsTests
         var manifests = HostComponents.All.Select(c => c.Manifest).ToList();
         var optional = manifests.Where(m => !m.EnabledByDefault).Select(m => m.Id).ToHashSet(StringComparer.Ordinal);
         Assert.Contains("talent-pool-http", optional);
+        Assert.Superset(new HashSet<string> { "athanor", "athanor-wire", "athanor-vault" }, new HashSet<string>(optional.Where(i => i.StartsWith("athanor", StringComparison.Ordinal))));
+        Assert.Contains("athanor-wire", optional);
         Assert.DoesNotContain(manifests.Where(m => m.EnabledByDefault), m => m.DependsOn.Any(optional.Contains));
     }
 

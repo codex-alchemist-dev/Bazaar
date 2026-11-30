@@ -9,7 +9,7 @@ using WireOpenRequest = Bazaar.Contracts.Athanor.EditorOpenRequest;
 using WireSaveReply = Bazaar.Contracts.Athanor.EditorSaveReply;
 using WireSaveRequest = Bazaar.Contracts.Athanor.EditorSaveRequest;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Athanor.Wire;
 
 /// <summary>
 /// Shared mapping of the Athanor editor handlers onto wire envelopes (doc 57 section 6, PROPOSED host adapter). The module holds no
