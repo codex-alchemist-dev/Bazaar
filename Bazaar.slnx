@@ -165,6 +165,8 @@
     <Project Path="external/Module.Database/src/Module.Database/Module.Database.csproj" />
     <Project Path="external/Database.Module.Postgres/src/Database.Module.Postgres/Database.Module.Postgres.csproj" />
     <Project Path="src/Bazaar.Install.Abstractions/Bazaar.Install.Abstractions.csproj" />
+    <Project Path="src/Bazaar.InstalledModules.Abstractions/Bazaar.InstalledModules.Abstractions.csproj" />
+    <Project Path="src/Bazaar.InstalledModules/Bazaar.InstalledModules.csproj" />
     <Project Path="src/Bazaar.Install/Bazaar.Install.csproj" />
     <Project Path="src/Bazaar.Wire.Abstractions/Bazaar.Wire.Abstractions.csproj" />
     <Project Path="src/Bazaar.Wire.Generators/Bazaar.Wire.Generators.csproj" />
@@ -1208,6 +1210,7 @@
     <Project Path="tests/Bazaar.ModulePermissions.Secrets.Tests/Bazaar.ModulePermissions.Secrets.Tests.csproj" />
     <Project Path="tests/Bazaar.ModulePermissions.Tests/Bazaar.ModulePermissions.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ModuleHost.Tests/Bazaar.Server.ModuleHost.Tests.csproj" />
+    <Project Path="tests/Bazaar.InstalledModules.Tests/Bazaar.InstalledModules.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Vault.Testing/Bazaar.Server.Vault.Testing.csproj" />
     <Project Path="tests/Bazaar.RateLimits.Cache.Tests/Bazaar.RateLimits.Cache.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Health.Tests/Bazaar.Client.Health.Tests.csproj" />
