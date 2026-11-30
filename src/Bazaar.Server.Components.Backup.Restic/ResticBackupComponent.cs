@@ -1,5 +1,6 @@
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Components.Backup.Processes;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -27,6 +28,7 @@ public sealed class ResticBackupComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IProcessRunner, SystemProcessRunner>();
         services.AddSingleton<IBackupTargetProvider>(sp => new ResticBackupTargetProvider(OffsiteTargetKind.ResticS3, sp.GetRequiredService<IProcessRunner>()));
         services.AddSingleton<IBackupTargetProvider>(sp => new ResticBackupTargetProvider(OffsiteTargetKind.ResticB2, sp.GetRequiredService<IProcessRunner>()));

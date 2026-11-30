@@ -22,6 +22,7 @@ using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
 using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Constellation.Memory.ReadLog;
+using Bazaar.Server.Council.Hosting;
 using Bazaar.Server.Council.Postgres;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
@@ -68,10 +69,10 @@ using Bazaar.Server.Identity.Kek.Postgres;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Interrupts.Postgres;
 using Bazaar.Server.Kodo.Postgres;
-using Bazaar.Server.Mail.BuiltIn;
 using Bazaar.Server.Mail.Cloudflare;
 using Bazaar.Server.Mail.Generic;
 using Bazaar.Server.Mail.MimeKit;
+using Bazaar.Server.Mail.Postgres;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MemberRoster.Postgres;
 using Bazaar.Server.Mentions.Postgres;
@@ -140,6 +141,7 @@ public static class HostApplicationExtensions
         services.AddBazaarHostWire(configuration);
         services.AddBazaarHostWireDiscovery();
         services.AddBazaarHostInterrupts();
+        services.AddBazaarHostConstitution();
         services.AddBazaarSync(configuration);
         services.AddBazaarAgentSafety(configuration);
         services.AddBazaarGeneticMemoryHost();
@@ -337,6 +339,7 @@ public static class HostApplicationExtensions
         // The built-in SMTP server (doc 22 WP9): listeners start only when mail.backend is builtin_server, with a TLS certificate.
         services.AddBazaarMailBuiltIn();
         services.AddBazaarMailBuiltInPostgres();
+        services.AddBazaarMailPostgres();
         // The community Postgres stores: policy source, log reader, draft store, action SQL (doc 36 WP7 and WP8).
         services.AddBazaarCommunityPostgres();
         // The community draft seams: GitHub adapter and its bridge, owner keys, action store (doc 36 WP7 and WP8).

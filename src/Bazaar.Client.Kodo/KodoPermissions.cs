@@ -44,3 +44,12 @@ public sealed class KodoNoPermissions : IKodoPermissions
     /// <inheritdoc />
     public bool Can(string permission) => false;
 }
+
+/// <summary>
+/// The default for a head with no signed-in role yet: the viewer may see Status and Fleet, never a control. A head that knows the
+/// caller's permissions passes its own <see cref="IKodoPermissions"/>.
+/// </summary>
+public sealed class KodoViewOnlyPermissions : IKodoPermissions
+{
+    public bool Can(string permission) => permission is KodoPermissions.ViewStatus or KodoPermissions.ViewFleet;
+}

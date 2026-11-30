@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Discovery;
 using Bazaar.Wire.Abstractions;
 using Cdax.Core;
@@ -35,6 +36,7 @@ public sealed class GrpcTransportComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarGrpcTransport(o =>
         {
             configuration.GetSection("Bazaar:Wire:Grpc").Bind(o);
