@@ -1,4 +1,3 @@
-using Bazaar.Server.Souls;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
@@ -14,6 +13,7 @@ using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
+using Bazaar.Server.Souls;
 using Bazaar.Server.Wire.Sync;
 using Bazaar.Server.WorkLife;
 using Cdax.Core;
