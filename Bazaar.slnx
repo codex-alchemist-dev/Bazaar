@@ -268,6 +268,8 @@
     <Project Path="src/Bazaar.Server.BackupPolicy/Bazaar.Server.BackupPolicy.csproj" />
     <Project Path="src/Bazaar.Server.MailPolicy.Abstractions/Bazaar.Server.MailPolicy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.MailPolicy/Bazaar.Server.MailPolicy.csproj" />
+    <Project Path="src/Bazaar.Server.Privacy.Abstractions/Bazaar.Server.Privacy.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Privacy/Bazaar.Server.Privacy.csproj" />
     <Project Path="src/Bazaar.Server.Modules.Abstractions/Bazaar.Server.Modules.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Modules/Bazaar.Server.Modules.csproj" />
     <Project Path="src/Bazaar.Diagnostics/Bazaar.Diagnostics.csproj" />
@@ -864,6 +866,7 @@
     <Project Path="tests/Bazaar.Server.Kodo.Postgres.Tests/Bazaar.Server.Kodo.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BackupPolicy.Tests/Bazaar.Server.BackupPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailPolicy.Tests/Bazaar.Server.MailPolicy.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Privacy.Tests/Bazaar.Server.Privacy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Modules.Tests/Bazaar.Server.Modules.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Tests/Bazaar.Server.DataVolume.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.DataVolume.Linux.Tests/Bazaar.Server.DataVolume.Linux.Tests.csproj" />
