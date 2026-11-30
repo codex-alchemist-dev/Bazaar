@@ -1,6 +1,6 @@
 # Client telemetry and crash reporting
 
-Status: PLANNED (design intent, nothing built) · DRAFT for owner review (2026-11-13) · Owner decisions of 2026-11-13 are marked DECIDED where they apply; everything else is PROPOSED or OPEN.
+Status: PARTLY BUILT (checked 2026-11-30: server intake and Postgres store, and the client capture core, exist; no head wires capture; filing, diagnosis and symbolication are not finished) · DRAFT for owner review (2026-11-13) · Owner decisions of 2026-11-13 are marked DECIDED where they apply; everything else is PROPOSED or OPEN.
 Depends on: 02-wire-protocol-and-sync.md (envelope, authenticated connection), 03-server-host-and-providers.md (settings registry), 04-postgres-schema-and-migrations.md (conventions, per-person keys), 05-model-gateway.md (role model policy, quotas), 14-identity-service-and-passport.md (GitHub App keys, `ISecretStore`), 15-security-taint-and-approvals.md (taint, reader sessions, audit log, quotas), 21-github-integration.md (issue writes, rate limits, bot labelling), 23-observatory-and-usage.md (OpenTelemetry telemetry kept separate), 27-client-architecture.md (logs, settings cache), 28-windows-client.md, 29-android-client.md, 30-linux-client-and-packaging.md (client heads), 31-local-coworker-npu.md (on-device inference, later option), 32-remote-access-auth-and-privacy.md (privacy profiles, erasure), 33-backup-dr-and-export.md (backup window), 37-distribution-matrix-and-packaging.md (signed builds, symbols), 41-client-gui-customization-and-dsl.md (commands, mnemonics, settings UI)
 Used by: 40-core-feature-modules-audit.md, 34-testing-strategy.md
 
@@ -37,7 +37,7 @@ Scope: the client heads (Windows, Android, Linux) and the Calcinato terminal, pl
 
 ## 3. What is built
 
-Nothing in this doc is built. At this commit `src/` has no crash capture, redaction, report ingestion, fingerprinting or issue filing code. Every item below is PLANNED.
+Partly built (checked 2026-11-30). `src/Bazaar.Server.Diagnostics` and `src/Bazaar.Server.Diagnostics.Postgres` provide intake and the store, and `src/Bazaar.Client.Diagnostics` holds the client capture core. Nothing wires capture into the Windows, Linux or Android heads, and filing, diagnosis and symbolication are not finished. The table below was written before that work and is not updated row by row; check the code.
 
 | Item | Status |
 |---|---|
@@ -440,7 +440,7 @@ Server failures are not reported through this pipeline. Kodo (the health module 
 
 ### 12.3 Licence and placement
 
-The redaction rules are shared by the client and the server, so they live in a small library that both reference. The project name is not on the owner-approved list in CLAUDE.md, so placement is OPEN (section 13). Under the 2026-11-13 licence decision the library is AGPL. The current repo says `Bazaar.Sdk` and `Bazaar.Contracts` are Apache-2.0 (section 14), so the library must not go into `Bazaar.Contracts` until that is settled.
+The redaction rules are shared by the client and the server, so they live in a small library that both reference. The project name is not on the owner-approved list in CLAUDE.md, so placement is OPEN (section 13). Under the 2026-11-13 licence decision the library is AGPL. `Bazaar.Sdk` and `Bazaar.Contracts` are AGPL-3.0 (owner, 2026-11-13; the repo matches), so that licence no longer blocks the placement.
 
 ## 13. Open questions
 
@@ -462,7 +462,7 @@ Flagged, not silently resolved. The 2026-11-13 owner decisions refer to the audi
 | doc 21, Identity (line 26) | Doc 21 assumes one GitHub App per agent. Crash filing needs one system App with issue write on one repo. | Add a system App to doc 21 and to doc 14's custody list. Owner registers it. |
 | doc 14 (line 16), doc 28 (line 48) | Consistent: no client holds a GitHub credential. The server files issues only through doc 14's broker. | No change. |
 | doc 32 §9, data inventory | Crash data is not yet in the inventory. | Add rows (section 11.4). |
-| CLAUDE.md licences (Apache-2.0 for `Bazaar.Sdk` and `Bazaar.Contracts`) vs the 2026-11-13 decision (AGPL everywhere) | Affects where the shared redaction library may live. | Owner to settle (section 13, item 2). NOTICE in the repo says licensing is pending counsel review. |
+| Licence of `Bazaar.Sdk` and `Bazaar.Contracts` | Settled 2026-11-13: AGPL-3.0 for both, and the repo matches. | Placement of the redaction library is still OPEN (section 13). |
 | CONTRIBUTING.md (DCO only) vs the 2026-11-13 CLA for core code | Not a crash-reporting conflict. Listed because the redaction library would be core code. | Owner and counsel. |
 
 ## 15. Testing summary
