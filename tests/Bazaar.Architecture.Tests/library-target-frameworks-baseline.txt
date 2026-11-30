@@ -362,8 +362,6 @@ Bazaar.Server.Company.Postgres
 Bazaar.Server.CompanyBuild
 Bazaar.Server.CompanyBuild.Abstractions
 Bazaar.Server.CompanyBuild.Postgres
-Bazaar.Server.CompanyKnowledge
-Bazaar.Server.CompanyKnowledge.Abstractions
 Bazaar.Server.CompanyMemory
 Bazaar.Server.CompanyMemory.Abstractions
 Bazaar.Server.CompanyMemory.Postgres
@@ -488,8 +486,6 @@ Bazaar.Server.Identity.Postgres
 Bazaar.Server.Interrupts
 Bazaar.Server.Interrupts.Abstractions
 Bazaar.Server.Interrupts.Postgres
-Bazaar.Server.Knowledge
-Bazaar.Server.Knowledge.Abstractions
 Bazaar.Server.Kodo
 Bazaar.Server.Kodo.Abstractions
 Bazaar.Server.Kodo.Postgres
