@@ -21,6 +21,10 @@ internal static partial class ComponentManifestScan
     [GeneratedRegex(@"\bProvides\s*:\s*\[([^\]]*)\]", RegexOptions.CultureInvariant)]
     private static partial Regex ProvidesList();
 
+    /// <summary>The bracketed list of a <c>SingleOwnerSeams:</c> named argument.</summary>
+    [GeneratedRegex(@"\bSingleOwnerSeams\s*:\s*\[([^\]]*)\]", RegexOptions.CultureInvariant)]
+    private static partial Regex SeamList();
+
     /// <summary>A double-quoted string literal.</summary>
     [GeneratedRegex(@"""([^""\r\n]*)""", RegexOptions.CultureInvariant)]
     private static partial Regex StringLiteral();
@@ -52,6 +56,11 @@ internal static partial class ComponentManifestScan
             .Where(lit => !m.Groups[1].Value[(lit.Index + lit.Length)..].TrimStart().StartsWith('+')))
             .Select(m => m.Groups[1].Value);
 
+    /// <summary>The seam names in a manifest argument text's <c>SingleOwnerSeams</c> list (string literals only).</summary>
+    internal static IEnumerable<string> SeamsOf(string body) =>
+        SeamList().Matches(body).SelectMany(m => StringLiteral().Matches(m.Groups[1].Value))
+            .Select(lit => lit.Groups[1].Value);
+
     /// <summary>The src project a source path belongs to: the folder under <c>src/</c>, or null for a path outside src.</summary>
     internal static string? ProjectOf(string path)
     {
@@ -65,6 +74,26 @@ internal static partial class ComponentManifestScan
             .Where(s => ProjectOf(s.Path) is not null && DeclaresOptional(s.Text))
             .Select(s => ProjectOf(s.Path)!)
             .ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>Each (project, seam) pair declared by a manifest <c>SingleOwnerSeams</c> list in src.</summary>
+    internal static IEnumerable<(string Project, string Seam)> SeamClaims(IEnumerable<(string Path, string Text)> sources)
+    {
+        foreach (var (path, text) in sources)
+        {
+            if (ProjectOf(path) is not { } project)
+            {
+                continue;
+            }
+
+            foreach (var body in ManifestBodies(text))
+            {
+                foreach (var seam in SeamsOf(body))
+                {
+                    yield return (project, seam);
+                }
+            }
+        }
+    }
 
     /// <summary>Each (project, contract) claim made by a manifest <c>Provides</c> list in src.</summary>
     internal static IEnumerable<(string Project, string Contract)> ProvidesClaims(IEnumerable<(string Path, string Text)> sources)
