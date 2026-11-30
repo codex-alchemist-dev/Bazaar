@@ -30,7 +30,7 @@ public sealed class ResticBackupTarget(IProcessRunner runner, string resticPath,
             args.Add("--tag=" + tag);
         var result = await runner.RunAsync(resticPath, args, environment, ct).ConfigureAwait(false);
         if (result.ExitCode != 0)
-            throw new ProcessFailedException("restic backup", result.ExitCode, result.StandardError);
+            throw ProcessFailedException.From("restic backup", result);
 
         // restic --json prints one summary object per run; the last line that carries snapshot_id is the new snapshot.
         foreach (var line in result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries).Reverse())
@@ -46,7 +46,7 @@ public sealed class ResticBackupTarget(IProcessRunner runner, string resticPath,
     {
         var result = await runner.RunAsync(resticPath, ["-r", repository, "snapshots", "--json"], environment, ct).ConfigureAwait(false);
         if (result.ExitCode != 0)
-            throw new ProcessFailedException("restic snapshots", result.ExitCode, result.StandardError);
+            throw ProcessFailedException.From("restic snapshots", result);
 
         using var doc = JsonDocument.Parse(result.StandardOutput);
         var list = new List<OffsiteSnapshot>();

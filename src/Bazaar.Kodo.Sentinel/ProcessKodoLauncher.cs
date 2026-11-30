@@ -15,13 +15,23 @@ public interface IKodoRunner
     Task<KodoRunResult> RunUntilExitAsync(string slotId, CancellationToken cancellationToken);
 }
 
+/// <summary>Stops the running Kodo child so the run loop starts it again (an operator restart or a slot switch).</summary>
+public interface IKodoStopper
+{
+    /// <summary>Stops the current child with its process tree. False when none is running.</summary>
+    bool StopCurrent();
+}
+
 /// <summary>
 /// Starts Kodo as a child process from a slot (doc 46 sections 5.2 and 6.3). The sentinel is the only component that does this. The child
 /// gets the slot id and the data directory in its environment, runs with the slot as its working directory, and is stopped with its
 /// whole process tree when the sentinel stops or a probation window ends. No shell is involved and no argument is built from data.
 /// </summary>
-public sealed class ProcessKodoLauncher(SentinelOptions options, TimeProvider time) : IKodoProcessLauncher, IKodoRunner
+public sealed class ProcessKodoLauncher(SentinelOptions options, TimeProvider time) : IKodoProcessLauncher, IKodoRunner, IKodoStopper
 {
+    private readonly Lock _currentGate = new();
+    private Process? _current;
+
     /// <summary>The environment variable that names the slot Kodo was started from.</summary>
     public const string SlotVariable = "KODO_SLOT";
 
@@ -61,6 +71,11 @@ public sealed class ProcessKodoLauncher(SentinelOptions options, TimeProvider ti
             return new KodoRunResult(false, null);
         }
 
+        lock (_currentGate)
+        {
+            _current = process;
+        }
+
         try
         {
             await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
@@ -70,6 +85,28 @@ public sealed class ProcessKodoLauncher(SentinelOptions options, TimeProvider ti
         {
             Stop(process);
             throw;
+        }
+        finally
+        {
+            lock (_currentGate)
+            {
+                _current = null;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public bool StopCurrent()
+    {
+        lock (_currentGate)
+        {
+            if (_current is not { } process)
+            {
+                return false;
+            }
+
+            Stop(process);
+            return true;
         }
     }
 

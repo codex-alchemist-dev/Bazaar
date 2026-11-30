@@ -1,4 +1,5 @@
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Setup;
@@ -65,7 +66,7 @@ public static class SetupOrchestrator
         }
 
         var changes = SetupChangePlanner.Compute(load.Plan, SetupStateSnapshot.Empty).Changes;
-        report.Changes.AddRange(changes.Select(SetupChangeView.ToChange));
+        report.Changes.AddRange(changes.Select(change => SetupChangeView.ToChange(change, BazaarSetupNaming.Options)));
         report.UnappliedSections.AddRange(SetupPlanSections.Unapplied(load.Plan, coveredSections ?? []).Select(section => section.Id));
         return report;
     }
@@ -184,14 +185,14 @@ public static class SetupOrchestrator
             text = read.Text;
         }
 
-        var overlay = SetupDoorOverlay.Merge(text, setArguments, environment, settings);
+        var overlay = SetupDoorOverlay.Merge(text, setArguments, environment, settings, BazaarSetupNaming.Options);
         if (overlay.HasErrors || overlay.MergedJson is null)
         {
             // A door error stops here: the loader does not run on a partial merge, and no plan hash exists.
             return (null, default, FromIssues(command, overlay.Issues));
         }
 
-        return (SetupPlanLoader.Load(overlay.MergedJson, settings), overlay.EntryPath, null);
+        return (SetupPlanLoader.Load(overlay.MergedJson, settings, BazaarSetupNaming.Options), overlay.EntryPath, null);
     }
 
     private static SetupReport FromLoad(string command, SetupLoadResult load, string? currentState)

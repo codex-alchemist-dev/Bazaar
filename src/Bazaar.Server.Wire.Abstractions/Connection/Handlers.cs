@@ -96,6 +96,12 @@ public interface IWireConnection
     /// </summary>
     bool TryEnqueueEvent(Envelope envelope);
 
+    /// <summary>Gauge: bytes queued for this socket and not yet sent (events, replies and control frames).</summary>
+    long QueuedBytes => 0;
+
+    /// <summary>Gauge: frames queued for this socket and not yet sent.</summary>
+    int QueuedFrames => 0;
+
     /// <summary>Queues a <c>lagged</c> notice even when the event queue is full. Use once per overflow.</summary>
     bool TryEnqueueLagged(Lagged lagged);
 

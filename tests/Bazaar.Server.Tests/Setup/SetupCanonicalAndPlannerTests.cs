@@ -6,13 +6,14 @@ using Bazaar.Admin.Composition;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
 /// <summary>The canonical form, the plan hash, the dry-run change list and the exit-code mapping. Pure: no database, no files.</summary>
 public sealed class SetupCanonicalAndPlannerTests
 {
-    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!;
+    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
     [Fact]
     public void Canonical_text_has_sorted_keys_and_no_insignificant_whitespace()
@@ -146,7 +147,7 @@ public sealed class SetupCanonicalAndPlannerTests
     {
         var original = SetupChangePlanner.Compute(ValidPlan(), SetupStateSnapshot.Empty);
         var changed = SetupChangePlanner.Compute(
-            SetupPlanLoader.Load(SetupFixtures.With("\"companySlug\": \"example-studio\"", "\"companySlug\": \"other-studio\""), RegistrySetupSettingCatalog.Known).Plan!,
+            SetupPlanLoader.Load(SetupFixtures.With("\"companySlug\": \"example-studio\"", "\"companySlug\": \"other-studio\""), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!,
             SetupStateSnapshot.Empty);
 
         Assert.NotEqual(original.PlanHash, changed.PlanHash);

@@ -33,4 +33,13 @@ public sealed class LinuxModulesTests
         Assert.Contains(Contracts.Panes.PaneKinds.Hive, ids);
         Assert.Contains(Contracts.Panes.PaneKinds.Health, ids);
     }
+
+    [Fact]
+    public void The_community_panes_ship()
+    {
+        var ids = LinuxModules.Create().Select(m => m.Id).ToHashSet(StringComparer.Ordinal);
+
+        Assert.Contains(Contracts.Panes.PaneKinds.CommunityDrafts, ids);
+        Assert.Contains(Contracts.Panes.PaneKinds.CommunityLog, ids);
+    }
 }

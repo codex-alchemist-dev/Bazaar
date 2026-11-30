@@ -232,15 +232,23 @@ public sealed class SignInHostTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await host.PostAsync("/signin/assert?audience=admin", AssertBody(challenge, "good"))).StatusCode);
     }
 
-    [Theory]
-    [InlineData("/signin/register")]
-    [InlineData("/signin/recover")]
-    public async Task Bare_register_and_recover_are_not_implemented(string path)
+    [Fact]
+    public async Task Bare_recover_is_not_implemented()
     {
         await using var host = await StartAsync();
 
-        Assert.Equal(HttpStatusCode.NotImplemented, (await host.Client.GetAsync(path, TestContext.Current.CancellationToken)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotImplemented, (await host.PostAsync(path, "{}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotImplemented, (await host.Client.GetAsync("/signin/recover", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotImplemented, (await host.PostAsync("/signin/recover", "{}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Register_is_not_a_placeholder_in_the_sign_in_module()
+    {
+        // /signin/register belongs to the WebAuthn registration module. Without it mapped, the sign-in module has no handler for it.
+        await using var host = await StartAsync();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await host.Client.GetAsync("/signin/register", TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await host.PostAsync("/signin/register", "{}")).StatusCode);
     }
 
     /// <summary>The signed-in enrolment routes are retired: passkey enrolment is the WebAuthn module's <c>/signin/register/begin</c> and <c>/signin/register</c>.</summary>
@@ -309,7 +317,7 @@ public sealed class SignInHostTests
         Assert.Equal("sign-in", m.Id);
         Assert.Equal(Cdax.Core.ComponentKind.Feature, m.Kind);
         Assert.Empty(m.DependsOn);
-        Assert.Equal(["audit"], m.Soft);
+        Assert.Equal(["audit", "remote"], m.Soft);
         Assert.Equal("signin", SignInRateLimitBuckets.SignIn);
     }
 }
