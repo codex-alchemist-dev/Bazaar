@@ -1,7 +1,9 @@
-using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Status;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Recovery;
+namespace Bazaar.Server.Agents.Recovery;
 
 /// <summary>
 /// Doc 03 startup step 6 and the shutdown checkpoint. Registered right after <c>StartupSequence</c>, so the sweep runs after the instance lock
