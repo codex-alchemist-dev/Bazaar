@@ -1,4 +1,4 @@
-using Bazaar.Server.Memory.Access;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Twin.Prose;
 using Cdax.Core;
