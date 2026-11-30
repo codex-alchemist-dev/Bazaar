@@ -31,7 +31,7 @@ internal static class GcPaneView
         if (chat is not null && chats is not null)
         {
             // A fixed height gives the chat's message list a bounded area inside the stacked pane.
-            return new Border { Height = 480, Child = chats.Create(chat) };
+            return new Border { MinHeight = 480, Child = chats.Create(chat) };
         }
 
         if (list is not null && chat is null)
