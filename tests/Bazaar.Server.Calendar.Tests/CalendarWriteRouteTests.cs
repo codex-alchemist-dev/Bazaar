@@ -242,7 +242,12 @@ public sealed class CalendarWriteRouteTests
         var request = await new CalendarService(server.Events, new ReversingBodyCodec(), server.GcWriter).CreateAsync(
             new CalendarDraft
             {
-                Kind = CalendarKind.Vacation, Title = "Leave", StartsAt = Utc(11, 2), EndsAt = Utc(11, 5), Tz = "UTC", AgentId = agent,
+                Kind = CalendarKind.Vacation,
+                Title = "Leave",
+                StartsAt = Utc(11, 2),
+                EndsAt = Utc(11, 5),
+                Tz = "UTC",
+                AgentId = agent,
             },
             new CalendarActor(AuthorKind.Agent, agent),
             gc,
