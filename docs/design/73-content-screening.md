@@ -373,7 +373,7 @@ Each surface has a policy row. "Hold" means `Review` with quarantine; "Deny" mea
 
 ## 12. Kodo health contract
 
-The module implements the module health contract (doc 46 section 10; the code seam today is `IModuleHealthContract` in `Bazaar.Server.Modules.Abstractions`, and `ModuleHealthContractTests` base class from `Bazaar.Kodo.Testing` applies).
+The module implements the module health contract (doc 46 section 10; the code seam is `IModuleHealth` in `Cdax.Kodo.Contracts`, and `ModuleHealthContractTests` base class from `Bazaar.Kodo.Testing` applies).
 
 - **Liveness** (no I/O): pipeline and rescan loops not stuck.
 - **Readiness**: at least one provider available with definitions inside the age limit when `screening.av.required` is true on any surface; verdict store writable; scratch directory writable with space. Not ready means every external-origin read is refused, which is the intended fail-closed behaviour.
@@ -467,6 +467,6 @@ Small and independent, each its own file or project with tests. Order shows depe
 5. **Who implements the quarantine seam.** Doc 15 work item 9 plans a quarantine service; today it is code inside `Bazaar.Server/Security/Quarantine`. Should the sink adapter wait for a quarantine module?
 6. **Cloud content upload.** Whether to offer it at all, and the counsel review of sending files that may hold personal data to a third party.
 7. **Archive limit defaults.** The numbers are Bazaar's proposal, not Resibo's. Needs benchmark data from Bazaar imports and attachments before they are called final.
-8. **Doc 46 naming.** Doc 46 names the interface `IModuleHealth`; the code has `IModuleHealthContract`. This doc follows the code; the owner or doc 46's owner should confirm.
+8. **Doc 46 naming.** Settled 2026-11-30: the one contract is doc 46's `IModuleHealth`, in `Cdax.Kodo.Contracts`; the earlier `IModuleHealth` is gone.
 9. **Surface registry.** Whether other modules may register their own surface ids (`IScreeningSurfaceRegistry`) in v1, or only the fixed list.
 10. **Erasure and held bytes.** Same open point as doc 22 Q3: counsel decides whether quarantined bytes are exempt from erasure.
