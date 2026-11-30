@@ -2,7 +2,7 @@ using Bazaar.Contracts.Coding;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.Subagents;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingStore;
 
 /// <summary>
 /// A bounded, append-only, in-process list. Appending past the bound throws instead of dropping a row, so a full sink

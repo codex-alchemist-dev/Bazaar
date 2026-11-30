@@ -5,7 +5,7 @@ using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingStore;
 using Bazaar.Server.Subagents;
 
-namespace Bazaar.Server.Host.Coding;
+namespace Bazaar.Server.CodingStore;
 
 /// <summary>Binds the permission gate's <see cref="IToolCallTrace"/> port to the durable, append-only <c>tool_calls</c> table (doc 17 WP2).</summary>
 public sealed class ToolCallLogTrace(IToolCallLog log) : IToolCallTrace
