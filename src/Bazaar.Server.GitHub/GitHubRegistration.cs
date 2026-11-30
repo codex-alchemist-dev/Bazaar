@@ -77,11 +77,16 @@ public static class GitHubRegistration
                 ? new PullRequestVerificationEventSink(sink, verification)
                 : sink;
             // RyuseiFuda triggers on pr.merged, pr.closed and pr.review_requested (doc 38): present only when RyuseiFuda is installed.
-            return sp.GetService<IServiceProviderIsService>()?.IsService(typeof(Bazaar.RyuseiFuda.Orrery.IRyuseiExternalEventSink)) == true
+            IGitHubEventSink withRyusei = sp.GetService<IServiceProviderIsService>()?.IsService(typeof(Bazaar.RyuseiFuda.Orrery.IRyuseiExternalEventSink)) == true
                 ? new GitHubRyuseiEventSink(
                     wired, () => sp.GetService<Bazaar.RyuseiFuda.Orrery.IRyuseiExternalEventSink>(),
                     sp.GetRequiredService<GitHubRyuseiOptions>(), sp.GetService<ILogger<GitHubRyuseiEventSink>>())
                 : wired;
+            // Merges and finished CI runs reach the neutral forge change observers (the Twin's Git adapter, doc 25): present only when a
+            // module registered one.
+            return sp.GetService<IServiceProviderIsService>()?.IsService(typeof(Bazaar.Server.Git.IForgeChangeObserver)) == true
+                ? new GitHubForgeChangeEventSink(withRyusei, () => sp.GetServices<Bazaar.Server.Git.IForgeChangeObserver>(), sp.GetService<ILogger<GitHubForgeChangeEventSink>>())
+                : withRyusei;
         });
         services.TryAddSingleton(section.GetSection("Ryusei").Get<GitHubRyuseiOptions>() ?? new GitHubRyuseiOptions());
         // Clone credential for server-side verification: a dedicated verifier principal, fail closed when unconfigured (PROPOSED, doc 17).
