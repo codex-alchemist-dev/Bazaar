@@ -107,6 +107,7 @@ using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
 using Bazaar.Server.Mentions;
 using Bazaar.Server.Mirror;
+using Bazaar.Server.ProgramLogs;
 using Bazaar.Server.Modules;
 using Bazaar.Server.Observatory;
 using Bazaar.Server.Observatory.Postgres;
@@ -200,6 +201,7 @@ public static class HostComponents
         new Bazaar.Server.Security.SecurityComponent(),
         new ReadAuditComponent(),
         new Bazaar.Server.ReadAudit.Npgsql.ReadAuditNpgsqlComponent(),
+        new Bazaar.Server.ProgramLogs.ProgramLogsComponent(),
         new SettingsComponent(),
         new SetupComponent(),
         new WalkthroughComponent(),
@@ -254,6 +256,8 @@ public static class HostComponents
         new MemberRosterComponent(),
         new StatusProvidersComponent(),
         new ConstellationComponent(),
+        new Bazaar.Server.GitSolarSystem.GitSolarSystemComponent(),
+        new LibGit2HistoryComponent(),
         new BackupComponent(),
         new SearchComponent(),
         new PgFtsSearchComponent(),
@@ -353,6 +357,7 @@ public static class HostComponents
         new BackupPolicyComponent(),
         new MailPolicyComponent(),
         new MailDnsComponent(),
+        new Bazaar.Server.Privacy.PrivacyComponent(),
         new ConduitComponent(),
         new WireDiscoveryComponent(),
         // Doc 90: every transport and codec is its own optional module; the connection layer offers whatever is installed.

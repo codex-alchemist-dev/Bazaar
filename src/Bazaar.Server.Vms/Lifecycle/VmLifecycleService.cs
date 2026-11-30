@@ -1,3 +1,4 @@
+using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.Vms.Environments;
 
 namespace Bazaar.Server.Vms.Lifecycle;
@@ -12,8 +13,13 @@ public sealed class VmLifecycleService(
     IVmBackend backend,
     VmOperationLocks locks,
     TimeProvider clock,
-    IAgentContainmentCheck? containment = null)
+    IAgentContainmentCheck? containment = null,
+    IEnumerable<IVmStartGuard>? startGuards = null,
+    IEnumerable<IVmStartedObserver>? startedObservers = null)
 {
+    private readonly IVmStartGuard[] _startGuards = startGuards?.ToArray() ?? [];
+    private readonly IVmStartedObserver[] _startedObservers = startedObservers?.ToArray() ?? [];
+
     /// <summary>
     /// Creates the child VM for <paramref name="vm"/>, which must be in <see cref="VmState.Absent"/>. The row is inserted,
     /// moved to Provisioning, and ends in Stopped. If the backend fails, the row goes back to Absent and the exception propagates.
@@ -71,7 +77,7 @@ public sealed class VmLifecycleService(
                 return Refuse(VmRefusalReason.AgentContained, record.State, VmState.Running);
         }
 
-        return await RunAsync(vmId, VmState.Running, h => backend.StartAsync(h, ct), ct).ConfigureAwait(false);
+        return await RunStartAsync(vmId, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -80,7 +86,55 @@ public sealed class VmLifecycleService(
     /// <c>Bazaar.Server.AgentSafety</c> (and the Vms tests) can reach it, and an architecture test pins which file calls it.
     /// </summary>
     internal Task<VmOperationResult> StartForReleaseAsync(Guid vmId, CancellationToken ct) =>
-        RunAsync(vmId, VmState.Running, h => backend.StartAsync(h, ct), ct);
+        RunStartAsync(vmId, ct);
+
+    /// <summary>
+    /// Starts a VM. Every <see cref="IVmStartGuard"/> is asked first, with the VM's lock held and the transition already checked: a guard that
+    /// refuses (or throws) stops the start before the backend is called. After the running state is recorded each <see cref="IVmStartedObserver"/>
+    /// is told; an observer failure does not undo the start.
+    /// </summary>
+    private async Task<VmOperationResult> RunStartAsync(Guid vmId, CancellationToken ct)
+    {
+        string? guardRefusal = null;
+        VmStartContext? context = null;
+        var result = await RunAsync(vmId, VmState.Running, h => backend.StartAsync(h, ct), ct, async current =>
+        {
+            context = new VmStartContext(
+                current.Id,
+                current.AgentId,
+                current.BackendRef!,
+                current.Backend,
+                current.Os == VmOs.Windows ? VmGuestOs.Windows : VmGuestOs.Linux);
+            foreach (var guard in _startGuards)
+            {
+                guardRefusal = await guard.CheckAsync(context, ct).ConfigureAwait(false);
+                if (guardRefusal is not null)
+                    return false;
+            }
+
+            return true;
+        }).ConfigureAwait(false);
+
+        if (guardRefusal is not null)
+            return new VmOperationResult.Refused(new VmRefusal(VmRefusalReason.StartGuardRefused, null, VmState.Running, guardRefusal));
+
+        if (result is VmOperationResult.Applied && context is not null)
+        {
+            foreach (var observer in _startedObservers)
+            {
+                try
+                {
+                    await observer.OnStartedAsync(context, ct).ConfigureAwait(false);
+                }
+                catch (Exception) when (!ct.IsCancellationRequested)
+                {
+                    // The VM is running and recorded. The observer reports its own failure.
+                }
+            }
+        }
+
+        return result;
+    }
 
     public Task<VmOperationResult> StopAsync(Guid vmId, StopMode mode, CancellationToken ct) =>
         RunAsync(vmId, VmState.Stopped, h => backend.StopAsync(h, mode, ct), ct);
@@ -113,7 +167,12 @@ public sealed class VmLifecycleService(
     public async Task<VmState?> GetStateAsync(Guid vmId, CancellationToken ct) =>
         (await store.GetAsync(vmId, ct).ConfigureAwait(false))?.State;
 
-    private async Task<VmOperationResult> RunAsync(Guid vmId, VmState requested, Func<VmHandle, Task> backendCall, CancellationToken ct)
+    private async Task<VmOperationResult> RunAsync(
+        Guid vmId,
+        VmState requested,
+        Func<VmHandle, Task> backendCall,
+        CancellationToken ct,
+        Func<EnvironmentVmRecord, Task<bool>>? preflight = null)
     {
         using var lease = await locks.AcquireAsync(vmId, ct).ConfigureAwait(false);
 
@@ -124,6 +183,10 @@ public sealed class VmLifecycleService(
             return Refuse(VmRefusalReason.ForbiddenTransition, current.State, requested);
         if (current.BackendRef is null)
             throw new InvalidOperationException($"VM {vmId} is {current.State} but has no backend ref.");
+
+        // A preflight that says no ends the operation before the backend is called. The caller reads why.
+        if (preflight is not null && !await preflight(current).ConfigureAwait(false))
+            return Refuse(VmRefusalReason.StartGuardRefused, current.State, requested);
 
         // An exception here propagates and leaves the recorded state unchanged.
         await backendCall(new VmHandle(vmId, current.BackendRef, current.Backend)).ConfigureAwait(false);
