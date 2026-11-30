@@ -33,6 +33,15 @@ public sealed class SealedVaultComponent : ICdaxModule
     public const string MountRootAttestedKey = "Bazaar:SealedVault:MountRootAttested";
     public const string AdoptStaleMountKey = "Bazaar:SealedVault:AdoptStaleMount";
 
+    /// <summary>The development opt-out the data volume already uses (doc 63 section 8). It also excuses a Development host from the sealed Vault requirement; it is honoured only with <c>DOTNET_ENVIRONMENT=Development</c>.</summary>
+    public const string DevOptOutKey = "Bazaar:Host:DataVolume:DevOptOut";
+
+    /// <summary>The refusal reason a production start with a Vault and no sealed Vault is stopped with.</summary>
+    public const string RefusalReason = "sealed_vault_not_enabled";
+
+    /// <summary>The audit kind written at every start that uses the Development opt-out.</summary>
+    public const string DevOptOutAuditKind = "sealvault.dev_opt_out";
+
     // SealedGitRepo.MountMarkerSuffix: the marker next to a folder a sealed mount owns.
     private const string _markerSuffix = ".bazaar-sealed-mount";
 
@@ -60,6 +69,12 @@ public sealed class SealedVaultComponent : ICdaxModule
         if (!bool.TryParse(configuration[EnabledKey], out var enabled) || !enabled)
         {
             RefuseDisabledStartOverAMount(configuration);
+            RefuseUnsealedVaultInProduction(configuration);
+            if (UsesDevOptOut(configuration))
+            {
+                services.AddHostedService<SealedVaultDevOptOutAudit>();
+            }
+
             return;
         }
 
@@ -118,6 +133,27 @@ public sealed class SealedVaultComponent : ICdaxModule
             }
         }
     }
+
+    /// <summary>
+    /// Doc 61 and DECISIONS-LOG round 30 (owner, DECIDED): Soul charters and agent memory are never plaintext on disk. They live in the Vault
+    /// repo, so a host that has a Vault (<c>Memory:Vault:RepoPath</c>) and no sealed Vault is refused with <see cref="RefusalReason"/>.
+    /// The only way past it is the Development opt-out, which needs <c>DOTNET_ENVIRONMENT=Development</c> and is audited at every start.
+    /// </summary>
+    private static void RefuseUnsealedVaultInProduction(IConfiguration configuration)
+    {
+        if (configuration[_repoPathKey] is not { Length: > 0 } || UsesDevOptOut(configuration))
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            $"{RefusalReason}: {EnabledKey} is not true, so the Vault at {_repoPathKey} would hold Soul charters and agent memory in plaintext. "
+            + $"Set {EnabledKey}=true with {NameKey} and {MountRootKey} (setup writes them), or, on a Development host only, set {DevOptOutKey}=true (doc 61, DECISIONS-LOG round 30).");
+    }
+
+    private static bool UsesDevOptOut(IConfiguration configuration) =>
+        Flag(configuration, DevOptOutKey)
+        && string.Equals(Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT"), "Development", StringComparison.OrdinalIgnoreCase);
 
     private static bool Flag(IConfiguration configuration, string key) => bool.TryParse(configuration[key], out var value) && value;
 
