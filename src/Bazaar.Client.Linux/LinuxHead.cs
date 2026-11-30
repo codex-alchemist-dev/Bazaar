@@ -233,7 +233,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         // The chat (GC list and conversation) takes the left region and the pane tabs the right (doc 41 section 4.9, doc 93 postures);
         // a head showing one flagged pane (terminal, editor) keeps it full width.
         var visuals = chatView is null
-            ? ShellVisuals.Install(Window, Window.Content as Control, null, materials, new FlatPostureSource(), VisualSettings.LoadTheme(visualSettings), motion)
+            ? ShellVisuals.Install(Window, Window.Content as Control, null, materials, new FlatPostureSource(), VisualSettings.LoadTheme(visualSettings), motion, variants: () => Bazaar.Client.Posture.LayoutVariants.None)
             : ShellVisuals.Install(Window, chatView, Window.Content as Control, materials, new FlatPostureSource(), VisualSettings.LoadTheme(visualSettings), motion);
         var reducedMotion = new LinuxReducedMotion();
         var binder = VisualSettingsBinder.Start(visualSettings, materials.Settings, motion, reducedMotion, visuals.Materials, action => Dispatcher.UIThread.Post(action));

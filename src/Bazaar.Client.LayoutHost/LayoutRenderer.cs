@@ -91,7 +91,7 @@ public sealed class LayoutRenderer
         var body = new ContentControl { HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
         Grid.SetRow(body, 1);
 
-        var tabs = new List<(Button Button, TextBlock Label, Border Underline, Control Content)>();
+        var tabs = new List<(Button Button, TextBlock Label, Border Underline, ScrollViewer Content)>();
         void Select(int index)
         {
             for (int i = 0; i < tabs.Count; i++)
@@ -102,7 +102,7 @@ public sealed class LayoutRenderer
                 tabs[i].Underline.IsVisible = on;
             }
 
-            body.Content = new ScrollViewer { Content = tabs[index].Content, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+            body.Content = tabs[index].Content;
         }
 
         foreach (PlacedNode child in node.Children)
@@ -123,7 +123,7 @@ public sealed class LayoutRenderer
             AutomationProperties.SetName(button, title);
             int index = tabs.Count;
             button.Click += (_, _) => Select(index);
-            tabs.Add((button, label, underline, content));
+            tabs.Add((button, label, underline, new ScrollViewer { Content = content, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled }));
             strip.Children.Add(button);
         }
 

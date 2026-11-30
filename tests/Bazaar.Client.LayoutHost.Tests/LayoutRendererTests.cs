@@ -58,6 +58,21 @@ public class LayoutRendererTests
     }
 
     [AvaloniaFact]
+    public void Choosing_tabs_again_and_again_never_re_parents_a_pane()
+    {
+        var tabs = new LayoutRenderer(Registry([])).Render(
+            new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("k.ok", "first"), Pane("k.ok", "second")]));
+        var buttons = tabs.GetLogicalDescendants().OfType<Button>().Where(b => b.Name == LayoutRenderer.TabName).ToList();
+
+        foreach (var button in new[] { buttons[0], buttons[1], buttons[0], buttons[0], buttons[1] })
+        {
+            button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        }
+
+        Assert.Equal(2, buttons.Count);
+    }
+
+    [AvaloniaFact]
     public void An_unknown_pane_kind_becomes_a_placeholder_for_that_node_only()
     {
         var root = new LayoutRenderer(Registry([])).Render(
