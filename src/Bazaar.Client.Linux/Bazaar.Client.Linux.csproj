@@ -108,6 +108,12 @@
     <ProjectReference Include="..\Bazaar.Client.Gc.Avalonia\Bazaar.Client.Gc.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics\Bazaar.Client.Analytics.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics.Avalonia\Bazaar.Client.Analytics.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Health.Avalonia\Bazaar.Client.Health.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Twin.Avalonia\Bazaar.Client.Twin.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Archive.Avalonia\Bazaar.Client.Archive.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.CompanyMemory.Avalonia\Bazaar.Client.CompanyMemory.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Hive.Avalonia\Bazaar.Client.Hive.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SharedWire\Bazaar.Client.SharedWire.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Settings.Avalonia\Bazaar.Client.Settings.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.GitSolarSystem\Bazaar.Client.GitSolarSystem.csproj" />
     <ProjectReference Include="..\Bazaar.Client.GitSolarSystem.Avalonia\Bazaar.Client.GitSolarSystem.Avalonia.csproj" />

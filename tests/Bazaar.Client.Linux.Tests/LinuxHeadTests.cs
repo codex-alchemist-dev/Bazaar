@@ -45,6 +45,7 @@ public sealed class LinuxHeadTests : IDisposable
             PaneKinds.InterruptStack, PaneKinds.ColdArchive, PaneKinds.Terminal,
             PaneKinds.AgentAnalytics, PaneKinds.Presence, PaneKinds.KodoStatus, PaneKinds.KodoFleet,
             PaneKinds.Settings, PaneKinds.GitSolarSystem, "git.view", "git.prs", "git.pr", "git.diff",
+            PaneKinds.Health, PaneKinds.Twin, PaneKinds.Archive, PaneKinds.CompanyMemory, PaneKinds.Hive,
             PaneKinds.TalentPool, PaneKinds.Souls, PaneKinds.PullRequests,
         ];
         foreach (var kind in expected)
@@ -53,6 +54,10 @@ public sealed class LinuxHeadTests : IDisposable
         }
 
         Assert.Equal(head.Registry.Kinds.Count, head.Registry.Kinds.Distinct(StringComparer.Ordinal).Count());
+        // The phone approvals pane is not a desktop pane, and bazaar.analytics duplicates bazaar.agent-analytics (doc 25, Modules and client panels).
+        Assert.False(head.Registry.Contains(PaneKinds.Approvals));
+        Assert.False(head.Registry.Contains(PaneKinds.Analytics));
+        Assert.Contains(head.Loaded.Loaded, manifest => manifest.Id == PaneKinds.Hive);
     }
 
     [AvaloniaFact]

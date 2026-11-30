@@ -25,7 +25,6 @@
     { "type": "Bazaar.Client.Settings.SettingsPaneModule", "assembly": "Bazaar.Client.Settings.Avalonia" },
     // Panes of the v1.0 company systems. They open with the feeds the head supplies and say so when a feed is missing.
     { "type": "Bazaar.Client.Health.Panes.HealthPaneModule", "assembly": "Bazaar.Client.Health.Avalonia" },
-    { "type": "Bazaar.Client.Health.Panes.AnalyticsPaneModule", "assembly": "Bazaar.Client.Health.Avalonia" },
     { "type": "Bazaar.Client.Hive.Panes.HivePaneModule", "assembly": "Bazaar.Client.Hive.Avalonia" },
     { "type": "Bazaar.Client.Archive.Panes.ArchivePaneModule", "assembly": "Bazaar.Client.Archive.Avalonia" },
     { "type": "Bazaar.Client.Twin.Panes.TwinPaneModule", "assembly": "Bazaar.Client.Twin.Avalonia" },
