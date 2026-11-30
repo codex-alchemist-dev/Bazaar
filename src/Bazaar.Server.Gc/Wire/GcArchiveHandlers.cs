@@ -11,7 +11,7 @@ using Cdax.Settings;
 namespace Bazaar.Server.Gc.Wire;
 
 /// <summary>
-/// <c>gc.archive</c> [PROPOSED, docs/design/01 "Attachments, embeds, archiving"]: archives a GC. Owner only (the planner decides).
+/// <c>gc.archive</c> [PROPOSED, docs/design/01 "Attachments, embeds, archiving"]: archives a GC. The owner or the GC creator (the planner decides).
 /// One <c>system</c> event records it and <c>archived_at</c> is stamped in the same transaction. Nothing is deleted and children
 /// are not archived.
 /// </summary>

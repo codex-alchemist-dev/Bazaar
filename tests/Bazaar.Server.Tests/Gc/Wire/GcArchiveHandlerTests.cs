@@ -22,6 +22,7 @@ public sealed class GcArchiveHandlerTests
     private static readonly Guid _member = Guid.Parse("00000000-0000-7000-8000-0000000000a3");
     private static readonly Guid _observer = Guid.Parse("00000000-0000-7000-8000-0000000000a4");
     private static readonly Guid _stranger = Guid.Parse("00000000-0000-7000-8000-0000000000a5");
+    private static readonly Guid _creator = Guid.Parse("00000000-0000-7000-8000-0000000000a6");
 
     private readonly FakeGc _gcState = new();
 
@@ -59,7 +60,7 @@ public sealed class GcArchiveHandlerTests
     [Theory]
     [InlineData("a3", "human")]
     [InlineData("a4", "human")]
-    public async Task Only_the_owner_may_archive(string who, string kind)
+    public async Task A_plain_member_or_observer_may_not_archive(string who, string kind)
     {
         var id = Guid.Parse($"00000000-0000-7000-8000-0000000000{who}");
 
@@ -67,6 +68,29 @@ public sealed class GcArchiveHandlerTests
 
         Assert.False(reply.IsOk);
         Assert.Equal(WireErrorCodes.BadRequest, reply.Error!.Code);
+        Assert.Empty(_gcState.Appended);
+    }
+
+    [Fact]
+    public async Task The_gc_creator_may_archive_and_the_change_is_atomic_with_the_event()
+    {
+        var reply = await ArchiveAsync(_creator, "human");
+
+        Assert.True(reply.IsOk);
+        var append = Assert.Single(_gcState.Appended);
+        Assert.Equal((GcEventKinds.System, GcArchiveChange.Archive, _creator), (append.Kind, append.Archive, append.AuthorId));
+        Assert.NotNull(_gcState.ArchivedAt);
+    }
+
+    [Fact]
+    public async Task The_creator_gets_no_extra_right_to_unarchive_under_the_owner_policy()
+    {
+        _gcState.ArchivedAt = DateTimeOffset.UnixEpoch;
+
+        var reply = await new GcUnarchiveHandler(_gcState, _gcState, _gcState).HandleAsync(
+            Context(_creator, "human", WireTypes.GcUnarchive, new GcUnarchive(_gc)), CancellationToken.None);
+
+        Assert.False(reply.IsOk);
         Assert.Empty(_gcState.Appended);
     }
 
@@ -189,13 +213,13 @@ public sealed class GcArchiveHandlerTests
         public List<AppendRequest> Appended { get; } = [];
 
         public ValueTask<GcReadGrant> GetGrantAsync(Guid gcId, GcPrincipal viewer, CancellationToken ct) =>
-            ValueTask.FromResult(viewer.Kind == PrincipalKind.Owner || viewer.Id == _member || viewer.Id == _observer
+            ValueTask.FromResult(viewer.Kind == PrincipalKind.Owner || viewer.Id == _member || viewer.Id == _observer || viewer.Id == _creator
                 ? GcReadGrant.Full
                 : GcReadGrant.Denied);
 
         public Task<GcMembershipSnapshot?> LoadAsync(Guid gcId, CancellationToken ct) =>
             Task.FromResult<GcMembershipSnapshot?>(new GcMembershipSnapshot(
-                new GcRecord(_gc, null, GcTypeKeys.General, ArchivedAt),
+                new GcRecord(_gc, null, GcTypeKeys.General, ArchivedAt, _creator),
                 _head,
                 [
                     new GcMemberRecord(_gc, _member, PrincipalKind.Human, GcMemberRole.Member, 1, null),
