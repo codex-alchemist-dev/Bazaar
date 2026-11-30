@@ -41,9 +41,16 @@ public sealed class HyperVGuestNonceException : Exception
 /// into the guest with <see cref="IHyperVHost.CopyFileToGuestAsync"/>, and the host file is overwritten with zeros and deleted in every case.
 /// The nonce never reaches a command line, a log or an exception.
 /// </summary>
-public sealed class HyperVGuestNonceDelivery(IHyperVHost host)
+public sealed class HyperVGuestNonceDelivery(IHyperVHost host, bool allowGuestService = false)
 {
     private readonly IHyperVHost _host = host ?? throw new ArgumentNullException(nameof(host));
+
+    /// <summary>
+    /// <c>Copy-VMFile</c> needs the Guest Service Interface, which <c>CreateVm</c> switches off as attack-surface reduction (doc 16: the guest is
+    /// hostile). Whether to switch it on for the few seconds of one copy is the operator's decision (<c>Bazaar:Vms:HyperV:AllowGuestServiceForNonce</c>,
+    /// default false). Without it delivery refuses and the VM gets no guest channel.
+    /// </summary>
+    public bool AllowGuestService { get; } = allowGuestService;
 
     /// <summary>The backend this delivery belongs to.</summary>
     public static string BackendKey => VmBackendKeys.HyperV;
@@ -94,8 +101,24 @@ public sealed class HyperVGuestNonceDelivery(IHyperVHost host)
                 await stream.FlushAsync(ct).ConfigureAwait(false);
             }
 
-            step = "copy the nonce file into the guest";
-            await _host.CopyFileToGuestAsync(vmName, file, guestPath, ct).ConfigureAwait(false);
+            if (!AllowGuestService)
+            {
+                step = "enable the guest service (not allowed by the operator setting)";
+                throw new InvalidOperationException();
+            }
+
+            step = "enable the guest service";
+            await _host.SetGuestServiceAsync(vmName, true, ct).ConfigureAwait(false);
+            try
+            {
+                step = "copy the nonce file into the guest";
+                await _host.CopyFileToGuestAsync(vmName, file, guestPath, ct).ConfigureAwait(false);
+            }
+            finally
+            {
+                // Off again whatever happened. A failure here is reported: the service must not be left on.
+                await _host.SetGuestServiceAsync(vmName, false, CancellationToken.None).ConfigureAwait(false);
+            }
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

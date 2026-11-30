@@ -191,7 +191,7 @@ public sealed partial class GuestChannelOpener : BackgroundService
                 }
             }
 
-            if (_registry.Find(target.VmId) is not null)
+            if (_registry.Find(target.VmId) is not null || !target.Openable)
             {
                 continue;
             }

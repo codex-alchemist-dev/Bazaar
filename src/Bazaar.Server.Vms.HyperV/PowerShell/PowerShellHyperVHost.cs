@@ -134,6 +134,19 @@ public sealed class PowerShellHyperVHost(IHyperVCommandRunner runner, string scr
     }
 
     /// <inheritdoc />
+    public async Task SetGuestServiceAsync(string vmName, bool enabled, CancellationToken ct)
+    {
+        RequireVmName(vmName);
+        List<string> args = ["-Operation", "GuestService", "-Name", vmName];
+        if (enabled)
+        {
+            args.Add("-Enable");
+        }
+
+        await RunAsync(args, enabled ? "enable the guest service" : "disable the guest service", ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public async Task<Guid?> GetVmIdAsync(string vmName, CancellationToken ct)
     {
         RequireVmName(vmName);

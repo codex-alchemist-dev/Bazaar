@@ -166,6 +166,8 @@
     <ProjectReference Include="..\Bazaar.Server.VmMounts.Providers\Bazaar.Server.VmMounts.Providers.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmMounts.Postgres\Bazaar.Server.VmMounts.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmGuestNonce.Abstractions\Bazaar.Server.VmGuestNonce.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.VmGuestNonce\Bazaar.Server.VmGuestNonce.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.VmGuestNonce.Postgres\Bazaar.Server.VmGuestNonce.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmTransport\Bazaar.Server.VmTransport.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmTransport.HyperVSocket\Bazaar.Server.VmTransport.HyperVSocket.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmTransport.Vsock\Bazaar.Server.VmTransport.Vsock.csproj" />

@@ -7,6 +7,7 @@ using Bazaar.Server.VmEgress.Approvals.Security;
 using Bazaar.Server.VmEgress.HyperV;
 using Bazaar.Server.VmEgress.Nftables;
 using Bazaar.Server.VmGuestNonce;
+using Bazaar.Server.VmGuestNonce.Postgres;
 using Bazaar.Server.VmMounts;
 using Bazaar.Server.VmMounts.Abstractions;
 using Bazaar.Server.VmMounts.Postgres;
@@ -111,8 +112,13 @@ public static class VmSecurityCompositionExtensions
             : new NoAgentVmLookup());
         services.AddBazaarVmTransport();
 
-        // The channel opener (doc 16 "Channel opener", PROPOSED) runs only when a nonce source exists: the targets come from the VM store, but the
-        // Hello nonce does not, and no backend issues or delivers one yet. Without a source there are no targets and no hosted service.
+        // The guest nonce ledger (doc 16 "Guest nonce", PROPOSED): the Postgres store first, so its Replace and the core's TryAdd default agree in
+        // either order. Each backend module registers its own nonce delivery and peer id; a backend with none gets no nonce and no channel.
+        services.AddBazaarVmGuestNoncePostgres();
+        services.AddBazaarVmGuestNonce();
+
+        // The channel opener (doc 16 "Channel opener") runs only when the ledger exists: the targets come from the VM store, and a VM is a target
+        // only while the ledger holds a live nonce for it.
         if (services.Any(d => d.ServiceType == typeof(IGuestNonceLedger)) && services.Any(d => d.ServiceType == typeof(IEnvironmentRepository)))
         {
             services.TryAddSingleton<IGuestOpenTargets>(sp => new RunningVmGuestOpenTargets(

@@ -64,6 +64,9 @@ public interface IHyperVHost
 
     /// <summary>The hypervisor's GUID for the VM (<c>(Get-VM -Name &lt;vm&gt;).Id</c>), or null when no VM of that name exists.</summary>
     Task<Guid?> GetVmIdAsync(string vmName, CancellationToken ct);
+
+    /// <summary>Switches the VM's Guest Service Interface integration service on or off. The nonce delivery turns it on for one copy only.</summary>
+    Task SetGuestServiceAsync(string vmName, bool enabled, CancellationToken ct);
 }
 
 /// <summary>Where the golden image a child is created from lives on this host.</summary>

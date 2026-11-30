@@ -85,6 +85,12 @@ internal sealed class FakeHyperVHost : IHyperVHost
         return Task.CompletedTask;
     }
 
+    public Task SetGuestServiceAsync(string vmName, bool enabled, CancellationToken ct)
+    {
+        Calls.Add($"guestservice:{vmName}:{(enabled ? "on" : "off")}");
+        return Task.CompletedTask;
+    }
+
     public Task<Guid?> GetVmIdAsync(string vmName, CancellationToken ct)
     {
         Calls.Add($"vmid:{vmName}");

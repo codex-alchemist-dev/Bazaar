@@ -12,6 +12,10 @@ namespace Bazaar.Server.VmTransport;
 /// <param name="Os">The guest OS.</param>
 /// <param name="Nonce">The server-issued secret the guest must echo in its Hello. Never log it, put it in an exception or in an audit record. Empty when <paramref name="Verifier"/> is set: a ledger that stores only a hash has no plaintext to give.</param>
 /// <param name="Verifier">Checks and consumes the nonce the guest presents (doc 16 "Guest nonce"). When set, <paramref name="Nonce"/> is not used.</param>
+/// <param name="Openable">
+/// False when no attempt should be started for this VM now (the ledger holds no live nonce, because the last one was used by the channel that is
+/// open). The VM is still listed, so the opener keeps its channel: a VM that leaves the list has its channel released.
+/// </param>
 /// <param name="Backend">The VM backend key (<c>hyperv</c>, <c>kvm</c>, <c>windows-sandbox</c>) that holds the VM. It picks the per-backend peer id resolver.</param>
 public sealed record GuestOpenTarget(
     Guid VmId,
@@ -20,7 +24,8 @@ public sealed record GuestOpenTarget(
     GuestOs Os,
     string Nonce,
     IGuestNonceVerifier? Verifier = null,
-    string? Backend = null)
+    string? Backend = null,
+    bool Openable = true)
 {
     // The generated record printer would write every member, the nonce included. Leave it out, so a logged target cannot leak it.
     private bool PrintMembers(StringBuilder builder)

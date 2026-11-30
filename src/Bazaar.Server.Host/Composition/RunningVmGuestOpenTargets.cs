@@ -25,8 +25,8 @@ internal sealed class RepositoryRunningVmSource(IEnvironmentRepository repositor
 
 /// <summary>
 /// <see cref="IGuestOpenTargets"/> over the VM store (doc 16 "Channel opener", PROPOSED). A VM is a target only when its state is
-/// <see cref="VmState.Running"/>, it has a backend ref that passes the strict VM-name pattern, and <see cref="IGuestNonceLedger"/> holds a live (issued,
-/// unexpired, unused) nonce for it. The target carries the ledger as its verifier, because the ledger keeps only a hash: there is no plaintext to hand
+/// <see cref="VmState.Running"/>, it has a backend ref that passes the strict VM-name pattern, and the VM is listed while it runs. The target is <see cref="GuestOpenTarget.Openable"/> only while <see cref="IGuestNonceLedger"/> holds a live (issued,
+/// unexpired, unused) nonce for it, so a used nonce does not release the open channel. The target carries the ledger as its verifier, because the ledger keeps only a hash: there is no plaintext to hand
 /// over. Anything else is left out, so the opener never waits on a VM it could not verify.
 /// </summary>
 internal sealed class RunningVmGuestOpenTargets(IRunningVmSource vms, IGuestNonceLedger nonces) : IGuestOpenTargets
@@ -66,19 +66,18 @@ internal sealed class RunningVmGuestOpenTargets(IRunningVmSource vms, IGuestNonc
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
-            // One VM whose ledger row cannot be read must not hide the others. It has no target until it can be.
-            return null;
+            // A ledger that cannot be read must neither hide the VM (its open channel would be released) nor start an attempt.
+            pending = false;
         }
 
-        return !pending
-            ? null
-            : new GuestOpenTarget(
+        return new GuestOpenTarget(
                 record.Id,
                 record.AgentId.ToString("D"),
                 record.BackendRef!,
                 record.Os == VmOs.Windows ? GuestOs.Windows : GuestOs.Linux,
                 Nonce: string.Empty,
                 Verifier: nonces,
-                Backend: record.Backend);
+                Backend: record.Backend,
+                Openable: pending);
     }
 }

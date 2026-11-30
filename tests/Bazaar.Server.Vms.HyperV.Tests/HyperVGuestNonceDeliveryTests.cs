@@ -18,7 +18,7 @@ public sealed class HyperVGuestNonceDeliveryTests
     public async Task The_nonce_is_copied_to_the_guest_path_for_its_os(VmOs os, string expectedGuestPath)
     {
         var host = new FakeHyperVHost();
-        var delivery = new HyperVGuestNonceDelivery(host);
+        var delivery = new HyperVGuestNonceDelivery(host, allowGuestService: true);
 
         await delivery.DeliverAsync(_vm, os, Nonce, Ct);
 
@@ -43,7 +43,7 @@ public sealed class HyperVGuestNonceDeliveryTests
     {
         var host = new FakeHyperVHost();
 
-        await new HyperVGuestNonceDelivery(host).DeliverAsync(_vm, os, Nonce, Ct);
+        await new HyperVGuestNonceDelivery(host, allowGuestService: true).DeliverAsync(_vm, os, Nonce, Ct);
 
         var hostPath = Assert.Single(host.Copies).HostPath;
         Assert.False(File.Exists(hostPath));
@@ -55,7 +55,7 @@ public sealed class HyperVGuestNonceDeliveryTests
     {
         var host = new FakeHyperVHost { FailCopy = new IOException("copy refused") };
 
-        await Assert.ThrowsAsync<HyperVGuestNonceException>(() => new HyperVGuestNonceDelivery(host).DeliverAsync(_vm, VmOs.Linux, Nonce, Ct));
+        await Assert.ThrowsAsync<HyperVGuestNonceException>(() => new HyperVGuestNonceDelivery(host, allowGuestService: true).DeliverAsync(_vm, VmOs.Linux, Nonce, Ct));
 
         var hostPath = Assert.Single(host.Copies).HostPath;
         Assert.False(File.Exists(hostPath));
@@ -67,7 +67,7 @@ public sealed class HyperVGuestNonceDeliveryTests
     {
         var host = new FakeHyperVHost { FailCopy = new HyperVCommandException($"Hyper-V could not copy (exit 1): {Nonce}") };
 
-        var ex = await Assert.ThrowsAsync<HyperVGuestNonceException>(() => new HyperVGuestNonceDelivery(host).DeliverAsync(_vm, VmOs.Linux, Nonce, Ct));
+        var ex = await Assert.ThrowsAsync<HyperVGuestNonceException>(() => new HyperVGuestNonceDelivery(host, allowGuestService: true).DeliverAsync(_vm, VmOs.Linux, Nonce, Ct));
 
         Assert.Contains(_vm, ex.Message, StringComparison.Ordinal);
         Assert.Contains("copy the nonce file into the guest", ex.Message, StringComparison.Ordinal);
@@ -84,11 +84,11 @@ public sealed class HyperVGuestNonceDeliveryTests
         try
         {
             using var powershell = new PowerShellHyperVHost(runner, Path.Combine(root, "scripts"), Path.Combine(root, "vms"));
-            await new HyperVGuestNonceDelivery(powershell).DeliverAsync(_vm, VmOs.Windows, Nonce, Ct);
+            await new HyperVGuestNonceDelivery(powershell, allowGuestService: true).DeliverAsync(_vm, VmOs.Windows, Nonce, Ct);
 
-            var call = Assert.Single(runner.Calls);
-            Assert.DoesNotContain(call, argument => argument.Contains(Nonce, StringComparison.Ordinal));
-            Assert.Contains("CopyFile", call);
+            Assert.Equal(3, runner.Calls.Count);
+            Assert.All(runner.Calls, call => Assert.DoesNotContain(call, argument => argument.Contains(Nonce, StringComparison.Ordinal)));
+            Assert.Contains("CopyFile", runner.Calls[1]);
         }
         finally
         {
@@ -108,7 +108,7 @@ public sealed class HyperVGuestNonceDeliveryTests
         {
             using var powershell = new PowerShellHyperVHost(runner, Path.Combine(root, "scripts"), Path.Combine(root, "vms"));
 
-            var ex = await Assert.ThrowsAsync<HyperVGuestNonceException>(() => new HyperVGuestNonceDelivery(powershell).DeliverAsync(_vm, VmOs.Linux, Nonce, Ct));
+            var ex = await Assert.ThrowsAsync<HyperVGuestNonceException>(() => new HyperVGuestNonceDelivery(powershell, allowGuestService: true).DeliverAsync(_vm, VmOs.Linux, Nonce, Ct));
 
             Assert.DoesNotContain(Nonce, ex.ToString(), StringComparison.Ordinal);
             Assert.DoesNotContain(runner.Calls.SelectMany(c => c), argument => argument.Contains(Nonce, StringComparison.Ordinal));
@@ -130,7 +130,7 @@ public sealed class HyperVGuestNonceDeliveryTests
     {
         var host = new FakeHyperVHost();
 
-        await Assert.ThrowsAsync<ArgumentException>(() => new HyperVGuestNonceDelivery(host).DeliverAsync(vmName, VmOs.Linux, Nonce, Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() => new HyperVGuestNonceDelivery(host, allowGuestService: true).DeliverAsync(vmName, VmOs.Linux, Nonce, Ct));
 
         Assert.Empty(host.Copies);
         Assert.Empty(host.Calls);
@@ -141,7 +141,7 @@ public sealed class HyperVGuestNonceDeliveryTests
     {
         var host = new FakeHyperVHost();
 
-        await Assert.ThrowsAsync<ArgumentException>(() => new HyperVGuestNonceDelivery(host).DeliverAsync(_vm, VmOs.Linux, string.Empty, Ct));
+        await Assert.ThrowsAsync<ArgumentException>(() => new HyperVGuestNonceDelivery(host, allowGuestService: true).DeliverAsync(_vm, VmOs.Linux, string.Empty, Ct));
 
         Assert.Empty(host.Copies);
     }
@@ -180,5 +180,21 @@ public sealed class HyperVGuestNonceDeliveryTests
             Calls.Add(arguments.ToArray());
             return Task.FromResult(Next ?? new HyperVCommandResult(0, "", ""));
         }
+    }
+
+    [Fact]
+    public async Task Delivery_refuses_and_touches_nothing_when_the_operator_has_not_allowed_the_guest_service()
+    {
+        var host = new FakeHyperVHost();
+        await Assert.ThrowsAsync<HyperVGuestNonceException>(() => new HyperVGuestNonceDelivery(host).DeliverAsync(_vm, VmOs.Linux, Nonce, Ct));
+        Assert.DoesNotContain(host.Calls, c => c.StartsWith("copy:", StringComparison.Ordinal) || c.StartsWith("guestservice:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_guest_service_is_switched_off_again_even_when_the_copy_fails()
+    {
+        var host = new FakeHyperVHost { FailCopy = new InvalidOperationException("x") };
+        await Assert.ThrowsAsync<HyperVGuestNonceException>(() => new HyperVGuestNonceDelivery(host, allowGuestService: true).DeliverAsync(_vm, VmOs.Linux, Nonce, Ct));
+        Assert.Equal([$"guestservice:{_vm}:on", $"copy:{_vm}", $"guestservice:{_vm}:off"], host.Calls.Where(c => !c.StartsWith("vmid", StringComparison.Ordinal)));
     }
 }
