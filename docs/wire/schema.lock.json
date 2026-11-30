@@ -1,6 +1,6 @@
 {
-  "protocol": { "major": 1, "minor": 0 },
-  "hash": "sha256:1b3ed49d8ee3c9ae36a6b0f2e4a7f968975decd0fff7abad67027cb2fce096bf",
+  "protocol": { "major": 1, "minor": 1 },
+  "hash": "sha256:7be45d34c7f46fa48b757a3768a7ca89164f9945d19bea3bf7d79ad05ebe8b03",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -1325,7 +1325,11 @@
         { "n": 8, "name": "edited", "type": "bool", "nullable": false, "default": false },
         { "n": 9, "name": "mentions", "type": "list<guid>", "nullable": false, "default": false },
         { "n": 10, "name": "replyToN", "type": "int64", "nullable": true, "default": false },
-        { "n": 11, "name": "withdrawn", "type": "bool", "nullable": false, "default": true }
+        { "n": 11, "name": "withdrawn", "type": "bool", "nullable": false, "default": true },
+        { "n": 12, "name": "authorRole", "type": "string", "nullable": true, "default": true },
+        { "n": 13, "name": "authorModel", "type": "string", "nullable": true, "default": true },
+        { "n": 14, "name": "costAmount", "type": "decimal", "nullable": true, "default": true },
+        { "n": 15, "name": "costUnit", "type": "string", "nullable": true, "default": true }
       ]
     },
     {

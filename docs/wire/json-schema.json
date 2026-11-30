@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.0, schema hash sha256:1b3ed49d8ee3c9ae36a6b0f2e4a7f968975decd0fff7abad67027cb2fce096bf. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
-  "x-protocol": { "major": 1, "minor": 0 },
-  "x-schemaHash": "sha256:1b3ed49d8ee3c9ae36a6b0f2e4a7f968975decd0fff7abad67027cb2fce096bf",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.1, schema hash sha256:7be45d34c7f46fa48b757a3768a7ca89164f9945d19bea3bf7d79ad05ebe8b03. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "x-protocol": { "major": 1, "minor": 1 },
+  "x-schemaHash": "sha256:7be45d34c7f46fa48b757a3768a7ca89164f9945d19bea3bf7d79ad05ebe8b03",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -1251,7 +1251,11 @@
         "edited": { "type": "boolean" },
         "mentions": { "type": "array", "items": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" } },
         "replyToN": { "anyOf": [ { "type": "integer" }, { "type": "null" } ] },
-        "withdrawn": { "type": "boolean" }
+        "withdrawn": { "type": "boolean" },
+        "authorRole": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "authorModel": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "costAmount": { "anyOf": [ { "type": "number" }, { "type": "null" } ] },
+        "costUnit": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
       },
       "required": ["gcId", "n", "ev", "messageId", "authorId", "text", "ts", "edited", "mentions"],
       "additionalProperties": true
