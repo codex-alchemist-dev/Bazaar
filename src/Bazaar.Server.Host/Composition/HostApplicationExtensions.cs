@@ -146,7 +146,6 @@ public static class HostApplicationExtensions
         services.AddBazaarAgentSafety(configuration);
         services.AddBazaarGeneticMemoryHost();
         services.AddBazaarGeneticMemoryPostgres();
-        services.AddBazaarIdentityKekPostgres();
         services.AddBazaarPostgresCredentialLeases();
         services.AddBazaarPostgresGitHubAppKeys();
         services.AddBazaarVmsPostgres();

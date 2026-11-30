@@ -19,11 +19,11 @@ public sealed class SecretStoreOptions
 {
     public const string SectionName = "Bazaar:Secrets";
 
-    /// <summary>The settings that used to choose the store's own KEK. They are refused so a stale setting cannot silently change custody.</summary>
-    internal static readonly string[] RemovedKeys = ["Kek", "KekId"];
-
-    /// <summary>True (default) registers the store. False keeps it off, and anything that needs one fails at start.</summary>
-    public bool Enabled { get; set; } = true;
+    /// <summary>
+    /// The settings that used to choose the store's own KEK, or to switch the store off. They are refused so a stale setting cannot silently
+    /// change custody: the store is the one place secrets live (doc 14 "One secret store"), so it is not optional.
+    /// </summary>
+    internal static readonly string[] RemovedKeys = ["Kek", "KekId", "Enabled"];
 
     public List<SecretGrantOptions> Grants { get; set; } = [];
 }
@@ -55,12 +55,6 @@ public static class SecretStoreCompositionExtensions
 
         var section = configuration.GetSection(SecretStoreOptions.SectionName);
         RefuseRemovedKeys(section);
-        var bootstrap = section.Get<SecretStoreOptions>() ?? new SecretStoreOptions();
-        if (!bootstrap.Enabled)
-        {
-            return services;
-        }
-
         services.TryAddSingleton<IAgentRegistry>(sp => new PostgresAgentRegistry(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<ITransactionalAuditLog>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ISecretRecordRepository>(sp => new PostgresSecretRecordRepository(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<ISecretAuditSink>(sp => new AuditLogSecretSink(sp.GetRequiredService<IAuditLog>()));
@@ -69,7 +63,7 @@ public static class SecretStoreCompositionExtensions
         services.TryAddSingleton<ISecretStore>(sp => new SecretStore(
             sp.GetService<IKekProvider>() ?? throw new InvalidOperationException(
                 "The secret store needs a KEK provider and none is registered. Install the identity-kek module and the provider module for this OS "
-                + "(identity-kek-dpapi on Windows, identity-kek-tpm or the file provider on Linux), or set Bazaar:Secrets:Enabled to false. "
+                + "(identity-kek-dpapi on Windows, identity-kek-tpm or the file provider on Linux). "
                 + "The store never falls back to another custody."),
             sp.GetRequiredService<ISecretRecordRepository>(),
             sp.GetRequiredService<IAgentRegistry>(),
@@ -87,7 +81,7 @@ public static class SecretStoreCompositionExtensions
             {
                 throw new InvalidOperationException(
                     $"{SecretStoreOptions.SectionName}:{key} was removed: the secret store uses the host KEK that Bazaar:Identity:KekProvider selects (doc 14). "
-                    + "Set that instead, and use Bazaar:Secrets:Enabled=false to keep the store off.");
+                    + "Set that instead. The store is no longer optional, so Bazaar:Secrets:Enabled is refused too.");
             }
         }
     }
