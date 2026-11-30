@@ -1,12 +1,16 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
+using Bazaar.Server.Security.Audit;
 
 namespace Bazaar.Server.Portability;
 
 /// <summary>
 /// One audit row as exported (doc 48 section 5.2). Mirrors the server's <c>AuditRecord</c>. <see cref="Payload"/> is the
 /// stored text, so encrypted personal fields stay ciphertext; the row hash covers it as stored (doc 48 section 5.5).
+/// <see cref="HashFormat"/> names the encoding of <see cref="Hash"/> (see <see cref="AuditHashFormat"/>); it defaults to the
+/// legacy one, which is what a row exported before the audit log moved onto Cdax.Tabula carries. Only format 2 hashes
+/// <see cref="OnBehalfOf"/>.
 /// </summary>
 public sealed record AuditRow(
     long Seq,
@@ -15,7 +19,20 @@ public sealed record AuditRow(
     string Kind,
     string Payload,
     byte[] PrevHash,
-    byte[] Hash);
+    byte[] Hash,
+    string? OnBehalfOf = null,
+    int HashFormat = AuditHashFormat.Legacy)
+{
+    /// <summary>Maps a row of the live audit log to an export row, carrying <c>on_behalf_of</c> and <c>hash_format</c>.</summary>
+    public static AuditRow From(AuditRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new AuditRow(record.Seq, record.Ts, record.Actor, record.Kind, record.Payload, record.PrevHash, record.Hash, record.OnBehalfOf, record.HashFormat);
+    }
+
+    /// <summary>The same row as an <see cref="AuditRecord"/>, the shape <see cref="AuditChain"/> verifies.</summary>
+    public AuditRecord ToRecord() => new(Seq, Ts, Actor, Kind, Payload, PrevHash, Hash, OnBehalfOf, HashFormat);
+}
 
 /// <summary>
 /// A checkpoint exactly as stored, including its signature (doc 48 section 5.2). The exporter never re-signs one.
@@ -66,8 +83,9 @@ public interface IAuditSignatureVerifier
 }
 
 /// <summary>
-/// Hashing rules mirrored from the server's audit chain (<c>AuditChain.ComputeHash</c>, <c>AuditCheckpoint.SignedBytes</c>)
-/// so an export verifies offline. Pinned by test vectors produced from the server implementation.
+/// Row hashing delegates to <see cref="AuditChain"/> (Cdax.Tabula, doc 48 section 5.5a); this class holds no hash-chain code of
+/// its own. The checkpoint signed-bytes layout is mirrored from the server's <c>AuditCheckpoint.SignedBytes</c> so an export
+/// verifies offline. Pinned by test vectors.
 /// </summary>
 public static class AuditHashing
 {
@@ -78,34 +96,44 @@ public static class AuditHashing
     public const string CheckpointDomain = "bazaar.audit.checkpoint.v1";
 
     /// <summary><c>prev_hash</c> of the first row of a chain: 32 zero bytes.</summary>
-    public static byte[] GenesisHash() => new byte[HashSize];
+    public static byte[] GenesisHash() => AuditChain.GenesisHash;
 
-    /// <summary>SHA-256 over big-endian seq, UTC ticks, then length-prefixed actor, kind, payload and prev hash.</summary>
-    public static byte[] ComputeRowHash(long seq, DateTimeOffset ts, string actor, string kind, string payload, byte[] prevHash)
+    /// <summary>True when <paramref name="format"/> is an encoding <see cref="AuditChain"/> can verify.</summary>
+    public static bool IsKnownHashFormat(int format) => format is AuditHashFormat.Legacy or AuditHashFormat.Tabula;
+
+    /// <summary>The legacy (format 1) hash of the given fields, computed by <see cref="AuditChain"/>.</summary>
+    public static byte[] ComputeRowHash(long seq, DateTimeOffset ts, string actor, string kind, string payload, byte[] prevHash) =>
+        ComputeRowHash(seq, ts, actor, kind, payload, prevHash, null, AuditHashFormat.Legacy);
+
+    /// <summary>The hash of the given fields in the encoding <paramref name="hashFormat"/> names, computed by <see cref="AuditChain"/>.</summary>
+    public static byte[] ComputeRowHash(
+        long seq, DateTimeOffset ts, string actor, string kind, string payload, byte[] prevHash, string? onBehalfOf, int hashFormat)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(kind);
         ArgumentNullException.ThrowIfNull(payload);
         ArgumentNullException.ThrowIfNull(prevHash);
-
-        using var stream = new MemoryStream();
-        Span<byte> number = stackalloc byte[8];
-        BinaryPrimitives.WriteInt64BigEndian(number, seq);
-        stream.Write(number);
-        BinaryPrimitives.WriteInt64BigEndian(number, ts.ToUniversalTime().UtcTicks);
-        stream.Write(number);
-        WriteField(stream, Encoding.UTF8.GetBytes(actor));
-        WriteField(stream, Encoding.UTF8.GetBytes(kind));
-        WriteField(stream, Encoding.UTF8.GetBytes(payload));
-        WriteField(stream, prevHash);
-        return SHA256.HashData(stream.ToArray());
+        return AuditChain.ComputeHash(new AuditRecord(seq, ts, actor, kind, payload, prevHash, [], onBehalfOf, hashFormat));
     }
 
-    /// <summary>Row hash recomputed from the row's own fields.</summary>
+    /// <summary>Row hash recomputed from the row's own fields, in the encoding its <see cref="AuditRow.HashFormat"/> names.</summary>
     public static byte[] ComputeRowHash(AuditRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return ComputeRowHash(row.Seq, row.Ts, row.Actor, row.Kind, row.Payload, row.PrevHash);
+        return AuditChain.ComputeHash(row.ToRecord());
+    }
+
+    /// <summary>
+    /// True when the row's hash is well-formed and matches its fields. A row with an unknown hash format or a hash of the
+    /// wrong length is false, never an exception.
+    /// </summary>
+    public static bool RowHashMatches(AuditRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.Actor is not null && row.Kind is not null && row.Payload is not null
+            && row.PrevHash is { Length: HashSize } && row.Hash is { Length: HashSize }
+            && IsKnownHashFormat(row.HashFormat)
+            && HashesEqual(ComputeRowHash(row), row.Hash);
     }
 
     /// <summary>
