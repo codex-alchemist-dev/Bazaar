@@ -113,6 +113,7 @@ using Bazaar.Server.Projects;
 using Bazaar.Server.Providers.ClaudeLane;
 using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
+using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Reputation;
 using Bazaar.Server.Reputation.Postgres;
 using Bazaar.Server.Retention;
@@ -297,6 +298,7 @@ public static class HostComponents
         new ReputationPostgresComponent(),
         new AgentTurnsComponent(),
         new MailComponent(),
+        new ReaderSessionsComponent(),
         new ModuleManagerComponent(),
         new Bazaar.Install.InstallComponent(),
         new Bazaar.ModulePermissions.ModulePermissionsComponent(),

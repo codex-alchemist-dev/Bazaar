@@ -1,5 +1,4 @@
 using Bazaar.Server.Hive.Abstractions;
-using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Hive.Settings;

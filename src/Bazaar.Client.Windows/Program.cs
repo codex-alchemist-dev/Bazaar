@@ -50,6 +50,7 @@ using Bazaar.Client.SignIn;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Vault;
 using Bazaar.Client.Views;
+using Bazaar.Client.Windows.Constellation;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
 using Bazaar.Ex.Head;
@@ -124,6 +125,7 @@ internal static class Program
                 .With<ICommandRouter>(router)
                 .With<IPaneNavigator>(navigator)
                 .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
+                .With(WindowsConstellationGpu.Create())
                 .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
                 .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
                 .WithGitGui(ClientServer.Current)
@@ -301,6 +303,7 @@ internal static class Program
     {
         // The Git Solar System feed has no Client.Core type, so the head hands it over through PaneModuleContext.With.
         var context = WithEditor(new PaneModuleContext(), athanor)
+            .With(WindowsConstellationGpu.Create())
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current);
         return tiles is null ? context : context.With(tiles);

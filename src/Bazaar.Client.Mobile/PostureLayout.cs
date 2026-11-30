@@ -1,12 +1,6 @@
-namespace Bazaar.Client.Mobile;
+using Bazaar.Client.Posture;
 
-/// <summary>Physical posture of a foldable as the platform reports it (WindowLayoutInfo on Android).</summary>
-public enum PostureKind
-{
-    Folded,
-    HalfOpen,
-    Unfolded,
-}
+namespace Bazaar.Client.Mobile;
 
 /// <summary>Which server-sent layout variant the phone shows. The phone picks one; it never computes layout (doc 29, C27).</summary>
 public enum LayoutVariant
@@ -27,11 +21,16 @@ public static class PostureLayout
     /// <summary>Narrowest width, in device-independent pixels, that can show the unfolded layout.</summary>
     public const double MinUnfoldedWidthDp = 600;
 
-    public static LayoutVariant Select(PostureKind posture, HalfOpenLayoutPolicy halfOpen, double widthDp) =>
-        posture switch
+    /// <summary>
+    /// Flat and wide enough is the unfolded layout. Half open (book, tabletop or the generic half-open reading) is unfolded only when the
+    /// setting allows it and the width allows it. Everything else is the folded layout.
+    /// </summary>
+    public static LayoutVariant Select(PostureState posture, HalfOpenLayoutPolicy halfOpen, double widthDp) =>
+        posture.Posture switch
         {
-            PostureKind.Unfolded => LayoutVariant.Unfolded,
-            PostureKind.HalfOpen when halfOpen == HalfOpenLayoutPolicy.UnfoldedIfWide && widthDp >= MinUnfoldedWidthDp
+            DevicePosture.Flat when widthDp >= MinUnfoldedWidthDp => LayoutVariant.Unfolded,
+            DevicePosture.Book or DevicePosture.Tabletop or DevicePosture.HalfOpen
+                when halfOpen == HalfOpenLayoutPolicy.UnfoldedIfWide && widthDp >= MinUnfoldedWidthDp
                 => LayoutVariant.Unfolded,
             _ => LayoutVariant.Folded,
         };

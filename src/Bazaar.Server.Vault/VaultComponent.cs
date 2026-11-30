@@ -9,6 +9,7 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 namespace Bazaar.Server.Vault;
 
@@ -31,6 +32,9 @@ public sealed class VaultComponent : ICdaxModule
         Provides: ["feature:vault"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
+
+    /// <summary>The Vault id the index and search are keyed by (shared with the Memory component's key).</summary>
+    public const string VaultIdKey = "Memory:Vault:VaultId";
 
     // TODO(component): the vault migrations (common/0009_vault.sql and later vault tables) move to migration namespace "vault"
     // once agent/wp-migration-namespaces merges. Until then the SQL stays in common/.
@@ -60,11 +64,35 @@ public sealed class VaultComponent : ICdaxModule
             return;
         }
 
+        // The index follows the writer (doc 18, "Indexing"): every landed commit catches the index up, and startup catches up
+        // to HEAD. It needs the Vault id (Memory:Vault:VaultId); without one there is nothing to index for, so no observer.
+        if (Guid.TryParse(configuration[VaultIdKey], out var vaultId))
+        {
+            AddIndexing(services, vaultId, repoPath);
+        }
+
         services.TryAddSingleton(sp => new VaultWriter(
             sp.GetRequiredService<IGitProvider>(),
             repoPath,
             new GitIdentity(writerName, writerEmail),
             sp.GetService<IVaultCommitObserver>()));
         services.TryAddSingleton<IVaultWriter>(sp => sp.GetRequiredService<VaultWriter>());
+    }
+
+    // The index's wiring: the indexer and IVaultCatchUp (TryAdd, so a host that registered them first keeps its own), the commit
+    // observer the writer calls after each commit, and a startup catch-up to HEAD. The stores come from AddBazaarVaultPostgres,
+    // which the host composes; they are resolved only when the observer or the catch-up runs.
+    private static void AddIndexing(IServiceCollection services, Guid vaultId, string repoPath)
+    {
+        services.AddVaultIndexCatchUp();
+        services.TryAddSingleton<IVaultCommitObserver>(sp => new VaultIndexCommitObserver(
+            sp.GetRequiredService<VaultIndexer>(),
+            vaultId,
+            repoPath));
+        services.AddSingleton<IHostedService>(sp => new VaultIndexStartupCatchUp(
+            sp.GetRequiredService<IVaultCatchUp>(),
+            sp.GetRequiredService<IGitProvider>(),
+            vaultId,
+            repoPath));
     }
 }
