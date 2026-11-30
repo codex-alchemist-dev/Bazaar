@@ -183,6 +183,7 @@
     <Project Path="src/Bazaar.Wire.Codec.Protobuf/Bazaar.Wire.Codec.Protobuf.csproj" />
     <Project Path="src/Bazaar.Wire.Conformance/Bazaar.Wire.Conformance.csproj" />
     <Project Path="src/Bazaar.Wire.Codec.MemoryPack/Bazaar.Wire.Codec.MemoryPack.csproj" />
+    <Project Path="tools/Bazaar.CodingBench.Cli/Bazaar.CodingBench.Cli.csproj" />
     <Project Path="tools/Bazaar.Wire.Bench/Bazaar.Wire.Bench.csproj" />
     <Project Path="tools/Bazaar.Wire.Bench.Aot/Bazaar.Wire.Bench.Aot.csproj" />
     <Project Path="src/Bazaar.Server.Wire.Abstractions/Bazaar.Server.Wire.Abstractions.csproj" />
@@ -1183,6 +1184,7 @@
     <Project Path="tests/Bazaar.Constellation.Sections.Tests/Bazaar.Constellation.Sections.Tests.csproj" />
     <Project Path="tests/Bazaar.Constellation.Http.Tests/Bazaar.Constellation.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Constellation.Vulkan.Tests/Bazaar.Constellation.Vulkan.Tests.csproj" />
+    <Project Path="tests/Bazaar.CodingBench.Cli.Tests/Bazaar.CodingBench.Cli.Tests.csproj" />
     <Project Path="tests/Bazaar.Constellation.Vulkan.Bench/Bazaar.Constellation.Vulkan.Bench.csproj" />
     <Project Path="tests/Bazaar.Constellation.Vulkan.BenchGate/Bazaar.Constellation.Vulkan.BenchGate.csproj" />
     <Project Path="tests/Bazaar.Constellation.Vulkan.BenchGate.Tests/Bazaar.Constellation.Vulkan.BenchGate.Tests.csproj" />
