@@ -15,6 +15,7 @@ using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Wire.Sync;
+using Bazaar.Server.WorkLife;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
@@ -223,7 +224,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<AgentSchedulerOptions>(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<ILogger<InboxAgentScheduler>>(),
-            sp.GetRequiredService<IAgentWakeGate>());
+            sp.GetRequiredService<IAgentWakeGate>(),
+            // Present only when the work-life Postgres provider is composed; without it every agent counts as available (doc 09).
+            sp.GetService<IAgentAvailabilityReader>());
     }
 
     /// <summary>The gate used when no kill switch is composed: nothing wakes.</summary>
