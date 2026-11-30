@@ -18,7 +18,9 @@ public sealed class DataVolumeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["identity-kek"],
-        Provides: ["storage:data-volume:guard"]);
+        Provides: ["storage:data-volume:guard"],
+        Description: "Start guard for the encrypted data volume, so the database stays unreachable until the volume is verified as unlocked.",
+        Tags: ["storage", "security", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

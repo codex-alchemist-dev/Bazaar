@@ -11,5 +11,5 @@ public static class WireProtocol
     public const int Major = 1;
 
     /// <summary>Protocol minor version. Raised by additive changes that clients should be able to detect.</summary>
-    public const int Minor = 0;
+    public const int Minor = 1;
 }

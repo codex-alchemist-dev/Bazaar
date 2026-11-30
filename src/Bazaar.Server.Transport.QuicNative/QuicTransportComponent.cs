@@ -27,7 +27,9 @@ public sealed class QuicTransportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["wire:transport:quic"]);
+        Provides: ["wire:transport:quic"],
+        Description: "Optional wire transport that serves the Bazaar protocol over native QUIC.",
+        Tags: ["wire", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

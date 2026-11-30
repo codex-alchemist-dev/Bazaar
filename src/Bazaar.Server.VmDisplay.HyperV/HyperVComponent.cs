@@ -19,7 +19,9 @@ public sealed class HyperVComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vm-display"],
-        Provides: ["vm-display:hypervisor-hyperv"]);
+        Provides: ["vm-display:hypervisor-hyperv"],
+        Description: "Hyper-V hypervisor console adapter for VM screen display; live behaviour is still unverified.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

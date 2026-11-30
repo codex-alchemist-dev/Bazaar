@@ -16,7 +16,9 @@ public sealed class DevSandboxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:dev-sandbox"]);
+        Provides: ["feature:dev-sandbox"],
+        Description: "Developer sandbox for running code in isolation, with confinement providers and engines plugged in behind its interfaces.",
+        Tags: ["coding", "security"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

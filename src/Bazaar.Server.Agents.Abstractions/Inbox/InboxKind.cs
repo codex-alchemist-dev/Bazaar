@@ -32,6 +32,9 @@ public static class InboxKind
     /// <summary>A Constitution change (doc 24, Propagation). Digest-class: it never wakes an agent.</summary>
     public const string Constitution = "constitution";
 
+    /// <summary>An accepted reader hand-over is ready for the actor (doc 15, "Hand-over rows and delivery"). The source ref names the hand-over.</summary>
+    public const string Handover = "handover";
+
     /// <summary>A RyuseiFuda one-shot timer fired (doc 38, Wake reasons). Keyed by the fire id; ranked with scheduled wakes.</summary>
     public const string RyuseiTimer = "ryusei_timer";
 
@@ -50,7 +53,7 @@ public static class InboxKind
     /// <summary>Every known kind.</summary>
     public static IReadOnlySet<string> All { get; } = new[]
     {
-        Interrupt, Mention, Assignment, VoteRequest, Scheduled, Brainstorm, SkimmerPromoted, GcDigest, Constitution,
+        Interrupt, Mention, Assignment, VoteRequest, Scheduled, Brainstorm, SkimmerPromoted, GcDigest, Constitution, Handover,
         RyuseiTimer, RyuseiInterval, RyuseiWatcher, RyuseiEvent, RyuseiPing,
     }.ToFrozenSet(StringComparer.Ordinal);
 }

@@ -24,7 +24,9 @@ public sealed class BackupComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:backup"]);
+        Provides: ["feature:backup"],
+        Description: "Backup feature. Keeps the run log that the status card and alerts read; it depends on no other component.",
+        Tags: ["backup", "observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -28,7 +28,9 @@ public sealed class InterruptsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc", "setup"],
-        Provides: ["feature:interrupt-stack"]);
+        Provides: ["feature:interrupt-stack"],
+        Description: "Interrupt System: a stack of pending interrupts with sealed reasons, and system pushes to the company owner.",
+        Tags: ["company", "safety"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -41,6 +43,9 @@ public sealed class InterruptsComponent : ICdaxModule
 
         // The stack store is the Postgres provider's job (AddBazaarInterruptsPostgres, Bazaar.Server.Interrupts.Postgres); this component must not build it.
 
+        // A pushed frame wakes the agent through its inbox (doc 06 wake reason "interrupt"). Needs the Agents inbox store.
+        services.TryAddSingleton<IInterruptWakeSink>(sp => new InboxInterruptWakeSink(sp.GetRequiredService<IInboxStore>()));
+
         // System producer (doc 24 section 3): one listener for the Health and Security seams, off until interrupt.system_targets says otherwise.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, InterruptSettingContribution>());
         services.TryAddSingleton<IInterruptGcResolver>(sp =>
@@ -50,7 +55,8 @@ public sealed class InterruptsComponent : ICdaxModule
             sp.GetService<IInterruptSystemTargetsReader>(),
             sp.GetService<IAgentDirectoryReader>(),
             sp.GetService<IInterruptGcResolver>(),
-            sp.GetService<ILogger<InterruptSystemProducer>>()));
+            sp.GetService<ILogger<InterruptSystemProducer>>(),
+            sp.GetService<IInterruptWakeSink>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IBuildBrokenListener, InterruptSystemProducer>(sp => sp.GetRequiredService<InterruptSystemProducer>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ITaintRaisedListener, InterruptSystemProducer>(sp => sp.GetRequiredService<InterruptSystemProducer>()));
     }
