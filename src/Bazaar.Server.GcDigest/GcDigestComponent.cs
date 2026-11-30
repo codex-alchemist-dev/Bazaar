@@ -1,5 +1,6 @@
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.Gc.Consumers;
 using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Wire.Sync;
@@ -42,6 +43,8 @@ public sealed class GcDigestComponent : ICdaxModule
             options.Enabled = enabled;
         if (double.TryParse(section["IntervalHours"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hours))
             options.IntervalHours = hours;
+        if (double.TryParse(section["CatchUpWindowHours"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var window))
+            options.CatchUpWindowHours = window;
         if (int.TryParse(section["BatchSize"], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var batch))
             options.BatchSize = batch;
         options.Validate();
@@ -62,6 +65,7 @@ public sealed class GcDigestComponent : ICdaxModule
             sp.GetRequiredService<IDigestCadence>(),
             sp.GetRequiredService<GcDigestOptions>(),
             sp.GetRequiredService<TimeProvider>(),
-            sp.GetRequiredService<ILogger<GcDigestProducer>>()));
+            sp.GetRequiredService<ILogger<GcDigestProducer>>(),
+            sp.GetService<IConsumerCursorStore>()));
     }
 }
