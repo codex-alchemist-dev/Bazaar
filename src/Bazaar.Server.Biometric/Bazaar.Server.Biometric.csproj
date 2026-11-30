@@ -10,5 +10,6 @@
     <ProjectReference Include="..\Bazaar.Server.Biometric.Abstractions\Bazaar.Server.Biometric.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+    <ProjectReference Include="..\Bazaar.WebAuthn.Parsing\Bazaar.WebAuthn.Parsing.csproj" />
   </ItemGroup>
 </Project>
