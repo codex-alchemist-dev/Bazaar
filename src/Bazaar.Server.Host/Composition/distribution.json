@@ -160,6 +160,7 @@
     { "type": "Bazaar.Server.CompanyMemory.CompanyMemoryComponent", "assembly": "Bazaar.Server.CompanyMemory" },
     { "type": "Bazaar.Server.Twin.TwinComponent", "assembly": "Bazaar.Server.Twin" },
     { "type": "Bazaar.Server.Twin.Vault.TwinVaultComponent", "assembly": "Bazaar.Server.Twin.Vault" },
+    { "type": "Bazaar.Server.Twin.Kanban.TwinKanbanComponent", "assembly": "Bazaar.Server.Twin.Kanban" },
     { "type": "Bazaar.Server.TalentPool.Component.TalentPoolComponent", "assembly": "Bazaar.Server.TalentPool.Component" },
     { "type": "Bazaar.Server.LoopGuard.LoopGuardComponent", "assembly": "Bazaar.Server.LoopGuard" },
     { "type": "Bazaar.Server.OutcomeLedger.OutcomeLedgerComponent", "assembly": "Bazaar.Server.OutcomeLedger" },
@@ -213,6 +214,8 @@
     { "type": "Bazaar.Server.Kodo.KodoServerComponent", "assembly": "Bazaar.Server.Kodo" },
     { "type": "Bazaar.Server.Presence.PresenceComponent", "assembly": "Bazaar.Server.Presence" },
     { "type": "Bazaar.Server.Engines.EnginesComponent", "assembly": "Bazaar.Server.Engines" },
+    { "type": "Bazaar.Server.Luau.LuauComponent", "assembly": "Bazaar.Server.Luau" },
+    { "type": "Bazaar.Server.Godot.GodotComponent", "assembly": "Bazaar.Server.Godot" },
     { "type": "Bazaar.Server.EngineGcRecorder.EngineGcRecorderComponent", "assembly": "Bazaar.Server.EngineGcRecorder" },
     { "type": "Bazaar.Server.EngineRelay.EngineRelayComponent", "assembly": "Bazaar.Server.EngineRelay" },
     { "type": "Bazaar.Server.EngineTool.EngineToolComponent", "assembly": "Bazaar.Server.EngineTool" },
@@ -317,6 +320,16 @@
     { "type": "Bazaar.Server.Diagnostics.Adapters.DiagnosticsAdaptersComponent", "assembly": "Bazaar.Server.Diagnostics.Adapters" },
     { "type": "Bazaar.Server.Settings.SettingsCompositionComponent", "assembly": "Bazaar.Settings.Composition" },
     { "type": "Bazaar.Server.AgentSafety.AgentSafetyComponent", "assembly": "Bazaar.Server.AgentSafety" },
-    { "type": "Bazaar.Server.Athanor.AthanorComponent", "assembly": "Bazaar.Server.Athanor" }
+    { "type": "Bazaar.Server.Athanor.AthanorComponent", "assembly": "Bazaar.Server.Athanor" },
+    { "type": "Bazaar.Server.Portability.KanbanTarget.RyuseiFuda.PortabilityKanbanTargetRyuseiFudaComponent", "assembly": "Bazaar.Server.Portability.KanbanTarget.RyuseiFuda" },
+    { "type": "Bazaar.Server.Portability.PortabilityImporterChatLogComponent", "assembly": "Bazaar.Server.Portability.Importer.ChatLog" },
+    { "type": "Bazaar.Server.Portability.PortabilityImporterDocxComponent", "assembly": "Bazaar.Server.Portability.Importer.Docx" },
+    { "type": "Bazaar.Server.Portability.PortabilityImporterMilanoteComponent", "assembly": "Bazaar.Server.Portability.Importer.Milanote" },
+    { "type": "Bazaar.Server.Portability.PortabilityImporterMiroComponent", "assembly": "Bazaar.Server.Portability.Importer.Miro" },
+    { "type": "Bazaar.Server.Portability.PortabilityImporterObsidianComponent", "assembly": "Bazaar.Server.Portability.Importer.Obsidian" },
+    { "type": "Bazaar.Server.Portability.PortabilityImporterTrelloComponent", "assembly": "Bazaar.Server.Portability.Importer.Trello" },
+    { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxComponent", "assembly": "Bazaar.Server.Portability.Sandbox" },
+    { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxLinuxComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Linux", "os": ["linux"] },
+    { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxWindowsComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Windows", "os": ["windows"] }
   ]
 }

@@ -2,14 +2,15 @@ namespace Bazaar.Client.Updates;
 
 /// <summary>
 /// The release channel an install follows (doc 49 section 6). An install is on one channel at a time. The channel set is
-/// stable, beta, nightly and lts. Alpha and Latest-Commit from older docs are not accepted (owner decision #981 on main).
+/// LTSC, Stable, Beta and Nightly (owner decision, 2026-11-30). The old <c>lts</c> value is still read as LTSC, so older
+/// settings keep working; Alpha and Latest-Commit are not accepted.
 /// </summary>
 public enum UpdateChannel
 {
     Stable,
     Beta,
     Nightly,
-    Lts,
+    Ltsc,
 }
 
 /// <summary>Setting-value mapping for <see cref="UpdateChannel"/>.</summary>
@@ -18,13 +19,13 @@ public static class UpdateChannels
     /// <summary>The channel an install follows until the operator or user picks another (doc 49: the production default).</summary>
     public const UpdateChannel Default = UpdateChannel.Stable;
 
-    /// <summary>The setting value: <c>stable</c>, <c>beta</c>, <c>nightly</c> or <c>lts</c>.</summary>
+    /// <summary>The setting value: <c>ltsc</c>, <c>stable</c>, <c>beta</c> or <c>nightly</c>.</summary>
     public static string ToSettingValue(UpdateChannel channel) => channel switch
     {
         UpdateChannel.Stable => "stable",
         UpdateChannel.Beta => "beta",
         UpdateChannel.Nightly => "nightly",
-        UpdateChannel.Lts => "lts",
+        UpdateChannel.Ltsc => "ltsc",
         _ => throw new ArgumentOutOfRangeException(nameof(channel), channel, "Unknown update channel."),
     };
 
@@ -42,8 +43,9 @@ public static class UpdateChannels
             case "nightly":
                 channel = UpdateChannel.Nightly;
                 return true;
+            case "ltsc":
             case "lts":
-                channel = UpdateChannel.Lts;
+                channel = UpdateChannel.Ltsc;
                 return true;
             default:
                 channel = Default;
