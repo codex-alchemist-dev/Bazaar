@@ -52,8 +52,8 @@ using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Council;
 using Bazaar.Server.Council.AgentTools;
-using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.Council.Http;
+using Bazaar.Server.DeviceEnrolment.Postgres;
 using Bazaar.Server.DevSandbox;
 using Bazaar.Server.DevSandbox.Linux;
 using Bazaar.Server.DevSandbox.Wasm.Wasmtime;
@@ -99,7 +99,6 @@ using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
-using Bazaar.Server.Memory.GitVault;
 using Bazaar.Server.Mentions;
 using Bazaar.Server.Mirror;
 using Bazaar.Server.Modules;
@@ -115,6 +114,8 @@ using Bazaar.Server.Projects;
 using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Reputation;
 using Bazaar.Server.Reputation.Postgres;
+using Bazaar.Server.ReviewLedger;
+using Bazaar.Server.ReviewLedger.Postgres;
 using Bazaar.Server.Providers.ClaudeLane;
 using Bazaar.Server.Providers.Linux;
 using Bazaar.Server.Providers.Windows;
@@ -258,7 +259,6 @@ public static class HostComponents
         new Bazaar.Server.Git.GitLab.GitLabComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),
-        new MemoryComponent(),
         new EmbeddingsComponent(),
         new EmbeddingsRemoteComponent(),
         new EmbeddingsGatewayComponent(),
@@ -318,6 +318,8 @@ public static class HostComponents
         new PortabilityPostgresComponent(),
         new ReputationComponent(),
         new ReputationPostgresComponent(),
+        new ReviewLedgerComponent(),
+        new ReviewLedgerPostgresComponent(),
         new AgentTurnsComponent(),
         new MailComponent(),
         new ReaderSessionsComponent(),
