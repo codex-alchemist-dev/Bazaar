@@ -70,6 +70,16 @@ public interface ICrashIssueFiler
     Task ReopenAsync(int issueNumber, string text, CancellationToken ct = default);
 }
 
+/// <summary>
+/// A crash filer that takes over from doc 43's inline GitHub filer when <see cref="Active"/> (doc 70 section 13): the Issue Filer's crash
+/// source. Never active by default, so the inline path stays unless an operator switches it.
+/// </summary>
+public interface IExternalCrashIssueFiler : ICrashIssueFiler
+{
+    /// <summary>True when crash filing should go through this filer.</summary>
+    bool Active { get; }
+}
+
 /// <summary>The issue was deleted by hand (doc 43 section 8.4). The group records it and the next occurrence files a new one.</summary>
 public sealed class CrashIssueNotFoundException : Exception
 {

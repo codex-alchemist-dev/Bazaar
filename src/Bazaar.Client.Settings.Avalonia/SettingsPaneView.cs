@@ -57,6 +57,11 @@ public static class SettingsPaneView
         };
 
         Render();
+        if (pane.ServerAddress is { } address)
+        {
+            root.Children.Add(Bazaar.Client.ServerAddress.ServerAddressView.Create(address));
+        }
+
         root.Children.Add(search);
         root.Children.Add(status);
         root.Children.Add(list);
