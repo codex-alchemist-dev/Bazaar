@@ -138,7 +138,30 @@ public interface IAlertStore
 
     ValueTask<AlertRecord?> GetAsync(Guid alertId, CancellationToken ct = default);
 
+    /// <summary>Saves the alert and appends the event in one transaction. Throws <see cref="AlertConflictException"/> when another open alert already holds the fingerprint.</summary>
     ValueTask SaveAsync(AlertRecord alert, AlertEvent change, CancellationToken ct = default);
+
+    /// <summary>Every alert that is not Resolved or Expired, oldest first, at most <paramref name="limit"/>.</summary>
+    ValueTask<IReadOnlyList<AlertRecord>> ListLiveAsync(int limit, CancellationToken ct = default);
+
+    /// <summary>The append-only history of one alert, oldest first.</summary>
+    ValueTask<IReadOnlyList<AlertEvent>> ListEventsAsync(Guid alertId, CancellationToken ct = default);
+}
+
+/// <summary>Acknowledge, snooze and resolve by a person (doc 96 section 5). Rules are the life cycle's; this seam adds storage and fan-out.</summary>
+public interface IAlertActions
+{
+    ValueTask<AlertRecord> AcknowledgeAsync(Guid alertId, AlertActor actor, CancellationToken ct = default);
+
+    ValueTask<AlertRecord> SnoozeAsync(Guid alertId, AlertActor actor, DateTimeOffset until, CancellationToken ct = default);
+
+    ValueTask<AlertRecord> ResolveAsync(Guid alertId, AlertActor actor, CancellationToken ct = default);
+}
+
+/// <summary>Raised by a store when a second live alert would take an open fingerprint. The caller re-reads and folds.</summary>
+public sealed class AlertConflictException(string fingerprint) : InvalidOperationException($"An open alert already holds fingerprint '{fingerprint}'.")
+{
+    public string Fingerprint { get; } = fingerprint;
 }
 
 /// <summary>Raised when a rule of the alert life cycle is broken.</summary>
