@@ -1,5 +1,5 @@
 using Bazaar.Server.Hive.Abstractions;
-using Bazaar.Server.Memory.Trust;
+using Bazaar.Server.Constellation.Memory.Trust;
 
 namespace Bazaar.Server.Hive;
 

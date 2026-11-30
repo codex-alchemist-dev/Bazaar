@@ -36,7 +36,7 @@ public sealed class SealedVaultComponent : ICdaxModule
     // SealedGitRepo.MountMarkerSuffix: the marker next to a folder a sealed mount owns.
     private const string _markerSuffix = ".bazaar-sealed-mount";
 
-    // The memory component's keys (MemoryComponent.RepoPathKey and WorktreeRootKey); this module cannot reference it.
+    // The memory component's keys (MemoryVaultRegistration.RepoPathKey and WorktreeRootKey); this module cannot reference it.
     private const string _repoPathKey = "Memory:Vault:RepoPath";
     private const string _worktreeRootKey = "Memory:Vault:WorktreeRoot";
 
@@ -46,7 +46,7 @@ public sealed class SealedVaultComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         // Hard edges set start order: the vault component registers the engine provider this one decorates (the memory component
         // no longer does), and the memory component supplies the repo settings.
-        DependsOn: ["sealed-git", "memory", "vault", "vault.git.libgit2"],
+        DependsOn: ["sealed-git", "constellation", "vault", "vault.git.libgit2"],
         Provides: ["security:sealed-vault"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

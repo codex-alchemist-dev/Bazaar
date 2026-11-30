@@ -1,4 +1,4 @@
-namespace Bazaar.Server.Memory.Access;
+namespace Bazaar.Server.Vault.Access;
 
 /// <summary>
 /// The identity a Vault read is made under. <see cref="AgentId"/> is set for <see cref="VaultPrincipalKind.Agent"/>

@@ -585,3 +585,14 @@ See doc 06 "Wake loop default" and doc 38.
 | There is one KEK contract: `IKekProvider` in `Bazaar.Server.Identity.Kek.Abstractions`, key-id aware. `KekId` names the KEK new wraps use; `UnwrapAsync(keyId, wrapped, associatedData)` refuses a wrap made under a KEK id the provider does not hold. The duplicate `Bazaar.Secrets.Abstractions.IKekProvider` is removed, and `Bazaar.Secrets` uses the Identity contract directly | DECIDED (coordinator, 2026-11-29, per doc 40 canonical KEK) | 40, 14 |
 | Every KEK provider module (file, DPAPI, TPM, OpenBao, Linux keyring, Windows secret store, software reference) implements this one contract. `SecretsKekAdapter` is removed; no bridge remains | DECIDED | 40, 14, 61 |
 | Sealing and the secret store keep one custody path under the single host KEK, so a provider switch stays one re-wrap | DECIDED | 40, 61 |
+
+## Round 42 (2026-11-30): memory folded into Constellation
+
+The round number is set at merge; other open PRs also add rounds.
+
+| Item | Decision | Docs |
+|---|---|---|
+| Agent memory and GraphDRAG belong to the Constellation family (`Server.Constellation`), not a separate module. Placement and governance rules as DECIDED in doc 19 "Agent memory governance" (owner, 2026-11-13); this entry applies that placement to the code layout, it adds no new owner ruling. Register: C38 (memory is Vault-held) is unchanged. | DECIDED (follows doc 19, 2026-11-13) | 19, 08 section 11, 40, constellation-memory-graph |
+| `Bazaar.Server.Memory` and `Bazaar.Server.Memory.Abstractions` are removed. Contract types move to `Bazaar.Constellation.Abstractions` (namespaces `Bazaar.Server.Constellation.Memory.*`); `IVaultAccess` and `VaultPathAccess` move to `Bazaar.Vault.Abstractions` (namespace `Bazaar.Server.Vault.Access`); logic moves to `Bazaar.Server.Constellation` under `Memory/` | DECIDED (follows doc 19) | 08 section 11, 40, constellation-memory-graph |
+| The component id `memory` and `MemoryComponent` are gone. `ConstellationComponent` (id `constellation`) registers memory through `MemoryVaultRegistration.AddServices`. Soft dependencies on `memory` (hive, genetic-memory, company-knowledge) become `constellation`; `sealed-vault` depends on `constellation`. `Memory:Vault:*` config keys are unchanged | DECIDED (follows doc 19) | 08 section 11, 40, 61 |
+| Memory tests move to `tests/Bazaar.Server.Constellation.Tests` (`MemoryModule` folder) | DECIDED (follows doc 19) | 40 |

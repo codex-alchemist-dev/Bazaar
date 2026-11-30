@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Bazaar.Server.CompanyKnowledge.Abstractions;
-using Bazaar.Server.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Notes;
 
 namespace Bazaar.Server.CompanyKnowledge;
 

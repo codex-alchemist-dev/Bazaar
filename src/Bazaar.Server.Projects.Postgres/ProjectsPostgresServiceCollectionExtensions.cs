@@ -1,4 +1,4 @@
-using Bazaar.Server.Memory.Access;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

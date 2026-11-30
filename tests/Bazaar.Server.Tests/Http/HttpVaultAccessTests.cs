@@ -6,7 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Http;
-using Bazaar.Server.Memory.Access;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Tests.Vault.Data;
 using Bazaar.Server.Tests.Wire.Harness;
 using Bazaar.Server.Vault.Data;

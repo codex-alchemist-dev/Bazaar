@@ -1,5 +1,5 @@
 using System.Text;
-using Bazaar.Server.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Notes;
 
 namespace Bazaar.Server.Hive;
 

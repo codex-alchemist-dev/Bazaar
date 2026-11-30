@@ -1,4 +1,4 @@
-using Bazaar.Server.Memory.Access;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Vault.Search;
 
 namespace Bazaar.Server.Tests.Vault.Search;

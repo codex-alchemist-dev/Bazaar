@@ -1,9 +1,9 @@
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.GeneticMemory.Abstractions;
-using Bazaar.Server.Memory;
-using Bazaar.Server.Memory.Notes;
-using Bazaar.Server.Memory.Trust;
-using Bazaar.Server.Memory.Write;
+using Bazaar.Server.Constellation.Memory;
+using Bazaar.Server.Constellation.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Trust;
+using Bazaar.Server.Constellation.Memory.Write;
 
 namespace Bazaar.Server.Tests.GeneticMemory;
 

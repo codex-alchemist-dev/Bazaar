@@ -1,3 +1,4 @@
+using Bazaar.Server.Constellation.Memory.GitVault;
 using Bazaar.Server.Constellation.Tiles;
 using Bazaar.Server.Vault.Index;
 using Bazaar.Server.Settings;
@@ -25,7 +26,7 @@ public sealed class ConstellationComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:constellation", "feature:constellation:tiles"],
+        Provides: ["feature:constellation", "feature:constellation:tiles", "feature:constellation:memory"],
         // The Vault graph is used only when Constellation:VaultId is set (doc 40, section 3).
         SoftDependsOn: ["vault"]);
 
@@ -47,6 +48,10 @@ public sealed class ConstellationComponent : ICdaxModule
                 sp.GetRequiredService<IVaultGraphIndex>(),
                 vaultId));
         }
+
+        // Agent memory on the Vault (doc 19 "Agent memory governance"): part of this component, not a separate module. It does nothing
+        // until Memory:Vault:RepoPath is set.
+        MemoryVaultRegistration.AddServices(services, configuration);
 
         services.TryAddSingleton<IConstellationGraphSource, ConstellationEmptyGraphSource>();
         services.TryAddSingleton<IConstellationTileSource, LayoutTileSource>();

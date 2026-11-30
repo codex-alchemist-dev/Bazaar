@@ -1,7 +1,7 @@
 using Bazaar.Server.Constellation.Memory;
-using Bazaar.Server.Memory.GitVault;
-using Bazaar.Server.Memory.Tools;
-using Bazaar.Server.Memory.Write;
+using Bazaar.Server.Constellation.Memory.GitVault;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Write;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -61,15 +61,15 @@ public sealed class MemoryGraphProjectionRegistrationTests
         services.AddLogging();
         var values = new Dictionary<string, string?>
         {
-            [MemoryComponent.RepoPathKey] = Path.Combine(Path.GetTempPath(), "bazaar-graphreg-" + Guid.NewGuid().ToString("N")),
-            [MemoryComponent.WriterNameKey] = "Test Writer",
-            [MemoryComponent.WriterEmailKey] = "writer@example.invalid",
-            [MemoryComponent.AuthorEmailFormatKey] = "{agent}@example.invalid",
+            [MemoryVaultRegistration.RepoPathKey] = Path.Combine(Path.GetTempPath(), "bazaar-graphreg-" + Guid.NewGuid().ToString("N")),
+            [MemoryVaultRegistration.WriterNameKey] = "Test Writer",
+            [MemoryVaultRegistration.WriterEmailKey] = "writer@example.invalid",
+            [MemoryVaultRegistration.AuthorEmailFormatKey] = "{agent}@example.invalid",
         };
         var config = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
         new Bazaar.Server.Vault.VaultComponent().AddServices(services, config);
         new Bazaar.Server.Vault.Git.VaultGitComponent().AddServices(services, config);
-        new MemoryComponent().AddServices(services, config);
+        MemoryVaultRegistration.AddServices(services, config);
     }
 
     private sealed class FakeGraphStore : IMemoryGraphStore

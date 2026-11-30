@@ -1,6 +1,6 @@
 using Bazaar.Server.Constellation.Memory.ReadLog;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Retrieval;
+using Bazaar.Server.Vault.Access;
+using Bazaar.Server.Constellation.Memory.Retrieval;
 
 namespace Bazaar.Server.Constellation.Memory;
 

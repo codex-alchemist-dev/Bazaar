@@ -1,8 +1,8 @@
 using Bazaar.Server.Constellation.Memory;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.GitVault;
-using Bazaar.Server.Memory.Tools;
-using Bazaar.Server.Memory.Write;
+using Bazaar.Server.Vault.Access;
+using Bazaar.Server.Constellation.Memory.GitVault;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Tests.Memory.Notes;
 using Bazaar.Server.Tests.Vault.Git;
@@ -33,21 +33,21 @@ public sealed class MemoryComponentTests : IDisposable
     {
         var services = new ServiceCollection();
 
-        new MemoryComponent().AddServices(services, Config());
+        MemoryVaultRegistration.AddServices(services, Config());
 
         Assert.Empty(services);
     }
 
     [Theory]
-    [InlineData(MemoryComponent.WriterNameKey)]
-    [InlineData(MemoryComponent.WriterEmailKey)]
-    [InlineData(MemoryComponent.AuthorEmailFormatKey)]
+    [InlineData(MemoryVaultRegistration.WriterNameKey)]
+    [InlineData(MemoryVaultRegistration.WriterEmailKey)]
+    [InlineData(MemoryVaultRegistration.AuthorEmailFormatKey)]
     public void A_missing_required_key_fails_fast(string missing)
     {
         var values = FullConfig();
         values.Remove(missing);
 
-        var error = Assert.Throws<InvalidOperationException>(() => new MemoryComponent().AddServices(new ServiceCollection(), Config(values)));
+        var error = Assert.Throws<InvalidOperationException>(() => MemoryVaultRegistration.AddServices(new ServiceCollection(), Config(values)));
 
         Assert.Contains(missing, error.Message);
     }
@@ -56,9 +56,9 @@ public sealed class MemoryComponentTests : IDisposable
     public void An_author_format_without_the_agent_token_is_rejected()
     {
         var values = FullConfig();
-        values[MemoryComponent.AuthorEmailFormatKey] = "bot@example.invalid";
+        values[MemoryVaultRegistration.AuthorEmailFormatKey] = "bot@example.invalid";
 
-        Assert.Throws<InvalidOperationException>(() => new MemoryComponent().AddServices(new ServiceCollection(), Config(values)));
+        Assert.Throws<InvalidOperationException>(() => MemoryVaultRegistration.AddServices(new ServiceCollection(), Config(values)));
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class MemoryComponentTests : IDisposable
     private ServiceProvider Build(IMemoryGraphStore? graph, IAuditLog? audit = null)
     {
         var values = FullConfig();
-        var worktrees = values[MemoryComponent.WorktreeRootKey]!;
+        var worktrees = values[MemoryVaultRegistration.WorktreeRootKey]!;
         _cleanup.Add(worktrees);
         var services = new ServiceCollection();
         services.AddLogging();
@@ -130,7 +130,7 @@ public sealed class MemoryComponentTests : IDisposable
 
         new Bazaar.Server.Vault.VaultComponent().AddServices(services, Config(values));
         new Bazaar.Server.Vault.Git.VaultGitComponent().AddServices(services, Config(values));
-        new MemoryComponent().AddServices(services, Config(values));
+        MemoryVaultRegistration.AddServices(services, Config(values));
         if (graph is not null)
         {
             // The host wires the graph projection after the components (Bazaar.Server.Host); the test does the same.
@@ -142,11 +142,11 @@ public sealed class MemoryComponentTests : IDisposable
 
     private Dictionary<string, string?> FullConfig() => new()
     {
-        [MemoryComponent.RepoPathKey] = _repo.Checkout,
-        [MemoryComponent.WorktreeRootKey] = Path.Combine(Path.GetTempPath(), "bazaar-memcomp-" + Guid.NewGuid().ToString("N")),
-        [MemoryComponent.WriterNameKey] = "Test Writer",
-        [MemoryComponent.WriterEmailKey] = "writer@example.invalid",
-        [MemoryComponent.AuthorEmailFormatKey] = "{agent}@example.invalid",
+        [MemoryVaultRegistration.RepoPathKey] = _repo.Checkout,
+        [MemoryVaultRegistration.WorktreeRootKey] = Path.Combine(Path.GetTempPath(), "bazaar-memcomp-" + Guid.NewGuid().ToString("N")),
+        [MemoryVaultRegistration.WriterNameKey] = "Test Writer",
+        [MemoryVaultRegistration.WriterEmailKey] = "writer@example.invalid",
+        [MemoryVaultRegistration.AuthorEmailFormatKey] = "{agent}@example.invalid",
     };
 
     private static IConfiguration Config(Dictionary<string, string?>? values = null) =>

@@ -1,6 +1,6 @@
 using Bazaar.Server.Constellation.Memory;
-using Bazaar.Server.Memory.Notes;
-using Bazaar.Server.Memory.Trust;
+using Bazaar.Server.Constellation.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Trust;
 using Bazaar.Server.Security.Taint;
 
 namespace Bazaar.Server.Tests.Constellation.Memory;

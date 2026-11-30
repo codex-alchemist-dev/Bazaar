@@ -1,5 +1,5 @@
 using System.Text;
-using Bazaar.Server.Memory.Trust;
+using Bazaar.Server.Constellation.Memory.Trust;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Vault.Writes;
 

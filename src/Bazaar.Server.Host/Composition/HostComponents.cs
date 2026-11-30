@@ -98,7 +98,7 @@ using Bazaar.Server.Mail.MimeKit;
 using Bazaar.Server.Mail.ScamBait;
 using Bazaar.Server.MailPolicy;
 using Bazaar.Server.MemberRoster;
-using Bazaar.Server.Memory.GitVault;
+using Bazaar.Server.Constellation.Memory.GitVault;
 using Bazaar.Server.Mentions;
 using Bazaar.Server.Mirror;
 using Bazaar.Server.Modules;
@@ -254,7 +254,6 @@ public static class HostComponents
         new Bazaar.Server.Git.GitLab.GitLabComponent(),
         new MentionsComponent(),
         new TimeMachineComponent(),
-        new MemoryComponent(),
         new EmbeddingsComponent(),
         new EmbeddingsRemoteComponent(),
         new EmbeddingsGatewayComponent(),

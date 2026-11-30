@@ -1,6 +1,6 @@
 using Bazaar.Server.Constellation.Memory;
-using Bazaar.Server.Memory.Notes;
-using Bazaar.Server.Memory.Write;
+using Bazaar.Server.Constellation.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Tests.Memory.Notes;
 using Microsoft.Extensions.Logging;
 

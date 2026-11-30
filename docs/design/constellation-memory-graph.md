@@ -2,6 +2,18 @@
 
 Status: IN PROGRESS (2026-11-16): projector, store, retriever and sink are built; see Build status. The remaining GraphDRAG pieces are specified as PROPOSED in "Server-side GraphDRAG completion". Placement and governance are DECIDED (owner, 2026-11-13; doc 19 "Agent memory governance", DECISIONS-LOG round 11). The rules here are the implementation spec for that placement. They do not change any DECIDED item.
 
+## Placement in code (2026-11-30)
+
+Agent memory and GraphDRAG are one module family with Constellation, not a separate module (DECIDED, doc 19 "Agent memory governance"; DECISIONS-LOG round 42). The standalone `Bazaar.Server.Memory` and `Bazaar.Server.Memory.Abstractions` projects and the `memory` component (`MemoryComponent`) are gone.
+
+- Contract types (notes, trust, write, retrieval, tools): `Bazaar.Constellation.Abstractions`, namespaces `Bazaar.Server.Constellation.Memory.{Notes,Trust,Write,Retrieval,Tools}`.
+- `IVaultAccess` and `VaultPathAccess`: `Bazaar.Vault.Abstractions`, namespace `Bazaar.Server.Vault.Access`.
+- Logic (write queue, tool service, decay sweeper, consolidation, `GitMemoryVault`, lexical index): `Bazaar.Server.Constellation`, folders `Memory/{Tools,Write,Decay,Consolidation,GitVault}`.
+- Wiring: `ConstellationComponent` (id `constellation`) calls `MemoryVaultRegistration.AddServices`. Config keys `Memory:Vault:*` are unchanged.
+- Tests: `tests/Bazaar.Server.Constellation.Tests`, folder `MemoryModule`.
+
+Doc 08 section 11 and doc 40 carry the same placement.
+
 ## Core principle: one graph, Constellation's own nodes
 
 Owner statement (2026-11-20, relayed by the coordinator): GraphDRAG is not a separate memory system. It retrieves over Constellation's own nodes. Agents already write research, plans, internal docs and decisions into the Vault, so each project's knowledge and each agent's memory are the same graph. It is built per project, and it is interconnected across linked projects. Retrieval does not use separate memory nodes. The placement in doc 19 ("Agent memory governance") already says GraphDRAG belongs to Constellation's server side; this states what that means for the data model.
@@ -259,7 +271,7 @@ Replaces the "hook" idea (a store-side extension point with no durable record) w
 Done (2026-11-16):
 
 - Model, projector (`MemoryGraphProjector`), Postgres store (`PgMemoryGraphStore`, migration `constellation/0001`, registered in `ConstellationComponent` as `IMemoryGraphStore`), retriever (`MemoryGraphRetriever`).
-- Sink: `MemoryGraphSink` projects only items under `agents/<batch agent>/memory/`. Items that fail to parse, or whose store call throws, are logged and skipped; the commit result is returned unchanged. `MemoryGraphSink.Wrap` is the helper that the memory component wiring calls when it lands. The decorator is not registered globally.
+- Sink: `MemoryGraphSink` projects only items under `agents/<batch agent>/memory/`. Items that fail to parse, or whose store call throws, are logged and skipped; the commit result is returned unchanged. `MemoryGraphSink.Wrap` is the helper that the Constellation memory wiring calls when it lands. The decorator is not registered globally.
 - Tests: projector, retriever, store (Postgres), sink, rebuilder.
 - Rebuild: `MemoryGraphRebuilder` (see Rebuild). Wiring it to a startup or admin trigger waits for the production Vault.
 

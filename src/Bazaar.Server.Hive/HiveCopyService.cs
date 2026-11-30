@@ -4,9 +4,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Hive.Settings;
-using Bazaar.Server.Memory.Notes;
-using Bazaar.Server.Memory.Trust;
-using Bazaar.Server.Memory.Write;
+using Bazaar.Server.Constellation.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Trust;
+using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Security.Taint;
 
 namespace Bazaar.Server.Hive;
