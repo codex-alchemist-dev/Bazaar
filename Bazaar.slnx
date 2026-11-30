@@ -652,6 +652,7 @@
     <Project Path="src/Bazaar.Server.Mail.BuiltIn.Postgres/Bazaar.Server.Mail.BuiltIn.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Mail.BuiltIn.Identity/Bazaar.Server.Mail.BuiltIn.Identity.csproj" />
     <Project Path="src/Bazaar.Server.Mail.BuiltIn.Identity.Postgres/Bazaar.Server.Mail.BuiltIn.Identity.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Mail.BuiltIn.Identity.Http/Bazaar.Server.Mail.BuiltIn.Identity.Http.csproj" />
     <Project Path="src/Bazaar.Server.Mail.Postgres/Bazaar.Server.Mail.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Notifications/Bazaar.Server.Notifications.csproj" />
     <Project Path="src/Bazaar.Server.Notifications.UnifiedPush/Bazaar.Server.Notifications.UnifiedPush.csproj" />
@@ -1257,6 +1258,7 @@
     <Project Path="tests/Bazaar.Server.Mail.BuiltIn.Postgres.Tests/Bazaar.Server.Mail.BuiltIn.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.BuiltIn.Identity.Tests/Bazaar.Server.Mail.BuiltIn.Identity.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.BuiltIn.Identity.Postgres.Tests/Bazaar.Server.Mail.BuiltIn.Identity.Postgres.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Mail.BuiltIn.Identity.Http.Tests/Bazaar.Server.Mail.BuiltIn.Identity.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.Postgres.Tests/Bazaar.Server.Mail.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Notifications.Tests/Bazaar.Server.Notifications.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Notifications.UnifiedPush.Tests/Bazaar.Server.Notifications.UnifiedPush.Tests.csproj" />

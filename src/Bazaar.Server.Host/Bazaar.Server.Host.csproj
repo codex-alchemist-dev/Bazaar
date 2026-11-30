@@ -134,6 +134,7 @@
     <ProjectReference Include="..\Bazaar.Server.Mail.BuiltIn.Postgres\Bazaar.Server.Mail.BuiltIn.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.BuiltIn.Identity\Bazaar.Server.Mail.BuiltIn.Identity.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.BuiltIn.Identity.Postgres\Bazaar.Server.Mail.BuiltIn.Identity.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Mail.BuiltIn.Identity.Http\Bazaar.Server.Mail.BuiltIn.Identity.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.Postgres\Bazaar.Server.Mail.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Postgres\Bazaar.Server.Identity.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Portability.Postgres\Bazaar.Server.Portability.Postgres.csproj" />
