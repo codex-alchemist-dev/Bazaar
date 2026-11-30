@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Engines;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -18,13 +19,16 @@ public sealed class LuauComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["engines"],
-        Provides: ["feature:luau"]);
+        Provides: ["feature:luau"],
+        Description: "Headless Luau static checks (luau-analyze, Selene, StyLua) for Roblox code, run on the server host or agent VM.",
+        Tags: ["engine", "roblox"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         services.AddBazaarLuau();
         services.AddSingleton(_ => LuauAdapterManifest.Create());
     }
