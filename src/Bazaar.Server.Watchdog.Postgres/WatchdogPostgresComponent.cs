@@ -18,9 +18,9 @@ public sealed class WatchdogPostgresComponent : ICdaxModule
         Id: "watchdog-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["watchdog"],
+        DependsOn: [],
+        SoftDependsOn: ["watchdog"],
         Provides: ["watchdog:store:postgres"],
-        EnabledByDefault: false,
         Description: "Postgres provider for the watchdog: keeps silence and recovery events, the versions seen and boot reports in PostgreSQL.",
         Tags: ["health", "watchdog", "data", "provider"]);
 

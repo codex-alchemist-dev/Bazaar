@@ -143,8 +143,9 @@ public class PostgresWatchdogTests
 
         Assert.Equal("watchdog-postgres", m.Id);
         Assert.Equal(ComponentKind.Provider, m.Kind);
-        Assert.False(m.EnabledByDefault);
-        Assert.Equal(["watchdog"], m.DependsOn);
+        Assert.True(m.EnabledByDefault);
+        Assert.Empty(m.DependsOn);
+        Assert.Equal(["watchdog"], m.SoftDependsOn);
         Assert.False(string.IsNullOrWhiteSpace(m.Description));
         Assert.NotEmpty(m.Tags!);
     }
