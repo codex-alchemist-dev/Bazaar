@@ -3,9 +3,9 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Server.Security.Audit;
-using Bazaar.Server.SignIn.WebAuthn.Credentials;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -186,9 +186,9 @@ public sealed class RegistrationEndpointTests
         var finish = await host.FinishAsync(begin.GetProperty("id").GetString()!, Attest(host, auth, begin));
         Assert.Equal(HttpStatusCode.OK, finish.StatusCode);
 
-        var stored = await host.Store.FindByCredentialIdAsync(auth.CredentialId, Ct);
+        var stored = await host.Store.FindAsync(auth.CredentialId, Ct);
         Assert.NotNull(stored);
-        Assert.Equal(_owner, stored.PrincipalId);
+        Assert.Equal(_owner, stored.HumanId);
         Assert.Equal("owner laptop", stored.Label);
 
         // The registered passkey now signs in through the verifier that replaced the deny-all one.
@@ -281,7 +281,7 @@ public sealed class RegistrationEndpointTests
         var bad = await host.FinishAsync(id, auth.Attest(begin.GetProperty("challenge").GetString()!, "https://evil.example", rpId: "localhost"));
 
         Assert.Equal(HttpStatusCode.Unauthorized, bad.StatusCode);
-        Assert.Null(await host.Store.FindByCredentialIdAsync(auth.CredentialId, Ct));
+        Assert.Null(await host.Store.FindAsync(auth.CredentialId, Ct));
         var retry = await Host.ReadAsync(await host.BeginAsync(code));
         Assert.Equal(HttpStatusCode.OK, (await host.FinishAsync(retry.GetProperty("id").GetString()!, Attest(host, auth, retry))).StatusCode);
     }
@@ -347,7 +347,7 @@ public sealed class RegistrationEndpointTests
         var res = await host.FinishAsync(begin.GetProperty("id").GetString()!, Attest(host, auth, begin));
 
         Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
-        Assert.Null(await host.Store.FindByCredentialIdAsync(auth.CredentialId, Ct));
+        Assert.Null(await host.Store.FindAsync(auth.CredentialId, Ct));
     }
 
     [Fact]

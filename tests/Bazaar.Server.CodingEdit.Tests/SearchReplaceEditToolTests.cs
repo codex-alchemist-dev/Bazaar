@@ -12,13 +12,13 @@ public sealed class SearchReplaceEditToolTests
     public SearchReplaceEditToolTests()
     {
         _files.SetText("Calc.cs", _source);
-        _tool = new SearchReplaceEditTool(_files);
+        _tool = new SearchReplaceEditTool();
     }
 
     [Fact]
     public async Task ReplacesTheSingleExactOccurrence()
     {
-        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("Calc.cs", "Count = 2", "Count = 3"), CancellationToken.None);
+        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("Calc.cs", "Count = 2", "Count = 3"), _files, CancellationToken.None);
 
         Assert.True(result.Applied);
         Assert.Equal("int Total = 1;\nint Count = 3;\n", _files.GetText("Calc.cs"));
@@ -30,6 +30,7 @@ public sealed class SearchReplaceEditToolTests
     {
         var result = await _tool.ApplyAsync(
             new SearchReplaceEditRequest("Calc.cs", "int Total = 1;\nint Count = 2;", "int Sum = 0;"),
+            _files,
             CancellationToken.None);
 
         Assert.True(result.Applied);
@@ -41,7 +42,7 @@ public sealed class SearchReplaceEditToolTests
     {
         _files.SetText("dup.txt", "x = 1\nx = 1\n");
 
-        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("dup.txt", "x = 1", "x = 2"), CancellationToken.None);
+        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("dup.txt", "x = 1", "x = 2"), _files, CancellationToken.None);
 
         Assert.False(result.Applied);
         Assert.Equal(EditRejectReason.AmbiguousMatch, result.Reason);
@@ -54,7 +55,7 @@ public sealed class SearchReplaceEditToolTests
     {
         _files.SetText("runs.txt", "aaa");
 
-        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("runs.txt", "aa", "b"), CancellationToken.None);
+        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("runs.txt", "aa", "b"), _files, CancellationToken.None);
 
         Assert.Equal(EditRejectReason.AmbiguousMatch, result.Reason);
         Assert.Equal("aaa", _files.GetText("runs.txt"));
@@ -63,7 +64,7 @@ public sealed class SearchReplaceEditToolTests
     [Fact]
     public async Task RefusesASearchThatDoesNotOccur()
     {
-        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("Calc.cs", "Missing", "x"), CancellationToken.None);
+        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("Calc.cs", "Missing", "x"), _files, CancellationToken.None);
 
         Assert.Equal(EditRejectReason.NoMatch, result.Reason);
         Assert.Equal(_source, _files.GetText("Calc.cs"));
@@ -75,8 +76,8 @@ public sealed class SearchReplaceEditToolTests
     {
         var request = new SearchReplaceEditRequest("Calc.cs", "Total = 1", "Total = 9");
 
-        var first = await _tool.ApplyAsync(request, CancellationToken.None);
-        var second = await _tool.ApplyAsync(request, CancellationToken.None);
+        var first = await _tool.ApplyAsync(request, _files, CancellationToken.None);
+        var second = await _tool.ApplyAsync(request, _files, CancellationToken.None);
 
         Assert.True(first.Applied);
         Assert.Equal(EditRejectReason.NoMatch, second.Reason);
@@ -87,7 +88,7 @@ public sealed class SearchReplaceEditToolTests
     [Fact]
     public async Task RefusesAnEmptySearchAsMalformed()
     {
-        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("Calc.cs", "", "x"), CancellationToken.None);
+        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("Calc.cs", "", "x"), _files, CancellationToken.None);
 
         Assert.Equal(EditRejectReason.Malformed, result.Reason);
         Assert.Equal(_source, _files.GetText("Calc.cs"));
@@ -96,7 +97,7 @@ public sealed class SearchReplaceEditToolTests
     [Fact]
     public async Task RefusesAMissingFileAsNotFound()
     {
-        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("none.cs", "a", "b"), CancellationToken.None);
+        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("none.cs", "a", "b"), _files, CancellationToken.None);
 
         Assert.Equal(EditRejectReason.NotFound, result.Reason);
     }
@@ -106,7 +107,7 @@ public sealed class SearchReplaceEditToolTests
     [InlineData("/abs/Calc.cs")]
     public async Task RefusesEscapingPaths(string path)
     {
-        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest(path, "int", "long"), CancellationToken.None);
+        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest(path, "int", "long"), _files, CancellationToken.None);
 
         Assert.Equal(EditRejectReason.PathEscape, result.Reason);
         Assert.Equal(0, _files.WriteCount);
@@ -125,7 +126,7 @@ public sealed class SearchReplaceEditToolTests
             }
         };
 
-        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("Calc.cs", "Count", "Sum"), CancellationToken.None);
+        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("Calc.cs", "Count", "Sum"), _files, CancellationToken.None);
 
         Assert.Equal(EditRejectReason.Conflict, result.Reason);
         Assert.Equal("int Other = 0;\n", _files.GetText("Calc.cs"));
@@ -134,7 +135,7 @@ public sealed class SearchReplaceEditToolTests
     [Fact]
     public async Task RefusesAReplacementWithAnUnpairedSurrogateAsMalformed()
     {
-        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("Calc.cs", "Count", "\uDC00"), CancellationToken.None);
+        var result = await _tool.ApplyAsync(new SearchReplaceEditRequest("Calc.cs", "Count", "\uDC00"), _files, CancellationToken.None);
 
         Assert.Equal(EditRejectReason.Malformed, result.Reason);
         Assert.Equal(_source, _files.GetText("Calc.cs"));

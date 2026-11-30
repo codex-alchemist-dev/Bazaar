@@ -15,6 +15,7 @@ using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Wire.Sync;
+using Bazaar.Server.WorkLife;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
@@ -56,7 +57,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:agent-turns"]);
+        Provides: ["feature:agent-turns"],
+        Description: "The agent turn loop: context assembly, tool dispatch, turn runner and wake scheduler.",
+        SingleOwnerSeams: ["ITurnRunner", "TurnRunner"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -112,7 +115,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         // come from the Postgres provider (AddBazaarAgentsPostgres).
 
         // Context (doc 06 "Context assembly"). Sources run in this order: the charter, then the GC backread and trigger.
-        // The GC source needs the GC component (IGcStreamSource, IGcReadAccess) and resolves only when a turn is assembled.
+        // The GC source needs the GC component (IGcAgentContextReader, IGcReadAccess) and resolves only when a turn is assembled.
         // The charter source comes from the Souls component (VaultSoulCharterSource); there is no null default, so a host without Souls fails at resolve.
         services.AddSingleton<IContextSource>(sp => new SoulContextSource(sp.GetRequiredService<ISoulCharterSource>()));
         services.TryAddSingleton(ContextBudget.Defaults);
@@ -223,7 +226,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<AgentSchedulerOptions>(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<ILogger<InboxAgentScheduler>>(),
-            sp.GetRequiredService<IAgentWakeGate>());
+            sp.GetRequiredService<IAgentWakeGate>(),
+            // Present only when the work-life Postgres provider is composed; without it every agent counts as available (doc 09).
+            sp.GetService<IAgentAvailabilityReader>());
     }
 
     /// <summary>The gate used when no kill switch is composed: nothing wakes.</summary>

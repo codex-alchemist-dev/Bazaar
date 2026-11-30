@@ -181,7 +181,7 @@ public static class GatewayCompositionExtensions
     private static IGatewayEventSink? ComposeQuotaEvents(IServiceProvider sp) =>
         CompositeGatewayEventSink.Compose(
             [
-                sp.GetService<IGatewayEventSink>(),
+                .. sp.GetServices<IGatewayEventSink>(),
                 sp.GetService<Bazaar.Server.Presence.Sources.QuotaPresenceSource>() is { } quota ? new QuotaPresenceGatewayEventSink(quota) : null,
             ],
             ex =>
@@ -224,7 +224,9 @@ public static class GatewayCompositionExtensions
             FreeLlmApiWiring.CreateProviderSecretSource(
                 FreeLlmApiOptionsOf(sp),
                 sp.GetRequiredService<ISecretResolver>(),
-                new GatewaySecretSource(sp.GetRequiredService<ISecretResolver>())));
+                new GatewaySecretSource(sp.GetRequiredService<ISecretResolver>()),
+                sp.GetService<IProviderKeyReferences>()),
+            sp.GetService<IProviderKeyReferences>());
 
     /// <summary>Builds the registry from every adapter the enabled components registered. Two registrations for one name fail the start.</summary>
     private static DictionaryAdapterRegistry CreateAdapterRegistry(IServiceProvider sp)
