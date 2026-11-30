@@ -40,6 +40,7 @@
     <ProjectReference Include="..\Bazaar.Client.Community.Approvals\Bazaar.Client.Community.Approvals.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Preload\Bazaar.Client.Preload.csproj" />
     <ProjectReference Include="..\Bazaar.SupportBundle\Bazaar.SupportBundle.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Diagnostics\Bazaar.Client.Diagnostics.csproj" />
     <ProjectReference Include="..\Bazaar.Ex\Bazaar.Ex.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Commands\Bazaar.Client.Commands.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Launcher\Bazaar.Client.Launcher.csproj" />
@@ -64,6 +65,7 @@
     <ProjectReference Include="..\Bazaar.Client.Materials\Bazaar.Client.Materials.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Theme\Bazaar.Client.Theme.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Posture\Bazaar.Client.Posture.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.LayoutHost\Bazaar.Client.LayoutHost.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Motion.Avalonia\Bazaar.Client.Motion.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics\Bazaar.Client.Analytics.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics.Avalonia\Bazaar.Client.Analytics.Avalonia.csproj" />
@@ -82,6 +84,8 @@
     <ProjectReference Include="..\Bazaar.Client.Org.Avalonia\Bazaar.Client.Org.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calendar\Bazaar.Client.Calendar.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calendar.Avalonia\Bazaar.Client.Calendar.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Kodo\Bazaar.Client.Kodo.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Kodo.Avalonia\Bazaar.Client.Kodo.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.ColdArchive\Bazaar.Client.ColdArchive.csproj" />
     <ProjectReference Include="..\Bazaar.Client.ColdArchive.Avalonia\Bazaar.Client.ColdArchive.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Interrupts\Bazaar.Client.Interrupts.csproj" />
@@ -99,6 +103,7 @@
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Avalonia\Bazaar.Client.Calcinato.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Pty\Bazaar.Client.Calcinato.Pty.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Pty.Windows\Bazaar.Client.Calcinato.Pty.Windows.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.DefaultApp.Windows\Bazaar.Client.DefaultApp.Windows.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Chat\Bazaar.Client.Chat.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Chat.Avalonia\Bazaar.Client.Chat.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Gc\Bazaar.Client.Gc.csproj" />

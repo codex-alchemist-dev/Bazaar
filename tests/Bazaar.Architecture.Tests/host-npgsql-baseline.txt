@@ -1,8 +1,5 @@
 # Shrink-only host guard: host source files that still name Npgsql (docs/design/04 rule 1: Bazaar.Server.Host may not reference Npgsql). Remove a line when the file stops offending.
 src/Bazaar.Server.Host/Bazaar.Server.Host.csproj
-src/Bazaar.Server.Host/Coding/CodingHarnessAgentPortsExtensions.cs
-src/Bazaar.Server.Host/Coding/CodingHarnessHostExtensions.cs
-src/Bazaar.Server.Host/Coding/PushApprovalGrants.cs
 src/Bazaar.Server.Host/Components/Audit/AuditComponent.cs
 src/Bazaar.Server.Host/Components/ReadAudit/ReadAuditComponent.cs
 src/Bazaar.Server.Host/Composition/DevOwnerSeed.cs
@@ -13,9 +10,6 @@ src/Bazaar.Server.Host/Composition/ModuleHostCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/RemoteAuthCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/SecretStoreCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/WalkthroughFacts.cs
-src/Bazaar.Server.Host/Lucky/PgLuckyOptIn.cs
-src/Bazaar.Server.Host/Lucky/PgLuckyRunSink.cs
-src/Bazaar.Server.Host/Lucky/PgLuckyRunStore.cs
 src/Bazaar.Server.Host/Startup/DatabaseConnection.cs
 src/Bazaar.Server.Host/Startup/InstanceLock.cs
 src/Bazaar.Server.Host/Startup/KekSubcommand.cs

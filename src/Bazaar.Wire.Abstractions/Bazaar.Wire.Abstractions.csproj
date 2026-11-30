@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Wire transport and codec negotiation contracts (doc 90). BCL only.</Description>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>

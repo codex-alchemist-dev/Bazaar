@@ -45,11 +45,8 @@ public sealed class SubscribeHandler : IWireRequestHandler
 /// original). Denied and missing GCs get the same answer. The commit notifies listeners, so subscribers receive the message
 /// through the dispatcher; this handler does not fan out.
 /// </summary>
-public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcWriteAccess access, Bazaar.Server.Gc.Mentions.IInboxRowWriter inbox) : IWireRequestHandler
+public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcWriteAccess access, Bazaar.Server.Gc.Mentions.IInboxRowWriter inbox, Cdax.Settings.ISettingStore? settings = null) : IWireRequestHandler
 {
-    /// <summary>Longest accepted message text, in characters. Replaced by the <c>gc.message_max_bytes</c> setting when it is wired.</summary>
-    public const int MaxTextLength = GcLimits.MaxTextLength;
-
     /// <inheritdoc />
     public string Type => WireTypes.GcSend;
 
@@ -62,10 +59,8 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
 
         if (string.IsNullOrWhiteSpace(request.Text))
             return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is empty.");
-        if (request.Text.Length > MaxTextLength)
-            return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is too long.");
-        // The same UTF-8 byte cap that gc.edit enforces (MessageEditPlanner), checked before anything is stored.
-        if (Encoding.UTF8.GetByteCount(request.Text) > MessageEditPlanner.DefaultMaxBodyBytes)
+        // The UTF-8 byte cap is the setting gc.message_max_bytes (the same one gc.edit enforces), checked before anything is stored.
+        if (Encoding.UTF8.GetByteCount(request.Text) > await GcSettings.MessageMaxBytesAsync(settings, cancellationToken).ConfigureAwait(false))
             return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is too long.");
         if (string.IsNullOrEmpty(clientMsgId))
             return WireReply.Fail(WireErrorCodes.BadRequest, "A send needs a request id.");

@@ -30,6 +30,12 @@ public sealed class SentinelOptions
     /// <summary>The window of the crash-loop rule, in minutes.</summary>
     public int CrashLoopWindowMinutes { get; set; } = 10;
 
+    /// <summary>
+    /// The loopback port that serves the status file (doc 46 sections 5.2 and 7.8), or 0 for none (the default). The listener binds
+    /// 127.0.0.1 only and answers GET /status; there is no other route and no way to bind another address.
+    /// </summary>
+    public int LoopbackPort { get; set; }
+
     /// <summary>Why these options cannot run the sentinel, or null when they can.</summary>
     public string? Validate()
     {
@@ -61,6 +67,11 @@ public sealed class SentinelOptions
         if (ProbationMinutes < 1 || CrashLoopStarts < 2 || CrashLoopWindowMinutes < 1)
         {
             return "ProbationMinutes and CrashLoopWindowMinutes must be at least 1, and CrashLoopStarts at least 2.";
+        }
+
+        if (LoopbackPort is < 0 or > 65535)
+        {
+            return "LoopbackPort must be 0 (off) or a port from 1 to 65535.";
         }
 
         return null;

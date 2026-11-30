@@ -92,13 +92,96 @@ public sealed class VmDiskRetirerTests
     }
 
     [Fact]
-    public async Task Delete_parent_with_no_children_and_retired_image_is_not_supported_yet()
+    public async Task Delete_parent_without_a_backend_is_not_supported()
     {
         var retirer = new VmDiskRetirer(new LifecycleHarness().Service);
-        var parent = new VmParentDisk("image-1", "parent-ref", OtherLiveChildren: 0, ImageRetired: true);
+        var parent = new VmParentDisk(Guid.NewGuid().ToString(), "parent-ref", OtherLiveChildren: 0, ImageRetired: true);
 
         await Assert.ThrowsAsync<NotSupportedException>(
             async () => await retirer.DeleteParentDiskAsync(parent, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Delete_parent_of_a_retired_image_with_no_live_children_asks_the_backend_and_is_done()
+    {
+        var h = new LifecycleHarness();
+        var image = new FakeImages();
+        var record = image.Add(GoldenImageState.Retired, backend: "kvm");
+        var retirer = new VmDiskRetirer(h.Service, h.Backend, image);
+
+        var status = await retirer.DeleteParentDiskAsync(Parent(record), TestContext.Current.CancellationToken);
+
+        Assert.Equal(RetirementStepStatus.Done, status);
+        var deleted = Assert.Single(h.Backend.DeletedParents);
+        Assert.Equal(record.Id, deleted.Parent.Value);
+        Assert.Equal("kvm", deleted.Backend);
+    }
+
+    [Fact]
+    public async Task The_store_not_the_callers_claim_decides_whether_the_image_is_retired()
+    {
+        var h = new LifecycleHarness();
+        var image = new FakeImages();
+        var record = image.Add(GoldenImageState.Ready);
+        var retirer = new VmDiskRetirer(h.Service, h.Backend, image);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await retirer.DeleteParentDiskAsync(Parent(record), TestContext.Current.CancellationToken));
+
+        Assert.Empty(h.Backend.DeletedParents);
+    }
+
+    [Fact]
+    public async Task The_store_not_the_callers_claim_decides_whether_a_vm_still_uses_the_image()
+    {
+        var h = new LifecycleHarness();
+        var image = new FakeImages();
+        var record = image.Add(GoldenImageState.Retired);
+        image.LiveChildren[record.Id] = 1;
+        var retirer = new VmDiskRetirer(h.Service, h.Backend, image);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            async () => await retirer.DeleteParentDiskAsync(Parent(record), TestContext.Current.CancellationToken));
+
+        Assert.Empty(h.Backend.DeletedParents);
+    }
+
+    [Fact]
+    public async Task Delete_parent_of_an_unknown_image_is_already_done()
+    {
+        var h = new LifecycleHarness();
+        var retirer = new VmDiskRetirer(h.Service, h.Backend, new FakeImages());
+        var parent = new VmParentDisk(Guid.NewGuid().ToString(), "parent-ref", OtherLiveChildren: 0, ImageRetired: true);
+
+        var status = await retirer.DeleteParentDiskAsync(parent, TestContext.Current.CancellationToken);
+
+        Assert.Equal(RetirementStepStatus.AlreadyDone, status);
+        Assert.Empty(h.Backend.DeletedParents);
+    }
+
+    private static VmParentDisk Parent(GoldenImageRecord image) => new(image.Id.ToString(), image.Id.ToString(), OtherLiveChildren: 0, ImageRetired: true);
+
+    private sealed class FakeImages : IGoldenImageLookup
+    {
+        private readonly Dictionary<Guid, GoldenImageRecord> _images = [];
+
+        public Dictionary<Guid, int> LiveChildren { get; } = [];
+
+        public GoldenImageRecord Add(GoldenImageState state, string? backend = null)
+        {
+            var record = new GoldenImageRecord(Guid.NewGuid(), VmOs.Linux, 1, "sha", "0.1.0", state, DateTimeOffset.UnixEpoch, backend);
+            _images[record.Id] = record;
+            return record;
+        }
+
+        public Task<GoldenImageRecord?> GetNewestReadyGoldenImageAsync(VmOs os, CancellationToken ct = default) =>
+            Task.FromResult(_images.Values.FirstOrDefault(i => i.Os == os && i.State == GoldenImageState.Ready));
+
+        public Task<GoldenImageRecord?> GetGoldenImageAsync(Guid id, CancellationToken ct = default) =>
+            Task.FromResult(_images.GetValueOrDefault(id));
+
+        public Task<int> CountLiveChildrenAsync(Guid imageId, CancellationToken ct = default) =>
+            Task.FromResult(LiveChildren.GetValueOrDefault(imageId));
     }
 
     private static VmChildDisk ChildDisk(EnvironmentVmRecord vm) =>

@@ -29,7 +29,8 @@ public class SdkSurfaceTests
     {
         var frameworks = XDocument.Load(RepoPaths.ProjectFile("Bazaar.Sdk")).Descendants("TargetFrameworks").Select(e => e.Value).Single();
 
-        Assert.Equal(["net10.0", "net11.0"], frameworks.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+        // The shared property (Directory.Build.props) is net11.0, plus net12.0 with IncludeNet12 (owner, 2026-11-30: net10 is no longer a target).
+        Assert.Equal("$(BazaarLibraryTargetFrameworks)", frameworks.Trim());
     }
 
     [Fact]

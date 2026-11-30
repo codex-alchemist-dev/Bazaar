@@ -181,7 +181,7 @@ internal sealed class GatewayHarness
         return this;
     }
 
-    public ModelGateway Gateway(PriceTable? prices = null, IQuotaTracker? quota = null, IEmbeddingProfile? profile = null, IEmbeddingRouteSource? settings = null, Bazaar.Server.Gateway.Selection.ICandidateRanker? ranker = null, Bazaar.Server.Gateway.Selection.IEndpointStatsTracker? stats = null) => new(
+    public ModelGateway Gateway(PriceTable? prices = null, IQuotaTracker? quota = null, IEmbeddingProfile? profile = null, IEmbeddingRouteSource? settings = null, Bazaar.Server.Gateway.Selection.ICandidateRanker? ranker = null, Bazaar.Server.Gateway.Selection.IEndpointStatsTracker? stats = null, GatewayStreamLimits? limits = null) => new(
         World.Resolver(),
         Directory,
         new DictionaryAdapterRegistry(Adapters),
@@ -197,7 +197,8 @@ internal sealed class GatewayHarness
         ranker: ranker,
         selectionStats: stats,
         embeddingProfile: profile,
-        embeddingRoute: settings);
+        embeddingRoute: settings,
+        streamLimits: limits is { } l ? _ => new ValueTask<GatewayStreamLimits>(l) : null);
 
     public static ModelRequest Request(string route = "r") => InMemoryPolicyWorld.Request(Agent, route);
 

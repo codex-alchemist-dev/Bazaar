@@ -1,9 +1,12 @@
 using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
+using Bazaar.Server.CodingGit.GitHub;
 using Bazaar.Server.CodingPermissions;
+using Bazaar.Server.CodingPermissions.Git;
+using Bazaar.Server.CodingRunner;
 using Bazaar.Server.GitHub.Adapter;
 using Bazaar.Server.GitHub.Auth;
-using Bazaar.Server.Host.Coding;
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Subagents;
 using Microsoft.Extensions.Configuration;

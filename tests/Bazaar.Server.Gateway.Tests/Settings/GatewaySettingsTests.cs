@@ -38,6 +38,7 @@ public sealed class GatewaySettingsTests
             "gateway.gemini.order", "gateway.outbound_proxy.ui", "gateway.multi_key.ui", "gateway.free_tier.ack_mode",
             "gateway.multi_account.enabled", "gateway.catalogue.refresh_hours", "gateway.long_prompt.warn_tokens",
             "gateway.long_prompt.hard_cap_tokens", "gateway.freellmapi.warn_on_version_change", "gateway.usage.retention_days",
+            "gateway.first_event_timeout_seconds", "gateway.idle_timeout_seconds",
             "gateway.embedding.route", "gateway.default_preset", "gateway.free_tier.training_acknowledged",
             "gateway.delegated_route.default_whitelist",
         ];
@@ -47,7 +48,7 @@ public sealed class GatewaySettingsTests
             .Select(d => d.Name)
             .ToList();
 
-        Assert.Equal(17, gateway.Count);
+        Assert.Equal(19, gateway.Count);
         Assert.Equal(expected.OrderBy(n => n, StringComparer.Ordinal), gateway.OrderBy(n => n, StringComparer.Ordinal));
         Assert.Equal(gateway.Count, gateway.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(GatewaySettings.All.Count, gateway.Count);
