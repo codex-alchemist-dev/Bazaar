@@ -327,6 +327,8 @@ public static class HostComponents
         new KodoServerComponent(),
         new PresenceComponent(),
         new Bazaar.Server.Engines.EnginesComponent(),
+        new Bazaar.Server.Luau.LuauComponent(),
+        new Bazaar.Server.Godot.GodotComponent(),
         new Bazaar.Server.EngineGcRecorder.EngineGcRecorderComponent(),
         new Bazaar.Server.EngineRelay.EngineRelayComponent(),
         new Bazaar.Server.EngineTool.EngineToolComponent(),

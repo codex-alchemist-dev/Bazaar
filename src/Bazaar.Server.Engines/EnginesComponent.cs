@@ -1,15 +1,19 @@
+using Bazaar.Contracts.Engines;
+using Bazaar.Server.Engines.Registry;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Engines;
 
 /// <summary>
-/// The Engines module as a Bazaar Component (docs/design/20). It registers no services itself: the Postgres grant store and the
-/// <c>IEngineGrantReader</c> the dispatcher reads come from <c>AddBazaarEnginesPostgres</c> in <c>Bazaar.Server.Engines.Postgres</c>,
-/// which the host calls. Without it the relay keeps its deny-all default. Its SQL is the <c>engines</c> migration namespace, embedded
-/// in the Postgres assembly under <c>Data/Sql/engines</c>.
+/// The Engines module as a Bazaar Component (docs/design/20-engine-integration-api.md). It registers the
+/// <see cref="EngineCapabilityRegistry"/>, filled from every <see cref="EngineManifest"/> the engine components register (the Luau and
+/// Godot components, for example). The Postgres grant store and the <c>IEngineGrantReader</c> the dispatcher reads come from
+/// <c>AddBazaarEnginesPostgres</c> in <c>Bazaar.Server.Engines.Postgres</c>, which the host calls. Without it the relay keeps its
+/// deny-all default. Its SQL is the <c>engines</c> migration namespace, embedded in the Postgres assembly under <c>Data/Sql/engines</c>.
 /// </summary>
 public sealed class EnginesComponent : ICdaxModule
 {
@@ -28,5 +32,18 @@ public sealed class EnginesComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(sp => BuildRegistry(sp.GetServices<EngineManifest>()));
+    }
+
+    /// <summary>Registers every manifest once. A duplicate engine id fails here, at the first resolve, not silently.</summary>
+    private static EngineCapabilityRegistry BuildRegistry(IEnumerable<EngineManifest> manifests)
+    {
+        var registry = new EngineCapabilityRegistry();
+        foreach (EngineManifest manifest in manifests)
+        {
+            registry.Register(manifest);
+        }
+
+        return registry;
     }
 }
