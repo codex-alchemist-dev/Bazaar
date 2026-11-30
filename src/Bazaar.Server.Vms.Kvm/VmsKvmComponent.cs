@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmGuestNonce;
 using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.Vms.Kvm.Virsh;
@@ -34,6 +35,7 @@ public sealed class VmsKvmComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         if (KvmBackendFactory.TryCreate(configuration) is { } backend)

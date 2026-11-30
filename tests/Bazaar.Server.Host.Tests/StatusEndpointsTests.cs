@@ -1,8 +1,9 @@
 using System.Net;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Providers;
+using Bazaar.Server.Status;
+using Bazaar.Server.Status.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
@@ -26,6 +27,7 @@ public sealed class StatusEndpointsTests
         builder.WebHost.UseTestServer();
         var state = new HostState(TimeProvider.System);
         builder.Services.AddSingleton(state);
+        builder.Services.AddSingleton<IHostStartState>(state);
         builder.Services.AddSingleton(new ProviderCapabilityReport([]));
         builder.Services.AddSingleton<IReadinessCheck>(new FakeCheck(checkOk));
         var app = builder.Build();
@@ -61,6 +63,27 @@ public sealed class StatusEndpointsTests
             Assert.NotEqual(HttpStatusCode.MethodNotAllowed, pages.StatusCode);
 
             var delete = await client.DeleteAsync("/blobs", TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, delete.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Settings_key_route_takes_put_but_the_list_and_other_methods_stay_closed()
+    {
+        var (app, client, _) = await StartAsync();
+        await using (app)
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var put = await client.PutAsync("/settings/host.flag", new StringContent("{}"), ct);
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, put.StatusCode);
+
+            var putList = await client.PutAsync("/settings", new StringContent("{}"), ct);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, putList.StatusCode);
+
+            var post = await client.PostAsync("/settings/host.flag", new StringContent("{}"), ct);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, post.StatusCode);
+
+            var delete = await client.DeleteAsync("/settings/host.flag", ct);
             Assert.Equal(HttpStatusCode.MethodNotAllowed, delete.StatusCode);
         }
     }

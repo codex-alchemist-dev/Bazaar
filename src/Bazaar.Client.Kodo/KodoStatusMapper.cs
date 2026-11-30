@@ -62,6 +62,29 @@ public static class KodoStatusMapper
         }
     }
 
+    /// <summary>The wire spelling of a control, as the server's control route and status use it.</summary>
+    public static string WireName(KodoControl control) => control switch
+    {
+        KodoControl.Restart => "restart",
+        KodoControl.Isolate => "isolate",
+        KodoControl.RollBack => "rollback",
+        KodoControl.IncidentExit => "incidentExit",
+        _ => throw new ArgumentOutOfRangeException(nameof(control), control, null),
+    };
+
+    /// <summary>The label a control shows with.</summary>
+    public static string Label(KodoControl control) => control switch
+    {
+        KodoControl.Restart => "Restart",
+        KodoControl.Isolate => "Isolate",
+        KodoControl.RollBack => "Roll back",
+        KodoControl.IncidentExit => "Exit incident",
+        _ => throw new ArgumentOutOfRangeException(nameof(control), control, null),
+    };
+
+    /// <summary>Reads a wire control name. False for a name this client does not know, so a new control never shows as a guess.</summary>
+    public static bool TryParseControl(string wire, out KodoControl control) => TryControl(wire, out control);
+
     private static bool TryControl(string wire, out KodoControl control)
     {
         switch (wire)

@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -25,6 +26,7 @@ public sealed class MirrorComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton(TimeProvider.System);
         // Defaults are process-local: no cipher (every call fails, so nothing is stored unsealed) and an in-memory store. The Postgres
         // provider (Bazaar.Server.Mirror.Postgres, AddBazaarMirrorPostgres) replaces both when the host has a database and a KEK.

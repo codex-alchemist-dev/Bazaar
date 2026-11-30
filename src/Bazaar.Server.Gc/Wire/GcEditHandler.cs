@@ -15,8 +15,8 @@ namespace Bazaar.Server.Gc.Wire;
 /// the state, opens the current version, seals the new text under the author's key, and appends the event and any note.
 /// </summary>
 /// <remarks>
-/// The edit window comes from the <c>gc.edit_window_hours</c> setting (0 means unlimited). Not yet wired: the
-/// "messageWasActedOn" input, which is always false because reaction and trigger tracking does not record acted-on messages yet.
+/// The edit window comes from the <c>gc.edit_window_hours</c> setting (0 means unlimited). The "acted on" input comes from the
+/// registered <see cref="IGcMessageUseSource"/> ports; with none registered the "source edited after use" note is not written.
 /// </remarks>
 public sealed class GcEditHandler(
     IGcLogWriter writer,
@@ -24,9 +24,10 @@ public sealed class GcEditHandler(
     IGcWriteAccess access,
     IGcEditSource source,
     Cdax.Settings.ISettingStore settings,
-    TimeProvider? timeProvider = null) : IWireRequestHandler
+    TimeProvider? timeProvider = null,
+    IEnumerable<IGcMessageUseSource>? useSources = null) : IWireRequestHandler
 {
-    private readonly GcMessageEditor _editor = new(writer, bodies, source, settings, timeProvider);
+    private readonly GcMessageEditor _editor = new(writer, bodies, source, settings, timeProvider, useSources);
 
     /// <inheritdoc />
     public string Type => WireTypes.GcEdit;
@@ -40,8 +41,6 @@ public sealed class GcEditHandler(
 
         if (string.IsNullOrWhiteSpace(request.Text))
             return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is empty.");
-        if (request.Text.Length > GcSendHandler.MaxTextLength)
-            return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is too long.");
         if (string.IsNullOrEmpty(clientMsgId))
             return WireReply.Fail(WireErrorCodes.BadRequest, "An edit needs a request id.");
 

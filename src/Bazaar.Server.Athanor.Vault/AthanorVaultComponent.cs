@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -13,7 +14,8 @@ public sealed class AthanorVaultComponent : ICdaxModule
         Id: "athanor-vault",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
+        DependsOn: ["vault", "git"],
+        SoftDependsOn: ["athanor"],
         Provides: ["feature:athanor-vault"],
         Description: "Vault-backed storage for the Athanor editor. Registers no services yet; its save and draft services will be added.",
         Tags: ["vault", "coding"]);
@@ -25,6 +27,7 @@ public sealed class AthanorVaultComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

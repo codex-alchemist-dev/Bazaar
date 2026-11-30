@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,7 +18,8 @@ public sealed class VmEgressComponent : ICdaxModule
         Id: "vm-egress",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
+        // Hard: every egress decision is audited and the module fails closed, so it has nothing useful to do without the audit log.
+        DependsOn: ["audit"],
         Provides: ["feature:vm-egress"],
         Description: "Controls outbound network egress from agent VMs, with the enforcer chosen per host platform.",
         Tags: ["vm", "security"]);
@@ -29,6 +31,7 @@ public sealed class VmEgressComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

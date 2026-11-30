@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Valkey;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -20,13 +21,17 @@ public sealed class GarnetComponent : ICdaxModule
         Id: "garnet",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        DependsOn: ["valkey"],
+        SoftDependsOn: ["secrets"],
         Provides: ["cache:garnet"],
         Description: "Garnet cache and presence provider for Windows. It serves the cache only; GC fan-out stays on Postgres NOTIFY.",
         Tags: ["infrastructure", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarGarnet(configuration);
+    }
 }

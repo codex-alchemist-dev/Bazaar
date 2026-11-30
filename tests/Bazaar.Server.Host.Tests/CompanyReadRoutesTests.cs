@@ -1,7 +1,7 @@
-using Bazaar.Http.RateLimiting;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;
 using Bazaar.Server.Host.Http;

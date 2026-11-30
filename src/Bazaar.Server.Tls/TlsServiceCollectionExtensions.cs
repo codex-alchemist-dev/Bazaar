@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Secrets;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,7 +22,7 @@ public static class TlsServiceCollectionExtensions
     /// <summary>
     /// Registers <see cref="ICertificateProvider"/> for the configured source. The options are checked now, so a bad source
     /// fails at startup and not on the first load. A PFX file needs <see cref="ISecretResolver"/> in the container.
-    /// Not called from host composition yet.
+    /// The host calls this from TlsComponent.
     /// </summary>
     public static IServiceCollection AddBazaarTls(this IServiceCollection services, TlsOptions options)
     {
@@ -33,7 +34,7 @@ public static class TlsServiceCollectionExtensions
         {
             TlsSourceKind.Pem when options.PfxPath is not null => new PfxCertificateProvider(
                 options.PfxPath,
-                serviceProvider.GetRequiredService<ISecretResolver>(),
+                serviceProvider.GetService<ISecretResolver>() ?? throw new PartUnavailableException(new DegradedPart("tls", "pfx-password", [nameof(ISecretResolver)])),
                 options.PfxPasswordReference),
             TlsSourceKind.Pem => new PemCertificateProvider(options.CertificatePath!, options.KeyPath!),
             TlsSourceKind.Acme => new AcmeCertificateProvider(),

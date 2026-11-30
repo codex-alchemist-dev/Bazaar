@@ -1,3 +1,6 @@
+using Bazaar.Sanitization;
+using Bazaar.Degradation;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -19,6 +22,7 @@ public sealed class LuckyComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:lucky"],
+        SoftDependsOn: ["sanitization"],
         Description: "The I'm Feeling Lucky module: a timed owner-started brainstorm where opted-in agents record ideas and the owner marks some for cards.",
         Tags: ["agents", "chat"]);
 
@@ -26,10 +30,15 @@ public sealed class LuckyComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var luckySettings = configuration.GetSection("Bazaar:Lucky").Get<LuckySettings>() ?? new LuckySettings();
         luckySettings.Validate();
         services.TryAddSingleton(luckySettings);
-        services.TryAddSingleton<LuckyController>();
+        // Without the sanitization module no idea can be checked for secrets, so every idea is quarantined, never kept.
+        services.AddDegradationNeed("lucky", "idea-sanitizing", typeof(ITextSanitizer));
+        services.TryAddSingleton(sp => new LuckyController(
+            sp.GetRequiredService<LuckySettings>(),
+            sp.GetOptional<ITextSanitizer>("lucky", "idea-sanitizing") ?? QuarantineAllSanitizer.Instance));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<LuckyStartService>();
         services.TryAddSingleton<LuckyIdeaService>();
@@ -40,4 +49,13 @@ public sealed class LuckyComponent : ICdaxModule
         services.AddSingleton<IWireRequestHandler>(sp => new LuckyMarkWireHandler(sp.GetRequiredService<LuckyIdeaService>()));
         services.AddSingleton<IWireRequestHandler>(sp => new LuckyOptInWireHandler(sp.GetRequiredService<ILuckyOptInStore>()));
     }
+}
+
+/// <summary>The stand-in when no sanitizer is installed: it reports a secret in every text, so Lucky quarantines every idea.</summary>
+internal sealed class QuarantineAllSanitizer : ITextSanitizer
+{
+    internal static QuarantineAllSanitizer Instance { get; } = new();
+
+    public SanitizedText Sanitize(string text, SensitiveTerms terms) =>
+        new(string.Empty, [new Redaction(RedactionKind.Secret, 1)]);
 }

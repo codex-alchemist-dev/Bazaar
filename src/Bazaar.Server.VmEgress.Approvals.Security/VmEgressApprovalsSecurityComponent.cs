@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,7 +18,7 @@ public sealed class VmEgressApprovalsSecurityComponent : ICdaxModule
         Id: "vm-egress-approvals-security",
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
-        DependsOn: [],
+        DependsOn: ["security"],
         Provides: ["feature:vm-egress-approvals-security"],
         Description: "Security adapter that links VM egress approvals to the security policy.",
         Tags: ["vm", "approvals", "security"]);
@@ -29,6 +30,7 @@ public sealed class VmEgressApprovalsSecurityComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }
