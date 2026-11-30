@@ -28,7 +28,7 @@ public sealed partial class SentinelCommandWatcher(
     /// <summary>The journal kind of every command line.</summary>
     public const string JournalKind = "sentinel.command";
 
-    private const int MaxFileBytes = 4096;
+    private const int _maxFileBytes = 4096;
     private static readonly TimeSpan _poll = TimeSpan.FromSeconds(1);
 
     [GeneratedRegex("^[0-9a-f]{32}\\.json$", RegexOptions.CultureInvariant)]
@@ -97,7 +97,7 @@ public sealed partial class SentinelCommandWatcher(
         try
         {
             var info = new FileInfo(path);
-            if (info.Length is 0 or > MaxFileBytes)
+            if (info.Length is 0 or > _maxFileBytes)
             {
                 return ("command_rejected", "bad size");
             }
