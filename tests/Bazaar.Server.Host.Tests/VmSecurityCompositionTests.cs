@@ -108,7 +108,7 @@ public sealed class VmSecurityCompositionTests : IDisposable
         }
     }
 
-    private sealed class FakeVmDirectory(params EnvironmentVmRecord[] records) : IAgentVmDirectory
+    private sealed class FakeVmDirectory(params EnvironmentVmRecord[] records) : Bazaar.Server.AgentSafety.Containment.IAgentVmDirectory
     {
         public Task<IReadOnlyList<EnvironmentVmRecord>> ListAsync(Guid agentId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<EnvironmentVmRecord>>(records);

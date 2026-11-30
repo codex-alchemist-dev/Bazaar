@@ -103,6 +103,9 @@ public sealed class HandoverInboxTests
             Calls.Add((handoverId, actorAgentId));
             return Task.FromResult(result);
         }
+
+        public Task<IReadOnlyList<ActorHandoverDeliveryResult.Delivered>> DeliverPendingAsync(string actorAgentId, int limit, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<ActorHandoverDeliveryResult.Delivered>>([]);
     }
 
     private sealed class Recording : IInboxStore
