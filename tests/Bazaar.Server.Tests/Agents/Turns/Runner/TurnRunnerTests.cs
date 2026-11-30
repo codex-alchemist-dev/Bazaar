@@ -46,6 +46,9 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
         /// <summary>The kill switch the runner is built with; null composes none.</summary>
         public IAgentWakeGate? KillSwitch { get; set; }
 
+        /// <summary>The operator's reply cap the runner reads; null composes none, so the shipped default applies.</summary>
+        public ITurnPostLimitSource? PostLimit { get; set; }
+
         public TurnRunner Create(AgentDb db, TurnRunnerOptions options) => new(
             new LeaseRepository(db.DataSource),
             new InboxRepository(db.DataSource),
@@ -58,7 +61,8 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
             Time,
             options,
             Registry,
-            killSwitch: KillSwitch);
+            killSwitch: KillSwitch,
+            postLimit: PostLimit);
 
         public InProcessRunningTurnRegistry Registry { get; } = new();
     }
@@ -121,6 +125,41 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
         Assert.All(steps, s => Assert.Equal(TurnStepStatus.Completed, s.Status));
         Assert.Null(await Leases.GetAsync(agent, Ct));
         Assert.Equal(1, await Inbox.CountAsync(agent, InboxState.Done, Ct));
+    }
+
+    private sealed class FixedPostLimit(int? value) : ITurnPostLimitSource
+    {
+        public ValueTask<int?> ReadMaxPostBytesAsync(CancellationToken ct) => ValueTask.FromResult(value);
+    }
+
+    [Fact]
+    public async Task A_final_reply_over_the_cap_is_refused_and_nothing_is_posted()
+    {
+        SkipWithoutDatabase();
+        var h = new Harness();
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        h.Provider.EnqueueCall(Text("This reply is too long."), Finish(StopReason.EndTurn));
+
+        var outcome = await h.Create(db, Options() with { MaxPostBytes = 8 }).RunAsync(Request(agent, [item]), Ct);
+
+        Assert.Equal(TurnEndReason.PostRefused, outcome.Reason);
+        Assert.Empty(h.Posts.Posts);
+    }
+
+    [Fact]
+    public async Task The_operator_setting_replaces_the_shipped_cap_when_it_can_be_read()
+    {
+        SkipWithoutDatabase();
+        var h = new Harness { PostLimit = new FixedPostLimit(8) };
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        h.Provider.EnqueueCall(Text("This reply is too long."), Finish(StopReason.EndTurn));
+
+        var outcome = await h.Create(db, Options()).RunAsync(Request(agent, [item]), Ct);
+
+        Assert.Equal(TurnEndReason.PostRefused, outcome.Reason);
+        Assert.Empty(h.Posts.Posts);
     }
 
     private sealed class SwitchGate : IAgentWakeGate

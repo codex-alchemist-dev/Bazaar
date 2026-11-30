@@ -45,6 +45,7 @@ public sealed class TurnRunner : ITurnRunner
     private readonly IThinkingRecorder? _thinking;
     private readonly List<ITurnReplyTarget> _replyTargets;
     private readonly IAgentWakeGate? _killSwitch;
+    private readonly ITurnPostLimitSource? _postLimit;
 
     public TurnRunner(
         ILeaseStore leases,
@@ -61,7 +62,8 @@ public sealed class TurnRunner : ITurnRunner
         TurnActivityReporter? activity = null,
         IThinkingRecorder? thinking = null,
         IEnumerable<ITurnReplyTarget>? replyTargets = null,
-        IAgentWakeGate? killSwitch = null)
+        IAgentWakeGate? killSwitch = null,
+        ITurnPostLimitSource? postLimit = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
@@ -81,6 +83,7 @@ public sealed class TurnRunner : ITurnRunner
         _thinking = thinking;
         _replyTargets = replyTargets?.ToList() ?? [];
         _killSwitch = killSwitch;
+        _postLimit = postLimit;
     }
 
     public Task<TurnRunOutcome> RunAsync(TurnRunRequest request, CancellationToken cancellationToken) =>
@@ -434,6 +437,21 @@ public sealed class TurnRunner : ITurnRunner
     }
 
     /// <summary>Doc 06 step 7: posts the final text to the trigger GC, once. A post already completed on this turn is not repeated.</summary>
+    private async ValueTask<int?> ReadPostLimitAsync(CancellationToken ct)
+    {
+        if (_postLimit is null)
+            return null;
+        try
+        {
+            return await _postLimit.ReadMaxPostBytesAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // An unreadable setting must not lift the cap: the shipped default in TurnRunnerOptions applies.
+            return null;
+        }
+    }
+
     private async Task PostFinalAsync(RunState run, CancellationToken ct)
     {
         var text = run.Summary;
@@ -444,6 +462,14 @@ public sealed class TurnRunner : ITurnRunner
         var gcId = run.Request.TriggerGcId ?? await ResolveReplyGcAsync(run.Request, ct).ConfigureAwait(false);
         if (gcId is null)
             return;
+
+        // An over-cap reply is refused before any step is recorded: nothing is posted and nothing is truncated (doc 06).
+        var limit = (await ReadPostLimitAsync(ct).ConfigureAwait(false)) ?? _options.MaxPostBytes;
+        if (Encoding.UTF8.GetByteCount(text) > limit)
+        {
+            run.Reason = TurnEndReason.PostRefused;
+            return;
+        }
 
         var n = await _steps.BeginAsync(run.TurnId, TurnStepKind.Post, TurnStepHash.Post(gcId, text), false, ct).ConfigureAwait(false);
         run.StepCount++;

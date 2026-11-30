@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Conduit.Settings;
 using Cdax.Settings;
@@ -6,7 +7,7 @@ namespace Bazaar.Conduit.Tests.Settings;
 
 public sealed class ConduitSettingsTests
 {
-    private static readonly SettingActor _owner = new("owner", SettingRole.Owner);
+    private static readonly SettingActor _owner = new(Principal.User("owner"), SettingRole.Owner);
 
     private static SettingEvaluation Propose(SettingDefinition key, string json) =>
         key.Evaluate(_owner, JsonElement.Parse(json));
@@ -74,5 +75,5 @@ public sealed class ConduitSettingsTests
     public void A_non_owner_cannot_change_a_key() =>
         Assert.Equal(
             SettingWriteOutcome.Rejected,
-            ConduitSettings.LanEnabled.Evaluate(new SettingActor("agent", SettingRole.Agent), JsonElement.Parse("false")).Outcome);
+            ConduitSettings.LanEnabled.Evaluate(new SettingActor(Principal.Agent("agent"), SettingRole.None), JsonElement.Parse("false")).Outcome);
 }

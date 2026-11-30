@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Conduit.Limits;
 using Bazaar.Conduit.Settings;
@@ -11,7 +12,7 @@ namespace Bazaar.Conduit.Tests.Limits;
 
 public sealed class ConduitLimitSettingsTests
 {
-    private static readonly SettingActor _owner = new("owner", SettingRole.Owner);
+    private static readonly SettingActor _owner = new(Principal.User("owner"), SettingRole.Owner);
 
     private static SettingEvaluation Propose(SettingDefinition key, string json) =>
         key.Evaluate(_owner, JsonElement.Parse(json));

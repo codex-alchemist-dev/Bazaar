@@ -1,4 +1,4 @@
-using Bazaar.Server.Host.Display;
+using Bazaar.Server.VmDisplay.AgentTools;
 using Bazaar.Server.Security.Policy;
 using Microsoft.Extensions.DependencyInjection;
 

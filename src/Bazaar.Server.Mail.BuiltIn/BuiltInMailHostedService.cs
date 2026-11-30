@@ -124,7 +124,7 @@ internal sealed class BuiltInMailHostedService(
             store,
             services.GetService<IMailboxAuthenticator>() ?? new DenyAllMailboxAuthenticator(),
             services.GetService<IInboundMailSink>() ?? new DeferringMailSink(),
-            services.GetService<IMailSubmissionSink>() ?? new DeferringMailSink(),
+            new GatedMailSubmissionSink(services.GetService<IMailSubmissionSink>() ?? new DeferringMailSink(), services.GetServices<IMailSendGate>()),
             services.GetService<IMailParser>(),
             new ConnectionGate(plan.GlobalConnections, plan.ConnectionsPerIp),
             new AuthFailureLimiter(plan.AuthFailuresPerIpHour, TimeSpan.FromHours(1), clock),
@@ -176,7 +176,7 @@ internal sealed class BuiltInMailHostedService(
         var imap = new ImapListener(
             options,
             certificate.Certificate,
-            new ImapServices(store, readStore, shared.Authenticator, shared.Gate, shared.AuthLimiter, logger));
+            new ImapServices(store, readStore, shared.Authenticator, shared.Gate, shared.AuthLimiter, logger, services.GetService<IImapMessageStructureReader>(), services.GetService<IImapMessagePartReader>()));
         try
         {
             imap.Start();

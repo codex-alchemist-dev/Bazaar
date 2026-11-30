@@ -120,7 +120,7 @@ internal static class Program
         IAsyncDisposable? studio = null;
 
         // Panes come from the first-party registry; the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
-        ClientServer.ConnectToCompanyServer();
+        Bazaar.Client.ServerAddress.ServerAddressStartup.Connect(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), Environment.GetEnvironmentVariable);
         // Every pane client sends the saved session's access token, refreshed before it expires (doc 32 section 5).
         ClientSessions.StartCredential(Console.Error.WriteLine);
         // The chat settings come after the endpoint and the saved session are known: the stored session supplies the token (doc 30).
@@ -213,7 +213,7 @@ internal static class Program
             var token = ClientCredential.Current;
             if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
             {
-                gcList.ShowStatus(GcListViewModel.StatusSignedOut);
+                gcList.ShowSignedOut();
             }
             else
             {

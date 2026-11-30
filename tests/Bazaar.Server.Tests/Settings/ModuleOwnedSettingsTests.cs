@@ -1,3 +1,4 @@
+using Cdax.Core;
 using Bazaar.Archive.Book;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Council;
@@ -50,7 +51,7 @@ public sealed class ModuleOwnedSettingsTests
     [Fact]
     public void Widening_metrics_visibility_to_peers_needs_approval_but_owner_only_does_not()
     {
-        var actor = new SettingActor("test-operator", SettingRole.Operator);
+        var actor = new SettingActor(Principal.User("test-operator"), SettingRole.Operator);
 
         var peers = AnalyticsSettings.AgentMetricsVisibilityKey.Evaluate(actor, Json("\"peers\""));
         var owner = AnalyticsSettings.AgentMetricsVisibilityKey.Evaluate(actor, Json("\"owner\""));
@@ -69,7 +70,7 @@ public sealed class ModuleOwnedSettingsTests
     [Fact]
     public void Human_text_archive_opt_in_is_held_for_approval()
     {
-        var evaluation = ArchiveBookSettings.IncludeHumanText.Evaluate(new SettingActor("test-owner", SettingRole.Owner), Json("true"));
+        var evaluation = ArchiveBookSettings.IncludeHumanText.Evaluate(new SettingActor(Principal.User("test-owner"), SettingRole.Owner), Json("true"));
 
         Assert.Equal(SettingWriteOutcome.PendingApproval, evaluation.Outcome);
     }

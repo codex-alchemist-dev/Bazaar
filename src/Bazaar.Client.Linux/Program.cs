@@ -104,7 +104,7 @@ internal static class Program
     {
         try
         {
-            Bazaar.Client.Abstractions.Server.ClientServer.ConnectToCompanyServer();
+            Bazaar.Client.ServerAddress.ServerAddressStartup.Connect(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), Environment.GetEnvironmentVariable);
             return Bazaar.Client.Abstractions.Server.ClientServer.Current;
         }
         catch (InvalidOperationException ex)
