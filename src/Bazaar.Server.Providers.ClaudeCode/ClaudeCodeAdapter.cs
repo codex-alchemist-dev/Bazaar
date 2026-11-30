@@ -27,17 +27,46 @@ public sealed class ClaudeCodeAdapter : IModelAdapter, IDisposable
     private readonly IClaudeCodeProcessRunner _runner;
     private readonly ClaudeCodeLaneState _state;
     private readonly ISecretResolver? _secrets;
+    private readonly IProviderKeyReferences? _keys;
+
+    /// <summary>The provider id in the secret store: <c>secret://bazaar/providers/claude-code/key</c> (doc 14).</summary>
+    public const string ProviderId = "claude-code";
     private readonly TimeProvider _time;
     private readonly StepLimiter _limiter;
+    private readonly IClaudeCodeHumanSource? _humans;
 
-    public ClaudeCodeAdapter(ClaudeCodeOptions options, IClaudeCodeProcessRunner runner, ClaudeCodeLaneState state, ISecretResolver? secrets, TimeProvider time)
+    public ClaudeCodeAdapter(ClaudeCodeOptions options, IClaudeCodeProcessRunner runner, ClaudeCodeLaneState state, ISecretResolver? secrets, TimeProvider time, IClaudeCodeHumanSource? humans = null, IProviderKeyReferences? keys = null)
     {
+        _humans = humans;
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
         _state = state ?? throw new ArgumentNullException(nameof(state));
         _secrets = secrets;
+        _keys = keys;
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _limiter = new StepLimiter(options, time);
+    }
+
+    private async Task<string?> CheckSingleHumanAsync(CancellationToken ct)
+    {
+        if (_humans is null)
+        {
+            return "The Claude Code lane cannot confirm the install has one human, so it is refused (doc 91 rule T5). Use API key mode for an install with several humans.";
+        }
+
+        int count;
+        try
+        {
+            count = await _humans.CountHumansAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            return "The Claude Code lane could not count the human members, so it is refused (doc 91 rule T5).";
+        }
+
+        return count > 1
+            ? "One Claude login serves one human (doc 91 rule T5), and this install has several. Use API key mode for the Claude Code provider."
+            : null;
     }
 
     public AdapterKind Kind => AdapterKind.ClaudeCodeCli;
@@ -60,6 +89,18 @@ public sealed class ClaudeCodeAdapter : IModelAdapter, IDisposable
         {
             yield return new ModelEvent.Failure("rate_limited", "The Claude Code plan limit is in effect.", Seconds(until - _time.GetUtcNow()));
             yield break;
+        }
+
+        // Doc 91 rule T5: one login serves one human. In login mode the lane runs only while the install has at most one human
+        // member; with no way to count them it fails closed. API key mode needs no guard.
+        if (_options.AuthMode == ClaudeCodeAuthMode.Login)
+        {
+            var refusal = await CheckSingleHumanAsync(ct).ConfigureAwait(false);
+            if (refusal is not null)
+            {
+                yield return new ModelEvent.Failure("provider_error", refusal);
+                yield break;
+            }
         }
 
         if (!ClaudeCodeArguments.IsValidModelId(endpoint.ModelId))
@@ -326,7 +367,7 @@ public sealed class ClaudeCodeAdapter : IModelAdapter, IDisposable
 
     private async Task<(string? Key, string? Error)> ResolveKeyAsync(CancellationToken ct)
     {
-        if (_secrets is null || string.IsNullOrWhiteSpace(_options.ApiKey))
+        if (_secrets is null || (_keys is null && string.IsNullOrWhiteSpace(_options.ApiKey)))
         {
             return (null, $"{ClaudeCodeOptions.SectionName}:ApiKey is not configured.");
         }
@@ -334,7 +375,8 @@ public sealed class ClaudeCodeAdapter : IModelAdapter, IDisposable
         string key;
         try
         {
-            key = await _secrets.ResolveAsync(_options.ApiKey, ct).ConfigureAwait(false);
+            var reference = _keys is null ? _options.ApiKey : await _keys.EffectiveAsync(ProviderId, _options.ApiKey, ct).ConfigureAwait(false);
+            key = await _secrets.ResolveAsync(reference, ct).ConfigureAwait(false);
         }
         catch (SecretResolutionException)
         {

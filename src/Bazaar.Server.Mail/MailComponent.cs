@@ -22,7 +22,9 @@ public sealed class MailComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:mail"]);
+        Provides: ["feature:mail"],
+        Description: "External mail subsystem that owns the mail ledger and send path, with back ends plugged in as providers. Internal coordination stays in GCs.",
+        Tags: ["mail", "integration"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

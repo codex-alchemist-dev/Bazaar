@@ -6,8 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bazaar.Server.DeviceEnrolment.Postgres;
 
 /// <summary>
-/// The Postgres device enrolment stores (<see cref="DeviceEnrolmentPostgresRegistration"/>) as a Bazaar Component. It is a provider with
-/// no caller in the host composition yet, so this component declares the manifest and registers nothing itself.
+/// The Postgres device enrolment stores (<see cref="DeviceEnrolmentPostgresRegistration"/>) as a Bazaar Component: the enrolment store, the
+/// biometric credential store and the refusal audit. They need the host's <c>NpgsqlDataSource</c> and audit log.
 /// </summary>
 public sealed class DeviceEnrolmentPostgresComponent : ICdaxModule
 {
@@ -17,7 +17,9 @@ public sealed class DeviceEnrolmentPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:device-enrolment-postgres"]);
+        Provides: ["provider:device-enrolment-postgres"],
+        Description: "Postgres stores for device enrolment: enrolments, biometric credentials and refusal audit records.",
+        Tags: ["identity", "provider", "data"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -27,5 +29,6 @@ public sealed class DeviceEnrolmentPostgresComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddBazaarDeviceEnrolmentPostgres();
     }
 }
