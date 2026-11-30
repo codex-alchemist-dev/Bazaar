@@ -61,7 +61,6 @@ using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Host.Wire;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Kek;
@@ -176,6 +175,7 @@ public static class HostApplicationExtensions
         services.AddBazaarDiagnosticsModule(configuration);
         services.AddBazaarDiagnosticsPostgres();
         services.AddBazaarIssueFilerPostgres();
+        services.TryAddSingleton<Bazaar.Server.IssueFiler.Sinks.GitHub.IIssueGitHubTokenSource, IssueFilerGitHubTokenSource>();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
         services.AddBazaarRetirementLedgerPostgres();
@@ -299,7 +299,6 @@ public static class HostApplicationExtensions
         services.AddBazaarEmbeddingsPostgres();
         services.AddBazaarEmbeddingsHost(configuration);
         services.AddBazaarGcForkTarget();
-        services.AddBazaarReplayWire();
 
         // The memory graph (Bazaar.Server.Constellation) is wired here, not in a component: the Constellation component cannot
         // reference its own module project, and the graph sink depends on the Memory module. Only when Constellation is enabled.
