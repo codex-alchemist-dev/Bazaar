@@ -24,4 +24,13 @@ public static class IdentityPostgresServiceCollectionExtensions
         services.TryAddSingleton<ISigningKeyStore, PostgresSigningKeyStore>();
         return services;
     }
+
+    /// <summary>Registers <see cref="PostgresCredentialDirectory"/> as <see cref="ICredentialDirectory"/> (TryAdd). Needs an <c>NpgsqlDataSource</c>.</summary>
+    public static IServiceCollection AddBazaarPostgresCredentialDirectory(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ICredentialDirectory, PostgresCredentialDirectory>();
+        return services;
+    }
 }
