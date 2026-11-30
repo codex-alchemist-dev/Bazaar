@@ -371,6 +371,17 @@ public sealed class RegistrationEndpointTests
     }
 
     [Fact]
+    public async Task Post_register_is_served_by_the_registration_handler_not_the_501_placeholder()
+    {
+        await using var host = await StartAsync();
+
+        // No principal and no challenge: the registration handler refuses with its own generic 401, not the placeholder's 501.
+        using var res = await host.FinishAsync("missing", "att");
+        Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+        Assert.Equal("Registration failed.", (await Host.ReadAsync(res)).GetProperty("error").GetString());
+    }
+
+    [Fact]
     public async Task Recover_stays_501_and_nothing_is_served_when_sign_in_is_off()
     {
         await using var host = await StartAsync();
