@@ -57,12 +57,12 @@ public sealed class ModuleRebuildComponent : ICdaxModule
             && configuration["ModuleRebuild:DevSignerKeyId"] is { Length: > 0 } keyId)
         {
             // Development signing only. Production custody is the owner's choice and is not wired here.
-            services.TryAddSingleton<IServerSlotApply>(_ => new Bazaar.ModuleRebuild.Kodo.SentinelSlotApply(
+            services.TryAddSingleton<IServerSlotApply>(sp => new Bazaar.ModuleRebuild.Kodo.SentinelSlotApply(
                 new Cdax.Kodo.Sentinel.SlotStager(
                     new Bazaar.ModuleRebuild.Kodo.RuntimeRootReader(runtimeRoot),
                     new Bazaar.ModuleRebuild.Kodo.DirectorySlotWriter(runtimeRoot),
                     new Bazaar.ModuleRebuild.Kodo.DevRuntimeSigner(keyId, keyPath),
-                    guard: null),
+                    guard: sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>() is { } gate ? new GateGuard(gate) : null),
                 dataRoot,
                 TimeProvider.System));
         }
@@ -79,6 +79,12 @@ public sealed class ModuleRebuildComponent : ICdaxModule
         var seconds = int.TryParse(configuration["ModuleRebuild:PollSeconds"], out var s) && s >= 5 ? s : 30;
         services.AddSingleton<IHostedService>(sp => new ModuleRebuildWorker(sp.GetRequiredService<ModuleRebuildRunner>(), TimeSpan.FromSeconds(seconds)));
     }
+}
+
+/// <summary>Lets Kodo's slot apply ask the incident freeze before staging and before the swap.</summary>
+internal sealed class GateGuard(Bazaar.InstalledModules.IInstalledModulesGate gate) : Cdax.Kodo.Sentinel.ISlotApplyGuard
+{
+    public string? Refusal() => gate.Refusal();
 }
 
 internal sealed class RebuildJobsSource(IRebuildJobs jobs) : IRebuildSource
