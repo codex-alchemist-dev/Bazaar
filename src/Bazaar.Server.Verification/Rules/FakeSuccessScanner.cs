@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 
-namespace Bazaar.Server.Coding.Checks;
+using Bazaar.Server.Coding.Checks;
+
+namespace Bazaar.Server.Verification.Rules;
 
 /// <summary>
 /// Fake-success scan (doc 17, Verification step 4). Looks for skips and disabled code added in a diff, and for removed tests or assertions.
@@ -23,7 +25,7 @@ public static partial class FakeSuccessScanner
 
             foreach (var line in AddedLines(oldText, newText))
             {
-                if (_skipMarkers.Any(marker => line.Contains(marker, StringComparison.Ordinal)))
+                if (_skipMarkers.Any(marker => line.Contains(marker, StringComparison.Ordinal)) || SkipArgumentOrExplicit().IsMatch(line))
                 {
                     findings.Add(new FlagFinding(FlagCodes.SkipAdded, file.Path, line.Trim()));
                 }
@@ -83,6 +85,10 @@ public static partial class FakeSuccessScanner
 
     private static IEnumerable<string> Lines(string text) =>
         text.Length == 0 ? [] : text.Split('\n').Select(line => line.TrimEnd('\r'));
+
+    // xUnit and NUnit put the skip inside the attribute (Fact(Skip = "..."), Explicit), which the bracket markers do not see.
+    [GeneratedRegex(@"\bSkip\s*=|\bExplicit\b")]
+    private static partial Regex SkipArgumentOrExplicit();
 
     [GeneratedRegex(@"\[(?:Fact|Test|AvaloniaFact)\b")]
     private static partial Regex TestAttribute();
