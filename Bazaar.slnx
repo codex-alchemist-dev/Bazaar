@@ -587,6 +587,7 @@
     <Project Path="src/Bazaar.Server.Mail.Generic/Bazaar.Server.Mail.Generic.csproj" />
     <Project Path="src/Bazaar.Server.Mail.Cloudflare/Bazaar.Server.Mail.Cloudflare.csproj" />
     <Project Path="src/Bazaar.Server.Mail.ScamBait/Bazaar.Server.Mail.ScamBait.csproj" />
+    <Project Path="src/Bazaar.Server.Mail.Postgres/Bazaar.Server.Mail.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Notifications/Bazaar.Server.Notifications.csproj" />
     <Project Path="src/Bazaar.Server.Notifications.UnifiedPush/Bazaar.Server.Notifications.UnifiedPush.csproj" />
     <Project Path="src/Bazaar.Server.Notifications.Fcm/Bazaar.Server.Notifications.Fcm.csproj" />
@@ -1134,6 +1135,7 @@
     <Project Path="tests/Bazaar.Server.Mail.Generic.Tests/Bazaar.Server.Mail.Generic.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.Cloudflare.Tests/Bazaar.Server.Mail.Cloudflare.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.ScamBait.Tests/Bazaar.Server.Mail.ScamBait.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Mail.Postgres.Tests/Bazaar.Server.Mail.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Notifications.Tests/Bazaar.Server.Notifications.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Notifications.UnifiedPush.Tests/Bazaar.Server.Notifications.UnifiedPush.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Notifications.Fcm.Tests/Bazaar.Server.Notifications.Fcm.Tests.csproj" />
