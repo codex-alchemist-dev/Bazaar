@@ -132,6 +132,36 @@ public class DmAccessServiceTests
     }
 
     [Fact]
+    public async Task A_decision_that_died_before_its_seq_is_finished_by_deciding_again()
+    {
+        var rig = new Rig();
+        var request = (await rig.Service.RequestAsync(_carol, _gc, Ct)).Request!;
+        await rig.Service.DecideAsync(_owner, request.Id, approve: true, Ct);
+        // The earlier call died after the row was resolved, before the seq was stored.
+        rig.Ledger.Rows[0] = rig.Ledger.Rows[0] with { DecidedSeq = null };
+        Assert.False((await rig.Service.AuthorizeReadAsync(_carol, _gc, Ct)).Allowed);
+
+        var again = await rig.Service.DecideAsync(_owner, request.Id, approve: true, Ct);
+
+        Assert.Equal(DmAccessOutcome.Granted, again.Outcome);
+        Assert.NotNull(rig.Ledger.Rows[0].DecidedSeq);
+        Assert.True((await rig.Service.AuthorizeReadAsync(_carol, _gc, Ct)).Allowed);
+    }
+
+    [Fact]
+    public async Task A_stranded_grant_is_not_finished_by_someone_who_may_not_decide_or_by_the_opposite_decision()
+    {
+        var rig = new Rig();
+        var request = (await rig.Service.RequestAsync(_carol, _gc, Ct)).Request!;
+        await rig.Service.DecideAsync(_owner, request.Id, approve: true, Ct);
+        rig.Ledger.Rows[0] = rig.Ledger.Rows[0] with { DecidedSeq = null };
+
+        Assert.Equal(DmAccessOutcome.NotAllowed, (await rig.Service.DecideAsync(_agent, request.Id, approve: true, Ct)).Outcome);
+        Assert.Equal(DmAccessOutcome.NotPending, (await rig.Service.DecideAsync(_owner, request.Id, approve: false, Ct)).Outcome);
+        Assert.Null(rig.Ledger.Rows[0].DecidedSeq);
+    }
+
+    [Fact]
     public async Task Owner_deny_keeps_the_read_closed()
     {
         var rig = new Rig();
