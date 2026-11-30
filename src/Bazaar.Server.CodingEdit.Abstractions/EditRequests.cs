@@ -25,7 +25,14 @@ public sealed record LineAnchoredEditRequest(
     int StartLine,
     int EndLine,
     string ExpectedLinesSha256,
-    string Replacement) : EditRequest(Path);
+    string Replacement) : EditRequest(Path)
+{
+    /// <summary>
+    /// Hash-free anchor: the text the model believes the range holds. When set, the hash is not required and the tool compares this text
+    /// (line endings and one trailing newline ignored) with the current lines. A stale range is still refused.
+    /// </summary>
+    public string? ExpectedText { get; init; }
+}
 
 /// <summary>
 /// Search/replace format: replaces the single occurrence of <paramref name="Search"/>. Zero occurrences and more than one
@@ -34,4 +41,5 @@ public sealed record LineAnchoredEditRequest(
 /// <param name="Path">Worktree-relative path.</param>
 /// <param name="Search">The exact text to find. Must not be empty.</param>
 /// <param name="Replace">The text that replaces it.</param>
-public sealed record SearchReplaceEditRequest(string Path, string Search, string Replace) : EditRequest(Path);
+/// <param name="ReplaceAll">Replace every exact occurrence instead of requiring exactly one (a rename). Default false.</param>
+public sealed record SearchReplaceEditRequest(string Path, string Search, string Replace, bool ReplaceAll = false) : EditRequest(Path);

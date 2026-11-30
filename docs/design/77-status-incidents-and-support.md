@@ -216,6 +216,8 @@ The module keeps `status-cache/` in its own data directory: the last good bundle
 
 This is deliberately separate from Kodo's journal spill (doc 46 section 7.5): different records, different owner, and a status edit must be possible when Kodo itself is unhealthy. The shared idea is a hash-chained local file; sharing the code is OPEN (section 14, question 7).
 
+> **PROPOSED amendment (coordinator ruling 2026-11-30, owner confirmation pending):** doc 48 section 5.5a keeps hash chains in Tabula only, and the `AuditHashChainGuard` architecture test enforces it. So the local status journal is a plain append-only file in which each entry carries a SHA-256 digest of its own content and a sequence number, with no previous-entry link. Each offline update also appends a `status.incident.update` entry through `IAuditLog` (Tabula), written before the journal entry; when Tabula is unreachable the offline update is refused. Tamper evidence for the sequence comes from the audit entry, not from a local chain. The text above stays until the owner confirms. Implementation: `Bazaar.Server.StatusIncidents` (`StatusLocalCache`, `OfflineStatusUpdater`).
+
 If the whole server is down, no one can publish through Bazaar. The documented fallback is the sink itself: the operator edits `status.json` and `index.html` at the host (for GitHub Pages, a commit). The schema `bazaar.status/1` is published so a hand edit is valid. A hand edit has no signature; the page then shows "unsigned update" when signing is on. This is a stated limit, not a gap to hide.
 
 ### 7.5 Optional local route
