@@ -84,7 +84,7 @@ public sealed class RegistrationTests
     [Fact]
     public void Loosening_a_floor_needs_owner_approval_and_the_shipped_values_do_not()
     {
-        var operatorActor = new SettingActor(Cdax.Core.Principal.System("setup.plan"), SettingRole.Operator);
+        var operatorActor = new SettingActor(Principal.User("setup-plan"), SettingRole.Operator);
         using var widen = JsonDocument.Parse("""["AccessRequest","PlatformProblem","Problem"]""");
         using var keep = JsonDocument.Parse("""["AccessRequest","PlatformProblem"]""");
         using var off = JsonDocument.Parse("false");

@@ -8,13 +8,16 @@ namespace Bazaar.Server.Mail.Delivery;
 /// In order: refuse mail to a Bazaar address (it stays in GCs), ask the tier gate, then send once per idempotency key through the back end
 /// the resolver names. The back end's encoder adds the AI-agent footer, so this sink never builds MIME. Anything that cannot be decided
 /// or done now answers "try later": a message is never sent without an explicit Allow, and a failed send records nothing, so a retry may send.
+/// With a durable outbound store (<see cref="OutboundDispatcher"/>, doc 22 "Durable outbound store and the Sent copy", PROPOSED) a message that
+/// passed the gate is persisted before any send and answered "accepted" once stored; the send is tried at once and the retry worker finishes it.
 /// </summary>
 public sealed class SubmissionDeliverySink(
     IMailboxStore addresses,
     IOutboundTierGate gate,
     IOutboundBackendResolver backends,
     ISendLedger ledger,
-    ILogger<SubmissionDeliverySink> logger) : IMailSubmissionSink
+    ILogger<SubmissionDeliverySink> logger,
+    OutboundDispatcher? outbound = null) : IMailSubmissionSink
 {
     /// <inheritdoc />
     public async Task<MailHandOverResult> SubmitAsync(OutboundMail mail, CancellationToken ct)
@@ -57,6 +60,37 @@ public sealed class SubmissionDeliverySink(
             {
                 logger.NoBackend();
                 return MailHandOverResult.Temporary;
+            }
+
+            if (outbound is not null)
+            {
+                var queued = await outbound.EnqueueAsync(mail, ct).ConfigureAwait(false);
+                if (queued is null)
+                {
+                    logger.NoSenderMailbox();
+                    return MailHandOverResult.Temporary;
+                }
+
+                if (queued.Status != OutboundStatus.Sent)
+                {
+                    // Persisted: the answer no longer depends on this attempt, so a failure here is logged and the worker retries.
+                    try
+                    {
+                        await outbound.AttemptAsync(mail.Key, recheckGate: false, ct).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+#pragma warning disable CA1031 // The message is stored; the retry worker finishes it.
+                    catch (Exception ex)
+#pragma warning restore CA1031
+                    {
+                        logger.SubmissionFailed(ex);
+                    }
+                }
+
+                return MailHandOverResult.Accepted;
             }
 
             await ledger.SendOnceAsync(mail.Key, token => backend.SendAsync(mail, token), ct).ConfigureAwait(false);

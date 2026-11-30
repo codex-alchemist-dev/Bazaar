@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.Server.WorkLife;
@@ -29,10 +30,6 @@ public enum CoverAssignment
 /// </summary>
 public static class WorkLifeSettings
 {
-    // Bazaar registers these levels in BazaarSettingScopes; scope equality is by name, so the parsed values are the registered ones.
-    private static readonly SettingScope _agentScope = SettingScope.Parse("agent");
-    private static readonly SettingScope _projectScope = SettingScope.Parse("project");
-
     /// <summary>The shift a new agent starts with, as one shift object. An optional <c>tz</c> member names the zone; without it the company's zone applies.</summary>
     public static readonly SettingKey<string> DefaultShift = new(
         "schedule.default_shift", "{\"days\":\"Mon-Fri\",\"start\":\"09:00\",\"end\":\"17:00\"}", SettingScope.Install, SettingRole.Operator,
@@ -47,13 +44,13 @@ public static class WorkLifeSettings
 
     /// <summary>Rolling-window tokens after which an agent takes a break. 0 turns token-driven breaks off.</summary>
     public static readonly SettingKey<int> BreakAfterTokens = new(
-        "schedule.break_after_tokens", 0, _agentScope, SettingRole.Owner,
+        "schedule.break_after_tokens", 0, BazaarSettingScopes.Agent, SettingRole.Owner,
         "Tokens in the rolling window after which an agent takes a break. 0 means token-driven breaks are off.",
         validate: v => v < 0 ? "must be 0 (off) or more" : null);
 
     /// <summary>Whether an owner DM wakes an agent in curfew.</summary>
     public static readonly SettingKey<bool> OwnerDmWakesInCurfew = new(
-        "schedule.owner_dm_wakes_in_curfew", true, _agentScope, SettingRole.Owner,
+        "schedule.owner_dm_wakes_in_curfew", true, BazaarSettingScopes.Agent, SettingRole.Owner,
         "Whether a DM from the owner wakes an agent that is in curfew. Other messages wait for the next shift.");
 
     /// <summary>Whether an owner interrupt tagged emergency bypasses curfew.</summary>
@@ -75,7 +72,7 @@ public static class WorkLifeSettings
 
     /// <summary>How a cover is chosen.</summary>
     public static readonly SettingKey<CoverAssignment> CoverAssignmentKey = new(
-        "schedule.cover_assignment", CoverAssignment.Auto, _projectScope, SettingRole.Owner,
+        "schedule.cover_assignment", CoverAssignment.Auto, BazaarSettingScopes.Project, SettingRole.Owner,
         "How a cover is chosen for an unavailable agent: automatically by specialty and shift overlap (the default), or by the owner.");
 
     /// <summary>Hours a queued item waits with no cover before a notice goes to the General Bazaar GC.</summary>
@@ -86,7 +83,7 @@ public static class WorkLifeSettings
 
     /// <summary>Whether the agent's prompt cache uses the one-hour write.</summary>
     public static readonly SettingKey<bool> CacheTtl1h = new(
-        "schedule.cache_ttl_1h", false, _agentScope, SettingRole.Owner,
+        "schedule.cache_ttl_1h", false, BazaarSettingScopes.Agent, SettingRole.Owner,
         "Whether the agent's prompt cache uses the one-hour write (it costs more per write, doc 05).");
 
     /// <summary>Extra calendar event kinds that change availability, besides events flagged <c>affects_availability</c>.</summary>

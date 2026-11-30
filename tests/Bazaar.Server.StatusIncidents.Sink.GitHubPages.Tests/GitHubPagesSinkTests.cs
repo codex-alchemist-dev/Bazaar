@@ -90,7 +90,7 @@ public sealed class GitHubPagesSinkTests
     {
         using var doc = System.Text.Json.JsonDocument.Parse("true");
 
-        var result = GitHubPagesSinkComponent.Enabled.Evaluate(new SettingActor(Cdax.Core.Principal.System("setup.plan"), SettingRole.Operator), doc.RootElement);
+        var result = GitHubPagesSinkComponent.Enabled.Evaluate(new SettingActor(Principal.User("setup-plan"), SettingRole.Operator), doc.RootElement);
 
         Assert.Equal(SettingWriteOutcome.PendingApproval, result.Outcome);
         Assert.False(GitHubPagesSinkComponent.Enabled.Default);

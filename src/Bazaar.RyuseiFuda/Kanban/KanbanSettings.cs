@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.RyuseiFuda.Kanban;
@@ -66,46 +67,43 @@ public enum KanbanBoardScope
 /// </summary>
 public static class KanbanSettings
 {
-    // Bazaar registers the project level in BazaarSettingScopes; scope equality is by name.
-    private static readonly SettingScope _projectScope = SettingScope.Parse("project");
-
     /// <summary>The shipped <c>kanban.max_tasks_per_project</c> (doc 12, Limits).</summary>
     public const int DefaultMaxTasksPerProject = 10_000;
 
     public static readonly SettingKey<bool> AutoReady = new(
-        "kanban.auto_ready", true, _projectScope, SettingRole.Owner,
+        "kanban.auto_ready", true, BazaarSettingScopes.Project, SettingRole.Owner,
         "Whether a Backlog task moves to Ready when its last blocker is Done.");
 
     public static readonly SettingKey<KanbanReopenDownstream> ReopenDownstream = new(
-        "kanban.reopen_downstream", KanbanReopenDownstream.Hold, _projectScope, SettingRole.Owner,
+        "kanban.reopen_downstream", KanbanReopenDownstream.Hold, BazaarSettingScopes.Project, SettingRole.Owner,
         "What downstream In progress tasks do when a Done task reopens: hold or return_ready.");
 
     public static readonly SettingKey<KanbanBlockedStartRoles> BlockedStartRoles = new(
-        "kanban.blocked_start_roles", KanbanBlockedStartRoles.Owner, _projectScope, SettingRole.Owner,
+        "kanban.blocked_start_roles", KanbanBlockedStartRoles.Owner, BazaarSettingScopes.Project, SettingRole.Owner,
         "Who may start a Blocked task: owner, or owner_or_assignee.", ApprovalTier.Tier2);
 
     public static readonly SettingKey<int> ReviewMinLinks = new(
-        "kanban.review_min_links", 1, _projectScope, SettingRole.Owner,
+        "kanban.review_min_links", 1, BazaarSettingScopes.Project, SettingRole.Owner,
         "PR or commit links an In progress task needs before it moves to Review, 0 to 5.", validate: Between(0, 5));
 
     public static readonly SettingKey<bool> ReviewerUngatedDone = new(
-        "kanban.reviewer_ungated_done", true, _projectScope, SettingRole.Owner,
+        "kanban.reviewer_ungated_done", true, BazaarSettingScopes.Project, SettingRole.Owner,
         "Whether a reviewer may move an ungated task to Done.");
 
     public static readonly SettingKey<bool> AbandonedSatisfiesBlockers = new(
-        "kanban.abandoned_satisfies_blockers", false, _projectScope, SettingRole.Owner,
+        "kanban.abandoned_satisfies_blockers", false, BazaarSettingScopes.Project, SettingRole.Owner,
         "Whether an abandoned blocker counts as done for its dependents.", ApprovalTier.Tier2);
 
     public static readonly SettingKey<KanbanDueMode> DueMode = new(
-        "kanban.due_mode", KanbanDueMode.Soft, _projectScope, SettingRole.Owner,
+        "kanban.due_mode", KanbanDueMode.Soft, BazaarSettingScopes.Project, SettingRole.Owner,
         "How a passed due date is handled: soft (an event only) or hard (refuses Ready to In progress; not implemented yet).");
 
     public static readonly SettingKey<KanbanPinAccess> PinPermission = new(
-        "kanban.pin_permission", KanbanPinAccess.AnyMember, _projectScope, SettingRole.Owner,
+        "kanban.pin_permission", KanbanPinAccess.AnyMember, BazaarSettingScopes.Project, SettingRole.Owner,
         "Who may pin a message into a task: any_member or owner.");
 
     public static readonly SettingKey<KanbanPrClosedUnmerged> PrClosedUnmerged = new(
-        "kanban.pr_closed_unmerged", KanbanPrClosedUnmerged.HoldFlagged, _projectScope, SettingRole.Owner,
+        "kanban.pr_closed_unmerged", KanbanPrClosedUnmerged.HoldFlagged, BazaarSettingScopes.Project, SettingRole.Owner,
         "What a card does when its PR closes unmerged: hold_flagged or return_backlog.");
 
     public static readonly SettingKey<KanbanBoardScope> BoardScope = new(

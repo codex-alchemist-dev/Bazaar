@@ -1,5 +1,6 @@
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Host.Composition;
+using Bazaar.Server.Remote.Postgres;
 using Bazaar.Testing.Postgres;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

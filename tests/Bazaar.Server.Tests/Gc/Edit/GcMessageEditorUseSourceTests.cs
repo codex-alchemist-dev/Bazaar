@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Text;
 using Bazaar.Contracts.Gc;
 using Bazaar.Server.Gc;
@@ -26,7 +27,7 @@ public class GcMessageEditorUseSourceTests
             new FixedSource(),
             new InMemorySettingStore(BuiltInSettingRegistries.WithContributions([new GcSettingContribution()]), new InMemorySettingAuditSink()),
             useSources: sources);
-        return await editor.PlanAsync([new GcMessageEdit(_gc, _message, _author, PrincipalKind.Human, "new text", "req-1")], CancellationToken.None);
+        return await editor.PlanAsync([new GcMessageEdit(_gc, _message, _author, Bazaar.Contracts.Gc.PrincipalKind.Human, "new text", "req-1")], CancellationToken.None);
     }
 
     [Fact]
@@ -66,19 +67,19 @@ public class GcMessageEditorUseSourceTests
         var store = new InMemorySettingStore(BuiltInSettingRegistries.WithContributions([new GcSettingContribution()]), new InMemorySettingAuditSink());
         Assert.Equal(32768, await GcSettings.MessageMaxBytesAsync(store, CancellationToken.None));
         Assert.Equal(32768, await GcSettings.MessageMaxBytesAsync(null, CancellationToken.None));
-        var loosen = await store.SetAsync(GcSettings.MessageMaxBytesKey, 40000, new SettingActor(Cdax.Core.Principal.User("test"), SettingRole.Operator), cancellationToken: CancellationToken.None);
+        var loosen = await store.SetAsync(GcSettings.MessageMaxBytesKey, 40000, new SettingActor(Principal.User("test"), SettingRole.Operator), cancellationToken: CancellationToken.None);
         Assert.Equal(SettingWriteOutcome.Rejected, loosen.Outcome);
 
         var editor = new GcMessageEditor(null!, new PlaintextGcBodyCodec(), new FixedSource(), TightStore(10));
         var refused = Assert.IsType<GcMessageEditPlanRefused>(
-            await editor.PlanAsync([new GcMessageEdit(_gc, _message, _author, PrincipalKind.Human, "this text is longer than ten bytes", "req-2")], CancellationToken.None));
+            await editor.PlanAsync([new GcMessageEdit(_gc, _message, _author, Bazaar.Contracts.Gc.PrincipalKind.Human, "this text is longer than ten bytes", "req-2")], CancellationToken.None));
         Assert.IsType<GcMessageEditRefused>(refused.Outcome);
     }
 
     private static InMemorySettingStore TightStore(int bytes)
     {
         var store = new InMemorySettingStore(BuiltInSettingRegistries.WithContributions([new GcSettingContribution()]), new InMemorySettingAuditSink());
-        var written = store.SetAsync(GcSettings.MessageMaxBytesKey, bytes, new SettingActor(Cdax.Core.Principal.User("test"), SettingRole.Operator)).GetAwaiter().GetResult();
+        var written = store.SetAsync(GcSettings.MessageMaxBytesKey, bytes, new SettingActor(Principal.User("test"), SettingRole.Operator)).GetAwaiter().GetResult();
         Assert.True(written.Outcome == SettingWriteOutcome.Accepted, written.Reason);
         return store;
     }

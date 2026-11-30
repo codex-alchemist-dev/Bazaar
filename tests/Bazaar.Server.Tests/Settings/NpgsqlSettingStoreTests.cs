@@ -1,9 +1,9 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Settings.Postgres;
 using Bazaar.Testing.Postgres;
-using Cdax.Core;
 using Cdax.Database;
 using Cdax.Settings;
 using Npgsql;
@@ -19,7 +19,7 @@ public sealed class SettingsDb : PgFixture, IAsyncLifetime
 public sealed class NpgsqlSettingStoreTests(SettingsDb db) : IClassFixture<SettingsDb>
 {
     private static readonly SettingActor _operator = new(Principal.User("operator-dom"), SettingRole.Operator);
-    private static readonly SettingActor _agentActor = new(Principal.Agent("charles"), SettingRole.None);
+    private static readonly SettingActor _agentActor = new(Principal.User("agent-charles"), SettingRole.None);
     private static readonly string[] _defaultRoles = ["postgres", "search", "service_host"];
     private static readonly string[] _rolesWithCache = ["postgres", "search", "service_host", "cache"];
 
@@ -93,7 +93,7 @@ public sealed class NpgsqlSettingStoreTests(SettingsDb db) : IClassFixture<Setti
         Assert.Equal("host.shutdown_timeout_seconds", entry.Key);
         Assert.Equal(SettingScope.Install, entry.Scope);
         Assert.Equal("", entry.ScopeId);
-        Assert.Equal(_operator.Action, entry.Actor);
+        Assert.Equal("operator-dom", entry.Actor.Actor.Id);
         Assert.Equal(SettingWriteOutcome.Accepted, entry.Outcome);
         Assert.Equal("20", entry.OldValueJson);
         Assert.Equal("30", entry.NewValueJson);

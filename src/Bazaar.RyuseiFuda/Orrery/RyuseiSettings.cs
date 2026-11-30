@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using System.Xml;
 using Cdax.Settings;
 
@@ -14,9 +15,6 @@ namespace Bazaar.RyuseiFuda.Orrery;
 /// </summary>
 public static class RyuseiSettings
 {
-    // Bazaar registers the project level in BazaarSettingScopes; scope equality is by name.
-    private static readonly SettingScope _projectScope = SettingScope.Parse("project");
-
     private static readonly TimeSpan _oneMinute = TimeSpan.FromMinutes(1);
 
     /// <summary>ryusei.min_interval, an ISO duration. Floor PT1M, the hard floor of an interval.</summary>
@@ -59,7 +57,7 @@ public static class RyuseiSettings
 
     /// <summary>ryusei.coworker_triggers: whether an agent may create a trigger for a coworker in the same project.</summary>
     public static readonly SettingKey<RyuseiCoworkerTriggers> CoworkerTriggers = new(
-        "ryusei.coworker_triggers", RyuseiCoworkerTriggers.Allowed, _projectScope, SettingRole.Owner,
+        "ryusei.coworker_triggers", RyuseiCoworkerTriggers.Allowed, BazaarSettingScopes.Project, SettingRole.Owner,
         "Whether an agent may schedule a trigger for a coworker in its project: allowed, ask_first or off.");
 
     /// <summary>ryusei.bypass_curfew: whether triggers may wake an agent during its curfew. Owner approval to turn on.</summary>

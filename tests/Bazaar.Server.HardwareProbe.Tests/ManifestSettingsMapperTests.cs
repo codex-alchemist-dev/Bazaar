@@ -11,7 +11,7 @@ namespace Bazaar.Server.HardwareProbe.Tests;
 /// <summary>Manifest, settings and wire mapping of the hardware probe module.</summary>
 public sealed class ManifestSettingsMapperTests
 {
-    private static readonly SettingActor _operator = new(Cdax.Core.Principal.System("setup.plan"), SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("setup-plan"), SettingRole.Operator);
 
     [Fact]
     public void The_manifest_matches_the_doc()

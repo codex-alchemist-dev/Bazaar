@@ -97,7 +97,7 @@ public sealed class SettingsAuditCompositionTests : IDisposable
 
         var entry = Assert.Single(log.Entries);
         Assert.Equal(clock.Now, entry.Ts);
-        Assert.Equal("owner", entry.Actor);
+        Assert.Equal("user:owner", entry.Actor);
         Assert.Equal("setting.change", entry.Kind);
 
         using var payload = JsonDocument.Parse(entry.Payload);

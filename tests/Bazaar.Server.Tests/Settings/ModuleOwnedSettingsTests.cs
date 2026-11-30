@@ -1,3 +1,4 @@
+using Cdax.Core;
 using Bazaar.Archive.Book;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Council;
@@ -5,7 +6,6 @@ using Bazaar.Server.GeneticMemory.Abstractions;
 using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Health;
 using Bazaar.Server.Settings;
-using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;
@@ -70,7 +70,7 @@ public sealed class ModuleOwnedSettingsTests
     [Fact]
     public void Human_text_archive_opt_in_is_held_for_approval()
     {
-        var evaluation = ArchiveBookSettings.IncludeHumanText.Evaluate(new SettingActor(Cdax.Core.Principal.User("test-owner"), SettingRole.Owner), Json("true"));
+        var evaluation = ArchiveBookSettings.IncludeHumanText.Evaluate(new SettingActor(Principal.User("test-owner"), SettingRole.Owner), Json("true"));
 
         Assert.Equal(SettingWriteOutcome.PendingApproval, evaluation.Outcome);
     }

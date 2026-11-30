@@ -1,6 +1,6 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Settings;
-using Cdax.Core;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +10,7 @@ namespace Bazaar.Server.BackupPolicy.Tests;
 /// <summary>The backup policy keys (doc 33, doc 45 step 8): registration, safe defaults, the target rules and the approval rule.</summary>
 public sealed class BackupPolicySettingsTests
 {
-    private static readonly SettingActor _operator = new(Principal.System("setup.plan"), SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("setup-plan"), SettingRole.Operator);
 
     private static readonly SettingRegistry _known = BuiltInSettingRegistries.WithContributions([new BackupPolicySettingContribution()]);
 

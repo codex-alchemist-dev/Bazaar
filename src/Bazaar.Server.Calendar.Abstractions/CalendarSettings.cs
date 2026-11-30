@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Calendar;
@@ -15,15 +16,12 @@ public enum DisplayTimezone
 /// </summary>
 public static class CalendarSettings
 {
-    /// <summary>The Bazaar <c>project</c> scope level. The catalogue entry lives in <c>BazaarSettingScopes</c> (Bazaar.Settings.Composition); this assembly cannot reference it, and scope equality is by name.</summary>
-    private static readonly SettingScope _projectScope = SettingScope.Parse("project");
-
     public static readonly SettingKey<VacationConfirmer> VacationConfirmerKey = new(
-        "calendar.vacation_confirmer", VacationConfirmer.Owner, _projectScope, SettingRole.Owner,
+        "calendar.vacation_confirmer", VacationConfirmer.Owner, BazaarSettingScopes.Project, SettingRole.Owner,
         "Who confirms a vacation request: the owner, or the project lead.", ApprovalTier.Tier2);
 
     public static readonly SettingKey<ReleaseCreators> ReleaseCreatorsKey = new(
-        "calendar.release_creators", ReleaseCreators.OwnerOrProjectLead, _projectScope, SettingRole.Owner,
+        "calendar.release_creators", ReleaseCreators.OwnerOrProjectLead, BazaarSettingScopes.Project, SettingRole.Owner,
         "Who may create release and milestone events: the owner, or the owner or project lead.");
 
     public static readonly SettingKey<DisplayTimezone> DisplayTimezoneKey = new(

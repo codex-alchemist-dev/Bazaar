@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Security.Audit.Db;

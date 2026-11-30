@@ -1,6 +1,6 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Settings;
-using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;
@@ -10,7 +10,7 @@ public sealed class ConstellationSettingsTests
 {
     private static readonly SettingActor _operator = new(Principal.User("operator-dom"), SettingRole.Operator);
     private static readonly SettingActor _owner = new(Principal.User("owner-dom"), SettingRole.Owner);
-    private static readonly SettingActor _agentActor = new(Principal.Agent("charles"), SettingRole.None);
+    private static readonly SettingActor _agentActor = new(Principal.User("agent-charles"), SettingRole.None);
 
     private static SettingEvaluation Eval(SettingDefinition definition, string json, SettingActor? actor = null)
     {

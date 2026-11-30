@@ -1,6 +1,6 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Settings;
-using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;
@@ -9,7 +9,7 @@ namespace Bazaar.Server.Tests.Settings;
 public sealed class SettingDefinitionTests
 {
     private static readonly SettingActor _operator = new(Principal.User("operator-dom"), SettingRole.Operator);
-    private static readonly SettingActor _agentActor = new(Principal.Agent("charles"), SettingRole.None);
+    private static readonly SettingActor _agentActor = new(Principal.User("agent-charles"), SettingRole.None);
 
     private static readonly SettingKey<bool> _flag = new("test.flag", false, SettingScope.Install, SettingRole.Operator, "A test flag.");
 

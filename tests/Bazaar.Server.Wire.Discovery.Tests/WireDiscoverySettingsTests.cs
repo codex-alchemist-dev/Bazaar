@@ -1,6 +1,6 @@
+using Cdax.Core;
 using System.Net;
 using System.Text.Json;
-using Cdax.Core;
 using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -56,7 +56,7 @@ public class WireDiscoverySettingsTests
     public void Only_an_operator_may_change_the_keys_and_wrong_types_are_rejected()
     {
         using var on = JsonDocument.Parse("false");
-        Assert.Equal(SettingWriteOutcome.Rejected, WireDiscoverySettings.Enabled.Evaluate(new SettingActor(Principal.Agent("a"), SettingRole.None), on.RootElement).Outcome);
+        Assert.Equal(SettingWriteOutcome.Rejected, WireDiscoverySettings.Enabled.Evaluate(new SettingActor(Principal.Agent("x"), SettingRole.None), on.RootElement).Outcome);
         Assert.Equal(SettingWriteOutcome.Accepted, WireDiscoverySettings.Enabled.Evaluate(_operator, on.RootElement).Outcome);
         using var text = JsonDocument.Parse("\"no\"");
         Assert.Equal(SettingWriteOutcome.Rejected, WireDiscoverySettings.Enabled.Evaluate(_operator, text.RootElement).Outcome);

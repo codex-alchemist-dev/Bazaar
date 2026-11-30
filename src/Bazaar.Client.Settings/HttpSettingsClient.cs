@@ -1,4 +1,4 @@
-using Cdax.Core;
+using Bazaar.Server.Settings;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using Bazaar.Client.Abstractions.Server;
@@ -107,7 +107,7 @@ public sealed class HttpSettingsClient(HttpClient http, Func<string?> credential
             roles |= ParseRole(role.GetString());
         }
 
-        var actor = new SettingActor(Principal.User(actorElement.GetProperty("id").GetString() ?? "unknown"), roles);
+        var actor = new SettingActor(Cdax.Core.Principal.User(actorElement.GetProperty("id").GetString() ?? "unknown"), roles);
         var entries = new List<SettingsEntry>();
         foreach (var item in root.GetProperty("settings").EnumerateArray())
         {
@@ -182,7 +182,7 @@ internal sealed class RemoteSettingDefinition : SettingDefinition
             }
         }
 
-        var scope = SettingScope.TryParse(item.GetProperty("scope").GetString(), out var parsedScope) ? parsedScope : SettingScope.Install;
+        var scope = SettingScope.TryParse(item.GetProperty("scope").GetString(), out var parsed) ? parsed : SettingScope.Install;
         var tier = item.GetProperty("approvalTier").GetString() == "tier2" ? ApprovalTier.Tier2 : ApprovalTier.None;
         var type = item.GetProperty("valueType").GetString() switch
         {

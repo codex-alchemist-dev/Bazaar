@@ -13,7 +13,7 @@ namespace Bazaar.Server.SleepWake.Tests;
 /// <summary>Manifest, composition, settings and audit (doc 75 sections 4, 5.11 and 5.12).</summary>
 public sealed class SleepWakeModuleTests
 {
-    private static readonly SettingActor _operator = new(Cdax.Core.Principal.System("setup.plan"), SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("setup-plan"), SettingRole.Operator);
     private static readonly SettingRegistry _known = new(new SleepWakeSettingContribution().Settings);
 
     private static SettingEvaluation Eval(string name, string json)

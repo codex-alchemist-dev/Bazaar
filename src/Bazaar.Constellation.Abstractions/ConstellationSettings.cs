@@ -23,9 +23,6 @@ public enum ConstellationScreenshotSource
 /// </summary>
 public static class ConstellationSettings
 {
-    /// <summary>The Bazaar <c>project</c> scope level. The catalogue entry lives in <c>BazaarSettingScopes</c> (Bazaar.Settings.Composition); this assembly cannot reference it, and scope equality is by name.</summary>
-    private static readonly SettingScope _projectScope = SettingScope.Parse("project");
-
     public static readonly SettingKey<int> NodeCap = new(
         "constellation.node_cap", 10000, SettingScope.Install, SettingRole.Operator,
         "Above this many nodes the Constellation shows clusters only.",
@@ -37,11 +34,11 @@ public static class ConstellationSettings
         validate: Between(1, 6));
 
     public static readonly SettingKey<ConstellationGitLayout> GitLayout = new(
-        "constellation.git_layout", ConstellationGitLayout.Deterministic, _projectScope, SettingRole.Owner | SettingRole.Operator,
+        "constellation.git_layout", ConstellationGitLayout.Deterministic, BazaarSettingScopes.Project, SettingRole.Owner | SettingRole.Operator,
         "Git Solar System layout: deterministic keeps history from jittering as it grows; force is the physics layout.");
 
     public static readonly SettingKey<ConstellationOrbitRadius> OrbitRadius = new(
-        "constellation.orbit_radius", ConstellationOrbitRadius.Age, _projectScope, SettingRole.Owner | SettingRole.Operator,
+        "constellation.orbit_radius", ConstellationOrbitRadius.Age, BazaarSettingScopes.Project, SettingRole.Owner | SettingRole.Operator,
         "Orbit radius for branches: age by creation time, or equal radii.");
 
     public static readonly SettingKey<IReadOnlyList<ConstellationScreenshotSource>> ScreenshotSources = new(

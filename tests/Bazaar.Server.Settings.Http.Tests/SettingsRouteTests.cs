@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -61,20 +62,11 @@ public sealed class SettingsRouteTests : IAsyncLifetime
     }
 
     // Every key except agent.limit and backup.days is declared; the secret-named ones must still be hidden.
-    private static readonly SettingScopeCatalogue _scopes = CreateScopes();
-
-    private static SettingScopeCatalogue CreateScopes()
-    {
-        var scopes = new SettingScopeCatalogue();
-        scopes.Register("agent", SettingScope.Tenant);
-        return scopes;
-    }
-
-    private static readonly string[] _declared =
+    private static readonly string[] Declared =
         ["host.flag", "host.mode", "host.allowed", "host.port", "host.bind", "identity.app_id_ref", "mail.smtp_password", "gateway.api_key", "github.app.token"];
 
     // backup.days is writable-declared but not visible; gateway.api_key is secret-named; host.allowed is visible only.
-    private static readonly string[] _writable = ["host.flag", "host.mode", "host.port", "host.bind", "backup.days", "gateway.api_key", "mail.smtp_password"];
+    private static readonly string[] Writable = ["host.flag", "host.mode", "host.port", "host.bind", "backup.days", "gateway.api_key", "mail.smtp_password"];
 
     private WebApplication _app = null!;
     private HttpClient _client = null!;
@@ -90,7 +82,7 @@ public sealed class SettingsRouteTests : IAsyncLifetime
             new SettingKey<int>("backup.days", 7, SettingScope.Install, SettingRole.Operator, "Days."),
             new SettingKey<Mode>("host.mode", Mode.Quiet, SettingScope.Install, SettingRole.Owner, "A mode.", ApprovalTier.Tier2),
             new SettingKey<IReadOnlyList<string>>("host.allowed", ["a"], SettingScope.Install, SettingRole.Operator, "Hosts."),
-            new SettingKey<string>("agent.limit", "x", SettingScope.Parse("agent"), SettingRole.Operator, "Agent scoped."),
+            new SettingKey<string>("agent.limit", "x", BazaarSettingScopes.Agent, SettingRole.Operator, "Agent scoped."),
             new SettingKey<string>("mail.smtp_password", "hunter2-default", SettingScope.Install, SettingRole.Owner, "A password."),
             new SettingKey<string>("gateway.api_key", "k-default", SettingScope.Install, SettingRole.Owner, "A key."),
             new SettingKey<string>("github.app.token", "t-default", SettingScope.Install, SettingRole.Owner, "A token."),
@@ -109,15 +101,15 @@ public sealed class SettingsRouteTests : IAsyncLifetime
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
         builder.Services.AddRouting();
-        var registry = new SettingRegistry(keys, _scopes);
+        var registry = new SettingRegistry(keys, Bazaar.Server.Settings.BazaarSettingScopes.Catalogue);
         _audit = new InMemorySettingAuditSink();
         _stored = stored;
         _store = new FakeStore(registry, _audit, stored);
         builder.Services.AddSingleton(registry);
         builder.Services.AddSingleton<ISettingStore>(_store);
         builder.Services.AddSingleton<IInstallSettingValues>(new FakeValues(stored));
-        builder.Services.AddClientVisibleSettings(_declared);
-        builder.Services.AddClientWritableSettings(_writable);
+        builder.Services.AddClientVisibleSettings(Declared);
+        builder.Services.AddClientWritableSettings(Writable);
         _app = builder.Build();
         _app.MapBazaarSettingsRoutes(GuardAsync);
         await _app.StartAsync(Ct);
@@ -314,7 +306,7 @@ public sealed class SettingsRouteTests : IAsyncLifetime
         var entry = Assert.Single(_audit.Entries);
         Assert.Equal("host.flag", entry.Key);
         Assert.Equal(SettingWriteOutcome.Accepted, entry.Outcome);
-        Assert.Equal("user:11111111111111111111111111111111", entry.Actor.ToString());
+        Assert.Equal("11111111111111111111111111111111", entry.Actor.Actor.Id);
         Assert.DoesNotContain("false", text, StringComparison.Ordinal);
     }
 

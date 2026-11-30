@@ -43,7 +43,7 @@ public sealed class FileSystemSinkTests : IDisposable
     {
         using var doc = System.Text.Json.JsonDocument.Parse("true");
 
-        var result = FileSystemSinkComponent.Enabled.Evaluate(new SettingActor(Cdax.Core.Principal.System("setup.plan"), SettingRole.Operator), doc.RootElement);
+        var result = FileSystemSinkComponent.Enabled.Evaluate(new SettingActor(Principal.User("setup-plan"), SettingRole.Operator), doc.RootElement);
 
         Assert.Equal("statusincidents.sink.filesystem.enabled", FileSystemSinkComponent.Enabled.Name);
         Assert.Equal(SettingWriteOutcome.PendingApproval, result.Outcome);

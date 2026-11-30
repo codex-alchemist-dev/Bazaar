@@ -1,3 +1,5 @@
+using Cdax.Core;
+using Bazaar.Server.Settings;
 using System.Text.Json;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Tests.Settings;
@@ -11,7 +13,7 @@ namespace Bazaar.Server.Tests.Kanban;
 /// </summary>
 public sealed class KanbanSettingsTests
 {
-    private static readonly SettingActor _owner = new(Cdax.Core.Principal.System("owner.dom"), SettingRole.Owner);
+    private static readonly SettingActor _owner = new(Principal.User("owner-dom"), SettingRole.Owner);
     private static readonly Guid _project = Guid.Parse("11111111-1111-7111-8111-111111111111");
 
     private static JsonElement Json(string text) => JsonSerializer.Deserialize<JsonElement>(text);
@@ -19,7 +21,7 @@ public sealed class KanbanSettingsTests
     private static (InMemorySettingStore Store, InMemorySettingAuditSink Sink) Open()
     {
         var sink = new InMemorySettingAuditSink();
-        return (new InMemorySettingStore(new SettingRegistry(KanbanSettings.All), sink), sink);
+        return (new InMemorySettingStore(new SettingRegistry(KanbanSettings.All, BazaarSettingScopes.Catalogue), sink), sink);
     }
 
     [Theory]
@@ -51,7 +53,7 @@ public sealed class KanbanSettingsTests
         Assert.Equal(names.Length, names.Distinct().Count());
         Assert.All(names, name => Assert.StartsWith("kanban.", name));
         // The composed registry would reject a duplicate, so building it proves the set composes.
-        Assert.True(new SettingRegistry(KanbanSettings.All).TryGet("kanban.max_tasks_per_project", out _));
+        Assert.True(new SettingRegistry(KanbanSettings.All, BazaarSettingScopes.Catalogue).TryGet("kanban.max_tasks_per_project", out _));
     }
 
     [Fact]

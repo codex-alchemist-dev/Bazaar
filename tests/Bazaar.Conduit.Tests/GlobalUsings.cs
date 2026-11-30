@@ -7,5 +7,3 @@ global using Cdax.Conduit.Pinning;
 global using Cdax.Conduit.Relay;
 global using Cdax.Conduit.Security;
 global using Cdax.Conduit.SshReverse;
-global using Cdax.Conduit.Tailscale;
-global using Cdax.Conduit.WireGuard;

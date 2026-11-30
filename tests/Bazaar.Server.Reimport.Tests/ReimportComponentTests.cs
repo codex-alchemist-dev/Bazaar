@@ -9,8 +9,8 @@ namespace Bazaar.Server.Reimport.Tests;
 /// <summary>The module's manifest, settings and fail-closed bindings (doc 76 sections 6.1, 6.8, 6.10).</summary>
 public sealed class ReimportComponentTests
 {
-    private static readonly SettingActor _operator = new(Cdax.Core.Principal.System("setup.plan"), SettingRole.Operator);
-    private static readonly SettingActor _owner = new(Cdax.Core.Principal.User("owner"), SettingRole.Operator | SettingRole.Owner);
+    private static readonly SettingActor _operator = new(Principal.User("setup-plan"), SettingRole.Operator);
+    private static readonly SettingActor _owner = new(Principal.User("owner"), SettingRole.Operator | SettingRole.Owner);
     private static readonly SettingRegistry _registry = SettingRegistry.Combine([], [new ReimportSettingContribution()]);
 
     private static SettingEvaluation Eval(string name, string json, SettingActor? actor = null)
@@ -38,10 +38,11 @@ public sealed class ReimportComponentTests
     public void The_sql_migrations_ship_embedded_in_the_reimport_namespace()
     {
         var names = typeof(ReimportComponent).Assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList();
-        Assert.Equal(3, names.Count);
+        Assert.Equal(4, names.Count);
         Assert.All(names, n => Assert.Contains("reimport", n, StringComparison.Ordinal));
         Assert.Contains(names, n => n.EndsWith("0001_snapshot.sql", StringComparison.Ordinal));
         Assert.Contains(names, n => n.EndsWith("0002_session.sql", StringComparison.Ordinal));
+        Assert.Contains(names, n => n.EndsWith("0004_session_error.sql", StringComparison.Ordinal));
     }
 
     [Fact]

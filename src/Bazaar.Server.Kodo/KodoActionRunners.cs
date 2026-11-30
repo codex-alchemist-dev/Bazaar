@@ -150,7 +150,7 @@ public sealed class IncidentExitRunner(Cdax.Kodo.Incidents.IncidentController? c
             new Cdax.Kodo.Incidents.IncidentAdvanceRequest(
                 active.Id,
                 Cdax.Kodo.Incidents.IncidentPhase.Closed,
-                Cdax.Core.Principal.User("owner-" + request.Caller.Id.ToString("N")),
+                Cdax.Core.Principal.User(request.Caller.Id.ToString("N")),
                 "owner_exit",
                 new HashSet<string>(StringComparer.Ordinal) { Cdax.Kodo.Responder.KodoControls.IncidentExit },
                 null),

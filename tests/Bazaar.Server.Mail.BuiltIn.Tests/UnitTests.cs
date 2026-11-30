@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Net;
 using System.Text.Json;
 using Bazaar.Server.Mail.BuiltIn.Limits;
@@ -189,7 +190,7 @@ public class SettingsTests
     [Fact]
     public void Only_a_loopback_bind_is_free_and_any_other_address_needs_tier_2_approval()
     {
-        var actor = new SettingActor(Cdax.Core.Principal.User("operator"), SettingRole.Operator);
+        var actor = new SettingActor(Principal.User("operator"), SettingRole.Operator);
         using var loopback = JsonDocument.Parse("\"loopback\"");
         using var loopbackIp = JsonDocument.Parse("\"127.0.0.1\"");
         using var wide = JsonDocument.Parse("\"0.0.0.0\"");

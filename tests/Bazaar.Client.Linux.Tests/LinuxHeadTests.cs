@@ -7,6 +7,8 @@ using Bazaar.Client.GeneticMemory.Avalonia;
 using Bazaar.Client.Kodo;
 using Bazaar.Client.Linux;
 using Bazaar.Client.Linux.Updates;
+using Bazaar.Client.PaneFeeds;
+using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Portability.Avalonia;
 using Bazaar.Client.Presence;
 using Bazaar.Client.TimeMachine;
@@ -35,6 +37,38 @@ public sealed class LinuxHeadTests : IDisposable
         var paths = new LinuxPaths(_state);
         var updates = UpdateHost.Create(_ => null, _state, _ => { }, TimeProvider.System, action => action());
         return LinuxHead.Create(new LinuxHeadOptions(null, paths, args, updates, _state, "test", _ => { }));
+    }
+
+    [AvaloniaFact]
+    public async Task Default_tabs_carry_every_composed_pane_but_the_chat()
+    {
+        await using var head = Create();
+
+        var kinds = LinuxLayout.DefaultKinds(head.Registry);
+
+        Assert.Equal([PaneKinds.Dashboard, PaneKinds.Constellation, PaneKinds.VaultSearch], kinds.Take(3));
+        Assert.DoesNotContain(LinuxLayout.ChatKind, kinds);
+        foreach (var kind in new[] { PaneKinds.Hive, PaneKinds.Council, PaneKinds.Settings, PaneKinds.Calendar, PaneKinds.Org, PaneKinds.Terminal, PaneKinds.Alerts })
+        {
+            Assert.Contains(kind, kinds);
+        }
+
+        Assert.Equal(kinds.Length, kinds.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [AvaloniaFact]
+    public async Task Every_default_tab_opens_with_its_empty_model_without_the_generic_fallback()
+    {
+        await using var head = Create();
+
+        // These panes need a provider or repository name that only the user or the server can give, so they have no valid empty model.
+        string[] needsServerContext = [PaneKinds.GitSolarSystem, "git.prs", "git.pr", "git.diff"];
+        foreach (var kind in LinuxLayout.DefaultKinds(head.Registry).Where(k => !needsServerContext.Contains(k)))
+        {
+            var pane = head.Registry.Create(new PaneDescriptor(kind, kind, string.Empty, PaneEmptyModels.For(kind)));
+
+            Assert.False(pane is GenericPaneViewModel, $"{kind} rendered generically with its empty model");
+        }
     }
 
     [AvaloniaFact]

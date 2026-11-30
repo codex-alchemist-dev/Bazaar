@@ -115,7 +115,7 @@ public sealed class NpgsqlSettingStore(NpgsqlDataSource dataSource, ISettingAudi
             cancellationToken).ConfigureAwait(false);
 
         if (evaluation.Outcome == SettingWriteOutcome.Accepted)
-            await UpsertAsync(conn, tx, definition, scopeId, actor.Action.ToString(), evaluation.ValueJson, cancellationToken).ConfigureAwait(false);
+            await UpsertAsync(conn, tx, definition, scopeId, actor.Principal.ToString(), evaluation.ValueJson, cancellationToken).ConfigureAwait(false);
 
         await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
         return result;
@@ -158,12 +158,15 @@ public sealed class NpgsqlSettingStore(NpgsqlDataSource dataSource, ISettingAudi
     }
 
     /// <summary>Install settings take no scope id; project and agent settings must name one. Matches the table's CHECK.</summary>
-    private static string? ScopeError(SettingDefinition definition, string scopeId) =>
-        definition.Scope == SettingScope.Install
-            ? scopeId.Length > 0 ? $"'{definition.Name}' is an install setting and takes no scope id." : null
-            : scopeId.Length == 0 ? $"'{definition.Name}' is a {ScopeName(definition.Scope)} setting and needs a scope id." : null;
+    private static string? ScopeError(SettingDefinition definition, string scopeId) => definition.Scope switch
+    {
+        var scope when scope == SettingScope.Install && scopeId.Length > 0 => $"'{definition.Name}' is an install setting and takes no scope id.",
+        var scope when scope == SettingScope.Install => null,
+        _ when scopeId.Length == 0 => $"'{definition.Name}' is a {ScopeName(definition.Scope)} setting and needs a scope id.",
+        _ => null,
+    };
 
-    private static string ScopeName(SettingScope scope) => scope.Name;
+    private static string ScopeName(SettingScope scope) => scope.ToString().ToLowerInvariant();
 
     private static bool SameJson(string stored, string canonical) =>
         JsonNode.DeepEquals(JsonNode.Parse(stored), JsonNode.Parse(canonical));

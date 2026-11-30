@@ -48,7 +48,7 @@ public sealed class ExportFrameworkModuleTests
     private static SettingEvaluation Evaluate(SettingDefinition definition, string json, SettingRole role = SettingRole.Operator)
     {
         using var doc = JsonDocument.Parse(json);
-        return definition.Evaluate(new SettingActor(Cdax.Core.Principal.User("test"), role), doc.RootElement);
+        return definition.Evaluate(new SettingActor(Principal.User("test"), role), doc.RootElement);
     }
 
     [Fact]

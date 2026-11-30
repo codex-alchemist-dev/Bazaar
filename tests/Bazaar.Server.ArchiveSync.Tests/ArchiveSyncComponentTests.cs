@@ -9,7 +9,7 @@ namespace Bazaar.Server.ArchiveSync.Tests;
 /// <summary>The module's manifest, settings and SQL (doc 76 sections 9.2, 9.4, 9.5).</summary>
 public sealed class ArchiveSyncComponentTests
 {
-    private static readonly SettingActor _operator = new(Cdax.Core.Principal.System("setup.plan"), SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("setup-plan"), SettingRole.Operator);
     private static readonly SettingRegistry _registry = SettingRegistry.Combine([], [new ArchiveSyncSettingContribution()]);
 
     private static SettingEvaluation Eval(string name, string json)

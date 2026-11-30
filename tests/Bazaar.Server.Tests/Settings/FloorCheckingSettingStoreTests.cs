@@ -1,6 +1,6 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Settings;
-using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;
@@ -47,7 +47,7 @@ public sealed class FloorCheckingSettingStoreTests
         var entry = Assert.Single(sink.Entries);
         Assert.Equal(SettingWriteOutcome.Rejected, entry.Outcome);
         Assert.Equal(key, entry.Key);
-        Assert.Equal(_owner.Action, entry.Actor);
+        Assert.Equal(_owner.Principal.Id, entry.Actor.Actor.Id);
         Assert.Equal(proposed, entry.NewValueJson);
         Assert.NotNull(entry.Reason);
     }
@@ -78,7 +78,7 @@ public sealed class FloorCheckingSettingStoreTests
         Assert.Equal(SettingWriteOutcome.Accepted, entry.Outcome);
         Assert.Equal("60", entry.OldValueJson);
         Assert.Equal("30", entry.NewValueJson);
-        Assert.Equal(_owner.Action, entry.Actor);
+        Assert.Equal(_owner.Principal.Id, entry.Actor.Actor.Id);
         Assert.Null(entry.Reason);
     }
 
@@ -123,7 +123,7 @@ public sealed class FloorCheckingSettingStoreTests
     {
         var tier3 = new SettingKey<IReadOnlyList<Tier3Action>>(_tier3, SecuritySettings.DefaultTier3Actions, SettingScope.Install, SettingRole.Owner, "Test copy.");
         var sink = new InMemorySettingAuditSink();
-        var inner = new InMemorySettingStore(new SettingRegistry([tier3], BazaarSettingScopes.Catalogue), sink);
+        var inner = new InMemorySettingStore(new SettingRegistry([tier3]), sink);
         var store = new FloorCheckingSettingStore(inner, sink);
 
         var result = await store.SetAsync(tier3, [Tier3Action.Captcha], _owner, "", TestContext.Current.CancellationToken);
