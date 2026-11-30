@@ -163,7 +163,13 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, AlertsComponent.Manifest
 }
 
 app.MapBazaarSettingsRoutes(HttpCallerGuard.Guarded);
-app.MapBazaarMailCredentialRoutes(HttpCallerGuard.Guarded);
+// Mailbox credential routes (doc 22 WP9): mapped only when the Identity module and its HTTP adapter are on, so otherwise they answer 404.
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent.ManifestDefinition)
+    && CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Mail.BuiltIn.Identity.Http.MailCredentialHttpComponent.ManifestDefinition))
+{
+    app.MapBazaarMailCredentialRoutes(HttpCallerGuard.Guarded);
+}
+
 app.MapBazaarDeviceEnrolmentRoutes();
 app.MapCommunityLog();
 app.MapBazaarTalentToolGrants(route => route.RequireBazaarAuth());
