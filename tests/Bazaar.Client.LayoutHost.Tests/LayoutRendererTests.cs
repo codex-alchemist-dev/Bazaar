@@ -58,6 +58,41 @@ public class LayoutRendererTests
     }
 
     [AvaloniaFact]
+    public async Task A_pane_with_a_server_feed_opens_at_once_and_is_rebuilt_with_the_servers_model()
+    {
+        var registry = new PaneRegistry();
+        registry.Register("k.live", d => new Vm(d.Kind, d.Model.GetRawText()));
+        registry.RegisterView<Vm>(vm => new TextBlock { Text = vm.Title });
+        var gate = new TaskCompletionSource<JsonElement>();
+        var view = new LayoutRenderer(
+            registry,
+            emptyModel: _ => JsonElement.Parse("""{"state":"empty"}"""),
+            liveModel: kind => kind == "k.live" ? gate.Task : null).Render(Pane("k.live"));
+
+        Assert.Contains("""{"state":"empty"}""", Texts(view));
+
+        gate.SetResult(JsonElement.Parse("""{"state":"live"}"""));
+        for (int i = 0; i < 50 && !Texts(view).Contains("""{"state":"live"}"""); i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            await Task.Delay(20);
+        }
+
+        Assert.Contains("""{"state":"live"}""", Texts(view));
+    }
+
+    [AvaloniaFact]
+    public void Many_tabs_sit_in_a_strip_that_scrolls_sideways()
+    {
+        var tabs = new LayoutRenderer(Registry([])).Render(
+            new PlacedNode(PlacedKind.Tabs, null, null, null, [.. Enumerable.Range(0, 40).Select(i => Pane("k.ok", "t" + i))]));
+
+        var scroll = tabs.GetLogicalDescendants().OfType<ScrollViewer>().First(v => v.Content is StackPanel { Orientation: Avalonia.Layout.Orientation.Horizontal });
+        Assert.Equal(Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, scroll.HorizontalScrollBarVisibility);
+        Assert.Equal(40, tabs.GetLogicalDescendants().OfType<Button>().Count(b => b.Name == LayoutRenderer.TabName));
+    }
+
+    [AvaloniaFact]
     public void Choosing_tabs_again_and_again_never_re_parents_a_pane()
     {
         var tabs = new LayoutRenderer(Registry([])).Render(
