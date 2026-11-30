@@ -212,6 +212,7 @@ public static class SetupWizardSteps
                 JoinChoices = JoinModules,
             },
         ]),
+        ModelSourcesStep.Create(),
         EmailStep(),
         ScamMailStep(),
         RemoteAccessStep.Create(),

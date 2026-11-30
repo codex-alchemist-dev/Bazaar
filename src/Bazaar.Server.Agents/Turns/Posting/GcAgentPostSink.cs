@@ -138,6 +138,7 @@ public sealed class GcAgentPostSink : IAgentPostSink
             Message = body,
             Mentions = mentions.Targets,
             Soul = soul,
+            TurnId = turnId,
         };
         var result = await _writer.AppendAsync(request, cancellationToken).ConfigureAwait(false);
 
