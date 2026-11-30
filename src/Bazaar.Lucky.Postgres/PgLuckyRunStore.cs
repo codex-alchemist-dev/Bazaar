@@ -3,7 +3,7 @@ using System.Text.Json;
 using Bazaar.Lucky;
 using Npgsql;
 
-namespace Bazaar.Server.Host.Lucky;
+namespace Bazaar.Lucky.Postgres;
 
 /// <summary>The Postgres <see cref="ILuckyRunStore"/> on the <c>lucky_run</c> table (component migration lucky 0001).</summary>
 public sealed class PgLuckyRunStore(NpgsqlDataSource dataSource) : ILuckyRunStore

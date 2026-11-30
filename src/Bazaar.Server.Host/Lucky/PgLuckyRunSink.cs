@@ -12,8 +12,9 @@ using Npgsql;
 namespace Bazaar.Server.Host.Lucky;
 
 /// <summary>
-/// The Postgres-backed <see cref="ILuckyRunSink"/> (doc 26, section 6). It is host composition, not a module: it uses the GC,
-/// inbox and Kanban services directly, and the Lucky module stays free of server references.
+/// The Postgres-backed <see cref="ILuckyRunSink"/> (doc 26, section 6). It stays in host composition: it uses the GC, inbox and Kanban
+/// services directly, and <c>Bazaar.RyuseiFuda</c> references <c>Bazaar.Server</c>, so no module can reach <c>TaskService</c> yet.
+/// The other Lucky stores are in <c>Bazaar.Lucky.Postgres</c>.
 /// </summary>
 /// <remarks>
 /// Every step is keyed by the run, so a repeat call writes nothing new:

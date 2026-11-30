@@ -1,6 +1,7 @@
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
+using Bazaar.Lucky.Postgres;
 using Bazaar.Roles.Postgres;
 using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Sanitization;
@@ -246,15 +247,11 @@ public static class HostApplicationExtensions
             services.TryAddSingleton<ITextSanitizer, TextSanitizer>();
         }
 
-        // Lucky runs (docs/design/26-fun-systems.md, section 6): the host supplies the run store and the side-effect sink.
+        // Lucky runs (docs/design/26-fun-systems.md, section 6): the Postgres provider supplies the stores; the host supplies the
+        // side-effect sink, which needs the Kanban task service (see PgLuckyRunSink).
         if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id))
         {
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyRunStore>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyRunStore(sp.GetRequiredService<NpgsqlDataSource>()));
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyOptInStore>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyOptInStore(sp.GetRequiredService<NpgsqlDataSource>()));
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyCandidateSource>(sp =>
-                new Bazaar.Server.Host.Lucky.PgLuckyCandidateSource(sp.GetRequiredService<NpgsqlDataSource>()));
+            services.AddBazaarLuckyPostgres();
             services.TryAddSingleton<Bazaar.Lucky.ILuckyRunSink>(sp =>
             {
                 var ds = sp.GetRequiredService<NpgsqlDataSource>();
