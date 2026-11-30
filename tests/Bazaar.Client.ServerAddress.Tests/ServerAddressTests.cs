@@ -127,3 +127,66 @@ public sealed class ServerAddressTests : IDisposable
         Assert.Same(before, ClientServer.Current);
     }
 }
+
+public sealed class ServerAddressEditorTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "bazaar-sae-" + Guid.NewGuid().ToString("N"));
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_dir)) Directory.Delete(_dir, recursive: true);
+    }
+
+    private ServerAddressEditor Editor(string? envUrl = null) =>
+        new(new ServerAddressFile(_dir), name => name == ServerAddressStartup.UrlVariable ? envUrl : null);
+
+    [Fact]
+    public void A_valid_address_is_saved_and_loaded_back_by_a_new_editor()
+    {
+        var editor = Editor();
+        editor.Url = " http://localhost:7390/ ";
+
+        Assert.True(editor.Save());
+        Assert.Equal(ServerAddressEditor.SavedText, editor.Status);
+        Assert.Null(editor.Error);
+
+        var again = Editor();
+        again.Load();
+        Assert.Equal("http://localhost:7390/", again.Url);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("http://bazaar.example/")]
+    [InlineData("https://bazaar.example/")]
+    [InlineData("nonsense")]
+    public void A_refused_address_is_not_saved_and_says_why(string url)
+    {
+        var editor = Editor();
+        editor.Url = url;
+
+        Assert.False(editor.Save());
+        Assert.False(string.IsNullOrWhiteSpace(editor.Error));
+        Assert.Null(new ServerAddressFile(_dir).Load());
+    }
+
+    [Fact]
+    public void Clearing_removes_the_saved_address()
+    {
+        var editor = Editor();
+        editor.Url = "http://localhost:7390/";
+        editor.Save();
+
+        editor.Clear();
+
+        Assert.Null(new ServerAddressFile(_dir).Load());
+        Assert.Equal(ServerAddressEditor.ClearedText, editor.Status);
+    }
+
+    [Fact]
+    public void The_environment_override_is_named_when_it_is_set()
+    {
+        Assert.Null(Editor().OverrideNote);
+        Assert.Contains(ServerAddressStartup.UrlVariable, Editor("http://localhost:1/").OverrideNote, StringComparison.Ordinal);
+    }
+}
