@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval;
+namespace Bazaar.Server.Constellation.GraphRetrieval;
 
 /// <summary>A node reached by expansion. <see cref="Level"/> is the hop count of its best path; seeds are level 0 with predecessor -1.</summary>
 public readonly record struct ReachedNode(int Node, int Level, double Score, int Predecessor, GraphEdgeKind PredecessorKind);

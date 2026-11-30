@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval;
+namespace Bazaar.Server.Constellation.GraphRetrieval;
 
 /// <summary>
 /// The graph kernel seam (doc 64 section 4.2): heavy graph inner loops over a <see cref="GraphSnapshot"/>.

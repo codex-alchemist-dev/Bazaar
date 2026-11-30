@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval;
+namespace Bazaar.Server.Constellation.GraphRetrieval;
 
 internal readonly record struct Neighbour(int Node, byte Kind, double Weight);
 

@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval;
+namespace Bazaar.Server.Constellation.GraphRetrieval;
 
 /// <summary>
 /// The multi-core CPU <see cref="IGraphKernel"/> (doc 64 sections 4.2 and 6): typed weighted expansion, DAG closure,

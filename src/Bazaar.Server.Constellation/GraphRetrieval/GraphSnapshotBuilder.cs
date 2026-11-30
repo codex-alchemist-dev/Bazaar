@@ -1,4 +1,4 @@
-namespace Bazaar.Server.GraphRetrieval;
+namespace Bazaar.Server.Constellation.GraphRetrieval;
 
 /// <summary>
 /// Builds a <see cref="GraphSnapshot"/> from document ids and typed edges. Dense node ids follow the ordinal order of the
