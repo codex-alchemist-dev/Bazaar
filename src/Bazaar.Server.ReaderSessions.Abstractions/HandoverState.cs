@@ -1,4 +1,6 @@
-namespace Bazaar.Server.Security.Readers;
+using Bazaar.Server.Security.Readers;
+
+namespace Bazaar.Server.ReaderSessions;
 
 /// <summary>Where a hand-over stands. Released is reached only by an owner, and never makes it deliverable to actors.</summary>
 public enum HandoverStatus
