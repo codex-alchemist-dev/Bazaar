@@ -16,6 +16,7 @@ using Bazaar.Server.ArchiveSync.Postgres;
 using Bazaar.Server.Alerts.Postgres;
 using Bazaar.Server.AuditReader.Postgres;
 using Bazaar.Server.AuditSinks.Postgres;
+using Bazaar.Server.Quarantine.Postgres;
 using Bazaar.Server.AuditView.Postgres;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
@@ -152,7 +153,6 @@ public static class HostApplicationExtensions
         services.AddBazaarHostInterrupts();
         services.AddBazaarHostConstitution();
         services.AddBazaarSync(configuration);
-        services.AddBazaarAgentSafety(configuration);
         services.AddBazaarGeneticMemoryReview();
         services.AddBazaarGeneticMemoryPostgres();
         services.AddBazaarIdentityKekPostgres();
@@ -171,17 +171,14 @@ public static class HostApplicationExtensions
         services.AddBazaarInstallPostgres();
         services.AddBazaarAgentsPostgres();
         services.AddBazaarGitHubPostgres();
-        services.AddBazaarAgentSafetyPostgres();
-        services.AddBazaarAgentSafetyModule(configuration);
+        // The durable quarantine store (doc 15), bound before the coding harness ports so the fail-closed stand-in is not the one used.
+        services.AddBazaarQuarantinePostgres();
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
-        services.AddBazaarDiagnosticsModule(configuration);
-        services.AddBazaarDiagnosticsPostgres();
         services.AddBazaarIssueFilerPostgres();
         services.TryAddSingleton<Bazaar.Server.IssueFiler.Sinks.GitHub.IIssueGitHubTokenSource, IssueFilerGitHubTokenSource>();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
-        services.AddBazaarRetirementLedgerPostgres();
         services.AddBazaarGateway();
         services.AddBazaarGatewayRetentionPostgres();
         services.AddBazaarSecretStore(configuration);

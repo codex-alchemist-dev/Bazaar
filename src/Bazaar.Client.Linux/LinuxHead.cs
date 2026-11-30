@@ -116,6 +116,12 @@ internal sealed class LinuxHead : IAsyncDisposable
             log($"Bazaar: {ex.Message}");
         }
 
+        // The dev environment (BAZAAR_TOKEN) is a signed-in token for the panes too, so the pane routes and the chat agree on who is connected.
+        if (options.Settings is { Token: { Length: > 0 } devToken } && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(ChatConnectionSettings.TokenVariable)))
+        {
+            ClientCredential.Use(() => devToken);
+        }
+
         // The saved session was loaded by Program.Main before the window (LinuxClientSessions.StartCredential), so the pane feeds carry it.
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
         _feeds = ServerPaneFeeds.Create(ClientServer.Current, "linux", options.ProjectId);
@@ -160,6 +166,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
             .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
             .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
+            .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(Bazaar.SupportBundle.ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
             .WithCommunity(ClientServer.Current)

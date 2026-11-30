@@ -37,6 +37,17 @@ public sealed class ModuleRebuildComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddSingleton<IModuleHealth>(new ModuleRebuildHealth(ManifestDefinition));
+        if (configuration["ModuleRebuild:Build:ProjectPath"] is { Length: > 0 } project && configuration["ModuleRebuild:Build:WorkRoot"] is { Length: > 0 } work)
+        {
+            // Degrades: without the install-set service there is no module set to build, so the producer stays the unconfigured one.
+            services.TryAddSingleton<IServerBuildProducer>(sp => sp.GetService<Bazaar.InstalledModules.IInstalledModules>() is { } installed
+                ? new DotnetPublishProducer(
+                    new DotnetPublishOptions(project, work, configuration["ModuleRebuild:Build:Dotnet"] ?? "dotnet", Version: configuration["ModuleRebuild:Build:Version"] ?? "0.0.0"),
+                    installed,
+                    new SystemProcessRunner())
+                : new UnconfiguredServerBuildProducer());
+        }
+
         services.TryAddSingleton<IServerBuildProducer, UnconfiguredServerBuildProducer>();
         if (configuration["ModuleRebuild:Apply:Mode"] == "sentinel"
             && configuration["ModuleRebuild:Signer"] == "dev"
@@ -46,17 +57,37 @@ public sealed class ModuleRebuildComponent : ICdaxModule
             && configuration["ModuleRebuild:DevSignerKeyId"] is { Length: > 0 } keyId)
         {
             // Development signing only. Production custody is the owner's choice and is not wired here.
-            services.TryAddSingleton<IServerSlotApply>(_ => new Bazaar.ModuleRebuild.Kodo.SentinelSlotApply(
+            services.TryAddSingleton<IServerSlotApply>(sp => new Bazaar.ModuleRebuild.Kodo.SentinelSlotApply(
                 new Cdax.Kodo.Sentinel.SlotStager(
                     new Bazaar.ModuleRebuild.Kodo.RuntimeRootReader(runtimeRoot),
                     new Bazaar.ModuleRebuild.Kodo.DirectorySlotWriter(runtimeRoot),
                     new Bazaar.ModuleRebuild.Kodo.DevRuntimeSigner(keyId, keyPath),
-                    guard: null),
+                    guard: sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>() is { } gate ? new GateGuard(gate) : null),
                 dataRoot,
                 TimeProvider.System));
         }
 
         services.TryAddSingleton<IServerSlotApply, UnconfiguredServerSlotApply>();
+        if (configuration["ModuleRebuild:Clients:SourceRoot"] is { Length: > 0 } sourceRoot)
+        {
+            // Degrades: without the shipped catalogue, the company's identity or its output folder there is nothing to build, so the step stays the unconfigured one.
+            services.TryAddSingleton<IClientRebuild>(sp =>
+                sp.GetService<Bazaar.InstalledModules.ShippedModules>() is { } shipped
+                && sp.GetService<Bazaar.CompanyIdentity.CompanyServerIdentity>() is { } identity
+                && sp.GetService<Bazaar.Server.CompanyBuild.CompanyBuildOutputLayout>() is { } layout
+                    ? new CompanyBuildClientRebuild(
+                        shipped.Manifests,
+                        identity,
+                        layout,
+                        new ClientRebuildOptions(
+                            sourceRoot,
+                            configuration["ModuleRebuild:Clients:IdentitySourceDirectory"] is { Length: > 0 } identityDir ? identityDir : Path.Combine(sourceRoot, "src", "Bazaar.Client.Core"),
+                            ClientTargets(sourceRoot, configuration["ModuleRebuild:Clients:Targets"]),
+                            int.TryParse(configuration["ModuleRebuild:Clients:MaxAttempts"], out var attempts) && attempts >= 1 ? attempts : Bazaar.Server.CompanyBuild.CompanyBuildRunner.DefaultMaxAttempts),
+                        Bazaar.Server.CompanyBuild.CompanyBuildTargets.PublishStep())
+                    : new UnconfiguredClientRebuild());
+        }
+
         services.TryAddSingleton<IClientRebuild, UnconfiguredClientRebuild>();
         services.TryAddSingleton<IRebuildSource>(sp => sp.GetService<IRebuildJobs>() is { } jobs ? new RebuildJobsSource(jobs) : new NoJobsSource());
         services.TryAddSingleton(sp => new ModuleRebuildRunner(
@@ -68,6 +99,30 @@ public sealed class ModuleRebuildComponent : ICdaxModule
         var seconds = int.TryParse(configuration["ModuleRebuild:PollSeconds"], out var s) && s >= 5 ? s : 30;
         services.AddSingleton<IHostedService>(sp => new ModuleRebuildWorker(sp.GetRequiredService<ModuleRebuildRunner>(), TimeSpan.FromSeconds(seconds)));
     }
+
+    /// <summary>The client targets named by <c>ModuleRebuild:Clients:Targets</c> (comma list of <c>desktop</c> and <c>android</c>); desktop when unset.</summary>
+    private static List<Bazaar.Server.CompanyBuild.Abstractions.CompanyBuildTarget> ClientTargets(string sourceRoot, string? names)
+    {
+        var wanted = (names ?? "desktop").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var targets = new List<Bazaar.Server.CompanyBuild.Abstractions.CompanyBuildTarget>();
+        if (wanted.Contains("desktop", StringComparer.OrdinalIgnoreCase))
+        {
+            targets.AddRange(Bazaar.Server.CompanyBuild.CompanyBuildTargets.Desktop(sourceRoot));
+        }
+
+        if (wanted.Contains("android", StringComparer.OrdinalIgnoreCase))
+        {
+            targets.Add(Bazaar.Server.CompanyBuild.CompanyBuildTargets.Android(sourceRoot));
+        }
+
+        return targets;
+    }
+}
+
+/// <summary>Lets Kodo's slot apply ask the incident freeze before staging and before the swap.</summary>
+internal sealed class GateGuard(Bazaar.InstalledModules.IInstalledModulesGate gate) : Cdax.Kodo.Sentinel.ISlotApplyGuard
+{
+    public string? Refusal() => gate.Refusal();
 }
 
 internal sealed class RebuildJobsSource(IRebuildJobs jobs) : IRebuildSource

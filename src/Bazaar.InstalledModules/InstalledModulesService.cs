@@ -81,16 +81,16 @@ public sealed class InstalledModulesService(
     }
 
     /// <inheritdoc />
-    public async Task<InstalledChangeResult> ApplySelectionAsync(string actor, IReadOnlyCollection<string> selectedModuleIds, CancellationToken ct = default)
+    public string? RenderSelection(IReadOnlyCollection<string> selectedModuleIds, out IReadOnlyList<string> problems)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
         ArgumentNullException.ThrowIfNull(selectedModuleIds);
-        var current = store.Read();
-        if (Held() is { } held)
-        {
-            return new InstalledChangeResult(false, current.Revision, new InstalledChangePreview("*", true, false, [held], [], held), false);
-        }
+        var (next, found) = Plan(selectedModuleIds);
+        problems = found;
+        return found.Count == 0 ? InstalledModulesFile.Render(store.Read().Revision + 1, next) : null;
+    }
 
+    private (Dictionary<string, bool> Choices, List<string> Problems) Plan(IReadOnlyCollection<string> selectedModuleIds)
+    {
         var wanted = new HashSet<string>(selectedModuleIds, StringComparer.Ordinal);
         var next = new Dictionary<string, bool>(StringComparer.Ordinal);
         foreach (var m in _byId.Values)
@@ -109,7 +109,21 @@ public sealed class InstalledModulesService(
             .Order(StringComparer.Ordinal)
             .ToList();
         var kernelOff = _byId.Values.Where(m => m.Kind == ComponentKind.Kernel && !On(m)).Select(m => m.Id).Order(StringComparer.Ordinal).ToList();
-        var problems = blockers.Concat(kernelOff.Select(k => k + " (kernel)")).ToList();
+        return (next, [.. blockers, .. kernelOff.Select(k => k + " (kernel)")]);
+    }
+
+    /// <inheritdoc />
+    public async Task<InstalledChangeResult> ApplySelectionAsync(string actor, IReadOnlyCollection<string> selectedModuleIds, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(actor);
+        ArgumentNullException.ThrowIfNull(selectedModuleIds);
+        var current = store.Read();
+        if (Held() is { } held)
+        {
+            return new InstalledChangeResult(false, current.Revision, new InstalledChangePreview("*", true, false, [held], [], held), false);
+        }
+
+        var (next, problems) = Plan(selectedModuleIds);
         var preview = new InstalledChangePreview("*", true, problems.Count == 0, problems, [], problems.Count == 0 ? null : "selection-invalid");
         if (problems.Count > 0)
         {
