@@ -55,6 +55,21 @@ public sealed class ConstellationRenderLoop : IDisposable
     }
 
     /// <summary>
+    /// Binds the renderer to any native surface (Win32, Xlib, Wayland or Android). Sets <see cref="IsAttached"/> from the result.
+    /// </summary>
+    /// <param name="surface">The native window and its size in pixels.</param>
+    /// <returns>The attach outcome, including the reason when the renderer cannot draw.</returns>
+    /// <exception cref="ObjectDisposedException">The loop has been disposed.</exception>
+    public RenderAttachResult Attach(RenderSurface surface)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        RenderAttachResult result = _renderer.Attach(surface);
+        IsAttached = result.Attached;
+        return result;
+    }
+
+    /// <summary>
     /// Replaces the topology shown by the renderer.
     /// </summary>
     /// <param name="scene">The new scene.</param>

@@ -13,7 +13,14 @@ public sealed class AndroidWire : IDisposable
 {
     private readonly CancellationTokenSource _stop = new();
 
-    private AndroidWire(WireClient client) => Client = client;
+    private AndroidWire(WireClient client, ICursorStore cursors)
+    {
+        Client = client;
+        Cursors = cursors;
+    }
+
+    /// <summary>The replay cursors, shared with the chat session and the wake fetch so a message read in one is not new to the other.</summary>
+    public ICursorStore Cursors { get; }
 
     /// <summary>The socket client. Requests wait for a connection and are retried across reconnects.</summary>
     public WireClient Client { get; }
@@ -29,13 +36,14 @@ public sealed class AndroidWire : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(clientBuild);
 
         Directory.CreateDirectory(stateDirectory);
+        var cursors = new FileCursorStore(Path.Combine(stateDirectory, "cursors.json"));
         var client = EndpointWireClient.Create(
             endpoint,
-            new FileCursorStore(Path.Combine(stateDirectory, "cursors.json")),
+            cursors,
             DeviceId(Path.Combine(stateDirectory, "device-id")),
             "android",
             clientBuild);
-        var wire = new AndroidWire(client);
+        var wire = new AndroidWire(client, cursors);
         _ = Task.Run(() => client.RunAsync(wire._stop.Token));
         return wire;
     }
