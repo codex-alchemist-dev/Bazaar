@@ -15,8 +15,8 @@ public sealed class ReputationPostgresComponent : ICdaxModule
         Id: "reputation-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["reputation"],
-        SoftDependsOn: ["psych-ward"],
+        DependsOn: [],
+        SoftDependsOn: ["reputation", "psych-ward"],
         Provides: ["feature:reputation-postgres"],
         Description: "Postgres provider for reputation data.",
         Tags: ["agents", "provider"]);
