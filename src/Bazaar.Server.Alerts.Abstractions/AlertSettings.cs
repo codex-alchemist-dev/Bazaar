@@ -2,17 +2,29 @@ using Cdax.Settings;
 
 namespace Bazaar.Server.Alerts;
 
-/// <summary>The Alert module's operator settings (docs/design/96 section 11). Per-tier policy keys (<c>alerts.policy.*</c>) are read from the tier registry's defaults until a settings editor for maps exists.</summary>
+/// <summary>
+/// The Alert module's operator settings (docs/design/96 section 11). The per-tier policy keys (<c>alerts.policy.&lt;tier&gt;.*</c>) are
+/// declared in <see cref="AlertPolicySettings"/> for each tier name of its catalogue (the shipped three and the names the setup wizard
+/// offers); any other tier key in <c>alerts.tiers</c> takes the shipped default for its rank.
+/// </summary>
 public static class AlertSettings
 {
+    /// <summary>The fewest tiers (matches <c>AlertTierRegistry.MinTiers</c>).</summary>
+    public const int MinTiers = 2;
+
+    /// <summary>The most tiers (matches <c>AlertTierRegistry.MaxTiers</c>).</summary>
+    public const int MaxTiers = 6;
+
     private static Func<int, string?> AtLeast(int min) => v => v >= min ? null : $"Must be at least {min}.";
 
     public static readonly SettingKey<IReadOnlyList<string>> Tiers = new(
         "alerts.tiers", ["green", "yellow", "red"], SettingScope.Install, SettingRole.Operator,
         "Alert tiers from lowest to highest, two to six keys. The top tier is never quieted and never cleared by silence.",
-        validate: v => v.Count is >= AlertTierRegistry.MinTiers and <= AlertTierRegistry.MaxTiers && v.Distinct(StringComparer.Ordinal).Count() == v.Count
+        validate: v => v.Count is >= MinTiers and <= MaxTiers
+            && v.Distinct(StringComparer.Ordinal).Count() == v.Count
+            && v.All(k => k.Length is > 0 and <= 32 && char.IsAsciiLetterLower(k[0]) && k.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c == '_'))
             ? null
-            : "Give two to six distinct tier keys.");
+            : "Give two to six distinct tier keys of lower-case letters, digits and underscores, each starting with a letter.");
 
     public static readonly SettingKey<string> DefaultGc = new(
         "alerts.default_gc", "general", SettingScope.Install, SettingRole.Operator,
@@ -24,7 +36,8 @@ public static class AlertSettings
 
     public static readonly SettingKey<string> QuietWindow = new(
         "alerts.quiet_window", "off", SettingScope.Install, SettingRole.Operator,
-        "Daily UTC window (HH:mm-HH:mm) that holds back every tier except the top one, or off.");
+        "Daily UTC window (HH:mm-HH:mm) that holds back every tier except the top one, or off.",
+        validate: v => AlertQuietWindow.TryParse(v, out _) ? null : "Give off, or a window such as 22:00-06:00 (UTC).");
 
     public static readonly SettingKey<int> YellowEscalateToRedHours = new(
         "alerts.tier.yellow.escalate_to_red_hours", 0, SettingScope.Install, SettingRole.Operator,
@@ -50,10 +63,16 @@ public static class AlertSettings
         "alerts.retention_days", 365, SettingScope.Install, SettingRole.Operator,
         "Days a resolved alert is kept.", validate: AtLeast(1));
 
+    public static readonly SettingKey<IReadOnlyList<string>> NotifyRecipients = new(
+        "alerts.notify.recipients", [], SettingScope.Install, SettingRole.Operator,
+        "Who the notification channels send reminders to, as 'channel_id=recipient' entries (an address, a device token). A channel with no entry is skipped.",
+        validate: AlertPolicySettings.CheckRecipients);
+
     public static IReadOnlyList<SettingDefinition> All { get; } =
     [
         Tiers, DefaultGc, MinLinesBetween, QuietWindow, YellowEscalateToRedHours, SnoozeMaxHours,
-        RemindersPerHourPerRecipient, RedEmergencyInterrupt, PublishPerMinute, RetentionDays,
+        RemindersPerHourPerRecipient, RedEmergencyInterrupt, PublishPerMinute, RetentionDays, NotifyRecipients,
+        .. AlertPolicySettings.AllTierKeys,
     ];
 }
 

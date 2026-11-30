@@ -162,7 +162,7 @@ A snapshot is a small set of static files, rendered by the server:
 | `status.css` | Styling (the page loads no external font, script or image) |
 | `freshness.js` | Optional, same-origin, no network calls: compares the current time with `valid_until` and shows a "this page may be out of date" banner |
 | `status.json` | The same data for programs (schema `bazaar.status/1`: `generatedAt`, `validUntil`, `components[]`, `incidents[]`, `maintenance[]`, `uptime`) |
-| `status.json.sig` | Detached Ed25519 signature over the canonical JSON (RFC 8785), if signing is on |
+| `status.json.sig` | Detached signature over the canonical JSON (RFC 8785), if signing is on. The file is `alg=`, `key=` and `sig=` lines, so a verifier chooses the algorithm by name. **PROPOSED (2026-11-30, owner pending):** until an Ed25519 engine is bound in Identity (doc 14), `alg` is `ecdsa-p256-sha256` (IEEE P1363 `r \|\| s`, base64) and `key` is `status-<version>`; `ed25519` is added later without a format change |
 | `feed.atom` | Atom feed of incident updates |
 | `history/<yyyy-mm>.json` | Resolved incidents by month (older ones are not re-rendered into the main page) |
 
@@ -599,3 +599,13 @@ Each is one project or file group with tests, its own branch `agent/<wp-id>`, me
 11. **First-wave sinks.** FileSystem, GitHub Pages and S3 are proposed; the owner may name the host the owner's install will use first.
 12. **Public component names and the default uptime figure** for the owner's own instance, including whether the owner's page is public at all.
 13. **External email to tickets** (a support mailbox): wanted, and via a reader session.
+
+## Implementation notes (2026-11-30, PROPOSED, owner confirmation pending)
+
+Built in `src/` (PRs #2169, the doc 77 Postgres PR and the optional-modules PR): `StatusIncidents` with sinks FileSystem, GitHubPages and S3, `Support`, `.Postgres` stores, `KodoBridge`, `Support.GcBridge`, `StatusIncidents.Subscribers` and the Conduit `IExposureState`. Differences and gaps:
+
+- Migrations live under `Sql/components/status_incidents/` and `Sql/components/support/` (namespace with `_`), not `Data/Sql/status-incidents/`.
+- Subscribers declare `SoftDependsOn` both `email` and `mail-delivery` (the mail ports need the latter). Section 16 has no subscriber schema, so no subscriber store exists yet; audit kinds `status.subscriber.add`, `.remove` and `.notify` and the capability `status.settings` are placeholders.
+- `Support.Sla` is not built: section 9.9 names no fields, targets or rules. The `/public-status/*` route is not built (needs an Abstractions port and a Host edit). `support.agent.cooldown_minutes` defaults to 5.
+- `StatusIncidents.IdentitySigner` is not built: Identity has no asymmetric key kind or sign-bytes and public-key-export port (only HMAC bearer tokens), and section 7 needs a detached Ed25519 signature.
+- `PeerToPeer` exposure is treated as `Public` (the protective reading) until question 5 is answered. The Kodo bridge derives its single incident from the `frozen` state with ref `incident-mode`, because Kodo's snapshot has no incident id.

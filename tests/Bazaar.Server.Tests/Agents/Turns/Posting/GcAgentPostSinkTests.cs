@@ -8,6 +8,7 @@ using Bazaar.Server.Gc.Mentions;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Mentions;
 using Bazaar.Souls.Abstractions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -413,6 +414,120 @@ public sealed class GcAgentPostSinkTests
     }
 
     /// <summary>Records every append and answers a repeated (author, client message id) with the original, like the real writer.</summary>
+    private static GcMentionRoster Roster() => new(_owner,
+    [
+        new GcMentionMember(_agentId, "me"),
+        new GcMentionMember(_ana, "ana"),
+        new GcMentionMember(_ben, "ben"),
+        new GcMentionMember(_carl, "carl"),
+    ]);
+
+    private static (GcAgentPostSink Sink, RecordingGcLogWriter Log, RecordingInboxWriter Inbox, InMemoryBroadcastRateCounter Counter) BroadcastSink(
+        BroadcastLimits? limits, bool withCounter = true)
+    {
+        var log = new RecordingGcLogWriter();
+        var inbox = new RecordingInboxWriter();
+        var counter = new InMemoryBroadcastRateCounter();
+        var service = new BroadcastMentionService(limits is null ? null : new FixedLimits(limits), withCounter ? counter : null);
+        var sink = new GcAgentPostSink(log, new PlaintextGcBodyCodec(), new ScriptedLoopGuard(), Souls,
+            new FixedDirectory(Roster()), inbox, broadcast: service);
+        return (sink, log, inbox, counter);
+    }
+
+    [Fact]
+    public async Task An_agent_at_here_mentions_every_other_active_member_and_wakes_them_with_ordinary_mention_rows()
+    {
+        var (sink, log, inbox, counter) = BroadcastSink(new BroadcastLimits(BroadcastPolicy.OwnerAndAgentsRateLimited, 2));
+
+        await sink.PostAsync(_agentId, _turnId, _gcId.ToString("D"), "Heads up @here, build is red.", TestContext.Current.CancellationToken);
+
+        Assert.Equal(new[] { _ana, _ben, _carl }.Order(), Assert.Single(log.Requests).Mentions.Order());
+        Assert.Equal(new[] { _ana, _ben, _carl }.Order(), inbox.Written.Select(r => r.PrincipalId).Order());
+        Assert.All(inbox.Written, r => Assert.Equal(InboxReason.Mention, r.Reason));
+        Assert.Equal(1, counter.CountInLastHour(_gcId, _agentId));
+    }
+
+    [Fact]
+    public async Task An_agent_broadcast_over_the_hourly_rate_is_posted_as_plain_text_with_no_mentions()
+    {
+        var (sink, log, inbox, counter) = BroadcastSink(new BroadcastLimits(BroadcastPolicy.OwnerAndAgentsRateLimited, 1));
+        var ct = TestContext.Current.CancellationToken;
+        var gc = _gcId.ToString("D");
+
+        await sink.PostAsync(_agentId, _turnId, gc, "First @all.", ct);
+        await sink.PostAsync(_agentId, Guid.NewGuid(), gc, "Second @all, over the limit.", ct);
+
+        Assert.Equal(2, log.Requests.Count);
+        Assert.Equal(3, log.Requests[0].Mentions.Count);
+        Assert.Empty(log.Requests[1].Mentions);
+        Assert.Equal(3, inbox.Written.Count);
+        Assert.Equal(1, counter.CountInLastHour(_gcId, _agentId));
+    }
+
+    [Fact]
+    public async Task An_over_limit_broadcast_still_keeps_the_ordinary_mentions_in_the_same_post()
+    {
+        var (sink, log, inbox, _) = BroadcastSink(new BroadcastLimits(BroadcastPolicy.OwnerAndAgentsRateLimited, 0));
+
+        await sink.PostAsync(_agentId, _turnId, _gcId.ToString("D"), "@all and @ana please look.", TestContext.Current.CancellationToken);
+
+        Assert.Equal(_ana, Assert.Single(Assert.Single(log.Requests).Mentions));
+        Assert.Equal(_ana, Assert.Single(inbox.Written).PrincipalId);
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task An_owner_only_policy_or_a_missing_settings_or_counter_source_falls_back_to_owner_only(bool ownerOnlyPolicy, bool noLimits)
+    {
+        var limits = noLimits ? null : new BroadcastLimits(ownerOnlyPolicy ? BroadcastPolicy.OwnerOnly : BroadcastPolicy.OwnerAndAgentsRateLimited, 5);
+        var (sink, log, inbox, _) = BroadcastSink(limits);
+
+        await sink.PostAsync(_agentId, _turnId, _gcId.ToString("D"), "@here anyone?", TestContext.Current.CancellationToken);
+
+        Assert.Empty(Assert.Single(log.Requests).Mentions);
+        Assert.Empty(inbox.Written);
+    }
+
+    [Fact]
+    public async Task A_missing_rate_counter_makes_agent_broadcasts_owner_only()
+    {
+        var (sink, log, inbox, _) = BroadcastSink(new BroadcastLimits(BroadcastPolicy.OwnerAndAgentsRateLimited, 5), withCounter: false);
+
+        await sink.PostAsync(_agentId, _turnId, _gcId.ToString("D"), "@all hello", TestContext.Current.CancellationToken);
+
+        Assert.Empty(Assert.Single(log.Requests).Mentions);
+        Assert.Empty(inbox.Written);
+    }
+
+    [Fact]
+    public async Task A_broadcast_in_a_code_span_is_plain_text_and_uses_no_rate()
+    {
+        var (sink, log, _, counter) = BroadcastSink(new BroadcastLimits(BroadcastPolicy.OwnerAndAgentsRateLimited, 2));
+
+        await sink.PostAsync(_agentId, _turnId, _gcId.ToString("D"), "Use `@here` to ping.", TestContext.Current.CancellationToken);
+
+        Assert.Empty(Assert.Single(log.Requests).Mentions);
+        Assert.Equal(0, counter.CountInLastHour(_gcId, _agentId));
+    }
+
+    [Fact]
+    public async Task A_retried_broadcast_post_is_not_counted_twice()
+    {
+        var (sink, _, _, counter) = BroadcastSink(new BroadcastLimits(BroadcastPolicy.OwnerAndAgentsRateLimited, 5));
+        var ct = TestContext.Current.CancellationToken;
+
+        await sink.PostAsync(_agentId, _turnId, _gcId.ToString("D"), "@here once", ct);
+        await sink.PostAsync(_agentId, _turnId, _gcId.ToString("D"), "@here once", ct);
+
+        Assert.Equal(1, counter.CountInLastHour(_gcId, _agentId));
+    }
+
+    private sealed class FixedLimits(BroadcastLimits limits) : IBroadcastLimitSource
+    {
+        public ValueTask<BroadcastLimits> GetAsync(CancellationToken ct) => ValueTask.FromResult(limits);
+    }
+
     private sealed class RecordingGcLogWriter : IGcLogWriter
     {
         private readonly Dictionary<(Guid Author, string ClientMsgId), AppendResult> _seen = [];
