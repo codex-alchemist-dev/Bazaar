@@ -1,6 +1,8 @@
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.CompanyIdentity;
+using Bazaar.Client.Transport.WebSocket;
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Wire.Abstractions;
 
 namespace Bazaar.Client.Abstractions.Wire;
 
@@ -53,13 +55,45 @@ public static class EndpointWireClient
                     (_, certificate, _, _) => certificate is not null && ServerPin.Matches(certificate, pin));
     }
 
+    /// <summary>
+    /// The transports for an endpoint (doc 90 section 4.1): the floor <c>ws</c> connector, pinned for https, plus every connector the head
+    /// installed, with the codecs they can run. An endpoint that must not be contacted gets a transport that refuses every connection.
+    /// </summary>
+    public static IWireTransportFactory CreateNegotiatingTransport(ServerEndpoint endpoint, WireClientTransportSet? installed = null)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+
+        var refusal = endpoint.RefusalReason();
+        if (refusal is not null)
+        {
+            return new RefusingTransport(refusal);
+        }
+
+        var pin = endpoint.KeyHashPin;
+        var set = installed ?? WireClientTransportSet.Floor;
+        var ws = new WebSocketWireConnector(new WebSocketConnectorOptions
+        {
+            BaseAddress = SocketUri(endpoint),
+            Configure = pin is null
+                ? null
+                : options => options.RemoteCertificateValidationCallback =
+                    (_, certificate, _, _) => certificate is not null && ServerPin.Matches(certificate, pin),
+        });
+        return new NegotiatingWireTransportFactory(
+            SocketUri(endpoint),
+            [.. set.Connectors, ws],
+            [WireNames.Json, .. set.Codecs.Select(c => c.Name).Where(n => n != WireNames.Json)],
+            set.TransportOrder);
+    }
+
     /// <summary>Creates the client. The caller starts <see cref="WireClient.RunAsync"/> and cancels it on shutdown.</summary>
     /// <param name="endpoint">The server this client reaches.</param>
     /// <param name="cursors">Where replay cursors are kept.</param>
     /// <param name="deviceId">Stable device id sent in <c>hello</c>.</param>
     /// <param name="deviceClass">Device class the server uses to pick a UI profile, such as <c>android</c>.</param>
     /// <param name="clientBuild">Build label sent in <c>hello</c>.</param>
-    public static WireClient Create(ServerEndpoint endpoint, ICursorStore cursors, string deviceId, string deviceClass, string clientBuild)
+    /// <param name="installed">Transport and codec modules this head installed besides the floor; null runs <c>ws</c> and JSON only.</param>
+    public static WireClient Create(ServerEndpoint endpoint, ICursorStore cursors, string deviceId, string deviceClass, string clientBuild, WireClientTransportSet? installed = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
         ArgumentNullException.ThrowIfNull(cursors);
@@ -67,8 +101,10 @@ public static class EndpointWireClient
         ArgumentException.ThrowIfNullOrWhiteSpace(deviceClass);
         ArgumentException.ThrowIfNullOrWhiteSpace(clientBuild);
 
+        var transport = CreateNegotiatingTransport(endpoint, installed);
+        var set = installed ?? WireClientTransportSet.Floor;
         return new WireClient(
-            CreateTransport(endpoint),
+            transport,
             new JsonWireCodec(),
             cursors,
             new WireClientOptions
@@ -77,6 +113,8 @@ public static class EndpointWireClient
                 DeviceClass = deviceClass,
                 ClientBuild = clientBuild,
                 Credential = endpoint.Credential,
+                Codecs = set.Codecs,
+                Transports = transport is NegotiatingWireTransportFactory negotiating ? negotiating.Transports : [],
             },
             TimeProvider.System);
     }

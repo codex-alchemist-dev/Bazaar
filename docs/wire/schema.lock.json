@@ -1,6 +1,6 @@
 {
   "protocol": { "major": 1, "minor": 0 },
-  "hash": "sha256:1f8be066285dec814908f061c4f08d9d3dd06b2323a9eceec713ff81f31b584e",
+  "hash": "sha256:999c4351acf6df1563edafc0f8442ecc3790092dde45894fa721f258358dc780",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -1180,7 +1180,8 @@
         { "n": 6, "name": "deviceClass", "type": "string", "nullable": false, "default": false },
         { "n": 7, "name": "clientBuild", "type": "string", "nullable": false, "default": false },
         { "n": 8, "name": "credential", "type": "string", "nullable": true, "default": false },
-        { "n": 9, "name": "cursors", "type": "list<ref:Bazaar.Contracts.Wire.StreamCursor>", "nullable": true, "default": false }
+        { "n": 9, "name": "cursors", "type": "list<ref:Bazaar.Contracts.Wire.StreamCursor>", "nullable": true, "default": false },
+        { "n": 10, "name": "transports", "type": "list<string>", "nullable": true, "default": true }
       ]
     },
     {
@@ -1334,7 +1335,8 @@
         { "n": 12, "name": "minimumBuild", "type": "string", "nullable": true, "default": false },
         { "n": 13, "name": "schemaVersion", "type": "string", "nullable": true, "default": true },
         { "n": 14, "name": "previousMajorSupported", "type": "bool", "nullable": true, "default": true },
-        { "n": 15, "name": "offers", "type": "list<ref:Bazaar.Contracts.Wire.WireOffer>", "nullable": true, "default": true }
+        { "n": 15, "name": "offers", "type": "list<ref:Bazaar.Contracts.Wire.WireOffer>", "nullable": true, "default": true },
+        { "n": 16, "name": "offerHash", "type": "string", "nullable": true, "default": true }
       ]
     },
     {

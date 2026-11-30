@@ -1,5 +1,5 @@
 ; Bazaar wire payloads for the CBOR codec, protocol 1.0 (RFC 8610).
-; Schema hash sha256:1f8be066285dec814908f061c4f08d9d3dd06b2323a9eceec713ff81f31b584e.
+; Schema hash sha256:999c4351acf6df1563edafc0f8442ecc3790092dde45894fa721f258358dc780.
 ; Map keys are text. Absent keys mean null or the default. Readers ignore unknown keys. Generated; do not edit.
 
 envelope = {
@@ -733,6 +733,7 @@ hello = {
   clientBuild: tstr,  ; 7
   ? credential: tstr,  ; 8
   ? cursors: [* stream-cursor],  ; 9
+  ? transports: [* tstr],  ; 10
   * tstr => any
 }
 lagged = {
@@ -825,6 +826,7 @@ welcome = {
   ? schemaVersion: tstr,  ; 13
   ? previousMajorSupported: bool,  ; 14
   ? offers: [* wire-offer],  ; 15
+  ? offerHash: tstr,  ; 16
   * tstr => any
 }
 wire-error = {

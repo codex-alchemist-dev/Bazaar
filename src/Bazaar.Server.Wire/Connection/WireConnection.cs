@@ -324,7 +324,8 @@ internal sealed partial class WireConnection : Bazaar.Server.Wire.Connection.IWi
         var welcome = new Welcome(
             _version, _serverMinor, _codec.Name, Principal.Id, _time.GetUtcNow(), _options.HeartbeatIntervalS,
             _options.HeartbeatTimeoutS, Limits(), Capabilities(), 0, null, null,
-            SchemaVersion: schemaVersion, PreviousMajorSupported: _options.PreviousMajorSupported, Offers: _offers);
+            SchemaVersion: schemaVersion, PreviousMajorSupported: _options.PreviousMajorSupported, Offers: _offers,
+            OfferHash: body.Transports is null ? null : WireNegotiator.OfferHash(body.Transports, body.Codecs));
         await SendDirectAsync(Frame(WireTypes.Welcome, EnvelopeKind.Response, hello.Id, null, _time.GetUtcNow(), _codec.EncodePayload(welcome))).ConfigureAwait(false);
         return true;
     }

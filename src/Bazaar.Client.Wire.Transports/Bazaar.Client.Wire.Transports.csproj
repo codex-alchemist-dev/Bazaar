@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Description>The optional wire transport and codec modules a client head installs (doc 90 section 2): gRPC, native QUIC and the CBOR, MessagePack, MemoryPack and Protobuf codecs.</Description>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Abstractions\Bazaar.Client.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Transport.Grpc\Bazaar.Client.Transport.Grpc.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Transport.QuicNative\Bazaar.Client.Transport.QuicNative.csproj" />
+    <ProjectReference Include="..\Bazaar.Wire.Codec.Cbor\Bazaar.Wire.Codec.Cbor.csproj" />
+    <ProjectReference Include="..\Bazaar.Wire.Codec.MessagePack\Bazaar.Wire.Codec.MessagePack.csproj" />
+    <ProjectReference Include="..\Bazaar.Wire.Codec.MemoryPack\Bazaar.Wire.Codec.MemoryPack.csproj" />
+    <ProjectReference Include="..\Bazaar.Wire.Codec.Protobuf\Bazaar.Wire.Codec.Protobuf.csproj" />
+  </ItemGroup>
+</Project>

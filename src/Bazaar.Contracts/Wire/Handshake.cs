@@ -16,6 +16,10 @@ public sealed record StreamCursor(string S, long After, long EditAfter);
 /// <param name="ClientBuild">Client build string for diagnostics and upgrade checks.</param>
 /// <param name="Credential">Credential, when it did not ride in the upgrade header.</param>
 /// <param name="Cursors">Cursors for streams to resume, or null.</param>
+/// <param name="Transports">
+/// Minor addition (doc 90 section 4.4). Transport ids the client has installed, in its preference order. With <paramref name="Codecs"/> it is
+/// hashed into <see cref="Welcome.OfferHash"/>. Null from a client that does not report it.
+/// </param>
 [WirePayload(WireTypes.Hello)]
 public sealed record Hello(
     int VersionMin,
@@ -26,7 +30,8 @@ public sealed record Hello(
     string DeviceClass,
     string ClientBuild,
     string? Credential,
-    IReadOnlyList<StreamCursor>? Cursors);
+    IReadOnlyList<StreamCursor>? Cursors,
+    IReadOnlyList<string>? Transports = null);
 
 /// <summary>Limits the server announces in <see cref="Welcome"/>; the client stays inside them.</summary>
 /// <param name="MaxFrameBytes">Largest inbound frame.</param>
@@ -66,6 +71,10 @@ public sealed record WireOffer(string Transport, string Endpoint, string? Alpn, 
 /// Minor addition (doc 90 section 4.3). Every transport the server has installed and enabled, with the codecs usable over it.
 /// The same ids also ride in <paramref name="Capabilities"/> as <c>transports:ws,grpc</c> and <c>codecs:json,cbor</c>. Null when the server does not report it.
 /// </param>
+/// <param name="OfferHash">
+/// Minor addition (doc 90 section 4.4). Lower-case hex SHA-256 over the transport and codec lists the client sent in <c>hello</c>, so a
+/// client on a plaintext overlay can see that the lists were changed on the way. Null when the client sent no transport list.
+/// </param>
 [WirePayload(WireTypes.Welcome)]
 public sealed record Welcome(
     int Version,
@@ -82,4 +91,5 @@ public sealed record Welcome(
     string? MinimumBuild,
     string? SchemaVersion = null,
     bool? PreviousMajorSupported = null,
-    IReadOnlyList<WireOffer>? Offers = null);
+    IReadOnlyList<WireOffer>? Offers = null,
+    string? OfferHash = null);
