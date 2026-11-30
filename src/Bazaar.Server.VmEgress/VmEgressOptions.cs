@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Net;
 
 namespace Bazaar.Server.VmEgress;
 
@@ -22,6 +23,18 @@ public sealed record VmEgressOptions
 
     /// <summary>Tier actually used.</summary>
     public int EffectiveApprovalTier => Math.Max(AllowlistChangeApprovalTier, ApprovalTierFloor);
+
+    /// <summary>
+    /// Address of the agent's egress proxy as the guest sees it (doc 16 WP9). Null by default: with none set, the start guard refuses every
+    /// VM, because egress cannot be enforced without it. Must parse as an IP address that is usable as a proxy address.
+    /// </summary>
+    public string? ProxyAddress { get; init; }
+
+    /// <summary>
+    /// TCP port of the egress proxy. 0 (the default) asks the proxy host for a free port; the enforcer always receives the bound port.
+    /// Must be between 0 and 65535.
+    /// </summary>
+    public int ProxyPort { get; init; }
 
     /// <summary>Most simultaneous client connections one agent's proxy serves. More are closed at once.</summary>
     public int MaxConnectionsPerAgent { get; init; } = 64;
@@ -58,5 +71,11 @@ public sealed record VmEgressOptions
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(ConnectTimeout, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(IdleTimeout, TimeSpan.Zero);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(AuditWindow, TimeSpan.Zero);
+        ArgumentOutOfRangeException.ThrowIfNegative(ProxyPort);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(ProxyPort, 65535);
+        if (ProxyAddress is not null && !(IPAddress.TryParse(ProxyAddress, out var proxy) && ProxyAddressRules.IsUsable(proxy)))
+        {
+            throw new ArgumentException("The egress proxy address must be a usable IP address (unicast, not wildcard, broadcast or multicast).", nameof(ProxyAddress));
+        }
     }
 }
