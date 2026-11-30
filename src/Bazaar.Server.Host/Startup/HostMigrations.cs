@@ -96,6 +96,7 @@ public static class HostMigrations
         new ComponentMigrationSource(OfflineSyncPostgresServiceCollectionExtensions.MigrationAssembly),
         new ComponentMigrationSource(typeof(Bazaar.Lucky.LuckyComponent).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.AuditSinks.Postgres.AuditSinksPostgresComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Quarantine.Postgres.QuarantinePostgresComponent).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresCrashStore).Assembly),
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Souls.Postgres.PostgresSoulBindings).Assembly),
         // Doc 74 and doc 75 modules and their Postgres providers: the probe and the ledger keep their files under Sql/components, the watchdog and
