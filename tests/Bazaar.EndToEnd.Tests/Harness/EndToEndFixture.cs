@@ -13,8 +13,25 @@ public sealed class EndToEndFixture : IAsyncLifetime
     public const string FreeLlmKey = "freellmapi-e2e-0123456789abcdef";
 
     public static readonly Guid OwnerId = new("0e2e0000-0000-4000-8000-000000000001");
-    public static readonly Guid AgentId = new("0e2e0000-0000-4000-8000-000000000002");
-    public static readonly Guid GcId = new("0e2e0000-0000-4000-8000-000000000003");
+
+    /// <summary>One agent and one group chat that a single test owns, so tests that run in parallel never share a wake loop, inbox or log.</summary>
+    public sealed record Lane(Guid AgentId, Guid GcId);
+
+    private static readonly string[] _laneNames = ["smoke-answer", "smoke-meter", "accept-fix", "accept-weaken", "board"];
+
+    /// <summary>The lane named <paramref name="name"/>. The host seeds the policy of every lane and the fixture the rows.</summary>
+    public static Lane LaneOf(string name)
+    {
+        var index = Array.IndexOf(_laneNames, name);
+        if (index < 0)
+        {
+            throw new ArgumentException("Unknown lane " + name, nameof(name));
+        }
+
+        return new Lane(
+            new Guid($"0e2e0000-0000-4000-8000-0000000001{index:00}"),
+            new Guid($"0e2e0000-0000-4000-8000-0000000002{index:00}"));
+    }
 
     private string _database = "";
     private string _admin = "";
@@ -79,7 +96,7 @@ public sealed class EndToEndFixture : IAsyncLifetime
             $"--Bazaar:Gateway:FreeLlmApi:BaseUrl={Model.BaseUrl}",
             "--Bazaar:Gateway:FreeLlmApi:ApiKey=env:BAZAAR_E2E_FREELLM_KEY",
             $"--Bazaar:Gateway:FreeLlmApi:DefaultModel={StubModelServer.Model}",
-            $"--Bazaar:DevAgents:Agents:0:AgentId={AgentId}",
+            .. _laneNames.Select((n, i) => $"--Bazaar:DevAgents:Agents:{i}:AgentId={LaneOf(n).AgentId}"),
         ];
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
@@ -98,23 +115,26 @@ public sealed class EndToEndFixture : IAsyncLifetime
     private async Task SeedCompanyAsync(CancellationToken ct)
     {
         await using var batch = Db.CreateBatch();
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc (gc_id, type_key, title, created_by) VALUES ($1, 'general', 'Smoke test', $2)")
+        foreach (var name in _laneNames)
         {
-            Parameters = { new() { Value = GcId }, new() { Value = OwnerId } },
-        });
-        foreach (var member in new[] { OwnerId, AgentId })
-        {
-            batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc_member (gc_id, principal_id, role, joined_seq) VALUES ($1, $2, 'member', 0)")
+            var lane = LaneOf(name);
+            batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc (gc_id, type_key, title, created_by) VALUES ($1, 'general', $2, $3)")
             {
-                Parameters = { new() { Value = GcId }, new() { Value = member } },
+                Parameters = { new() { Value = lane.GcId }, new() { Value = "Smoke test " + name }, new() { Value = OwnerId } },
+            });
+            foreach (var member in new[] { OwnerId, lane.AgentId })
+            {
+                batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO gc_member (gc_id, principal_id, role, joined_seq) VALUES ($1, $2, 'member', 0)")
+                {
+                    Parameters = { new() { Value = lane.GcId }, new() { Value = member } },
+                });
+            }
+
+            batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO agent (agent_id, name, state) VALUES ($1, $2, 'active') ON CONFLICT DO NOTHING")
+            {
+                Parameters = { new() { Value = lane.AgentId }, new() { Value = "Smoke " + name } },
             });
         }
-
-        // The wake loop only runs an agent that has a registry row in the Active state (docs/design/09); the dev seed gives it a policy only.
-        batch.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO agent (agent_id, name, state) VALUES ($1, 'Smoke', 'active') ON CONFLICT DO NOTHING")
-        {
-            Parameters = { new() { Value = AgentId } },
-        });
 
         // The shipped default shift is Mon-Fri 09:00-17:00 with a 23:00-07:00 curfew (doc 09), so without this the harness agent
         // is "Resting (off shift)" and never wakes whenever the suite runs outside office hours. The harness runs the agent round the clock.
