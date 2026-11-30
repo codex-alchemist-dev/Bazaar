@@ -18,4 +18,7 @@
     <!-- The client round trip test talks to the real route through the test server. -->
     <ProjectReference Include="..\..\src\Bazaar.Client.Settings\Bazaar.Client.Settings.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Settings.Composition.Abstractions\Bazaar.Settings.Composition.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

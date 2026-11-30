@@ -109,7 +109,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         // Panes and the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
         try
         {
-            ClientServer.ConnectToCompanyServer();
+            Bazaar.Client.ServerAddress.ServerAddressStartup.Connect(Bazaar.SupportBundle.ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), Environment.GetEnvironmentVariable);
         }
         catch (InvalidOperationException ex)
         {
@@ -277,7 +277,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         var token = _options.Settings?.Token is { Length: > 0 } devToken ? devToken : ClientCredential.Current;
         if (string.IsNullOrWhiteSpace(token) || (_options.Settings is null && ClientServer.Current.RefusalReason() is not null))
         {
-            _gcList.ShowStatus(GcListViewModel.StatusSignedOut);
+            _gcList.ShowSignedOut();
             return;
         }
 

@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Settings;
@@ -8,7 +9,7 @@ namespace Bazaar.Server.Tests.Settings;
 /// <summary>Doc 05 "Settings": the 13 doc 05 <c>gateway.*</c> keys plus <c>gateway.embedding.route</c> and <c>gateway.default_preset</c> (doc 45 step 9), their defaults, types and approval rules. Pure: no database.</summary>
 public sealed class GatewaySettingsTests
 {
-    private static readonly SettingActor _operator = new("operator:dom", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("operator-dom"), SettingRole.Operator);
     private static readonly SettingRegistry _registry = BuiltInSettingRegistries.WithContributions([new GatewaySettingContribution()]);
 
     private static SettingDefinition Lookup(string name)

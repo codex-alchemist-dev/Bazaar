@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.Archive.Book;
@@ -17,16 +18,16 @@ public enum ChapterCadence
 public static class ArchiveBookSettings
 {
     public static readonly SettingKey<IReadOnlyList<ChapterCadence>> ChapterCadenceKey = new(
-        "archive.chapter_cadence", [ChapterCadence.ReleaseTag, ChapterCadence.Monthly], SettingScope.Project, SettingRole.Owner,
+        "archive.chapter_cadence", [ChapterCadence.ReleaseTag, ChapterCadence.Monthly], BazaarSettingScopes.Project, SettingRole.Owner,
         "When Archive chapters are written: at each release tag, monthly, or on demand.");
 
     public static readonly SettingKey<bool> IncludeHumanText = new(
-        "archive.include_human_text", false, SettingScope.Project, SettingRole.Owner,
+        "archive.include_human_text", false, BazaarSettingScopes.Project, SettingRole.Owner,
         "Include human messages in the Archive, opted in per GC. Needs counsel review.",
         ApprovalTier.Tier2);
 
     public static readonly SettingKey<bool> IncludeCouncilReasons = new(
-        "archive.include_council_reasons", true, SettingScope.Project, SettingRole.Owner,
+        "archive.include_council_reasons", true, BazaarSettingScopes.Project, SettingRole.Owner,
         "Include Council reasons in the Archive. Reasons appear only after the joint reveal; that rule is a floor enforced by the Archive generator.");
 
     public static IReadOnlyList<SettingDefinition> All { get; } = [ChapterCadenceKey, IncludeHumanText, IncludeCouncilReasons];

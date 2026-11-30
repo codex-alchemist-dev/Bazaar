@@ -95,4 +95,17 @@ public sealed class GcListViewModelTests
         cursors.Save(new StreamCursor(WireStreams.Gc(_group), 7, 0));
         Assert.Equal(7, GcListViewModel.LastReadFrom(cursors, _group));
     }
+
+    [Fact]
+    public void Signed_out_is_not_claimed_while_a_chat_is_already_running()
+    {
+        var running = new GcListViewModel(_ => null, _ => null, new FakeChatViewModel());
+        var idle = new GcListViewModel(_ => null, _ => null);
+
+        running.ShowSignedOut();
+        idle.ShowSignedOut();
+
+        Assert.Equal(string.Empty, running.Status);
+        Assert.Equal(GcListViewModel.StatusSignedOut, idle.Status);
+    }
 }
