@@ -1,6 +1,7 @@
 using System.Globalization;
 using Bazaar.Contracts.Memory;
 using Bazaar.Server.Constellation.Memory.Notes;
+using Bazaar.Server.Constellation.Memory.Personal;
 using Bazaar.Server.Constellation.Memory.Retrieval;
 using Bazaar.Server.Constellation.Memory.Trust;
 using Bazaar.Server.Constellation.Memory.Write;
@@ -31,6 +32,7 @@ public sealed class MemoryToolService : IDisposable
     private readonly IMemoryAccessLog _accessLog;
     private readonly TimeProvider _time;
     private readonly MemoryToolOptions _options;
+    private readonly IMemoryPersonalCipher? _personal;
     private readonly SemaphoreSlim _writeGate = new(1, 1);
     private readonly object _sync = new();
     private readonly Dictionary<string, PendingNote> _pending = new(StringComparer.Ordinal);
@@ -42,13 +44,15 @@ public sealed class MemoryToolService : IDisposable
     /// <param name="accessLog">Receives owner reads of private memory.</param>
     /// <param name="time">Clock for timestamps and ids.</param>
     /// <param name="options">Install settings; defaults when null.</param>
+    /// <param name="personal">Seals <c>&lt;personal&gt;</c> spans per person (doc 08 section 9). Without it a write that has such a span is refused.</param>
     public MemoryToolService(
         IMemoryVault vault,
         MemoryWriteQueueRegistry queues,
         IVaultAccess access,
         IMemoryAccessLog accessLog,
         TimeProvider time,
-        MemoryToolOptions? options = null)
+        MemoryToolOptions? options = null,
+        IMemoryPersonalCipher? personal = null)
     {
         ArgumentNullException.ThrowIfNull(vault);
         ArgumentNullException.ThrowIfNull(queues);
@@ -66,6 +70,7 @@ public sealed class MemoryToolService : IDisposable
         _access = access;
         _accessLog = accessLog;
         _time = time;
+        _personal = personal;
     }
 
     /// <summary>
@@ -153,7 +158,19 @@ public sealed class MemoryToolService : IDisposable
             Deprecated: null,
             Supersedes: []);
 
-        var text = NoteDocument.Create(note, request.Body).Serialize();
+        var body = request.Body;
+        try
+        {
+            (body, var subjects) = await SealPersonalAsync(body, id, ct).ConfigureAwait(false);
+            if (subjects.Count > 0)
+                note = note with { Subjects = [.. subjects.Select(subject => subject.ToString("D", System.Globalization.CultureInfo.InvariantCulture))] };
+        }
+        catch (PersonalTagException ex)
+        {
+            return Fail<MemoryStoreResult>(MemoryToolErrorCode.Invalid, ex.Message);
+        }
+
+        var text = NoteDocument.Create(note, body).Serialize();
         var target = vaultPath!;
         var verdict = SoulGuard.Validate(text, new MemoryWriteRequest(target.Value, provenance, caller.ActorAgent), _options.MaxNoteBytes);
         if (!verdict.Allowed)
@@ -301,7 +318,7 @@ public sealed class MemoryToolService : IDisposable
                 continue;
             }
 
-            var (excerpt, labelled) = MemoryToolMapping.Excerpt(note.Trust, document.Body);
+            var (excerpt, labelled) = MemoryToolMapping.Excerpt(note.Trust, PersonalBlockCodec.Redact(document.Body));
             notes[path.Value] = new RetrievedNote(note, excerpt, labelled, check.Scope!.Value);
             eligible.Add(byPath[path.Value]);
         }
@@ -398,7 +415,33 @@ public sealed class MemoryToolService : IDisposable
                 Title = newTitle?.Trim() ?? current.Title,
             };
 
-            var error = await CommitRevisionAsync(caller, request.AgentId, path, document, next, request.Body ?? document.Body, ct).ConfigureAwait(false);
+            var newBody = request.Body ?? document.Body;
+            if (request.Body is not null)
+            {
+                // A redacted read shows the placeholder; writing it back would destroy the sealed block it stood for.
+                if (request.Body.Contains(PersonalBlockCodec.Placeholder, StringComparison.Ordinal)
+                    || request.Body.Contains(PersonalBlockCodec.ErasedPlaceholder, StringComparison.Ordinal))
+                {
+                    return Fail<MemoryUpdateResult>(MemoryToolErrorCode.Invalid, "The body holds a personal-data placeholder; leave the note's personal spans out of an update.");
+                }
+
+                try
+                {
+                    var (sealedBody, subjects) = await SealPersonalAsync(request.Body, current.Id, ct).ConfigureAwait(false);
+                    newBody = sealedBody;
+                    if (subjects.Count > 0)
+                    {
+                        var all = current.Subjects.Concat(subjects.Select(s => s.ToString("D", System.Globalization.CultureInfo.InvariantCulture))).Distinct(StringComparer.Ordinal).ToList();
+                        next = next with { Subjects = all };
+                    }
+                }
+                catch (PersonalTagException ex)
+                {
+                    return Fail<MemoryUpdateResult>(MemoryToolErrorCode.Invalid, ex.Message);
+                }
+            }
+
+            var error = await CommitRevisionAsync(caller, request.AgentId, path, document, next, newBody, ct).ConfigureAwait(false);
             if (error is not null)
             {
                 return Refuse<MemoryUpdateResult>(error);
@@ -511,6 +554,16 @@ public sealed class MemoryToolService : IDisposable
         {
             _writeGate.Release();
         }
+    }
+
+    /// <summary>Seals the body's personal tags. A body with tags and no cipher is refused (fail closed); a body without tags passes untouched.</summary>
+    private async Task<(string Body, IReadOnlyList<Guid> Subjects)> SealPersonalAsync(string body, string noteId, CancellationToken ct)
+    {
+        if (!PersonalBlockCodec.HasTags(body))
+            return (body, []);
+        if (_personal is null)
+            throw new PersonalTagException("Personal spans cannot be sealed: no personal-data cipher is registered, so the write is refused.");
+        return await PersonalBlockCodec.SealTagsAsync(body, noteId, _personal, ct).ConfigureAwait(false);
     }
 
     private async Task<MemoryToolError?> CommitRevisionAsync(

@@ -29,12 +29,7 @@ Bazaar.Server.ProgramLogs
 Bazaar.Server.SchemaIdentity
 Bazaar.Server.SchemaIdentity.Postgres
 Bazaar.Server.Setup.IdentityKek
-Bazaar.Server.Terminal
-Bazaar.Server.Terminal.Vms
 Bazaar.Server.Tls
-Bazaar.Server.Transport.Grpc
-Bazaar.Server.Transport.QuicNative
-Bazaar.Server.Transport.WebTransport
 Bazaar.Server.Verification
 Bazaar.Server.VmBench
 Bazaar.Server.VmBench.Display

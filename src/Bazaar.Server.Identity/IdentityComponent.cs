@@ -42,5 +42,6 @@ public sealed class IdentityComponent : ICdaxModule
         services.TryAddSingleton<IPassportRevoker>(sp => new PassportRevoker(sp.GetRequiredService<ICredentialLeaseStore>()));
         services.TryAddSingleton<ITokenRevoker>(sp => new TokenRevoker(sp.GetRequiredService<IIdentityService>()));
         services.AddBazaarGitHubAppTokens();
+        services.AddIdentitySecretGrant();
     }
 }
