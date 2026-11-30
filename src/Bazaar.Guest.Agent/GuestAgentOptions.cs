@@ -45,12 +45,25 @@ public sealed record GuestAgentOptions
     /// <summary>Agent build string sent in Hello.</summary>
     public string AgentVersion { get; init; } = typeof(GuestAgentOptions).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
+    /// <summary>How long startup waits for <c>--nonce-file</c> to appear with content. Zero reads the file at once. Set by <c>--nonce-wait-seconds</c>.</summary>
+    internal TimeSpan NonceWait { get; init; }
+
+    /// <summary>The nonce file a deferred parse has not read yet. Null once the nonce is resolved, and always null from <see cref="Parse(IReadOnlyList{string})"/>.</summary>
+    internal string? PendingNonceFile { get; init; }
+
     /// <summary>Environment variable that can carry the Hello nonce. It is removed from the process environment once read.</summary>
     public const string NonceEnvironmentVariable = "BAZAAR_GUEST_NONCE";
 
+    /// <summary>Largest value <c>--nonce-wait-seconds</c> accepts.</summary>
+    public const int MaxNonceWaitSeconds = 3600;
+
+    /// <summary>Gap between the looks at the nonce file while <c>--nonce-wait-seconds</c> is in force.</summary>
+    private static readonly TimeSpan _noncePollInterval = TimeSpan.FromMilliseconds(250);
+
     /// <summary>
     /// Parses the command line. Options: <c>--vm-id</c> (required), the Hello nonce from exactly one of <c>--nonce-file</c>, the
-    /// <c>BAZAAR_GUEST_NONCE</c> environment variable or <c>--nonce</c> (see the remarks), <c>--root</c> (repeatable,
+    /// <c>BAZAAR_GUEST_NONCE</c> environment variable or <c>--nonce</c> (see the remarks), <c>--nonce-wait-seconds</c> (1 to 3600; absent means the
+    /// nonce file must exist now; needs <c>--nonce-file</c>, see the remarks), <c>--root</c> (repeatable,
     /// absolute, at least one), <c>--shell</c>, <c>--max-execs</c>, <c>--heartbeat-seconds</c>, <c>--transport</c>
     /// (<c>stdio</c>, <c>hvsock</c> or <c>vsock</c>; default <c>stdio</c>), <c>--hvsock-service-id</c>, <c>--vsock-port</c>, <c>--vsock-cid</c>,
     /// <c>--connect-timeout-seconds</c>.
@@ -65,17 +78,43 @@ public sealed record GuestAgentOptions
     /// the agent's environment once read so no child inherits it. Precedence of what is accepted is file, then environment, then <c>--nonce</c>, but
     /// only one source may be given. <c>--nonce</c> stays for tests and for stdio and Windows Sandbox runs where the guest is not shared.
     /// </para>
+    /// <para>
+    /// <c>--nonce-wait-seconds &lt;n&gt;</c> lets the agent start before the host has written the nonce file: the host delivers the nonce into the running
+    /// guest after the VM has started. With it, the agent looks at the file every 250 ms until the file exists and holds a non-empty nonce (a file that is
+    /// still empty is the host mid-write, so it is retried), or <c>n</c> seconds have passed, and then fails. The file is read, trimmed and deleted as
+    /// above. Waiting is async, so a caller that uses it calls <see cref="ParseAsync(IReadOnlyList{string}, CancellationToken)"/>; the synchronous
+    /// <see cref="Parse(IReadOnlyList{string})"/> refuses it.
+    /// </para>
     /// </remarks>
-    /// <exception cref="ArgumentException">An option is unknown or lacks its value, a required option is missing, or the nonce is given twice.</exception>
-    public static GuestAgentOptions Parse(IReadOnlyList<string> args) => Parse(args, null, null);
+    /// <exception cref="ArgumentException">An option is unknown or lacks its value, a required option is missing, the nonce is given twice, or <c>--nonce-wait-seconds</c> is out of range, lacks <c>--nonce-file</c>, or is used with the synchronous parse.</exception>
+    public static GuestAgentOptions Parse(IReadOnlyList<string> args)
+    {
+        var options = Parse(args, null, null);
+        return options.PendingNonceFile is null
+            ? options
+            : throw new ArgumentException("--nonce-wait-seconds needs GuestAgentOptions.ParseAsync, which waits for the nonce file.");
+    }
+
+    /// <summary>
+    /// Parses the command line like <see cref="Parse(IReadOnlyList{string})"/>, then resolves the nonce, waiting for <c>--nonce-file</c> when
+    /// <c>--nonce-wait-seconds</c> is given (see the remarks there).
+    /// </summary>
+    /// <exception cref="ArgumentException">As for <see cref="Parse(IReadOnlyList{string})"/>, or the nonce file did not get a nonce in time. The message never carries the nonce.</exception>
+    public static async Task<GuestAgentOptions> ParseAsync(IReadOnlyList<string> args, CancellationToken ct = default)
+    {
+        var options = Parse(args, null, null);
+        return await options.ResolveNonceAsync(null, null, ct).ConfigureAwait(false);
+    }
 
     /// <summary>Parses the command line with the nonce environment variable and the log made explicit, so tests do not touch the process environment.</summary>
+    /// <remarks>The result may still have <see cref="PendingNonceFile"/> set; <see cref="ResolveNonceAsync"/> finishes it.</remarks>
     internal static GuestAgentOptions Parse(IReadOnlyList<string> args, INonceEnvironment? environment, TextWriter? log)
     {
         ArgumentNullException.ThrowIfNull(args);
         environment ??= ProcessNonceEnvironment.Instance;
         log ??= Console.Error;
         string? nonceFile = null;
+        int? nonceWaitSeconds = null;
 
         string? vmId = null;
         string? nonce = null;
@@ -108,6 +147,9 @@ public sealed record GuestAgentOptions
                     break;
                 case "--nonce-file":
                     nonceFile = value;
+                    break;
+                case "--nonce-wait-seconds":
+                    nonceWaitSeconds = ParseNonceWait(value);
                     break;
                 case "--root":
                     roots.Add(value);
@@ -154,7 +196,13 @@ public sealed record GuestAgentOptions
             throw new ArgumentException("--vm-id is required.");
         }
 
-        nonce = ResolveNonce(nonce, nonceFile, environment, log);
+        // ResolveNonce runs first so the environment variable is cleared even when this option is refused.
+        var nonceWait = TimeSpan.FromSeconds(nonceWaitSeconds ?? 0);
+        nonce = ResolveNonce(nonce, nonceFile, deferFile: nonceWait > TimeSpan.Zero, environment, log);
+        if (nonceWaitSeconds is not null && nonceFile is null)
+        {
+            throw new ArgumentException("--nonce-wait-seconds needs --nonce-file: only the nonce file can be waited for.");
+        }
 
         if (roots.Count == 0)
         {
@@ -172,7 +220,9 @@ public sealed record GuestAgentOptions
         return new GuestAgentOptions
         {
             VmId = vmId,
-            Nonce = nonce,
+            Nonce = nonce ?? string.Empty,
+            PendingNonceFile = nonce is null ? nonceFile : null,
+            NonceWait = nonceWait,
             AllowedRoots = roots.Select(root => Path.GetFullPath(root)).ToArray(),
             ShellPath = shell ?? DefaultShell,
             MaxConcurrentExecs = maxExecs,
@@ -186,10 +236,42 @@ public sealed record GuestAgentOptions
     }
 
     /// <summary>
-    /// Picks the one nonce source. The environment variable is removed whenever it is present, even when another source was also given (which is then
-    /// an error), so a refused start does not leave the nonce in the environment.
+    /// Finishes a parse that deferred the nonce file. Looks at the file every 250 ms until it holds a non-empty nonce, or <see cref="NonceWait"/>
+    /// has passed by the clock, then fails. Returns this when nothing was deferred. The clock and the delay are injectable so tests do not sleep.
     /// </summary>
-    private static string ResolveNonce(string? argument, string? file, INonceEnvironment environment, TextWriter log)
+    internal async Task<GuestAgentOptions> ResolveNonceAsync(TimeProvider? clock, TextWriter? log, CancellationToken ct)
+    {
+        if (PendingNonceFile is null)
+        {
+            return this;
+        }
+
+        clock ??= TimeProvider.System;
+        log ??= Console.Error;
+        var path = PendingNonceFile;
+        var deadline = clock.GetUtcNow() + NonceWait;
+        while (true)
+        {
+            var nonce = TryReadPendingNonce(path, log);
+            if (nonce is not null)
+            {
+                return this with { Nonce = nonce, PendingNonceFile = null };
+            }
+
+            if (clock.GetUtcNow() >= deadline)
+            {
+                throw new ArgumentException($"--nonce-file '{path}' did not get a nonce within {(int)NonceWait.TotalSeconds} seconds.");
+            }
+
+            await Task.Delay(_noncePollInterval, clock, ct).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Picks the one nonce source. The environment variable is removed whenever it is present, even when another source was also given (which is then
+    /// an error), so a refused start does not leave the nonce in the environment. Returns null when the file is deferred and not read yet.
+    /// </summary>
+    private static string? ResolveNonce(string? argument, string? file, bool deferFile, INonceEnvironment environment, TextWriter log)
     {
         var fromEnvironment = environment.Take(NonceEnvironmentVariable);
         if (fromEnvironment is { Length: 0 })
@@ -201,6 +283,11 @@ public sealed record GuestAgentOptions
         if (given > 1)
         {
             throw new ArgumentException("Give the nonce through exactly one of --nonce-file, BAZAAR_GUEST_NONCE or --nonce.");
+        }
+
+        if (file is not null && deferFile)
+        {
+            return null;
         }
 
         string? nonce;
@@ -230,15 +317,54 @@ public sealed record GuestAgentOptions
             throw new ArgumentException($"--nonce-file '{path}' could not be read: {ex.Message}");
         }
 
-        if (text.EndsWith("\r\n", StringComparison.Ordinal))
+        text = TrimOneTrailingNewline(text);
+        DeleteNonceFile(path, log);
+        return text;
+    }
+
+    /// <summary>
+    /// One look at a deferred nonce file. Returns the nonce once the file exists and holds one after its trailing newline is trimmed, and deletes it.
+    /// Returns null while the file is absent, cannot be read yet, or is still empty (the host is mid-write). Never reports the content.
+    /// </summary>
+    private static string? TryReadPendingNonce(string path, TextWriter log)
+    {
+        string text;
+        try
         {
-            text = text[..^2];
+            if (!File.Exists(path))
+            {
+                return null;
+            }
+
+            text = File.ReadAllText(path);
         }
-        else if (text.EndsWith('\n'))
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            text = text[..^1];
+            return null;
         }
 
+        text = TrimOneTrailingNewline(text);
+        if (text.Length == 0)
+        {
+            return null;
+        }
+
+        DeleteNonceFile(path, log);
+        return text;
+    }
+
+    private static string TrimOneTrailingNewline(string text)
+    {
+        if (text.EndsWith("\r\n", StringComparison.Ordinal))
+        {
+            return text[..^2];
+        }
+
+        return text.EndsWith('\n') ? text[..^1] : text;
+    }
+
+    private static void DeleteNonceFile(string path, TextWriter log)
+    {
         try
         {
             File.Delete(path);
@@ -247,9 +373,12 @@ public sealed record GuestAgentOptions
         {
             log.WriteLine($"bazaar-guest-agent: could not delete the nonce file '{path}': {ex.Message}");
         }
-
-        return text;
     }
+
+    private static int ParseNonceWait(string value) =>
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number is >= 1 and <= MaxNonceWaitSeconds
+            ? number
+            : throw new ArgumentException($"--nonce-wait-seconds must be a whole number from 1 to {MaxNonceWaitSeconds}.");
 
     private static int ParsePositive(string name, string value) =>
         int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number > 0
