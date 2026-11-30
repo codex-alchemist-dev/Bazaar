@@ -1,7 +1,9 @@
+using Bazaar.Server.Souls.Retirement;
 using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Vms.Provisioning;
+using Bazaar.Server.Vms.Retirement;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
@@ -52,5 +54,6 @@ public sealed class VmsComponent : ICdaxModule
                 sp.GetRequiredService<IVmProvisioningSettings>(),
                 sp.GetService<TimeProvider>() ?? TimeProvider.System)
             : new NoBackendEnvironmentProvisioner());
+        services.TryAddSingleton<IVmDiskRetirer>(sp => new VmDiskRetirer(sp.GetRequiredService<VmLifecycleService>()));
     }
 }

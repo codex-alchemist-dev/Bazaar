@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Bazaar.Contracts.Soul;
 using Bazaar.Server.Agents.Data;
@@ -63,7 +61,8 @@ public sealed partial class SoulTalentInstantiator(
     ISoulBindingAdmin bindings,
     IAgentModelPolicyWriter modelPolicy,
     IAgentEnvironmentProvisioner? vmProvisioner = null,
-    ILogger<SoulTalentInstantiator>? logger = null) : ITalentInstantiator
+    ILogger<SoulTalentInstantiator>? logger = null,
+    ISoulCharterWriter? charters = null) : ITalentInstantiator
 {
     /// <inheritdoc />
     public async Task<string> CreateAgentAsync(TalentTemplate candidate, string actorId, CancellationToken ct)
@@ -71,7 +70,10 @@ public sealed partial class SoulTalentInstantiator(
         ArgumentNullException.ThrowIfNull(candidate);
         var agentId = await agents.CreateAsync(candidate.Manifest.Name, ct).ConfigureAwait(false);
         var soulId = Guid.NewGuid();
-        var charterSha = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(candidate.Manifest.Prompt)));
+        // The charter text is a Vault file (doc 07, Q7); the version row keeps its hash. Without a writer only the hash is recorded.
+        var charterSha = charters is null
+            ? SoulCharterHash.Compute(candidate.Manifest.Prompt)
+            : await charters.WriteCharterAsync(agentId, candidate.Manifest.Prompt, actorId, ct).ConfigureAwait(false);
         var preferences = JsonSerializer.Serialize(
             new HirePreferences(candidate.HireKey, candidate.ContentSha, candidate.Manifest.ToolAllowlist),
             TalentJson.Default.HirePreferences);

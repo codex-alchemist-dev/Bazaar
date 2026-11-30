@@ -2,6 +2,8 @@
 
 Owner answers to the cross-cutting conflicts in `CONFLICT-REGISTER.md`, in the order given. Each entry says what must change in the design docs; a reconciliation pass applies them. Status: **RESOLVED** (owner decided) or **FOLLOW-UP** (a detail still needs an answer).
 
+**Rule (added 2026-11-30 at the coordinator's request, pending owner confirmation).** A coordinator or agent may never change, mark as owner-approved, or supersede an item marked DECIDED. Only the owner can. Proposed changes go in as PROPOSED with the owner's name pending.
+
 ## Round 1 (2026-10-25)
 
 | Register | Decision | Effect on the docs |
@@ -197,7 +199,7 @@ The owner confirmed these with full authority on decisions, and they are impleme
 
 ## Round 19 (2026-11-08): RyuseiFuda WP-R4 defaults
 
-Defaults taken by WP-R4 (PR #339, squash-merged) for doc 38 open questions. Two were decided by the coordinator on 2026-11-08 and are marked as such. The rest are defaults the owner may change.
+Defaults taken by WP-R4 (PR #339, squash-merged) for doc 38 open questions. Two were decided by the coordinator on 2026-11-08 and are marked as such (coordinator decision, needs owner confirmation). The rest are defaults the owner may change.
 
 | Item | Default taken | Owner may change |
 |---|---|---|
@@ -301,7 +303,7 @@ Defaults taken by the in-flight call store (agent/wp-inflight), safe defaults on
 
 ## Round 23 (2026-11-11): production turn runner and context sources
 
-Coordinator choices under the safe-defaults rule (the owner may change any of them). Marked DECIDED for the build; the owner's review can reopen any row.
+Coordinator choices under the safe-defaults rule (the owner may change any of them). Marked DECIDED for the build (coordinator decision, needs owner confirmation); the owner's review can reopen any row.
 
 | Item | Decision | Owner may change |
 |---|---|---|
@@ -585,3 +587,10 @@ See doc 06 "Wake loop default" and doc 38.
 | There is one KEK contract: `IKekProvider` in `Bazaar.Server.Identity.Kek.Abstractions`, key-id aware. `KekId` names the KEK new wraps use; `UnwrapAsync(keyId, wrapped, associatedData)` refuses a wrap made under a KEK id the provider does not hold. The duplicate `Bazaar.Secrets.Abstractions.IKekProvider` is removed, and `Bazaar.Secrets` uses the Identity contract directly | DECIDED (coordinator, 2026-11-29, per doc 40 canonical KEK) | 40, 14 |
 | Every KEK provider module (file, DPAPI, TPM, OpenBao, Linux keyring, Windows secret store, software reference) implements this one contract. `SecretsKekAdapter` is removed; no bridge remains | DECIDED | 40, 14, 61 |
 | Sealing and the secret store keep one custody path under the single host KEK, so a provider switch stays one re-wrap | DECIDED | 40, 61 |
+
+## Round 42 (2026-11-30): required data volume, owner approval verifier
+
+| Item | Decision | Docs |
+|---|---|---|
+| The data volume guard is on for every host start. No boot root means refusal, exit 78. The only exception is the development opt-out (`DOTNET_ENVIRONMENT=Development` plus `Bazaar:Host:DataVolume:DevOptOut=true`), which is audited at every start | PROPOSED (owner approval pending). It applies the DECIDED owner requirement of 2026-11-19 (hard install requirement, refuse to start); the opt-out is new | 63 sections 5, 8, 10 |
+| Stored module permission approvals are verified through `Bazaar.Install.OwnerApproval` over the owner device key registry; the publisher trust store is durable in `Bazaar.Install.Postgres` | PROPOSED (owner approval pending). It implements the DECIDED rule D9; the adapter and store layout are build detail | 42 D9, 48 section 1, 32 section 5a |
