@@ -298,6 +298,12 @@
     <Project Path="src/Bazaar.Server.Calendar.Postgres/Bazaar.Server.Calendar.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.BackupPolicy.Abstractions/Bazaar.Server.BackupPolicy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.BackupPolicy/Bazaar.Server.BackupPolicy.csproj" />
+    <Project Path="src/Bazaar.Server.Watchdog.Abstractions/Bazaar.Server.Watchdog.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Watchdog/Bazaar.Server.Watchdog.csproj" />
+    <Project Path="src/Bazaar.Server.SleepWake.Abstractions/Bazaar.Server.SleepWake.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.SleepWake/Bazaar.Server.SleepWake.csproj" />
+    <Project Path="src/Bazaar.Server.SleepWake.ActivationProxy/Bazaar.Server.SleepWake.ActivationProxy.csproj" />
+    <Project Path="src/Bazaar.Server.SleepWake.Systemd/Bazaar.Server.SleepWake.Systemd.csproj" />
     <Project Path="src/Bazaar.Server.MailPolicy.Abstractions/Bazaar.Server.MailPolicy.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.MailPolicy/Bazaar.Server.MailPolicy.csproj" />
     <Project Path="src/Bazaar.Server.MailDns.Abstractions/Bazaar.Server.MailDns.Abstractions.csproj" />
@@ -952,6 +958,10 @@
     <Project Path="tests/Bazaar.Server.Kodo.Tests/Bazaar.Server.Kodo.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Kodo.Postgres.Tests/Bazaar.Server.Kodo.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BackupPolicy.Tests/Bazaar.Server.BackupPolicy.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Watchdog.Tests/Bazaar.Server.Watchdog.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.SleepWake.Tests/Bazaar.Server.SleepWake.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.SleepWake.ActivationProxy.Tests/Bazaar.Server.SleepWake.ActivationProxy.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.SleepWake.Systemd.Tests/Bazaar.Server.SleepWake.Systemd.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailPolicy.Tests/Bazaar.Server.MailPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.MailDns.Tests/Bazaar.Server.MailDns.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Privacy.Tests/Bazaar.Server.Privacy.Tests.csproj" />

@@ -9,7 +9,7 @@ namespace Bazaar.Server.Watchdog;
 /// </summary>
 public sealed class KickIngress(IWatchdogClient client, WatchdogRegistry registry, IKickTokenValidator tokens) : IKickIngress
 {
-    private const int MaxField = 128;
+    private const int _maxField = 128;
 
     /// <inheritdoc />
     public KickOutcome Submit(KickRequest request)
@@ -40,7 +40,7 @@ public sealed class KickIngress(IWatchdogClient client, WatchdogRegistry registr
     }
 
     private static bool Clean(string? value) =>
-        !string.IsNullOrEmpty(value) && value.Length <= MaxField && !value.Any(char.IsControl);
+        !string.IsNullOrEmpty(value) && value.Length <= _maxField && !value.Any(char.IsControl);
 }
 
 /// <summary>The default token validator: denies every token, so out-of-process kicks fail closed until Identity-minted tokens are wired (doc 75 WP5).</summary>

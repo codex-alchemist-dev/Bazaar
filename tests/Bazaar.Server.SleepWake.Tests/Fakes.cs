@@ -189,9 +189,9 @@ internal sealed class SleepFixture
 
     public List<string> StartOrder { get; } = [];
 
-    public InMemorySleepTransitionStore Transitions { get; } = new();
+    public SessionSleepTransitionStore Transitions { get; } = new();
 
-    public InMemorySleepScheduleStore Schedules { get; } = new();
+    public SessionSleepScheduleStore Schedules { get; } = new();
 
     public RecordingSink Sink { get; } = new();
 

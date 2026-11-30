@@ -65,7 +65,7 @@ public sealed class SleepWakeModuleHealth(SleepCoordinator coordinator, TimeProv
         var manual = new ManualClock();
         var sandbox = new SleepWakeOptions { Enabled = true };
         var sleepable = new SelfTestSleepable();
-        var machine = new SleepCoordinator(manual, sandbox, new InMemorySleepTransitionStore(8), [sleepable]);
+        var machine = new SleepCoordinator(manual, sandbox, new SessionSleepTransitionStore(8), [sleepable]);
         machine.Register(new SleepProfile(
             "self-test", "self-test", new HashSet<SleepPolicy> { SleepPolicy.IdleTimeout }, SleepPolicy.IdleTimeout,
             TimeSpan.FromMinutes(1), TimeSpan.FromSeconds(5), [ActivationMode.None]));

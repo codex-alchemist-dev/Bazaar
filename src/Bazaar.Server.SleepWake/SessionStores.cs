@@ -2,8 +2,8 @@ using Cdax.Core;
 
 namespace Bazaar.Server.SleepWake;
 
-/// <summary>In-memory schedule rows. The shipped store until a Postgres store over <c>sleep_schedule</c> lands.</summary>
-public sealed class InMemorySleepScheduleStore : ISleepScheduleStore
+/// <summary>Schedule rows kept for this process session only. Shipped until a Postgres store over <c>sleep_schedule</c> lands.</summary>
+public sealed class SessionSleepScheduleStore : ISleepScheduleStore
 {
     private readonly object _gate = new();
     private readonly SortedDictionary<long, SleepScheduleEntry> _rows = [];
@@ -55,8 +55,8 @@ public sealed class InMemorySleepScheduleStore : ISleepScheduleStore
     }
 }
 
-/// <summary>In-memory transition history, bounded so a flapping service cannot grow it without limit.</summary>
-public sealed class InMemorySleepTransitionStore(int capacity = 2000) : ISleepTransitionStore
+/// <summary>Transition history kept for this process session only, bounded so a flapping service cannot grow it without limit.</summary>
+public sealed class SessionSleepTransitionStore(int capacity = 2000) : ISleepTransitionStore
 {
     private readonly object _gate = new();
     private readonly LinkedList<SleepTransition> _items = new();

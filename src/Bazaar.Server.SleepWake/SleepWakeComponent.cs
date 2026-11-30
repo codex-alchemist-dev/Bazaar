@@ -41,8 +41,8 @@ public sealed class SleepWakeComponent : ICdaxModule
         services.TryAddSingleton(SleepWakeOptions.FromConfiguration(configuration));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, SleepWakeSettingContribution>());
-        services.TryAddSingleton<ISleepTransitionStore, InMemorySleepTransitionStore>();
-        services.TryAddSingleton<ISleepScheduleStore, InMemorySleepScheduleStore>();
+        services.TryAddSingleton<ISleepTransitionStore, SessionSleepTransitionStore>();
+        services.TryAddSingleton<ISleepScheduleStore, SessionSleepScheduleStore>();
 
         services.TryAddSingleton(sp =>
         {

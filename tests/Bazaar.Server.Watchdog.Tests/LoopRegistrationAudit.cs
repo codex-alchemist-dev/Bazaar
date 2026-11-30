@@ -11,7 +11,7 @@ namespace Bazaar.Server.Watchdog.Tests;
 /// </summary>
 internal static class LoopRegistrationAudit
 {
-    private const string HostedServiceInterface = "Microsoft.Extensions.Hosting.IHostedService";
+    private const string _hostedServiceInterface = "Microsoft.Extensions.Hosting.IHostedService";
 
     /// <summary>Loops that are not watched, with a written reason each. An exemption is visible in review.</summary>
     internal static IReadOnlyList<string> Violations(
@@ -45,5 +45,5 @@ internal static class LoopRegistrationAudit
 
     private static bool IsLoop(Type type) =>
         type is { IsClass: true, IsAbstract: false }
-        && type.GetInterfaces().Any(i => string.Equals(i.FullName, HostedServiceInterface, StringComparison.Ordinal));
+        && type.GetInterfaces().Any(i => string.Equals(i.FullName, _hostedServiceInterface, StringComparison.Ordinal));
 }
