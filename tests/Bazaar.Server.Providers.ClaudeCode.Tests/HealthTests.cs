@@ -1,4 +1,4 @@
-using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
@@ -62,8 +62,8 @@ public sealed class HealthTests : IDisposable
     public async Task Self_test_runs_only_version_and_reports_it()
     {
         var runner = new Runner(() => new Run(["2.1.300 (Claude Code)"]));
-        var check = await Health(runner).SelfTestAsync(ModuleSelfTestScope.Quick, TestContext.Current.CancellationToken);
-        Assert.Equal(ModuleHealthStatus.Healthy, check.Status);
+        var check = await Health(runner).SelfTestAsync(SelfTestScope.Quick, TestContext.Current.CancellationToken);
+        Assert.Equal(HealthStatus.Pass, check.Status);
         Assert.Contains("2.1.300", check.Reason, StringComparison.Ordinal);
         Assert.Equal(["--version"], runner.Last!.Arguments);
         Assert.DoesNotContain(runner.Last.Environment.Keys, k => k.StartsWith("CLAUDE_", StringComparison.OrdinalIgnoreCase) || k.StartsWith("ANTHROPIC_", StringComparison.OrdinalIgnoreCase));
@@ -73,21 +73,21 @@ public sealed class HealthTests : IDisposable
     public async Task Self_test_fails_when_the_program_is_missing_or_prints_nothing()
     {
         var missing = await Health(new Runner(() => new Run([])), binary: Path.Combine(_dir, "nope"))
-            .SelfTestAsync(ModuleSelfTestScope.Quick, TestContext.Current.CancellationToken);
-        Assert.Equal(ModuleHealthStatus.Failing, missing.Status);
+            .SelfTestAsync(SelfTestScope.Quick, TestContext.Current.CancellationToken);
+        Assert.Equal(HealthStatus.Fail, missing.Status);
 
         var silent = await Health(new Runner(() => new Run([])))
-            .SelfTestAsync(ModuleSelfTestScope.Quick, TestContext.Current.CancellationToken);
-        Assert.Equal(ModuleHealthStatus.Failing, silent.Status);
+            .SelfTestAsync(SelfTestScope.Quick, TestContext.Current.CancellationToken);
+        Assert.Equal(HealthStatus.Fail, silent.Status);
     }
 
     [Fact]
     public async Task Self_test_strips_control_characters_and_caps_length()
     {
         var runner = new Runner(() => new Run(["v1\u001b[31m" + new string('x', 200)]));
-        var check = await Health(runner).SelfTestAsync(ModuleSelfTestScope.Quick, TestContext.Current.CancellationToken);
-        Assert.DoesNotContain('\u001b', check.Reason);
-        Assert.True(check.Reason.Length < 120);
+        var check = await Health(runner).SelfTestAsync(SelfTestScope.Quick, TestContext.Current.CancellationToken);
+        Assert.DoesNotContain('\u001b', check.Reason!);
+        Assert.True(check.Reason!.Length < 120);
     }
 
     [Fact]
@@ -97,19 +97,19 @@ public sealed class HealthTests : IDisposable
         var health = Health(new Runner(() => new Run([])), lane);
         var ct = TestContext.Current.CancellationToken;
 
-        Assert.Equal(ModuleHealthStatus.Healthy, (await health.ReadinessAsync(ct)).Status);
+        Assert.Equal(HealthStatus.Pass, (await health.ReadinessAsync(ct)).Status);
 
         lane.MarkRateLimited(TimeSpan.FromMinutes(30));
         var limited = await health.ReadinessAsync(ct);
-        Assert.Equal(ModuleHealthStatus.Degraded, limited.Status);
+        Assert.Equal(HealthStatus.Warn, limited.Status);
         Assert.Contains("rate limited until", limited.Reason, StringComparison.Ordinal);
 
         _time.Advance(TimeSpan.FromHours(1));
-        Assert.Equal(ModuleHealthStatus.Healthy, (await health.ReadinessAsync(ct)).Status);
+        Assert.Equal(HealthStatus.Pass, (await health.ReadinessAsync(ct)).Status);
 
         lane.MarkDown("signed out", "authentication_failed");
         var down = await health.ReadinessAsync(ct);
-        Assert.Equal(ModuleHealthStatus.Failing, down.Status);
+        Assert.Equal(HealthStatus.Fail, down.Status);
         Assert.Contains("signed out", down.Reason, StringComparison.Ordinal);
     }
 
@@ -119,8 +119,8 @@ public sealed class HealthTests : IDisposable
         var runner = new Runner(() => throw new InvalidOperationException("no I/O allowed"));
         var health = Health(runner);
         var ct = TestContext.Current.CancellationToken;
-        Assert.Equal(ModuleHealthStatus.Healthy, (await health.LivenessAsync(ct)).Status);
-        Assert.Empty(await health.DependenciesAsync(ct));
+        Assert.Equal(HealthStatus.Pass, (await health.LivenessAsync(ct)).Status);
+        Assert.Empty(health.Dependencies);
         Assert.Null(runner.Last);
     }
 }
