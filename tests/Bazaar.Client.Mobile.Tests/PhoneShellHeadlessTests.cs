@@ -22,7 +22,7 @@ public class PhoneShellHeadlessTests
         window.Show();
 
         // Folded: one pane per page, first page shows its pane name.
-        Assert.Equal(LayoutVariant.Folded, shell.ApplyPosture(PostureKind.Folded, HalfOpenLayoutPolicy.UnfoldedIfWide, 360));
+        Assert.Equal(LayoutVariant.Folded, shell.ApplyPosture(Postures.Flat, HalfOpenLayoutPolicy.UnfoldedIfWide, 360));
         Assert.Equal(3, shell.Pages.Count);
         Assert.Contains("bazaar.first", ShownText(window));
         using (var folded = window.CaptureRenderedFrame())
@@ -32,7 +32,7 @@ public class PhoneShellHeadlessTests
 
         // Unfolded: two panes side by side on the first page.
         window.Width = 900;
-        Assert.Equal(LayoutVariant.Unfolded, shell.ApplyPosture(PostureKind.Unfolded, HalfOpenLayoutPolicy.UnfoldedIfWide, 900));
+        Assert.Equal(LayoutVariant.Unfolded, shell.ApplyPosture(Postures.Flat, HalfOpenLayoutPolicy.UnfoldedIfWide, 900));
         Assert.Equal(2, shell.Pages.Count);
         Assert.Equal(["bazaar.first", "bazaar.second"], shell.Pages[0].ToArray());
         Assert.Contains("bazaar.first", ShownText(window));

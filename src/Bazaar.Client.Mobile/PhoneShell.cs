@@ -11,6 +11,7 @@ using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.PhoneCoach;
 using Bazaar.Client.PhoneCoach.Avalonia;
+using Bazaar.Client.Posture;
 using Bazaar.Client.Settings;
 
 namespace Bazaar.Client.Mobile;
@@ -268,7 +269,7 @@ public sealed class PhoneShell : UserControl, IDisposable, IPagerNavigator
     }
 
     /// <summary>Switches variants locally when the posture or width changes. No round trip (doc 29).</summary>
-    public LayoutVariant ApplyPosture(PostureKind posture, HalfOpenLayoutPolicy halfOpen, double widthDp)
+    public LayoutVariant ApplyPosture(PostureState posture, HalfOpenLayoutPolicy halfOpen, double widthDp)
     {
         SetLayout(PostureLayout.Select(posture, halfOpen, widthDp));
         return Layout;
