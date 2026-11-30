@@ -408,7 +408,6 @@
     <Project Path="src/Bazaar.Secrets.Abstractions/Bazaar.Secrets.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Jobs.Postgres/Bazaar.Server.Jobs.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Secrets.Postgres/Bazaar.Server.Secrets.Postgres.csproj" />
-    <Project Path="src/Bazaar.Server.Jobs.Postgres/Bazaar.Server.Jobs.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Settings/Bazaar.Server.Settings.csproj" />
     <Project Path="src/Bazaar.Server.Settings.Abstractions/Bazaar.Server.Settings.Abstractions.csproj" />
     <Project Path="src/Bazaar.Settings.Composition.Abstractions/Bazaar.Settings.Composition.Abstractions.csproj" />
@@ -875,6 +874,9 @@
     <Project Path="src/Bazaar.Client.BackStack/Bazaar.Client.BackStack.csproj" />
     <Project Path="src/Bazaar.Client.BackStack.Abstractions/Bazaar.Client.BackStack.Abstractions.csproj" />
     <Project Path="tests/Bazaar.Client.BackStack.Tests/Bazaar.Client.BackStack.Tests.csproj" />
+    <Project Path="src/Bazaar.Client.ServerAddress/Bazaar.Client.ServerAddress.csproj" />
+    <Project Path="src/Bazaar.Client.ServerAddress.Abstractions/Bazaar.Client.ServerAddress.Abstractions.csproj" />
+    <Project Path="tests/Bazaar.Client.ServerAddress.Tests/Bazaar.Client.ServerAddress.Tests.csproj" />
     <Project Path="src/Bazaar.Client.Gestures/Bazaar.Client.Gestures.csproj" />
     <Project Path="src/Bazaar.Client.Gestures.Abstractions/Bazaar.Client.Gestures.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Gestures.Avalonia/Bazaar.Client.Gestures.Avalonia.csproj" />
