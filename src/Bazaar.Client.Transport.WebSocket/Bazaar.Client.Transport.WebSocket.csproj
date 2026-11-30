@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>WebSocket wire transport "ws", Client side (doc 90 section 2): the floor transport, moved out of Bazaar.Client.Abstractions.</Description>
     <IsAotCompatible>true</IsAotCompatible>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
