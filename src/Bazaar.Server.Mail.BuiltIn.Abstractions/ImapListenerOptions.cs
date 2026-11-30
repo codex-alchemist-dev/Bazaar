@@ -64,6 +64,9 @@ public sealed record ImapListenerOptions
     /// <summary>Messages one FETCH may touch when it reads bodies.</summary>
     public int MaxFetchBodies { get; init; }
 
+    /// <summary>Messages one FETCH may touch when it asks for ENVELOPE or BODYSTRUCTURE but no message text.</summary>
+    public int MaxFetchStructures { get; init; }
+
     /// <summary>
     /// Builds options clamped to the floors. Each count or duration that is zero, negative or above its floor is replaced by the
     /// floor, so a bad setting makes the server stricter or equal to the default and never looser.
@@ -104,6 +107,7 @@ public sealed record ImapListenerOptions
             IdlePoll = Clamp(idlePoll, TimeSpan.FromSeconds(20)),
             MaxFetchMessages = fetch,
             MaxFetchBodies = Math.Min(fetch, BuiltInMailFloors.ImapMaxFetchBodies),
+            MaxFetchStructures = Math.Min(fetch, BuiltInMailFloors.ImapMaxFetchStructures),
         };
     }
 
