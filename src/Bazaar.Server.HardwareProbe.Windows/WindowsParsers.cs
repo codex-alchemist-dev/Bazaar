@@ -110,6 +110,6 @@ public static partial class WindowsParsers
         return new WindowsRow(values);
     }
 
-    [GeneratedRegex(@"VEN_(?<v>[0-9A-Fa-f]{4}).*?DEV_(?<d>[0-9A-Fa-f]{4})", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"VEN_(?<v>[0-9A-Fa-f]{4}).*?DEV_(?<d>[0-9A-Fa-f]{4})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Pci();
 }

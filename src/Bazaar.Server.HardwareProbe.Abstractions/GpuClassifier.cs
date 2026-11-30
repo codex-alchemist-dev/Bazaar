@@ -57,7 +57,7 @@ public static partial class GpuClassifier
         return false;
     }
 
-    [GeneratedRegex(@"\b(arc|iris\s+xe\s+max|data\s+center\s+gpu)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\b(arc|iris(\(r\))?\s+xe\s+max|data\s+center\s+gpu)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex IntelDiscrete();
 
     [GeneratedRegex(@"radeon(\(tm\))?\s+graphics|\bvega\s+\d+\b|ryzen", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
