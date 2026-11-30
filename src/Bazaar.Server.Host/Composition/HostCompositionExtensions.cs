@@ -148,8 +148,8 @@ public static class HostCompositionExtensions
     }
 
     /// <summary>
-    /// Wire connection manager and codec, and the connection authenticator (doc 02, doc 32 section 5). The socket route is mapped by the wire
-    /// module's own <c>UseBazaarWire</c>. Which authenticator answers is an explicit choice, in this order: the development authenticator
+    /// Wire connection manager and codec, and the connection authenticator (doc 02, doc 32 section 5). The socket route is mapped by each transport
+    /// module (<c>WireTransportEndpoints</c>). Which authenticator answers is an explicit choice, in this order: the development authenticator
     /// only when <c>Bazaar:DevAuth:Enabled</c> registered it (<c>AddBazaarDevAuth</c> runs first); otherwise the access-token authenticator
     /// when the remote wire part is composed (<c>AddBazaarRemoteWire</c>, from <c>AddBazaarRemoteAuth</c>); otherwise one that refuses every
     /// credential, so nothing unauthenticated is ever accepted.

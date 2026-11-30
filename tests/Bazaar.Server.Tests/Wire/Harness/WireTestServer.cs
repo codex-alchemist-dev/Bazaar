@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Server.Transport.WebSocket;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Testing;
 using Microsoft.AspNetCore.Builder;
@@ -59,11 +60,12 @@ public sealed class WireTestServer : IAsyncDisposable
         builder.Services.AddSingleton<TimeProvider>(clock);
         builder.Services.AddSingleton<IConnectionAuthenticator>(auth);
         builder.Services.AddBazaarWire(new ConfigurationBuilder().Build());
+        builder.Services.AddBazaarWebSocketTransport(new ConfigurationBuilder().Build());
         services?.Invoke(builder.Services);
         if (configure is not null) builder.Services.Configure(configure);
         foreach (var h in handlers ?? []) builder.Services.AddSingleton<IWireRequestHandler>(h);
         var app = builder.Build();
-        app.UseBazaarWire();
+        app.UseBazaarWebSocketTransport();
         await app.StartAsync();
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         var path = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<WireOptions>>().Value.Path;
