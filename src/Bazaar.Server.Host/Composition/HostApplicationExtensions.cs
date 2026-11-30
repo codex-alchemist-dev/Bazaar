@@ -139,6 +139,7 @@ public static class HostApplicationExtensions
         services.AddBazaarHostWire(configuration);
         services.AddBazaarHostWireDiscovery();
         services.AddBazaarHostInterrupts();
+        services.AddBazaarHostConstitution();
         services.AddBazaarSync(configuration);
         services.AddBazaarAgentSafety(configuration);
         services.AddBazaarGeneticMemoryHost();

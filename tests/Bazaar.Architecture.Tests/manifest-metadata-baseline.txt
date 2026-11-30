@@ -73,7 +73,6 @@ Bazaar.Server.Components.Backup.PgBasebackup
 Bazaar.Server.Components.Backup.Restic
 Bazaar.Server.Constellation
 Bazaar.Server.Constellation.Postgres
-Bazaar.Server.Constitution
 Bazaar.Server.Council
 Bazaar.Server.Council.AgentTools
 Bazaar.Server.Council.Http

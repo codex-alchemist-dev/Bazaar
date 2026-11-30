@@ -228,7 +228,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<ILogger<InboxAgentScheduler>>(),
             sp.GetRequiredService<IAgentWakeGate>(),
             // Present only when the work-life Postgres provider is composed; without it every agent counts as available (doc 09).
-            sp.GetService<IAgentAvailabilityReader>());
+            sp.GetService<IAgentAvailabilityReader>(),
+            // Module gates (the Constitution acknowledgement, doc 24): none registered means no extra check.
+            sp.GetServices<IAsyncAgentWakeGate>());
     }
 
     /// <summary>The gate used when no kill switch is composed: nothing wakes.</summary>
