@@ -13,8 +13,10 @@ public sealed class CodingRunnerComponent : ICdaxModule
         Id: "coding-runner",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
-        Provides: ["coding-runner:tools"]);
+        DependsOn: ["coding-permissions", "coding-git"],
+        Provides: ["coding-runner:tools"],
+        // Soft: each tool whose service is missing answers "unavailable" (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+        SoftDependsOn: ["repomap", "coding-review", "subagents", "coding-store"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

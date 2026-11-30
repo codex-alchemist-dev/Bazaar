@@ -12,7 +12,7 @@ public sealed class RolesBiometricComponent : ICdaxModule
         Id: "roles-biometric",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["roles"],
+        DependsOn: ["roles", "biometric"],
         Provides: ["feature:roles-biometric"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

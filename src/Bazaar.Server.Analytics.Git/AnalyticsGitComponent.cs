@@ -17,7 +17,7 @@ public sealed class AnalyticsGitComponent : ICdaxModule
         Id: "analytics-git",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["analytics"],
+        DependsOn: ["analytics", "git"],
         Provides: ["analytics:collector:forge-merges"],
         SoftDependsOn: ["analytics-postgres"]);
 

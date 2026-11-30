@@ -13,7 +13,7 @@ public sealed class AgentSafetyComponent : ICdaxModule
         Id: "agent-safety",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
+        DependsOn: ["security", "identity", "audit", "approvals"],
         Provides: ["feature:agent-safety"]);
 
     /// <inheritdoc />

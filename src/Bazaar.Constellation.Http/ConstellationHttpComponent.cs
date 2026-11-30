@@ -13,7 +13,7 @@ public sealed class ConstellationHttpComponent : ICdaxModule
         Id: "constellation-http",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        DependsOn: ["constellation"],
         Provides: ["constellation:provider:http"]);
 
     /// <inheritdoc />

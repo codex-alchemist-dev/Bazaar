@@ -13,7 +13,7 @@ public sealed class ArchiveHttpComponent : ICdaxModule
         Id: "archive-http",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        DependsOn: ["archive"],
         Provides: ["archive:provider:http"]);
 
     /// <inheritdoc />

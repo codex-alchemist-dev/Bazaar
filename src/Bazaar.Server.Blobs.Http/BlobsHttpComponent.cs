@@ -13,7 +13,7 @@ public sealed class BlobsHttpComponent : ICdaxModule
         Id: "blobs-http",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: [],
+        DependsOn: ["blobs"],
         Provides: ["blobs:provider:http"]);
 
     /// <inheritdoc />
