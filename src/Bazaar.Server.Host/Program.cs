@@ -3,6 +3,8 @@ using Bazaar.Constellation.Http;
 using Bazaar.InstalledModules;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
+using Bazaar.Server.Alerts;
+using Bazaar.Server.Alerts.Http;
 using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Community.Drafts;
@@ -23,6 +25,7 @@ using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http.Auth;
+using Bazaar.Server.Mail.BuiltIn.Identity.Http;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Settings.Http;
 using Bazaar.Server.Setup.Host;
@@ -152,7 +155,15 @@ app.MapBazaarGitReads(GitRouteGuard.Guard);
 app.MapBazaarGitMerge(GitRouteGuard.Guard);
 app.MapBazaarCompanyReadRoutes();
 app.MapBazaarApprovalRoutes(HttpCallerGuard.Guarded);
+// Alerts (doc 96, WP-A6): mapped only when the Alert module and its HTTP adapter are on, so a server without them answers 404 and clients leave the pane out.
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, AlertsComponent.ManifestDefinition.Id)
+    && CdaxModuleRegistration.IsEnabled(app.Configuration, AlertsHttpComponent.ManifestDefinition.Id))
+{
+    app.MapBazaarAlertRoutes(HttpCallerGuard.Guarded);
+}
+
 app.MapBazaarSettingsRoutes(HttpCallerGuard.Guarded);
+app.MapBazaarMailCredentialRoutes(HttpCallerGuard.Guarded);
 app.MapBazaarDeviceEnrolmentRoutes();
 app.MapCommunityLog();
 app.MapBazaarTalentToolGrants(route => route.RequireBazaarAuth());

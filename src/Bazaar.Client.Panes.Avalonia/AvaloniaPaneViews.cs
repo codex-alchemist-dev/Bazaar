@@ -24,7 +24,7 @@ public static class AvaloniaPaneViews
         Spacing = 8,
         Children =
         {
-            new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 16 },
+            new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 18 },
             body,
         },
     };
