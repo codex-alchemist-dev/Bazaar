@@ -2,7 +2,7 @@
 <!--
   Cleartext HTTP is allowed only for loopback: 127.0.0.1 on the device and 10.0.2.2, the host loopback
   seen from the Android emulator. Every other host stays HTTPS-only (doc 32: plain transport only on loopback).
-  The app's default endpoint is http://127.0.0.1:8080/ (ServerEndpoint.Development).
+  The app's default endpoint is http://localhost:8080/ (ServerEndpoint.Development).
 -->
 <network-security-config>
   <domain-config cleartextTrafficPermitted="true">

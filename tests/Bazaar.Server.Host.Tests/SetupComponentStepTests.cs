@@ -1,14 +1,14 @@
 using Bazaar.Server.Company;
 using Bazaar.Server.Company.Postgres;
+using Bazaar.Server.Git;
 using Bazaar.Server.Security.Audit;
-using Cdax.Setup;
 using Bazaar.Server.Setup.Constitution;
 using Bazaar.Server.Setup.FirstRun;
 using Bazaar.Server.Setup.FirstRun.Postgres;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
-using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Git;
+using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -116,7 +116,7 @@ public sealed class SetupComponentStepTests
     {
         using var provider = Build(new SetupComponent());
 
-        Assert.Contains(provider.GetServices<ISetupStep>(), step => step.Covers.Contains("firstRun"));
+        Assert.Contains(provider.GetServices<ISetupStep>(), step => step.Covers.Contains("extensions.firstRun"));
     }
 
     [Fact]

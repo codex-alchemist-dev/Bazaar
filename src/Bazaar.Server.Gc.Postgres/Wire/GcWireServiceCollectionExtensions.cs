@@ -43,14 +43,27 @@ public static class GcWireServiceCollectionExtensions
         services.TryAddSingleton<Cdax.Settings.ISettingStore>(sp => new Bazaar.Server.Settings.Postgres.NpgsqlSettingStore(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>(),
             sp.GetService<Cdax.Settings.ISettingAuditSink>() ?? new Cdax.Settings.InMemorySettingAuditSink(),
-            sp.GetRequiredService<Cdax.Settings.SettingRegistry>()));
+            sp.GetRequiredService<Cdax.Settings.SettingRegistry>(),
+            sp.GetServices<Bazaar.Server.Settings.ISettingWriteGate>()));
 
         services.TryAddSingleton<Bazaar.Server.Gc.Mentions.IInboxRowWriter>(sp => new InboxRowWriter(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
 
+        // Wire 1.1 badge text (doc 02). The role and model come from the agent store; the cost comes from the message row's turn_id
+        // priced by the Observatory (null when no Observatory is registered, so the cost fields stay null).
+        services.TryAddSingleton<IGcMessageTurnSource>(sp => new PgGcMessageTurnSource(sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
+        services.TryAddSingleton<IGcMessageCostSource>(sp => new ObservatoryGcMessageCostSource(
+            sp.GetRequiredService<IGcMessageTurnSource>(), sp.GetService<Bazaar.Server.Observatory.IObservatoryService>()));
+        services.TryAddSingleton<IGcAuthorBadgeSource>(sp => new AgentGcAuthorBadgeSource(sp.GetService<Bazaar.Server.Agents.Data.IAgentStore>()));
         services.TryAddSingleton<PgGcStreamSource>();
         services.TryAddSingleton<IGcStreamSource>(sp => sp.GetRequiredService<PgGcStreamSource>());
         services.TryAddSingleton<IGcHistorySource>(sp => sp.GetRequiredService<PgGcStreamSource>());
+        services.TryAddSingleton<IGcMessageVersionSource>(sp => new PgGcMessageVersionSource(
+            sp.GetRequiredService<Npgsql.NpgsqlDataSource>(), sp.GetRequiredService<IGcBodyCodec>()));
+        services.TryAddSingleton<Bazaar.Erasure.Abstractions.IErasureTombstoneWriter>(sp => new PgGcErasureTombstoneWriter(
+            sp.GetRequiredService<Npgsql.NpgsqlDataSource>(),
+            sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>()));
+        services.TryAddSingleton<IGcAgentContextReader>(sp => sp.GetRequiredService<PgGcStreamSource>());
         services.TryAddSingleton<IGcAccessPolicy>(sp => new GcStreamAccessPolicy(sp.GetRequiredService<IGcReadAccess>()));
         services.TryAddSingleton<IGcNotificationSource>(sp => new GcNotificationSource(sp.GetRequiredService<GcNotifyListener>()));
 

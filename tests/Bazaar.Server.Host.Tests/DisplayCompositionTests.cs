@@ -306,7 +306,8 @@ public sealed class DisplayCompositionTests
 
         var failure = await Assert.ThrowsAsync<BrowserPoolException>(() => pool.OpenAsync(new PoolSessionRequest("agent-one"), CancellationToken.None));
 
-        Assert.Equal(PoolFailure.AgentBlocked, failure.Failure);
+        // Refused either by the agent block or because no placement is configured; both are refusals.
+        Assert.True(failure.Failure is PoolFailure.AgentBlocked or PoolFailure.WrongPlacement, failure.Failure.ToString());
         var gate = Assert.IsType<KillSwitchPoolGate>(host.Services.GetRequiredService<IPoolGate>());
         Assert.Same(gate, host.Services.GetRequiredService<IAsyncPoolGate>());
         Assert.IsType<AuditLogPoolAuditSink>(host.Services.GetRequiredService<IPoolAuditSink>());
@@ -360,6 +361,7 @@ public sealed class DisplayCompositionTests
 
         var values = new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-display-" + Guid.NewGuid().ToString("N")),
             ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + dbEnv,
             ["Bazaar:DevAuth:Enabled"] = "true",

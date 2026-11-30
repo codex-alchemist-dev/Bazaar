@@ -53,6 +53,15 @@ internal sealed class FakeKvmHost : IKvmHost
         return Task.CompletedTask;
     }
 
+    public List<string> DeletedParents { get; } = [];
+
+    public Task DeleteParentDiskAsync(string parentDiskPath, CancellationToken ct)
+    {
+        Calls.Add($"delete-parent:{parentDiskPath}");
+        DeletedParents.Add(parentDiskPath);
+        return Task.CompletedTask;
+    }
+
     public Task RemoveAsync(string domainName, bool deleteDisk, CancellationToken ct)
     {
         Calls.Add($"remove:{domainName}:{deleteDisk}");
@@ -62,6 +71,15 @@ internal sealed class FakeKvmHost : IKvmHost
 
     public Task<KvmDomainState> GetStateAsync(string domainName, CancellationToken ct) =>
         Task.FromResult(_domains.TryGetValue(domainName, out var state) ? state : KvmDomainState.Missing);
+
+    /// <summary>The CID <see cref="GetVsockCidAsync"/> answers with. Null by default, like a domain that is not running.</summary>
+    public uint? VsockCid { get; set; }
+
+    public Task<uint?> GetVsockCidAsync(string domainName, CancellationToken ct)
+    {
+        Calls.Add($"cid:{domainName}");
+        return Task.FromResult(VsockCid);
+    }
 
     private Task Move(string call, string domainName, KvmDomainState next)
     {

@@ -34,6 +34,7 @@ public sealed class SealedStorageCompositionTests : IDisposable
     {
         var settings = new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = Path.Combine(_root, "data"),
             ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + _dbEnv,
             ["Memory:Vault:RepoPath"] = Path.Combine(_root, "mount", "vault"),
@@ -78,7 +79,7 @@ public sealed class SealedStorageCompositionTests : IDisposable
     }
 
     [Fact]
-    public void The_default_host_registers_the_store_the_factory_and_the_host_sink_and_leaves_the_vault_unsealed()
+    public async Task The_default_host_registers_the_store_the_factory_and_the_host_sink_and_leaves_the_vault_unsealed()
     {
         var services = Compose(Settings(vaultEnabled: false));
 
@@ -88,7 +89,7 @@ public sealed class SealedStorageCompositionTests : IDisposable
         Assert.Contains(services, d => d.ServiceType == typeof(ISealAuditSink));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(ISealedVault));
 
-        using var sp = services.BuildServiceProvider();
+        await using var sp = services.BuildServiceProvider();
         Assert.IsType<GitOperationErrorMapping>(sp.GetRequiredService<IGitProvider>());
         Assert.IsType<FileSealAnchor>(sp.GetRequiredService<ISealAnchor>());
     }

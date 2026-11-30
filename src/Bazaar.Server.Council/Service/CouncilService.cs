@@ -54,7 +54,9 @@ public sealed partial class CouncilService : ICouncilService
     private readonly ICouncilDissentShareSource? _dissentShare;
     private readonly IMirrorFeed? _mirror;
     private readonly IMembershipOutcomeSink[] _membershipSinks;
+    private readonly IDecidedVoteSink[] _decidedVoteSinks;
     private readonly ILogger<CouncilService> _logger;
+    private readonly ICouncilVoteRequestSink? _voteRequests;
     private readonly ICouncilReasoningCipher? _cipher;
 
     /// <summary>
@@ -73,7 +75,9 @@ public sealed partial class CouncilService : ICouncilService
         IMirrorFeed? mirror = null,
         IEnumerable<IMembershipOutcomeSink>? membershipSinks = null,
         ILogger<CouncilService>? logger = null,
-        ICouncilReasoningCipher? cipher = null)
+        ICouncilReasoningCipher? cipher = null,
+        ICouncilVoteRequestSink? voteRequests = null,
+        IEnumerable<IDecidedVoteSink>? decidedVoteSinks = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _gcEvents = gcEvents ?? throw new ArgumentNullException(nameof(gcEvents));
@@ -84,7 +88,9 @@ public sealed partial class CouncilService : ICouncilService
         _dissentShare = dissentShare;
         _mirror = mirror;
         _membershipSinks = membershipSinks?.ToArray() ?? [];
+        _decidedVoteSinks = decidedVoteSinks?.ToArray() ?? [];
         _logger = logger ?? NullLogger<CouncilService>.Instance;
+        _voteRequests = voteRequests;
         _cipher = cipher;
         _options.Validate();
     }
@@ -163,7 +169,32 @@ public sealed partial class CouncilService : ICouncilService
             CouncilEventJsonContext.Default.CouncilOpenPayload,
             $"open:{record.VoteId:D}",
             ct);
+        await RequestBallotsAsync(record, BallotPhase.Independent, ct);
         return record.VoteId;
+    }
+
+    /// <summary>
+    /// Asks the agents' inbox for a ballot from each eligible voter (doc 10, Wake; doc 06, vote_request). Best effort: the
+    /// vote and its council.open event are already durable, and the sink is idempotent, so a failure is logged and never
+    /// undoes or fails the open.
+    /// </summary>
+    private async Task RequestBallotsAsync(CouncilVoteRecord vote, BallotPhase phase, CancellationToken ct)
+    {
+        if (_voteRequests is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _voteRequests.RequestBallotsAsync(
+                new CouncilBallotRequest(vote.VoteId, vote.GcId, phase, vote.EligibleVoterIds.Order(StringComparer.Ordinal).ToArray(), vote.DeadlineAt),
+                ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogBallotRequestFailed(_logger, ex, vote.VoteId, phase);
+        }
     }
 
     /// <inheritdoc />
@@ -522,6 +553,7 @@ public sealed partial class CouncilService : ICouncilService
                     "no decisive result; follow-up round",
                     _clock.GetUtcNow().AddHours(_options.VoteDeadlineCapHours)),
                 ct);
+            await RequestBallotsAsync(await LoadAsync(vote.VoteId, ct), BallotPhase.FollowUp, ct);
             return;
         }
 
@@ -705,7 +737,43 @@ public sealed partial class CouncilService : ICouncilService
             ct);
 
         await DeliverMembershipOutcomeAsync(decided, choice, decidedBy, vaultNo, finalCounts, ct);
+        await DeliverDecidedVoteAsync(decided, choice, decidedBy, finalCounts, ct);
     }
+
+    /// <summary>
+    /// Hands the decided vote to every <see cref="IDecidedVoteSink"/>. Runs after the decision is recorded, so a failing sink is
+    /// logged and never undoes the decision. There is no delivery mark and no re-drive; sinks must be idempotent by vote id.
+    /// </summary>
+    private async Task DeliverDecidedVoteAsync(
+        CouncilVoteRecord decided,
+        string choice,
+        string decidedBy,
+        IReadOnlyDictionary<string, int> finalCounts,
+        CancellationToken ct)
+    {
+        if (_decidedVoteSinks.Length == 0)
+        {
+            return;
+        }
+
+        var history = await _store.ListTransitionsAsync(decided.VoteId, ct);
+        var decidedAt = history.LastOrDefault(transition => transition.To == VoteState.Decided)?.At ?? _clock.GetUtcNow();
+        var vote = new DecidedVote(decided.VoteId, decided.SubjectRef, choice, decidedBy, finalCounts, decided.EligibleVoterIds.Count, decidedAt);
+        foreach (var sink in _decidedVoteSinks)
+        {
+            try
+            {
+                await sink.PublishAsync(vote, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogDecidedVoteSinkFailed(_logger, ex, decided.VoteId, sink.GetType().Name);
+            }
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Decided-vote sink {Sink} failed for Council vote {VoteId}; the decision stands.")]
+    private static partial void LogDecidedVoteSinkFailed(ILogger logger, Exception ex, Guid voteId, string sink);
 
     /// <summary>
     /// The membership handoff (doc 10, Membership handoff). Runs after the decision is recorded, so a failure here never
@@ -773,6 +841,9 @@ public sealed partial class CouncilService : ICouncilService
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Membership sink {Sink} failed for Council vote {VoteId}; the sweeper will re-drive it.")]
     private static partial void LogSinkFailed(ILogger logger, Exception ex, Guid voteId, string sink);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not request {Phase} ballots for Council vote {VoteId}; voters are not woken for this round.")]
+    private static partial void LogBallotRequestFailed(ILogger logger, Exception ex, Guid voteId, BallotPhase phase);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Council vote {VoteId} is a decided membership vote that does not map to an outcome.")]
     private static partial void LogOutcomeNotMapped(ILogger logger, Guid voteId);

@@ -47,7 +47,7 @@ public sealed class GeneticMemoryComponentTests
         Assert.Equal("genetic-memory", manifest.Id);
         Assert.Equal(ComponentKind.Feature, manifest.Kind);
         Assert.Empty(manifest.DependsOn);
-        Assert.Equal(["memory", "vault"], manifest.Soft);
+        Assert.Equal(["constellation", "vault", "identity", "http-auth"], manifest.Soft);
     }
 
     [Fact]

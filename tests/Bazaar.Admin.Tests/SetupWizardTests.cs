@@ -1,5 +1,6 @@
 using Bazaar.Admin;
 using Bazaar.Admin.Composition;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 using Bazaar.Server.Setup.Host;
 
@@ -33,6 +34,11 @@ public sealed class SetupWizardTests
         "",                 // status bind (default: loopback)
         "",                 // status port (default: 8443)
         "",                 // modules (default: none)
+        "",                 // models: free-tier acknowledgement (default: no)
+        "",                 // models: sources (default: none)
+        "",                 // models: other source (default: none)
+        "",                 // models: default preset (default: free-lane)
+        "",                 // email: turn on external email (default: no; the back end and scam-mail questions are then skipped)
         "",                 // remote access: cloudflared tunnel (default: no)
         "",                 // remote access: tunnel kind (skipped)
         "",                 // remote access: tunnel host name (skipped)
@@ -113,7 +119,7 @@ public sealed class SetupWizardTests
         Assert.Equal(wizardHash, HashOf(flags.Stdout));
 
         // File door: the merged document the overlay builds from the same flags, written to a file.
-        var merged = SetupDoorOverlay.Merge(null, _mainFlags, new Dictionary<string, string?>(StringComparer.Ordinal), RegistrySetupSettingCatalog.Known);
+        var merged = SetupDoorOverlay.Merge(null, _mainFlags, new Dictionary<string, string?>(StringComparer.Ordinal), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
         using var folder = new TempSetupFolder();
         var config = folder.Write(merged.MergedJson!);
         var file = await RunFlags(new Dictionary<string, string?>(StringComparer.Ordinal), "setup", "--dry-run", "--config", config);

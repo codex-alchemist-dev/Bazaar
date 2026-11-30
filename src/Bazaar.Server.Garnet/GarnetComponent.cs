@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Valkey;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -20,11 +21,20 @@ public sealed class GarnetComponent : ICdaxModule
         Id: "garnet",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
+        // Garnet registers every Valkey port itself (client factory, supervisor, probes) and only on Windows, while the Valkey module
+        // registers them only on Linux, so they are alternatives and never share a service. The old hard edge was start order only.
+        // Without the Valkey module nothing changes; without Garnet (any other OS) no cache provider from here reaches the host.
         DependsOn: [],
-        Provides: ["cache:garnet"]);
+        SoftDependsOn: ["valkey", "secrets"],
+        Provides: ["cache:garnet"],
+        Description: "Garnet cache and presence provider for Windows. It serves the cache only; GC fan-out stays on Postgres NOTIFY.",
+        Tags: ["infrastructure", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddBazaarGarnet(configuration);
+    }
 }

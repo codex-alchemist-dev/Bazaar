@@ -71,6 +71,8 @@ public class SectionFGuardTests
     [
         // Infrastructure: owns the embedded SQL migrations and their marker type. There is no feature to abstract.
         "Bazaar.Server.Sql",
+        // Infrastructure: the generic loader behind every program's distribution manifest (docs/design/BAZAAR-COMPONENTS.md). It names no feature.
+        "Bazaar.Distribution",
         // Leaf engine modules (docs/design/20-engine-integration-api.md names each as its own module). The host composes only their
         // component classes; no other module consumes their public types.
         "Bazaar.Server.EngineGcRecorder",
@@ -79,6 +81,16 @@ public class SectionFGuardTests
         // Leaf module: its options type stays with the limiter it configures, and only its own tests use it. No RateLimits contract project
         // exists, and the host composes only its component class.
         "Bazaar.RateLimits.Cache",
+        // Wire transports (docs/design/90-wire-transports-and-codecs.md section 2): each one implements the shared Bazaar.Wire.Abstractions
+        // contracts (IWireTransportListener, IWireConnection, WireProfile), which is their one abstractions project. No other module consumes their types.
+        "Bazaar.Server.Transport.Grpc",
+        "Bazaar.Server.Transport.QuicNative",
+        "Bazaar.Server.Transport.WebSocket",
+        "Bazaar.Server.Transport.WebTransport",
+        // Export providers (docs/design/76-reimport-and-export-framework.md section 5.1, <c>Bazaar.Server.Export.&lt;Format&gt;</c>): each
+        // implements IExportProvider from Bazaar.Server.ExportFramework.Abstractions, which is their one abstractions project. They own no contracts.
+        "Bazaar.Server.Export.Csv",
+        "Bazaar.Server.Export.Jsonl",
     ];
 
     /// <summary>True for a provider project: its last dot segment is a provider suffix, or it is a &lt;Neutral&gt;.Module.&lt;Provider&gt; project.</summary>

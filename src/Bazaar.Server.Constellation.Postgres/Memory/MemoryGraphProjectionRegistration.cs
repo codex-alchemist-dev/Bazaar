@@ -1,6 +1,7 @@
-using Bazaar.Server.Memory.GitVault;
-using Bazaar.Server.Memory.Tools;
-using Bazaar.Server.Memory.Write;
+using Bazaar.Degradation;
+using Bazaar.Server.Constellation.Memory.GitVault;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -16,7 +17,7 @@ namespace Bazaar.Server.Constellation.Memory;
 /// <remarks>
 /// The Memory module registers the plain Vault sink and never references this project. The decorator is order-independent:
 /// it replaces whatever <see cref="IMemoryBatchSink"/> registration exists, and it resolves <see cref="IMemoryVault"/> and the
-/// audit log lazily, at first use. So it gives the same sink whether the Memory module registered before or after it. Without a
+/// audit log lazily (the audit log is optional: without it the sink refuses graph writes, so nothing is stored unaudited), at first use. So it gives the same sink whether the Memory module registered before or after it. Without a
 /// Memory registration, resolving the sink fails at first use, as it did when nothing was registered.
 /// </remarks>
 public static class MemoryGraphProjectionRegistration
@@ -38,19 +39,28 @@ public static class MemoryGraphProjectionRegistration
         services.TryAddSingleton<IConstellationNodeReader>(sp => new PgConstellationNodeReader(sp.GetRequiredService<NpgsqlDataSource>(), vaultId));
         services.TryAddSingleton(sp => new MemoryGraphDocIdMigrator(sp.GetRequiredService<NpgsqlDataSource>(), vaultId));
 
-        // Every graph change made through the memory path is audited (doc 19) when an audit log exists. Callers that roll a note
-        // back take this store so the rollback is audited too.
-        services.TryAddSingleton(sp => new AuditingMemoryGraphStore(
-            sp.GetRequiredService<IMemoryGraphStore>(),
-            sp.GetRequiredService<IAuditLog>(),
-            sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        // Every graph change made through the memory path is audited (doc 19). The audit log belongs to the audit module, a soft
+        // dependency: without it the audited store resolves to null and the sink gets a store that refuses writes (fail closed,
+        // BAZAAR-COMPONENTS.md 4.3). Reads of the graph need no audit entry and keep working.
+        services.TryAddSingletonOrNull(
+            "constellation-postgres",
+            "memory-graph-audit",
+            [typeof(IAuditLog)],
+            sp => new AuditingMemoryGraphStore(
+                sp.GetRequiredService<IMemoryGraphStore>(),
+                sp.GetRequiredService<IAuditLog>(),
+                sp.GetService<TimeProvider>() ?? TimeProvider.System));
 
         // Writes go to the Vault first; the graph sink then projects them. Both are resolved at first use, so the registration
         // order of the Memory component does not matter. A later Memory registration of the plain sink is a no-op (TryAdd).
         // The Vault index is used when a database is registered; without one (tests, tools) the sink projects without it.
         services.Replace(ServiceDescriptor.Singleton<IMemoryBatchSink>(sp => new MemoryGraphSink(
             sp.GetRequiredService<IMemoryVault>(),
-            sp.GetService<IAuditLog>() is not null ? sp.GetRequiredService<AuditingMemoryGraphStore>() : sp.GetRequiredService<IMemoryGraphStore>(),
+            sp.GetService<AuditingMemoryGraphStore>() as IMemoryGraphStore
+                ?? new AuditRequiredMemoryGraphStore(
+                    sp.GetRequiredService<IMemoryGraphStore>(),
+                    sp.Missing("constellation-postgres", "memory-graph-audit", [typeof(IAuditLog)])
+                        ?? new DegradedPart("constellation-postgres", "memory-graph-audit", [nameof(IAuditLog)])),
             sp.GetRequiredService<ILogger<MemoryGraphSink>>(),
             sp.GetService<NpgsqlDataSource>() is not null ? sp.GetRequiredService<IVaultDocIndex>() : null)));
         return services;

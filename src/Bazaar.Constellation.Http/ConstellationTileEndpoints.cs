@@ -19,7 +19,7 @@ public static class ConstellationTileEndpoints
     private const int _maxTileBodyBytes = 4096;
 
     /// <summary>
-    /// Maps the route behind the host's own guard (<c>HttpSurfaceEndpoints.Guarded</c>: plaintext refusal, bearer check, rate
+    /// Maps the route behind the host's own guard (<c>HttpCallerGuard.Guarded</c>: plaintext refusal, bearer check, rate
     /// bucket), which runs the route with the signed-in principal. The module never references the core HTTP surface.
     /// </summary>
     public static IEndpointRouteBuilder MapBazaarConstellationRoutes(

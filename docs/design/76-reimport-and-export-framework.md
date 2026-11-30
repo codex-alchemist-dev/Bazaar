@@ -52,7 +52,7 @@ Read before designing: docs 40, 44, 33, 18, 46, `BAZAAR-COMPONENTS.md`, the DECI
 | `ExportBundle`, `BundleSigner`, `ExportBundleCipher` | `Bazaar.Server.Portability` | Reused unchanged. The framework produces provider output. The bundle writer wraps it. |
 | `IBackupTarget` (`PutDirectoryAsync`, `ListAsync`), `ResticBackupTarget`, `OffsiteRetentionPolicy` | `Bazaar.Contracts/Backup`, `Bazaar.Server.Components.Backup` | `ArchiveSync` implements `IBackupTarget` as a composite over several targets. The restic target stays one provider. |
 | `RestoreRunner`, `RestoreWizard`, `RestoreAuditVerifier`, `BackupSetDigest`, `RetentionPlanner` | `Bazaar.Server.Components.Backup` | Reused. Section 9 adds only verification and planning inputs. |
-| `IModuleHealthContract`, `ModuleHealthCheck` | `Bazaar.Server.Modules.Abstractions` | Each new module implements it. |
+| `IModuleHealth` (`Cdax.Kodo.Contracts`), `ModuleHealthCheck` (`Bazaar.Server.Modules.Abstractions`) | `Cdax.Kodo.Contracts`, `Bazaar.Server.Modules.Abstractions` | Each new module implements it. |
 | `ITransactionalAuditLog`, `IAuditLog` | `Bazaar.Audit.Abstractions` | All audit events below go through it, with `Principal`. |
 | Vault conflict card (doc 18 point 5, `vault.conflict_card_actions`) | doc 18 | Reused as the Vault-target conflict surface. Reimport mirrors the conflict into its own list so one pane shows all conflicts. |
 | `Bazaar.Client.Portability` and `.Avalonia` | `src` | Import preview lives there. The review pane is a separate module (section 7). Nothing is duplicated. |
@@ -139,7 +139,7 @@ Rules, from Resibo (deep-dive 31 section 2, `ExportProvider` protocol and error 
 
 ### 5.4 Data
 
-Migration namespace `export-framework`, folder `src/Bazaar.Server.ExportFramework/Data/Sql/export-framework/`.
+Component id `export-framework`; migration namespace `export_framework` (the component id with `-` as `_`, as `ComponentManifest.MigrationNamespace` derives it), folder `src/Bazaar.Server.ExportFramework/Data/Sql/export_framework/`.
 
 ```sql
 -- 0001_export_run.sql
@@ -511,7 +511,7 @@ The composite implements the existing `IBackupTarget`, so the backup component s
 ### 9.4 Data
 
 ```sql
--- namespace: archive-sync, src/Bazaar.Server.ArchiveSync/Data/Sql/archive-sync/0001_cursor.sql
+-- namespace: archive_sync (component id `archive-sync`, id with `-` as `_`), src/Bazaar.Server.ArchiveSync/Data/Sql/archive_sync/0001_cursor.sql
 CREATE TABLE archive_sync_target (
   target_id     text PRIMARY KEY,           -- operator-chosen id of a child
   kind          text NOT NULL,              -- 'restic-s3','restic-b2','custom',...
@@ -687,3 +687,13 @@ Each is one project or file group with its own tests. Order is by dependency.
 8. Owner: should `ArchiveSync` mirror deletions ever be allowed beyond the erasure window (proposed: never)?
 9. Owner and counsel: processor terms for several offsite children (doc 33 Conflict 6 grows with each child).
 10. Whether the pane for Vault conflicts replaces doc 18's GC conflict card or only supplements it (proposed: supplements).
+
+## Implementation notes (2026-11-30, PROPOSED, owner confirmation pending)
+
+Built in `src/` (PRs #2122, #2129, #2188 and the doc 76 Postgres PR): `ExportFramework` with `Export.Jsonl` and `Export.Csv`, `Narrative`, `Reimport`, `ArchiveSync` and `.Postgres` stores. Differences from the sketches above:
+
+- Section 6.3: `reimport_session.snapshot_id` is nullable and `reimport_session.error` exists (migration `0004_session_error`), so rejected submissions with no snapshot keep their reason. `reimport_pending_write` and `reimport_rejected_field` (migration 0003) hold deferred writes and projection rejections.
+- Section 5.3: providers read data through an `IExportDataSource` seam (`ReadAsync(dataset, scope)`), implemented by the owning modules. Files are `{path, sha256, bytes, mediaType}`; `export.max_run_bytes` is a `long`. Export files use a directory store because `IBlobStore.StoreAsync` is content-addressed and needs the length up front, there is no (run, path) to hash index, deletes are not reference counted, and blob owner is a Guid while requesters are Principals; a blob-backed store needs those decided.
+- Section 8.4: narrative rows are ordered by `occurred_at` then `ctid` (no sequence column); a `seq` column needs an owner-approved migration.
+- Snapshot tokens: `ISnapshotSigner` and `ISnapshotTokenVerifier` fail closed until Identity gains an export-key signing port (ECDSA P-256, doc 44 section 6.3).
+- Not built: Xlsx, Markdown and other providers, Kanban/settings and Vault git reimport targets, restore verification report (section 10), client panes.

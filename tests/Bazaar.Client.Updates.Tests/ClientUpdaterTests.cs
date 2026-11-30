@@ -212,11 +212,11 @@ public sealed class ClientUpdaterTests : IDisposable
         using var updater = Create();
         await updater.CheckAsync(CancellationToken.None);
 
-        updater.SetChannel(UpdateChannel.Lts);
+        updater.SetChannel(UpdateChannel.Ltsc);
         var state = await updater.DownloadAsync(null, CancellationToken.None);
 
         Assert.Equal(ClientUpdatePhase.Idle, state.Phase);
-        Assert.Equal(UpdateChannel.Lts, state.Channel);
+        Assert.Equal(UpdateChannel.Ltsc, state.Channel);
     }
 
     private sealed class FakeAdapter : IClientUpdateEngine

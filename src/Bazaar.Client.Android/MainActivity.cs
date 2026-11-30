@@ -1,4 +1,5 @@
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
 using Android.Content.Res;
 using Android.OS;
@@ -6,6 +7,9 @@ using Avalonia.Android;
 using Bazaar.Client.Android.Back;
 using Bazaar.Client.Android.Posture;
 using Bazaar.Client.Gestures;
+
+[assembly: UsesPermission(global::Android.Manifest.Permission.RecordAudio)]
+[assembly: UsesPermission(global::Android.Manifest.Permission.PostNotifications)]
 
 namespace Bazaar.Client.Android;
 
@@ -23,6 +27,7 @@ namespace Bazaar.Client.Android;
         | ConfigChanges.KeyboardHidden
         | ConfigChanges.LayoutDirection
         | ConfigChanges.UiMode)]
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault, Intent.CategoryBrowsable], DataScheme = "bazaar", DataHost = "signin")]
 public class MainActivity : AvaloniaMainActivity
 {
     private WindowManagerPostureSource? _posture;
@@ -62,6 +67,30 @@ public class MainActivity : AvaloniaMainActivity
     {
         base.OnConfigurationChanged(newConfig);
         _posture?.Refresh();
+    }
+
+    // The OS ends a backgrounded app without a clean exit, so the crash sentinel is removed while the activity is not visible
+    // and written again when it returns. A kill in the background is then not reported as a crash on the next run (doc 43 section 7.5).
+    protected override void OnStart()
+    {
+        base.OnStart();
+        BazaarAndroidApplication.CrashCapture?.Arm();
+    }
+
+    protected override void OnStop()
+    {
+        BazaarAndroidApplication.CrashCapture?.Disarm();
+        base.OnStop();
+    }
+
+    // The sign-in page hands its single-use code back as bazaar://signin?code=... (doc 45 section 2.6).
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        if (intent?.DataString is { } address && App.Session is { } session)
+        {
+            _ = session.AcceptLaunchAddressAsync(address);
+        }
     }
 
     protected override void OnResume()

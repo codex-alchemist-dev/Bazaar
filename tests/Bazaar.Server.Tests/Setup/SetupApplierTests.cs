@@ -8,6 +8,7 @@ using Cdax.Settings;
 using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
@@ -16,7 +17,7 @@ public sealed class SetupApplierTests
 {
     private const string _operator = "operator-test";
 
-    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!;
+    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
     private static SetupApplyRequest Request(SetupPlan plan, string? hash = null, SetupStateSnapshot? state = null) =>
         new(plan, hash ?? SetupPlanCanonicalizer.Hash(plan), SetupEntryPath.Cli, _operator, "starter", "1.0.0", state);
@@ -64,7 +65,7 @@ public sealed class SetupApplierTests
         var harness = new Harness();
         var calls = new List<string>();
         // A missing backup target is a hold (doc 45 section 1.7), and the loader still returns the plan with that hold.
-        var plan = SetupPlanLoader.Load(SetupFixtures.With("\"target\": \"file:/mnt/backup/bazaar\"", "\"target\": null"), RegistrySetupSettingCatalog.Known).Plan!;
+        var plan = SetupPlanLoader.Load(SetupFixtures.With("\"target\": \"file:/mnt/backup/bazaar\"", "\"target\": null"), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
         var result = await Applier(harness, Step("database.schema", 10, calls)).ApplyAsync(Request(plan), TestContext.Current.CancellationToken);
 
@@ -196,7 +197,7 @@ public sealed class SetupApplierTests
 
         var setting = Assert.Single(harness.SettingAudit.Entries, e => e.Key == "host.shutdown_timeout_seconds");
         Assert.Equal(SettingWriteOutcome.Accepted, setting.Outcome);
-        Assert.Equal(_operator, setting.ActorId);
+        Assert.Equal(_operator, setting.Actor.Actor.Id);
         Assert.Null(setting.OldValueJson);
         Assert.Equal("20", setting.NewValueJson);
     }
@@ -205,7 +206,7 @@ public sealed class SetupApplierTests
     public async Task Removed_setting_is_audited_with_a_null_new_value()
     {
         var harness = new Harness();
-        var plan = SetupPlanLoader.Load(SetupFixtures.With("\"settings\": { \"host.shutdown_timeout_seconds\": 20 }", "\"settings\": {}"), RegistrySetupSettingCatalog.Known).Plan!;
+        var plan = SetupPlanLoader.Load(SetupFixtures.With("\"settings\": { \"host.shutdown_timeout_seconds\": 20 }", "\"settings\": {}"), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
         var state = new SetupStateSnapshot(new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["settings.host.shutdown_timeout_seconds"] = "20",
@@ -369,7 +370,7 @@ public sealed class SetupApplierTests
     public async Task The_unapplied_list_and_its_audit_row_carry_no_secret_text()
     {
         var harness = new Harness();
-        var plan = SetupPlanLoader.Load(SetupFixtures.Valid.Replace("secret://bazaar/providers/anthropic/key", "secret://bazaar/providers/" + SetupFixtures.Canary + "/key", StringComparison.Ordinal), RegistrySetupSettingCatalog.Known).Plan!;
+        var plan = SetupPlanLoader.Load(SetupFixtures.Valid.Replace("secret://bazaar/providers/anthropic/key", "secret://bazaar/providers/" + SetupFixtures.Canary + "/key", StringComparison.Ordinal), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
         var result = await Applier(harness).ApplyAsync(Request(plan), TestContext.Current.CancellationToken);
 

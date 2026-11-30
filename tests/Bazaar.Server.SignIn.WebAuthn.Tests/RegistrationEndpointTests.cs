@@ -3,9 +3,9 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Server.Security.Audit;
-using Bazaar.Server.SignIn.WebAuthn.Credentials;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Cdax.Identity;
+using Cdax.Identity.Passkeys;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -52,6 +52,11 @@ public sealed class RegistrationEndpointTests
     {
         public Task<Guid?> ResolveAsync(HttpContext context, CancellationToken ct = default) =>
             Task.FromResult(Guid.TryParse(context.Request.Headers["X-Test-Principal"], out var id) ? id : (Guid?)null);
+    }
+
+    private sealed class NoPersonDirectory : IRegistrationPrincipalDirectory
+    {
+        public Task<bool> IsActivePersonAsync(Guid principalId, CancellationToken ct = default) => Task.FromResult(false);
     }
 
     private sealed class Host : IAsyncDisposable
@@ -108,7 +113,7 @@ public sealed class RegistrationEndpointTests
         return ((IPEndPoint)l.LocalEndpoint).Port;
     }
 
-    private static async Task<Host> StartAsync(Dictionary<string, string?>? extra = null, bool withAudit = true, bool signedInResolver = false)
+    private static async Task<Host> StartAsync(Dictionary<string, string?>? extra = null, bool withAudit = true, bool signedInResolver = false, bool unknownPerson = false)
     {
         var port = FreePort();
         var origin = $"http://localhost:{port}";
@@ -140,6 +145,11 @@ public sealed class RegistrationEndpointTests
         if (signedInResolver)
         {
             builder.Services.AddSingleton<IRegistrationPrincipalResolver, HeaderResolver>();
+        }
+
+        if (unknownPerson)
+        {
+            builder.Services.AddSingleton<IRegistrationPrincipalDirectory, NoPersonDirectory>();
         }
 
         new SignInComponent().AddServices(builder.Services, config);
@@ -186,9 +196,9 @@ public sealed class RegistrationEndpointTests
         var finish = await host.FinishAsync(begin.GetProperty("id").GetString()!, Attest(host, auth, begin));
         Assert.Equal(HttpStatusCode.OK, finish.StatusCode);
 
-        var stored = await host.Store.FindByCredentialIdAsync(auth.CredentialId, Ct);
+        var stored = await host.Store.FindAsync(auth.CredentialId, Ct);
         Assert.NotNull(stored);
-        Assert.Equal(_owner, stored.PrincipalId);
+        Assert.Equal(_owner, stored.HumanId);
         Assert.Equal("owner laptop", stored.Label);
 
         // The registered passkey now signs in through the verifier that replaced the deny-all one.
@@ -204,6 +214,18 @@ public sealed class RegistrationEndpointTests
         Assert.Equal(_owner.ToString("D"), registered.Actor);
         Assert.DoesNotContain(TestAuthenticator.B64(auth.CredentialId), registered.Payload, StringComparison.Ordinal);
         Assert.Contains("\"via\":\"bootstrap\"", registered.Payload, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_principal_that_is_not_an_active_person_cannot_register_a_passkey()
+    {
+        await using var host = await StartAsync(unknownPerson: true);
+        var code = await BootstrapCodeAsync(host);
+
+        var beginRes = await host.BeginAsync(code, "owner laptop");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, beginRes.StatusCode);
+        Assert.Equal(0, await host.Store.CountAsync(_owner, Ct));
     }
 
     [Fact]
@@ -281,7 +303,7 @@ public sealed class RegistrationEndpointTests
         var bad = await host.FinishAsync(id, auth.Attest(begin.GetProperty("challenge").GetString()!, "https://evil.example", rpId: "localhost"));
 
         Assert.Equal(HttpStatusCode.Unauthorized, bad.StatusCode);
-        Assert.Null(await host.Store.FindByCredentialIdAsync(auth.CredentialId, Ct));
+        Assert.Null(await host.Store.FindAsync(auth.CredentialId, Ct));
         var retry = await Host.ReadAsync(await host.BeginAsync(code));
         Assert.Equal(HttpStatusCode.OK, (await host.FinishAsync(retry.GetProperty("id").GetString()!, Attest(host, auth, retry))).StatusCode);
     }
@@ -347,7 +369,7 @@ public sealed class RegistrationEndpointTests
         var res = await host.FinishAsync(begin.GetProperty("id").GetString()!, Attest(host, auth, begin));
 
         Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
-        Assert.Null(await host.Store.FindByCredentialIdAsync(auth.CredentialId, Ct));
+        Assert.Null(await host.Store.FindAsync(auth.CredentialId, Ct));
     }
 
     [Fact]
@@ -368,6 +390,17 @@ public sealed class RegistrationEndpointTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await host.BeginAsync(null, "bad\nlabel", who)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await host.BeginAsync(null, new string('x', 81), who)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await host.BeginAsync(null, null, who)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Post_register_is_served_by_the_registration_handler_not_the_501_placeholder()
+    {
+        await using var host = await StartAsync();
+
+        // No principal and no challenge: the registration handler refuses with its own generic 401, not the placeholder's 501.
+        using var res = await host.FinishAsync("missing", "att");
+        Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+        Assert.Equal("Registration failed.", (await Host.ReadAsync(res)).GetProperty("error").GetString());
     }
 
     [Fact]

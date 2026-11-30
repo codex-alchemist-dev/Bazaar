@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vms.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,7 +29,9 @@ public sealed class VmAgentDisplayTargetsComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: [],
         Provides: ["vm-display:agent-targets"],
-        SoftDependsOn: ["vms"]);
+        SoftDependsOn: ["vms"],
+        Description: "Off by default; when enabled, gives the screen tools their agent display targets over the agent VM directory.",
+        Tags: ["agents", "vm"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -37,6 +40,7 @@ public sealed class VmAgentDisplayTargetsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // Bind first so a bad setting fails at start even while the adapter is off.

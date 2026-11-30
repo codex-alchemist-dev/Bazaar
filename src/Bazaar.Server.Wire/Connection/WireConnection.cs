@@ -6,6 +6,7 @@ using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.SchemaIdentity;
 using Bazaar.Server.Wire.Sync;
+using Bazaar.Wire.Abstractions;
 using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Wire.Connection;
@@ -15,14 +16,17 @@ namespace Bazaar.Server.Wire.Connection;
 /// welcome, authentication, a request loop with in-flight and rate limits, a bounded outbound queue, heartbeats
 /// and credential expiry. Payloads are never logged.
 /// </summary>
-internal sealed partial class WireConnection : IWireConnection, IDisposable
+internal sealed partial class WireConnection : Bazaar.Server.Wire.Connection.IWireConnection, IDisposable
 {
     private const int _serverMinor = 0;
     private const int _serverMajor = 1;
     private const int _heartbeatCloseCode = 1001;
     private const int _serverFaultCloseCode = 1011;
 
-    private readonly WebSocket _socket;
+    private readonly Bazaar.Wire.Abstractions.IWireConnection _transport;
+    private readonly WireAuthResult? _preauthenticated;
+    private readonly bool _codecFixed;
+    private readonly IReadOnlyList<WireOffer> _offers;
     private readonly string? _headerCredential;
     private readonly WireOptions _options;
     private readonly IReadOnlyList<IWireCodec> _codecs;
@@ -40,6 +44,8 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly CancellationTokenSource _abort = new();
     private readonly TaskCompletionSource _closeRequested = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    // Not a bounded channel because the bound is on bytes and frames together: TryWrite below counts both, so this queue cannot grow
+    // past the hard limits (see ArchitectureRules, "CreateUnbounded" exceptions).
     private readonly Channel<Outbound> _outbound = Channel.CreateUnbounded<Outbound>(new UnboundedChannelOptions { SingleReader = true });
     private readonly ConcurrentDictionary<Task, byte> _requests = new();
     private readonly object _closeLock = new();
@@ -51,6 +57,8 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
     private (int Code, string Reason)? _closeRequest;
     private volatile bool _closing;
     private int _pendingEvents;
+    private long _queuedBytes;
+    private int _queuedFrames;
     private int _inflight;
     private long _lastActivityTicks;
     private DateTimeOffset? _expiresAt;
@@ -59,8 +67,10 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
     private int _limitedInARow;
 
     public WireConnection(
-        WebSocket socket,
+        Bazaar.Wire.Abstractions.IWireConnection transport,
+        WireAuthResult? preauthenticated,
         string? headerCredential,
+        IReadOnlyList<WireOffer> offers,
         WireOptions options,
         IReadOnlyList<IWireCodec> codecs,
         IConnectionAuthenticator authenticator,
@@ -73,12 +83,21 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
         ISchemaIdentityProvider? schemaIdentity = null)
     {
         _schemaIdentity = schemaIdentity;
-        _socket = socket;
+        _transport = transport;
+        _preauthenticated = preauthenticated;
+        _offers = offers;
         _subscriptions = subscriptions;
         _headerCredential = headerCredential;
         _options = options;
         _codecs = codecs;
-        _codec = codecs[0];
+        _codec = codecs.FirstOrDefault(c => string.Equals(c.Name, transport.Profile.Codec, StringComparison.Ordinal)) ?? codecs[0];
+        // Mode A (doc 90 section 4.2): a codec named in the transport handshake is final. Only a WebSocket that named none leaves it to hello.
+        _codecFixed = transport is not IFramedWireConnection framed || framed.CodecChosenAtConnect;
+        if (transport is IFramedWireConnection typed)
+        {
+            typed.BinaryFrames = _codec.IsBinary;
+            typed.MaxFrameBytes = options.MaxFrameBytes;
+        }
         _authenticator = authenticator;
         _registry = registry;
         _idempotency = idempotency;
@@ -115,9 +134,47 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
             return false;
         }
 
-        if (!_outbound.Writer.TryWrite(new Outbound(EncodeFrame(envelope), IsEvent: true)))
+        // Events stop at the byte budget; the room above it is for replies and control frames, so a lagged marker still gets through.
+        var data = EncodeFrame(envelope);
+        if (Volatile.Read(ref _queuedBytes) + data.Length > EventByteBudget
+            || !TryWrite(new Outbound(data, IsEvent: true)))
         {
             Interlocked.Decrement(ref _pendingEvents);
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <inheritdoc />
+    public int QueuedFrames => Volatile.Read(ref _queuedFrames);
+
+    /// <inheritdoc />
+    public long QueuedBytes => Volatile.Read(ref _queuedBytes);
+
+    private long EventByteBudget => Math.Max(1, _options.OutboundQueueMaxKib) * 1024L;
+
+    /// <summary>Events stop at the budget and everything stops at twice it, which is where a reader that never drains is closed.</summary>
+    private long HardByteLimit => EventByteBudget * 2;
+
+    private int HardFrameLimit => _options.OutboundQueueMax + 1024;
+
+    private bool TryWrite(Outbound item)
+    {
+        if (Interlocked.Increment(ref _queuedFrames) > HardFrameLimit
+            || Interlocked.Add(ref _queuedBytes, item.Data.Length) > HardByteLimit)
+        {
+            Interlocked.Decrement(ref _queuedFrames);
+            Interlocked.Add(ref _queuedBytes, -item.Data.Length);
+            // A reader that lets replies and control frames pile up past the cap is closed with a typed reason, not buffered forever.
+            _ = CloseAsync(WireCloseCodes.SlowReader, "slow reader").AsTask();
+            return false;
+        }
+
+        if (!_outbound.Writer.TryWrite(item))
+        {
+            Interlocked.Decrement(ref _queuedFrames);
+            Interlocked.Add(ref _queuedBytes, -item.Data.Length);
             return false;
         }
 
@@ -189,7 +246,7 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
             await CloseAsync(1000, "closed").ConfigureAwait(false);
             await heartbeat.ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or IOException or ObjectDisposedException)
+        catch (Exception ex) when (IsTransportFault(ex))
         {
             await CloseAsync(_serverFaultCloseCode, "socket fault").ConfigureAwait(false);
         }
@@ -244,7 +301,7 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
         // Version and codec first, so an old client learns it must upgrade whatever its credential.
         var serverMin = _options.PreviousMajorSupported ? _serverMajor - 1 : _serverMajor;
         var chosen = Math.Min(body.VersionMax, _serverMajor);
-        var codec = _codecs.FirstOrDefault(c => body.Codecs.Contains(c.Name, StringComparer.Ordinal));
+        var codec = _codecFixed ? _codec : _codecs.FirstOrDefault(c => body.Codecs.Contains(c.Name, StringComparer.Ordinal));
         if (chosen < Math.Max(body.VersionMin, serverMin) || codec is null)
         {
             var upgrade = new Welcome(
@@ -258,12 +315,15 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
 
         _version = chosen;
         _codec = codec;
+        if (_transport is IFramedWireConnection framedTransport) framedTransport.BinaryFrames = _codec.IsBinary;
 
         AuthResult auth;
         try
         {
             var credential = !string.IsNullOrEmpty(body.Credential) ? body.Credential : _headerCredential;
-            auth = await _authenticator.AuthenticateAsync(
+            auth = _preauthenticated is not null
+                ? FromTransport(_preauthenticated)
+                : await _authenticator.AuthenticateAsync(
                 string.IsNullOrEmpty(credential) ? null : new HelloCredential(credential),
                 new DeviceInfo(body.DeviceId, body.DeviceClass, body.ClientBuild),
                 helloCts.Token).ConfigureAwait(false);
@@ -305,11 +365,29 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
         var schemaVersion = _schemaIdentity is null ? null : await _schemaIdentity.GetAsync(helloCts.Token).ConfigureAwait(false);
         var welcome = new Welcome(
             _version, _serverMinor, _codec.Name, Principal.Id, _time.GetUtcNow(), _options.HeartbeatIntervalS,
-            _options.HeartbeatTimeoutS, Limits(), _options.Capabilities.ToArray(), 0, null, null,
-            SchemaVersion: schemaVersion, PreviousMajorSupported: _options.PreviousMajorSupported);
+            _options.HeartbeatTimeoutS, Limits(), Capabilities(), 0, null, null,
+            SchemaVersion: schemaVersion, PreviousMajorSupported: _options.PreviousMajorSupported, Offers: _offers,
+            OfferHash: body.Transports is null ? null : WireNegotiator.OfferHash(body.Transports, body.Codecs));
         await SendDirectAsync(Frame(WireTypes.Welcome, EnvelopeKind.Response, hello.Id, null, _time.GetUtcNow(), _codec.EncodePayload(welcome))).ConfigureAwait(false);
         return true;
     }
+
+    // Doc 90 section 4.3: the flags name every enabled transport and codec; Offers carries the same with endpoints.
+    private string[] Capabilities() =>
+    [
+        .. _options.Capabilities,
+        "transports:" + string.Join(',', _offers.Select(o => o.Transport).Distinct(StringComparer.Ordinal)),
+        "codecs:" + string.Join(',', _codecs.Select(c => c.Name)),
+    ];
+
+    private static bool IsTransportFault(Exception ex) =>
+        ex is WebSocketException or OperationCanceledException or IOException or ObjectDisposedException;
+
+    /// <summary>The transport already checked the credential; its subject is the principal as <see cref="TransportPrincipal"/> wrote it.</summary>
+    private static AuthResult FromTransport(WireAuthResult auth) =>
+        auth.Ok && TransportPrincipal.TryParse(auth.Subject, out var principal)
+            ? AuthResult.Success(principal, auth.DeviceId, auth.ExpiresAt)
+            : AuthResult.Fail(auth.Reason ?? "transport credential refused");
 
     private WireLimits Limits() => new(_options.MaxFrameBytes, _options.InflightRequestsMax, _options.ReplayPageSize);
 
@@ -329,7 +407,7 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
                 await CloseAsync(WireCloseCodes.BadFrame, "bad frame").ConfigureAwait(false);
                 return;
             }
-            catch (Exception ex) when (ex is OperationCanceledException or WebSocketException or IOException or ObjectDisposedException)
+            catch (Exception ex) when (IsTransportFault(ex))
             {
                 return;
             }
@@ -383,7 +461,7 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
         {
             try
             {
-                var reply = await _idempotency.ExecuteAsync(DeviceId, request.Id, token => RunHandlerAsync(request, token), _cts.Token).ConfigureAwait(false);
+                var reply = await _idempotency.ExecuteAsync(Principal.Id, DeviceId, request.Id, token => RunHandlerAsync(request, token), _cts.Token).ConfigureAwait(false);
                 Reply(request, reply);
                 if (reply.IsOk && reply.AfterReply is { } afterReply)
                 {
@@ -458,24 +536,11 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
     /// <summary>Reads one frame. Null when the peer closed. Throws <see cref="WireFormatException"/> for oversize or wrong-type frames.</summary>
     private async Task<Memory<byte>?> ReceiveFrameAsync(CancellationToken ct)
     {
-        var writer = new ArrayBufferWriter<byte>();
-        while (true)
-        {
-            var buffer = writer.GetMemory(4096);
-            var result = await _socket.ReceiveAsync(buffer, ct).ConfigureAwait(false);
-            if (result.MessageType == WebSocketMessageType.Close) return null;
-            if (result.MessageType == WebSocketMessageType.Binary != _codec.IsBinary)
-            {
-                throw new WireFormatException("Frame type does not match the codec.");
-            }
-
-            writer.Advance(result.Count);
-            if (writer.WrittenCount > _options.MaxFrameBytes) throw new WireFormatException("Frame is too large.");
-            if (result.EndOfMessage) return MemoryMarshalAsMemory(writer);
-        }
+        var received = await _transport.ReceiveAsync(ct).ConfigureAwait(false);
+        if (received.IsClosed) return null;
+        if (received.Frame.Length > _options.MaxFrameBytes) throw new WireFormatException("Frame is too large.");
+        return received.Frame.ToArray();
     }
-
-    private static Memory<byte> MemoryMarshalAsMemory(ArrayBufferWriter<byte> writer) => writer.WrittenMemory.ToArray();
 
     // ---------------------------------------------------------------- send
 
@@ -528,7 +593,7 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
         new(_version, type, kind, null, re, stream, null, ts, payload);
 
     private bool Enqueue(Envelope envelope) =>
-        !_closing && _outbound.Writer.TryWrite(new Outbound(EncodeFrame(envelope), IsEvent: false));
+        !_closing && TryWrite(new Outbound(EncodeFrame(envelope), IsEvent: false));
 
     private byte[] EncodeFrame(in Envelope envelope)
     {
@@ -544,14 +609,12 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
             await foreach (var item in _outbound.Reader.ReadAllAsync().ConfigureAwait(false))
             {
                 if (item.IsEvent) Interlocked.Decrement(ref _pendingEvents);
-                await _socket.SendAsync(
-                    item.Data,
-                    _codec.IsBinary ? WebSocketMessageType.Binary : WebSocketMessageType.Text,
-                    endOfMessage: true,
-                    CancellationToken.None).ConfigureAwait(false);
+                Interlocked.Decrement(ref _queuedFrames);
+                Interlocked.Add(ref _queuedBytes, -item.Data.Length);
+                await _transport.SendAsync(item.Data, CancellationToken.None).ConfigureAwait(false);
             }
         }
-        catch (Exception ex) when (ex is WebSocketException or IOException or ObjectDisposedException or InvalidOperationException)
+        catch (Exception ex) when (IsTransportFault(ex) || ex is InvalidOperationException)
         {
             await CloseAsync(_serverFaultCloseCode, "send failed").ConfigureAwait(false);
         }
@@ -561,11 +624,7 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
     {
         var writer = new ArrayBufferWriter<byte>();
         _codec.Encode(envelope, writer);
-        await _socket.SendAsync(
-            writer.WrittenMemory,
-            _codec.IsBinary ? WebSocketMessageType.Binary : WebSocketMessageType.Text,
-            endOfMessage: true,
-            CancellationToken.None).ConfigureAwait(false);
+        await _transport.SendAsync(writer.WrittenMemory, CancellationToken.None).ConfigureAwait(false);
     }
 
     // ---------------------------------------------------------------- heartbeat, expiry
@@ -656,7 +715,7 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
         {
             _abort.Cancel();
         }
-        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or IOException or ObjectDisposedException)
+        catch (Exception ex) when (IsTransportFault(ex))
         {
             return;
         }
@@ -665,20 +724,20 @@ internal sealed partial class WireConnection : IWireConnection, IDisposable
         {
             await pendingReceive.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or IOException or ObjectDisposedException or TimeoutException)
+        catch (Exception ex) when (IsTransportFault(ex) || ex is TimeoutException)
         {
         }
     }
 
     private async Task CloseDirectAsync(int code, string reason)
     {
-        if (_socket.State is not (WebSocketState.Open or WebSocketState.CloseReceived)) return;
+        if (_transport is not ICloseableWireConnection closeable) return;
         try
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-            await _socket.CloseOutputAsync((WebSocketCloseStatus)code, reason, timeout.Token).ConfigureAwait(false);
+            await closeable.CloseAsync(code, reason, timeout.Token).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException or IOException)
+        catch (Exception ex) when (IsTransportFault(ex))
         {
         }
     }

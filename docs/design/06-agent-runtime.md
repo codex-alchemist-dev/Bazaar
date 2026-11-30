@@ -51,6 +51,8 @@ Presence labels (09, C43) are derived from this state and the schedule; they are
 
 An unmentioned message is stored and reaches the agent through the digest unless 13 promotes it. Each pending item is one `inbox_item` row; one digest table and one cadence serve all subsystems (C08). Enqueue is idempotent: a unique key on `(agent_id, gc_id, gc_seq, kind)` makes a duplicate enqueue a no-op (13). A wake takes the highest-priority pending items and starts one turn. Priority order [PROPOSED]: interrupt, mention/DM, assignment, vote request, scheduled, brainstorm, Skimmer-promoted, digest. Wake signal uses Postgres NOTIFY with a poll fallback [PROPOSED] (C07).
 
+**Wake producers (built, 2026-11-30).** Every producer lives in its own feature module and writes `inbox_item` rows only through `IInboxStore` (Agents.Abstractions); none reaches into the runtime tables directly. Mention rows come from the GC send path. Digest and DM: `Bazaar.Server.GcDigest` reads the GC notify stream and writes one `gc_digest` row per other active agent member for each new human or owner message that does not mention that agent, due at the next digest (`Bazaar:GcDigest:IntervalHours`, default 2; the work-life cadence of 09 replaces `IDigestCadence` later); in a DM it writes the mention/DM reason, due now. An agent's own message never writes a row, and Thinking, Ward, vent, brainstorm and archived GCs write none. Interrupt: `Bazaar.Server.Interrupts` writes one `interrupt` row (dedupe key the frame id) after a push. Assignment: RyuseiFuda. Scheduled wakes are the `ryusei_*` kinds below (doc 38), so the older `scheduled` kind has no producer of its own. Vote request: the Council. Skimmer-promoted: the Skimmer, after its shadow gate. A digest wake replies, if it replies, in the GC of its first item. **Restart safety [PROPOSED, 2026-11-30]:** the digest producer keeps its position per GC in `consumer_cursor` (consumer `gc-digest`, doc 01 Consumers) and, on start, reads every GC with a stored cursor to its head, so messages written while the server was down still get digest rows (doc 13 Restart). A GC with no stored cursor is read from the start but only for messages younger than `Bazaar:GcDigest:CatchUpWindowHours` (default 48). Without a cursor store the module degrades to in-memory cursors. Hand-over (doc 15): `Bazaar.Server.HandoverInbox` writes one `handover` row (source ref `handover:<id>`, rank 4 [PROPOSED]) through `IHandoverInbox`, and its context source renders the block from `IActorHandoverDelivery` into the turn's inbox section; with no reader-sessions module the source adds nothing. The turn starter passes the woken items' kind and source ref to the context sources (`InboxItemRef`, ids only), which is how a digest turn is told which GCs have news (`DigestBatcher`).
+
 Skimmer-promoted wakes count toward the total per-agent wake cap (`runtime.guard.wakes_per_hour`) [PROPOSED]. The Skimmer's own cap (`runtime.skimmer_wakes_per_hour`, default 20) sits inside that total. Its value must not exceed the total.
 
 ### Turn loop
@@ -61,13 +63,15 @@ Skimmer-promoted wakes count toward the total per-agent wake cap (`runtime.guard
 5. Post outputs through the GC API (`AppendMessage`), so mention parsing and loop guards apply to agents and humans alike.
 6. Commit: mark inbox items done, submit memory proposals, release the lease.
 
+There is no second reply path: mention and DM replies are posted by the turn runner only (the former direct AgentResponder was removed).
+
 A **reader turn** (`turn.role = reader`) holds external content, has no write tools, and emits a schema-validated hand-over (15). Actor turns receive only the validated fields, tagged with the 15 provenance enum (C20).
 
 ### Context assembly [PROPOSED]
 | Section | Source | Rule |
 |---|---|---|
 | System | role, Constitution excerpt, Soul personality, tool schemas | fixed, cache-friendly prefix |
-| Memory | Vault notes via 08, ranked by 08's index | top-k with provenance ids |
+| Memory | Vault notes via 08, ranked by 08's index | top-k with provenance ids (built, 2026-11-30: `Bazaar.Server.Constellation.AgentContext` queries `IMemoryContextService` in process with the trigger message text, one item per hit with title, scope, origin and id; a `Labelled` hit is framed as untrusted quoted data; no trigger, a refusal or a failure gives an empty section) |
 | Task state | Kanban card, blockers, PR status | current only |
 | Vault | wiki-linked docs for the task | by link and search, capped |
 | GC backread | trigger thread in full at its current `gc_message_version`; other GCs summarised | never skip the trigger |
@@ -84,7 +88,7 @@ Section budgets are settings (`runtime.budget.*`). The manifest stores ids, vers
 ### Tool dispatch
 `ToolDispatcher` (15) evaluates agent, session taint, tool, arguments and rate state, and returns Allow, RequireApproval or Deny. Credentials are injected host-side from `ISecretStore`; the model never sees secrets or host paths. VM calls go through 16's guest channel. Under hard taint, Tier 2+ calls require approval; soft taint alone does not gate. Each call is logged with arguments hash, exit code and duration. Per-call usage goes to `gw_usage` (05, C33), not `turn_step`.
 
-**Registering a tool (built).** A component adds three things for each tool: a `ToolRegistration` (the runnable tool under its model name), a `ToolCapability` (its policy entry; a tool without one is denied) and a `ModelToolDefinition` (name, description and JSON schema for its arguments). `ToolCatalogue` collects the definitions at start, ordered by name, and refuses one with no registered tool, a repeated name or a schema that is not an object schema. A turn is offered only the catalogue entries its allowlist names, and a reader turn is offered none. Tools are offered per agent: a woken turn is offered only the catalogue entries that the agent's own grants name (`agent_tool_grant`, migration `agent_turns/0002`). Grants are set when the agent is created and changed only through a Tier 2 approval (doc 07). An agent with no grant gets no tool. The wake loop holds no operator-wide tool list and no route: each woken turn takes its route from the agent's model policy (`agent_model_policy.default_route`, doc 05).
+**Registering a tool (built).** A component adds three things for each tool: a `ToolRegistration` (the runnable tool under its model name), a `ToolCapability` (its policy entry; a tool without one is denied) and a `ModelToolDefinition` (name, description and JSON schema for its arguments). `ToolCatalogue` collects the definitions at start, ordered by name, and refuses one with no registered tool, a repeated name or a schema that is not an object schema. A turn is offered only the catalogue entries its allowlist names, and a reader turn is offered none. Tools are offered per agent: a woken turn is offered only the catalogue entries that the agent's own grants name (`agent_tool_grant`, migration `agent_turns/0002`). Grants are set when the agent is created and changed only through a Tier 2 approval (doc 07). An agent with no grant gets no tool. **Default grants (PROPOSED, coordinator 2026-11-30, owner pending):** the operator setting `Bazaar:Agents:DefaultToolGrants` lists tools given to an agent that has no grant row at all, at creation or within a minute after. The shipped default is read-only: `ryusei.list`, `github.pr_read`. An empty list switches defaults off. A revoked row counts as a row, so a default never undoes a revoke. Writes stay a Tier 2 approval (doc 07). The wake loop holds no operator-wide tool list and no route: each woken turn takes its route from the agent's model policy (`agent_model_policy.default_route`, doc 05).
 
 ### Subagents [PROPOSED]
 A subagent is a child turn loop with fresh context, a tool allowlist that is a subset of the parent's, and a model from the parent's whitelist (05 deny-by-default). Its model follows `runtime.subagent_model_rule`. Limits, owned here (C36), are settings: depth (`runtime.subagent_max_depth`, default 2), concurrent children (`runtime.subagent_max_concurrent`, default 3) and a step ceiling per child (`runtime.subagent_step_cap`, default 40). Coding subagents in 17 use depth 1 inside this limit. Children do not post to a GC unless `runtime.subagent_may_post` is on (default off). The child returns a summary and a trace id; the full trace is stored for the parent and reviewers.
@@ -139,12 +143,15 @@ Proposed rows for the doc 03 settings registry. Keys are dotted and prefixed `ru
 | `runtime.guard.repeat_tool_call` | int | 3 | install | operator | yes if loosened (owner) |
 | `runtime.skimmer_wakes_per_hour` | int | 20 (must not exceed `runtime.guard.wakes_per_hour`) | install | operator | no |
 | `runtime.turn_step_cap` | int | 40 | install | operator | no |
+| `runtime.turn_post_max_bytes` | int (UTF-8 bytes) | 65536 [PROPOSED: the 64 KiB default came from the chaos-fix bundle (#872 B16), not from a DECIDED item; owner to confirm] | install | operator | no; a value above the shipped default needs owner approval |
 | `runtime.subagent_max_depth` | int | 2 | install | operator | no |
 | `runtime.subagent_max_concurrent` | int | 3 | install | operator | no |
 | `runtime.subagent_step_cap` | int | 40 | install | operator | no |
 | `runtime.subagent_may_post` | bool | false | install | operator | yes if enabled (owner) |
 | `runtime.subagent_model_rule` | enum: `cheapest_allowed` / `parent_model` | `cheapest_allowed` | install | operator | no; always inside the parent's whitelist |
 | `runtime.turn_body_retention_days` | int | 90 [needs counsel; the protective direction is shorter; upper bound is the C01 erasure window in 33] | install | operator | yes (owner) |
+
+A turn's final reply longer than `runtime.turn_post_max_bytes` is refused: it is not posted to the GC, and nothing is truncated. The turn ends with reason `post_refused`.
 
 The settings are stored in Postgres and audited on change (03, 15 `audit_log`). The setup wizard and advanced settings (27, 32) show them.
 

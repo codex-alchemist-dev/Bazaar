@@ -216,6 +216,8 @@ The module keeps `status-cache/` in its own data directory: the last good bundle
 
 This is deliberately separate from Kodo's journal spill (doc 46 section 7.5): different records, different owner, and a status edit must be possible when Kodo itself is unhealthy. The shared idea is a hash-chained local file; sharing the code is OPEN (section 14, question 7).
 
+> **PROPOSED amendment (coordinator ruling 2026-11-30, owner confirmation pending):** doc 48 section 5.5a keeps hash chains in Tabula only, and the `AuditHashChainGuard` architecture test enforces it. So the local status journal is a plain append-only file in which each entry carries a SHA-256 digest of its own content and a sequence number, with no previous-entry link. Each offline update also appends a `status.incident.update` entry through `IAuditLog` (Tabula), written before the journal entry; when Tabula is unreachable the offline update is refused. Tamper evidence for the sequence comes from the audit entry, not from a local chain. The text above stays until the owner confirms. Implementation: `Bazaar.Server.StatusIncidents` (`StatusLocalCache`, `OfflineStatusUpdater`).
+
 If the whole server is down, no one can publish through Bazaar. The documented fallback is the sink itself: the operator edits `status.json` and `index.html` at the host (for GitHub Pages, a commit). The schema `bazaar.status/1` is published so a hand edit is valid. A hand edit has no signature; the page then shows "unsigned update" when signing is on. This is a stated limit, not a gap to hide.
 
 ### 7.5 Optional local route
@@ -597,3 +599,13 @@ Each is one project or file group with tests, its own branch `agent/<wp-id>`, me
 11. **First-wave sinks.** FileSystem, GitHub Pages and S3 are proposed; the owner may name the host the owner's install will use first.
 12. **Public component names and the default uptime figure** for the owner's own instance, including whether the owner's page is public at all.
 13. **External email to tickets** (a support mailbox): wanted, and via a reader session.
+
+## Implementation notes (2026-11-30, PROPOSED, owner confirmation pending)
+
+Built in `src/` (PRs #2169, the doc 77 Postgres PR and the optional-modules PR): `StatusIncidents` with sinks FileSystem, GitHubPages and S3, `Support`, `.Postgres` stores, `KodoBridge`, `Support.GcBridge`, `StatusIncidents.Subscribers` and the Conduit `IExposureState`. Differences and gaps:
+
+- Migrations live under `Sql/components/status_incidents/` and `Sql/components/support/` (namespace with `_`), not `Data/Sql/status-incidents/`.
+- Subscribers declare `SoftDependsOn` both `email` and `mail-delivery` (the mail ports need the latter). Section 16 has no subscriber schema, so no subscriber store exists yet; audit kinds `status.subscriber.add`, `.remove` and `.notify` and the capability `status.settings` are placeholders.
+- `Support.Sla` is not built: section 9.9 names no fields, targets or rules. The `/public-status/*` route is not built (needs an Abstractions port and a Host edit). `support.agent.cooldown_minutes` defaults to 5.
+- `StatusIncidents.IdentitySigner` is not built: Identity has no asymmetric key kind or sign-bytes and public-key-export port (only HMAC bearer tokens), and section 7 needs a detached Ed25519 signature.
+- `PeerToPeer` exposure is treated as `Public` (the protective reading) until question 5 is answered. The Kodo bridge derives its single incident from the `frozen` state with ref `incident-mode`, because Kodo's snapshot has no incident id.

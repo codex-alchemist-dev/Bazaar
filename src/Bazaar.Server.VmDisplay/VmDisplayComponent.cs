@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmDisplay.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -21,13 +22,16 @@ public sealed class VmDisplayComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["vm-display:capture", "vm-display:input"],
-        SoftDependsOn: ["vms", "browser", "security", "audit"]);
+        SoftDependsOn: ["vms", "browser", "security", "audit"],
+        Description: "Screenshot and input for agent VMs; the host supplies the hypervisor, guest and browser adapters and a gate that refuses until set.",
+        Tags: ["vm", "browser"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton(VmDisplayOptions.Bind(configuration));

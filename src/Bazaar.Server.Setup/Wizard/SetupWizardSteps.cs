@@ -1,4 +1,5 @@
 using System.Globalization;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Setup;
@@ -29,7 +30,7 @@ public static class SetupWizardSteps
     private const string _windowsProvider = "dpapi";
     private const string _requiredMessage = "This answer is required.";
 
-    private static readonly string[] _releaseChannels = ["alpha", "beta", "stable", "ltsc", "latest-commit"];
+    private static readonly string[] _releaseChannels = ["ltsc", "stable", "beta", "nightly"];
     private static readonly string[] _kekProviders = ["env", "file", "dpapi", "systemd-creds"];
     private static readonly string[] _identityKekProviders = ["file", "dpapi", "openbao", "tpm"];
     private static readonly string[] _statusBinds = ["loopback", "lan", "tailscale"];
@@ -211,8 +212,101 @@ public static class SetupWizardSteps
                 JoinChoices = JoinModules,
             },
         ]),
+        ModelSourcesStep.Create(),
+        EmailStep(),
+        ScamMailStep(),
+        AlertTiersStep.Create(),
         RemoteAccessStep.Create(),
     ];
+
+    /// <summary>The id of the question that turns email on (doc 45 step 11).</summary>
+    public const string EmailEnabledQuestionId = "email.enabled";
+
+    /// <summary>The id of the question that asks whether to read the scam-mail risks at all (doc 45 step 12).</summary>
+    public const string ScamMailConsiderQuestionId = "scamMail.consider";
+
+    /// <summary>The id of the acknowledgement question. Its "yes" is the only thing that writes <c>scamMailProtocol.enabled</c>.</summary>
+    public const string ScamMailAcknowledgeQuestionId = "scamMail.acknowledge";
+
+    private static readonly string[] _mailBackends = ["bazaar_client", "imap_smtp", "cloudflare", "builtin_server"];
+
+    /// <summary>
+    /// The plain-words risk text of the optional Nigerian Prince Protocol (doc 22, "Scam-baiting protocol"; doc 45 section 1.11).
+    /// Scam mail is quarantined whether or not the protocol is on.
+    /// </summary>
+    public const string ScamMailRiskText =
+        "Scam mail is always quarantined, with or without this step. The Nigerian Prince Protocol is optional: it answers scammers with "
+        + "a fictional persona, and every reply needs the owner's approval with a written reason. The risks: it can harm real victims "
+        + "(a scammer's account may be a hijacked or a trafficked person's), it can draw harassment complaints, it can provoke criminals, "
+        + "it can bring malware, your mail domain can be suspended, and the legal exposure varies by jurisdiction and needs counsel.";
+
+    /// <summary>
+    /// Whether a question is asked, given the earlier answers. Questions that depend on email being on are skipped while it is off
+    /// (doc 45 section 1.3: step 12 is shown only if step 11 is on). The engine asks only the questions this returns true for.
+    /// </summary>
+    public static bool IsShown(WizardQuestion question, IReadOnlyDictionary<string, string> answers)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+        ArgumentNullException.ThrowIfNull(answers);
+        return question.Id switch
+        {
+            "email.backend" or ScamMailConsiderQuestionId => IsYes(answers, EmailEnabledQuestionId),
+            AlertTiersStep.TiersQuestionId => IsYes(answers, AlertTiersStep.ChangeQuestionId),
+            ScamMailAcknowledgeQuestionId => IsYes(answers, EmailEnabledQuestionId) && IsYes(answers, ScamMailConsiderQuestionId),
+            _ => true,
+        };
+    }
+
+    private static bool IsYes(IReadOnlyDictionary<string, string> answers, string id) =>
+        answers.TryGetValue(id, out var value) && value == "yes";
+
+    private static WizardStep EmailStep() => new("email", "Email (optional)",
+    [
+        new WizardQuestion
+        {
+            Id = EmailEnabledQuestionId,
+            Prompt = "Turn on external email? Internal coordination stays in group chats. Off by default; the operator domain is set later in the mail panel.",
+            Kind = WizardQuestionKind.Confirm,
+            PlanPath = "email.enabled",
+            Default = "no",
+            PlanValueWhenYes = "true",
+        },
+        new WizardQuestion
+        {
+            Id = "email.backend",
+            Prompt = "Mail back end",
+            Kind = WizardQuestionKind.Choice,
+            PlanPath = "email.backend",
+            Options = _mailBackends,
+        },
+    ]);
+
+    /// <summary>
+    /// Step 12 (doc 45 section 1.11): shown only when email is on, off by default. Declining leaves scam mail quarantined. Turning the
+    /// protocol on needs the acknowledgement answer, and the plan holds the change for owner approval.
+    /// </summary>
+    private static WizardStep ScamMailStep() => new("scamMail", "Scam-mail protocol (optional)",
+    [
+        new WizardQuestion
+        {
+            Id = ScamMailConsiderQuestionId,
+            Prompt = "Read the risks of the optional Nigerian Prince Protocol and consider turning it on? Answer no to leave it off.",
+            Kind = WizardQuestionKind.Confirm,
+            Default = "no",
+            NoMessage = "The protocol stays off. Scam mail is still quarantined.",
+        },
+        new WizardQuestion
+        {
+            Id = ScamMailAcknowledgeQuestionId,
+            Intro = ScamMailRiskText,
+            Prompt = "I have read these risks and acknowledge them. Turn the protocol on? Turning it on needs the owner's approval.",
+            Kind = WizardQuestionKind.Confirm,
+            PlanPath = "scamMailProtocol.enabled",
+            Default = "no",
+            PlanValueWhenYes = "true",
+            NoMessage = "The protocol stays off. Scam mail is still quarantined.",
+        },
+    ]);
 
     /// <summary>The apply question: the operator types the start of the plan hash the review printed, or Enter to stop.</summary>
     public static WizardQuestion PlanHashQuestion(string planHash)
@@ -238,11 +332,18 @@ public static class SetupWizardSteps
             && planHash.StartsWith(typed, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>The module list as a JSON array of the chosen names, with Bazaar.GC first. Names are constants, so no escaping is needed.</summary>
+    /// <summary>The module list as a JSON array of the chosen optional names, with Bazaar.GC first; "[]" when none is chosen. Names are constants, so no escaping is needed.</summary>
     private static string JoinModules(IReadOnlyList<string> chosen)
     {
+        var optional = chosen.Where(module => module != AlwaysModule).ToList();
+        if (optional.Count == 0)
+        {
+            // Bazaar.GC is always present, so naming it alone asks for nothing. The default plan stays empty and is not held.
+            return "[]";
+        }
+
         var all = new List<string> { AlwaysModule };
-        all.AddRange(chosen.Where(module => module != AlwaysModule));
+        all.AddRange(optional);
         return "[" + string.Join(",", all.Select(module => "\"" + module + "\"")) + "]";
     }
 
@@ -277,7 +378,7 @@ public static class SetupWizardSteps
         {
             Prompt = $"Key reference for {provider}, such as {ExampleReference(provider)}",
             Hint = message,
-            Validate = text => SecretReferences.IsValid(text, [family]) ? null : message,
+            Validate = text => SecretReferences.IsValid(text, [family], BazaarSetupNaming.Options) ? null : message,
             Refine = null,
         };
     }

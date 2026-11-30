@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +15,13 @@ public sealed class TalentPoolHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["talent-pool:provider:http"]);
+        // Without talent-pool every route answers 503 unavailable; without council the hire standing is unknown and tool grants are unavailable.
+        SoftDependsOn: ["talent-pool", "council"],
+        Provides: ["talent-pool:provider:http"],
+        EnabledByDefault: false,
+        // Soft: the hire standing and the pending grants read the Council hiring store (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+        Description: "HTTP provider that maps the Talent Pool routes, including the tool-grant routes.",
+        Tags: ["agents", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -23,6 +30,7 @@ public sealed class TalentPoolHttpComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

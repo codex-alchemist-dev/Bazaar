@@ -1,9 +1,11 @@
+using Bazaar.Secrets;
 using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Leases;
 using Bazaar.Server.Identity.Signing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace Bazaar.Server.Identity.Postgres;
@@ -24,7 +26,27 @@ public static class IdentityPostgresServiceCollectionExtensions
     public static IServiceCollection AddBazaarPostgresSigningKeys(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<ISigningKeyStore, PostgresSigningKeyStore>();
+        services.TryAddSingleton(sp => new PostgresSigningKeyStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<ISigningKeyIndex>(sp => new PostgresSigningKeyIndex(sp.GetRequiredService<NpgsqlDataSource>()));
+        // With the secret store on, the signing key wraps live in it and the legacy soul_dek rows are only copied across (doc 14
+        // "One secret store"). With it off (Bazaar:Secrets:Enabled=false) the legacy table stays the store.
+        services.TryAddSingleton<ISigningKeyStore>(sp => sp.GetService<ISecretStore>() is { } secrets
+            ? new SecretStoreSigningKeyStore(sp.GetRequiredService<ISigningKeyIndex>(), secrets, sp.GetService<TimeProvider>())
+            : sp.GetRequiredService<PostgresSigningKeyStore>());
+        services.AddHostedService(sp => new LegacySigningKeyCopyService(
+            sp.GetService<ISecretStore>() is { } secrets
+                ? new LegacySigningKeyCopier(sp.GetRequiredService<PostgresSigningKeyStore>(), sp.GetRequiredService<PostgresSigningKeyStore>(), sp.GetRequiredService<ISigningKeyIndex>(), secrets, sp.GetService<TimeProvider>())
+                : null,
+            sp.GetRequiredService<ILogger<LegacySigningKeyCopyService>>()));
+        return services;
+    }
+
+    /// <summary>Registers <see cref="PostgresCredentialDirectory"/> as <see cref="ICredentialDirectory"/> (TryAdd). Needs an <c>NpgsqlDataSource</c>.</summary>
+    public static IServiceCollection AddBazaarPostgresCredentialDirectory(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<ICredentialDirectory, PostgresCredentialDirectory>();
         return services;
     }
 
@@ -37,11 +59,21 @@ public static class IdentityPostgresServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IGitHubAppCredentialRows>(sp => new PostgresGitHubAppCredentialRows(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<IGitHubAppKeyStore>(sp => new SealedGitHubAppKeyStore(
+        services.TryAddSingleton(sp => new SealedGitHubAppKeyStore(
             sp.GetRequiredService<IKekProvider>(),
             sp.GetRequiredService<ISoulDekStore>(),
             sp.GetRequiredService<IGitHubAppCredentialRows>(),
             sp.GetService<TimeProvider>()));
+        // With the secret store on, App keys live in it and the legacy sealed rows are only copied across (doc 14 "One secret store").
+        // With it off (Bazaar:Secrets:Enabled=false) the legacy sealed store stays the reader.
+        services.TryAddSingleton<IGitHubAppKeyStore>(sp => sp.GetService<ISecretStore>() is { } secrets
+            ? new SecretStoreGitHubAppKeyStore(secrets)
+            : sp.GetRequiredService<SealedGitHubAppKeyStore>());
+        services.AddHostedService(sp => sp.GetService<ISecretStore>() is { } secrets
+            ? new LegacyGitHubAppKeyCopyService(
+                new LegacyGitHubAppKeyCopier(sp.GetRequiredService<IGitHubAppCredentialRows>(), sp.GetRequiredService<SealedGitHubAppKeyStore>(), new SecretStoreGitHubAppKeyStore(secrets), sp.GetService<TimeProvider>()),
+                sp.GetRequiredService<ILogger<LegacyGitHubAppKeyCopyService>>())
+            : new LegacyGitHubAppKeyCopyService(null, sp.GetRequiredService<ILogger<LegacyGitHubAppKeyCopyService>>()));
         return services;
     }
 }

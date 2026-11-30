@@ -16,14 +16,20 @@ public sealed class EditToolHandler : ICodingToolHandler
 
     private readonly EditToolRouter _router;
     private readonly Func<string, EditFormat> _formatFor;
+    private readonly IGuestWorktreeSource _guests;
 
-    /// <summary>Creates the handler. <paramref name="formatFor"/> maps an agent id to its edit format.</summary>
-    public EditToolHandler(EditToolRouter router, Func<string, EditFormat> formatFor)
+    /// <summary>
+    /// Creates the handler. <paramref name="formatFor"/> maps an agent id to its edit format. <paramref name="guests"/> gives the
+    /// worktree's guest wire, and every write goes through it (doc 17: edits go through the guest channel, doc 16).
+    /// </summary>
+    public EditToolHandler(EditToolRouter router, Func<string, EditFormat> formatFor, IGuestWorktreeSource guests)
     {
         ArgumentNullException.ThrowIfNull(router);
         ArgumentNullException.ThrowIfNull(formatFor);
+        ArgumentNullException.ThrowIfNull(guests);
         _router = router;
         _formatFor = formatFor;
+        _guests = guests;
     }
 
     /// <inheritdoc />
@@ -46,22 +52,37 @@ public sealed class EditToolHandler : ICodingToolHandler
             EditFormat.WholeFile when Str(toolCall.Args, "content") is { } content => new WholeFileEditRequest(path, content),
             EditFormat.LineAnchored when Int(toolCall.Args, "start_line") is { } s
                 && Int(toolCall.Args, "end_line") is { } e
-                && Str(toolCall.Args, "expected_lines_sha256") is { } h
-                && Str(toolCall.Args, "replacement") is { } r => new LineAnchoredEditRequest(path, s, e, h, r),
+                && Str(toolCall.Args, "replacement") is { } r
+                && (Str(toolCall.Args, "expected_lines_sha256") is not null || Str(toolCall.Args, "expected_text") is not null)
+                => new LineAnchoredEditRequest(path, s, e, Str(toolCall.Args, "expected_lines_sha256") ?? string.Empty, r) { ExpectedText = Str(toolCall.Args, "expected_text") },
             EditFormat.SearchReplace when Str(toolCall.Args, "search") is { } search
-                && Str(toolCall.Args, "replace") is { } replace => new SearchReplaceEditRequest(path, search, replace),
+                && Str(toolCall.Args, "replace") is { } replace => new SearchReplaceEditRequest(path, search, replace, Bool(toolCall.Args, "replace_all")),
             _ => null,
         };
 
-        var result = request is null
-            ? EditResult.Refused(EditRejectReason.Malformed, path, "a required argument is missing or has the wrong type for this agent's edit format")
-            : await _router.ApplyAsync(format, request, cancellationToken).ConfigureAwait(false);
+        if (request is null)
+        {
+            return new CodingToolOutput(new ExecOutcome(1), Serialise(EditResult.Refused(EditRejectReason.Malformed, path, "a required argument is missing or has the wrong type for this agent's edit format")));
+        }
+
+        // The worktree's store is the guest wire, chosen per call. No target, or a target with no file wire, fails closed.
+        var target = await _guests.ResolveAsync(toolCall.AgentId, toolCall.WorktreeKey ?? string.Empty, cancellationToken).ConfigureAwait(false);
+        if (target?.Files is null)
+        {
+            return new CodingToolOutput(new ExecOutcome(1), Serialise(EditResult.Refused(EditRejectReason.PathEscape, path, "the agent's worktree has no guest file channel, so the edit is refused")));
+        }
+
+        var files = new GuestChannelWorktreeFiles(new GuestChannelFileAdapter(target.Files, target.GuestRoot), target.GuestRoot);
+        var result = await _router.ApplyAsync(format, request, files, cancellationToken).ConfigureAwait(false);
 
         return new CodingToolOutput(new ExecOutcome(result.Applied ? 0 : 1), Serialise(result));
     }
 
     private static string? Str(JsonElement args, string name) =>
         args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    private static bool Bool(JsonElement args, string name) =>
+        args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
 
     private static int? Int(JsonElement args, string name) =>
         args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i) ? i : null;

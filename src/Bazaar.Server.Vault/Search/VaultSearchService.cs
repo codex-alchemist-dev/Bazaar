@@ -1,3 +1,4 @@
+using Bazaar.Server.Constellation.Memory.Retrieval;
 using Bazaar.Server.Vault.Data;
 
 namespace Bazaar.Server.Vault.Search;
@@ -48,23 +49,26 @@ public sealed class VaultSearchService(
         }
 
         var lexicalKeys = lexical.Select(row => (row.DocId, row.Ordinal)).ToHashSet();
-        var fused = ReciprocalRankFusion.Fuse(
-            [lexical.Select(row => (row.DocId, row.Ordinal)).ToArray(), vector.Select(row => (row.DocId, row.Ordinal)).ToArray()],
-            _options.RrfK);
+        // One RRF for the platform: Constellation's RrfFusion (ties break by block id ordinal, not first seen).
+        var fused = RrfFusion.Fuse(
+            lexical.Select((row, index) => new RankedHit(BlockId(row), index)).ToArray(),
+            vector.Select((row, index) => new RankedHit(BlockId(row), index)).ToArray(),
+            new RetrievalOptions(TokenBudget: int.MaxValue, TopK: lexical.Count + vector.Length, RrfK: _options.RrfK));
 
         // Collapse to documents: the best-fused block of each document stands for it.
         var cards = new List<VaultCard>();
         var documents = new HashSet<Guid>();
         foreach (var entry in fused)
         {
-            var row = rows[entry.Key];
+            var key = ParseBlockId(entry.Id);
+            var row = rows[key];
             if (!documents.Add(row.DocId))
             {
                 continue;
             }
 
             // A literal text match is Extracted evidence; a similarity-only match is Inferred (retrieval note 3.2).
-            var basis = lexicalKeys.Contains(entry.Key) ? VaultHitBasis.Extracted : VaultHitBasis.Inferred;
+            var basis = lexicalKeys.Contains(key) ? VaultHitBasis.Extracted : VaultHitBasis.Inferred;
             cards.Add(ToCard(row, basis, entry.Score));
             if (cards.Count == query.Limit)
             {
@@ -92,6 +96,14 @@ public sealed class VaultSearchService(
     /// <summary>The body of one block by id, or null when the caller cannot read it or it does not exist.</summary>
     public Task<string?> FetchBodyAsync(Guid vaultId, Guid docId, int ordinal, VaultCaller caller, CancellationToken cancellationToken) =>
         repository.GetBodyAsync(vaultId, docId, ordinal, caller, cancellationToken);
+
+    private static string BlockId(VaultBlockRow row) => $"{row.DocId:N}:{row.Ordinal}";
+
+    private static (Guid DocId, int Ordinal) ParseBlockId(string id)
+    {
+        var colon = id.IndexOf(':', StringComparison.Ordinal);
+        return (Guid.ParseExact(id.AsSpan(0, colon), "N"), int.Parse(id.AsSpan(colon + 1), System.Globalization.CultureInfo.InvariantCulture));
+    }
 
     private VaultCard ToCard(VaultBlockRow row, VaultHitBasis basis, double score) => new(
         row.DocId,

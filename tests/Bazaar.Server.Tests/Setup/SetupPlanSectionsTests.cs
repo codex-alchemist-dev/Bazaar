@@ -1,5 +1,6 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
@@ -7,7 +8,7 @@ namespace Bazaar.Server.Tests.Setup;
 /// <summary>The section registry: every plan leaf has exactly one owner, defaults are not requested, and the message names steps only.</summary>
 public sealed class SetupPlanSectionsTests
 {
-    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!;
+    private static SetupPlan ValidPlan() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
     [Fact]
     public void Every_leaf_of_a_plan_belongs_to_exactly_one_section()
@@ -16,6 +17,19 @@ public sealed class SetupPlanSectionsTests
 
         foreach (var leaf in leaves)
         {
+            // Every leaf under extensions.<key> is the dynamic section of that extension, not a registered one.
+            if (leaf == SetupExtensionKeys.Container)
+            {
+                continue;
+            }
+
+            if (leaf.StartsWith(SetupPlanSections.ExtensionPrefix, StringComparison.Ordinal))
+            {
+                var key = leaf[SetupPlanSections.ExtensionPrefix.Length..].Split('.', '[')[0];
+                Assert.True(SetupPlanSections.IsKnown(SetupPlanSections.ExtensionPrefix + key), $"plan leaf '{leaf}' has no dynamic section");
+                continue;
+            }
+
             var owners = SetupPlanSections.All.Where(section => section.PlanPaths.Any(path => leaf == path || leaf.StartsWith(path + ".", StringComparison.Ordinal))).ToList();
             Assert.True(owners.Count == 1, $"plan leaf '{leaf}' has {owners.Count} owning sections");
         }

@@ -1,7 +1,9 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Council;
@@ -116,7 +118,7 @@ public class CouncilSettingsRegistryTests
     [Fact]
     public void A_non_operator_cannot_change_a_key()
     {
-        var evaluation = CouncilSettings.QuorumMin.Evaluate(new SettingActor("agent", SettingRole.None), Json("4"));
+        var evaluation = CouncilSettings.QuorumMin.Evaluate(new SettingActor(Principal.Agent("agent"), SettingRole.None), Json("4"));
         Assert.Equal(SettingWriteOutcome.Rejected, evaluation.Outcome);
     }
 }

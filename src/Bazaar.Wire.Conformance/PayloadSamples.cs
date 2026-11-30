@@ -149,6 +149,8 @@ public static class PayloadSamples
         Of(null, new WireGcReaction(_gc, 12, "\U0001F44D", _author, true, _at), WireTypes.GcReaction),
         Of(null, new GcTyping(_gc, true), WireTypes.GcTyping),
         Of(null, new GcTypingResult(true)),
+        Of(null, new ErasureEraseRequest(_author, _other, "device-1", new DateTimeOffset(2026, 11, 22, 8, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 22, 8, 5, 0, TimeSpan.Zero), [4, 5, 6], [7, 8, 9]), WireTypes.ErasureErase),
+        Of(null, new ErasureEraseReply(ErasureStatuses.Incomplete, false, 2, ["participant 'crash-reports' failed: x"])),
         Of(null, new EditorOpenRequest("ws-1", "src/a.cs"), WireTypes.EditorOpen),
         Of(null, new EditorOpenReply("class A { }", "rev-1", "csharp", false, 11)),
         Of(null, new EditorSaveRequest("ws-1", "src/a.cs", "rev-1", "class B { }"), WireTypes.EditorSave),
@@ -182,6 +184,24 @@ public static class PayloadSamples
         Of(null, new PresenceSnapshot([_presenceRow, _presenceRow with { AgentId = _other, Revision = 1, Overlays = [], GcId = null, TurnId = null, Label = null }])),
         Of(null, new RyuseiTriggerChangeRequest(_gc), WireTypes.RyuseiPause),
         Of(null, new RyuseiTriggerChangeReply(_gc, 4)),
+        Of(null, new UiGet("android", new UiViewport(412, 915), "folded"), WireTypes.UiGet),
+        Of(null, new UiChanged(12), WireTypes.UiChanged),
+        Of(
+            null,
+            new UiProfile(
+                12,
+                "android",
+                new UiThemeRef("default", 3),
+                [
+                    new UiVariant("folded", [new UiLayoutNode(0, null, "tabs", null, null), new UiLayoutNode(1, 0, null, "gc.list", "p1")]),
+                    new UiVariant("unfolded", [new UiLayoutNode(0, null, "split", null, null), new UiLayoutNode(1, 0, null, "gc.list", "p1"), new UiLayoutNode(2, 0, null, "gc.view", "p2")]),
+                ],
+                [new UiWidget("w1", "unread", "{\"limit\":5}"), new UiWidget("w2", "prs", null)],
+                [new UiNavItem("n1", "Chats", "gc.list")],
+                [new UiCommand("c1", "Open settings", "gs", ["prefs", "options"])],
+                [new UiSetting("ui.density", "compact")],
+                [new UiSetting("ui.theme", "dark")])),
+        Of("empty", new UiProfile(1, "windows", new UiThemeRef("default", 1), [], [], [], [], [], [])),
         Of(null, new RyuseiTriggerListRequest(_gc), WireTypes.RyuseiList),
         Of(null, new RyuseiTriggerListReply(_gc, [new RyuseiTriggerChip(_author, _other, "cron", "active", _at, "nightly", 3), new RyuseiTriggerChip(_other, null, "once", "paused", null, "", 1)])),
         Of(null, new RoadmapBoardSnapshot(

@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -15,13 +16,17 @@ public sealed class ApprovalsHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["approvals"],
-        Provides: ["feature:approvals-http"]);
+        SoftDependsOn: ["security"],
+        Provides: ["feature:approvals-http"],
+        Description: "HTTP adapter for the approvals module, exposing approval requests and decisions over the server's HTTP surface.",
+        Tags: ["approvals", "wire"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

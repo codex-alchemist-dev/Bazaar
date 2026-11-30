@@ -3,6 +3,7 @@ using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Roles;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Roles.Postgres;
+using Bazaar.Server.Alerts.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.OpsPorts;
@@ -31,12 +32,6 @@ namespace Bazaar.Client.Tui.Host;
 /// </summary>
 public sealed class ServerTuiWiring : ITuiHostWiring
 {
-    public async Task<InstallWiring> OpenInstallAsync(IReadOnlyDictionary<string, string?> variables, CancellationToken ct)
-    {
-        var gate = await PostgresApplyGate.FromEnvironmentAsync(variables, ct).ConfigureAwait(false);
-        return new InstallWiring(gate, gate);
-    }
-
     public async Task<OpsWiring?> OpenOpsAsync(IReadOnlyDictionary<string, string?> variables, CancellationToken ct)
     {
         var gate = await PostgresApplyGate.FromEnvironmentAsync(variables, ct).ConfigureAwait(false);
@@ -89,6 +84,8 @@ public sealed class ServerTuiWiring : ITuiHostWiring
         services.AddSingleton<IAdminRevocationCheck, NoRevocation>();
         services.AddSingleton<IAdminSessionStore>(sp =>
             new InMemoryAdminSessionStore(AdminSessionOptions.Default, sp.GetRequiredService<IAdminRevocationCheck>()));
+        // The Alert module's store, read-only, for the open-alerts section (doc 96). A database without its tables reads as no alerts.
+        services.AddBazaarAlertsPostgres();
         new OpsPortsComponent().AddServices(services, configuration);
         services.AddOpsPortsPostgres();
 
@@ -124,7 +121,8 @@ public sealed class ServerTuiWiring : ITuiHostWiring
             Users: provider.GetService<IAdminUserDirectory>(),
             Devices: provider.GetService<IAdminDeviceDirectory>(),
             Approvals: provider.GetService<IAdminApprovalSource>(),
-            Modules: provider.GetService<IAdminModuleSelection>());
+            Modules: provider.GetService<IAdminModuleSelection>(),
+            OpenAlerts: provider.GetService<IOpsAlertSource>());
         // Writes with an owning operation: device revoke, suspend and unsuspend a person (identity, doc 32), and module selection
         // (doc 37 section 4a). Not wired, and why: IOpsApprovalDecider (a decision needs a signed owner approval and the step-up proof
         // format is undefined) and IOpsStepUp (needs an approval-key device, so approving from the terminal tells the operator to use

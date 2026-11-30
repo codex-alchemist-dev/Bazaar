@@ -171,7 +171,7 @@ Operator settings (all with defaults above):
 
 **Cross-links.** 02 (heartbeats and backpressure), 05 (gateway limits), 21 and 22 (webhook sources), 32 (remote access and sign-in page), 39 (Conduit), 46 (Kodo alerts), 48 (credentials, recovery and containment).
 
-**Build state.** PLANNED.
+**Build state.** PARTLY BUILT. Built in `Module.Conduit` (`Cdax.Conduit.Security`): the token-bucket `ConduitRateLimiter` (principal, client address and route class, per-source and global buckets, `Retry-After` value, counter port), the `ConduitAuthLockout` (per account and per address, doubling backoff, floors, audit and owner-notice ports, agent exemption, never-locked owner recovery) and their floor-enforcing policies. Built in Bazaar: the `conduit.lockout.*` and `conduit.rate.<route>.*` settings keys with floor validators, bound into the module policies by `Bazaar.Conduit`. Not built: the HTTP listener that returns `429` with the error code, the Kodo alert rule and dashboard tile, and the containment trigger (doc 46 and doc 48 work).
 
 ## 6. Release channels and staged rings
 
@@ -370,7 +370,7 @@ Continuity:
 
 These are recorded, not resolved here. Each needs an owner answer in DECISIONS-LOG.
 
-1. **Release channel names.** `docs/VERSIONING.md` and CLAUDE.md name channels LTSC, Stable, Beta, Alpha and Latest-Commit. The owner decision of 2026-11-13 names stable, beta, nightly and LTS. OPEN: whether Alpha maps to nightly, whether Latest-Commit is the same as nightly, and whether LTSC and LTS are one channel. Until answered, this doc uses the 2026-11-13 names and `VERSIONING.md` is out of date on this point.
+1. **Release channel names. Resolved 2026-11-30 (owner decision).** The channels are LTSC, Stable, Beta and Nightly. Alpha and Latest-Commit are retired, Nightly replaces Latest-Commit, and LTSC and LTS are one channel (setting value `ltsc`; the old `lts` is still read). The client, server and Contracts enums and `docs/VERSIONING.md` section 4 follow this. Nightly keeps the owner-only install gate that Latest-Commit had, until the owner decides otherwise.
 2. **Licence of Bazaar.Sdk and Bazaar.Contracts.** CLAUDE.md (2026-10-25) and the root NOTICE say Apache-2.0. The owner decision of 2026-11-13 says AGPL-3.0 everywhere and retires Apache-2.0. This doc follows the newer decision. The NOTICE file, the per-directory LICENSE files and the csproj licence fields need a follow-up change. That change is not part of this doc.
 3. **Contributor licence.** `CONTRIBUTING.md` describes DCO only. The 2026-11-13 decision adds a CLA for core code. The file needs a follow-up change.
 4. **Dependency update default for beta.** Whether dependency betas install automatically on beta-channel installs is OPEN. The default in this doc is manual, with day-0 test coverage in beta and nightly.

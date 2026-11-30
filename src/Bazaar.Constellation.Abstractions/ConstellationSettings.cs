@@ -34,11 +34,11 @@ public static class ConstellationSettings
         validate: Between(1, 6));
 
     public static readonly SettingKey<ConstellationGitLayout> GitLayout = new(
-        "constellation.git_layout", ConstellationGitLayout.Deterministic, SettingScope.Project, SettingRole.Owner | SettingRole.Operator,
+        "constellation.git_layout", ConstellationGitLayout.Deterministic, BazaarSettingScopes.Project, SettingRole.Owner | SettingRole.Operator,
         "Git Solar System layout: deterministic keeps history from jittering as it grows; force is the physics layout.");
 
     public static readonly SettingKey<ConstellationOrbitRadius> OrbitRadius = new(
-        "constellation.orbit_radius", ConstellationOrbitRadius.Age, SettingScope.Project, SettingRole.Owner | SettingRole.Operator,
+        "constellation.orbit_radius", ConstellationOrbitRadius.Age, BazaarSettingScopes.Project, SettingRole.Owner | SettingRole.Operator,
         "Orbit radius for branches: age by creation time, or equal radii.");
 
     public static readonly SettingKey<IReadOnlyList<ConstellationScreenshotSource>> ScreenshotSources = new(

@@ -70,7 +70,9 @@ public sealed class MergeSessionResolver(IWhoAmIClient whoAmI, Func<Guid, string
         {
             var withIdentity = await Task.Run(
                 () => context.WithOwnerMergeIdentityAsync(sessions, resolver.ResolveAsync, profile, cancellationToken), cancellationToken).ConfigureAwait(false);
-            return withIdentity.WithOwnerMergeApprover(platform, withIdentity.Get<IOwnerMergeIdentity>(), resolver.DeviceId);
+            return withIdentity
+                .WithOwnerMergeApprover(platform, withIdentity.Get<IOwnerMergeIdentity>(), resolver.DeviceId)
+                .WithOwnerActionGate(platform, withIdentity.Get<IOwnerMergeIdentity>(), resolver.DeviceId);
         }
         catch (Exception exception) when (exception is OperationCanceledException or HttpRequestException or InvalidOperationException or IOException)
         {

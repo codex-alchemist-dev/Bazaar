@@ -54,7 +54,7 @@ State of the tree at this commit, checked by reading `src/`. Nothing below is du
 | App token provider `IGitHubTokenProvider`, `GitHubTokenScope`, `GitHubToken`, Identity Service client | `src/Bazaar.GitHub/Auth/` (doc 21 Tokens, doc 14) | The GitHub sink obtains every installation token here. No JWT code, no key handling, no token cache in this module. |
 | `IGitHubRateState`, `GitHubResponseCache`, `GitHubAdapter` retry and `retry-after` handling | `src/Bazaar.GitHub/Adapter/` | The GitHub sink shares rate state so filing counts against the same installation budget as agent work (doc 21 rate limits). |
 | `IAuditLog`, `AuditEntry(Ts, Actor, Kind, Payload)`, `ITransactionalAuditLog` | `src/Bazaar.Audit.Abstractions/` | All audit events (section 9). `Actor` is the canonical `Principal` text. |
-| Module health contract `IModuleHealthContract`, `ModuleHealthCheck` | `src/Bazaar.Server.Modules.Abstractions/Health/` | Section 9.4. |
+| Module health contract `IModuleHealth` (`Cdax.Kodo.Contracts`), `ModuleHealthCheck` | `src/Bazaar.Server.Modules.Abstractions/Health/` | Section 9.4. |
 | `ILoopGuard`, `LoopEvent`, `GuardKind`, `GuardVerdict` | `src/Bazaar.Server.Agents.Abstractions/LoopGuard/` | The loop-guard source reads verdicts through this contract. |
 | Kodo evaluator, probe results, module health results | `src/Bazaar.Kodo/` (doc 46) | The Kodo source module reads incident and probe state through Kodo's abstractions. Kodo gains no code for this. |
 | `IGcLogWriter` and GC abstractions | `Bazaar.GC.Abstractions` (doc 40) | The GC sink posts through it. |
@@ -190,7 +190,9 @@ create unique index issue_ledger_filed_once
 -- Append-only: triggers reject UPDATE and DELETE. Correction is a new row.
 ```
 
-- **Hash chain.** `row_hash = SHA-256(canonical fields || prev_hash)`, the same recipe as the Kodo journal (doc 46 section 6.5). The ledger rides on the audit checkpoints of doc 48 section 5.2 where available: the chain head is included in the audit checkpoint as a registered chain, so anchoring and Merkle proofs are inherited and not rebuilt (OPEN: confirm with the audit owner, question 5).
+**Amendment (PROPOSED, 2026-11-30, owner confirmation pending).** The `prev_hash` and `row_hash` columns above and the "Hash chain" bullet below are superseded by doc 48 section 5.5a, which keeps every audit hash chain in Cdax.Tabula (architecture guard `AuditHashChainGuardTests`). As built (work package 2), `issue_ledger` has one `digest` column (SHA-256 over the row's fields, no previous-hash link), and every append writes an `issuefiler.ledger.appended` audit entry (seq, event, fingerprint, digest) through `ITransactionalAuditLog` in the same transaction. The Tabula chain gives the ordering and anchoring; `IIssueLedgerReader.ProveAsync` re-checks the stored digest against the row's fields. This also settles open question 5 in favour of Tabula.
+
+- **Hash chain (superseded by the amendment above).** `row_hash = SHA-256(canonical fields || prev_hash)`, the same recipe as the Kodo journal (doc 46 section 6.5). The ledger rides on the audit checkpoints of doc 48 section 5.2 where available: the chain head is included in the audit checkpoint as a registered chain, so anchoring and Merkle proofs are inherited and not rebuilt (OPEN: confirm with the audit owner, question 5).
 - **What is not stored.** The redacted body is not kept in the ledger. Its hash is, so an auditor can match a sink's content to the ledger. The body lives at the sink, and a short-lived copy lives in `issue_hold` only while held.
 - **Live state is never cached as truth.** Resibo's rule, kept: open or closed and linked PRs are read from the sink on demand (`ReadStateAsync`) with a `checked_at`, and the pane shows the age. A cached projection (`issue_ref`, section 6.5) exists to drive the pipeline, and the pane labels it with its last sync time.
 
@@ -352,6 +354,8 @@ Scope is `install` unless noted. All changes are audited. "Approval" means an ow
 | `issuefiler.source.<kind>.enabled` | bool per source | `false` | operator | Yes for `agent.loop_guard` |
 | `issuefiler.consent.show_in_dashboard` | bool | `true` | operator | No |
 
+**GitHub identity (PROPOSED, owner pending).** The GitHub sink's App identity is two operator settings under the GitHub sink, `installation_id` (int64) and `act_as` (a service principal id), both owner-approved on change. They join the table, with registrations, in the settings registry work package. The host resolves `IGitHubTokenProvider` from them (doc 21, doc 14) and asks for `issues: write` and `metadata: read` on the one destination repository. While either is empty the sink reports `token_unavailable` and nothing leaves. The module never holds a key.
+
 **Floors (not settings).** Redaction and the residual scan are always on. A signal with no consent for its scope and sink files nothing. Agents cannot read or change these settings or approve a hold; a role that carries human approval cannot be granted to an agent (doc 48 section 4.1). No agent text or tool output is placed in an issue body except as an allow-listed, redacted fact. The module never holds a GitHub private key. Writes to repositories outside owner-controlled orgs also need doc 21's allowlist. Settings may tighten these, never loosen them.
 
 Save-time validation refuses: `enabled = true` with no sink configured; `default_mode = auto` with a sink destination in a repository outside owner-controlled orgs; a per-kind cap above the day cap; `sink.email.to` set with `mode = auto` and no rate cap.
@@ -392,7 +396,7 @@ Agents are not scopes and cannot change any `issuefiler.*` value. When an agent 
 
 ### 9.4 Kodo health contract
 
-The core implements `IModuleHealthContract` (doc 46 section 10, `Bazaar.Server.Modules.Abstractions`), and `Bazaar.Kodo.Testing`'s `ModuleHealthContractTests<TModule>` runs in its test project.
+The core implements `IModuleHealth` (doc 46 section 10, `Bazaar.Server.Modules.Abstractions`), and `Bazaar.Kodo.Testing`'s `ModuleHealthContractTests<TModule>` runs in its test project.
 
 - **Liveness:** the worker loop heartbeat; no I/O.
 - **Readiness:** the ledger store is reachable (cached), the audit sink is registered, and at least one enabled sink exists or the module is intentionally idle (`issuefiler.enabled = false` reports `Pass` with reason `disabled`). Hard dependencies: `audit`. Soft: `kodo`, `gc`.

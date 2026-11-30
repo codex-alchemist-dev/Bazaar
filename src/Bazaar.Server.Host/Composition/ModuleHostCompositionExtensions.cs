@@ -16,11 +16,12 @@ public static class ModuleHostCompositionExtensions
     /// and the activation host with its health poller. The install store comes from <c>AddBazaarModuleManagerPostgres</c>, which
     /// the host calls first. Call after
     /// <c>AddCdaxModules</c>, so the activation service starts after the component graph, and after the shared
-    /// <c>NpgsqlDataSource</c> and the audit log are registered.
+    /// shared database data source and the audit log are registered.
     /// <para>
-    /// The trust store starts empty and the owner approval verifier refuses everything, because neither the publisher key
-    /// registry nor the owner approval key (doc 32 section 5a, PROPOSED) exists yet. Both are <c>TryAdd</c>, so the real ones replace
-    /// them. There is no package source either, so today every module is reported not packaged and nothing is in force.
+    /// The trust store and the owner approval verifier below are fail-closed fallbacks (an empty store, a verifier that refuses
+    /// everything). The host components <c>install-postgres</c> (durable publisher keys) and <c>install-owner-approval</c> (owner device
+    /// key registry) register the real ones, and replace these whatever the order. There is no package source yet, so until one is
+    /// composed every module is reported not packaged and nothing is in force.
     /// </para>
     /// </summary>
     public static IServiceCollection AddBazaarModuleHostWiring(this IServiceCollection services, IEnumerable<ComponentManifest> manifests)

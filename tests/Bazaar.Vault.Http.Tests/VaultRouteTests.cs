@@ -52,7 +52,7 @@ public sealed class VaultRouteTests
         public VaultCaller ForAgent(Guid agentId) => new(IsOwner: false, AgentOwner: "agent:" + agentId.ToString("D"));
     }
 
-    /// <summary>Stands in for <c>HttpSurfaceEndpoints.Guarded</c>: bearer token to principal, 401 otherwise.</summary>
+    /// <summary>Stands in for <c>HttpCallerGuard.Guarded</c>: bearer token to principal, 401 otherwise.</summary>
     private static Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run)
     {
         var header = http.Request.Headers.Authorization.ToString();
@@ -142,6 +142,22 @@ public sealed class VaultRouteTests
             Assert.Equal(HttpStatusCode.BadRequest, longQuery.StatusCode);
             var longProject = await client.SendAsync(Req("/vault/search?" + _vaultParam + "&q=x&project=" + new string('p', 201)), Ct);
             Assert.Equal(HttpStatusCode.BadRequest, longProject.StatusCode);
+            Assert.Empty(search.Queries);
+        }
+    }
+
+    [Fact]
+    public async Task A_nul_in_a_search_query_or_filter_is_a_400()
+    {
+        var (app, client, search) = await StartAsync();
+        await using (app)
+        {
+            var query = await client.SendAsync(Req("/vault/search?" + _vaultParam + "&q=au%00th"), Ct);
+            Assert.Equal(HttpStatusCode.BadRequest, query.StatusCode);
+            var project = await client.SendAsync(Req("/vault/search?" + _vaultParam + "&q=x&project=p%00"), Ct);
+            Assert.Equal(HttpStatusCode.BadRequest, project.StatusCode);
+            var type = await client.SendAsync(Req("/vault/search?" + _vaultParam + "&q=x&type=t%00"), Ct);
+            Assert.Equal(HttpStatusCode.BadRequest, type.StatusCode);
             Assert.Empty(search.Queries);
         }
     }

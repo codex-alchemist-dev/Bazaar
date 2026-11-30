@@ -18,7 +18,7 @@ public static class VaultEndpoints
     private const int _maxQueryLength = 200;
 
     /// <summary>
-    /// Maps both routes behind the host's guard (<c>HttpSurfaceEndpoints.Guarded</c>: plaintext refusal, bearer check, rate
+    /// Maps both routes behind the host's guard (<c>HttpCallerGuard.Guarded</c>: plaintext refusal, bearer check, rate
     /// bucket), which runs the route with the signed-in principal. Services are looked up per request, so a missing one answers 503.
     /// </summary>
     public static IEndpointRouteBuilder MapBazaarVaultRoutes(
@@ -51,7 +51,9 @@ public static class VaultEndpoints
         var text = q["q"].ToString();
         var project = q["project"].ToString();
         var type = q["type"].ToString();
-        if (text.Length is 0 or > _maxQueryLength || project.Length > _maxQueryLength || type.Length > _maxQueryLength)
+        // Postgres text cannot hold a NUL character, so a parameter with one is refused here rather than failing in the database.
+        if (text.Length is 0 or > _maxQueryLength || project.Length > _maxQueryLength || type.Length > _maxQueryLength
+            || text.Contains('\0') || project.Contains('\0') || type.Contains('\0'))
             return Error(StatusCodes.Status400BadRequest, "bad_request");
         var limit = int.TryParse(q["limit"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var asked)
             ? Math.Clamp(asked, 1, options.SearchMaxResults)

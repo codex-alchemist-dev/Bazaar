@@ -73,11 +73,21 @@ public sealed class GitHubRegistrationTests
     }
 
     [Fact]
-    public void An_identity_service_address_selects_the_exchange_token_provider()
+    public void A_registered_identity_port_selects_the_in_process_token_provider()
     {
-        using var provider = Build(("Bazaar:GitHub:IdentityService:BaseAddress", "https://identity.example.test/"));
+        var services = new ServiceCollection();
+        services.AddSingleton<Bazaar.Server.Identity.GitHubApp.IGitHubAppTokenPort>(new FakeTokenPort());
+        using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<IdentityServiceGitHubTokenProvider>(provider.GetRequiredService<IGitHubTokenProvider>());
+        Assert.IsType<IdentityServiceGitHubTokenProvider>(GitHubRegistration.CreateTokenProvider(provider));
+    }
+
+    [Fact]
+    public void Without_an_identity_port_the_token_provider_fails_closed()
+    {
+        using var provider = new ServiceCollection().BuildServiceProvider();
+
+        Assert.IsType<UnconfiguredGitHubTokenProvider>(GitHubRegistration.CreateTokenProvider(provider));
     }
 
     [Fact]
@@ -131,6 +141,18 @@ public sealed class GitHubRegistrationTests
         Assert.Equal("github", manifest.Id);
         Assert.Contains("forge:github", manifest.Provides);
         // It reaches GitHub through the neutral git module and the GitHub provider, so both start first.
-        Assert.Equal(["git", "git-github"], manifest.DependsOn);
+        Assert.Equal(["git", "git-github", "reader-sessions"], manifest.DependsOn);
     }
+}
+
+internal sealed class FakeTokenPort : Bazaar.Server.Identity.GitHubApp.IGitHubAppTokenPort
+{
+    public ValueTask<Bazaar.Server.Identity.GitHubApp.IdentityInstallationToken> MintInstallationTokenAsync(
+        string agentId,
+        long installationId,
+        IReadOnlyList<string> repositoryNames,
+        IReadOnlyDictionary<string, string> permissions,
+        TimeSpan lifetime,
+        CancellationToken cancellationToken) =>
+        ValueTask.FromResult(new Bazaar.Server.Identity.GitHubApp.IdentityInstallationToken("ghs_fake", DateTimeOffset.UtcNow.AddHours(1)));
 }

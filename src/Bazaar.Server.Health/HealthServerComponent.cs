@@ -1,4 +1,5 @@
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Jobs;
@@ -22,11 +23,17 @@ public sealed class HealthServerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:project-health"]);
+        Provides: ["feature:project-health"],
+        Description: "Project health and analytics service that computes health reports for company projects and exposes their settings.",
+        Tags: ["observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarHealth(configuration);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarHealth(configuration);
+    }
 }
 
 /// <summary>Composition for Bazaar.Server.Health.</summary>

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;
@@ -15,7 +16,7 @@ public sealed class SetupStoresTests
     private static readonly string[] _adapters = ["openai_chat", "anthropic_messages", "gemini_generate_content"];
     private static readonly string[] _kinds = ["first_party", "aggregator", "gateway", "reverse_proxy", "local"];
 
-    private static SetupLoadResult Load(string json) => SetupPlanLoader.Load(json, RegistrySetupSettingCatalog.Known);
+    private static SetupLoadResult Load(string json) => SetupPlanLoader.Load(json, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
     private static bool HasError(SetupLoadResult result, string path) =>
         result.Issues.Any(issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == path);
@@ -25,11 +26,11 @@ public sealed class SetupStoresTests
     [Fact]
     public void The_default_catalogue_resolves_the_doc_45_example_ids_to_the_gateway_facts()
     {
-        Assert.True(ModelSourceCatalogue.Default.TryGet("freellmapi", out var free));
+        Assert.True(BazaarSetupNaming.ModelSources.TryGet("freellmapi", out var free));
         Assert.Equal(("gateway", "openai_chat", "bearer"), (free!.Kind, free.Adapter, free.AuthKind));
         Assert.Equal("http://127.0.0.1:3001/v1", free.BaseUrl);
 
-        Assert.True(ModelSourceCatalogue.Default.TryGet("anthropic-owner", out var anthropic));
+        Assert.True(BazaarSetupNaming.ModelSources.TryGet("anthropic-owner", out var anthropic));
         Assert.Equal("anthropic-direct", anthropic!.Id);
         Assert.Equal("anthropic_messages", anthropic.Adapter);
     }
@@ -39,14 +40,14 @@ public sealed class SetupStoresTests
     {
         foreach (var id in new[] { "groq", "mistral", "xai", "deepseek", "cerebras", "cloudflare-workers-ai", "omniroute", "litellm" })
         {
-            Assert.False(ModelSourceCatalogue.Default.TryGet(id, out _), id);
+            Assert.False(BazaarSetupNaming.ModelSources.TryGet(id, out _), id);
         }
     }
 
     [Fact]
     public void Every_catalogue_entry_uses_a_credential_kind_the_gateway_table_accepts_and_a_local_one_takes_no_key()
     {
-        foreach (var entry in ModelSourceCatalogue.Default.Entries)
+        foreach (var entry in BazaarSetupNaming.ModelSources.Entries)
         {
             Assert.Contains(entry.AuthKind, _authKinds);
             Assert.Contains(entry.Adapter, _adapters);

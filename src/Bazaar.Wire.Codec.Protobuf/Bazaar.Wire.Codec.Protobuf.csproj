@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>Protobuf wire codec, name "protobuf" (doc 90). Messages come from the generated wire.proto; the mapping from the contract records is generated, no reflection.</Description>
     <IsAotCompatible>true</IsAotCompatible>
     <!--

@@ -1,5 +1,5 @@
+using Cdax.Core;
 using Bazaar.Server.Hive.Abstractions;
-using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Hive.Settings;
@@ -80,7 +80,7 @@ public sealed class SettingsHiveGrantStore(ISettingStore settings) : IHiveGrantS
     private async Task WriteAsync(IReadOnlyList<HiveGrantEntry> next, string actorId, CancellationToken ct)
     {
         var result = await settings.SetAsync(
-            HiveSettings.Grants, next, new SettingActor(actorId, SettingRole.Operator), cancellationToken: ct).ConfigureAwait(false);
+            HiveSettings.Grants, next, new SettingActor(Principal.Service(actorId), SettingRole.Operator), cancellationToken: ct).ConfigureAwait(false);
         if (result.Outcome != SettingWriteOutcome.Accepted)
         {
             throw new InvalidOperationException($"{HiveSettings.GrantsName} was not changed: {result.Reason}");

@@ -45,7 +45,11 @@ public static class LuckyRunApplier
                 throw new InvalidOperationException($"Idea {card.IdeaIndex} was not stored, so its card cannot be created.");
             }
 
-            cardIds.Add(await sink.CreateCardAsync(projectId, opened.GcId, messageId, card.Title, ct).ConfigureAwait(false));
+            var cardId = await sink.CreateCardAsync(projectId, opened.GcId, messageId, card.Title, ct).ConfigureAwait(false);
+            if (cardId is Guid created)
+            {
+                cardIds.Add(created);
+            }
         }
 
         return new LuckyApplyResult(opened.GcId, wakesInserted, cardIds.ToImmutable());

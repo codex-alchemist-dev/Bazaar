@@ -1,11 +1,12 @@
+using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.GitVault;
-using Bazaar.Server.Memory.Tools;
-using Bazaar.Server.Memory.Write;
+using Bazaar.Server.Constellation.Memory.GitVault;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Tests.Memory.Notes;
 using Bazaar.Server.Tests.Vault.Git;
+using Bazaar.Server.Vault.Access;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -33,21 +34,22 @@ public sealed class MemoryComponentTests : IDisposable
     {
         var services = new ServiceCollection();
 
-        new MemoryComponent().AddServices(services, Config());
+        new ConstellationComponent().AddServices(services, Config());
 
-        Assert.Empty(services);
+        // The Constellation parts register either way; only the memory vault is inert without a repo path.
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(IMemoryVault) || d.ServiceType == typeof(IMemoryBatchSink) || d.ServiceType == typeof(GitMemoryVault));
     }
 
     [Theory]
-    [InlineData(MemoryComponent.WriterNameKey)]
-    [InlineData(MemoryComponent.WriterEmailKey)]
-    [InlineData(MemoryComponent.AuthorEmailFormatKey)]
+    [InlineData(ConstellationComponent.WriterNameKey)]
+    [InlineData(ConstellationComponent.WriterEmailKey)]
+    [InlineData(ConstellationComponent.AuthorEmailFormatKey)]
     public void A_missing_required_key_fails_fast(string missing)
     {
         var values = FullConfig();
         values.Remove(missing);
 
-        var error = Assert.Throws<InvalidOperationException>(() => new MemoryComponent().AddServices(new ServiceCollection(), Config(values)));
+        var error = Assert.Throws<InvalidOperationException>(() => new ConstellationComponent().AddServices(new ServiceCollection(), Config(values)));
 
         Assert.Contains(missing, error.Message);
     }
@@ -56,9 +58,9 @@ public sealed class MemoryComponentTests : IDisposable
     public void An_author_format_without_the_agent_token_is_rejected()
     {
         var values = FullConfig();
-        values[MemoryComponent.AuthorEmailFormatKey] = "bot@example.invalid";
+        values[ConstellationComponent.AuthorEmailFormatKey] = "bot@example.invalid";
 
-        Assert.Throws<InvalidOperationException>(() => new MemoryComponent().AddServices(new ServiceCollection(), Config(values)));
+        Assert.Throws<InvalidOperationException>(() => new ConstellationComponent().AddServices(new ServiceCollection(), Config(values)));
     }
 
     [Fact]
@@ -74,7 +76,7 @@ public sealed class MemoryComponentTests : IDisposable
     }
 
     [Fact]
-    public async Task With_a_graph_store_the_sink_also_projects_the_note()
+    public async Task Without_an_audit_log_the_vault_commit_succeeds_but_nothing_is_projected_unaudited()
     {
         var graph = new RecordingGraphStore();
         using var provider = Build(graph);
@@ -82,9 +84,7 @@ public sealed class MemoryComponentTests : IDisposable
         var result = await provider.GetRequiredService<IMemoryBatchSink>().CommitAsync(Batch(), CancellationToken.None);
 
         Assert.True(result.Succeeded, result.FailureReason);
-        var revision = Assert.Single(graph.Stored);
-        Assert.Equal(NoteFixtures.NoteId, revision.NoteId);
-        Assert.Equal("alpha", revision.ScopeAgentId);
+        Assert.Empty(graph.Stored);
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class MemoryComponentTests : IDisposable
     private ServiceProvider Build(IMemoryGraphStore? graph, IAuditLog? audit = null)
     {
         var values = FullConfig();
-        var worktrees = values[MemoryComponent.WorktreeRootKey]!;
+        var worktrees = values[ConstellationComponent.WorktreeRootKey]!;
         _cleanup.Add(worktrees);
         var services = new ServiceCollection();
         services.AddLogging();
@@ -130,7 +130,7 @@ public sealed class MemoryComponentTests : IDisposable
 
         new Bazaar.Server.Vault.VaultComponent().AddServices(services, Config(values));
         new Bazaar.Server.Vault.Git.VaultGitComponent().AddServices(services, Config(values));
-        new MemoryComponent().AddServices(services, Config(values));
+        new ConstellationComponent().AddServices(services, Config(values));
         if (graph is not null)
         {
             // The host wires the graph projection after the components (Bazaar.Server.Host); the test does the same.
@@ -142,11 +142,11 @@ public sealed class MemoryComponentTests : IDisposable
 
     private Dictionary<string, string?> FullConfig() => new()
     {
-        [MemoryComponent.RepoPathKey] = _repo.Checkout,
-        [MemoryComponent.WorktreeRootKey] = Path.Combine(Path.GetTempPath(), "bazaar-memcomp-" + Guid.NewGuid().ToString("N")),
-        [MemoryComponent.WriterNameKey] = "Test Writer",
-        [MemoryComponent.WriterEmailKey] = "writer@example.invalid",
-        [MemoryComponent.AuthorEmailFormatKey] = "{agent}@example.invalid",
+        [ConstellationComponent.RepoPathKey] = _repo.Checkout,
+        [ConstellationComponent.WorktreeRootKey] = Path.Combine(Path.GetTempPath(), "bazaar-memcomp-" + Guid.NewGuid().ToString("N")),
+        [ConstellationComponent.WriterNameKey] = "Test Writer",
+        [ConstellationComponent.WriterEmailKey] = "writer@example.invalid",
+        [ConstellationComponent.AuthorEmailFormatKey] = "{agent}@example.invalid",
     };
 
     private static IConfiguration Config(Dictionary<string, string?>? values = null) =>

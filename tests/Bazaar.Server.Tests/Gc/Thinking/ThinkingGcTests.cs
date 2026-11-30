@@ -1,9 +1,9 @@
 using System.Text;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Contracts.Gc;
-using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Agents.Turns;
 using Bazaar.Server.Gc;
 using Bazaar.Server.Gc.Body;
@@ -158,7 +158,7 @@ public sealed class ThinkingGcTests(GcDb db) : IClassFixture<GcDb>
         GcTestSkip.WithoutDatabase();
         var agent = Guid.CreateVersion7();
         var working = await WorkingGcAsync(agent);
-        var text = new string('a', GcLimits.MaxTextLength) + new string('b', 10);
+        var text = new string('a', GcLimits.MaxChunkChars) + new string('b', 10);
 
         await Recorder().RecordAsync(new ThinkingEntry(agent, Guid.CreateVersion7(), working.ToString("D"), 1, ThinkingEntryKind.Reasoning, text), Ct);
 
@@ -189,10 +189,9 @@ public sealed class ThinkingGcTests(GcDb db) : IClassFixture<GcDb>
             .Reply(TextEvent("Done."), UsageEvent(10, 5), DoneEvent(StopReason.EndTurn));
         var runner = PgTurnRunner.Create(db.DataSource, gateway, new RecordingToolDispatcher(), thinking: Recorder());
 
-        var result = await runner.RunAsync(
-            new TurnRequest(agent, Guid.CreateVersion7(), "mention", "r", [new ModelMessage(ModelRole.User, "hi")], TriggerGcId: working.ToString("D")), Ct);
+        var result = await runner.RunAsync(PgTurnRunner.Request(agent, triggerGcId: working.ToString("D")), Ct);
 
-        Assert.Equal(TurnOutcome.Completed, result.Outcome);
+        Assert.Equal(TurnEndReason.FinalMessage, result.Reason);
         var bodies = await BodiesAsync(ThinkingGcStore.DeterministicId(working, agent));
         Assert.Equal(3, bodies.Count);
         Assert.Equal("I should look it up. Then answer.", bodies[0]);
@@ -206,13 +205,13 @@ public sealed class ThinkingGcTests(GcDb db) : IClassFixture<GcDb>
         GcTestSkip.WithoutDatabase();
         var agent = await new AgentRepository(db.DataSource).CreateAsync("quiet", null, Ct);
         var working = await WorkingGcAsync(agent);
-        TurnRequest Req(string? gc) => new(agent, Guid.CreateVersion7(), "mention", "r", [new ModelMessage(ModelRole.User, "hi")], TriggerGcId: gc);
+        TurnRunRequest Req(string? gc) => PgTurnRunner.Request(agent, triggerGcId: gc);
 
         var plain = PgTurnRunner.Create(db.DataSource, new ScriptedModelGateway().Reply(FinalAnswer("a")), new RecordingToolDispatcher());
         var noGc = PgTurnRunner.Create(db.DataSource, new ScriptedModelGateway().Reply(FinalAnswer("b")), new RecordingToolDispatcher(), thinking: Recorder());
 
-        Assert.Equal(TurnOutcome.Completed, (await plain.RunAsync(Req(working.ToString("D")), Ct)).Outcome);
-        Assert.Equal(TurnOutcome.Completed, (await noGc.RunAsync(Req(null), Ct)).Outcome);
+        Assert.Equal(TurnEndReason.FinalMessage, (await plain.RunAsync(Req(working.ToString("D")), Ct)).Reason);
+        Assert.Equal(TurnEndReason.FinalMessage, (await noGc.RunAsync(Req(null), Ct)).Reason);
 
         Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM gc WHERE parent_gc_id = $1", working));
     }
@@ -225,10 +224,9 @@ public sealed class ThinkingGcTests(GcDb db) : IClassFixture<GcDb>
         var working = await WorkingGcAsync(agent);
         var runner = PgTurnRunner.Create(db.DataSource, new ScriptedModelGateway().Reply(FinalAnswer("ok")), new RecordingToolDispatcher(), thinking: new ThrowingRecorder());
 
-        var result = await runner.RunAsync(
-            new TurnRequest(agent, Guid.CreateVersion7(), "mention", "r", [new ModelMessage(ModelRole.User, "hi")], TriggerGcId: working.ToString("D")), Ct);
+        var result = await runner.RunAsync(PgTurnRunner.Request(agent, triggerGcId: working.ToString("D")), Ct);
 
-        Assert.Equal(TurnOutcome.Completed, result.Outcome);
+        Assert.Equal(TurnEndReason.FinalMessage, result.Reason);
     }
 
     [Fact]

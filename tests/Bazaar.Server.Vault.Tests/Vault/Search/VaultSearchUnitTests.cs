@@ -1,38 +1,11 @@
-using Bazaar.Server.Memory.Access;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Vault.Search;
 
 namespace Bazaar.Server.Tests.Vault.Search;
 
-/// <summary>Pure search rules: RRF with fixed ranks, the access rule, and card text. No database.</summary>
+/// <summary>Pure search rules: the access rule, and card text. No database.</summary>
 public sealed class VaultSearchUnitTests
 {
-    [Fact]
-    public void Rrf_scores_each_list_by_rank_and_sums_keys_that_appear_in_both()
-    {
-        var fused = ReciprocalRankFusion.Fuse<string>([["a", "b", "c"], ["b", "d"]], k: 60);
-
-        // b is rank 2 in the first list and rank 1 in the second; a is rank 1 in one list only.
-        Assert.Equal(["b", "a", "d", "c"], fused.Select(entry => entry.Key));
-        Assert.Equal(1.0 / 62 + 1.0 / 61, fused[0].Score, precision: 12);
-        Assert.Equal(1.0 / 61, fused[1].Score, precision: 12);
-        Assert.Equal(1.0 / 63, fused[3].Score, precision: 12);
-    }
-
-    [Fact]
-    public void Rrf_breaks_ties_by_first_seen_order()
-    {
-        var fused = ReciprocalRankFusion.Fuse<string>([["x"], ["y"]], k: 10);
-
-        Assert.Equal(["x", "y"], fused.Select(entry => entry.Key));
-        Assert.Equal(fused[0].Score, fused[1].Score);
-    }
-
-    [Fact]
-    public void Rrf_rejects_a_non_positive_constant()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => ReciprocalRankFusion.Fuse<string>([["a"]], k: 0));
-    }
-
     private static readonly VaultCaller _alpha = new(IsOwner: false, AgentOwner: "agent:alpha");
     private static readonly VaultCaller _beta = new(IsOwner: false, AgentOwner: "agent:beta");
     private static readonly VaultCaller _anonymous = new(IsOwner: false, AgentOwner: null);

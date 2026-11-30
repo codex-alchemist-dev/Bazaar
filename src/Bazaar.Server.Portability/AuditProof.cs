@@ -75,8 +75,7 @@ public sealed class AuditProofExporter(IAuditLogReadSource source, IAuditSignatu
         long expected = checkpoint.FirstSeq;
         foreach (var row in rows)
         {
-            if (row.Seq != expected++ || row.Hash is not { Length: AuditHashing.HashSize }
-                || !AuditHashing.HashesEqual(AuditHashing.ComputeRowHash(row), row.Hash))
+            if (row.Seq != expected++ || !AuditHashing.RowHashMatches(row))
             {
                 throw new AuditExportException($"Row {row.Seq} in the checkpoint range does not verify.");
             }
@@ -186,8 +185,7 @@ public static class AuditInclusionProofVerifier
             return AuditProofVerification.Invalid("The proof root is not the checkpoint's Merkle root.");
         }
 
-        var recomputed = AuditMerkle.ComputeRootFromPath(file.LeafHash, file.LeafIndex, file.TreeSize, file.Siblings);
-        if (recomputed is null || !AuditHashing.HashesEqual(recomputed, file.Root))
+        if (!AuditMerkle.VerifyPath(file.LeafHash, file.LeafIndex, file.TreeSize, file.Siblings, cp.MerkleRoot))
         {
             return AuditProofVerification.Invalid("The Merkle path does not lead to the root.");
         }
@@ -221,7 +219,7 @@ public static class AuditInclusionProofVerifier
 
         // The bytes parsed once already, so a second parse cannot fail.
         var file = JsonSerializer.Deserialize(proofJson, AuditJson.Default.InclusionProofFile)!;
-        if (row.Seq != file.RowSeq || !AuditHashing.HashesEqual(AuditHashing.ComputeRowHash(row), file.LeafHash!))
+        if (row.Seq != file.RowSeq || !AuditHashing.RowHashMatches(row) || !AuditHashing.HashesEqual(row.Hash, file.LeafHash!))
         {
             return AuditProofVerification.Invalid("The row does not match the proof's leaf hash.");
         }

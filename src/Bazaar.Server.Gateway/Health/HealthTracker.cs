@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Gateway;
+using Cdax.Kodo.Probes;
 
 namespace Bazaar.Server.Gateway.Health;
 
@@ -10,7 +11,7 @@ public sealed record HealthSnapshot(
     ProbeResult? LastProbe);
 
 /// <summary>
-/// Keeps one <see cref="CircuitBreaker"/> per <see cref="ProviderKey"/> and feeds it passive health (real-call
+/// Keeps one <see cref="CircuitBreaker"/> (the Kodo breaker, doc 85) per <see cref="ProviderKey"/> and feeds it passive health (real-call
 /// outcomes) and active health (probe results). Quota states are per key, so the same tracker answers for every agent.
 /// </summary>
 public sealed class HealthTracker
@@ -25,7 +26,8 @@ public sealed class HealthTracker
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _time = time ?? TimeProvider.System;
         // Validate once, eagerly, so a bad option fails at startup rather than on the first key.
-        _ = new CircuitBreaker(_options, _time);
+        Validate(_options);
+        _ = NewBreaker();
     }
 
     /// <summary>
@@ -43,10 +45,64 @@ public sealed class HealthTracker
     /// Takes one call slot for the key. Call it before a real call, or before a probe. A <c>true</c> in HalfOpen
     /// must be followed by <see cref="Observe"/>, <see cref="RecordProbe"/> or <see cref="Abandon"/>.
     /// </summary>
-    public bool TryAcquire(ProviderKey key) => GetOrCreate(key).Breaker.TryAcquire();
+    public bool TryAcquire(ProviderKey key)
+    {
+        var entry = GetOrCreate(key);
+        lock (entry.Trials)
+        {
+            if (!entry.Breaker.TryEnter(out var ticket))
+            {
+                return false;
+            }
+
+            // Only a half-open trial has to be matched with its outcome. A closed-state call needs no slot.
+            if (ticket.IsTrial)
+            {
+                entry.Trials.Enqueue(ticket);
+            }
+
+            return true;
+        }
+    }
 
     /// <summary>Ends an acquired call without a health verdict, for example because it was cancelled.</summary>
-    public void Abandon(ProviderKey key) => GetOrCreate(key).Breaker.Abandon();
+    public void Abandon(ProviderKey key)
+    {
+        var entry = GetOrCreate(key);
+        lock (entry.Trials)
+        {
+            if (entry.Trials.TryDequeue(out var ticket))
+            {
+                entry.Breaker.ReleaseTrial(ticket);
+            }
+        }
+    }
+
+    // Outcomes carry no ticket here. A half-open outcome settles the oldest outstanding trial; with none outstanding it is a
+    // stray and changes nothing. A closed outcome records against the current state.
+    private static void Settle(Entry entry, bool failed)
+    {
+        lock (entry.Trials)
+        {
+            if (entry.Trials.TryDequeue(out var trial))
+            {
+                entry.Breaker.Record(trial, failed);
+                return;
+            }
+
+            if (entry.Breaker.State == BreakerState.Closed && entry.Breaker.TryEnter(out var ticket))
+            {
+                if (ticket.IsTrial)
+                {
+                    entry.Breaker.ReleaseTrial(ticket);
+                }
+                else
+                {
+                    entry.Breaker.Record(ticket, failed);
+                }
+            }
+        }
+    }
 
     /// <summary>
     /// Passive health from a real call's event. <c>Done</c> is a success. A failure that <see cref="Classify"/>
@@ -56,17 +112,17 @@ public sealed class HealthTracker
     public void Observe(ProviderKey key, ModelEvent modelEvent)
     {
         ArgumentNullException.ThrowIfNull(modelEvent);
-        var breaker = GetOrCreate(key).Breaker;
+        var entry = GetOrCreate(key);
         switch (modelEvent)
         {
             case ModelEvent.Done:
-                breaker.RecordSuccess();
+                Settle(entry, failed: false);
                 break;
             case ModelEvent.Failure failure when Classify(failure):
-                breaker.RecordFailure();
+                Settle(entry, failed: true);
                 break;
             case ModelEvent.Failure:
-                breaker.Abandon();
+                Abandon(key);
                 break;
         }
     }
@@ -86,11 +142,11 @@ public sealed class HealthTracker
 
         if (result.Healthy)
         {
-            entry.Breaker.RecordSuccess();
+            Settle(entry, failed: false);
         }
         else
         {
-            entry.Breaker.RecordFailure();
+            Settle(entry, failed: true);
         }
     }
 
@@ -118,7 +174,7 @@ public sealed class HealthTracker
         {
             if (!_entries.TryGetValue(key, out var entry))
             {
-                entry = new Entry(new CircuitBreaker(_options, _time));
+                entry = new Entry(NewBreaker());
                 _entries[key] = entry;
             }
 
@@ -130,7 +186,48 @@ public sealed class HealthTracker
     {
         public CircuitBreaker Breaker { get; } = breaker;
 
+        // Outstanding half-open trial tickets, oldest first. Guarded by its own lock.
+        public Queue<BreakerTicket> Trials { get; } = new();
+
         // Guarded by the tracker's gate.
         public ProbeResult? LastProbe { get; set; }
+    }
+
+    private CircuitBreaker NewBreaker() => new(
+        new CircuitBreakerOptions
+        {
+            FailureThreshold = _options.FailureThreshold,
+            Cooldown = _options.OpenDuration,
+            HalfOpenMaxTrials = _options.HalfOpenMaxTrials,
+            SuccessesToClose = _options.SuccessesToClose,
+        },
+        _time);
+
+    private static void Validate(BreakerOptions options)
+    {
+        if (options.FailureThreshold < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "The failure threshold must be at least 1.");
+        }
+
+        if (options.OpenDuration < TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "The open duration cannot be negative.");
+        }
+
+        if (options.HalfOpenMaxTrials < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "The half-open trial limit must be at least 1.");
+        }
+
+        if (options.SuccessesToClose < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "The successes needed to close must be at least 1.");
+        }
+
+        if (options.ProbeInterval <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "The probe interval must be positive.");
+        }
     }
 }

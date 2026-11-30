@@ -1,7 +1,9 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.VmTransport;
 using Bazaar.Server.VmTransport.HyperVSocket;
 using Bazaar.Vms.Sockets;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.VmTransport.HyperVSocket.Tests;
@@ -67,7 +69,7 @@ public sealed class ServiceGuidSettingTests
 
         Assert.True(registry.TryGet("vm.transport.service_guid", out var definition));
         Assert.Same(VmTransportSettings.ServiceGuid, definition);
-        var actor = new SettingActor("operator", SettingRole.Operator);
+        var actor = new SettingActor(Principal.User("operator"), SettingRole.Operator);
         Assert.Equal(SettingWriteOutcome.Rejected, definition!.Evaluate(actor, Json(Guid.Empty.ToString())).Outcome);
         Assert.Equal(SettingWriteOutcome.Accepted, definition.Evaluate(actor, Json("11111111-2222-3333-4444-555555555555")).Outcome);
     }
