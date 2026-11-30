@@ -151,7 +151,7 @@ public class UpdateSettingsReaderTests
     public void Unknown_channel_fails_closed_and_a_known_one_is_used()
     {
         var env = Good();
-        env[UpdateSettingsReader.ChannelVariable] = "Nightly";
+        env[UpdateSettingsReader.ChannelVariable] = "Alpha";
         Assert.False(Read(env).Enabled);
 
         env[UpdateSettingsReader.ChannelVariable] = ReleaseChannels.Beta;
