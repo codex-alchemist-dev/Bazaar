@@ -17,7 +17,6 @@ using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Gateway.Secrets;
 using Bazaar.Server.Gateway.Selection;
 using Bazaar.Server.Gateway.Usage;
-using Bazaar.Server.Host.Components.FreeLlmApi;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Providers.ClaudeCode;
 using Bazaar.Server.Secrets;
