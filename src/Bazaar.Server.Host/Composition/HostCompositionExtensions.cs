@@ -73,6 +73,7 @@ public static class HostCompositionExtensions
         services.AddSingleton<IReadinessCheck, InstanceLockReadinessCheck>();
         services.AddSingleton<IReadinessCheck, ProviderReadinessCheck>();
         services.AddHostedService<StartupSequence>();
+        services.AddHostedService<InstanceLockWatchdog>();
 
         // The doc 51 status port, and its file for the resident TUI (doc 58). An explicitly empty Bazaar:Ops:StatusFile turns the file off.
         services.TryAddSingleton<IAdminStatusSource, HostAdminStatusSource>();
