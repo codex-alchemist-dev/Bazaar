@@ -1,18 +1,18 @@
 using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
+using Bazaar.InstalledModules;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
-using Bazaar.Server.Dashboard;
 using Bazaar.Server.Approvals.Http;
-using Bazaar.Server.Components.Backup.Http;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Community.Drafts;
 using Bazaar.Server.Community.Observatory;
 using Bazaar.Server.CompanyMemory;
-using Bazaar.Server.Twin;
+using Bazaar.Server.Components.Backup.Http;
 using Bazaar.Server.Council.Http;
-using Bazaar.Server.Gc.Edit;
+using Bazaar.Server.Dashboard;
 using Bazaar.Server.DeviceEnrolment.Http;
+using Bazaar.Server.Gc.Edit;
 using Bazaar.Server.GcMetadata;
 using Bazaar.Server.GitHub;
 using Bazaar.Server.Host.Analytics;
@@ -31,6 +31,7 @@ using Bazaar.Server.SignIn;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Bazaar.Server.SoulProfile;
 using Bazaar.Server.TalentPool.Http;
+using Bazaar.Server.Twin;
 using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
@@ -77,6 +78,10 @@ if (args.Length > 0 && args[0].Equals("memory-graph", StringComparison.OrdinalIg
 
 var builder = WebApplication.CreateBuilder(args);
 LegacyModuleSettings.Apply(builder.Configuration);
+
+// BAZAAR-COMPONENTS section 3 (PROPOSED): the owner's install set is a file beside the data directory. It becomes
+// Cdax:Modules:<id>:Enabled before the service graph is built, so it works with the database down.
+builder.Configuration.AddInstalledModules(new InstalledModulesFile(InstalledModulesFile.Locate(builder.Configuration)));
 
 // Doc 63 sections 3 and 5: the host never creates a key, a volume or a cluster at start; it only mounts and verifies.
 // Creation is setup: `storage init` or `storage bootstrap --setup-plan <file>`, run before the host.

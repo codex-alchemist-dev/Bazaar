@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-using Bazaar.Install.Abstractions;
 using Cdax.Core;
 
 namespace Bazaar.InstalledModules;
@@ -7,12 +5,12 @@ namespace Bazaar.InstalledModules;
 /// <summary>
 /// Install and uninstall as the docs define them (BAZAAR-COMPONENTS section 3): "uninstall" turns the module off and keeps its data. A change
 /// is refused when it would leave an enabled module with a disabled hard dependency, or switch off a kernel module. Soft dependents are
-/// listed as degraded, never refused. Each committed change is audited through <see cref="IModuleInstallStore"/> when one is present.
+/// listed as degraded, never refused. Each committed change is audited through <see cref="IInstalledModulesAudit"/> when one is present.
 /// </summary>
 public sealed class InstalledModulesService(
     IEnumerable<ComponentManifest> manifests,
     IInstalledModulesStore store,
-    IModuleInstallStore? audit = null,
+    IInstalledModulesAudit? audit = null,
     TimeProvider? clock = null) : IInstalledModules
 {
     private readonly Dictionary<string, ComponentManifest> _byId = manifests.ToDictionary(m => m.Id, StringComparer.Ordinal);
@@ -65,13 +63,7 @@ public sealed class InstalledModulesService(
 
         if (audit is not null)
         {
-            await audit.RecordInstalledAsync(
-                new InstallAuditEntry(
-                    _clock.GetUtcNow(),
-                    actor,
-                    enable ? "module.enabled" : "module.disabled",
-                    new JsonObject { ["module"] = moduleId, ["revision"] = written.Revision, ["dataKept"] = true }),
-                ct).ConfigureAwait(false);
+            await audit.RecordAsync(_clock.GetUtcNow(), actor, enable ? "module.enabled" : "module.disabled", moduleId, written.Revision, ct).ConfigureAwait(false);
         }
 
         return new InstalledChangeResult(true, written.Revision, preview, RestartRequired: true);

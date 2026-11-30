@@ -167,6 +167,7 @@
     <Project Path="src/Bazaar.Install.Abstractions/Bazaar.Install.Abstractions.csproj" />
     <Project Path="src/Bazaar.InstalledModules.Abstractions/Bazaar.InstalledModules.Abstractions.csproj" />
     <Project Path="src/Bazaar.InstalledModules/Bazaar.InstalledModules.csproj" />
+    <Project Path="src/Bazaar.InstalledModules.Component/Bazaar.InstalledModules.Component.csproj" />
     <Project Path="src/Bazaar.Install/Bazaar.Install.csproj" />
     <Project Path="src/Bazaar.Wire.Abstractions/Bazaar.Wire.Abstractions.csproj" />
     <Project Path="src/Bazaar.Wire.Generators/Bazaar.Wire.Generators.csproj" />

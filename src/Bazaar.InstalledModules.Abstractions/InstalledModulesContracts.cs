@@ -42,3 +42,10 @@ public interface IInstalledModules
 
 /// <summary>One shipped module and whether it is on.</summary>
 public sealed record InstalledModuleInfo(string Id, bool Enabled, bool EnabledByDefault, bool Explicit, bool Kernel);
+
+/// <summary>Where a committed change is audited. The component adapts the install gate's audit store to this seam, so the library does not reference it.</summary>
+public interface IInstalledModulesAudit
+{
+    /// <summary>Records one change. <paramref name="kind"/> is <c>module.enabled</c> or <c>module.disabled</c>.</summary>
+    Task RecordAsync(DateTimeOffset at, string actor, string kind, string moduleId, long revision, CancellationToken ct = default);
+}

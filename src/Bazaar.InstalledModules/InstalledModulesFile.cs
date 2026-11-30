@@ -14,6 +14,23 @@ public sealed class InstalledModulesFile(string path) : IInstalledModulesStore
     /// <summary>The file name inside the directory the host names.</summary>
     public const string FileName = "installed-modules.json";
 
+    /// <summary>
+    /// Where the host keeps the file: <c>Bazaar:InstalledModules:Path</c> when set, else beside the data directory
+    /// (<c>Bazaar:Ops:DataDirectory</c>, then <c>Bazaar:Host:BootRoot</c>), else the application base directory.
+    /// </summary>
+    public static string Locate(Microsoft.Extensions.Configuration.IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var explicitPath = configuration["Bazaar:InstalledModules:Path"];
+        if (!string.IsNullOrWhiteSpace(explicitPath))
+        {
+            return explicitPath;
+        }
+
+        var dir = configuration["Bazaar:Ops:DataDirectory"] ?? configuration["Bazaar:Host:BootRoot"] ?? AppContext.BaseDirectory;
+        return Path.Combine(dir, FileName);
+    }
+
     /// <inheritdoc />
     public InstalledModulesState Read()
     {

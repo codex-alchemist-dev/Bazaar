@@ -1,3 +1,4 @@
+using Cdax.Kodo.Modules;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -25,11 +26,11 @@ public sealed class InstalledModulesComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        var dir = configuration["Bazaar:Data:Root"] ?? configuration["Bazaar:DataDirectory"] ?? ".";
-        services.AddSingleton<IInstalledModulesStore>(new InstalledModulesFile(Path.Combine(dir, InstalledModulesFile.FileName)));
+        services.AddSingleton<IModuleHealth>(sp => new InstalledModulesHealth(ManifestDefinition, sp.GetRequiredService<IInstalledModulesStore>()));
+        services.AddSingleton<IInstalledModulesStore>(new InstalledModulesFile(InstalledModulesFile.Locate(configuration)));
         services.AddSingleton<IInstalledModules>(sp => new InstalledModulesService(
             sp.GetServices<ICdaxModule>().Select(m => m.Manifest),
             sp.GetRequiredService<IInstalledModulesStore>(),
-            sp.GetService<Bazaar.Install.Abstractions.IModuleInstallStore>()));
+            sp.GetService<IInstalledModulesAudit>()));
     }
 }

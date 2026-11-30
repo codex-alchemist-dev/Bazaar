@@ -12,6 +12,7 @@
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
     <ProjectReference Include="..\Bazaar.Install.Abstractions\Bazaar.Install.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.InstalledModules.Abstractions\Bazaar.InstalledModules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.ModulePermissions.Abstractions\Bazaar.ModulePermissions.Abstractions.csproj" />
   </ItemGroup>
 </Project>
