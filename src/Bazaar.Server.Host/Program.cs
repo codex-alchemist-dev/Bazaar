@@ -25,6 +25,7 @@ using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http.Auth;
+using Bazaar.Server.Mail.BuiltIn.Identity.Http;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Settings.Http;
 using Bazaar.Server.Setup.Host;
@@ -162,6 +163,7 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, AlertsComponent.Manifest
 }
 
 app.MapBazaarSettingsRoutes(HttpCallerGuard.Guarded);
+app.MapBazaarMailCredentialRoutes(HttpCallerGuard.Guarded);
 app.MapBazaarDeviceEnrolmentRoutes();
 app.MapCommunityLog();
 app.MapBazaarTalentToolGrants(route => route.RequireBazaarAuth());

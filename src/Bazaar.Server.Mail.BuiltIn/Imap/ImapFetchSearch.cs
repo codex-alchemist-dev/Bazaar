@@ -12,7 +12,7 @@ internal enum ImapParseError
     /// <summary>Malformed: the server answers BAD.</summary>
     Syntax,
 
-    /// <summary>Well formed but not built (ENVELOPE, OR, MIME parts, ...): the server answers NO.</summary>
+    /// <summary>Well formed but not built (OR, numbered MIME parts, ...): the server answers NO.</summary>
     Unsupported,
 }
 
@@ -24,6 +24,10 @@ internal enum FetchKind
     Size,
     InternalDate,
     Body,
+    Envelope,
+
+    /// <summary>BODYSTRUCTURE (extended) or BODY without a section (the non-extensible form); <see cref="FetchItem.Name"/> tells which.</summary>
+    Structure,
 }
 
 /// <summary>Which part of the message a body item asks for.</summary>
@@ -46,7 +50,10 @@ internal sealed record FetchItem(
     long? PartialStart = null,
     long? PartialLength = null);
 
-/// <summary>Parses the item list of a FETCH. Supports FLAGS, UID, RFC822.SIZE, INTERNALDATE, FAST, RFC822*, BODY[] / BODY.PEEK[] with HEADER, TEXT and HEADER.FIELDS.</summary>
+/// <summary>
+/// Parses the item list of a FETCH. Supports FLAGS, UID, RFC822.SIZE, INTERNALDATE, ENVELOPE, BODYSTRUCTURE, BODY, the macros ALL, FAST
+/// and FULL, RFC822*, and BODY[] / BODY.PEEK[] with HEADER, TEXT and HEADER.FIELDS. Numbered MIME parts are not built.
+/// </summary>
 internal static class ImapFetchParser
 {
     private const int _maxItems = 16;
@@ -156,6 +163,29 @@ internal static class ImapFetchParser
                     items.Add(new FetchItem(FetchKind.InternalDate, "INTERNALDATE"));
                     items.Add(new FetchItem(FetchKind.Size, "RFC822.SIZE"));
                     return ImapParseError.None;
+                case "ENVELOPE":
+                    items.Add(new FetchItem(FetchKind.Envelope, "ENVELOPE"));
+                    return ImapParseError.None;
+                case "BODYSTRUCTURE":
+                    items.Add(new FetchItem(FetchKind.Structure, "BODYSTRUCTURE"));
+                    return ImapParseError.None;
+                case "BODY":
+                    // Without a section this is the non-extensible body structure (RFC 3501 section 6.4.5).
+                    items.Add(new FetchItem(FetchKind.Structure, "BODY"));
+                    return ImapParseError.None;
+                case "ALL":
+                    items.Add(new FetchItem(FetchKind.Flags, "FLAGS"));
+                    items.Add(new FetchItem(FetchKind.InternalDate, "INTERNALDATE"));
+                    items.Add(new FetchItem(FetchKind.Size, "RFC822.SIZE"));
+                    items.Add(new FetchItem(FetchKind.Envelope, "ENVELOPE"));
+                    return ImapParseError.None;
+                case "FULL":
+                    items.Add(new FetchItem(FetchKind.Flags, "FLAGS"));
+                    items.Add(new FetchItem(FetchKind.InternalDate, "INTERNALDATE"));
+                    items.Add(new FetchItem(FetchKind.Size, "RFC822.SIZE"));
+                    items.Add(new FetchItem(FetchKind.Envelope, "ENVELOPE"));
+                    items.Add(new FetchItem(FetchKind.Structure, "BODY"));
+                    return ImapParseError.None;
                 case "RFC822":
                     items.Add(new FetchItem(FetchKind.Body, "RFC822", SectionKind.Full, Peek: false));
                     return ImapParseError.None;
@@ -166,7 +196,7 @@ internal static class ImapFetchParser
                     items.Add(new FetchItem(FetchKind.Body, "RFC822.TEXT", SectionKind.Text, Peek: false));
                     return ImapParseError.None;
                 default:
-                    // ENVELOPE, BODYSTRUCTURE, ALL, FULL, BODY and anything else: well formed names this server does not build.
+                    // Any other well formed name is one this server does not build.
                     return IsAtomName(name) ? ImapParseError.Unsupported : ImapParseError.Syntax;
             }
         }

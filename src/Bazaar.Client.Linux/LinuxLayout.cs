@@ -12,14 +12,18 @@ namespace Bazaar.Client.Linux;
 /// </summary>
 internal static class LinuxLayout
 {
-    /// <summary>The default tab order. With chat settings the GC pane leads, as it did when the window opened on it; otherwise the Dashboard does (doc 28).</summary>
-    public static string[] DefaultKinds(bool chatConfigured) => chatConfigured
-        ? [GcPaneViewModel.PaneKind, PaneKinds.Dashboard, PaneKinds.Constellation, PaneKinds.VaultSearch]
-        : [PaneKinds.Dashboard, PaneKinds.Constellation, GcPaneViewModel.PaneKind, PaneKinds.VaultSearch];
+    /// <summary>
+    /// The default pane tabs (doc 41 section 4.9: GC rail, chat, pane tabs). The GC pane is not a tab: the head puts it beside the tabs as
+    /// the chat (<see cref="ChatKind"/>), with its list as the rail, so the tabs hold the Dashboard, the Constellation and the Vault.
+    /// </summary>
+    public static string[] DefaultKinds(bool chatConfigured) => [PaneKinds.Dashboard, PaneKinds.Constellation, PaneKinds.VaultSearch];
+
+    /// <summary>The pane kind shown beside the tabs as the chat.</summary>
+    public static string ChatKind => GcPaneViewModel.PaneKind;
 
     public static HeadLayoutResult Build(PaneRegistry registry, string stateDirectory, bool chatConfigured, Action<string> report)
     {
         var user = HeadLayout.LoadUserLayout(Path.Combine(stateDirectory, HeadLayout.UserLayoutFileName), report);
-        return HeadLayout.Build(registry, user, DefaultKinds(chatConfigured), report);
+        return HeadLayout.Build(registry, user, DefaultKinds(chatConfigured), report, emptyModel: Bazaar.Client.PaneFeeds.PaneEmptyModels.For);
     }
 }

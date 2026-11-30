@@ -7,7 +7,7 @@ namespace Bazaar.Server.IssueFiler.Postgres;
 public static class IssueFilerPostgresServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the ledger as <see cref="IIssueLedgerWriter"/> and <see cref="IIssueLedgerReader"/> (TryAdd). Needs the shared
+    /// Registers the state stores and the ledger as <see cref="IIssueLedgerWriter"/> and <see cref="IIssueLedgerReader"/> (TryAdd). Needs the shared
     /// <c>NpgsqlDataSource</c> and an <c>ITransactionalAuditLog</c> in the container.
     /// </summary>
     public static IServiceCollection AddBazaarIssueFilerPostgres(this IServiceCollection services)
@@ -16,6 +16,12 @@ public static class IssueFilerPostgresServiceCollectionExtensions
         services.TryAddSingleton<PostgresIssueLedger>();
         services.TryAddSingleton<IIssueLedgerWriter>(sp => sp.GetRequiredService<PostgresIssueLedger>());
         services.TryAddSingleton<IIssueLedgerReader>(sp => sp.GetRequiredService<PostgresIssueLedger>());
+        services.TryAddSingleton<PostgresIssueState>();
+        services.TryAddSingleton<IIssueGroupStore>(sp => sp.GetRequiredService<PostgresIssueState>());
+        services.TryAddSingleton<IIssueRefStore>(sp => sp.GetRequiredService<PostgresIssueState>());
+        services.TryAddSingleton<IIssueHoldStore>(sp => sp.GetRequiredService<PostgresIssueState>());
+        services.TryAddSingleton<IIssueConsentStore>(sp => sp.GetRequiredService<PostgresIssueState>());
+        services.TryAddSingleton<IIssueRateStore>(sp => sp.GetRequiredService<PostgresIssueState>());
         return services;
     }
 }
