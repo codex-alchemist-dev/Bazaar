@@ -345,6 +345,7 @@
     { "type": "Bazaar.Server.Mail.Delivery.MailDeliveryComponent", "assembly": "Bazaar.Server.Mail.Delivery" },
     { "type": "Bazaar.Server.Mail.Delivery.Postgres.MailDeliveryPostgresComponent", "assembly": "Bazaar.Server.Mail.Delivery.Postgres" },
     { "type": "Bazaar.Server.Mail.BuiltIn.Identity.Http.MailCredentialHttpComponent", "assembly": "Bazaar.Server.Mail.BuiltIn.Identity.Http" },
+    { "type": "Bazaar.Server.Mail.Delivery.Http.MailDeliveryHttpComponent", "assembly": "Bazaar.Server.Mail.Delivery.Http" },
     { "type": "Bazaar.Server.Mail.Cloudflare.MailCloudflareComponent", "assembly": "Bazaar.Server.Mail.Cloudflare" },
     { "type": "Bazaar.Server.Mail.Generic.MailGenericComponent", "assembly": "Bazaar.Server.Mail.Generic" },
     { "type": "Bazaar.Server.Mail.MimeKit.MailMimeKitComponent", "assembly": "Bazaar.Server.Mail.MimeKit" },
