@@ -52,3 +52,9 @@ project_member (project_id, principal_kind text CHECK (principal_kind IN ('agent
 1. Does adding an agent to a project need a Council vote (doc 10, membership motions) or only the lead? Recommended: lead adds, Council only when the project's `projects.member_adders` is set to `council`.
 2. Should project GCs be created with the project and their membership follow `project_member`? Recommended: yes, through `IGcProvisioner`, as a follow-up.
 3. Kanban board reads (doc 12) widening to project members is a separate owner decision that this doc enables but does not make.
+
+## 8. Follow-up: membership-scoped client project list [PROPOSED]
+
+Clients need a project id for the Kanban board and the Schedule pane, and the desktop heads have no project picker. The membership source above also needs a route that lists a person's projects. [PROPOSED] A membership-scoped client route (for example `POST company/projects`) returns only the projects the caller may see under section 4: rows of `project` joined to a current `project_member` row for the caller's principal, plus current `lent_to` loans of the caller's agents (`org_relation`, `ends_at` null or later). It returns `{id, name, slug}` per project and nothing about other members. The route fails closed as section 4 does, and it is the follow-up that replaces the interim source below.
+
+Interim use [PROPOSED]: until that route exists, the desktop client project picker (`Bazaar.Client.Projects`) reads the project list from the Org directory route (`POST company/org`, field `projects`). That route lists every Kanban board for every caller, so it widens visibility beyond section 4 and is only acceptable as an interim source behind the picker's `IProjectSource` port. It must be replaced by the membership-scoped route before any client shows a project list to a person who is not the owner. This interim use is not a decision on section 4 or section 5.

@@ -1,6 +1,8 @@
-# Forward-facing canary. Builds and tests Bazaar against the newest .NET 11 preview SDK
-# instead of the pinned GA/RC SDK in global.json, and reports outdated and prerelease
-# NuGet packages in the job summary.
+# Forward-facing canary. Builds and tests Bazaar against the newest .NET preview SDK (the
+# next major that has a preview or RC channel, found at run time from the official release
+# index) instead of the pinned SDK in global.json, and reports outdated and prerelease NuGet
+# packages in the job summary. When no major has a preview (today: .NET 11 is GA and .NET 12
+# has none), the SDK steps are skipped with a notice and the job stays green.
 #
 # This workflow is NOT a required check. It runs weekly and on demand, never on pull
 # requests, so a preview regression is seen early without blocking merges. The job is
@@ -36,7 +38,7 @@ env:
 
 jobs:
   dotnet-preview-sdk:
-    name: "Canary: .NET 11 preview SDK (ubuntu-latest)"
+    name: "Canary: next .NET preview SDK (ubuntu-latest)"
     runs-on: ubuntu-latest
     timeout-minutes: 60
     # Non-required. A failure here is information, not a blocked merge.
@@ -50,12 +52,24 @@ jobs:
           submodules: true
           persist-credentials: false
 
-      # The newest .NET 11 preview build, not the GA pin. The preview quality channel
+      - name: Find the next .NET major with a preview channel
+        id: next
+        run: python3 -I scripts/ci/day-zero/next_dotnet_preview.py
+
+      - name: Skip notice (no preview channel yet)
+        if: steps.next.outputs.found != 'true'
+        run: |
+          echo "::notice::No .NET preview channel exists (${{ steps.next.outputs.reason }}). The preview SDK steps are skipped and run on their own once one appears."
+          echo "### Canary: no upcoming .NET preview" >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.next.outputs.reason }}. Nothing to test until the next major publishes a preview." >> "$GITHUB_STEP_SUMMARY"
+
+      # The newest preview build of the next major, not the pin. The preview quality channel
       # is the earliest signal for regressions and new analyzer warnings.
-      - name: Set up the newest .NET 11 preview SDK
+      - name: Set up the newest preview SDK (.NET ${{ steps.next.outputs.channel }})
+        if: steps.next.outputs.found == 'true'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '11.0.x'
+          dotnet-version: '${{ steps.next.outputs.channel }}.x'
           dotnet-quality: 'preview'
 
       # global.json pins the SDK for real builds. On this runner copy only, drop the sdk
@@ -64,16 +78,19 @@ jobs:
       # .NET 10 SDK and later. Removing the whole file lost that opt-in and failed the job.
       # Nothing is committed and the pin stays as it is.
       - name: Drop the SDK pin from global.json (runner copy only)
+        if: steps.next.outputs.found == 'true'
         run: |
           set -euo pipefail
           jq 'del(.sdk)' global.json > global.json.canary && mv global.json.canary global.json
           cat global.json
 
       - name: Show the SDK in use
+        if: steps.next.outputs.found == 'true'
         run: dotnet --info
 
       # Same database as ci.yml, so the canary exercises the SQL tests too.
       - name: Start PostgreSQL 18 with pgvector
+        if: steps.next.outputs.found == 'true'
         run: |
           set -euo pipefail
           docker run -d --name bazaar-pg -e POSTGRES_PASSWORD=bazaar -p 5432:5432 \
@@ -88,6 +105,7 @@ jobs:
 
       # Mirrors build.sh without the format check. Format is enforced by the required CI job.
       - name: Restore, build and test with the preview SDK
+        if: steps.next.outputs.found == 'true'
         run: |
           set -euo pipefail
           dotnet restore Bazaar.slnx

@@ -32,7 +32,8 @@ public sealed class SoulsComponent : ICdaxModule
         DependsOn: [],
         Provides: ["feature:souls"],
         Description: "Soul charter source and writer, judgment writer and retirement coordinator.",
-        SingleOwnerSeams: ["ISoulCharterSource"]);
+        SingleOwnerSeams: ["ISoulCharterSource"],
+        Tags: ["agents", "identity"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
