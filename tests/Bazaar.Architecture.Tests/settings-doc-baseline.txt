@@ -32,12 +32,6 @@ schedule.owner_dm_wakes_in_curfew
 schedule.quota_reset_tz
 schedule.shift_cost_bar_pct
 schedule.vacation_grant
-soul.charter_change_approver
-soul.export_licence
-soul.lesson_transfer_approver
-soul.promotion.peer_review_weight
-soul.retired_history
-soul.whitelist_change_bigger
 vm.checkpoint_while_running
 vm.density.host_reserve_mb
 vm.density.max_running
