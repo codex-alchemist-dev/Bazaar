@@ -11,7 +11,7 @@ public sealed record ServerCertificate(X509Certificate2 Certificate, string Publ
     public void Dispose() => Certificate.Dispose();
 
     /// <summary>Builds the record from a certificate, refusing one without a private key (a listener cannot use it).</summary>
-    internal static ServerCertificate Create(X509Certificate2 certificate, string origin)
+    public static ServerCertificate Create(X509Certificate2 certificate, string origin)
     {
         ArgumentNullException.ThrowIfNull(certificate);
         if (!certificate.HasPrivateKey)
