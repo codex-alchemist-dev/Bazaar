@@ -9,6 +9,7 @@ using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.ThinkingGc;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Agents.Turns;
 
@@ -46,6 +47,10 @@ public sealed class TurnRunner : ITurnRunner
     private readonly List<ITurnReplyTarget> _replyTargets;
     private readonly IAgentWakeGate? _killSwitch;
     private readonly ITurnPostLimitSource? _postLimit;
+    private readonly ILogger? _logger;
+
+    private static readonly Action<ILogger, Guid, Guid, string, string, Exception?> _logModelCallFailed = LoggerMessage.Define<Guid, Guid, string, string>(
+        LogLevel.Warning, new EventId(1, "ModelCallFailed"), "Model call failed for turn {TurnId} (agent {AgentId}, route '{Route}'): {Reason}");
 
     public TurnRunner(
         ILeaseStore leases,
@@ -63,7 +68,8 @@ public sealed class TurnRunner : ITurnRunner
         IThinkingRecorder? thinking = null,
         IEnumerable<ITurnReplyTarget>? replyTargets = null,
         IAgentWakeGate? killSwitch = null,
-        ITurnPostLimitSource? postLimit = null)
+        ITurnPostLimitSource? postLimit = null,
+        ILogger<TurnRunner>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
@@ -84,6 +90,7 @@ public sealed class TurnRunner : ITurnRunner
         _replyTargets = replyTargets?.ToList() ?? [];
         _killSwitch = killSwitch;
         _postLimit = postLimit;
+        _logger = logger;
     }
 
     public Task<TurnRunOutcome> RunAsync(TurnRunRequest request, CancellationToken cancellationToken) =>
@@ -341,6 +348,8 @@ public sealed class TurnRunner : ITurnRunner
         {
             await foreach (var ev in _gateway.CallAsync(request, ct).ConfigureAwait(false))
             {
+                if (ev is ModelEvent.Failure failure && _logger is not null)
+                    _logModelCallFailed(_logger, run.TurnId, run.Request.AgentId, run.Request.Route, $"{failure.Code}: {failure.Message}", null);
                 if (collector.Apply(ev))
                     break;
             }
@@ -349,9 +358,12 @@ public sealed class TurnRunner : ITurnRunner
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // A stream exception is a gateway failure (doc 06 step 3). The step is marked unfinished below.
+            // A stream exception is a gateway failure (doc 06 step 3). The step is marked unfinished below. The reason is logged,
+            // because nothing else records why a turn ended in a gateway failure.
+            if (_logger is not null)
+                _logModelCallFailed(_logger, run.TurnId, run.Request.AgentId, run.Request.Route, ex.Message, ex);
             collector.Fail();
         }
 
