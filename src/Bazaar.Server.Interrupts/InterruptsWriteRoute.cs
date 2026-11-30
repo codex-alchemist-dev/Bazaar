@@ -108,6 +108,16 @@ public static class InterruptsWriteRoute
         try
         {
             var frame = await service.PushAsync(agentId, ownerId, InterruptSource.Owner, reason, gcId, ttlAt, emergency, http.RequestAborted);
+            try
+            {
+                if (http.RequestServices.GetService<IInterruptWakeSink>() is { } wake)
+                    await wake.OnPushedAsync(frame, http.RequestAborted);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // The frame is committed; a failed wake only delays the agent noticing it (the next scheduled wake still reads the stack).
+            }
+
             var bypass = InterruptWakePolicy.BypassesVacation(InterruptSource.Owner, emergency);
             return Json($$"""{"frame":{{FrameJson(frame)}},"wakeBypassesVacation":{{(bypass ? "true" : "false")}}}""");
         }

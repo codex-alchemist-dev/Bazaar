@@ -17,8 +17,9 @@ using Bazaar.Server.Http;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.SignIn;
+using Bazaar.Server.Transport.WebSocket;
 using Bazaar.Server.SignIn.WebAuthn;
-using Bazaar.Server.SignIn.WebAuthn.Credentials;
+using Cdax.Identity.Passkeys;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Identity;
@@ -192,12 +193,13 @@ public sealed class WireSignInEndToEndTests
         services.AddSingleton<IAuditLog>(audit);
         services.AddSingleton<IBootstrapCodeSink>(sink);
         services.AddSingleton<IRefreshCredentialStore>(store);
-        services.AddSingleton<IPasskeyCredentialStore, Bazaar.Server.SignIn.WebAuthn.Credentials.InMemoryPasskeyCredentialStore>();
+        services.AddSingleton<IPasskeyCredentialStore, Cdax.Identity.InMemoryPasskeyCredentialStore>();
         services.AddBazaarHttpRateLimiting(config);
         new SignInComponent().AddServices(services, config);
         new SignInWebAuthnComponent().AddServices(services, config);
         services.AddBazaarRemoteAuth(config);
         services.AddBazaarHostWire(config);
+        services.AddBazaarWebSocketTransport(config);
 
         var app = builder.Build();
         app.MapBazaarSignIn();
@@ -206,7 +208,7 @@ public sealed class WireSignInEndToEndTests
         app.MapBazaarAuthSignOut();
         app.MapGet("/guarded", (Func<HttpContext, Task<IResult>>)(http =>
             HttpSurfaceEndpoints.Guarded(http, (_, principal) => Task.FromResult(Results.Json(new { id = principal.Id, kind = principal.Kind })))));
-        app.UseBazaarWire();
+        app.UseBazaarWebSocketTransport();
         await app.StartAsync(Ct);
 
         var http = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false }) { BaseAddress = new Uri(origin) };
