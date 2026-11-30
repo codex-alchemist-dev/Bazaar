@@ -199,6 +199,10 @@
     <ProjectReference Include="..\Bazaar.Server.SoulProfile\Bazaar.Server.SoulProfile.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Setup.Storage\Bazaar.Server.Setup.Storage.csproj" />
     <ProjectReference Include="..\Bazaar.Server.BackupPolicy\Bazaar.Server.BackupPolicy.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Watchdog\Bazaar.Server.Watchdog.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SleepWake\Bazaar.Server.SleepWake.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SleepWake.ActivationProxy\Bazaar.Server.SleepWake.ActivationProxy.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.SleepWake.Systemd\Bazaar.Server.SleepWake.Systemd.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ArchiveSync\Bazaar.Server.ArchiveSync.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reimport\Bazaar.Server.Reimport.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Privacy\Bazaar.Server.Privacy.csproj" />
