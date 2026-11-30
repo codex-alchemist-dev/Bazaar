@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WebAdmin.Abstractions\Bazaar.Server.WebAdmin.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.InstalledModules.Abstractions\Bazaar.InstalledModules.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Bazaar.Server.CompanyBuild.Postgres.Tests" />

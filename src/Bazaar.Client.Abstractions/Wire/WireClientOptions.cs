@@ -17,6 +17,12 @@ public sealed class WireClientOptions
     /// <summary>Credential sent in <c>hello</c>, or null when it rides in the upgrade header.</summary>
     public string? Credential { get; init; }
 
+    /// <summary>Extra codecs this client can run besides the one it was built with, so a connection that names one (doc 90 section 4.2) can use it.</summary>
+    public IReadOnlyList<Bazaar.Contracts.Wire.Codec.IWireCodec> Codecs { get; init; } = [];
+
+    /// <summary>Transport ids this client has installed, in preference order; sent in <c>hello</c> so the server can echo the offer hash (doc 90 section 4.4). Empty sends none.</summary>
+    public IReadOnlyList<string> Transports { get; init; } = [];
+
     /// <summary>Protocol major this client speaks.</summary>
     public int ProtocolMajor { get; init; } = 1;
 
