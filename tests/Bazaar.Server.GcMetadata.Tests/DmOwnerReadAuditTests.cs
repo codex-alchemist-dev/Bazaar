@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Gc;
+using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Security.Audit;
@@ -23,21 +24,27 @@ public class DmOwnerReadAuditTests
             Task.FromResult(gcId == _dm ? new DmInfo(_dm, [_alice, _bob]) : null);
     }
 
-    private sealed class FakeLedger : IDmAccessLedger
+    private sealed class FakeLedger : IGcAccessRequestStore
     {
-        public Task<IReadOnlyList<DmAccessRequest>> ListAsync(Guid gcId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<DmAccessRequest>>([]);
+        public Task<IReadOnlyList<GcAccessRequestRecord>> ListAsync(Guid gcId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<GcAccessRequestRecord>>([]);
 
-        public Task<DmAccessRequest?> GetAsync(Guid requestId, CancellationToken ct) => Task.FromResult<DmAccessRequest?>(null);
+        public Task<IReadOnlyList<GcAccessRequestRecord>> ListPendingAsync(Guid gcId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<GcAccessRequestRecord>>([]);
 
-        public Task<DmAccessRequest> CreateAsync(Guid gcId, Guid requester, DateTimeOffset at, CancellationToken ct) =>
+        public Task<GcAccessRequestRecord?> GetAsync(Guid requestId, CancellationToken ct) => Task.FromResult<GcAccessRequestRecord?>(null);
+
+        public Task<Guid> CreateAsync(Guid gcId, Guid requester, CancellationToken ct) =>
             throw new NotSupportedException("The owner read does not create access requests.");
 
-        public Task<bool> ResolveAsync(Guid requestId, DmAccessStatus decision, Guid decidedBy, DateTimeOffset at, CancellationToken ct) =>
+        public Task<bool> ResolveAsync(Guid requestId, GcAccessDecision decision, Guid decidedBy, DateTimeOffset at, CancellationToken ct) =>
             throw new NotSupportedException("The owner read does not resolve access requests.");
 
         public Task SetDecidedSeqAsync(Guid requestId, long seq, CancellationToken ct) =>
             throw new NotSupportedException("The owner read does not set decided seqs.");
+
+        public Task<bool> RevokeAsync(Guid requestId, Guid revokedBy, DateTimeOffset at, CancellationToken ct) =>
+            throw new NotSupportedException("The owner read does not revoke access requests.");
     }
 
     private sealed class FakeEvents : IDmAccessEvents
@@ -106,7 +113,7 @@ public class DmOwnerReadAuditTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<IDmDirectory>(new FakeDirectory());
-        services.AddSingleton<IDmAccessLedger>(new FakeLedger());
+        services.AddSingleton<IGcAccessRequestStore>(new FakeLedger());
         services.AddSingleton<IDmAccessEvents>(new FakeEvents());
         services.AddSingleton<IGcLogWriter>(new FakeWriter());
         services.AddSingleton<IAuditLog>(new FakeAudit());

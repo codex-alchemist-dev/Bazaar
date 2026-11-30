@@ -81,6 +81,10 @@ The neutral `POST /git/{provider}/repos/{owner}/{repo}/prs/{n}/merge` through `I
 | `git.merge_requires_green_checks` | bool | true | install | Yes, owner. May not be turned off for repos with branch protection |
 | `git.diff_context_lines` | int | 3 | user | No |
 
+### Outbound resilience [PROPOSED, 2026-11-30]
+
+The GitHub and GitLab forge providers and the GitHub adapter use named clients (`git-github`, `git-gitlab`, `github-adapter`) from the resilience layer instead of a bare `HttpClient`. Reads retry with jitter; a merge (PUT or POST) is sent once unless it carries an idempotency key. Details and settings: doc 05 "Outbound resilience".
+
 ## Behaviour and edge cases
 - A force-push changes the head sha; a diff or approval for the old sha is stale and refused with `head_moved`.
 - A forge outage returns `502` with the last cached list marked stale; nothing is invented.

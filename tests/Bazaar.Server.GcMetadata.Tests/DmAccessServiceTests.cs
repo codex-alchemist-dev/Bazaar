@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Gc;
+using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Security.Audit;
 using Microsoft.Extensions.Time.Testing;
 
@@ -15,7 +16,7 @@ public class DmAccessServiceTests
 
     private sealed class Rig
     {
-        public readonly FakeLedger Ledger = new();
+        public readonly InMemoryAccessRequestStore Ledger = new();
         public readonly FakeEvents Events = new();
         public readonly FakeAudit Audit = new();
         public readonly DmAccessService Service;
@@ -28,40 +29,6 @@ public class DmAccessServiceTests
     {
         public Task<DmInfo?> FindAsync(Guid gcId, CancellationToken ct) =>
             Task.FromResult(gcId == _gc ? new DmInfo(_gc, [_alice.Id, _bob.Id]) : null);
-    }
-
-    private sealed class FakeLedger : IDmAccessLedger
-    {
-        public readonly List<DmAccessRequest> Rows = [];
-
-        public Task<IReadOnlyList<DmAccessRequest>> ListAsync(Guid gcId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<DmAccessRequest>>(Rows.Where(r => r.GcId == gcId).ToList());
-
-        public Task<DmAccessRequest?> GetAsync(Guid requestId, CancellationToken ct) =>
-            Task.FromResult(Rows.FirstOrDefault(r => r.Id == requestId));
-
-        public Task<DmAccessRequest> CreateAsync(Guid gcId, Guid requester, DateTimeOffset at, CancellationToken ct)
-        {
-            var row = new DmAccessRequest(Guid.NewGuid(), gcId, requester, DmAccessStatus.Pending, null, at);
-            Rows.Add(row);
-            return Task.FromResult(row);
-        }
-
-        public Task<bool> ResolveAsync(Guid requestId, DmAccessStatus decision, Guid decidedBy, DateTimeOffset at, CancellationToken ct)
-        {
-            var i = Rows.FindIndex(r => r.Id == requestId && r.Status == DmAccessStatus.Pending);
-            if (i < 0)
-                return Task.FromResult(false);
-            Rows[i] = Rows[i] with { Status = decision, DecidedBy = decidedBy };
-            return Task.FromResult(true);
-        }
-
-        public Task SetDecidedSeqAsync(Guid requestId, long seq, CancellationToken ct)
-        {
-            var i = Rows.FindIndex(r => r.Id == requestId);
-            Rows[i] = Rows[i] with { DecidedSeq = seq };
-            return Task.CompletedTask;
-        }
     }
 
     private sealed class FakeEvents : IDmAccessEvents
@@ -96,7 +63,7 @@ public class DmAccessServiceTests
         var result = await rig.Service.RequestAsync(_carol, _gc, Ct);
 
         Assert.Equal(DmAccessOutcome.Requested, result.Outcome);
-        Assert.Equal(DmAccessStatus.Pending, Assert.Single(rig.Ledger.Rows).Status);
+        Assert.Equal(GcAccessStatus.Pending, Assert.Single(rig.Ledger.Rows).Status);
         Assert.Equal(["access_requested"], rig.Events.Kinds);
         Assert.Equal("dm.access.requested", Assert.Single(rig.Audit.Entries).Kind);
     }
@@ -186,7 +153,7 @@ public class DmAccessServiceTests
         var result = await rig.Service.DecideAsync(_bob, request.Id, approve: true, Ct);
 
         Assert.Equal(DmAccessOutcome.NotAllowed, result.Outcome);
-        Assert.Equal(DmAccessStatus.Pending, rig.Ledger.Rows[0].Status);
+        Assert.Equal(GcAccessStatus.Pending, rig.Ledger.Rows[0].Status);
         Assert.Contains(rig.Audit.Entries, e => e.Kind == "dm.access.refused");
     }
 
@@ -249,6 +216,66 @@ public class DmAccessServiceTests
         Assert.False(outsider.Allowed);
         Assert.False(agent.Allowed);
         Assert.Empty(rig.Audit.Entries);
+    }
+
+    [Fact]
+    public async Task A_revoked_grant_reads_nothing_is_audited_and_the_requester_may_ask_again()
+    {
+        var rig = new Rig();
+        var request = (await rig.Service.RequestAsync(_carol, _gc, Ct)).Request!;
+        await rig.Service.DecideAsync(_owner, request.Id, approve: true, Ct);
+        Assert.True((await rig.Service.AuthorizeReadAsync(_carol, _gc, Ct)).Allowed);
+
+        var result = await rig.Service.RevokeAsync(_owner, request.Id, Ct);
+
+        Assert.Equal(DmAccessOutcome.Revoked, result.Outcome);
+        Assert.False((await rig.Service.AuthorizeReadAsync(_carol, _gc, Ct)).Allowed);
+        Assert.Contains("access_revoked", rig.Events.Kinds);
+        Assert.Contains(rig.Audit.Entries, e => e.Kind == "dm.access.revoked" && e.Actor == _owner.Id.ToString("D"));
+        Assert.Equal(DmAccessOutcome.Requested, (await rig.Service.RequestAsync(_carol, _gc, Ct)).Outcome);
+    }
+
+    [Fact]
+    public async Task Only_an_approved_request_can_be_revoked_and_only_by_someone_who_may_decide()
+    {
+        var rig = new Rig();
+        var request = (await rig.Service.RequestAsync(_carol, _gc, Ct)).Request!;
+
+        Assert.Equal(DmAccessOutcome.NotPending, (await rig.Service.RevokeAsync(_owner, request.Id, Ct)).Outcome);
+        await rig.Service.DecideAsync(_owner, request.Id, approve: true, Ct);
+
+        Assert.Equal(DmAccessOutcome.NotAllowed, (await rig.Service.RevokeAsync(_alice, request.Id, Ct)).Outcome);
+        Assert.Equal(DmAccessOutcome.NotAllowed, (await rig.Service.RevokeAsync(_carol, request.Id, Ct)).Outcome);
+        Assert.Equal(DmAccessOutcome.NotAllowed, (await rig.Service.RevokeAsync(_bob, request.Id, Ct)).Outcome);
+        Assert.True((await rig.Service.AuthorizeReadAsync(_carol, _gc, Ct)).Allowed);
+        Assert.Equal(DmAccessOutcome.NotPending, (await rig.Service.RevokeAsync(_owner, Guid.NewGuid(), Ct)).Outcome);
+    }
+
+    [Fact]
+    public async Task A_requester_cannot_approve_their_own_request_even_when_members_may_decide()
+    {
+        var rig = new Rig(new DmAccessOptions(DmApprovers.OwnerOrDmMember));
+        var request = (await rig.Service.RequestAsync(_carol, _gc, Ct)).Request!;
+
+        var result = await rig.Service.DecideAsync(_carol, request.Id, approve: true, Ct);
+
+        Assert.Equal(DmAccessOutcome.NotAllowed, result.Outcome);
+        Assert.False((await rig.Service.AuthorizeReadAsync(_carol, _gc, Ct)).Allowed);
+        Assert.Contains(rig.Audit.Entries, e => e.Kind == "dm.access.refused");
+    }
+
+    [Fact]
+    public async Task The_pending_list_is_for_deciders_only()
+    {
+        var rig = new Rig();
+        await rig.Service.RequestAsync(_carol, _gc, Ct);
+
+        var asOwner = await rig.Service.ListPendingAsync(_owner, _gc, Ct);
+        Assert.Equal(DmAccessOutcome.Requested, asOwner.Outcome);
+        Assert.Single(asOwner.Requests);
+        Assert.Equal(DmAccessOutcome.NotAllowed, (await rig.Service.ListPendingAsync(_alice, _gc, Ct)).Outcome);
+        Assert.Equal(DmAccessOutcome.NotAllowed, (await rig.Service.ListPendingAsync(_carol, _gc, Ct)).Outcome);
+        Assert.Equal(DmAccessOutcome.NotADm, (await rig.Service.ListPendingAsync(_owner, Guid.NewGuid(), Ct)).Outcome);
     }
 
     [Fact]

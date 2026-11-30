@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WebAdmin;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -27,6 +28,7 @@ public sealed class CatalogueComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         services.AddBazaarCatalogue();
         // The dated price table (doc 23). The gateway and the Observatory both take it from here.
         services.TryAddSingleton(sp => PriceTables.Resolve(sp.GetService<IConfiguration>(), sp.GetService<IPriceTableStore>()));

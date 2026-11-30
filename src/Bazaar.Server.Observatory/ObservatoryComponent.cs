@@ -1,4 +1,5 @@
 using Bazaar.Server.Gateway.Usage;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Jobs;
 using Cdax.Core.Hosting;
@@ -30,6 +31,7 @@ public sealed class ObservatoryComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(_ => ReadOptions(configuration));
         services.TryAddSingleton<IUsageCostCalculator>(sp => new PriceTableCostCalculator(sp.GetService<PriceTable>()));

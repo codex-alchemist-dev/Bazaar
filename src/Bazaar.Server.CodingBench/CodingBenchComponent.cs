@@ -1,4 +1,5 @@
 using Bazaar.Server.CodingBench.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -24,6 +25,7 @@ public sealed class CodingBenchComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<ICodingBenchRunner, CodingBenchRunner>();
         services.AddSingleton<ICodingBenchReportWriter, CodingBenchReportWriter>();
         services.TryAddSingleton<ICodingBenchApproval, DenyUntilApprovedCodingBenchApproval>();

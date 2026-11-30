@@ -1,4 +1,5 @@
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -26,6 +27,7 @@ public sealed class DataVolumeComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton(_ => ReadOptions(configuration));
         services.AddSingleton<IDataVolumeProvider, DevPlainDataVolumeProvider>();
         services.AddSingleton<IDataVolumeGuard>(provider => new DataVolumeGuard(
