@@ -253,6 +253,7 @@ Design consequences:
 
 - Each checkpoint hash is anchored to at least one external target. Targets are pluggable: an RFC 3161 time-stamp authority, an operator-controlled offsite Git remote, or a public transparency log. The operator chooses one or more. The shipped default is one RFC 3161 target and one offsite Git remote, both configurable. Anchors are outbound only (`33`).
 - A Merkle inclusion proof can be produced for any row against an anchored checkpoint. The proof is exported as a file the owner can verify offline with the verifier.
+- **Outbound HTTP [PROPOSED, 2026-11-30].** External anchor targets that use HTTP share the `audit-anchor` client of the resilience layer (30 s total, 2 retries of safe calls, a breaker, a cap of 4). A refused call by an open breaker is an anchor failure like any other: audited, alerted, anchored at the next success. Doc 05 "Outbound resilience".
 - Anchor failures are audited and raise an alert. Chain writing continues; the gap is anchored at the next success.
 
 OPEN: the default external target set and the public transparency log choice. The owner has chosen anchoring, not the vendor. Needs counsel for any target outside the operator's control.
