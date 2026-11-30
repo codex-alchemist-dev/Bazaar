@@ -14,6 +14,7 @@ public sealed class CodingWorkspaceComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["coding-git"],
         Provides: ["coding-workspace:tasks"]);
 
     /// <inheritdoc />

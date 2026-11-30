@@ -14,6 +14,7 @@ public sealed class ArchiveHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["archive"],
         Provides: ["archive:provider:http"]);
 
     /// <inheritdoc />

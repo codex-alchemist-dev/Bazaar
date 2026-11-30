@@ -47,6 +47,7 @@ public sealed class SealedVaultComponent : ICdaxModule
         // Hard edges set start order: the vault component registers the engine provider this one decorates (the memory component
         // no longer does), and the memory component supplies the repo settings.
         DependsOn: ["sealed-git", "constellation", "vault", "vault.git.libgit2"],
+        SoftDependsOn: ["sealed-storage"],
         Provides: ["security:sealed-vault"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

@@ -71,6 +71,8 @@ public class SectionFGuardTests
     [
         // Infrastructure: owns the embedded SQL migrations and their marker type. There is no feature to abstract.
         "Bazaar.Server.Sql",
+        // Infrastructure: the generic loader behind every program's distribution manifest (docs/design/BAZAAR-COMPONENTS.md). It names no feature.
+        "Bazaar.Distribution",
         // Leaf engine modules (docs/design/20-engine-integration-api.md names each as its own module). The host composes only their
         // component classes; no other module consumes their public types.
         "Bazaar.Server.EngineGcRecorder",

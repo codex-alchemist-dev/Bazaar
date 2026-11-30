@@ -14,6 +14,7 @@ public sealed class SetupPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["secrets"],
         Provides: ["setup:provider:postgres"]);
 
     /// <inheritdoc />

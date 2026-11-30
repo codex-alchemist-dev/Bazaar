@@ -20,6 +20,7 @@ public sealed class SecurityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["psych-ward"],
         Provides: ["feature:security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

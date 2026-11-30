@@ -24,6 +24,7 @@ public sealed class KodoServerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["wire"],
         Provides: ["feature:kodo-health"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

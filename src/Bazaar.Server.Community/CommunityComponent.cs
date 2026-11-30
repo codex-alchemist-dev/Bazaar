@@ -33,6 +33,7 @@ public sealed class CommunityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["approvals", "http-rate-limiting", "wire"],
         Provides: ["feature:community"]);
 
     /// <summary>

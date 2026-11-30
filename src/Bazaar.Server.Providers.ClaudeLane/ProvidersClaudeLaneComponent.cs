@@ -18,6 +18,7 @@ public sealed class ProvidersClaudeLaneComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["member-roster"],
         Provides: ["gateway:provider:claude-lane"]);
 
     /// <inheritdoc />

@@ -30,6 +30,7 @@ public sealed class VaultComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["git"],
         Provides: ["feature:vault"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

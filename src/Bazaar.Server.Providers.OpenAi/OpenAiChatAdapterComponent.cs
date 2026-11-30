@@ -22,6 +22,7 @@ public sealed class OpenAiChatAdapterComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: [],
+        SoftDependsOn: ["gateway"],
         Provides: ["gateway:adapter:" + WireName]);
 
     public ComponentManifest Manifest => ManifestDefinition;

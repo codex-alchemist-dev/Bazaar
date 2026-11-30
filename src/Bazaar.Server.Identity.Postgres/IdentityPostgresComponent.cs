@@ -19,6 +19,7 @@ public sealed class IdentityPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["secrets", "identity-kek"],
         Provides: ["provider:identity-postgres"]);
 
     /// <inheritdoc />

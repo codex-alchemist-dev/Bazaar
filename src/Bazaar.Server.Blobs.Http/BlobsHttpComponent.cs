@@ -14,6 +14,7 @@ public sealed class BlobsHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["blobs"],
         Provides: ["blobs:provider:http"]);
 
     /// <inheritdoc />

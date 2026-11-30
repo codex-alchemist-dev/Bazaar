@@ -14,6 +14,7 @@ public sealed class CodingRunnerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["coding-git", "coding-permissions", "coding-review", "coding-store", "repomap", "subagents"],
         Provides: ["coding-runner:tools"]);
 
     /// <inheritdoc />

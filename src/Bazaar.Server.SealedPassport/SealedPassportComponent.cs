@@ -27,6 +27,7 @@ public sealed class SealedPassportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-storage"],
+        SoftDependsOn: ["sealed-git"],
         Provides: ["security:sealed-passport"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

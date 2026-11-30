@@ -17,6 +17,7 @@ public sealed class LibGit2RemoteComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["git"],
         Provides: ["provider:git-remote-libgit2"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

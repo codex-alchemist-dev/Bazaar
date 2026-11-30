@@ -23,6 +23,7 @@ public sealed class EngineRelayComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["wire"],
         Provides: ["feature:engine-relay"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

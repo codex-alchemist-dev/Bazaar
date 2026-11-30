@@ -30,7 +30,7 @@ public sealed class CompanyMemoryComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:company-memory"],
-        SoftDependsOn: ["vault"]);
+        SoftDependsOn: ["vault", "git"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

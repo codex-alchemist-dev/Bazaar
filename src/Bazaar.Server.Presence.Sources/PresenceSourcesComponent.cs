@@ -21,6 +21,7 @@ public sealed class PresenceSourcesComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["presence"],
+        SoftDependsOn: ["gc-metadata"],
         Provides: ["feature:presence-sources"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

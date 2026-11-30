@@ -14,6 +14,7 @@ public sealed class SearchHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["search"],
         Provides: ["search:provider:http"]);
 
     /// <inheritdoc />

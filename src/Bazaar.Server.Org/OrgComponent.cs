@@ -21,6 +21,7 @@ public sealed class OrgComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
+        SoftDependsOn: ["agent-turns", "kanban"],
         Provides: ["feature:company-org"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

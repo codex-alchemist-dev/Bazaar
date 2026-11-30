@@ -14,6 +14,7 @@ public sealed class ConstellationPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["constellation"],
         Provides: ["constellation:provider:postgres"]);
 
     /// <inheritdoc />

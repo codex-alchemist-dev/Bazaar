@@ -31,6 +31,7 @@ public sealed class SkimmerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["gateway"],
         Provides: ["skimmer:shadow-gate"],
         EnabledByDefault: false);
 

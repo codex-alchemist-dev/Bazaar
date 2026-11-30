@@ -15,6 +15,7 @@ public sealed class ApprovalsHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["approvals"],
+        SoftDependsOn: ["security"],
         Provides: ["feature:approvals-http"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

@@ -19,6 +19,7 @@ public sealed class PresenceComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["wire"],
         Provides: ["feature:presence"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

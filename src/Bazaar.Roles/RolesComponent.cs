@@ -15,6 +15,7 @@ public sealed class RolesComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
+        SoftDependsOn: ["approvals"],
         Provides: ["feature:roles"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

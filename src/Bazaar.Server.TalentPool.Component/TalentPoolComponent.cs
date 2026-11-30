@@ -27,7 +27,7 @@ public sealed class TalentPoolComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:talent-pool"],
-        SoftDependsOn: []);
+        SoftDependsOn: ["agent-turns", "souls"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

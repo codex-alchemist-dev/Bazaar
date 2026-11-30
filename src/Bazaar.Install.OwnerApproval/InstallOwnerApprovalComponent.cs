@@ -20,6 +20,7 @@ public sealed class InstallOwnerApprovalComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["approvals"],
         Provides: ["provider:install-owner-approval"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

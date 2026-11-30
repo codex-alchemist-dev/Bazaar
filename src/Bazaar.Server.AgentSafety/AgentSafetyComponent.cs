@@ -14,6 +14,7 @@ public sealed class AgentSafetyComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["approvals", "identity", "security", "vm-egress", "vm-mounts", "vms"],
         Provides: ["feature:agent-safety"]);
 
     /// <inheritdoc />

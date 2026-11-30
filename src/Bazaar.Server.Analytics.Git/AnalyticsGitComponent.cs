@@ -19,7 +19,7 @@ public sealed class AnalyticsGitComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["analytics"],
         Provides: ["analytics:collector:forge-merges"],
-        SoftDependsOn: ["analytics-postgres"]);
+        SoftDependsOn: ["analytics-postgres", "git"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

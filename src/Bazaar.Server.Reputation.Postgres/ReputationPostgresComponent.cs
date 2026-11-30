@@ -15,6 +15,7 @@ public sealed class ReputationPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["reputation"],
+        SoftDependsOn: ["psych-ward"],
         Provides: ["feature:reputation-postgres"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

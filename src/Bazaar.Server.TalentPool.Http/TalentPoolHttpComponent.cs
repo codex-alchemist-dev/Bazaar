@@ -14,6 +14,7 @@ public sealed class TalentPoolHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["talent-pool"],
         Provides: ["talent-pool:provider:http"]);
 
     /// <inheritdoc />

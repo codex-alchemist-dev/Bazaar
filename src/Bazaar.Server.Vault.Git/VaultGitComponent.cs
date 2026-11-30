@@ -20,6 +20,7 @@ public sealed class VaultGitComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["vault"],
+        SoftDependsOn: ["git"],
         Provides: ["provider:vault-git"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

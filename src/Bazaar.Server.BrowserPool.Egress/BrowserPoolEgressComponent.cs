@@ -22,6 +22,7 @@ public sealed class BrowserPoolEgressComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["browser-pool"],
+        SoftDependsOn: ["vm-egress"],
         Provides: ["browser-pool:egress"]);
 
     /// <inheritdoc />

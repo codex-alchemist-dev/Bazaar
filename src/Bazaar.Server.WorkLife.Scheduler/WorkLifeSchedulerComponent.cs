@@ -24,6 +24,7 @@ public sealed class WorkLifeSchedulerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["presence-sources"],
+        SoftDependsOn: ["agent-turns"],
         Provides: ["feature:work-life-scheduler"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

@@ -21,6 +21,7 @@ public sealed class GarnetComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["secrets", "valkey"],
         Provides: ["cache:garnet"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

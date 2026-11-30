@@ -14,6 +14,7 @@ public sealed class AthanorVaultComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["athanor", "git"],
         Provides: ["feature:athanor-vault"]);
 
     /// <inheritdoc />

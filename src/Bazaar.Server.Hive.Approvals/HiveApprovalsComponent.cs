@@ -15,6 +15,7 @@ public sealed class HiveApprovalsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["hive"],
+        SoftDependsOn: ["read-audit-npgsql", "security"],
         Provides: ["feature:hive-approvals"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

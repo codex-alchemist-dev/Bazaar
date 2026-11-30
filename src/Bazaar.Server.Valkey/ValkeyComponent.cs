@@ -24,6 +24,7 @@ public sealed class ValkeyComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["secrets"],
         Provides: ["cache:valkey"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

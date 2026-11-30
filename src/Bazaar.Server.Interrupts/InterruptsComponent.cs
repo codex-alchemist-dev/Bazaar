@@ -28,6 +28,7 @@ public sealed class InterruptsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc", "setup"],
+        SoftDependsOn: ["agent-turns", "presence"],
         Provides: ["feature:interrupt-stack"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

@@ -23,6 +23,7 @@ public sealed class VmDisplayGateComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["vm-display"],
+        SoftDependsOn: ["security"],
         Provides: ["vm-display:gate"]);
 
     /// <inheritdoc />

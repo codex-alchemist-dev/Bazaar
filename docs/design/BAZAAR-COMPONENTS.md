@@ -40,6 +40,26 @@ A feature that has a server part and a client part is **two modules**, never one
 
 The manifest is data. The kernel reads it before it runs any component code, so a bad graph fails at startup with a clear message.
 
+### 2.2 Module facts live in the manifest (owner principle, 2026-11-30; PROPOSED as a rule)
+
+The owner's module principle: everything is a module, modules may depend on each other in both directions, and every module works as far as it can without its dependencies. The facts that describe a module therefore sit in its manifest and nowhere else:
+
+- `Description` and `Tags` (what it is for, how to group it). Checked by `ManifestMetadataTests`.
+- `DependsOn` for what it cannot start without, `SoftDependsOn` for what it uses when present. A module that resolves another module's service (`GetRequiredService`, `GetService` and their siblings) names that module's component in one of the two lists. The default is soft: the module degrades without the other one. Soft edges never reorder or block start, may form cycles and may point at a component that is not installed. No rule forbids mutual dependencies. Checked by `ModuleFactsTests` (the server host project is the composition root and is exempt from the scan until its own components move out).
+- `SingleOwnerSeams` for the extension points it owns alone (checked by `SingleOwnerSeamTests`; there is no side list).
+
+### 2.3 Distribution manifests (PROPOSED)
+
+The list of modules a program ships is data, not C#. Each program has a `distribution.json` embedded in its project: `bazaar-server` (`src/Bazaar.Server.Host/Composition/`), `bazaar-client-windows`, `bazaar-client-linux` and `bazaar-client-android` (the root of each head). The TUI heads carry no pane list; their one composed component (`OpsPortsComponent`, in `ServerTuiWiring`) is not in a manifest yet.
+
+```json
+{ "program": "bazaar-server", "entries": [ { "type": "Bazaar.Server.Souls.SoulsComponent", "assembly": "Bazaar.Server.Souls" } ] }
+```
+
+An entry names a type and its assembly. `member` names a static property, field or parameterless method that supplies the instance or a list of instances (a pane list such as `RyuseiFudaPanes.Modules`). `os` limits an entry to operating systems: the entry stays in the list everywhere, so the graph and migration order still see it, and it registers nothing off its system (`Applies`). `//` comments and trailing commas are allowed. `Bazaar.Distribution` reads the file and loads the entries (`DistributionLoader`); a head that must keep a reference to one of its modules passes the instance in, and the loader uses it for the entry of that exact type. Adding or dropping a module is an edit to the file and to the program's project references, never to a C# list. A listed assembly that cannot be loaded, or a type that does not exist, fails the start with a message that names the entry.
+
+Enforced by `ModuleFactsTests`: every entry names a real class in its assembly's project, the program references every listed assembly and embeds the file, and every component the server host's project closure ships and every pane module in src is listed. The ones that ship but are not listed yet are in `distribution-coverage-baseline.txt`, which only shrinks.
+
 ## 3. Entry point and lifecycle
 
 A component implements one interface:
@@ -105,6 +125,8 @@ These are checked by the architecture tests in `tests/Bazaar.Architecture.Tests`
 4. A component's SQL lives under its own namespace folder. A check fails on a new file in `common/`.
 5. Every component has a manifest and a registration test that resolves its services in a test host.
 6. Client components reference `Bazaar.Client.Core` contracts only, never another head (existing rule).
+7. (PROPOSED) A project that looks up another module's service names that module's component in `DependsOn` or `SoftDependsOn` (section 2.2).
+8. (PROPOSED) A program lists the modules it ships in its distribution manifest, not in C# (section 2.3).
 
 Rule 2 starts with a baseline. The `common` folder and the flat `Server` project are the baseline's main debt, and wave 2 removes them.
 

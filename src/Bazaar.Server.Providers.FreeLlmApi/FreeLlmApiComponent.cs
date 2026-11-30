@@ -28,6 +28,7 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["gateway"],
         Provides: ["gateway:provider:freellmapi"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

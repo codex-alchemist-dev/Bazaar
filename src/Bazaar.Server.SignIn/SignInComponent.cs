@@ -21,7 +21,7 @@ public sealed class SignInComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:sign-in"],
-        SoftDependsOn: ["audit"]);
+        SoftDependsOn: ["audit", "remote"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -16,6 +16,7 @@ public sealed class DeviceEnrolmentHttpComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["device-enrolment"],
+        SoftDependsOn: ["wire"],
         Provides: ["feature:device-enrolment-http"]);
 
     public ComponentManifest Manifest => ManifestDefinition;

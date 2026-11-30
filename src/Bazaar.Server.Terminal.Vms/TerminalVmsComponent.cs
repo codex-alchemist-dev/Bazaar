@@ -26,7 +26,7 @@ public sealed class TerminalVmsComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["terminal"],
         Provides: ["terminal:vm-channel"],
-        SoftDependsOn: ["vms"]);
+        SoftDependsOn: ["vms", "vm-transport"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -18,6 +18,7 @@ public sealed class CatalogueComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["settings"],
+        SoftDependsOn: ["gateway"],
         Provides: ["gateway:catalogue"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
