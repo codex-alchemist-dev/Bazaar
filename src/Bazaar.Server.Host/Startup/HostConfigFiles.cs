@@ -10,8 +10,8 @@ namespace Bazaar.Server.Host.Startup;
 
 /// <summary>
 /// Adds the optional host config files that live under the data root, which is only known after the first configuration
-/// sources are read. Currently one file: <c>config/kek.json</c>, written by the setup apply step (doc 45) with the
-/// <c>Bazaar:Identity:KekProvider</c> choice. The file sits below environment variables, so an operator override still wins.
+/// sources are read. Two files: <c>config/kek.json</c> (<c>Bazaar:Identity:KekProvider</c>) and <c>config/custody.json</c>
+/// (<c>Bazaar:Host:KekReference</c>), written by the setup apply steps (doc 45 step 5). The file sits below environment variables, so an operator override still wins.
 /// </summary>
 public static class HostConfigFiles
 {
@@ -34,27 +34,12 @@ public static class HostConfigFiles
             return builder;
         }
 
-        var path = KekFilePath(dataRoot);
-        if (builder.Sources.OfType<JsonConfigurationSource>().Any(s => IsFile(s, path)))
-        {
-            return builder;
-        }
-
-        var source = new JsonConfigurationSource { Path = path, Optional = true, ReloadOnChange = false };
-        source.ResolveFileProvider();
-
-        var at = builder.Sources.ToList().FindIndex(s => s is EnvironmentVariablesConfigurationSource);
-        if (at < 0)
-        {
-            builder.Sources.Add(source);
-        }
-        else
-        {
-            builder.Sources.Insert(at, source);
-        }
-
-        return builder;
+        InsertBelowEnvironment(builder, KekFilePath(dataRoot));
+        return InsertBelowEnvironment(builder, CustodyFilePath(dataRoot));
     }
+
+    /// <summary>The bootstrap key reference file for <paramref name="dataRoot"/>, written by the setup custody step (<c>Bazaar:Host:KekReference</c>).</summary>
+    public static string CustodyFilePath(string dataRoot) => Path.Combine(dataRoot, "config", "custody.json");
 
     /// <summary>
     /// Reads <c>Bazaar:Host:BootRoot</c> from what the builder already holds and inserts the volume settings file

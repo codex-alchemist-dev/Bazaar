@@ -20,3 +20,10 @@ public interface IBlobReadAccess
     /// <summary>True when <paramref name="viewer"/> may read the blob.</summary>
     ValueTask<bool> CanReadAsync(string hash, GcPrincipal viewer, CancellationToken ct);
 }
+
+/// <summary>The largest blob upload the install accepts. Optional: with none registered the HTTP module uses its own option.</summary>
+public interface IBlobSizeLimit
+{
+    /// <summary>The limit in bytes, or null when this source has no opinion.</summary>
+    ValueTask<long?> GetMaxBytesAsync(CancellationToken ct);
+}

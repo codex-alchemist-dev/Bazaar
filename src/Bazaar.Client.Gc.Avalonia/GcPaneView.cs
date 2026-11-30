@@ -15,28 +15,42 @@ internal static class GcPaneView
     {
         ArgumentNullException.ThrowIfNull(gc);
 
-        var host = new ContentControl { Content = Body(gc.Chat, gc.List, chats) };
-        if (gc.List is { } list)
+        if (gc.List is not { } list)
         {
-            EventHandler changed = (_, _) => host.Content = Body(list.CurrentChat, list, chats);
-            list.ChatChanged += changed;
-            host.DetachedFromVisualTree += (_, _) => list.ChatChanged -= changed;
+            return Body(gc.Chat, null, chats);
         }
 
-        return host;
+        // Discord-style (doc 93, doc 41 section 4.9): the chat rail on the left stays put, the open conversation fills the rest.
+        var conversation = new ContentControl
+        {
+            Content = Body(list.CurrentChat, list, chats),
+            HorizontalContentAlignment = global::Avalonia.Layout.HorizontalAlignment.Stretch,
+            VerticalContentAlignment = global::Avalonia.Layout.VerticalAlignment.Stretch,
+        };
+        var rail = new Border { Child = new GcListView(list), BorderThickness = new global::Avalonia.Thickness(0, 0, 1, 0), Padding = new global::Avalonia.Thickness(0, 0, 8, 0) };
+        Bazaar.Client.Motion.Avalonia.ThemeBinding.BindBrush(rail, Border.BorderBrushProperty, "color.border.default");
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("240,*"), MinHeight = 480 };
+        conversation.Margin = new global::Avalonia.Thickness(12, 0, 0, 0);
+        Grid.SetColumn(conversation, 1);
+        grid.Children.Add(rail);
+        grid.Children.Add(conversation);
+
+        EventHandler changed = (_, _) => conversation.Content = Body(list.CurrentChat, list, chats);
+        list.ChatChanged += changed;
+        grid.DetachedFromVisualTree += (_, _) => list.ChatChanged -= changed;
+        return grid;
     }
 
     private static Control Body(IChatViewModel? chat, GcListViewModel? list, IChatViewFactory? chats)
     {
         if (chat is not null && chats is not null)
         {
-            // A fixed height gives the chat's message list a bounded area inside the stacked pane.
-            return new Border { Height = 480, Child = chats.Create(chat) };
+            return chats.Create(chat);
         }
 
-        if (list is not null && chat is null)
+        if (list is not null)
         {
-            return new GcListView(list);
+            return new TextBlock { Text = "Choose a chat from the list.", Opacity = 0.7, TextWrapping = TextWrapping.Wrap, VerticalAlignment = global::Avalonia.Layout.VerticalAlignment.Center, HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Center };
         }
 
         return new TextBlock { Text = "No group chat is connected.", Opacity = 0.7, TextWrapping = TextWrapping.Wrap };

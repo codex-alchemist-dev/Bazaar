@@ -72,6 +72,12 @@ public static class BuiltInMailFloors
     /// <summary>IMAP: most messages one FETCH may touch when it asks for message bodies (each one is read whole into memory).</summary>
     public const int ImapMaxFetchBodies = 50;
 
+    /// <summary>
+    /// IMAP: most messages one FETCH may touch when it asks for ENVELOPE or BODYSTRUCTURE and for no message text (each one is read
+    /// and parsed, then dropped, so a mail client can list a screenful of messages in one command).
+    /// </summary>
+    public const int ImapMaxFetchStructures = 200;
+
     /// <summary>IMAP: most messages a SELECT keeps in the session's view. When a folder holds more, the newest are kept.</summary>
     public const int ImapMaxViewMessages = 100_000;
 

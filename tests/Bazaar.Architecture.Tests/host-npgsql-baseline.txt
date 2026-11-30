@@ -1,7 +1,6 @@
 # Shrink-only host guard: host source files that still name Npgsql (docs/design/04 rule 1: Bazaar.Server.Host may not reference Npgsql). Remove a line when the file stops offending.
 src/Bazaar.Server.Host/Bazaar.Server.Host.csproj
 src/Bazaar.Server.Host/Components/Audit/AuditComponent.cs
-src/Bazaar.Server.Host/Components/ReadAudit/ReadAuditComponent.cs
 src/Bazaar.Server.Host/Composition/DevOwnerSeed.cs
 src/Bazaar.Server.Host/Composition/FirstRunAdaptersComponent.cs
 src/Bazaar.Server.Host/Composition/GatewayCompositionExtensions.cs
