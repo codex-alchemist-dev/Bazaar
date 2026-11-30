@@ -222,6 +222,10 @@ Bazaar.Server.Terminal
 Bazaar.Server.Terminal.Vms
 Bazaar.Server.ThinkingGc
 Bazaar.Server.TimeMachine
+Bazaar.Server.Transport.Grpc
+Bazaar.Server.Transport.QuicNative
+Bazaar.Server.Transport.WebSocket
+Bazaar.Server.Transport.WebTransport
 Bazaar.Server.Twin
 Bazaar.Server.Valkey
 Bazaar.Server.Vault
@@ -257,6 +261,7 @@ Bazaar.Server.WebAdmin
 Bazaar.Server.WhatIf
 Bazaar.Server.WhatIf.Postgres
 Bazaar.Server.Wire
+Bazaar.Server.Wire.Codecs
 Bazaar.Server.Wire.Discovery
 Bazaar.Server.WorkLife.Postgres
 Bazaar.Server.WorkLife.Scheduler
