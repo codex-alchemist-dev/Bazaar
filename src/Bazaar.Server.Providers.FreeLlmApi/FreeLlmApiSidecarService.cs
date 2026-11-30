@@ -2,10 +2,11 @@ using System.Diagnostics;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Bazaar.Resilience;
-using Bazaar.Server.Gateway.FreeLlmApi;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Components.FreeLlmApi;
+namespace Bazaar.Server.Gateway.FreeLlmApi;
 
 /// <summary>
 /// Runs FreeLLMAPI as a managed child process when <c>Bazaar:Gateway:FreeLlmApi:Sidecar:Managed</c> is true. Start prepares the
