@@ -1,8 +1,9 @@
 using System.Net;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Providers;
+using Bazaar.Server.Status;
+using Bazaar.Server.Status.Http;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Routing;
@@ -26,6 +27,7 @@ public sealed class StatusEndpointsTests
         builder.WebHost.UseTestServer();
         var state = new HostState(TimeProvider.System);
         builder.Services.AddSingleton(state);
+        builder.Services.AddSingleton<IHostStartState>(state);
         builder.Services.AddSingleton(new ProviderCapabilityReport([]));
         builder.Services.AddSingleton<IReadinessCheck>(new FakeCheck(checkOk));
         var app = builder.Build();

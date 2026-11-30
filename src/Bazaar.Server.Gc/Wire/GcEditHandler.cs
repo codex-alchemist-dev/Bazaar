@@ -41,8 +41,6 @@ public sealed class GcEditHandler(
 
         if (string.IsNullOrWhiteSpace(request.Text))
             return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is empty.");
-        if (request.Text.Length > GcSendHandler.MaxTextLength)
-            return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is too long.");
         if (string.IsNullOrEmpty(clientMsgId))
             return WireReply.Fail(WireErrorCodes.BadRequest, "An edit needs a request id.");
 

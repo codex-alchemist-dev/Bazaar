@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Biometric;
+using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Testing.Postgres;
 
 namespace Bazaar.Server.DeviceEnrolment.Postgres.Tests;
@@ -23,8 +24,7 @@ public sealed class PostgresEnrolmentStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await EnrolmentDb.CreateAsync(ct);
         var (human, device) = await EnrolmentDb.InsertDeviceAsync(db.DataSource, "windows", ct);
-        var audit = new RecordingAudit();
-        var store = new PostgresEnrolmentStore(db.DataSource, audit);
+        var store = new PostgresEnrolmentStore(db.DataSource, new PostgresAuditLog(db.DataSource));
         var nonce = EnrolmentDb.Nonce();
         var code = SHA256.HashData([7]);
         await store.SaveChallengeAsync(nonce, human, device, _now.AddMinutes(5), ct);
@@ -41,10 +41,8 @@ public sealed class PostgresEnrolmentStoreTests
         Assert.Equal(1, await EnrolmentDb.Count(db.DataSource, "SELECT count(*) FROM biometric_credential WHERE device_id = $1", ct, device));
         Assert.False(await store.IsChallengeLiveAsync(nonce, human, device, _now, ct));
         Assert.False(await store.IsCodeLiveAsync(code, human, _now, ct));
-        var entry = Assert.Single(audit.Entries);
-        Assert.Equal("device.enrolled", entry.Kind);
-        Assert.Equal(human.ToString("D"), entry.Actor);
-        Assert.DoesNotContain("010203", entry.Payload);
+        Assert.Equal(1, await EnrolmentDb.Count(db.DataSource, "SELECT count(*) FROM audit_log WHERE kind = 'approval_key.enrolled' AND actor = $1", ct, human.ToString("D")));
+        Assert.Equal(0, await EnrolmentDb.Count(db.DataSource, "SELECT count(*) FROM audit_log WHERE payload::text LIKE '%010203%'", ct));
     }
 
     [Fact]
@@ -54,7 +52,7 @@ public sealed class PostgresEnrolmentStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await EnrolmentDb.CreateAsync(ct);
         var (human, device) = await EnrolmentDb.InsertDeviceAsync(db.DataSource, "windows", ct);
-        var store = new PostgresEnrolmentStore(db.DataSource, new RecordingAudit());
+        var store = new PostgresEnrolmentStore(db.DataSource, new PostgresAuditLog(db.DataSource));
         var nonce = EnrolmentDb.Nonce();
         await store.SaveChallengeAsync(nonce, human, device, _now.AddMinutes(5), ct);
 
@@ -71,7 +69,7 @@ public sealed class PostgresEnrolmentStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await EnrolmentDb.CreateAsync(ct);
         var (human, device) = await EnrolmentDb.InsertDeviceAsync(db.DataSource, "windows", ct);
-        var store = new PostgresEnrolmentStore(db.DataSource, new RecordingAudit());
+        var store = new PostgresEnrolmentStore(db.DataSource, new PostgresAuditLog(db.DataSource));
         var nonce = EnrolmentDb.Nonce();
         await store.SaveChallengeAsync(nonce, human, device, _now.AddMinutes(5), ct);
         Assert.Equal(EnrolmentCommitResult.Committed, await store.CommitAsync(Commit(human, device, nonce), ct));
@@ -86,7 +84,7 @@ public sealed class PostgresEnrolmentStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await EnrolmentDb.CreateAsync(ct);
         var (human, device) = await EnrolmentDb.InsertDeviceAsync(db.DataSource, "windows", ct);
-        var store = new PostgresEnrolmentStore(db.DataSource, new RecordingAudit());
+        var store = new PostgresEnrolmentStore(db.DataSource, new PostgresAuditLog(db.DataSource));
         var first = EnrolmentDb.Nonce();
         var second = EnrolmentDb.Nonce();
         await store.SaveChallengeAsync(first, human, device, _now.AddMinutes(5), ct);
@@ -107,7 +105,7 @@ public sealed class PostgresEnrolmentStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await EnrolmentDb.CreateAsync(ct);
         var (human, device) = await EnrolmentDb.InsertDeviceAsync(db.DataSource, "windows", ct);
-        var store = new PostgresEnrolmentStore(db.DataSource, new RecordingAudit());
+        var store = new PostgresEnrolmentStore(db.DataSource, new PostgresAuditLog(db.DataSource));
         var nonce = EnrolmentDb.Nonce();
         var code = SHA256.HashData([8]);
         await store.SaveChallengeAsync(nonce, human, device, _now.AddMinutes(5), ct);

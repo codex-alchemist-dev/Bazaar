@@ -77,7 +77,7 @@ Requests get exactly one `res` or `err`. A retried request with the same `id` re
 
 **Heartbeats.** Server ping every 20 s; any frame counts as liveness; 60 s of silence closes the socket. Clients send app-level `ping` (the .NET `ClientWebSocket` behaviour on Android is unverified) and reconnect with jittered backoff from 1 s to `wire.reconnect_backoff_max_s` (60 s).
 
-**Backpressure [PROPOSED].** Each connection has a bounded outbound queue (default 1,000 events). On overflow the server stops live delivery for the slow streams and sends `lagged { s, lastSent }`; the client resubscribes from its cursor, so nothing is lost. Inbound: 256 KiB max frame (attachments never travel on the socket), a request rate limit, 32 in-flight requests, `err rate_limited` with `retryAfter`. Compression is off until measured.
+**Backpressure [PROPOSED].** Each connection has a bounded outbound queue (default 1,000 events). On overflow the server stops live delivery for the slow streams and sends `lagged { s, lastSent }`; the client resubscribes from its cursor, so nothing is lost. Inbound: 256 KiB max frame (attachments never travel on the socket), a request rate limit, 32 in-flight requests, `err rate_limited` with `retryAfter`. Compression is off until measured. **Slow reader [PROPOSED].** The queue is also bounded in bytes: events stop at `wire.outbound_queue_max_kib` (default 2048, settings may only tighten it, the same floor rule as the other wire limits); replies and control frames (`ping`, `lagged`) may use the same amount again and at most `wire.outbound_queue_max` + 1024 frames. A peer that lets the queue pass that hard cap is closed with 4413 (slow reader) instead of being buffered without limit. `QueuedBytes` and `QueuedFrames` on the connection are the gauges. The replies remembered for idempotent retries are bounded in bytes too (`wire.idempotency_cache_max_mib`, default 32, oldest forgotten first; a retry of a forgotten id runs again). Owner to confirm the 4413 code and the defaults.
 
 **Versioning [PROPOSED].** Version is `major.minor`. Minors only add optional fields, event types and capability flags; receivers ignore unknown fields and events; an unknown request returns `err unsupported`. The server supports the current and previous major. With no overlap, `welcome` carries `upgrade_required` and the minimum build, then the socket closes with 4426.
 
@@ -168,7 +168,7 @@ Board messages [DECIDED 2026-11-16, owner delegation; shape in doc 12, Card revi
 
 Codec is chosen in `hello`/`welcome`: text frames JSON; other codecs and transports are optional modules negotiated per connection (doc 90; S6 chose JSON as the default and the floor). Optional server bookkeeping: `device_cursor(device_id, stream, applied_n, applied_ev)`; the client's cursor is authoritative for replay.
 
-Close codes: 4400 bad frame, 4401 auth failed or expired, 4403 revoked, 4408 hello timeout, 4426 upgrade required, 4429 rate limited.
+Close codes: 4413 slow reader [PROPOSED], 4400 bad frame, 4401 auth failed or expired, 4403 revoked, 4408 hello timeout, 4426 upgrade required, 4429 rate limited.
 
 Message types (v1 sketch): `hello`, `welcome`, `subscribe`, `unsubscribe`, `gc.message`, `gc.send`, `gc.history`, `replay.frame`, `replay.fork`, `replay.points`, `gc.read`, `gc.list`, `gc.react`, `gc.reactions`, `gc.reaction`, `gc.typing`, `board.snapshot`, `board.move`, `board.assign` [PROPOSED, shape in doc 12, Assign authority and command], `resync`, `lagged`, `stream.revoked`, `presence.update`, `ui.get`, `ui.changed`, `prefs.set`, `auth.refresh`, `device.registerPush`, `ping`/`pong`.
 
@@ -195,6 +195,7 @@ Registered in doc 03's settings registry. Operator-set, install scope. Values li
 | `wire.compression` | bool | false | install | Operator | No; audited |
 | `wire.previous_major_supported` | bool | true | install | Operator | No; audited (false sends N-1 clients `upgrade_required`) |
 | `wire.allow_plaintext_overlay` | bool | false | install | Operator | Yes (owner); audited. Plaintext is loopback-only by default |
+| `signin:refreshMaxBodyKib` (sign-in module, `SignInOptions`) | int | 16 | install | Operator | No (may tighten to 1 to 16, never loosen); audited. Largest `POST /auth/refresh` body; larger answers 413 before it is buffered. Implementation default |
 | `wire.status_bind_address` | string | `127.0.0.1` | install | Operator | Yes (owner); audited |
 | `wire.status_require_token` | bool | true | install | Operator | Yes (owner); audited. Non-loopback binds without a token are refused |
 

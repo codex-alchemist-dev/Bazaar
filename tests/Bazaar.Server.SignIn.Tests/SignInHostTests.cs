@@ -309,7 +309,7 @@ public sealed class SignInHostTests
         Assert.Equal("sign-in", m.Id);
         Assert.Equal(Cdax.Core.ComponentKind.Feature, m.Kind);
         Assert.Empty(m.DependsOn);
-        Assert.Equal(["audit"], m.Soft);
+        Assert.Equal(["audit", "remote"], m.Soft);
         Assert.Equal("signin", SignInRateLimitBuckets.SignIn);
     }
 }

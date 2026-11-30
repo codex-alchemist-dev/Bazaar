@@ -90,6 +90,7 @@ DM owner-read flow (rules already in Membership and doc 32; this is the service 
 - **Routes [PROPOSED, 2026-11-30].** Served by `Bazaar.Server.GcMetadata` behind the host guard: `POST /gc/{gcId}/dm-access/requests` (file a request), `GET` on the same path (pending list, for whoever may decide), `POST .../{requestId}/approve`, `/deny`, `/revoke`. The caller's kind comes from the session, never the body. Clients read the cards through `IDmAccessRequestCardSource` (`Bazaar.Client.Gc`; model `DmAccessRequestCard` in `Bazaar.Contracts`).
 - **Owner read.** The owner reads every DM without a request. Each owner read of a DM the owner is not a member of is audited (`dm.owner_read`), and the read result says whether to show the marker `privacy.owner_dm_read_marker` (doc 32; default on).
   - **Where it is enforced [PROPOSED, 2026-11-30].** Every GC reader (history, stream, search, export, Time Machine, reactions, blobs) asks `IGcReadAccess` first. For an owner read of a DM the owner is not an active member of, `IGcReadAccess` calls the port `IGcOwnerReadAudit` (declared in `Bazaar.GC.Abstractions`, implemented by `Bazaar.Server.GcMetadata` over `IDmReadAuthorizer`), which writes the `dm.owner_read` entry before the grant returns. If the entry cannot be written, no grant is returned (fail closed). The marker is not part of the grant yet; clients read it from `IDmReadAuthorizer`.
+  - **DM access robustness [PROPOSED, 2026-11-30].** At most one pending request exists per (GC, requester): `gc_access_request_one_pending` (migration gc/0007) makes the second simultaneous request return the first. A decision is several writes; if one dies after the row is resolved but before `decided_seq` is stored, the same decision made again finishes it (the grant reads nothing until then, so it fails closed).
 
 ### Edits
 - Only the original author may edit (Question 2). Corrections by others are new messages.
@@ -197,6 +198,7 @@ Each change writes an audit entry (doc 15 `audit_log`). Floors cannot be loosene
 | gc.default_gc_rule [PROPOSED] | `most_recently_active` or `none` | `most_recently_active` | install | operator | no; audited. Picks the `defaultGcId` of `gc.list` (doc 02, GC list) |
 | gc.broadcast_mentions | `owner-only` or `owner-and-agents-rate-limited` | `owner-and-agents-rate-limited` | install | operator | no |
 | gc.broadcast_mention_rate_per_hour | int | 2 [PROPOSED] | install | operator | no |
+| gc.message_max_bytes [PROPOSED, 2026-11-30] | int, UTF-8 bytes | 32768 | install | operator | no; may only tighten (1 to 32768), never loosen. `gc.send` and `gc.edit` both read it; a settings outage falls back to 32768 |
 | gc.dashboard_order | `unread-mentions-then-activity` or `activity` | `unread-mentions-then-activity` | install (each person's client) | each person | no |
 | gc.vault_embed_pin | `commit` or `branch-head` | `commit` | install | operator | no; newer-version hint shown either way |
 | gc.message_max_bytes | int | 32768 | install | operator | no |
