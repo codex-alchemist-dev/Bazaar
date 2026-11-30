@@ -340,6 +340,17 @@ public static class HostComponents
         new MailPolicyComponent(),
         new ConduitComponent(),
         new WireDiscoveryComponent(),
+        // Doc 90: every transport and codec is its own optional module; the connection layer offers whatever is installed.
+        new Bazaar.Server.Transport.WebSocket.WebSocketTransportComponent(),
+        new Bazaar.Server.Transport.Grpc.GrpcTransportComponent(),
+        new Bazaar.Server.Transport.QuicNative.QuicTransportComponent(),
+#pragma warning disable CA2252 // WebTransport is preview-gated in .NET 11 and ships off (doc 90 section 9).
+        new Bazaar.Server.Transport.WebTransport.WebTransportComponent(),
+#pragma warning restore CA2252
+        new Bazaar.Server.Wire.Codecs.CborCodecComponent(),
+        new Bazaar.Server.Wire.Codecs.MessagePackCodecComponent(),
+        new Bazaar.Server.Wire.Codecs.MemoryPackCodecComponent(),
+        new Bazaar.Server.Wire.Codecs.ProtobufCodecComponent(),
         new RemoteComponent(),
         new OfflineSyncComponent(),
         new Bazaar.Server.OfflineSync.Postgres.OfflineSyncPostgresComponent(),

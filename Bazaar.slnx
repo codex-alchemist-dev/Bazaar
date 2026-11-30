@@ -185,6 +185,8 @@
     <Project Path="src/Bazaar.Client.Transport.AndroidHttp3.Android/Bazaar.Client.Transport.AndroidHttp3.Android.csproj" />
     <Project Path="src/Bazaar.Client.Transport.AndroidHttp3.Android.Head/Bazaar.Client.Transport.AndroidHttp3.Android.Head.csproj" />
     <Project Path="src/Bazaar.Server.Transport.QuicNative/Bazaar.Server.Transport.QuicNative.csproj" />
+    <Project Path="src/Bazaar.Server.Transport.WebSocket/Bazaar.Server.Transport.WebSocket.csproj" />
+    <Project Path="src/Bazaar.Server.Wire.Codecs/Bazaar.Server.Wire.Codecs.csproj" />
     <Project Path="src/Bazaar.Client.Transport.QuicNative/Bazaar.Client.Transport.QuicNative.csproj" />
     <Project Path="src/Bazaar.Server.Transport.WebTransport/Bazaar.Server.Transport.WebTransport.csproj" />
     <Project Path="src/Bazaar.Server.Athanor.Abstractions/Bazaar.Server.Athanor.Abstractions.csproj" />
@@ -1026,6 +1028,7 @@
     <Project Path="tests/Bazaar.Wire.Transport.QuicNative.Tests/Bazaar.Wire.Transport.QuicNative.Tests.csproj" />
     <Project Path="tests/Bazaar.Wire.Transport.WebTransport.Tests/Bazaar.Wire.Transport.WebTransport.Tests.csproj" />
     <Project Path="tests/Bazaar.Contracts.Tests/Bazaar.Contracts.Tests.csproj" />
+    <Project Path="tests/Bazaar.Sdk.Tests/Bazaar.Sdk.Tests.csproj" />
     <Project Path="tests/Bazaar.Diagnostics.Tests/Bazaar.Diagnostics.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Diagnostics.Tests/Bazaar.Server.Diagnostics.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Engines.Tests/Bazaar.Server.Engines.Tests.csproj" />
