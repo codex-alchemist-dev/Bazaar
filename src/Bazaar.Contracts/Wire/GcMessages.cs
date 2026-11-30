@@ -68,6 +68,27 @@ public sealed record GcMemberAdd(Guid GcId, Guid PrincipalId, PrincipalKind Kind
 [WirePayload(WireTypes.GcMemberRemove)]
 public sealed record GcMemberRemove(Guid GcId, Guid PrincipalId);
 
+/// <summary>
+/// [PROPOSED] Request <c>gc.archive</c>: archives a GC (docs/design/01, "Attachments, embeds, archiving"). Owner only. The envelope
+/// <c>id</c> is the idempotency key. Nothing is deleted; children are not archived.
+/// </summary>
+/// <param name="GcId">The group chat.</param>
+[WirePayload(WireTypes.GcArchive)]
+public sealed record GcArchive(Guid GcId);
+
+/// <summary>
+/// [PROPOSED] Request <c>gc.unarchive</c>: unarchives a GC. The owner always may; any active member may when the operator setting
+/// <c>gc.unarchive_policy</c> is <c>any-member</c>. The envelope <c>id</c> is the idempotency key.
+/// </summary>
+/// <param name="GcId">The group chat.</param>
+[WirePayload(WireTypes.GcUnarchive)]
+public sealed record GcUnarchive(Guid GcId);
+
+/// <summary>[PROPOSED] Response to <c>gc.archive</c> and <c>gc.unarchive</c>.</summary>
+/// <param name="N">The seq of the system event that archived or unarchived the GC.</param>
+[WirePayload]
+public sealed record GcArchiveResult(long N);
+
 /// <summary>Response to <c>gc.send</c>.</summary>
 /// <param name="N">The assigned log sequence number.</param>
 /// <param name="Ev">The assigned version counter.</param>
