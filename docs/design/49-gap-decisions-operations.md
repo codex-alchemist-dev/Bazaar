@@ -171,7 +171,7 @@ Operator settings (all with defaults above):
 
 **Cross-links.** 02 (heartbeats and backpressure), 05 (gateway limits), 21 and 22 (webhook sources), 32 (remote access and sign-in page), 39 (Conduit), 46 (Kodo alerts), 48 (credentials, recovery and containment).
 
-**Build state.** PLANNED.
+**Build state.** PARTLY BUILT. Built in `Module.Conduit` (`Cdax.Conduit.Security`): the token-bucket `ConduitRateLimiter` (principal, client address and route class, per-source and global buckets, `Retry-After` value, counter port), the `ConduitAuthLockout` (per account and per address, doubling backoff, floors, audit and owner-notice ports, agent exemption, never-locked owner recovery) and their floor-enforcing policies. Built in Bazaar: the `conduit.lockout.*` and `conduit.rate.<route>.*` settings keys with floor validators, bound into the module policies by `Bazaar.Conduit`. Not built: the HTTP listener that returns `429` with the error code, the Kodo alert rule and dashboard tile, and the containment trigger (doc 46 and doc 48 work).
 
 ## 6. Release channels and staged rings
 
