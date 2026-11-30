@@ -21,6 +21,8 @@ src/Bazaar.Server.Hive/HiveComponent.cs:InMemoryHiveCopyLedger
 src/Bazaar.Server.Hive/HiveComponent.cs:InMemoryHiveGrantStore
 # in-memory acknowledgement store constructed in a host lambda; acknowledgements are lost on restart unless replaced
 src/Bazaar.Server.Host/Composition/GatewayCompositionExtensions.cs:InMemoryClaudeCodeAcknowledgementStore
+# intentionally process-local first implementation (doc 01 'Broadcast mentions', DECISIONS-LOG 'Rate counter'): a sliding one-hour window that resets on restart; a Postgres count may replace it behind IBroadcastRateCounter
+src/Bazaar.Server.Mentions/MentionsComponent.cs:InMemoryBroadcastRateCounter
 # B-04: process-memory narrative default; Narrative.Postgres replaces it when enabled (doc 76 8.4)
 src/Bazaar.Server.Narrative/NarrativeComponent.cs:InProcessNarrativeStore
 # B-04: fallback sink when the host has no IAuditLog; the composed host always has one

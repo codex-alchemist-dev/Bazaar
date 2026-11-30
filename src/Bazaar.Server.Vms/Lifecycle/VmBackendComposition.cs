@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.Ports;
@@ -33,20 +34,18 @@ public static class VmBackendComposition
     }
 
     /// <summary>
-    /// Registers the router, the lifecycle service and the control port, when at least one backend is registered. Call it after the
-    /// backend components have registered. With no backend, nothing is registered and the agent pauser stays fail closed.
+    /// Registers the router, the lifecycle service and the control port. Each resolves to null when no backend is registered, so with no backend
+    /// the agent pauser stays fail closed. The check runs when a service is first resolved, not when it is registered, so it does not matter
+    /// whether the backend components registered before or after this call.
     /// </summary>
     public static IServiceCollection AddBazaarVmBackendRouter(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        if (!services.Any(d => d.ServiceType == typeof(VmBackendRegistration)))
-        {
-            return services;
-        }
-
-        services.TryAddSingleton<IVmBackend>(sp =>
+        const string module = "vms";
+        Type[] needs = [typeof(VmBackendRegistration)];
+        services.TryAddSingletonOrNull<IVmBackend>(module, "backend-router", needs, sp =>
         {
             var backends = new Dictionary<string, IVmBackend>(StringComparer.Ordinal);
             foreach (var registration in sp.GetServices<VmBackendRegistration>())
@@ -60,7 +59,7 @@ public static class VmBackendComposition
             var defaultBackend = configuration[DefaultBackendKey];
             return new VmBackendRouter(backends, new VmBackendRouterOptions(string.IsNullOrWhiteSpace(defaultBackend) ? null : defaultBackend));
         });
-        services.TryAddSingleton(sp => new VmLifecycleService(
+        services.TryAddSingletonOrNull(module, "lifecycle", needs, sp => new VmLifecycleService(
             sp.GetRequiredService<IEnvironmentVmStore>(),
             sp.GetRequiredService<IVmBackend>(),
             sp.GetRequiredService<VmOperationLocks>(),
@@ -68,7 +67,7 @@ public static class VmBackendComposition
             sp.GetService<IAgentContainmentCheck>(),
             sp.GetServices<IVmStartGuard>(),
             sp.GetServices<IVmStartedObserver>()));
-        services.TryAddSingleton<IVmControl>(sp => new LifecycleVmControl(sp.GetRequiredService<VmLifecycleService>()));
+        services.TryAddSingletonOrNull<IVmControl>(module, "control", needs, sp => new LifecycleVmControl(sp.GetRequiredService<VmLifecycleService>()));
         return services;
     }
 

@@ -7,9 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bazaar.Server.VmEgress.Approvals.Security;
 
 /// <summary>
-/// The manifest for Bazaar.Server.VmEgress.Approvals.Security (baseline-zero B1). Carries the component identity so the host can compose it and the section F manifest
-/// ratchet passes. AddServices registers nothing: the existing host call still does the work until the switch to component
-/// composition lands (follow-up PR), so service registrations are unchanged by this type.
+/// The VM egress approvals security adapter component. It binds the egress approval port and taint reader to the security module's approvals
+/// service and session taint (<c>AddBazaarVmEgressApprovalsSecurity</c>), order-independent with <c>vm-egress-approvals</c>.
 /// </summary>
 public sealed class VmEgressApprovalsSecurityComponent : ICdaxModule
 {
@@ -34,5 +33,6 @@ public sealed class VmEgressApprovalsSecurityComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddBazaarVmEgressApprovalsSecurity();
     }
 }

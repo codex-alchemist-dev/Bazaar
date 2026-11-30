@@ -82,6 +82,8 @@ public static class GcWireServiceCollectionExtensions
         services.TryAddSingleton<Bazaar.Server.Gc.Members.IGcMembershipSource>(sp => sp.GetRequiredService<PgGcMembershipSource>());
         services.AddSingleton<IWireRequestHandler, GcMemberAddHandler>();
         services.AddSingleton<IWireRequestHandler, GcMemberRemoveHandler>();
+        services.AddSingleton<IWireRequestHandler, GcArchiveHandler>();
+        services.AddSingleton<IWireRequestHandler, GcUnarchiveHandler>();
         services.AddSingleton<IWireRequestHandler, GcHistoryHandler>();
         services.TryAddSingleton<Bazaar.Server.Gc.Members.IGcMemberListSource>(sp => new PgGcMemberListSource(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));

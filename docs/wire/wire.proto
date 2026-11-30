@@ -249,6 +249,14 @@ message FocusRequest {
   string node_id = 2;
 }
 
+message GcArchive {
+  bytes gc_id = 1;
+}
+
+message GcArchiveResult {
+  int64 n = 1;
+}
+
 message GcEdit {
   bytes gc_id = 1;
   bytes message_id = 2;
@@ -312,6 +320,7 @@ message GcReactResult {
 
 message GcReactionsReply {
   repeated WireReactionGroup items = 1;
+  optional int64 next_after_n = 2;
 }
 
 message GcReactionsRequest {
@@ -343,6 +352,10 @@ message GcTyping {
 
 message GcTypingResult {
   bool accepted = 1;
+}
+
+message GcUnarchive {
+  bytes gc_id = 1;
 }
 
 message GraphEdge {
