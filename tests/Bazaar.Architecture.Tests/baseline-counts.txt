@@ -23,3 +23,4 @@ duplicate-provides-baseline 1
 manifest-metadata-baseline 0
 library-target-frameworks-baseline 792
 distribution-coverage-baseline 49
+concept-owners-baseline 14
