@@ -231,6 +231,7 @@
     <ProjectReference Include="..\Bazaar.Server.OfflineSync.Postgres\Bazaar.Server.OfflineSync.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Lucky\Bazaar.Lucky.csproj" />
     <ProjectReference Include="..\Bazaar.Lucky.Postgres\Bazaar.Lucky.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Lucky.Kanban\Bazaar.Lucky.Kanban.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Memory\Bazaar.Server.Memory.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedStorage\Bazaar.Server.SealedStorage.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SealedStorage.Linux\Bazaar.Server.SealedStorage.Linux.csproj" />

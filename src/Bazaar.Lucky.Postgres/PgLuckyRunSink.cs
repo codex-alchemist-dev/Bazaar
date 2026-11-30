@@ -1,34 +1,32 @@
 using Bazaar.Contracts.Gc;
 using Bazaar.Lucky;
-using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Create;
-using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
 using Npgsql;
 
-namespace Bazaar.Server.Host.Lucky;
+namespace Bazaar.Lucky.Postgres;
 
 /// <summary>
-/// The Postgres-backed <see cref="ILuckyRunSink"/> (doc 26, section 6). It stays in host composition: it uses the GC, inbox and Kanban
-/// services directly, and <c>Bazaar.RyuseiFuda</c> references <c>Bazaar.Server</c>, so no module can reach <c>TaskService</c> yet.
-/// The other Lucky stores are in <c>Bazaar.Lucky.Postgres</c>.
+/// The Postgres-backed <see cref="ILuckyRunSink"/> (doc 26, section 6). It uses the GC ensurer, log writer, body codec and inbox
+/// abstractions directly. The card step goes through the optional <see cref="ILuckyCardWriter"/> (the Kanban bridge module); with
+/// none bound, cards are skipped and every other step still runs.
 /// </summary>
 /// <remarks>
 /// Every step is keyed by the run, so a repeat call writes nothing new:
-/// the GC id is <see cref="GcCreateService.DeterministicGcId"/> of the dedupe key; each message has a fixed
+/// the GC id is <see cref="GcCreationRules.DeterministicGcId"/> of the dedupe key; each message has a fixed
 /// <c>ClientMsgId</c> per author, which the log answers with the original event; inbox rows are unique per
 /// (agent, GC, seq, kind); and a card is skipped when a task already has that origin message.
 /// </remarks>
 public sealed class PgLuckyRunSink(
     NpgsqlDataSource dataSource,
-    GcCreateService gcCreate,
+    IGcEnsurer gcCreate,
     IGcLogWriter gcLog,
     IGcBodyCodec bodies,
     IInboxStore inbox,
-    TaskService tasks) : ILuckyRunSink
+    ILuckyCardWriter? cards) : ILuckyRunSink
 {
     private const string _messageSeqSql = "SELECT message_id FROM gc_message WHERE gc_id = $1 AND first_seq = $2";
     private const string _cardExistsSql = "SELECT id FROM tasks WHERE origin_message_id = $1 LIMIT 1";
@@ -37,7 +35,7 @@ public sealed class PgLuckyRunSink(
     public async Task<LuckyGcOpened> OpenGcAsync(LuckyRunPlan plan, Guid ownerId, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        var gcId = GcCreateService.DeterministicGcId(plan.DedupeKey);
+        var gcId = GcCreationRules.DeterministicGcId(plan.DedupeKey);
         var members = new List<Guid> { ownerId };
         foreach (var wake in plan.Wakes)
         {
@@ -46,9 +44,9 @@ public sealed class PgLuckyRunSink(
                 members.Add(agentId);
         }
 
-        var title = plan.Prompt.Length <= GcCreateService.MaxTitleLength
+        var title = plan.Prompt.Length <= GcCreationRules.MaxTitleLength
             ? plan.Prompt
-            : plan.Prompt[..GcCreateService.MaxTitleLength];
+            : plan.Prompt[..GcCreationRules.MaxTitleLength];
 
         await gcCreate.EnsureAsync(new GcCreateRequest(gcId, title, ownerId, members, plan.GcTypeKey), ct).ConfigureAwait(false);
 
@@ -94,8 +92,11 @@ public sealed class PgLuckyRunSink(
     }
 
     /// <inheritdoc />
-    public async Task<Guid> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct)
+    public async Task<Guid?> CreateCardAsync(Guid projectId, Guid gcId, Guid messageId, string title, CancellationToken ct)
     {
+        if (cards is null)
+            return null;
+
         await using (var exists = dataSource.CreateCommand(_cardExistsSql))
         {
             exists.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = messageId });
@@ -103,8 +104,7 @@ public sealed class PgLuckyRunSink(
                 return existing;
         }
 
-        var result = await tasks.CreateFromMessageAsync(projectId, gcId, messageId, title, TaskActor.SystemActor, ct).ConfigureAwait(false);
-        return result.TaskId ?? throw new InvalidOperationException($"The card for message {messageId:D} was refused: {result.Status}.");
+        return await cards.CreateCardAsync(projectId, gcId, messageId, title, ct).ConfigureAwait(false);
     }
 
     private async Task<long> AppendMessageAsync(

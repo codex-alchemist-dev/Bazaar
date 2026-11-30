@@ -1,6 +1,7 @@
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
+using Bazaar.Lucky.Kanban;
 using Bazaar.Lucky.Postgres;
 using Bazaar.Roles.Postgres;
 using Bazaar.RyuseiFuda.Postgres;
@@ -247,22 +248,12 @@ public static class HostApplicationExtensions
             services.TryAddSingleton<ITextSanitizer, TextSanitizer>();
         }
 
-        // Lucky runs (docs/design/26-fun-systems.md, section 6): the Postgres provider supplies the stores; the host supplies the
-        // side-effect sink, which needs the Kanban task service (see PgLuckyRunSink).
+        // Lucky runs (docs/design/26-fun-systems.md, section 6): the Postgres provider supplies the stores and the run sink; the Kanban
+        // bridge supplies the card writer, which degrades to no cards when the Kanban task service is not bound.
         if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Lucky.LuckyComponent.ManifestDefinition.Id))
         {
             services.AddBazaarLuckyPostgres();
-            services.TryAddSingleton<Bazaar.Lucky.ILuckyRunSink>(sp =>
-            {
-                var ds = sp.GetRequiredService<NpgsqlDataSource>();
-                return new Bazaar.Server.Host.Lucky.PgLuckyRunSink(
-                    ds,
-                    new Bazaar.Server.Gc.Postgres.GcCreateService(ds),
-                    sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>(),
-                    sp.GetRequiredService<Bazaar.Server.Gc.Body.IGcBodyCodec>(),
-                    sp.GetRequiredService<Bazaar.Server.Agents.Data.IInboxStore>(),
-                    sp.GetRequiredService<Bazaar.RyuseiFuda.Kanban.TaskService>());
-            });
+            services.AddBazaarLuckyKanban();
         }
 
         // The fun systems depend on the sanitizer abstractions only (Bazaar.Server.Sanitization.Abstractions). The host supplies the

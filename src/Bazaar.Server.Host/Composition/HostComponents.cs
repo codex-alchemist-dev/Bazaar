@@ -6,6 +6,7 @@ using Bazaar.Archive.Http;
 using Bazaar.Conduit;
 using Bazaar.Http.RateLimiting;
 using Bazaar.Lucky;
+using Bazaar.Lucky.Kanban;
 using Bazaar.Lucky.Postgres;
 using Bazaar.Roles;
 using Bazaar.Roles.Postgres;
@@ -222,6 +223,7 @@ public static class HostComponents
         new FunComponent(),
         new LuckyComponent(),
         new LuckyPostgresComponent(),
+        new LuckyKanbanComponent(),
         new KanbanComponent(),
         new RyuseiScheduleComponent(),
         new RoadmapComponent(),

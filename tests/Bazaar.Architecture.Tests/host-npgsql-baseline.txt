@@ -16,7 +16,6 @@ src/Bazaar.Server.Host/Composition/RemoteAuthCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/SecretStoreCompositionExtensions.cs
 src/Bazaar.Server.Host/Composition/WalkthroughFacts.cs
 src/Bazaar.Server.Host/CouncilAdapters/PgGcMembershipAdapter.cs
-src/Bazaar.Server.Host/Lucky/PgLuckyRunSink.cs
 src/Bazaar.Server.Host/Startup/DatabaseConnection.cs
 src/Bazaar.Server.Host/Startup/InstanceLock.cs
 src/Bazaar.Server.Host/Startup/KekSubcommand.cs

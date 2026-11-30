@@ -8,10 +8,11 @@ namespace Bazaar.Lucky.Postgres;
 public static class LuckyPostgresRegistration
 {
     /// <summary>
-    /// Registers <see cref="ILuckyRunStore"/>, <see cref="ILuckyOptInStore"/> and <see cref="ILuckyCandidateSource"/> over the shared
-    /// <see cref="NpgsqlDataSource"/>. <c>TryAdd</c>, so a host or test can replace any of them. The run sink
-    /// (<see cref="ILuckyRunSink"/>) is not registered here: it needs the Kanban task service, which lives outside this module's
-    /// reach, so the host still supplies it.
+    /// Registers the Lucky Postgres adapters over the shared <see cref="NpgsqlDataSource"/>: <see cref="ILuckyRunStore"/>,
+    /// <see cref="ILuckyOptInStore"/>, <see cref="ILuckyCandidateSource"/> and the <see cref="ILuckyRunSink"/>. The sink needs
+    /// <see cref="Bazaar.Server.Gc.Create.IGcEnsurer"/>, <c>IGcLogWriter</c>, <c>IGcBodyCodec</c> and <c>IInboxStore</c> in the
+    /// container. It takes an optional <see cref="ILuckyCardWriter"/> (the Kanban bridge): without one, cards are skipped.
+    /// <c>TryAdd</c>, so a host or test can replace any of them.
     /// </summary>
     public static IServiceCollection AddBazaarLuckyPostgres(this IServiceCollection services)
     {
@@ -19,6 +20,13 @@ public static class LuckyPostgresRegistration
         services.TryAddSingleton<ILuckyRunStore>(sp => new PgLuckyRunStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<ILuckyOptInStore>(sp => new PgLuckyOptInStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<ILuckyCandidateSource>(sp => new PgLuckyCandidateSource(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<ILuckyRunSink>(sp => new PgLuckyRunSink(
+            sp.GetRequiredService<NpgsqlDataSource>(),
+            sp.GetRequiredService<Bazaar.Server.Gc.Create.IGcEnsurer>(),
+            sp.GetRequiredService<Bazaar.Server.Gc.Write.IGcLogWriter>(),
+            sp.GetRequiredService<Bazaar.Server.Gc.Body.IGcBodyCodec>(),
+            sp.GetRequiredService<Bazaar.Server.Agents.Data.IInboxStore>(),
+            sp.GetService<ILuckyCardWriter>()));
         return services;
     }
 }
