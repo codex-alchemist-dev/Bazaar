@@ -39,7 +39,8 @@ public sealed class ShellVisuals : IDisposable
 
     /// <summary>
     /// Sets the window's content to the posture layout holding <paramref name="chat"/> (and <paramref name="pane"/> where there is one)
-    /// and applies the chrome material to the window. The chat and pane are never wrapped in a material: they are content.
+    /// and applies the chrome material to the window. <paramref name="variants"/> says which posture layouts have a pane region; a head that
+    /// shows one thing full width passes <c>LayoutVariants.None</c>. The chat and pane are never wrapped in a material: they are content.
     /// </summary>
     public static ShellVisuals Install(
         Window window,
@@ -49,14 +50,15 @@ public sealed class ShellVisuals : IDisposable
         IPostureSource posture,
         ThemeDefinition theme,
         MotionSettings motion,
-        IFrameDriver? frames = null)
+        IFrameDriver? frames = null,
+        Func<Bazaar.Client.Posture.LayoutVariants>? variants = null)
     {
         ArgumentNullException.ThrowIfNull(window);
         ArgumentNullException.ThrowIfNull(environment);
 
         window.Content = null;
         var materials = new ShellMaterials(new MaterialPolicy(environment), theme, environment as IMaterialFeedback);
-        var shellPosture = ShellPosture.Mount(chat, pane, posture, motion, frames);
+        var shellPosture = ShellPosture.Mount(chat, pane, posture, motion, frames, variants);
         window.Content = shellPosture.Panel;
         materials.AttachWindow(window);
         return new ShellVisuals(materials, shellPosture, motion);

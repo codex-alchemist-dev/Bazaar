@@ -52,7 +52,7 @@ public sealed class VaultRouteTests
         public VaultCaller ForAgent(Guid agentId) => new(IsOwner: false, AgentOwner: "agent:" + agentId.ToString("D"));
     }
 
-    /// <summary>Stands in for <c>HttpSurfaceEndpoints.Guarded</c>: bearer token to principal, 401 otherwise.</summary>
+    /// <summary>Stands in for <c>HttpCallerGuard.Guarded</c>: bearer token to principal, 401 otherwise.</summary>
     private static Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run)
     {
         var header = http.Request.Headers.Authorization.ToString();

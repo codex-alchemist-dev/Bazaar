@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns;
+using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
@@ -241,7 +242,13 @@ public static class CodingToolHostContextExtensions
         services.TryAddSingleton<CodingWorktreeRegistry>();
         services.TryAddSingleton<ICodingWorktreeDirectory>(sp => sp.GetRequiredService<CodingWorktreeRegistry>());
         services.TryAddSingleton<ICodingAgentModels>(models);
-        services.TryAddSingleton<IWorktreeFilesSource>(sp => new WorktreeFilesSource(sp.GetRequiredService<IWorkShareLayout>()));
+        // The work-share layout belongs to another module. Without it no worktree files are reachable (fail closed), so read and list find nothing.
+        services.TryAddSingletonOrUnavailable<IWorktreeFilesSource>(
+            "coding-runner",
+            "worktree-files",
+            [typeof(IWorkShareLayout)],
+            sp => new WorktreeFilesSource(sp.GetRequiredService<IWorkShareLayout>()),
+            _ => new NoWorktreeFilesSource());
         services.TryAddSingletonOrUnavailable<ICodingToolHostContext>(
             "coding-runner",
             "tool-host-context",
@@ -253,4 +260,11 @@ public static class CodingToolHostContextExtensions
             part => new UnavailableCodingToolHostContext(part));
         return services;
     }
+}
+
+/// <summary>The worktree files source when the work-share layout is not installed: no worktree has files, so no file tool reads or lists anything.</summary>
+internal sealed class NoWorktreeFilesSource : IWorktreeFilesSource
+{
+    /// <inheritdoc />
+    public IWorktreeFiles? FilesFor(CodingWorktree worktree) => null;
 }

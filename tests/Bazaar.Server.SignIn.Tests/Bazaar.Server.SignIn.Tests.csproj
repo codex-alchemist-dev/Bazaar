@@ -13,6 +13,9 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.SignIn\Bazaar.Server.SignIn.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Identity\Bazaar.Server.Identity.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Remote\Bazaar.Server.Remote.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Http.Auth.Abstractions\Bazaar.Server.Http.Auth.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
   </ItemGroup>
 </Project>

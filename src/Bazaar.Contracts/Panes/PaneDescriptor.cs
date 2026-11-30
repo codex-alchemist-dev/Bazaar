@@ -89,6 +89,9 @@ public static class PaneKinds
     /// <summary>Agent analytics: per-agent throughput, review pass rate and revert rate, framed as what would help the company, never a ranking (doc 25).</summary>
     public const string AgentAnalytics = "bazaar.agent-analytics";
 
+    /// <summary>Alerts: the live alerts by tier, with acknowledge, snooze and resolve (docs/design/96 section 7, WP-A6).</summary>
+    public const string Alerts = "bazaar.alerts";
+
     /// <summary>Settings: the registry-driven settings pane every head loads (doc 03 settings registry, doc 28).</summary>
     public const string Settings = "bazaar.settings";
 
