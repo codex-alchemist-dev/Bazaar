@@ -66,6 +66,9 @@ public sealed class WireOptions
     /// <summary><c>wire.allow_plaintext_overlay</c>: accept non-TLS sockets from non-loopback peers. Owner approval needed to set.</summary>
     public bool AllowPlaintextOverlay { get; set; }
 
+    /// <summary><c>wire.codecs.enabled</c> (doc 90 section 8): codec names the operator allows; empty means every installed codec.</summary>
+    public IList<string> CodecsEnabled { get; set; } = [];
+
     /// <summary><see cref="MaxFrameKib"/> in bytes.</summary>
     public int MaxFrameBytes => MaxFrameKib * 1024;
 }

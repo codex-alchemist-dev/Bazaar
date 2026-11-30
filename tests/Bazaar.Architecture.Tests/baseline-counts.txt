@@ -13,11 +13,11 @@ npgsql-feature-baseline 0
 windows-api-scope-baseline 2
 host-os-check-baseline 5
 host-npgsql-baseline 23
-fake-in-production-baseline 50
+fake-in-production-baseline 46
 host-feature-files-baseline 70
 settings-doc-baseline 720
 unloaded-modules-baseline 37
 single-owner-seam-baseline 3
-fake-in-production-baseline 50
+fake-in-production-baseline 46
 duplicate-provides-baseline 1
 manifest-metadata-baseline 264
