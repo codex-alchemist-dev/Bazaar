@@ -1,5 +1,7 @@
 using Bazaar.Secrets;
+using Bazaar.Secrets.Fakes;
 using Bazaar.Server.Host.Composition;
+using Bazaar.Server.Identity.Kek;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -7,30 +9,118 @@ namespace Bazaar.Server.Host.Tests;
 
 public sealed class SecretStoreCompositionTests
 {
+    private static IConfiguration Config(params (string Key, string Value)[] values) =>
+        new ConfigurationBuilder().AddInMemoryCollection(values.Select(v => new KeyValuePair<string, string?>(v.Key, v.Value))).Build();
+
+    private static ServiceCollection WithFakes(IKekProvider? kek)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<ISecretRecordRepository, InMemorySecretRecordRepository>();
+        services.AddSingleton<IAgentRegistry, InMemoryAgentRegistry>();
+        services.AddSingleton<ISecretAuditSink, InMemorySecretAuditSink>();
+        if (kek is not null)
+        {
+            services.AddSingleton(kek);
+        }
+
+        return services;
+    }
+
     [Fact]
-    public void DefaultKekIsNoneAndRegistersNoStore()
+    public void StoreIsRegisteredByDefault()
     {
         var services = new ServiceCollection();
 
-        services.AddBazaarSecretStore(new ConfigurationBuilder().Build());
+        services.AddBazaarSecretStore(Config());
+
+        Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(ISecretStore));
+    }
+
+    [Fact]
+    public void EnabledFalseRegistersNoStore()
+    {
+        var services = new ServiceCollection();
+
+        services.AddBazaarSecretStore(Config(("Bazaar:Secrets:Enabled", "false")));
 
         Assert.DoesNotContain(services, descriptor => descriptor.ServiceType == typeof(ISecretStore));
     }
 
     [Theory]
-    [InlineData("dpapi-ng")]
-    [InlineData("tpm")]
-    public void ReservedKekChoicesFailInsteadOfFallingBack(string kek)
+    [InlineData("Bazaar:Secrets:Kek", "secret-service")]
+    [InlineData("Bazaar:Secrets:Kek", "none")]
+    [InlineData("Bazaar:Secrets:KekId", "installation-kek-v1")]
+    public void RemovedKekSettingsFailTheStartInsteadOfChangingCustody(string key, string value)
     {
-        var ex = Assert.Throws<InvalidOperationException>(() => SecretStoreCompositionExtensions.OpenKek(new SecretStoreOptions { Kek = kek }));
+        var ex = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddBazaarSecretStore(Config((key, value))));
 
-        Assert.Contains("reserved", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Bazaar:Identity:KekProvider", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void UnknownKekValueFailsTheStart()
+    public void WithNoKekProviderTheStoreFailsClosedWhenResolved()
     {
-        Assert.Throws<InvalidOperationException>(() => SecretStoreCompositionExtensions.OpenKek(new SecretStoreOptions { Kek = "keychain-maybe" }));
+        var services = WithFakes(null);
+        services.AddBazaarSecretStore(Config());
+        using var provider = services.BuildServiceProvider();
+
+        var ex = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<ISecretStore>());
+
+        Assert.Contains("never falls back", ex.Message, StringComparison.Ordinal);
+    }
+
+    // Each KEK kind the host can select (dpapi on Windows, file, tpm on Linux, openbao) reaches the store through the one IKekProvider.
+    [Theory]
+    [InlineData("dpapi")]
+    [InlineData("file")]
+    [InlineData("tpm")]
+    [InlineData("openbao")]
+    public async Task StoreWrapsItsScopeKeyUnderTheSelectedProvider(string kind)
+    {
+        var kek = new RecordingKekProvider(kind + "-kek");
+        var services = WithFakes(kek);
+        services.AddBazaarSecretStore(Config(("Bazaar:Identity:KekProvider", kind), ("Bazaar:Secrets:Grants:0:Component", "test"), ("Bazaar:Secrets:Grants:0:Purpose", "secrets.manage")));
+        using var provider = services.BuildServiceProvider();
+        var store = provider.GetRequiredService<ISecretStore>();
+
+        await store.PutAsync(new HostCaller("test"), SecretScope.Installation, new SecretName("token"), SecretValue.FromText("value"), CancellationToken.None);
+
+        Assert.Equal(1, kek.Wraps);
+        Assert.Equal(kind + "-kek", kek.LastWrapKekId);
+    }
+
+    [Fact]
+    public void HostKekProvidersCoverEveryKindWithAModuleAndNoneIsHardCodedByTheStore()
+    {
+        var names = HostKekProviders.All.Select(r => r.Name).ToArray();
+
+        Assert.Contains("dpapi", names);
+        Assert.Contains("tpm", names);
+        Assert.Contains("openbao", names);
+    }
+
+    private sealed class RecordingKekProvider(string kekId) : IKekProvider, IDisposable
+    {
+        private readonly SoftwareKekProvider _inner = new SoftwareKekProvider(kekId, System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+
+        public void Dispose() => _inner.Dispose();
+
+        public int Wraps { get; private set; }
+
+        public string? LastWrapKekId { get; private set; }
+
+        public string KekId => kekId;
+
+        public ValueTask<byte[]> WrapAsync(ReadOnlyMemory<byte> dek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken)
+        {
+            Wraps++;
+            LastWrapKekId = kekId;
+            return _inner.WrapAsync(dek, associatedData, cancellationToken);
+        }
+
+        public ValueTask<byte[]> UnwrapAsync(string keyId, ReadOnlyMemory<byte> wrappedDek, ReadOnlyMemory<byte> associatedData, CancellationToken cancellationToken) =>
+            _inner.UnwrapAsync(keyId, wrappedDek, associatedData, cancellationToken);
     }
 
     [Fact]

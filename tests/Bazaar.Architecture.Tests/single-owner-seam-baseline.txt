@@ -3,7 +3,3 @@ IPasskeyAssertionVerifier:DenyAllPasskeyVerifier
 IPasskeyAssertionVerifier:DevPasskeyAssertionVerifier
 IPasskeyAssertionVerifier:PasskeyAssertionVerifier
 IPasskeyAssertionVerifier:WebAuthnAssertionVerifier
-ITurnRunner:TurnRunAdapter
-ITurnRunner:TurnRunner
-type:TurnRunner:src/Bazaar.Server.Agents/Turns/Runner/TurnRunner.cs
-type:TurnRunner:src/Bazaar.Server.Agents/Turns/TurnRunner.cs

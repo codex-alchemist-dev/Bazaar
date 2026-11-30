@@ -15,6 +15,6 @@ host-os-check-baseline 5
 host-npgsql-baseline 23
 host-feature-files-baseline 71
 settings-doc-baseline 735
-unloaded-modules-baseline 42
-single-owner-seam-baseline 8
+unloaded-modules-baseline 40
+single-owner-seam-baseline 4
 fake-in-production-baseline 55
