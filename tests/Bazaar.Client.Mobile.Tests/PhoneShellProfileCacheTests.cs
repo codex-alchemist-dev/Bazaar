@@ -69,14 +69,15 @@ public sealed class PhoneShellProfileCacheTests : IDisposable
         cache.Save(new PhoneProfile(1, ["a", "b", "c", "d"]));
         var shell = new PhoneShell(Registry("registry.one"));
         shell.ShowCachedProfile(cache);
-        using var source = new FakePostureSource(_flat);
-        using var binder = new PostureShellBinder(source, shell, () => 900, HalfOpenLayoutPolicy.UnfoldedIfWide);
+        var width = 360.0;
+        using var source = new TestPostureSource(_flat);
+        using var binder = new PostureShellBinder(source, shell, () => width, HalfOpenLayoutPolicy.UnfoldedIfWide);
         shell.GoToPage(0);
 
-        // Folded page 2 shows "c" from the cached profile. Folding out to unfolded must keep "c" on screen.
-        source.Push(FoldSnapshot.NoFold);
+        // Folded page 2 shows "c" from the cached profile. Unfolding (the width grows) must keep "c" on screen.
         shell.GoToPage(2);
-        source.Push(_flat);
+        width = 900;
+        binder.Apply(source.Current);
 
         Assert.Equal(LayoutVariant.Unfolded, binder.Layout);
         Assert.Equal(1, shell.SelectedPage);

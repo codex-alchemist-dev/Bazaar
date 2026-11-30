@@ -1,3 +1,4 @@
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Identity.Leases;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -30,5 +31,6 @@ public sealed class IdentityComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarIdentityLeases();
+        services.AddBazaarGitHubAppTokens();
     }
 }

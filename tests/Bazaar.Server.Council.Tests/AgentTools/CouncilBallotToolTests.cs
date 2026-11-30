@@ -57,7 +57,7 @@ public class CouncilBallotToolTests
         h.AddAgents(_ada.ToString("D"), _cal.ToString("D"), _dot.ToString("D"), _eve.ToString("D"));
         var inbox = new FakeInbox();
         var service = new CouncilService(
-            h.Store, h.Events, h.Membership, h.Options, h.Clock, h.Writer, null, null, null, NullLogger<CouncilService>.Instance,
+            h.Store, h.Events, h.Membership, h.Options, h.Clock, h.Writer, null, null, null, NullLogger<CouncilService>.Instance, null,
             new AgentInboxVoteRequestSink(() => inbox));
         return new Rig(h, inbox, service, new CouncilCastBallotTool(service, h.Store));
     }
@@ -160,7 +160,7 @@ public class CouncilBallotToolTests
         var h = new CouncilHarness();
         h.AddAgents(_ada.ToString("D"), _cal.ToString("D"));
         var service = new CouncilService(
-            h.Store, h.Events, h.Membership, h.Options, h.Clock, h.Writer, null, null, null, NullLogger<CouncilService>.Instance,
+            h.Store, h.Events, h.Membership, h.Options, h.Clock, h.Writer, null, null, null, NullLogger<CouncilService>.Instance, null,
             new ThrowingSink());
 
         var voteId = await service.OpenAsync(_ada.ToString("D"), h.Motion(proposer: _ada.ToString("D")), CancellationToken.None);
