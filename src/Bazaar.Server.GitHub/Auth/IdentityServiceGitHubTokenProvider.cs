@@ -133,7 +133,8 @@ public sealed class IdentityServiceGitHubTokenProvider : IGitHubTokenProvider
                 permissions.Append(Part(name)).Append(Part(level));
             }
 
-            return new(scope.InstallationId, Part(string.Join(",", scope.RepositoryIds.Order())), permissions.ToString());
+            var names = scope.RepositoryNames is null ? string.Empty : string.Join(",", scope.RepositoryNames.Order(StringComparer.OrdinalIgnoreCase));
+            return new(scope.InstallationId, Part(string.Join(",", scope.RepositoryIds.Order())) + Part(scope.AgentId ?? string.Empty) + Part(names), permissions.ToString());
         }
 
         private static string Part(string value) => $"{value.Length}:{value}";

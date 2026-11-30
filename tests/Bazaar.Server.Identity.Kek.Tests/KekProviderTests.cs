@@ -151,6 +151,7 @@ public sealed class KekProviderTests : IDisposable
         {
             [KekComponent.KekProviderKey] = "file",
             [KekComponent.BootRootKey] = bootRoot,
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             [KekComponent.DataRootKey] = Path.Combine(_root, "data"),
         }));
         using var provider = services.BuildServiceProvider();
@@ -182,7 +183,7 @@ public sealed class KekProviderTests : IDisposable
     [Fact]
     public void OpenExisting_needs_a_boot_root()
     {
-        var configuration = new FakeConfiguration(new Dictionary<string, string?> { [KekComponent.DataRootKey] = _root });
+        var configuration = new FakeConfiguration(new Dictionary<string, string?> { ["Bazaar:Host:DataVolume:DevOptOut"] = "true", [KekComponent.DataRootKey] = _root });
 
         Assert.Throws<InvalidOperationException>(() => KekComponent.OpenExisting(configuration, KekTestRegistrations.Default));
     }
@@ -208,7 +209,7 @@ public sealed class KekProviderTests : IDisposable
     [Fact]
     public void OpenOrCreate_needs_a_boot_root()
     {
-        var configuration = new FakeConfiguration(new Dictionary<string, string?> { [KekComponent.DataRootKey] = _root });
+        var configuration = new FakeConfiguration(new Dictionary<string, string?> { ["Bazaar:Host:DataVolume:DevOptOut"] = "true", [KekComponent.DataRootKey] = _root });
 
         Assert.Throws<InvalidOperationException>(() => KekComponent.OpenOrCreate(configuration, KekTestRegistrations.Default));
     }
@@ -262,6 +263,7 @@ public sealed class KekProviderTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = _root,
             [KekComponent.KekProviderKey] = "file",
         });
@@ -282,6 +284,7 @@ public sealed class KekProviderTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = _root,
             ["Cdax:Modules:identity-kek:Enabled"] = "false",
         });

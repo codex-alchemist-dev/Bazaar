@@ -6,7 +6,8 @@ using Bazaar.Server.BrowserPool.Abstractions;
 namespace Bazaar.Server.BrowserPool.Linux;
 
 /// <summary>
-/// <see cref="IPoolVmHost"/> for a Linux pool VM in which the Bazaar process itself runs as root. Every command is a
+/// <see cref="IPoolVmHost"/> for a Linux pool VM in which the Bazaar process itself runs as root. <see cref="StartAsync"/> refuses to launch unless
+/// an <see cref="IPoolVmAttestation"/> (by default the pool VM marker file) shows the process is inside the pool VM, never on the host. Every command is a
 /// <see cref="System.Diagnostics.Process"/> started from an argument vector, with no shell. The firewall is applied with
 /// <c>nft -f -</c> and then read back; anything short of the expected state throws <see cref="PoolFirewallException"/>, and
 /// <see cref="StartAsync"/> refuses to launch unless the table, its drop rule and the session's own accept rule are in force, and then
@@ -27,6 +28,7 @@ public sealed class LinuxPoolVmHost : IPoolVmHost, IPoolDevToolsPipes
     private readonly LinuxPoolHostOptions _options;
     private readonly IFifoFactory _fifos;
     private readonly FirewallProbe _probe;
+    private readonly IPoolVmAttestation _attestation;
     private readonly ConcurrentDictionary<string, IRunningProcess> _running = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, DevToolsPipeSet> _pipes = new(StringComparer.Ordinal);
 
@@ -34,12 +36,12 @@ public sealed class LinuxPoolVmHost : IPoolVmHost, IPoolDevToolsPipes
     /// <param name="renderRuleset">Renders the complete nftables document for a rule set (the pool module's renderer). It must declare the table named in <paramref name="options"/>.</param>
     /// <param name="options">Settings; null uses the defaults.</param>
     /// <exception cref="PlatformNotSupportedException">The OS is not Linux.</exception>
-    public LinuxPoolVmHost(Func<IReadOnlyList<PoolFirewallRule>, string> renderRuleset, LinuxPoolHostOptions? options = null)
-        : this(new ProcessRunner(), renderRuleset, options, requireLinux: true, fifos: null)
+    public LinuxPoolVmHost(Func<IReadOnlyList<PoolFirewallRule>, string> renderRuleset, LinuxPoolHostOptions? options = null, IPoolVmAttestation? attestation = null)
+        : this(new ProcessRunner(), renderRuleset, options, requireLinux: true, fifos: null, attestation: attestation)
     {
     }
 
-    internal LinuxPoolVmHost(IProcessRunner runner, Func<IReadOnlyList<PoolFirewallRule>, string> renderRuleset, LinuxPoolHostOptions? options, bool requireLinux, IFifoFactory? fifos = null, IProbeListenerFactory? probeListeners = null)
+    internal LinuxPoolVmHost(IProcessRunner runner, Func<IReadOnlyList<PoolFirewallRule>, string> renderRuleset, LinuxPoolHostOptions? options, bool requireLinux, IFifoFactory? fifos = null, IProbeListenerFactory? probeListeners = null, IPoolVmAttestation? attestation = null)
     {
         if (requireLinux && !OperatingSystem.IsLinux())
         {
@@ -57,6 +59,8 @@ public sealed class LinuxPoolVmHost : IPoolVmHost, IPoolDevToolsPipes
 
         _runner = runner;
         _renderRuleset = renderRuleset;
+        // Only the internal constructor with requireLinux: false (unit tests on a non-Linux OS) may skip the marker; the public constructor never does.
+        _attestation = attestation ?? (requireLinux ? new PoolVmMarkerAttestation(_options.PoolVmMarkerPath) : new TestOnlyAttested());
         _fifos = fifos ?? new LibcFifoFactory();
         _probe = new FirewallProbe(runner, probeListeners ?? new TcpProbeListenerFactory(), _options);
     }
@@ -144,6 +148,12 @@ public sealed class LinuxPoolVmHost : IPoolVmHost, IPoolDevToolsPipes
         if (spec.Launch.Count == 0)
         {
             throw new ArgumentException("The launch command is empty.", nameof(spec));
+        }
+
+        // Doc 59 section 7: host placement is not offered. A process not attested to run in the pool VM starts nothing.
+        if (_attestation.Problem() is { } placement)
+        {
+            throw new PoolHostPlacementException(placement);
         }
 
         // Fail closed: no table, no drop rule, or no accept for this session's own proxy means no browser.
