@@ -11,7 +11,7 @@ namespace Bazaar.Server.Mail.Delivery.Postgres;
 
 /// <summary>
 /// The Postgres provider of the mail delivery store (Provider). It owns no migrations: the tables it writes are the mail core's
-/// (mail/0021 to mail/0024).
+/// (mail/0021 to mail/0025).
 /// </summary>
 public sealed class MailDeliveryPostgresComponent : ICdaxModule
 {
@@ -52,7 +52,32 @@ public static class MailDeliveryPostgresServiceCollectionExtensions
         services.TryAddSingleton<IMailDeliveryStore>(sp => sp.GetService<NpgsqlDataSource>() is { } data
             ? new PgMailDeliveryStore(data, sp.GetService<IColumnSealer>())
             : new UnavailableMailDeliveryStore());
+        services.TryAddSingleton<IOutboundMailStore>(sp => sp.GetService<NpgsqlDataSource>() is { } data
+            ? new PgOutboundMailStore(data, sp.GetService<IColumnSealer>())
+            : new UnavailableOutboundMailStore());
         return services;
+    }
+
+    /// <summary>The outbound store when Postgres is not composed: every call fails, so a submission answers "try later" and nothing is sent.</summary>
+    private sealed class UnavailableOutboundMailStore : IOutboundMailStore
+    {
+        private static InvalidOperationException Unavailable() => new("No Postgres data source is registered.");
+
+        public Task<QueuedOutbound?> EnqueueAsync(OutboundToStore mail, CancellationToken ct) => Task.FromException<QueuedOutbound?>(Unavailable());
+
+        public Task<OutboundJob?> ClaimAsync(string key, DateTimeOffset now, TimeSpan lease, int maxAttempts, CancellationToken ct) => Task.FromException<OutboundJob?>(Unavailable());
+
+        public Task<IReadOnlyList<string>> DueKeysAsync(DateTimeOffset now, int limit, CancellationToken ct) => Task.FromException<IReadOnlyList<string>>(Unavailable());
+
+        public Task MarkSentAsync(string key, string backendMessageId, DateTimeOffset now, CancellationToken ct) => Task.FromException(Unavailable());
+
+        public Task MarkRetryAsync(string key, DateTimeOffset nextAttemptAt, string reasonCode, bool refundAttempt, CancellationToken ct) => Task.FromException(Unavailable());
+
+        public Task MarkFailedAsync(string key, string reasonCode, CancellationToken ct) => Task.FromException(Unavailable());
+
+        public Task<int> FailExhaustedAsync(int maxAttempts, DateTimeOffset now, CancellationToken ct) => Task.FromException<int>(Unavailable());
+
+        public Task<OutboundBacklog> CountAsync(CancellationToken ct) => Task.FromException<OutboundBacklog>(Unavailable());
     }
 
     /// <summary>The store when Postgres is not composed: every call fails, so the receiver answers "try later".</summary>

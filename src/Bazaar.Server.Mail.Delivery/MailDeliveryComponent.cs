@@ -6,6 +6,7 @@ using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using PipelineSink = Bazaar.Server.Mail.Inbound.IInboundMailSink;
 
@@ -40,7 +41,14 @@ public sealed class MailDeliveryComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
-        services.AddModuleHealth(Manifest, ModuleProbe.Resolves<IMailDeliveryStore>("delivery-store"));
+        services.AddModuleHealth(
+            Manifest,
+            ModuleProbe.Resolves<IMailDeliveryStore>("delivery-store"),
+            // Not wired without a durable outbound store; broken when the retry worker keeps failing or a message was given up (never silent).
+            ModuleProbe.Of("outbound-worker", sp =>
+                sp.GetService<OutboundDispatcherHolder>()?.Value is null ? ProbeOutcome.NotWired
+                : sp.GetService<OutboundWorkerState>() is { Healthy: false } ? ProbeOutcome.Broken
+                : ProbeOutcome.Ok));
     }
 }
 
@@ -55,9 +63,22 @@ public static class MailDeliveryServiceCollectionExtensions
     /// and a poster or <see cref="IGcLogWriter"/>) is optional: without all of it, mail is stored only. The tier gate defaults to
     /// <see cref="ApprovalRequiredTierGate"/>, which fails closed.
     /// </summary>
-    public static IServiceCollection AddBazaarMailDelivery(this IServiceCollection services)
+    public static IServiceCollection AddBazaarMailDelivery(this IServiceCollection services, Action<OutboundOptions>? configureOutbound = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+        var outboundOptions = new OutboundOptions();
+        configureOutbound?.Invoke(outboundOptions);
+        services.TryAddSingleton(outboundOptions.Normalized());
+        services.TryAddSingleton<OutboundWorkerState>();
+        // The durable outbound store is optional: without an IOutboundMailStore the holder is empty, the worker idles and the sink keeps
+        // its in-memory send.
+        services.TryAddSingleton(sp => new OutboundDispatcherHolder(sp.GetService<IOutboundMailStore>() is { } store
+            && sp.GetService<IOutboundTierGate>() is { } gate
+            && sp.GetService<IOutboundBackendResolver>() is { } resolver
+            && sp.GetService<ISendLedger>() is { } ledger
+            ? new OutboundDispatcher(store, gate, resolver, ledger, sp.GetRequiredService<OutboundOptions>(), sp.GetService<TimeProvider>(), sp.GetService<ILogger<OutboundDispatcher>>())
+            : null));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, OutboundRetryWorker>());
         services.TryAddSingleton<IOutboundTierGate, ApprovalRequiredTierGate>();
         services.TryAddSingleton<IOutboundBackendResolver, SingleBackendResolver>();
 
@@ -93,7 +114,8 @@ public static class MailDeliveryServiceCollectionExtensions
                     sp.GetRequiredService<IOutboundTierGate>(),
                     sp.GetRequiredService<IOutboundBackendResolver>(),
                     ledger,
-                    sp.GetRequiredService<ILogger<SubmissionDeliverySink>>());
+                    sp.GetRequiredService<ILogger<SubmissionDeliverySink>>(),
+                    sp.GetRequiredService<OutboundDispatcherHolder>().Value);
         }));
         return services;
     }
