@@ -1,8 +1,12 @@
 using Bazaar.Contracts;
-using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Providers;
+using Bazaar.Server.Status;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 
-namespace Bazaar.Server.Host.Status;
+namespace Bazaar.Server.Status.Http;
 
 /// <summary>
 /// The GET-only status listener (doc 03). <c>/health/live</c> says the process is up; <c>/health/ready</c> says every readiness check passes.
@@ -15,7 +19,7 @@ public static class StatusEndpoints
     {
         routes.MapGet("/health/live", () => Results.Text("live"));
 
-        routes.MapGet("/health/ready", async (HostState state, IEnumerable<IReadinessCheck> checks, CancellationToken ct) =>
+        routes.MapGet("/health/ready", async ([FromServices] IHostStartState state, IEnumerable<IReadinessCheck> checks, CancellationToken ct) =>
         {
             var results = new List<ReadinessResult> { new("startup", state.Started, state.Started ? null : "starting") };
             if (state.Started)
@@ -31,7 +35,7 @@ public static class StatusEndpoints
                 statusCode: ready ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
         });
 
-        routes.MapGet("/status", (HostState state, ProviderCapabilityReport providers) => Results.Json(new
+        routes.MapGet("/status", ([FromServices] IHostStartState state, [FromServices] ProviderCapabilityReport providers) => Results.Json(new
         {
             version = ProductVersion.Informational,
             codename = ProductVersion.CurrentCodename,

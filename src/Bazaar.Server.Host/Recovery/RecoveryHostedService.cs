@@ -1,4 +1,5 @@
 using Bazaar.Server.Host.Startup;
+using Bazaar.Server.Status;
 
 namespace Bazaar.Server.Host.Recovery;
 

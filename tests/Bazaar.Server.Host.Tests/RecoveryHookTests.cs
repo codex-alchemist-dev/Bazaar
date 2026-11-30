@@ -1,5 +1,6 @@
 using Bazaar.Server.Agents.Recovery;
 using Bazaar.Server.Host.Recovery;
+using Bazaar.Server.Status;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 

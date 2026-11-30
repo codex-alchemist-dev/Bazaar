@@ -2,12 +2,11 @@ using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Search;
 using Bazaar.Server.Agents.LoopGuard;
+using Bazaar.Server.Host.Recovery;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Gateway.Usage;
-using Bazaar.Server.Host.Recovery;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.LoopGuard;
 using Bazaar.Server.LoopGuard.Postgres;
@@ -25,6 +24,8 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Souls.Postgres;
+using Bazaar.Server.Status;
+using Bazaar.Server.Status.Http;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;
@@ -41,10 +42,9 @@ public static class HostCompositionExtensions
     public static IServiceCollection AddBazaarHostRuntime(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddOptions<BazaarStatusOptions>().Bind(configuration.GetSection(BazaarStatusOptions.SectionName)).ValidateOnStart();
-        services.AddSingleton<IValidateOptions<BazaarStatusOptions>, BazaarStatusOptionsValidator>();
         services.AddOptions<BazaarReadinessOptions>().Bind(configuration.GetSection(BazaarReadinessOptions.SectionName));
         services.TryAddSingleton<HostState>();
+        services.TryAddSingleton<IHostStartState>(sp => sp.GetRequiredService<HostState>());
         services.TryAddSingleton<IAdminStatusSource, HostAdminStatusSource>();
         services.TryAddSingleton<HostExitCode>();
         // Managed PostgreSQL (packaging.md P5). External mode is the default and leaves the configured secret reference in charge.

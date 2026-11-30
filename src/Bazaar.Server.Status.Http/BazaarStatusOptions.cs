@@ -1,6 +1,7 @@
 using System.Net;
+using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Status;
+namespace Bazaar.Server.Status.Http;
 
 /// <summary>
 /// Where the status listener binds (doc 03, <c>host.status.bind</c> and <c>host.status.port</c>). <c>loopback</c> is the default. A non-loopback

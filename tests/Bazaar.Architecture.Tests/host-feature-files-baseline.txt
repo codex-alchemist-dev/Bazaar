@@ -64,8 +64,5 @@ src/Bazaar.Server.Host/Lucky/PgLuckyRunSink.cs
 src/Bazaar.Server.Host/Lucky/PgLuckyRunStore.cs
 src/Bazaar.Server.Host/Recovery/RecoveryHook.cs
 src/Bazaar.Server.Host/Recovery/RecoveryHostedService.cs
-src/Bazaar.Server.Host/Status/BazaarStatusOptions.cs
-src/Bazaar.Server.Host/Status/HostAdminStatus.cs
-src/Bazaar.Server.Host/Status/StatusEndpoints.cs
 src/Bazaar.Server.Host/Wire/GcForkTargetProvisioner.cs
 src/Bazaar.Server.Host/Wire/ReplayWireAdapters.cs
