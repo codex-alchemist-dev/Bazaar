@@ -121,6 +121,37 @@ public sealed class PowerShellHyperVHost(IHyperVCommandRunner runner, string scr
     }
 
     /// <inheritdoc />
+    public async Task CopyFileToGuestAsync(string vmName, string hostSourcePath, string guestDestinationPath, CancellationToken ct)
+    {
+        RequireVmName(vmName);
+        RequireHostFilePath(hostSourcePath);
+        RequireGuestPath(guestDestinationPath);
+
+        await RunAsync(
+            ["-Operation", "CopyFile", "-Name", vmName, "-SourcePath", hostSourcePath, "-DestinationPath", guestDestinationPath],
+            "copy a file into the guest",
+            ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> GetVmIdAsync(string vmName, CancellationToken ct)
+    {
+        RequireVmName(vmName);
+        var result = await RunRawAsync(["-Operation", "VmId", "-Name", vmName], ct).ConfigureAwait(false);
+        EnsureSuccess(result, "read the VM id");
+
+        var printed = result.StandardOutput.Trim();
+        if (printed == "Missing")
+        {
+            return null;
+        }
+
+        return Guid.TryParse(printed, out var id) && id != Guid.Empty
+            ? id
+            : throw new HyperVCommandException("Hyper-V returned no VM id.");
+    }
+
+    /// <inheritdoc />
     public void Dispose() => _installGate.Dispose();
 
     private Task Simple(string operation, string vmName, CancellationToken ct)
@@ -219,6 +250,33 @@ public sealed class PowerShellHyperVHost(IHyperVCommandRunner runner, string scr
             || path.Split('\\', '/').Contains(".."))
         {
             throw new ArgumentException("The parent disk must be a full local path to a .vhdx file.", parameter);
+        }
+    }
+
+    private static void RequireHostFilePath(string path)
+    {
+        // A plain local file: fully qualified, no wildcards, control characters, UNC or '..' segments.
+        if (string.IsNullOrEmpty(path)
+            || !Path.IsPathFullyQualified(path)
+            || path.StartsWith(@"\\", StringComparison.Ordinal)
+            || path.StartsWith("//", StringComparison.Ordinal)
+            || path.Any(c => char.IsControl(c) || c is '*' or '?' or '[' or ']' or '<' or '>' or '|' or '"')
+            || path.Split('\\', '/').Contains(".."))
+        {
+            throw new ArgumentException("The host file must be a full local path.", nameof(path));
+        }
+    }
+
+    private static void RequireGuestPath(string path)
+    {
+        // An absolute guest path: a drive path (C:\...) or a rooted POSIX path (/...), with no control characters or '..' segments.
+        if (string.IsNullOrEmpty(path)
+            || !(path.StartsWith('/') || (path.Length >= 3 && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] == '\\'))
+            || path.Any(char.IsControl)
+            || path.Contains('"')
+            || path.Split('\\', '/').Contains(".."))
+        {
+            throw new ArgumentException("The guest path must be an absolute Windows or Linux path.", nameof(path));
         }
     }
 

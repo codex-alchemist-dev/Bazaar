@@ -12,15 +12,17 @@ public static class HyperVScript
 {
     /// <summary>The operations the script accepts, in the order of its <c>ValidateSet</c>.</summary>
     public static IReadOnlyList<string> Operations { get; } =
-        ["CreateDisk", "CreateVm", "Start", "Stop", "Save", "Checkpoint", "Restore", "Remove", "State"];
+        ["CreateDisk", "CreateVm", "Start", "Stop", "Save", "Checkpoint", "Restore", "Remove", "State", "CopyFile", "VmId"];
 
     public const string Text = """
         [CmdletBinding()]
         param(
-            [Parameter(Mandatory)][ValidateSet('CreateDisk', 'CreateVm', 'Start', 'Stop', 'Save', 'Checkpoint', 'Restore', 'Remove', 'State')][string]$Operation,
+            [Parameter(Mandatory)][ValidateSet('CreateDisk', 'CreateVm', 'Start', 'Stop', 'Save', 'Checkpoint', 'Restore', 'Remove', 'State', 'CopyFile', 'VmId')][string]$Operation,
             [Parameter(Mandatory)][ValidatePattern('^bazaar-[0-9a-f]{32}$')][string]$Name,
             [string]$ParentPath,
             [string]$DiskPath,
+            [string]$SourcePath,
+            [string]$DestinationPath,
             [ValidateSet('Windows', 'Linux')][string]$GuestOs,
             [ValidateRange(1, 64)][int]$Vcpu = 2,
             [ValidateRange(512, 1048576)][int]$MemoryMb = 2048,
@@ -105,6 +107,14 @@ public static class HyperVScript
             'State' {
                 $vm = Get-VM -Name $Name -ErrorAction SilentlyContinue
                 if ($null -eq $vm) { 'Missing' } else { [string]$vm.State }
+            }
+            'CopyFile' {
+                # Host to guest only. The guest's Guest Service Interface must be enabled (see the note in CreateVm).
+                Copy-VMFile -Name $Name -SourcePath $SourcePath -DestinationPath $DestinationPath -FileSource Host -CreateFullPath -Force
+            }
+            'VmId' {
+                $vm = Get-VM -Name $Name -ErrorAction SilentlyContinue
+                if ($null -eq $vm) { 'Missing' } else { [string]$vm.Id }
             }
         }
         """;

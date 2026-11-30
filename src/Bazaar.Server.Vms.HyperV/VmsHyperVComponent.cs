@@ -1,8 +1,10 @@
 using Bazaar.Server.Vms.Lifecycle;
+using Bazaar.Server.VmTransport;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Vms.HyperV;
 
@@ -32,6 +34,10 @@ public sealed class VmsHyperVComponent : ICdaxModule
         if (HyperVBackendFactory.TryCreate(configuration) is { } backend)
         {
             services.AddVmBackend(VmBackendKeys.HyperV, _ => backend);
+
+            // The guest peer id the transport uses for a Hyper-V guest (the hypervisor's VM GUID). The port is single, so TryAdd: a host that
+            // registered its own resolver first keeps it.
+            services.TryAddSingleton<IGuestPeerIdResolver>(new HyperVGuestPeerIds(backend.Host));
         }
     }
 }
