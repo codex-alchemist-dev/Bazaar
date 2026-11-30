@@ -138,6 +138,8 @@ internal static class Program
         var gcList = new GcListViewModel(gcChats.Open, gc => GcListViewModel.LastReadFrom(cursors, gc));
         // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
         var sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(SharedWireCursorPath()), "panes-" + Environment.MachineName.ToLowerInvariant(), "windows", "bazaar-windows");
+        // Agent presence rides the panes' socket (docs/design/23): the Presence pane reads it.
+        var presence = Bazaar.Client.Presence.PresenceWiring.Attach(sharedWire.Client);
         sharedWire.Start();
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
@@ -180,6 +182,7 @@ internal static class Program
                 .WithHiveGrants(sharedWire.Requester)
                 .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(sharedWire.Requester))
                 .With<Bazaar.Client.Abstractions.Panes.PaneRefresh>(paneRefresh)
+                .With<Bazaar.Client.Presence.Abstractions.IAgentPresenceView>(presence)
                 .WithSoulProfiles(ClientServer.Current)
                 // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
                 .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}"))),
@@ -352,6 +355,7 @@ internal static class Program
             gcChats.DisposeAsync().AsTask().GetAwaiter().GetResult();
             athanor?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             studio?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            presence.Dispose();
             sharedWire.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminals.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminalWire?.DisposeAsync().AsTask().GetAwaiter().GetResult();

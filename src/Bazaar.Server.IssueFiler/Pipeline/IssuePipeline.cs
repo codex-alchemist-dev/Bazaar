@@ -33,6 +33,8 @@ public sealed class IssuePipeline : IIssueSignalIntake
     private readonly Dictionary<string, IIssueSink> _sinks;
     private readonly Dictionary<string, IIssueTemplate> _templates;
     private readonly TimeProvider _clock;
+    private readonly IIssueFilerSettingsRefresher? _settings;
+    private long _refreshedAtTicks;
 
     /// <summary>Creates the pipeline.</summary>
     public IssuePipeline(
@@ -46,11 +48,13 @@ public sealed class IssuePipeline : IIssueSignalIntake
         IIssueRateStore rates,
         IEnumerable<IIssueSink> sinks,
         IEnumerable<IIssueTemplate> templates,
-        TimeProvider? clock = null)
+        TimeProvider? clock = null,
+        IIssueFilerSettingsRefresher? settings = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(sinks);
         ArgumentNullException.ThrowIfNull(templates);
+        _settings = settings;
         _options = options.Value;
         _gate = gate ?? throw new ArgumentNullException(nameof(gate));
         _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
@@ -69,6 +73,7 @@ public sealed class IssuePipeline : IIssueSignalIntake
     {
         ArgumentNullException.ThrowIfNull(signal);
         ArgumentNullException.ThrowIfNull(submittedBy);
+        await RefreshSettingsAsync(ct).ConfigureAwait(false);
         if (!_options.Enabled || string.IsNullOrWhiteSpace(_options.Destination))
         {
             return new IntakeResult(IntakeOutcome.Refused, "disabled");
@@ -129,6 +134,23 @@ public sealed class IssuePipeline : IIssueSignalIntake
         }
 
         return await FollowUpAsync(now, clean, group, summary, template, sink, target, reference, mode, ct).ConfigureAwait(false);
+    }
+
+    private async ValueTask RefreshSettingsAsync(CancellationToken ct)
+    {
+        if (_settings is null)
+        {
+            return;
+        }
+
+        var now = _clock.GetUtcNow().UtcTicks;
+        if (now - Interlocked.Read(ref _refreshedAtTicks) < TimeSpan.FromSeconds(15).Ticks)
+        {
+            return;
+        }
+
+        Interlocked.Exchange(ref _refreshedAtTicks, now);
+        await _settings.RefreshAsync(ct).ConfigureAwait(false);
     }
 
     private static string? Validate(IssueSignal s)

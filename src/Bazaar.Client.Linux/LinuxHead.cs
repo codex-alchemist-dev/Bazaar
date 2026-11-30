@@ -38,6 +38,8 @@ using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.Posture;
 using Bazaar.Client.Preferences;
 using Bazaar.Client.Preferences.Abstractions;
+using Bazaar.Client.Presence;
+using Bazaar.Client.Presence.Abstractions;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
@@ -98,6 +100,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
     private readonly SharedWireClient _sharedWire;
+    private readonly PresenceReceiver _presence;
     private PaneModelFeeds _feeds = new();
     private readonly PaneRefresh _paneRefresh = new();
     private int _disposed;
@@ -130,6 +133,8 @@ internal sealed class LinuxHead : IAsyncDisposable
         Directory.CreateDirectory(options.Paths.StateDirectory);
         // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
         _sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(Path.Combine(options.Paths.StateDirectory, "panes-cursors.json")), "panes-" + Environment.MachineName.ToLowerInvariant(), "linux", options.ClientBuild);
+        // Agent presence rides the panes' socket (docs/design/23): the Presence pane and the head's other presence views read it.
+        _presence = PresenceWiring.Attach(_sharedWire.Client);
         _sharedWire.Start();
         // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
         _terminalWire = options.Settings is { } server
@@ -174,6 +179,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .WithHiveGrants(_sharedWire.Requester)
             .With<PaneRefresh>(_paneRefresh)
             .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(_sharedWire.Requester))
+            .With<IAgentPresenceView>(_presence)
             .WithSoulProfiles(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(_gcList);
@@ -354,6 +360,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
+        _presence.Dispose();
         await _sharedWire.DisposeAsync().ConfigureAwait(false);
         await _gcChats.DisposeAsync().ConfigureAwait(false);
 
