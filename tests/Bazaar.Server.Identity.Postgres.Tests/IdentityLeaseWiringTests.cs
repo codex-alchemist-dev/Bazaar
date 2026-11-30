@@ -102,24 +102,12 @@ public sealed class IdentityLeaseWiringTests
 
     private static async Task InsertCredentialAsync(NpgsqlDataSource dataSource, string soulId, string service, CancellationToken ct)
     {
-        var dek = Guid.NewGuid();
-        await using (var dekCmd = dataSource.CreateCommand(
-            "INSERT INTO soul_dek (dek_id, scope, wrapped_dek, kek_id) VALUES ($1, 'test', $2, 'kek-1')"))
-        {
-            dekCmd.Parameters.AddWithValue(dek);
-            dekCmd.Parameters.AddWithValue(RandomNumberGenerator.GetBytes(32));
-            await dekCmd.ExecuteNonQueryAsync(ct);
-        }
-
         await using var cmd = dataSource.CreateCommand(
-            "INSERT INTO credential (credential_id, soul_id, service, kind, handle, ciphertext, nonce, dek_id, tier, status) " +
-            "VALUES ($1, $2, $3, 'oauth', 'handle', $4, $5, $6, 'ordinary', 'active')");
+            "INSERT INTO credential (credential_id, soul_id, service, kind, handle, tier, status) " +
+            "VALUES ($1, $2, $3, 'oauth', 'handle', 'ordinary', 'active')");
         cmd.Parameters.AddWithValue(Guid.NewGuid());
         cmd.Parameters.AddWithValue(soulId);
         cmd.Parameters.AddWithValue(service);
-        cmd.Parameters.AddWithValue(RandomNumberGenerator.GetBytes(16));
-        cmd.Parameters.AddWithValue(RandomNumberGenerator.GetBytes(12));
-        cmd.Parameters.AddWithValue(dek);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 

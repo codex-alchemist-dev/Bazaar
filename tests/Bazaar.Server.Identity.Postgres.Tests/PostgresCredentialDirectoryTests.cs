@@ -31,27 +31,15 @@ public sealed class PostgresCredentialDirectoryTests
         DateTimeOffset? expiresAt,
         CancellationToken ct)
     {
-        var dek = Guid.NewGuid();
-        await using (var dekCmd = dataSource.CreateCommand(
-            "INSERT INTO soul_dek (dek_id, scope, wrapped_dek, kek_id) VALUES ($1, 'test', $2, 'kek-1')"))
-        {
-            dekCmd.Parameters.AddWithValue(dek);
-            dekCmd.Parameters.AddWithValue(RandomNumberGenerator.GetBytes(32));
-            await dekCmd.ExecuteNonQueryAsync(ct);
-        }
-
         var credential = Guid.NewGuid();
         await using var cmd = dataSource.CreateCommand(
-            "INSERT INTO credential (credential_id, soul_id, service, kind, handle, ciphertext, nonce, dek_id, tier, status, created_at, expires_at) " +
-            "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ordinary', $9, $10, $11)");
+            "INSERT INTO credential (credential_id, soul_id, service, kind, handle, tier, status, created_at, expires_at) " +
+            "VALUES ($1, $2, $3, $4, $5, 'ordinary', $6, $7, $8)");
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = credential });
         cmd.Parameters.Add(new NpgsqlParameter<string?> { TypedValue = soulId });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = service });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = kind });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = $"handle-{Guid.NewGuid():N}" });
-        cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = RandomNumberGenerator.GetBytes(16) });
-        cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = RandomNumberGenerator.GetBytes(12) });
-        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = dek });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = status });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = createdAt });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset?> { TypedValue = expiresAt });

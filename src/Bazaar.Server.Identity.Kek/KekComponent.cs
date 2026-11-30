@@ -147,12 +147,6 @@ public sealed class KekComponent : ICdaxModule
             }
         });
         services.AddHostedService<KekStartupOpener>();
-        // The ISoulDekStore comes from the provider project (AddBazaarIdentityKekPostgres); the host composes it.
-        services.AddSingleton(sp => new SoulDekService(
-            sp.GetRequiredService<IKekProvider>(),
-            sp.GetRequiredService<ISoulDekStore>(),
-            sp.GetService<IKekAuditSink>()));
-
         // With a host audit log present, one custody entry is written at start (doc 14). Without one the recorder does nothing.
         services.AddHostedService(sp => new KekCustodyRecorder(
             sp.GetService<IAuditLog>() is { } log ? new AuditLogKekSink(log) : null,

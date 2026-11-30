@@ -8,8 +8,8 @@ using Microsoft.Extensions.Time.Testing;
 namespace Bazaar.Server.Identity.Postgres.Tests;
 
 /// <summary>
-/// The access-token signing key over the one secret store (doc 14 "One secret store"): rotation, retirement, clearing and the copy
-/// from the legacy <c>soul_dek</c> rows. In-memory index and legacy rows, real <see cref="SecretStore"/>; no PostgreSQL needed.
+/// The access-token signing key over the one secret store (doc 14 "One secret store"): rotation, retirement and clearing.
+/// In-memory index, real <see cref="SecretStore"/>; no PostgreSQL needed.
 /// </summary>
 public sealed class SecretStoreSigningKeyTests
 {
@@ -83,82 +83,6 @@ public sealed class SecretStoreSigningKeyTests
         Assert.Null(rows.Single(r => r.DekId == a.DekId).WrappedDek);
         Assert.NotNull(rows.Single(r => r.DekId == b.DekId).WrappedDek);
         Assert.NotNull(rows.Single(r => r.DekId == c.DekId).WrappedDek);
-    }
-
-    [Fact]
-    public async Task Seeded_legacy_rows_are_copied_marked_and_the_signer_reads_the_same_keys_through_the_new_store()
-    {
-        var legacy = new InMemorySigningKeyStore();
-        var old = Key(_t0);
-        var live = Key(_t0.AddDays(1));
-        await legacy.RotateAsync(old, _t0, Ct);
-        await legacy.RotateAsync(live, _t0.AddDays(1), Ct);
-        var index = new FakeIndex();
-        var secrets = NewSecrets();
-        var marker = new FakeMarker();
-        var copier = new LegacySigningKeyCopier(legacy, marker, index, secrets, new FakeTimeProvider(_t0));
-
-        var report = await copier.CopyAllAsync(_scope, Ct);
-
-        Assert.Equal(2, report.Copied);
-        Assert.Empty(report.Failed);
-        Assert.Equal(2, marker.Marked.Count);
-        var store = new SecretStoreSigningKeyStore(index, secrets, new FakeTimeProvider(_t0));
-        var read = await store.GetLiveAsync(_scope, Ct);
-        Assert.Equal(live.DekId, read!.DekId);
-        Assert.Equal(live.WrappedDek, read.WrappedDek);
-        var oldRow = (await store.ListAsync(_scope, Ct)).Single(r => r.DekId == old.DekId);
-        Assert.Equal(old.WrappedDek, oldRow.WrappedDek);
-        Assert.Equal(_t0.AddDays(1), oldRow.RetiredAt);
-        // The legacy rows are unchanged.
-        Assert.Equal(live.WrappedDek, (await legacy.GetLiveAsync(_scope, Ct))!.WrappedDek);
-    }
-
-    [Fact]
-    public async Task A_second_copy_pass_verifies_and_writes_nothing_new_and_a_cleared_legacy_row_is_skipped()
-    {
-        var legacy = new InMemorySigningKeyStore();
-        var a = Key(_t0);
-        var b = Key(_t0.AddDays(1));
-        await legacy.RotateAsync(a, _t0, Ct);
-        await legacy.RotateAsync(b, _t0.AddDays(1), Ct);
-        await legacy.ClearRetiredWrapsAsync(_scope, _t0.AddDays(1), Ct);
-        var copier = new LegacySigningKeyCopier(legacy, new FakeMarker(), new FakeIndex(), NewSecrets(), new FakeTimeProvider(_t0));
-        await copier.CopyAllAsync(_scope, Ct);
-
-        var second = await copier.CopyAllAsync(_scope, Ct);
-
-        Assert.Equal(0, second.Copied);
-        Assert.Equal(1, second.AlreadyCopied);
-    }
-
-    [Fact]
-    public async Task A_copied_live_key_does_not_displace_a_live_key_the_new_store_already_made()
-    {
-        var legacy = new InMemorySigningKeyStore();
-        var oldLive = Key(_t0);
-        await legacy.RotateAsync(oldLive, _t0, Ct);
-        var index = new FakeIndex();
-        var secrets = NewSecrets();
-        var store = new SecretStoreSigningKeyStore(index, secrets, new FakeTimeProvider(_t0));
-        var fresh = Key(_t0.AddDays(2));
-        await store.RotateAsync(fresh, _t0.AddDays(2), Ct);
-
-        await new LegacySigningKeyCopier(legacy, new FakeMarker(), index, secrets, new FakeTimeProvider(_t0.AddDays(2))).CopyAllAsync(_scope, Ct);
-
-        Assert.Equal(fresh.DekId, (await store.GetLiveAsync(_scope, Ct))!.DekId);
-        Assert.NotNull((await store.ListAsync(_scope, Ct)).Single(r => r.DekId == oldLive.DekId).RetiredAt);
-    }
-
-    private sealed class FakeMarker : ILegacySigningKeyMarker
-    {
-        public List<Guid> Marked { get; } = [];
-
-        public ValueTask MarkCopiedAsync(Guid dekId, DateTimeOffset copiedAt, CancellationToken cancellationToken = default)
-        {
-            Marked.Add(dekId);
-            return ValueTask.CompletedTask;
-        }
     }
 
     private sealed class FakeIndex : ISigningKeyIndex

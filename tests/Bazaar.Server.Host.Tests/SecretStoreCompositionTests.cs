@@ -37,20 +37,11 @@ public sealed class SecretStoreCompositionTests
         Assert.Contains(services, descriptor => descriptor.ServiceType == typeof(ISecretStore));
     }
 
-    [Fact]
-    public void EnabledFalseRegistersNoStore()
-    {
-        var services = new ServiceCollection();
-
-        services.AddBazaarSecretStore(Config(("Bazaar:Secrets:Enabled", "false")));
-
-        Assert.DoesNotContain(services, descriptor => descriptor.ServiceType == typeof(ISecretStore));
-    }
-
     [Theory]
     [InlineData("Bazaar:Secrets:Kek", "secret-service")]
     [InlineData("Bazaar:Secrets:Kek", "none")]
     [InlineData("Bazaar:Secrets:KekId", "installation-kek-v1")]
+    [InlineData("Bazaar:Secrets:Enabled", "false")]
     public void RemovedKekSettingsFailTheStartInsteadOfChangingCustody(string key, string value)
     {
         var ex = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddBazaarSecretStore(Config((key, value))));
