@@ -1,6 +1,7 @@
 using Bazaar.Server.Coding.Checks;
+using Bazaar.Server.Verification.Rules;
 
-namespace Bazaar.Server.Coding.Tests.Checks;
+namespace Bazaar.Server.Verification.Tests.Rules;
 
 /// <summary>Summary rules (doc 17, Verification): a pass needs a clean build, only allowed flags, and no count drop.</summary>
 public sealed class CheckSummaryTests
