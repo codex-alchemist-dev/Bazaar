@@ -199,8 +199,8 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 
 | Name | What it is | Status | Owning doc or code |
 |---|---|---|---|
-| Wire protocol | JSON via source-generated `System.Text.Json` behind `IWireCodec`. Non-.NET clients are a Rust fallback only. | Partly built: JSON codec in `src/Bazaar.Server.Wire`; `/ws` is mapped by `UseBazaarWire`, the Host's default authenticator denies every connection, and the only other authenticator is the dev one behind `DevAuth:Enabled`. No production authenticator is registered yet (checked 2026-11-30). | `docs/design/02`, `docs/spikes/S6.md` |
-| Wire transport and sync | WebSocket transport, reconnect, replay, idempotent requests. | Partly built (same route status as the wire protocol row) | `docs/design/02` |
+| Wire protocol | JSON via source-generated `System.Text.Json` behind `IWireCodec`. Non-.NET clients are a Rust fallback only. The socket is mapped at `/ws` and accepts the session access token that sign-in issues (`Bazaar.Server.Remote.Wire`, tested end to end with in-memory stores). Not yet checked against a real browser or phone sign-in, a real Postgres host, or a shipped client that sends the credential. | Partly built | `docs/design/02`, `docs/spikes/S6.md` |
+| Wire transport and sync | WebSocket transport, reconnect, replay, idempotent requests. Authentication of the socket works with the session token (see Wire protocol); no shipped client sends a credential yet. | Partly built | `docs/design/02` |
 | Protobuf codec | Rejected by the S6 decision. | Rejected | `docs/design/02` WP13 |
 | Bazaar.Architecture.Tests | Architecture rules: migration namespace freeze, boundary checks. | Shipped | `tests/Bazaar.Architecture.Tests` |
 

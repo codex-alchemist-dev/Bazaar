@@ -339,7 +339,7 @@ memory_spool(spool_id uuid pk, agent_id uuid, payload jsonb, created_at timestam
 
 ### 11. Vault-backed implementation (`GitMemoryVault`) [PROPOSED; implements 2, 3, 8 and doc 18 "Write path"]
 
-The module `Bazaar.Server.Memory` implements `IMemoryVault` over the Vault's git repository. It is the seam that the memory tools, the write queue and the Constellation graph sink (`MemoryGraphSink.Wrap`) bind to. It adds no spec; it follows doc 18.
+The Constellation module (`Bazaar.Server.Constellation`, namespace `Bazaar.Server.Constellation.Memory.GitVault`; doc 19 "Agent memory governance") implements `IMemoryVault` over the Vault's git repository. It is the seam that the memory tools, the write queue and the Constellation graph sink (`MemoryGraphSink.Wrap`) bind to. It adds no spec; it follows doc 18.
 
 - **Reads.** All reads are of the main checkout's head commit through `IGitProvider` (`ReadTextAsync`, `ListFilesAsync`), so a read never sees a half-merged tree. A missing file is `null`. `FindNoteByIdAsync` resolves an id from a map of `agents/` and `shared/` notes, rebuilt when the head commit moves; files that do not parse as notes are left out. Reads are raw; callers apply `IVaultAccess`.
 - **Lexical search.** Through a seam `IMemoryLexicalIndex` (default implementation: the Vault search service, owner caller, results cut to the area prefix). It returns note paths as `RankedHit.Id`.
