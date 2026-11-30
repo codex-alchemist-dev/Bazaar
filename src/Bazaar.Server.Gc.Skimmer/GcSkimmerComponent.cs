@@ -20,7 +20,7 @@ public sealed class GcSkimmerComponent : ICdaxModule
         DependsOn: ["skimmer", "gc"],
         Provides: ["skimmer:gc-source"],
         EnabledByDefault: false,
-        Description: "GC side of the Skimmer Bouncer, which queues unmentioned messages for review. Off by default until enabled.",
+        Description: "GC side of the Skimmer Bouncer: reads new messages and records shadow decisions, and queues nothing yet. Off by default until enabled.",
         Tags: ["chat", "safety", "optional"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
