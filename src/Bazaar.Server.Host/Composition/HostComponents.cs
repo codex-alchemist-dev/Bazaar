@@ -245,6 +245,8 @@ public static class HostComponents
         new MemberRosterComponent(),
         new StatusProvidersComponent(),
         new ConstellationComponent(),
+        new Bazaar.Server.GitSolarSystem.GitSolarSystemComponent(),
+        new LibGit2HistoryComponent(),
         new BackupComponent(),
         new SearchComponent(),
         new PgFtsSearchComponent(),
