@@ -163,7 +163,7 @@ public sealed class MailCredentialRouteTests
         }
     }
 
-    // Stands in for HttpSurfaceEndpoints.Guarded: the bearer is the principal kind; none or unknown is 401, "limited" is the rate bucket's 429.
+    // Stands in for HttpCallerGuard.Guarded: the bearer is the principal kind; none or unknown is 401, "limited" is the rate bucket's 429.
     private static Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run)
     {
         var header = http.Request.Headers.Authorization.ToString();

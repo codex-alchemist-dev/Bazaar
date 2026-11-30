@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.EngineDispatch;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Sync;
@@ -18,12 +19,26 @@ public static class EngineRelayServiceCollectionExtensions
     public static IServiceCollection AddBazaarEngineRelay(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<IRelayTargetDirectory, WireRelayTargetDirectory>();
-        services.TryAddSingleton<IRelayPublisher>(sp => new WireRelayPublisher(
-            sp.GetRequiredService<IWireConnectionDirectory>(),
-            deviceId => sp.GetRequiredService<EngineRelayBroker>().DeviceClosed(deviceId),
-            sp.GetService<SyncOptions>(),
-            sp.GetService<TimeProvider>()));
+        // Both need the wire kernel's connection directory. Without the wire module there is no device to relay to: the directory finds
+        // no target (the call fails at once, nothing is queued) and the publisher refuses. The two handlers below are only ever
+        // resolved by the wire kernel, so without it they sit idle.
+        Type[] wireNeeds = [typeof(IWireConnectionDirectory)];
+        services.TryAddSingletonOrUnavailable<IRelayTargetDirectory>(
+            "engine-relay",
+            "target-directory",
+            wireNeeds,
+            sp => new WireRelayTargetDirectory(sp.GetRequiredService<IWireConnectionDirectory>()),
+            _ => new NoRelayTargetDirectory());
+        services.TryAddSingletonOrUnavailable<IRelayPublisher>(
+            "engine-relay",
+            "publisher",
+            wireNeeds,
+            sp => new WireRelayPublisher(
+                sp.GetRequiredService<IWireConnectionDirectory>(),
+                deviceId => sp.GetRequiredService<EngineRelayBroker>().DeviceClosed(deviceId),
+                sp.GetService<SyncOptions>(),
+                sp.GetService<TimeProvider>()),
+            part => new UnavailableRelayPublisher(part));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, EngineRelayResultHandler>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IWireRequestHandler, EngineGrantVerifyHandler>());
         return services;

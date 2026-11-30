@@ -30,7 +30,7 @@ internal sealed partial class MailCredentialJson : JsonSerializerContext;
 
 /// <summary>
 /// Owner-only mailbox credential routes for the built-in mail server (docs/design/22 WP9; PROPOSED, 2026-11-30). The host passes
-/// <c>HttpSurfaceEndpoints.Guarded</c> (TLS rule, bearer check, rate bucket), which answers 401 without a valid bearer and runs the
+/// <c>HttpCallerGuard.Guarded</c> (TLS rule, bearer check, rate bucket), which answers 401 without a valid bearer and runs the
 /// route with the signed-in principal; only the owner passes, any other principal gets 403. The routes call
 /// <see cref="IMailboxCredentialService"/> as <see cref="MailboxCredentialCaller.Owner"/> (which audits issue and revoke); mailbox-owner
 /// self-service is not exposed here. Without the service every route answers 503.
