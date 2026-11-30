@@ -16,6 +16,22 @@ public static class DashboardPaneView
         var sections = new StackPanel();
         ThemeBinding.BindLength(sections, "space.md", gap => sections.Spacing = gap);
         var badges = new Dictionary<(string Section, string Label), CountBadge>();
+        if (dashboard.Sections.Count == 0)
+        {
+            // Doc 28 start screen: say what will appear, and why it is empty, instead of drawing nothing.
+            var empty = new TextBlock { Text = "Nothing since you were last here.", FontWeight = FontWeight.SemiBold, FontSize = 16 };
+            var hint = new TextBlock
+            {
+                Text = "Unread chats and mentions, decisions waiting for you, agents and the board, and build health and usage appear here as the server reports them.",
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 520,
+                HorizontalAlignment = HorizontalAlignment.Left,
+            };
+            ThemeBinding.BindBrush(hint, TextBlock.ForegroundProperty, "color.text.secondary");
+            sections.Children.Add(empty);
+            sections.Children.Add(hint);
+        }
+
         foreach (var section in dashboard.Sections)
         {
             sections.Children.Add(new TextBlock { Text = section.Title, FontWeight = FontWeight.SemiBold });

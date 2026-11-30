@@ -48,12 +48,13 @@ public class LayoutRendererTests
     }
 
     [AvaloniaFact]
-    public void Tabs_get_one_tab_per_child_headed_by_the_pane_id()
+    public void Tabs_get_one_tab_per_child_named_for_the_pane_kind_never_its_raw_id()
     {
-        var tabs = (TabControl)new LayoutRenderer(Registry([])).Render(
-            new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("k.ok", "first"), Pane("k.ok", "second")]));
+        var tabs = new LayoutRenderer(Registry([])).Render(
+            new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("k.ok", "first"), Pane("bazaar.vault-search", "second")]));
 
-        Assert.Equal(["first", "second"], tabs.Items.OfType<TabItem>().Select(t => (string)t.Header!));
+        Assert.Equal(LayoutRenderer.TabsName, tabs.Name);
+        Assert.Equal(["Ok", "Vault"], tabs.GetLogicalDescendants().OfType<Button>().Where(b => b.Name == LayoutRenderer.TabName).Select(b => ((TextBlock)((StackPanel)b.Content!).Children[0]).Text));
     }
 
     [AvaloniaFact]
