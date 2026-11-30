@@ -19,6 +19,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Client.Panes.Avalonia\Bazaar.Client.Panes.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Chat.Avalonia\Bazaar.Client.Chat.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Core\Bazaar.Client.Core.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Client.PaneFeeds\Bazaar.Client.PaneFeeds.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Mobile\Bazaar.Client.Mobile.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Dashboard\Bazaar.Client.Dashboard.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Client.Dashboard.Avalonia\Bazaar.Client.Dashboard.Avalonia.csproj" />
