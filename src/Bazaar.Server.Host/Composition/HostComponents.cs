@@ -125,6 +125,8 @@ using Bazaar.Server.Retention.Gateway;
 using Bazaar.Server.SealedGit;
 using Bazaar.Server.SealedGit.Linux;
 using Bazaar.Server.SealedGit.Windows;
+using Bazaar.Server.SealedBootstrap;
+using Bazaar.Server.SealedPassport;
 using Bazaar.Server.SealedStorage;
 using Bazaar.Server.SealedVault;
 using Bazaar.Server.Secrets.Postgres;
@@ -269,6 +271,14 @@ public static class HostComponents
         new LinuxSealedGitComponent(),
         new WindowsSealedGitComponent(),
         new SealedVaultComponent(),
+        // Sealed Passport and sealed bootstrap (doc 61 work packages 4 and 5), each with its OS providers. The OS providers register behind their own
+        // platform guard. Passport sealing is a floor with no switch; plaintext profile folders stay refused unless the operator allows them.
+        new SealedPassportComponent(),
+        new Bazaar.Server.SealedPassport.Linux.SealedPassportLinuxComponent(),
+        new Bazaar.Server.SealedPassport.Windows.SealedPassportWindowsComponent(),
+        new SealedBootstrapComponent(),
+        new Bazaar.Server.SealedBootstrap.SealedBootstrapLinuxComponent(),
+        new Bazaar.Server.SealedBootstrap.SealedBootstrapWindowsComponent(),
         new HiveComponent(),
         new HiveApprovalsComponent(),
         new CompanyKnowledgeComponent(),
@@ -284,6 +294,14 @@ public static class HostComponents
         new RolesPostgresComponent(),
         new AccountApprovalPostgresComponent(),
         new DeviceEnrolmentPostgresComponent(),
+        // Owner trust (doc 42 D9, doc 48 section 1): the owner approval verifier over the owner device key registry, the durable publisher key
+        // trust store, and the biometric and device enrolment features that enrol the owner's keys. The first two replace the module host's
+        // fail-closed fallbacks.
+        new Bazaar.Install.OwnerApproval.InstallOwnerApprovalComponent(),
+        new Bazaar.Install.Postgres.InstallPostgresComponent(),
+        new Bazaar.Server.Biometric.BiometricComponent(),
+        new Bazaar.Server.DeviceEnrolment.DeviceEnrolmentComponent(),
+        new Bazaar.Server.DeviceEnrolment.Http.DeviceEnrolmentHttpComponent(),
         new IdentityPostgresComponent(),
         new SecretsPostgresComponent(),
         new SignInPostgresComponent(),

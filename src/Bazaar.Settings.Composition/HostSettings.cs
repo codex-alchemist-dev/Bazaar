@@ -179,6 +179,7 @@ public static class BuiltInSettingRegistries
             .Concat(Knowledge.KnowledgeSettings.All)
             .Concat(ConstellationSettings.All)
             .Concat(SecuritySettings.All)
+            .Concat(BrowserSettings.All)
             .Concat(SecuritySettings.IdentityKeys)
             .Concat(SoulSettings.All);
 
