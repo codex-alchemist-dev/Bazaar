@@ -1,10 +1,8 @@
 using Bazaar.Server.Council.Escalation;
-using Bazaar.Server.Host.Composition;
-using Bazaar.Server.Host.CouncilAdapters;
 using Bazaar.Server.Security.Approvals;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Host.Tests;
+namespace Bazaar.Server.Council.Hosting.Tests;
 
 /// <summary>The Council owner notifier adapter over the owner approvals queue (doc 10 Escalation).</summary>
 public sealed class CouncilOwnerNotifierTests

@@ -1,30 +1,24 @@
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Council.Escalation;
 using Bazaar.Server.Council.Service;
-using Bazaar.Server.Gc.Body;
-using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
-using Bazaar.Server.Host.CouncilAdapters;
-using Bazaar.Server.Host.CouncilVault;
-using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Security.Approvals;
-using Bazaar.Server.Settings;
 using Bazaar.Server.Vault.Writes;
 using Cdax.Settings;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Council.Hosting;
 
 /// <summary>
-/// The Council module's Vault adapter in the host (C24, doc 10 Recording). It sits here, not in the Council module, because
-/// <see cref="VaultWriter"/> is still inside <c>Bazaar.Server.csproj</c> and no module may reference that project (doc 40).
+/// Registrations for the Council's non-SQL adapters (doc 10; doc 40). The SQL adapters live in <c>Bazaar.Server.Council.Postgres</c>,
+/// and the host calls these next to <c>AddBazaarCouncilPostgres</c>. Each adapter resolves its dependencies when first requested, so
+/// a host without a Vault or an approvals queue fails at the first use, not at start. Every registration is <c>TryAdd</c>.
 /// </summary>
-public static class CouncilCompositionExtensions
+public static class CouncilHostingRegistration
 {
     /// <summary>
-    /// Registers <see cref="ICouncilDecisionWriter"/> as the Vault decision writer. The <see cref="VaultWriter"/> is resolved when a
+    /// Registers <see cref="ICouncilDecisionWriter"/> as the Vault decision writer. The <see cref="IVaultWriter"/> is resolved when a
     /// decision is first recorded, not when the port is requested, so the Council service resolves on a host with no Vault
     /// repository configured (the Vault is a soft dependency of the Council component); recording a decision there fails with the
     /// container's missing-service message.
@@ -33,23 +27,20 @@ public static class CouncilCompositionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<ICouncilDecisionWriter>(sp =>
-            new CouncilDecisionVaultAdapter((draft, ct) => sp.GetRequiredService<VaultWriter>().CreateDecisionAsync(draft, ct)));
+            new CouncilDecisionVaultAdapter((draft, ct) => sp.GetRequiredService<IVaultWriter>().CreateDecisionAsync(draft, ct)));
         return services;
     }
 
     /// <summary>
-    /// Registers the host adapters for the Council ports that need Server or GC types (doc 40): <see cref="ICouncilGcEvents"/> over
-    /// <see cref="IGcLogWriter"/>, <see cref="IGcMembership"/> over <c>gc_member_current</c>, and <see cref="ICouncilReasoningCipher"/>
-    /// over <see cref="PersonKeyStore"/>, and <see cref="ICouncilOwnerNotifier"/> over the owner approvals queue (an owner card per escalated vote and re-notify round; doc 10 Escalation). Each resolves its dependencies when first requested, so a host without a KEK provider fails
-    /// at the first ballot, not at start. <c>TryAdd</c>, so a host or test can replace any of them.
+    /// Registers the Council ports that need GC and approvals types: <see cref="ICouncilGcEvents"/> over <see cref="IGcLogWriter"/>, and
+    /// <see cref="ICouncilOwnerNotifier"/> over the owner approvals queue (an owner card per escalated vote and re-notify round; doc 10
+    /// Escalation). The Npgsql-backed <see cref="IGcMembership"/> and <see cref="ICouncilReasoningCipher"/> are registered by
+    /// <c>AddBazaarCouncilPostgres</c>. <c>TryAdd</c>, so a host or test can replace any of them.
     /// </summary>
     public static IServiceCollection AddBazaarCouncilHostAdapters(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<ICouncilGcEvents>(sp => new CouncilGcEventsAdapter(sp.GetRequiredService<IGcLogWriter>()));
-        services.TryAddSingleton<IGcMembership>(sp => new PgGcMembershipAdapter(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<ICouncilReasoningCipher>(sp => new PersonKeyCouncilReasoningCipher(
-            new PersonKeyStore(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<IKekProvider>())));
         services.TryAddSingleton<ICouncilOwnerNotifier>(sp => new OwnerQueueCouncilOwnerNotifier(
             sp.GetRequiredService<IOwnerApprovalEnqueuer>(),
             sp.GetService<TimeProvider>() ?? TimeProvider.System,

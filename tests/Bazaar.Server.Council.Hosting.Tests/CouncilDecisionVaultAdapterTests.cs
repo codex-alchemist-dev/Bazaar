@@ -1,13 +1,11 @@
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Git;
-using Bazaar.Server.Host.Composition;
-using Bazaar.Server.Host.CouncilVault;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Writes;
 using LibGit2Sharp;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Bazaar.Server.Host.Tests.CouncilVault;
+namespace Bazaar.Server.Council.Hosting.Tests;
 
 /// <summary>The Council's Vault decision adapter (C24): body only in, one VaultWriter-owned record out.</summary>
 public sealed class CouncilDecisionVaultAdapterTests

@@ -2,7 +2,7 @@ using Bazaar.Server.Council;
 using Bazaar.Server.Council.Membership;
 using Bazaar.Server.Council.Service;
 
-namespace Bazaar.Server.Host.CouncilAdapters;
+namespace Bazaar.Server.Council.Hosting;
 
 /// <summary>
 /// Builds the real <see cref="ICouncilService"/> on first use. The Council options come from the settings store, which needs

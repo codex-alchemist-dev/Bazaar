@@ -2,10 +2,9 @@ using Bazaar.Server.Council.Pilot;
 using Bazaar.Server.Council.Service;
 using Bazaar.Server.Council.Settings;
 using Bazaar.Server.Knowledge;
-using Bazaar.Server.Settings;
 using Cdax.Settings;
 
-namespace Bazaar.Server.Host.CouncilAdapters;
+namespace Bazaar.Server.Council.Hosting;
 
 /// <summary>
 /// Builds <see cref="CouncilOptions"/> and <see cref="PilotSettings"/> from the <c>council.*</c> settings (doc 10, Settings). The

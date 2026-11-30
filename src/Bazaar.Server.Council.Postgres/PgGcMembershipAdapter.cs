@@ -1,7 +1,7 @@
 using Bazaar.Server.Council.Service;
 using Npgsql;
 
-namespace Bazaar.Server.Host.CouncilAdapters;
+namespace Bazaar.Server.Council.Postgres;
 
 /// <summary>
 /// Production <see cref="IGcMembership"/>: the GC's current members from <c>gc_member_current</c>, minus members who left.
