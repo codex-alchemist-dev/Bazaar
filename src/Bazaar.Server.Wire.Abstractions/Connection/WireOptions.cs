@@ -60,8 +60,17 @@ public sealed class WireOptions
     /// <summary><c>wire.allow_plaintext_overlay</c>: accept non-TLS sockets from non-loopback peers. Owner approval needed to set.</summary>
     public bool AllowPlaintextOverlay { get; set; }
 
+    /// <summary>
+    /// <c>wire.auth_refresh_max_body_kib</c>: the largest <c>POST /auth/refresh</c> body the route reads, in KiB. The route is
+    /// unauthenticated, so a larger body is refused with 413 before it is buffered. Implementation default (doc 32 gives no size).
+    /// </summary>
+    public int AuthRefreshMaxBodyKib { get; set; } = 16;
+
     /// <summary><c>wire.codecs.enabled</c> (doc 90 section 8): codec names the operator allows; empty means every installed codec.</summary>
     public IList<string> CodecsEnabled { get; set; } = [];
+
+    /// <summary><see cref="AuthRefreshMaxBodyKib"/> in bytes.</summary>
+    public int AuthRefreshMaxBodyBytes => AuthRefreshMaxBodyKib * 1024;
 
     /// <summary><see cref="MaxFrameKib"/> in bytes.</summary>
     public int MaxFrameBytes => MaxFrameKib * 1024;

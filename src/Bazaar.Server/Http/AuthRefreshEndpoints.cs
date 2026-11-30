@@ -31,7 +31,10 @@ public static class AuthRefreshEndpoints
     private static async Task<IResult> RefreshAsync(HttpContext http)
     {
         if (TransportRefusal(http) is { } refusal) return refusal;
-        var body = await ReadAsync(http, AuthRefreshWireContext.Default.RefreshBody);
+        var maxBytes = http.RequestServices.GetRequiredService<IOptions<WireOptions>>().Value.AuthRefreshMaxBodyBytes;
+        if (http.Request.ContentLength is { } declared && declared > maxBytes) return TooLarge();
+        var (body, oversized) = await ReadAsync(http, AuthRefreshWireContext.Default.RefreshBody, maxBytes);
+        if (oversized) return TooLarge();
         if (body is null
             || string.IsNullOrWhiteSpace(body.RefreshToken)
             || string.IsNullOrWhiteSpace(body.DeviceClass))
@@ -71,15 +74,32 @@ public static class AuthRefreshEndpoints
         return plaintextRemote ? HttpSurfaceEndpoints.Error(StatusCodes.Status403Forbidden, "forbidden") : null;
     }
 
-    private static async Task<T?> ReadAsync<T>(HttpContext http, JsonTypeInfo<T> typeInfo) where T : class
+    private static IResult TooLarge() => HttpSurfaceEndpoints.Error(StatusCodes.Status413PayloadTooLarge, "payload_too_large");
+
+    /// <summary>Reads at most <paramref name="maxBytes"/>; a longer body (also a chunked one) stops the read and reports oversized.</summary>
+    private static async Task<(T? Value, bool Oversized)> ReadAsync<T>(HttpContext http, JsonTypeInfo<T> typeInfo, int maxBytes) where T : class
     {
         try
         {
-            return await http.Request.ReadFromJsonAsync(typeInfo, http.RequestAborted);
+            using var ms = new MemoryStream();
+            var buffer = new byte[1024];
+            int n;
+            while ((n = await http.Request.Body.ReadAsync(buffer, http.RequestAborted)) > 0)
+            {
+                if (ms.Length + n > maxBytes) return (null, true);
+                ms.Write(buffer, 0, n);
+            }
+
+            ms.Position = 0;
+            return (await JsonSerializer.DeserializeAsync(ms, typeInfo, http.RequestAborted), false);
         }
         catch (JsonException)
         {
-            return null;
+            return (null, false);
+        }
+        catch (BadHttpRequestException)
+        {
+            return (null, false);
         }
     }
 
