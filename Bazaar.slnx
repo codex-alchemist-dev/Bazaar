@@ -921,6 +921,7 @@
     <Project Path="tests/Bazaar.Server.SignIn.WebAuthn.Tests/Bazaar.Server.SignIn.WebAuthn.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.WebAdmin.Tests/Bazaar.Server.WebAdmin.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditReader.Tests/Bazaar.Server.AuditReader.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.ReaderSessions.Tests/Bazaar.Server.ReaderSessions.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditView.Tests/Bazaar.Server.AuditView.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SignIn.Postgres.Tests/Bazaar.Server.SignIn.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SignIn.Passkeys.Tests/Bazaar.Server.SignIn.Passkeys.Tests.csproj" />

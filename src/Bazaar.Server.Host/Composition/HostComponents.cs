@@ -24,6 +24,7 @@ using Bazaar.Server.Analytics.Git;
 using Bazaar.Server.Analytics.Postgres;
 using Bazaar.Server.Athanor.Vault;
 using Bazaar.Server.AuditReader;
+using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.BackupPolicy;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Blobs.Http;
@@ -229,6 +230,7 @@ public static class HostComponents
         new SignInWebAuthnComponent(),
         new WebAdminComponent(),
         new AuditReaderComponent(),
+        new ReaderSessionsComponent(),
         new PasskeysComponent(),
         new PasskeysFido2Component(),
         new CommunityGitHubComponent(),

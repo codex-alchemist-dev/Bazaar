@@ -1,5 +1,5 @@
 using System.Collections.Immutable;
-using Bazaar.Server.Security.Readers;
+using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Security.Taint;
 
 namespace Bazaar.Server.ReaderSessions;

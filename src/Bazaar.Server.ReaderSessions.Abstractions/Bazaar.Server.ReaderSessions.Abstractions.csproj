@@ -6,7 +6,11 @@
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Hand-over, taint and trust types still live in Bazaar.Server (Security.*); this reference moves with them. -->
+    <InternalsVisibleTo Include="Bazaar.Server.ReaderSessions" />
+    <InternalsVisibleTo Include="Bazaar.Server.ReaderSessions.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Taint and trust types come from Security.Abstractions; the hand-over, scratch and fresh-session types are this module's. -->
     <ProjectReference Include="..\Bazaar.Server.Gateway.Abstractions\Bazaar.Server.Gateway.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />
   </ItemGroup>

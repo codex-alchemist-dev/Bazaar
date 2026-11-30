@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway;
-using Bazaar.Server.Security.Readers;
+using Bazaar.Server.ReaderSessions;
 using Bazaar.Server.Security.Taint;
 
 namespace Bazaar.Server.ReaderSessions;
