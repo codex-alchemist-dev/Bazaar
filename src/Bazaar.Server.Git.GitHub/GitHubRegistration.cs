@@ -1,3 +1,4 @@
+using Bazaar.Resilience;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Git.GitHub;
@@ -8,29 +9,33 @@ namespace Bazaar.Server.Git.GitHub;
 /// </summary>
 public static class GitHubRegistration
 {
+    /// <summary>The resilience client name.</summary>
+    public const string ClientName = "git-github";
+
     /// <summary>
-    /// Adds the GitHub forge provider, merge executor and events source. The HTTP client is one process-lifetime instance owned by this
-    /// registration, because the package set has no <c>Microsoft.Extensions.Http</c> factory.
+    /// Adds the GitHub forge provider, merge executor and events source. The HTTP client is a named client (<see cref="ClientName"/>) from the resilience layer
+    /// (doc 52, doc 05 "Outbound resilience"): timeouts, jittered retries of safe calls, a breaker and a concurrency cap, tunable under
+    /// <c>Bazaar:Resilience:git-github</c>.
     /// </summary>
     public static IServiceCollection AddBazaarGitHub(this IServiceCollection services, Action<GitHubOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         var options = new GitHubOptions();
         configure?.Invoke(options);
-        var http = new HttpClient();
+        services.AddBazaarHttpClient(ClientName, HttpResilienceProfile.Api());
 
         services.AddSingleton<IForgeProvider>(sp => new GitHubForgeProvider(
-            http,
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(ClientName),
             sp.GetRequiredService<IGitCredentialSource>(),
             options,
             sp.GetService<TimeProvider>()));
         services.AddSingleton<IForgeMergeExecutor>(sp => new GitHubMergeExecutor(
-            http,
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(ClientName),
             sp.GetRequiredService<IGitCredentialSource>(),
             options,
             sp.GetService<TimeProvider>()));
         services.AddSingleton<IGitHubEventsSource>(sp => new GitHubEventsSource(
-            http,
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(ClientName),
             sp.GetRequiredService<IGitCredentialSource>(),
             options,
             sp.GetService<TimeProvider>()));

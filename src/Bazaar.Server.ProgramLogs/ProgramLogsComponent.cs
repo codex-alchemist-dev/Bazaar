@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.ProgramLogs.Abstractions;
 using Cdax.Annales;
 using Cdax.Core;
@@ -33,6 +34,7 @@ public sealed class ProgramLogsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var root = ResolveRoot(configuration[DataRootKey]);

@@ -1,3 +1,4 @@
+using Bazaar.Resilience;
 namespace Bazaar.Server.Setup.Probes;
 
 /// <summary>
@@ -6,10 +7,18 @@ namespace Bazaar.Server.Setup.Probes;
 /// </summary>
 public sealed class HttpReachabilityClient(HttpMessageHandler? handler = null) : IReachabilityClient, IDisposable
 {
-    private readonly HttpClient _client = new(handler ?? new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false }, disposeHandler: true)
-    {
-        Timeout = Timeout.InfiniteTimeSpan,
-    };
+    // The caller's limit is the deadline of each probe, so the guard adds only a breaker-free single try.
+    private readonly HttpClient _client = ResilientHttpClient.Create(
+        "setup-reachability",
+        new HttpResilienceProfile
+        {
+            Mode = HttpResilienceMode.Streaming,
+            AttemptTimeout = HttpResilienceFloor.MaxAttemptTimeout,
+            MaxRetries = 0,
+            BreakerBreakDuration = TimeSpan.Zero,
+            MaxConcurrency = 16,
+        },
+        handler ?? new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false });
 
     /// <inheritdoc />
     public async Task<bool> IsReachableAsync(Uri url, TimeSpan limit, CancellationToken cancellationToken)

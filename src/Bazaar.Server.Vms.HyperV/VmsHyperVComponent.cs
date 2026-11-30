@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.VmGuestNonce;
 using Bazaar.Server.VmTransport;
@@ -32,6 +33,7 @@ public sealed class VmsHyperVComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         if (HyperVBackendFactory.TryCreate(configuration) is { } backend)

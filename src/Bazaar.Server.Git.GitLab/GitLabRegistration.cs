@@ -1,3 +1,4 @@
+using Bazaar.Resilience;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Git.GitLab;
@@ -8,24 +9,27 @@ namespace Bazaar.Server.Git.GitLab;
 /// </summary>
 public static class GitLabRegistration
 {
+    /// <summary>The resilience client name.</summary>
+    public const string ClientName = "git-gitlab";
+
     /// <summary>
-    /// Adds the GitLab forge provider and merge executor. The HTTP client is one process-lifetime instance owned by this
-    /// registration, because the package set has no <c>Microsoft.Extensions.Http</c> factory.
+    /// Adds the GitLab forge provider and merge executor. The HTTP client is a named client (<see cref="ClientName"/>) from the resilience layer
+    /// (doc 52, doc 05 "Outbound resilience"), tunable under <c>Bazaar:Resilience:git-gitlab</c>.
     /// </summary>
     public static IServiceCollection AddBazaarGitLab(this IServiceCollection services, Action<GitLabOptions>? configure = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         var options = new GitLabOptions();
         configure?.Invoke(options);
-        var http = new HttpClient();
+        services.AddBazaarHttpClient(ClientName, HttpResilienceProfile.Api());
 
         services.AddSingleton<IForgeProvider>(sp => new GitLabForgeProvider(
-            http,
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(ClientName),
             sp.GetRequiredService<IGitCredentialSource>(),
             options,
             sp.GetService<TimeProvider>()));
         services.AddSingleton<IForgeMergeExecutor>(sp => new GitLabMergeExecutor(
-            http,
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(ClientName),
             sp.GetRequiredService<IGitCredentialSource>(),
             options,
             sp.GetService<TimeProvider>()));

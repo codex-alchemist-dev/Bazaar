@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Portability.KanbanTarget;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Cdax.Core;
@@ -30,6 +31,7 @@ public sealed class PortabilityKanbanTargetRyuseiFudaComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.TryAddSingleton<IImportTaskStore>(sp =>
             new TaskServiceImportStore(sp.GetRequiredService<Bazaar.RyuseiFuda.Kanban.TaskService>()));

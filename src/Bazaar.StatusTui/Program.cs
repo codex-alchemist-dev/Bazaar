@@ -1,3 +1,4 @@
+using Bazaar.Resilience;
 using Bazaar.StatusTui;
 
 // bazaar-status [server-url] [--watch]
@@ -13,7 +14,7 @@ if (string.IsNullOrWhiteSpace(cookie) || !Uri.TryCreate(url, UriKind.Absolute, o
 }
 
 var name = baseUri.Scheme == Uri.UriSchemeHttps ? "__Host-bazaar-admin" : "bazaar-admin";
-using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+using var http = ResilientHttpClient.Create("status-tui", HttpResilienceProfile.Probe());
 using var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
 do

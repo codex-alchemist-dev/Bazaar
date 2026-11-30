@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Kodo.Anchoring;
 using Cdax.Kodo.Probes.Host;
 using Cdax.Kodo.Settings;
@@ -30,7 +31,11 @@ public sealed class KodoServerComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarKodo(configuration);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarKodo(configuration);
+    }
 }
 
 /// <summary>Composition for Bazaar.Server.Kodo.</summary>
