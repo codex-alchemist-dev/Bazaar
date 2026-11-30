@@ -9,7 +9,7 @@ using Bazaar.Server.Setup.FirstRun;
 namespace Bazaar.Server.Alerts;
 
 /// <summary>Settings the GC lines read (docs/design/96 section 11). The host bridges <c>alerts.gc.min_lines_between</c> to it.</summary>
-public sealed record AlertGcOptions(int MinLinesBetween = 20);
+public sealed record AlertGcOptions(int MinLinesBetween = 20, string DefaultGc = "general");
 
 /// <summary>
 /// Posts alert lines into GCs (docs/design/96 section 7). A line is one append-only <c>system</c> event whose payload kind is
@@ -23,15 +23,19 @@ public sealed class AlertGcLines(
     AlertTierRegistry tiers,
     IGeneralGcReader? general = null,
     IGcLogReader? reader = null,
-    AlertGcOptions? options = null) : IAlertSubscriber, IAlertReminderSink
+    AlertGcOptions? options = null,
+    IAlertPolicyProvider? policies = null) : IAlertSubscriber, IAlertReminderSink
 {
     /// <summary>The system author of alert lines.</summary>
     public static readonly Guid SystemAuthorId = Guid.Parse("00000000-0000-7000-8000-0000000096a1");
 
     private static readonly HashSet<string> _postedKinds = new(StringComparer.Ordinal) { "opened", "raised", "escalated", "acknowledged", "resolved" };
 
-    private readonly AlertGcOptions _options = options ?? new AlertGcOptions();
+    private volatile AlertGcOptions _options = options ?? new AlertGcOptions();
     private readonly ConcurrentDictionary<Guid, long> _lastLineSeq = new();
+
+    /// <summary>Swaps the busy-GC rule; the settings bridge calls it when <c>alerts.gc.min_lines_between</c> changes.</summary>
+    public void UpdateOptions(AlertGcOptions options) => _options = options ?? throw new ArgumentNullException(nameof(options));
 
     public async ValueTask OnAlertChangedAsync(AlertRecord alert, AlertEvent change, CancellationToken ct = default)
     {
@@ -74,7 +78,10 @@ public sealed class AlertGcLines(
         await AppendAsync(gc, request, ct).ConfigureAwait(false);
     }
 
-    private bool Posts(AlertRecord a) => tiers.Get(a.TierKey).Rank > tiers.Tiers[0].Rank;
+    /// <summary>The lowest tier never posts, and a tier whose policy leaves out the <c>gc</c> channel posts nothing (doc 96 section 11).</summary>
+    private bool Posts(AlertRecord a) =>
+        tiers.Get(a.TierKey).Rank > tiers.Tiers[0].Rank
+        && (policies?.PolicyFor(a.TierKey).Channels is not { } channels || channels.Contains(AlertDefaultPolicies.Gc, StringComparer.Ordinal));
 
     private async ValueTask<Guid?> ResolveGcAsync(string? gcId, CancellationToken ct)
     {
@@ -83,7 +90,8 @@ public sealed class AlertGcLines(
             return own;
         }
 
-        return general is null ? null : await general.GetGeneralGcIdAsync(ct).ConfigureAwait(false);
+        // Only the general GC can be resolved today; another alerts.default_gc type has no reader yet, so such lines go to the pane only.
+        return general is null || !string.Equals(_options.DefaultGc, "general", StringComparison.Ordinal) ? null : await general.GetGeneralGcIdAsync(ct).ConfigureAwait(false);
     }
 
     private async ValueTask<bool> IsBusyAsync(Guid gc, CancellationToken ct)
