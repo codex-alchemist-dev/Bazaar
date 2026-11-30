@@ -5,7 +5,6 @@ using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Settings.Postgres;
 using Bazaar.Testing.Postgres;
-using Cdax.Core;
 using Cdax.Database;
 using Cdax.Settings;
 using Npgsql;

@@ -45,7 +45,7 @@ public sealed class SubscribeHandler : IWireRequestHandler
 /// original). Denied and missing GCs get the same answer. The commit notifies listeners, so subscribers receive the message
 /// through the dispatcher; this handler does not fan out.
 /// </summary>
-public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcWriteAccess access, Bazaar.Server.Gc.Mentions.IInboxRowWriter inbox, Cdax.Settings.ISettingStore? settings = null) : IWireRequestHandler
+public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcWriteAccess access, Bazaar.Server.Gc.Mentions.IInboxRowWriter inbox, Cdax.Settings.ISettingStore? settings = null, Bazaar.Server.Gc.Mentions.BroadcastMentionService? broadcast = null) : IWireRequestHandler
 {
     /// <inheritdoc />
     public string Type => WireTypes.GcSend;
@@ -75,6 +75,17 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
             var active = await access.LoadActiveMemberIdsAsync(request.GcId, cancellationToken).ConfigureAwait(false);
             if (mentions.Any(m => !active.Contains(m)))
                 return WireReply.Fail(WireErrorCodes.BadRequest, "A mention names someone who is not an active member.");
+        }
+
+        // @here and @all: allowed for the owner, and for agents within the policy and rate; a human co-member's, an over-limit or an
+        // unanswerable check leaves the text plain with no broadcast mentions (docs/design/01 "Mentions"). Not an error.
+        Bazaar.Server.Gc.Mentions.BroadcastOutcome? broadcastOutcome = null;
+        if (broadcast is not null && request.Text.Contains('@', StringComparison.Ordinal))
+        {
+            var members = await access.LoadActiveMemberIdsAsync(request.GcId, cancellationToken).ConfigureAwait(false);
+            broadcastOutcome = await broadcast.EvaluateAsync(request.GcId, new Bazaar.Server.Gc.Model.GcViewer(viewer.Id, viewer.Kind), request.Text, members, cancellationToken).ConfigureAwait(false);
+            if (broadcastOutcome.Applies)
+                mentions = mentions.Union(broadcastOutcome.Targets).ToList();
         }
 
         var kind = viewer.Kind;
@@ -114,6 +125,8 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
                 var gcRecord = new Bazaar.Server.Gc.Model.GcRecord(request.GcId, null, string.Empty, null);
                 var rows = Bazaar.Server.Gc.Mentions.InboxPlanner.PlanMentionInbox(gcRecord, result.Seq, accepted, principal.Id);
                 await inbox.WriteAsync(rows, cancellationToken).ConfigureAwait(false);
+                if (broadcast is not null && broadcastOutcome is not null && !result.Duplicate)
+                    broadcast.RecordUsed(request.GcId, new Bazaar.Server.Gc.Model.GcViewer(viewer.Id, viewer.Kind), broadcastOutcome);
             }
 
             // A message's first version: n and ev are the same seq (doc 02, sequence numbers).
