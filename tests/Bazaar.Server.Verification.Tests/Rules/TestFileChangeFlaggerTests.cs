@@ -1,6 +1,7 @@
 using Bazaar.Server.Coding.Checks;
+using Bazaar.Server.Verification.Rules;
 
-namespace Bazaar.Server.Coding.Tests.Checks;
+namespace Bazaar.Server.Verification.Tests.Rules;
 
 /// <summary>Test-file flag (doc 17, Verification step 3): any changed test path needs a named reviewer.</summary>
 public sealed class TestFileChangeFlaggerTests

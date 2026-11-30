@@ -89,6 +89,8 @@ using Bazaar.Server.Host.Components.Settings;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Kek.OpenBao;
 using Bazaar.Server.Identity.Postgres;
+using Bazaar.Server.GcDigest;
+using Bazaar.Server.HandoverInbox;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Kodo;
 using Bazaar.Server.Kodo.Postgres;
@@ -224,10 +226,14 @@ public static class HostComponents
         new GcReactionsComponent(),
         new CalendarComponent(),
         new InterruptsComponent(),
+        new GcDigestComponent(),
+        new HandoverInboxComponent(),
         new OrgComponent(),
         new Bazaar.Server.Company.CompanyComponent(),
         new CompanyBuildComponent(),
         new CodingWorkspaceGitHubComponent(),
+        // Server-side PR verification (doc 17). Runs nothing until a confined command runner is supplied or Bazaar:Verification:AllowUnconfinedRunner is set.
+        new Bazaar.Server.Verification.VerificationComponent(),
         new Bazaar.Server.Company.Postgres.CompanyPostgresComponent(),
         new FunComponent(),
         new LuckyComponent(),
@@ -276,6 +282,8 @@ public static class HostComponents
         // Column sealing (doc 63 section 9): the sealer and blind indexer; its Postgres key store is registered by AddBazaarColumnSealPostgres.
         new Bazaar.Server.ColumnSeal.ColumnSealComponent(),
         new SealedStorageComponent(),
+        new Bazaar.Server.SealedStorage.Linux.SealedStorageLinuxComponent(),
+        new Bazaar.Server.SealedStorage.Windows.SealedStorageWindowsComponent(),
         new SealedGitComponent(),
         new LinuxSealedGitComponent(),
         new WindowsSealedGitComponent(),
