@@ -28,7 +28,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Bazaar Kernel | The component runtime: discovery, graph validation, ordering and lifecycle. | Partial (`Components/ComponentGraph.cs`, `IBazaarComponent.cs`) | `docs/design/BAZAAR-COMPONENTS.md` §9 |
 | Bazaar.Server | The headless, OS-agnostic .NET 11 server that does all the compute. | Shipped | `docs/deep-dives/Bazaar.Server.md`, `src/Bazaar.Server` |
 | Bazaar.Server.Host | The host executable: service host, options, status listener. | Shipped | `src/Bazaar.Server.Host` |
-| Bazaar SDK (`Bazaar.Sdk`) | One shared API every subsystem uses. AGPL-3.0 (owner card, 2026-11-13). | Partial (project exists) | `src/Bazaar.Sdk`, `Bazaar.Server.md` |
+| Bazaar SDK (`Bazaar.Sdk`) | Thin typed .NET client over the wire contracts (doc 95, PROPOSED). AGPL-3.0 (owner card, 2026-11-13). | Built (thin client) | `src/Bazaar.Sdk`, `Bazaar.Server.md` |
 | Bazaar.Contracts | Shared wire and contract types for client and server. AGPL-3.0 (owner card, 2026-11-13). | Shipped | `src/Bazaar.Contracts` |
 | Company Constitution | The `/company` docs: culture, principles, mission and decision records that every Soul onboards with. | Partial (`src/Bazaar.Server.Constitution` and its setup seed step, composed by the Host). No text drafted yet. | `docs/design/24` §1 |
 | Org Chart | Relationship structure for the company, not a rigid hierarchy. | Partial (`src/Bazaar.Server.Org`, `Bazaar.Server.Org.Postgres`, composed by the Host) | `docs/design/24` §2 |

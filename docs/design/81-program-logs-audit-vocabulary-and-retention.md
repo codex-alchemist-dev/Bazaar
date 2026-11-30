@@ -81,8 +81,8 @@ Rule carried over unchanged: a thing is recorded in exactly one of logs or audit
 | OpenTelemetry logs export (doc 23 section on OTel in `Bazaar.Server.Host`) | Unchanged. The program-logs provider is added beside it, so OTel still sees every entry. No OTLP sink is built; a duplicate exporter would be an overlap. |
 | `Bazaar.Diagnostics.Capture.RingBuffer<T>` (doc 43) | The live-tail replay ring and the queue overflow counter use this class (`DroppedCount`). Not copied. |
 | `Bazaar.Diagnostics.Redaction` rules and `RedactionRules` (doc 43 section 6) | The secret-shaped pattern layer is reused for the write-path redaction in 6.6. The report-specific parts (class `Never`, 4096-character cap, residual-scan hold) are not used. |
-| Kodo breakers and health contract (doc 46 sections 7.4, 10) | Sink failure isolation follows the Kodo breaker settings. Health uses `IModuleHealthContract`. |
-| `Bazaar.Server.Modules.Abstractions.Health.IModuleHealthContract` | Implemented as is. |
+| Kodo breakers and health contract (doc 46 sections 7.4, 10) | Sink failure isolation follows the Kodo breaker settings. Health uses `IModuleHealth`. |
+| `Cdax.Kodo.Modules.IModuleHealth` (`Cdax.Kodo.Contracts`) | Implemented as is. |
 
 New: structured scopes (module id, `Principal`, correlation ids), the `Attention` level, mandatory exception capture, day rotation by scope, the sidecar index, per-module runtime tiers, verbosity leases, the tail stream, retention planner, the never-committed guard.
 
@@ -582,7 +582,7 @@ The file index for logs is a sidecar file per day file (`<day>.jsonl.idx`: one l
 
 ## 13. Kodo health contract
 
-Each module implements `IModuleHealthContract` (doc 46 section 10; `Bazaar.Server.Modules.Abstractions.Health`). Liveness does no I/O.
+Each module implements `IModuleHealth` (doc 46 section 10; `Bazaar.Server.Modules.Abstractions.Health`). Liveness does no I/O.
 
 | Module | Liveness | Readiness | Dependencies | Self-test (`Quick` read-only; `Full` in a temp scope that is removed) |
 |---|---|---|---|---|

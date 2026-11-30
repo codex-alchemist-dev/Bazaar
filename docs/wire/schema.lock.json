@@ -1,6 +1,6 @@
 {
   "protocol": { "major": 1, "minor": 0 },
-  "hash": "sha256:3ddac17ec62964e5b256bc33f4b71d2811bfcf8899c401eee0b7676761c1895e",
+  "hash": "sha256:ab286b2ffd52b3ecd04e74a9f3a99fdf42b09bec0b790a2ca7bbe407e929949d",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
@@ -450,7 +450,11 @@
         { "name": "unspecified", "value": 0 },
         { "name": "dependsOn", "value": 1 },
         { "name": "phaseMembership", "value": 2 },
-        { "name": "wikiLink", "value": 3 }
+        { "name": "wikiLink", "value": 3 },
+        { "name": "mentions", "value": 4 },
+        { "name": "implements", "value": 5 },
+        { "name": "parent", "value": 6 },
+        { "name": "merges", "value": 7 }
       ]
     },
     {
@@ -509,7 +513,13 @@
         { "name": "unspecified", "value": 0 },
         { "name": "objective", "value": 1 },
         { "name": "phase", "value": 2 },
-        { "name": "vault", "value": 3 }
+        { "name": "vault", "value": 3 },
+        { "name": "gc", "value": 4 },
+        { "name": "task", "value": 5 },
+        { "name": "pr", "value": 6 },
+        { "name": "commit", "value": 7 },
+        { "name": "branch", "value": 8 },
+        { "name": "screenshot", "value": 9 }
       ]
     },
     {
