@@ -23,7 +23,9 @@ public sealed class ClaudeCodeComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["secrets"],
-        Provides: ["gateway:provider:claude-code", "gateway:adapter:" + ClaudeCodeAdapter.WireName]);
+        Provides: ["gateway:provider:claude-code", "gateway:adapter:" + ClaudeCodeAdapter.WireName],
+        Description: "Runs Claude requests through the unmodified Claude Code CLI on the operator's own login. Off unless enabled in settings.",
+        Tags: ["ai-gateway", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

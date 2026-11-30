@@ -30,7 +30,9 @@ public sealed class GcComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["agent-turns"],
-        Provides: ["feature:gc-log", "feature:gc-wire"]);
+        Provides: ["feature:gc-log", "feature:gc-wire"],
+        Description: "The GC log: the append-only company message log, its turn-context backread, and the Gc settings keys.",
+        Tags: ["chat", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

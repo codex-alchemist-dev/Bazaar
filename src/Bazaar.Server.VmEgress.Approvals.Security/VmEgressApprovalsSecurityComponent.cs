@@ -19,7 +19,9 @@ public sealed class VmEgressApprovalsSecurityComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: [],
         SoftDependsOn: ["security"],
-        Provides: ["feature:vm-egress-approvals-security"]);
+        Provides: ["feature:vm-egress-approvals-security"],
+        Description: "Security adapter that links VM egress approvals to the security policy.",
+        Tags: ["vm", "approvals", "security"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

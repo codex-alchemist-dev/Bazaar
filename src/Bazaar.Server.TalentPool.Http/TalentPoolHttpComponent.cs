@@ -15,7 +15,9 @@ public sealed class TalentPoolHttpComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["talent-pool"],
-        Provides: ["talent-pool:provider:http"]);
+        Provides: ["talent-pool:provider:http"],
+        Description: "HTTP provider that maps the Talent Pool routes, including the tool-grant routes.",
+        Tags: ["agents", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

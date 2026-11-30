@@ -20,7 +20,9 @@ public sealed class PortabilityKanbanTargetRyuseiFudaComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["kanban"],
-        Provides: ["portability-kanban-target:ryusei-fuda"]);
+        Provides: ["portability-kanban-target:ryusei-fuda"],
+        Description: "Writes imported tasks into the Kanban board through the RyuseiFuda task service.",
+        Tags: ["portability", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

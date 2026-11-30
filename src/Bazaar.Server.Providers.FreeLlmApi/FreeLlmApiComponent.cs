@@ -29,7 +29,9 @@ public sealed class FreeLlmApiComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["gateway"],
-        Provides: ["gateway:provider:freellmapi"]);
+        Provides: ["gateway:provider:freellmapi"],
+        Description: "Connects the gateway to a FreeLLMAPI server, with its routing diagnostics, HTTP client and a start-time key check.",
+        Tags: ["ai-gateway", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

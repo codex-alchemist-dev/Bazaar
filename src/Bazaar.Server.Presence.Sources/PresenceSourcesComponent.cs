@@ -22,7 +22,9 @@ public sealed class PresenceSourcesComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["presence"],
         SoftDependsOn: ["gc-metadata"],
-        Provides: ["feature:presence-sources"]);
+        Provides: ["feature:presence-sources"],
+        Description: "Feeds availability, turn, quota, Kanban wait and Psych Ward events into the presence projector as event sources.",
+        Tags: ["chat", "observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

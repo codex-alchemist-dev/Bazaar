@@ -28,7 +28,7 @@ The owner's headline milestone: Bazaar packages and manages its own PostgreSQL. 
 | P3 child-process controller | initdb, start, stop, readiness, adopt-or-refuse, restart backoff | Done in code; Linux integration against a real local PG is part of the test suite | `src/Bazaar.Components.ManagedPostgres/Process` |
 | P4 version probe and bundle layout | `pg/<major>/` layout, refusal on major mismatch, `db status` | Done in code | `Bundle/` (`BundleLayout`, `MajorVersionPolicy`, `ServerVersionProbe`) |
 | P5 host wiring | Start managed Postgres before migrate and readiness; stop with the host | Done | PR #338 |
-| P6 Linux Compose | Compose with PG 18 default and a PG 19 override on its own volume | Done for PG 18 and PG 19 files; CI job for the schema tests is tracked under CI | PR #204; `deploy/compose/compose.yaml`, `compose.pg19.yaml` |
+| P6 Linux Compose | Compose with PG 19 default and PG 18 selectable with `PG_MAJOR`, each on its own volume | Done for PG 18 and PG 19 files; CI job for the schema tests is tracked under CI | PR #204; `deploy/compose/compose.yaml` |
 | P7 Windows bundle | PG and pgvector binaries fetched, hashes verified, pgvector built with MSVC, layout `pg/<major>/` | Done for PG 18.7 and pgvector 0.8.7 (PRs #322, #440, #480, #494, #656). Pins are per major (`PG<major>_*`); the PG 19 bundle is not on `main` yet because EDB has not published a Windows 19 zip | PR #322; `packaging/postgres/versions.txt`, `build-pgvector-windows.ps1` |
 | P8 Windows smoke run | First-run initdb and migrate, host restart, crash (kill postgres), reboot, upgrade refusal, backup and restore, on the owner's PC | In progress. Needs the owner's PC run and the 4 skipped integration tests (`BAZAAR_TEST_PG_BIN`) | Project memory; `packaging/postgres` |
 | P9 backup, restore and upgrade | `pg_dump` backup job, restore runner, `pg_upgrade` runner, scheduled dumps, `bazaar db backup` and `bazaar db upgrade` CLI | Done (PRs #372, #394, #460, #482). Restore drill on a real cluster is tracked under T10 | `src/Bazaar.Components.ManagedPostgres/Maintenance`; `docs/runbooks/backup-restore-drill.md` |
@@ -47,7 +47,7 @@ The rule is in `docs/FORWARD-FACING.md`: code and tests cover the newest release
 | PostgreSQL 18 pinned to 18.7 (bundle, Compose, CI) | Done | PR #494 (18.6 in PR #440) |
 | pgvector 0.8.2, SHA-256 pinned | Done | PR #480 |
 | PostgreSQL 19 report-only CI run on the RC | Done (report-only, not a gate) | PR #497 |
-| PostgreSQL 19 Compose override | Done (file exists; image tag is `pgvector/pgvector:pg19`) | `deploy/compose/compose.pg19.yaml` |
+| PostgreSQL 19 in Compose | Done: default major; the separate override file was removed once the image existed | `deploy/compose/compose.yaml` |
 | PostgreSQL 19 Windows bundle and pgvector build against the 19 RC | Planned. Build pgvector 0.8.7 against the PG 19 RC, as the Windows bundle does | `docs/FORWARD-FACING.md` section on PostgreSQL |
 | `pg_upgrade` 18 to 19 path | Planned as a gated path; the runner exists (T1, P9) | `PgUpgradePlanner` |
 | PostgreSQL 19 GA | Scheduled by upstream for 2026-11-19 (vendor schedule, not a Bazaar date). The row closes when the PG 19 bundle passes the same checks as 18 | `docs/FORWARD-FACING.md` |

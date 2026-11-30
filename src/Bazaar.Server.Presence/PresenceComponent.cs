@@ -20,7 +20,9 @@ public sealed class PresenceComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["wire"],
-        Provides: ["feature:presence"]);
+        Provides: ["feature:presence"],
+        Description: "Projects agent activity into one presence row per agent and publishes presence deltas and snapshots to connected clients.",
+        Tags: ["chat", "observability"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

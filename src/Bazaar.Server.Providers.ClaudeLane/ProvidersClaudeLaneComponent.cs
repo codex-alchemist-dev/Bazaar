@@ -19,7 +19,9 @@ public sealed class ProvidersClaudeLaneComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["member-roster"],
-        Provides: ["gateway:provider:claude-lane"]);
+        Provides: ["gateway:provider:claude-lane"],
+        Description: "Placeholder provider for the Claude lane, which routes between the owner's Anthropic key and FreeLLMAPI; registers no services yet.",
+        Tags: ["ai-gateway", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

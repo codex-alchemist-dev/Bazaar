@@ -26,7 +26,9 @@ public sealed class TerminalVmsComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["terminal"],
         Provides: ["terminal:vm-channel"],
-        SoftDependsOn: ["vms", "vm-transport"]);
+        SoftDependsOn: ["vms", "vm-transport"],
+        Description: "Gives the terminal broker its VM backend by registering a guest terminal channel over the guest transport.",
+        Tags: ["vm"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

@@ -16,7 +16,9 @@ public sealed class PlaytestPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["playtest"],
-        Provides: ["feature:playtest-postgres"]);
+        Provides: ["feature:playtest-postgres"],
+        Description: "Postgres run store for Playtest Mode, which replaces the fail-closed default store.",
+        Tags: ["agents", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

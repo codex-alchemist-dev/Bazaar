@@ -15,7 +15,9 @@ public sealed class ConstellationPostgresComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["constellation"],
-        Provides: ["constellation:provider:postgres"]);
+        Provides: ["constellation:provider:postgres"],
+        Description: "Postgres provider that stores the Constellation graph data for the Constellation module.",
+        Tags: ["constellation", "provider", "data"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

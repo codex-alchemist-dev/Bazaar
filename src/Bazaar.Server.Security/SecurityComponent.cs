@@ -21,7 +21,9 @@ public sealed class SecurityComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["psych-ward"],
-        Provides: ["feature:security"]);
+        Provides: ["feature:security"],
+        Description: "Owner approvals, the leased credential matcher, the agent tool policy engine and session taint tracking.",
+        Tags: ["security", "approvals"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

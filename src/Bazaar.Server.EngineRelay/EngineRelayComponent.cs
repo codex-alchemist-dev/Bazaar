@@ -24,7 +24,9 @@ public sealed class EngineRelayComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["wire"],
-        Provides: ["feature:engine-relay"]);
+        Provides: ["feature:engine-relay"],
+        Description: "Relays engine calls from Godot and Roblox adapters to the server; fails closed until grants and the GC recorder are composed.",
+        Tags: ["integration", "safety"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

@@ -16,7 +16,9 @@ public sealed class HiveApprovalsComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["hive"],
         SoftDependsOn: ["read-audit-npgsql", "security"],
-        Provides: ["feature:hive-approvals"]);
+        Provides: ["feature:hive-approvals"],
+        Description: "Connects Hive Mind grant requests to the owner approvals queue.",
+        Tags: ["approvals", "memory"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

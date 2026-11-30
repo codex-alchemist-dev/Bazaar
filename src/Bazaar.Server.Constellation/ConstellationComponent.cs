@@ -28,7 +28,9 @@ public sealed partial class ConstellationComponent : ICdaxModule
         DependsOn: [],
         Provides: ["feature:constellation", "feature:constellation:tiles", "feature:memory"],
         // The Vault graph is used only when Constellation:VaultId is set (doc 40, section 3).
-        SoftDependsOn: ["vault", "git"]);
+        SoftDependsOn: ["vault", "git"],
+        Description: "Builds the Constellation graph view of company knowledge, with layout and tile rendering, and reads the Vault graph when one is configured.",
+        Tags: ["constellation", "memory"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

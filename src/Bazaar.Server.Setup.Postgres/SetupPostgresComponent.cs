@@ -15,7 +15,9 @@ public sealed class SetupPostgresComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         DependsOn: [],
         SoftDependsOn: ["secrets"],
-        Provides: ["setup:provider:postgres"]);
+        Provides: ["setup:provider:postgres"],
+        Description: "Postgres provider slot for the server setup feature; registers no services yet.",
+        Tags: ["setup", "data", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

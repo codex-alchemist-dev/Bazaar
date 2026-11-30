@@ -62,6 +62,7 @@
     { "type": "Bazaar.Server.Constellation.ConstellationComponent", "assembly": "Bazaar.Server.Constellation" },
     { "type": "Bazaar.Server.GitSolarSystem.GitSolarSystemComponent", "assembly": "Bazaar.Server.GitSolarSystem" },
     { "type": "Bazaar.Server.Git.LibGit2.LibGit2HistoryComponent", "assembly": "Bazaar.Server.Git.LibGit2" },
+    { "type": "Bazaar.Server.Constellation.GraphRetrieval.GraphRetrievalCpuComponent", "assembly": "Bazaar.Server.Constellation.GraphRetrieval.Cpu" },
     { "type": "Bazaar.Server.Components.Backup.BackupComponent", "assembly": "Bazaar.Server.Components.Backup" },
     { "type": "Bazaar.Search.SearchComponent", "assembly": "Bazaar.Search" },
     { "type": "Bazaar.Search.PgFts.PgFtsSearchComponent", "assembly": "Bazaar.Search.PgFts" },
@@ -160,6 +161,7 @@
     { "type": "Bazaar.ModulePermissions.Audit.ModulePermissionsAuditComponent", "assembly": "Bazaar.ModulePermissions.Audit" },
     { "type": "Bazaar.Server.BackupPolicy.BackupPolicyComponent", "assembly": "Bazaar.Server.BackupPolicy" },
     { "type": "Bazaar.Server.MailPolicy.MailPolicyComponent", "assembly": "Bazaar.Server.MailPolicy" },
+    { "type": "Bazaar.Server.Privacy.PrivacyComponent", "assembly": "Bazaar.Server.Privacy" },
     { "type": "Bazaar.Conduit.ConduitComponent", "assembly": "Bazaar.Conduit" },
     { "type": "Bazaar.Server.Wire.Discovery.WireDiscoveryComponent", "assembly": "Bazaar.Server.Wire.Discovery" },
     // Doc 90: every transport and codec is its own optional module; the connection layer offers whatever is installed.

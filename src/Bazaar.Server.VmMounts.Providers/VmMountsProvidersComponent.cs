@@ -19,7 +19,9 @@ public sealed class VmMountsProvidersComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: [],
         SoftDependsOn: ["security", "vm-mounts", "vm-transport"],
-        Provides: ["feature:vm-mounts-providers"]);
+        Provides: ["feature:vm-mounts-providers"],
+        Description: "Mount providers for VM folder shares; the host still registers its services.",
+        Tags: ["vm", "storage"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

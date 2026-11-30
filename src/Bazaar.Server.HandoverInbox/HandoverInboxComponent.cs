@@ -24,7 +24,9 @@ public sealed class HandoverInboxComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["agent-turns", "reader-sessions"],
-        Provides: ["feature:handover-inbox"]);
+        Provides: ["feature:handover-inbox"],
+        Description: "Delivers hand-over notes into an actor's inbox and turn context.",
+        Tags: ["agents", "chat"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

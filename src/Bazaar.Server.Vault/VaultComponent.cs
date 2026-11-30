@@ -31,7 +31,9 @@ public sealed class VaultComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["git"],
-        Provides: ["feature:vault"]);
+        Provides: ["feature:vault"],
+        Description: "Stores and indexes Markdown notes with wiki-links in a git repo, with Postgres holding only the index.",
+        Tags: ["vault", "memory"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
