@@ -104,7 +104,16 @@ public sealed class WireTransportOfferTests : IAsyncLifetime
         Assert.Equal(_transports, Flag(welcome, "transports"));
     }
 
-    private async Task<Welcome> ConnectWebSocketAsync(string[] subprotocols)
+    [Fact]
+    public async Task Welcome_echoes_the_hash_of_the_transports_and_codecs_the_client_sent()
+    {
+        var welcome = await ConnectWebSocketAsync(subprotocols: [], transports: ["ws", "grpc"]);
+
+        Assert.Equal(WireNegotiator.OfferHash(["ws", "grpc"], ["json"]), welcome.OfferHash);
+        Assert.Null((await ConnectWebSocketAsync(subprotocols: [])).OfferHash);
+    }
+
+    private async Task<Welcome> ConnectWebSocketAsync(string[] subprotocols, string[]? transports = null)
     {
         var client = _app.GetTestServer().CreateWebSocketClient();
         client.ConfigureRequest = r => r.Headers.Authorization = "Bearer " + _credential;
@@ -112,7 +121,7 @@ public sealed class WireTransportOfferTests : IAsyncLifetime
         using var socket = await client.ConnectAsync(new Uri("ws://localhost/ws"), TestContext.Current.CancellationToken);
         var name = subprotocols.Length == 0 ? "json" : subprotocols[0]["bazaar.v1.".Length..];
         var codec = _app.Services.GetServices<IWireCodec>().Single(c => c.Name == name);
-        var frame = Encode(codec, Hello(codec));
+        var frame = Encode(codec, Hello(codec, transports));
         await socket.SendAsync(frame, codec.IsBinary ? WebSocketMessageType.Binary : WebSocketMessageType.Text, true, TestContext.Current.CancellationToken);
         var buffer = new byte[64 * 1024];
         var result = await socket.ReceiveAsync(buffer, TestContext.Current.CancellationToken);
@@ -122,9 +131,9 @@ public sealed class WireTransportOfferTests : IAsyncLifetime
     private static IEnumerable<string> Flag(Welcome welcome, string name) =>
         welcome.Capabilities.Single(c => c.StartsWith(name + ":", StringComparison.Ordinal))[(name.Length + 1)..].Split(',').Order();
 
-    private static Envelope Hello(IWireCodec codec) => new(
+    private static Envelope Hello(IWireCodec codec, string[]? transports = null) => new(
         1, WireTypes.Hello, EnvelopeKind.Request, "hello-1", null, null, null, null,
-        codec.EncodePayload(new Hello(1, 1, 0, [codec.Name], "device-1", "windows", "0.1.0", null, null)));
+        codec.EncodePayload(new Hello(1, 1, 0, [codec.Name], "device-1", "windows", "0.1.0", null, null, transports)));
 
     private static byte[] Encode(IWireCodec codec, Envelope envelope)
     {

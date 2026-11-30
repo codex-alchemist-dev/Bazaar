@@ -10,7 +10,7 @@ namespace Bazaar.Server.AccountApproval;
 /// vote does not settle it. It writes no allowlist; the egress and Identity modules apply an <c>OpenReadOnly</c> result.
 /// A vote that is not finished yet is returned as <c>Pending</c> and is not audited.
 /// </summary>
-public sealed class SiteAccessService
+public sealed class SiteAccessService : ISiteAccessDecider
 {
     private readonly IAuditLog _audit;
     private readonly IOwnerApprovalHandOff _handOff;
