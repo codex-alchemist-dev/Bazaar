@@ -1,18 +1,18 @@
 using System.Globalization;
 using Bazaar.Http.RateLimiting;
-using Bazaar.Server.Analytics;
-using Bazaar.Server.Http;
 using Bazaar.Server.Wire.Connection;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
-namespace Bazaar.Server.Host.Analytics;
+namespace Bazaar.Server.Analytics;
 
 /// <summary>
 /// Authenticates <c>GET /analytics</c> in the same order as the other HTTP routes: TLS rule (403), bearer credential (401), the HTTP
 /// rate bucket (429). The principal kind then decides the viewer: <c>owner</c> is the owner, <c>agent</c> an agent; anything else
-/// is a plain viewer who sees company totals only.
+/// is a plain viewer who sees company totals only. The host passes this as the <c>resolve</c> of <see cref="AnalyticsRoutes"/>.
 /// </summary>
-internal static class AnalyticsHostAuth
+public static class AnalyticsAuthentication
 {
     public static async Task<AnalyticsResolution> ResolveAsync(HttpContext http)
     {

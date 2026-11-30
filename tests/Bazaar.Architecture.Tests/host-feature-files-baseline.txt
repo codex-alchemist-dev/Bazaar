@@ -1,5 +1,4 @@
 # Shrink-only host guard: host source files that are not composition (owner 2026-11-30: the host holds composition only). Each moves into its feature module; remove the line when it does.
-src/Bazaar.Server.Host/Analytics/AnalyticsHostAuth.cs
 src/Bazaar.Server.Host/Auth/AuthSignOutEndpoint.cs
 src/Bazaar.Server.Host/Auth/AuthWhoAmIEndpoint.cs
 src/Bazaar.Server.Host/Auth/AuthenticatedCallerMiddleware.cs
