@@ -1,3 +1,4 @@
+using Bazaar.Server.Souls;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Agents;
@@ -93,7 +94,7 @@ public class GcContextSourceTests
     [Fact]
     public async Task Charter_source_returns_nothing_by_default()
     {
-        var items = await new SoulContextSource(new NullSoulCharterSource()).ReadAsync(Request(null), CancellationToken.None);
+        var items = await new SoulContextSource(new EmptyCharterSource()).ReadAsync(Request(null), CancellationToken.None);
 
         Assert.Empty(items);
     }
