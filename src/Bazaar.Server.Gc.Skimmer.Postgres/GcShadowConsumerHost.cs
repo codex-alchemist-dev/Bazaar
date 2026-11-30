@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using Bazaar.Server.Skimmer.Labels;
+using Bazaar.Server.Skimmer.Promotion;
 using Bazaar.Server.Skimmer.Shadow;
 using Bazaar.Server.Wire.Sync;
 using Microsoft.Extensions.Hosting;
@@ -27,7 +28,8 @@ public sealed partial class GcShadowConsumerHost(
     NpgsqlDataSource dataSource,
     GcShadowConsumerOptions options,
     ILogger<GcShadowConsumerHost> logger,
-    OutcomeLabelService? outcomes = null) : BackgroundService
+    OutcomeLabelService? outcomes = null,
+    PromotionConsumer? live = null) : BackgroundService
 {
     private const string _membersSql = """
         SELECT principal_id FROM gc_member_current WHERE gc_id = $1 AND left_seq IS NULL AND principal_id = ANY($2)
@@ -136,11 +138,17 @@ public sealed partial class GcShadowConsumerHost(
         {
             var agents = await directory.ListAsync(ct).ConfigureAwait(false);
             var members = await MemberAgentsAsync(gcId, [.. agents.Select(a => a.Agent.AgentId)], ct).ConfigureAwait(false);
+            // Promotion is live only in defer mode, with every part of the guard in place (doc 13, "Modes"). Otherwise the pass is the shadow
+            // pass, so a defer setting that is not (yet) allowed keeps measuring instead of doing nothing, and the default mode never
+            // reaches the guard or the live consumer.
+            var promote = options.Settings.Mode == SkimmerMode.Defer && live is not null
+                && await live.IsLiveAsync(ct).ConfigureAwait(false);
+            var shadowSettings = options.Settings.Mode == SkimmerMode.Defer ? options.Settings with { Mode = SkimmerMode.Shadow } : options.Settings;
             foreach (var entry in agents.Where(a => members.Contains(a.Agent.AgentId)))
             {
-                recorded += await consumer
-                    .RunOnceAsync(gcId, entry.Agent, options.Settings, options.QueueDepthLimit, options.BatchSize, ct)
-                    .ConfigureAwait(false);
+                recorded += promote
+                    ? await live!.RunOnceAsync(gcId, entry.Agent, options.Settings, options.QueueDepthLimit, options.BatchSize, ct).ConfigureAwait(false)
+                    : await consumer.RunOnceAsync(gcId, entry.Agent, shadowSettings, options.QueueDepthLimit, options.BatchSize, ct).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

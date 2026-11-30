@@ -45,6 +45,9 @@ public sealed class HttpCallerAuthenticator : IHttpCallerAuthenticator
             return (null, Error(StatusCodes.Status429TooManyRequests, "rate_limited"));
         }
 
+        // Routes that must bind a request to the connection's device (docs/design/74 section 5.6) read it from here.
+        if (!string.IsNullOrEmpty(auth.DeviceId)) http.Items[HttpCallerItems.DeviceIdKey] = auth.DeviceId;
+        else http.Items.Remove(HttpCallerItems.DeviceIdKey);
         return (auth.Principal, null);
     }
 

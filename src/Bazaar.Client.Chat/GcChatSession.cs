@@ -1,4 +1,6 @@
 using Bazaar.Client.Abstractions.Wire;
+using Bazaar.Client.Presence;
+using Bazaar.Client.Presence.Abstractions;
 using Bazaar.Contracts.Wire;
 
 namespace Bazaar.Client.Chat;
@@ -30,7 +32,16 @@ public sealed class GcChatSession : IAsyncDisposable
         Timeline = timeline ?? throw new ArgumentNullException(nameof(timeline));
         Reactions = new WireChatReactionSource(settings.GcId, () => _client.PrincipalId);
         Typing = new WireChatTypingSource(settings.GcId, Timeline.NameOf);
+        // Agent presence (docs/design/23) rides the same connection: a snapshot after every connect, then deltas.
+        PresenceReceiver = new PresenceReceiver(ct => _client.RequestAsync<PresenceSnapshotRequest, PresenceSnapshot>(WireTypes.PresenceSnapshot, new PresenceSnapshotRequest(), ct));
     }
+
+    /// <summary>What this connection knows about each agent's presence; feeds the presence dot on a message.</summary>
+    public IAgentPresenceView PresenceView => PresenceReceiver;
+
+    private PresenceReceiver PresenceReceiver { get; }
+
+    private int _presenceDisposed;
 
     /// <summary>
     /// How often this client refreshes its own typing signal while the person types. Half the server's default lifetime for a
@@ -63,7 +74,9 @@ public sealed class GcChatSession : IAsyncDisposable
         _client.ReactionReceived += OnReaction;
         _client.TypingReceived += OnTyping;
         _client.Connected += OnConnected;
+        _client.PresenceUpdateReceived += PresenceReceiver.Apply;
         await _client.SubscribeAsync(WireStreams.Gc(_settings.GcId), cancellationToken);
+        await _client.SubscribeAsync(WireStreams.Presence, cancellationToken);
         _run = RunAsync(_cts.Token);
         _pump = PumpAsync(_cts.Token);
     }
@@ -131,6 +144,8 @@ public sealed class GcChatSession : IAsyncDisposable
         _client.ReactionReceived -= OnReaction;
         _client.TypingReceived -= OnTyping;
         _client.Connected -= OnConnected;
+        _client.PresenceUpdateReceived -= PresenceReceiver.Apply;
+        if (Interlocked.Exchange(ref _presenceDisposed, 1) == 0) PresenceReceiver.Dispose();
         Typing.Dispose();
         // Cancelling twice is harmless; the source itself is never disposed, so a second call stays safe.
         await _cts.CancelAsync();
@@ -181,7 +196,21 @@ public sealed class GcChatSession : IAsyncDisposable
 
     // Reactions are not replayed with the stream, so every connection fetches the folded state. The receive loop answers requests,
     // so the fetch runs off it.
-    private void OnConnected() => _ = Task.Run(() => RefreshReactionsAsync(_cts.Token));
+    private void OnConnected()
+    {
+        _ = Task.Run(() => RefreshReactionsAsync(_cts.Token));
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await PresenceReceiver.RefreshAsync(_cts.Token).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // A refused or failed snapshot leaves the held rows as they are; the next gap or reconnect asks again.
+            }
+        });
+    }
 
     private async Task RefreshReactionsAsync(CancellationToken cancellationToken)
     {
@@ -191,8 +220,10 @@ public sealed class GcChatSession : IAsyncDisposable
             // Events are held while the snapshot loads, so a server that never answers must not hold them for good.
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
-            var reply = await _client.RequestAsync<GcReactionsRequest, GcReactionsReply>(
-                WireTypes.GcReactions, new GcReactionsRequest(_settings.GcId, null), timeout.Token);
+            var reply = await WireChatReactionSource.FetchAllAsync(
+                (after, token) => _client.RequestAsync<GcReactionsRequest, GcReactionsReply>(
+                    WireTypes.GcReactions, new GcReactionsRequest(_settings.GcId, after), token),
+                timeout.Token);
             Reactions.Load(reply);
         }
         catch (Exception ex) when (ex is WireRequestException or OperationCanceledException)

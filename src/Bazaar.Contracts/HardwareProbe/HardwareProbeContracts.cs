@@ -57,3 +57,22 @@ public sealed record TierReport(
     bool Calibrated,
     string DeviceClass,
     IReadOnlyList<AxisTierDto> Axes);
+
+/// <summary>The hardware probe routes (docs/design/74 section 5.6, <c>/api/hardware/v1</c>). Paths are rooted.</summary>
+public static class HardwareProbeRoutes
+{
+    /// <summary>The route root.</summary>
+    public const string Root = "/api/hardware/v1";
+
+    /// <summary><c>POST</c>: a device uploads its <see cref="HardwareProfileDto"/> and gets its <see cref="TierReport"/>.</summary>
+    public const string Profile = Root + "/profile";
+
+    /// <summary><c>GET</c> template: the stored profile of one device (<see cref="HardwareProfileDto"/>). Owner only: a profile is a device fingerprint.</summary>
+    public const string ProfileTemplate = Root + "/profile/{deviceId}";
+
+    /// <summary>The read path of one device's profile.</summary>
+    public static string ProfileOf(string deviceId) => $"{Root}/profile/{Uri.EscapeDataString(deviceId)}";
+}
+
+/// <summary>The body of a hardware probe error.</summary>
+public sealed record HardwareProbeErrorDto(string Error);
