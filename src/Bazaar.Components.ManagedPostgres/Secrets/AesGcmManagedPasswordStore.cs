@@ -68,15 +68,55 @@ public sealed class AesGcmManagedPasswordStore(string path, IManagedStoreKeyProv
         tag.CopyTo(blob, _nonceSize);
         cipher.CopyTo(blob, _nonceSize + _tagSize);
 
-        // Write beside the target and move into place, so a crash never leaves a half-written store.
-        var temp = path + ".tmp";
-        await File.WriteAllBytesAsync(temp, blob, cancellationToken);
+        // Write beside the target and move into place, so a crash never leaves a half-written store. The temp name is
+        // unique so concurrent saves never share a file, and the file is created owner-only and flushed to disk before the move.
+        var temp = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await WriteDurablyAsync(temp, blob, cancellationToken);
+            File.Move(temp, path, overwrite: true);
+        }
+        catch
+        {
+            TryDelete(temp);
+            throw;
+        }
+    }
+
+    private static async Task WriteDurablyAsync(string temp, byte[] blob, CancellationToken cancellationToken)
+    {
+        var options = new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.Write,
+            Share = FileShare.None,
+            Options = FileOptions.Asynchronous,
+        };
         if (!OperatingSystem.IsWindows())
         {
-            File.SetUnixFileMode(temp, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            // Applied at creation, so the file is never readable by others even briefly.
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         }
 
-        File.Move(temp, path, overwrite: true);
+        await using var stream = new FileStream(temp, options);
+        await stream.WriteAsync(blob, cancellationToken);
+        await stream.FlushAsync(cancellationToken);
+        stream.Flush(flushToDisk: true);
+    }
+
+    private static void TryDelete(string file)
+    {
+        try
+        {
+            File.Delete(file);
+        }
+        catch (IOException)
+        {
+            // Best effort: a leftover temp file holds only ciphertext.
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 
     private async Task<byte[]> LoadKeyAsync(CancellationToken cancellationToken)

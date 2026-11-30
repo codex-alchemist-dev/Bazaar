@@ -68,6 +68,48 @@ public sealed class AesGcmManagedPasswordStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task Concurrent_saves_use_distinct_temp_files_and_leave_no_leftovers()
+    {
+        var path = Path.Combine(_directory, "superuser.enc");
+        var store = new AesGcmManagedPasswordStore(path, new FixedKey(Key(1)));
+        var passwords = Enumerable.Range(0, 16).Select(i => $"pw-{i}").ToArray();
+
+        await Task.WhenAll(passwords.Select(p => store.SaveAsync(p, TestContext.Current.CancellationToken)));
+
+        Assert.Contains(await store.LoadAsync(TestContext.Current.CancellationToken), passwords);
+        Assert.Equal([path], Directory.GetFileSystemEntries(_directory));
+    }
+
+    [Fact]
+    public async Task A_stale_fixed_name_temp_file_does_not_block_a_save()
+    {
+        var path = Path.Combine(_directory, "superuser.enc");
+        await File.WriteAllTextAsync(path + ".tmp", "stale", TestContext.Current.CancellationToken);
+        var store = new AesGcmManagedPasswordStore(path, new FixedKey(Key(1)));
+
+        await store.SaveAsync("pw", TestContext.Current.CancellationToken);
+
+        Assert.Equal("pw", await store.LoadAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task The_saved_file_is_owner_only_on_unix()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Unix file modes only.");
+        }
+
+        var path = Path.Combine(_directory, "superuser.enc");
+        await new AesGcmManagedPasswordStore(path, new FixedKey(Key(1))).SaveAsync("pw", TestContext.Current.CancellationToken);
+
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+        }
+    }
+
+    [Fact]
     public async Task A_key_that_is_not_32_bytes_is_refused_before_any_write()
     {
         var path = Path.Combine(_directory, "superuser.enc");
