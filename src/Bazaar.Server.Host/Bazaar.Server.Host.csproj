@@ -210,6 +210,8 @@
     <ProjectReference Include="..\Bazaar.Install\Bazaar.Install.csproj" />
     <ProjectReference Include="..\Bazaar.InstalledModules\Bazaar.InstalledModules.csproj" />
     <ProjectReference Include="..\Bazaar.InstalledModules.Component\Bazaar.InstalledModules.Component.csproj" />
+    <ProjectReference Include="..\Bazaar.UpdateFeed\Bazaar.UpdateFeed.csproj" />
+    <ProjectReference Include="..\Bazaar.UpdateFeed.Component\Bazaar.UpdateFeed.Component.csproj" />
     <ProjectReference Include="..\Bazaar.ModuleRebuild.Component\Bazaar.ModuleRebuild.Component.csproj" />
     <ProjectReference Include="..\Bazaar.ModulePermissions\Bazaar.ModulePermissions.csproj" />
     <ProjectReference Include="..\Bazaar.ModulePermissions.Audit\Bazaar.ModulePermissions.Audit.csproj" />

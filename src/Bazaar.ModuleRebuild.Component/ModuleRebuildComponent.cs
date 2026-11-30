@@ -75,7 +75,7 @@ public sealed class ModuleRebuildComponent : ICdaxModule
                 sp.GetService<Bazaar.InstalledModules.ShippedModules>() is { } shipped
                 && sp.GetService<Bazaar.CompanyIdentity.CompanyServerIdentity>() is { } identity
                 && sp.GetService<Bazaar.Server.CompanyBuild.CompanyBuildOutputLayout>() is { } layout
-                    ? new CompanyBuildClientRebuild(
+                    ? Publishing(sp, layout, configuration, new CompanyBuildClientRebuild(
                         shipped.Manifests,
                         identity,
                         layout,
@@ -84,7 +84,7 @@ public sealed class ModuleRebuildComponent : ICdaxModule
                             configuration["ModuleRebuild:Clients:IdentitySourceDirectory"] is { Length: > 0 } identityDir ? identityDir : Path.Combine(sourceRoot, "src", "Bazaar.Client.Core"),
                             ClientTargets(sourceRoot, configuration["ModuleRebuild:Clients:Targets"]),
                             int.TryParse(configuration["ModuleRebuild:Clients:MaxAttempts"], out var attempts) && attempts >= 1 ? attempts : Bazaar.Server.CompanyBuild.CompanyBuildRunner.DefaultMaxAttempts),
-                        Bazaar.Server.CompanyBuild.CompanyBuildTargets.PublishStep())
+                        Bazaar.Server.CompanyBuild.CompanyBuildTargets.PublishStep()))
                     : new UnconfiguredClientRebuild());
         }
 
@@ -99,6 +99,17 @@ public sealed class ModuleRebuildComponent : ICdaxModule
         var seconds = int.TryParse(configuration["ModuleRebuild:PollSeconds"], out var s) && s >= 5 ? s : 30;
         services.AddSingleton<IHostedService>(sp => new ModuleRebuildWorker(sp.GetRequiredService<ModuleRebuildRunner>(), TimeSpan.FromSeconds(seconds)));
     }
+
+    /// <summary>Adds the feed publish after the client build when the update feed module is on; otherwise the build alone.</summary>
+    private static IClientRebuild Publishing(IServiceProvider sp, Bazaar.Server.CompanyBuild.CompanyBuildOutputLayout layout, IConfiguration configuration, IClientRebuild build) =>
+        sp.GetService<Bazaar.UpdateFeed.IUpdateFeedPublisher>() is { } publisher
+            ? new PublishingClientRebuild(
+                build,
+                publisher,
+                layout.CompanyDirectory,
+                configuration["ModuleRebuild:Clients:Version"] is { Length: > 0 } version ? version : Bazaar.Contracts.ProductVersion.Informational,
+                configuration["ModuleRebuild:Clients:Channel"] is { Length: > 0 } channel ? channel : "Stable")
+            : build;
 
     /// <summary>The client targets named by <c>ModuleRebuild:Clients:Targets</c> (comma list of <c>desktop</c> and <c>android</c>); desktop when unset.</summary>
     private static List<Bazaar.Server.CompanyBuild.Abstractions.CompanyBuildTarget> ClientTargets(string sourceRoot, string? names)
