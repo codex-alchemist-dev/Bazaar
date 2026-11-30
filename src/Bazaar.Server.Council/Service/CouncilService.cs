@@ -29,7 +29,7 @@ namespace Bazaar.Server.Council.Service;
 /// <c>escalation_reason</c>, <c>counts</c>) and <c>reasons</c> (<c>voter_id</c>, <c>choice</c>, <c>reasoning</c>) in
 /// reason order. This is the one place reasons are shown before the decision.</description></item>
 /// <item><description><c>council.decision</c>, key <c>decision:&lt;voteId&gt;</c>: <c>vote_id</c>, <c>gc_id</c>,
-/// <c>decided_by</c> (<c>tally</c> or <c>owner</c>), <c>choice</c>, <c>owner_reasoning</c>, <c>vault_decision_no</c>,
+/// <c>decided_by</c> (<c>tally</c> or <c>owner</c>), <c>choice</c>, <c>has_owner_reasoning</c>, <c>vault_decision_no</c>,
 /// <c>final_counts</c>, <c>voters</c> (<c>voter_id</c>, <c>independent_choice</c>, <c>followup_choice</c>,
 /// <c>final_choice</c>, <c>reasoning</c> of the final ballot).</description></item>
 /// </list>
@@ -55,6 +55,7 @@ public sealed partial class CouncilService : ICouncilService
     private readonly IMirrorFeed? _mirror;
     private readonly IMembershipOutcomeSink[] _membershipSinks;
     private readonly ILogger<CouncilService> _logger;
+    private readonly ICouncilReasoningCipher? _cipher;
 
     /// <summary>
     /// Creates the service. The decision writer is optional until the Vault adapter exists (WP7). The membership sinks
@@ -71,7 +72,8 @@ public sealed partial class CouncilService : ICouncilService
         ICouncilDissentShareSource? dissentShare = null,
         IMirrorFeed? mirror = null,
         IEnumerable<IMembershipOutcomeSink>? membershipSinks = null,
-        ILogger<CouncilService>? logger = null)
+        ILogger<CouncilService>? logger = null,
+        ICouncilReasoningCipher? cipher = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _gcEvents = gcEvents ?? throw new ArgumentNullException(nameof(gcEvents));
@@ -83,6 +85,7 @@ public sealed partial class CouncilService : ICouncilService
         _mirror = mirror;
         _membershipSinks = membershipSinks?.ToArray() ?? [];
         _logger = logger ?? NullLogger<CouncilService>.Instance;
+        _cipher = cipher;
         _options.Validate();
     }
 
@@ -266,7 +269,7 @@ public sealed partial class CouncilService : ICouncilService
         if (decidedAt.Reason.StartsWith(_ownerResolvedPrefix, StringComparison.Ordinal))
         {
             var ownerChoice = decidedAt.Reason[_ownerResolvedPrefix.Length..];
-            await RecordDecisionAsync(vote, ownerChoice, "owner", null, ct);
+            await RecordDecisionAsync(vote, ownerChoice, "owner", null, null, ct);
             return;
         }
 
@@ -289,13 +292,24 @@ public sealed partial class CouncilService : ICouncilService
             throw new InvalidOperationException($"Council vote {voteId:D} is Decided but its ballots no longer decide it.");
         }
 
-        await RecordDecisionAsync(vote, decision.Choice, "tally", null, ct);
+        await RecordDecisionAsync(vote, decision.Choice, "tally", null, null, ct);
     }
 
     /// <inheritdoc />
-    public async Task ResolveEscalationAsync(Guid voteId, string optionChoice, string? reasoning, CancellationToken ct)
+    public async Task ResolveEscalationAsync(Guid voteId, Guid ownerId, string optionChoice, string? reasoning, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(optionChoice);
+        if (ownerId == Guid.Empty)
+        {
+            throw new ArgumentException("The owner's person id is required to seal the owner's reasoning.", nameof(ownerId));
+        }
+
+        if (!string.IsNullOrWhiteSpace(reasoning) && _cipher is null)
+        {
+            // C01: the owner's reasoning is personal text and never reaches the log in the clear, so refuse before any state change.
+            throw new InvalidOperationException("No Council reasoning cipher is registered, so the owner's reasoning cannot be sealed.");
+        }
+
         ValidateReasoning(reasoning, requireSentences: false);
 
         var vote = await LoadAsync(voteId, ct);
@@ -315,7 +329,7 @@ public sealed partial class CouncilService : ICouncilService
             ct)
             ?? throw new CouncilRejectedException("The vote is no longer awaiting the owner.");
 
-        await RecordDecisionAsync(decided, optionChoice, "owner", reasoning, ct);
+        await RecordDecisionAsync(decided, optionChoice, "owner", reasoning, ownerId, ct);
         await FeedMirrorAsync(decided, optionChoice, reasoning, ct);
     }
 
@@ -493,7 +507,7 @@ public sealed partial class CouncilService : ICouncilService
                 ct);
             if (decided is not null)
             {
-                await RecordDecisionAsync(decided, decision.Choice ?? throw new InvalidOperationException("A decided tally has a choice."), "tally", null, ct);
+                await RecordDecisionAsync(decided, decision.Choice ?? throw new InvalidOperationException("A decided tally has a choice."), "tally", null, null, ct);
             }
 
             return;
@@ -625,6 +639,7 @@ public sealed partial class CouncilService : ICouncilService
         string choice,
         string decidedBy,
         string? ownerReasoning,
+        Guid? ownerId,
         CancellationToken ct)
     {
         var ballots = await _store.ListBallotsAsync(decided.VoteId, ct);
@@ -669,6 +684,7 @@ public sealed partial class CouncilService : ICouncilService
             .Where(reason => reason.Phase == BallotPhase.FollowUp)
             .OrderBy(reason => reason.VoterId, StringComparer.Ordinal);
         await AppendReasonsAsync(decided, followUpReasons, "decision", ct);
+        var hasOwnerReasoning = await AppendOwnerReasoningAsync(decided, ownerReasoning, ownerId, ct);
 
         await AppendAsync(
             decided.GcId,
@@ -679,7 +695,7 @@ public sealed partial class CouncilService : ICouncilService
                 GcId = decided.GcId,
                 DecidedBy = decidedBy,
                 Choice = choice,
-                OwnerReasoning = ownerReasoning,
+                HasOwnerReasoning = hasOwnerReasoning,
                 VaultDecisionNo = vaultNo,
                 FinalCounts = finalCounts,
                 Voters = voters,
@@ -812,6 +828,45 @@ public sealed partial class CouncilService : ICouncilService
         string idempotencyKey,
         CancellationToken ct) =>
         await _gcEvents.AppendAsync(gcId, kind, JsonSerializer.Serialize(payload, typeInfo), idempotencyKey, ct);
+
+    /// <summary>
+    /// Seals the owner's reasoning under the owner's per-person key and appends it as a <c>council.reason</c> row with context
+    /// <c>owner_resolution</c> (doc 10, Per-person sealed reasons; C01). The decision event holds only a flag. Returns whether a row
+    /// exists. Idempotent: the key is fixed per vote, so a re-driven decision seals nothing twice in the log.
+    /// </summary>
+    private async Task<bool> AppendOwnerReasoningAsync(CouncilVoteRecord vote, string? reasoning, Guid? ownerId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(reasoning))
+        {
+            return false;
+        }
+
+        if (_cipher is null || ownerId is not { } owner)
+        {
+            throw new InvalidOperationException("The owner's reasoning cannot be recorded without a cipher and the owner's person id.");
+        }
+
+        var ownerText = owner.ToString("D", System.Globalization.CultureInfo.InvariantCulture);
+        var sealedText = await _cipher.SealAsync(ownerText, reasoning, ct);
+        var payload = new CouncilReasonPayload
+        {
+            VoteId = vote.VoteId,
+            VoterId = ownerText,
+            Phase = "owner_resolution",
+            Choice = string.Empty,
+            Context = "owner_resolution",
+            ErasedAtWrite = false,
+        };
+        await _gcEvents.AppendSealedAsync(
+            vote.GcId,
+            "council.reason",
+            JsonSerializer.Serialize(payload, CouncilEventJsonContext.Default.CouncilReasonPayload),
+            CouncilSealedBlob.Pack(sealedText),
+            sealedText.KeyId,
+            $"reason:{vote.VoteId:D}:{ownerText}:owner_resolution:owner_resolution",
+            ct);
+        return true;
+    }
 
     private async Task AppendReasonsAsync(
         CouncilVoteRecord vote,
