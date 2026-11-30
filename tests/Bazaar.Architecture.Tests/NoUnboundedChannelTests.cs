@@ -29,6 +29,8 @@ public sealed class NoUnboundedChannelTests
             "Holds 8-byte sequence numbers only (the row is re-read on drain); a bounded queue would lose events because task events have no cursor yet.",
         ["src/Bazaar.Client.Abstractions/Wire/WireClient.cs"] =
             "Client side inbound: the server caps what one connection may have queued (4413), and the client drains it on its own loop.",
+        ["src/Bazaar.Sdk/BazaarClient.cs"] =
+            "Client side inbound events: the server caps what one connection may have queued (4413), and the SDK caller drains the stream.",
         ["src/Bazaar.Client.Terminal/Program.cs"] =
             "Lines the human typed in the local terminal, one per Enter; the sender awaits the wire.",
         ["src/Bazaar.Client.Terminal/Calcinato/CalcinatoHost.cs"] =
