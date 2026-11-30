@@ -198,6 +198,7 @@ public static class HostApplicationExtensions
         new Bazaar.Server.Jobs.IncidentFreeze.JobsIncidentFreezeComponent().AddServices(services, configuration);
         new Bazaar.Server.Mail.IncidentFreeze.MailIncidentFreezeComponent().AddServices(services, configuration);
         new Bazaar.Server.Settings.IncidentFreeze.SettingsIncidentFreezeComponent().AddServices(services, configuration);
+        new Bazaar.Server.InstalledModules.IncidentFreeze.InstalledModulesIncidentFreezeComponent().AddServices(services, configuration);
         services.AddBazaarSkimmerPostgres();
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();

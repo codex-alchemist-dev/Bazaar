@@ -232,6 +232,7 @@
     { "type": "Bazaar.Server.Jobs.IncidentFreeze.JobsIncidentFreezeComponent", "assembly": "Bazaar.Server.Jobs.IncidentFreeze" },
     { "type": "Bazaar.Server.Mail.IncidentFreeze.MailIncidentFreezeComponent", "assembly": "Bazaar.Server.Mail.IncidentFreeze" },
     { "type": "Bazaar.Server.Settings.IncidentFreeze.SettingsIncidentFreezeComponent", "assembly": "Bazaar.Server.Settings.IncidentFreeze" },
+    { "type": "Bazaar.Server.InstalledModules.IncidentFreeze.InstalledModulesIncidentFreezeComponent", "assembly": "Bazaar.Server.InstalledModules.IncidentFreeze" },
     { "type": "Bazaar.Server.Presence.PresenceComponent", "assembly": "Bazaar.Server.Presence" },
     { "type": "Bazaar.Server.Engines.EnginesComponent", "assembly": "Bazaar.Server.Engines" },
     { "type": "Bazaar.Server.Luau.LuauComponent", "assembly": "Bazaar.Server.Luau" },

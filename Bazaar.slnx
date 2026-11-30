@@ -292,6 +292,7 @@
     <Project Path="src/Bazaar.Server.Jobs.IncidentFreeze/Bazaar.Server.Jobs.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Mail.IncidentFreeze/Bazaar.Server.Mail.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.Settings.IncidentFreeze/Bazaar.Server.Settings.IncidentFreeze.csproj" />
+    <Project Path="src/Bazaar.Server.InstalledModules.IncidentFreeze/Bazaar.Server.InstalledModules.IncidentFreeze.csproj" />
     <Project Path="src/Bazaar.Server.WhatIf.Postgres/Bazaar.Server.WhatIf.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Walkthrough.Postgres/Bazaar.Server.Walkthrough.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Playtest.Postgres/Bazaar.Server.Playtest.Postgres.csproj" />
@@ -998,6 +999,7 @@
     <Project Path="tests/Bazaar.Server.Jobs.IncidentFreeze.Tests/Bazaar.Server.Jobs.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Mail.IncidentFreeze.Tests/Bazaar.Server.Mail.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Settings.IncidentFreeze.Tests/Bazaar.Server.Settings.IncidentFreeze.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.InstalledModules.IncidentFreeze.Tests/Bazaar.Server.InstalledModules.IncidentFreeze.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.BackupPolicy.Tests/Bazaar.Server.BackupPolicy.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Watchdog.Tests/Bazaar.Server.Watchdog.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SleepWake.Tests/Bazaar.Server.SleepWake.Tests.csproj" />
