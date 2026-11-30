@@ -9,7 +9,7 @@ public static class ReaderSessionsServiceCollectionExtensions
     /// <summary>
     /// Registers the runner, the validator, the schema registry and the in-memory scratch store (all TryAdd). The schema registry is
     /// built from every <see cref="HandoverSchema"/> registered in the container, so a feature contributes its schema with
-    /// <see cref="AddHandoverSchema"/>. The runner needs an <c>IModelGateway</c> in the container.
+    /// <c>services.AddSingleton(schema)</c>. The runner needs an <c>IModelGateway</c> in the container.
     /// </summary>
     public static IServiceCollection AddBazaarReaderSessions(this IServiceCollection services)
     {
@@ -28,15 +28,10 @@ public static class ReaderSessionsServiceCollectionExtensions
         });
         services.TryAddSingleton<IHandoverValidator, HandoverValidator>();
         services.TryAddSingleton<IReaderSessionRunner, ReaderSessionRunner>();
-        return services;
-    }
-
-    /// <summary>Registers a hand-over schema a feature owns (for example <c>mail_triage</c>). Registering one id twice fails at first use.</summary>
-    public static IServiceCollection AddHandoverSchema(this IServiceCollection services, HandoverSchema schema)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        ArgumentNullException.ThrowIfNull(schema);
-        services.AddSingleton(schema);
+        // IHandoverStore comes from a provider (Bazaar.Server.ReaderSessions.Postgres); no in-memory default is composed (hand-overs must survive a restart).
+        services.TryAddSingleton<IHandoverIntake, HandoverIntake>();
+        services.TryAddSingleton<IActorHandoverDelivery, ActorHandoverDelivery>();
+        services.AddSingleton<Bazaar.Server.Agents.Turns.Context.IContextSource>(sp => new HandoverContextSource(sp.GetRequiredService<IActorHandoverDelivery>()));
         return services;
     }
 }

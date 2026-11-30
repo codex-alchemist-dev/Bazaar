@@ -1,14 +1,18 @@
+using Bazaar.Approvals;
+using Bazaar.Erasure.Abstractions;
+using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Erasure;
 
 /// <summary>
 /// The erasure feature as a Bazaar Component (docs/design/BAZAAR-COMPONENTS.md section 2). Its manifest is declared here so the
-/// kernel sees the module. Its services are still registered by the host through the erasure extensions, so this component
-/// registers nothing yet.
+/// kernel sees the module. It registers the coordinator, the owner-approved erasure service and the <c>erasure.erase</c> wire
+/// handler; the host composes only the providers.
 /// </summary>
 public sealed class ErasureComponent : ICdaxModule
 {
@@ -17,12 +21,23 @@ public sealed class ErasureComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:erasure"]);
+        Provides: ["feature:erasure"],
+        Description: "Erases a person's data on owner-approved request, honouring legal holds and recording signed proof of erasure.",
+        Tags: ["data", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        // Behaviour neutral: no registrations move into the component in this change.
+        ArgumentNullException.ThrowIfNull(services);
+
+        // The coordinator and the owner-approved route to it (doc 01 C01, doc 15 approvals). The providers are composed by the host:
+        // IPersonKeyEraser (AddBazaarErasurePostgres), ILegalHoldReader (AddBazaarLegalHoldReaderPostgres) and the owner-signature
+        // verifier (AddBazaarApprovals). IErasureTombstoneWriter comes from the GC module and IErasureParticipant from each subsystem
+        // that holds a person's data; with no tombstone writer registered the coordinator appends no tombstone.
+        services.AddBazaarErasure();
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IOwnerErasureService, OwnerErasureService>();
+        services.AddSingleton<IWireRequestHandler, ErasureEraseHandler>();
     }
 }

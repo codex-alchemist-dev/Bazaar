@@ -63,6 +63,40 @@ internal sealed class FakeHyperVHost : IHyperVHost
     public Task<HyperVVmState> GetStateAsync(string vmName, CancellationToken ct) =>
         Task.FromResult(_vms.TryGetValue(vmName, out var state) ? state : HyperVVmState.Missing);
 
+    /// <summary>The bytes of the host file at the moment of each copy, so a test can see what the guest would receive.</summary>
+    public List<(string VmName, string HostPath, string GuestPath, string Content)> Copies { get; } = [];
+
+    /// <summary>The VM ids Hyper-V reports, by VM name. A name not in the map is missing.</summary>
+    public Dictionary<string, Guid> VmIds { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>When set, the next copy throws this.</summary>
+    public Exception? FailCopy { get; set; }
+
+    public Task CopyFileToGuestAsync(string vmName, string hostSourcePath, string guestDestinationPath, CancellationToken ct)
+    {
+        Calls.Add($"copy:{vmName}");
+        var content = File.Exists(hostSourcePath) ? File.ReadAllText(hostSourcePath) : "<missing>";
+        Copies.Add((vmName, hostSourcePath, guestDestinationPath, content));
+        if (FailCopy is not null)
+        {
+            throw FailCopy;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task SetGuestServiceAsync(string vmName, bool enabled, CancellationToken ct)
+    {
+        Calls.Add($"guestservice:{vmName}:{(enabled ? "on" : "off")}");
+        return Task.CompletedTask;
+    }
+
+    public Task<Guid?> GetVmIdAsync(string vmName, CancellationToken ct)
+    {
+        Calls.Add($"vmid:{vmName}");
+        return Task.FromResult<Guid?>(VmIds.TryGetValue(vmName, out var id) ? id : null);
+    }
+
     private Task Move(string call, string vmName, HyperVVmState next)
     {
         Calls.Add($"{call}:{vmName}");

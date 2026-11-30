@@ -1,3 +1,4 @@
+using Bazaar.Resilience;
 using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Gateway.Policy;
@@ -14,14 +15,16 @@ public static class FreeLlmApiWiring
     public static IGatewayDirectory CreateDirectory(IGatewayDirectory inner, FreeLlmApiOptions options, TimeProvider time) =>
         options.Enabled ? new FreeLlmApiGatewayDirectory(inner, options, time) : inner;
 
-    public static IProviderSecretSource CreateProviderSecretSource(FreeLlmApiOptions options, ISecretResolver resolver, IProviderSecretSource fallback) =>
-        options.Enabled ? new FreeLlmApiSecretSource(options.ApiKey, resolver, fallback) : fallback;
+    public static IProviderSecretSource CreateProviderSecretSource(FreeLlmApiOptions options, ISecretResolver resolver, IProviderSecretSource fallback, IProviderKeyReferences? keys = null) =>
+        options.Enabled ? new FreeLlmApiSecretSource(options.ApiKey, resolver, fallback, keys) : fallback;
 
     /// <summary>The HTTP client for FreeLLMAPI calls. Its timeout is the configured <c>TimeoutSeconds</c>.</summary>
     public static HttpClient CreateHttpClient(FreeLlmApiOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        return new HttpClient { Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds) };
+        var profile = HttpResilienceProfile.Llm();
+        profile.AttemptTimeout = TimeSpan.FromSeconds(Math.Max(1, options.TimeoutSeconds));
+        return ResilientHttpClient.Create("freellmapi", profile);
     }
 
     /// <summary>

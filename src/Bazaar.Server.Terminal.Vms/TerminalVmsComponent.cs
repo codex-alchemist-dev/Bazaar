@@ -15,7 +15,7 @@ namespace Bazaar.Server.Terminal.Vms;
 /// </summary>
 /// <remarks>
 /// The terminal module registers its own fail-closed channel with <c>TryAdd</c>, so this component depends on <c>terminal</c> to start after
-/// it and then replaces that registration. It is not part of the host composition yet: the host does not compose the terminal module.
+/// it and then replaces that registration.
 /// </remarks>
 public sealed class TerminalVmsComponent : ICdaxModule
 {
@@ -26,7 +26,9 @@ public sealed class TerminalVmsComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["terminal"],
         Provides: ["terminal:vm-channel"],
-        SoftDependsOn: ["vms"]);
+        SoftDependsOn: ["vms"],
+        Description: "Gives the terminal broker its VM backend by registering a guest terminal channel over the guest transport.",
+        Tags: ["vm"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

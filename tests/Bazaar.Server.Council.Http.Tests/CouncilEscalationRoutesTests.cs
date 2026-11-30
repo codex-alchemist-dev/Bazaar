@@ -44,7 +44,7 @@ public sealed class CouncilEscalationRoutesTests : IAsyncLifetime
         public Task<IReadOnlyList<StoredBallot>> ListBallotsAsync(Guid voteId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<StoredBallot>>([.. Ballots]);
 
-        public Task ResolveEscalationAsync(Guid voteId, string optionChoice, string? reasoning, CancellationToken ct)
+        public Task ResolveEscalationAsync(Guid voteId, Guid ownerId, string optionChoice, string? reasoning, CancellationToken ct)
         {
             if (optionChoice == "bogus")
             {

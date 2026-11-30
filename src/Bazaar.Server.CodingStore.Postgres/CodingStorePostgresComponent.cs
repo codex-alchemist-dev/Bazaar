@@ -14,7 +14,9 @@ public sealed class CodingStorePostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["coding-store:provider:postgres"]);
+        Provides: ["coding-store:provider:postgres"],
+        Description: "Postgres provider for the coding store, keeping coding workspace and review records in PostgreSQL.",
+        Tags: ["coding", "data", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

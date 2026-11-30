@@ -36,7 +36,7 @@ public sealed class HttpToolGrantClient(HttpClient http, Func<string?> credentia
     public static HttpToolGrantClient Create(ServerEndpoint endpoint, HttpMessageHandler? handler = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        var client = handler is null ? endpoint.CreateHttpClient() : new HttpClient(handler) { BaseAddress = endpoint.BaseAddress };
+        var client = endpoint.CreateHttpClient(handler);
         return new HttpToolGrantClient(client, () => endpoint.Credential);
     }
 

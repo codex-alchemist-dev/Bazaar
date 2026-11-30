@@ -8,8 +8,15 @@ namespace Bazaar.Server.Gateway.FreeLlmApi;
 /// <paramref name="fallback"/>, which keeps failing closed as before. The key is read through <see cref="ISecretResolver"/>
 /// on each call, so rotating the value behind the reference takes effect without a restart.
 /// </summary>
-public sealed class FreeLlmApiSecretSource(string keyReference, ISecretResolver resolver, IProviderSecretSource fallback) : IProviderSecretSource
+public sealed class FreeLlmApiSecretSource(
+    string keyReference,
+    ISecretResolver resolver,
+    IProviderSecretSource fallback,
+    IProviderKeyReferences? keys = null) : IProviderSecretSource
 {
+    /// <summary>The provider id in the secret store: <c>secret://bazaar/providers/freellmapi/key</c> (doc 14).</summary>
+    public const string ProviderId = "freellmapi";
+
     private readonly string _keyReference = keyReference ?? throw new ArgumentNullException(nameof(keyReference));
     private readonly ISecretResolver _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
     private readonly IProviderSecretSource _fallback = fallback ?? throw new ArgumentNullException(nameof(fallback));
@@ -26,7 +33,11 @@ public sealed class FreeLlmApiSecretSource(string keyReference, ISecretResolver 
 
     // A resolution failure throws SecretResolutionException, which names the reference and never the value. The gateway
     // turns any throw into a skipped candidate.
-    private async ValueTask<string?> ResolveKeyAsync(CancellationToken ct) => await _resolver.ResolveAsync(_keyReference, ct);
+    private async ValueTask<string?> ResolveKeyAsync(CancellationToken ct)
+    {
+        var reference = keys is null ? _keyReference : await keys.EffectiveAsync(ProviderId, _keyReference, ct);
+        return await _resolver.ResolveAsync(reference, ct);
+    }
 }
 
 /// <summary>
@@ -36,7 +47,7 @@ public sealed class FreeLlmApiSecretSource(string keyReference, ISecretResolver 
 public static class FreeLlmApiStartupCheck
 {
     /// <summary>Does nothing when FreeLLMAPI is disabled, so a disabled config never reads a secret.</summary>
-    public static async Task VerifyKeyAsync(FreeLlmApiOptions options, ISecretResolver resolver, CancellationToken ct)
+    public static async Task VerifyKeyAsync(FreeLlmApiOptions options, ISecretResolver resolver, CancellationToken ct, IProviderKeyReferences? keys = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(resolver);
@@ -47,7 +58,10 @@ public static class FreeLlmApiStartupCheck
 
         try
         {
-            await resolver.ResolveAsync(options.ApiKey, ct);
+            var reference = keys is null
+                ? options.ApiKey
+                : await keys.EffectiveAsync(FreeLlmApiSecretSource.ProviderId, options.ApiKey, ct);
+            await resolver.ResolveAsync(reference, ct);
         }
         catch (SecretResolutionException ex)
         {

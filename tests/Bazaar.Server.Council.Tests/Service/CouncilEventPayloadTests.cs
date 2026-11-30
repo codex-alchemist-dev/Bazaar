@@ -78,7 +78,7 @@ public class CouncilEventPayloadTests
             "{\"vote_id\":\"VOTE_ID\",\"gc_id\":\"GC_ID\",\"reveal_seed\":SEED,\"reason_order\":[\"cal\",\"dot\",\"eve\"],\"tally\":{\"outcome\":\"decided\",\"choice\":\"yes\",\"escalation_reason\":null,\"counts\":{\"yes\":2,\"no\":1,\"abstain\":0}},\"reasons\":[{\"voter_id\":\"cal\",\"choice\":\"yes\"},{\"voter_id\":\"dot\",\"choice\":\"yes\"},{\"voter_id\":\"eve\",\"choice\":\"no\"}]}",
             Normalise(reveal, id, h.GcId));
         Assert.Equal(
-            "{\"vote_id\":\"VOTE_ID\",\"gc_id\":\"GC_ID\",\"decided_by\":\"tally\",\"choice\":\"yes\",\"owner_reasoning\":null,\"vault_decision_no\":1,\"final_counts\":{\"yes\":2,\"no\":1},\"voters\":[{\"voter_id\":\"cal\",\"independent_choice\":\"yes\",\"followup_choice\":null,\"final_choice\":\"yes\"},{\"voter_id\":\"dot\",\"independent_choice\":\"yes\",\"followup_choice\":null,\"final_choice\":\"yes\"},{\"voter_id\":\"eve\",\"independent_choice\":\"no\",\"followup_choice\":null,\"final_choice\":\"no\"}]}",
+            "{\"vote_id\":\"VOTE_ID\",\"gc_id\":\"GC_ID\",\"decided_by\":\"tally\",\"choice\":\"yes\",\"has_owner_reasoning\":false,\"vault_decision_no\":1,\"final_counts\":{\"yes\":2,\"no\":1},\"voters\":[{\"voter_id\":\"cal\",\"independent_choice\":\"yes\",\"followup_choice\":null,\"final_choice\":\"yes\"},{\"voter_id\":\"dot\",\"independent_choice\":\"yes\",\"followup_choice\":null,\"final_choice\":\"yes\"},{\"voter_id\":\"eve\",\"independent_choice\":\"no\",\"followup_choice\":null,\"final_choice\":\"no\"}]}",
             Normalise(decision, id, h.GcId));
     }
 

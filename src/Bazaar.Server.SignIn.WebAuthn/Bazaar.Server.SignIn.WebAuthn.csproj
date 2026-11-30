@@ -11,10 +11,10 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
-    <ProjectReference Include="..\Bazaar.Server.SignIn.WebAuthn.Abstractions\Bazaar.Server.SignIn.WebAuthn.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Roles.Abstractions\Bazaar.Roles.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SignIn\Bazaar.Server.SignIn.csproj" />
     <ProjectReference Include="..\..\external\Module.Identity\src\Module.Identity.Abstractions\Module.Identity.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.WebAuthn.Parsing\Bazaar.WebAuthn.Parsing.csproj" />
   </ItemGroup>
 </Project>

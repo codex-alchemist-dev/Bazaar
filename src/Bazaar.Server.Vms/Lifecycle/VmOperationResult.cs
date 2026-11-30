@@ -16,6 +16,9 @@ public enum VmRefusalReason
 
     /// <summary>The VM's agent is contained (kill switch), so the VM may not start. The backend was not called.</summary>
     AgentContained,
+
+    /// <summary>A start guard (for example the egress guard) refused the start. The backend was not called. The detail names why.</summary>
+    StartGuardRefused,
 }
 
 /// <summary>
@@ -29,7 +32,7 @@ public interface IAgentContainmentCheck
 }
 
 /// <summary>A refused operation: the reason, the state that was recorded, and the state the operation asked for.</summary>
-public sealed record VmRefusal(VmRefusalReason Reason, VmState? CurrentState, VmState? RequestedState);
+public sealed record VmRefusal(VmRefusalReason Reason, VmState? CurrentState, VmState? RequestedState, string? Detail = null);
 
 /// <summary>The outcome of a lifecycle operation that changes state.</summary>
 public abstract record VmOperationResult

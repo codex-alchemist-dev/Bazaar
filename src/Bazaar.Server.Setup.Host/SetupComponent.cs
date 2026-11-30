@@ -48,7 +48,9 @@ public sealed class SetupComponent(IEnumerable<ISetupStep>? steps = null) : ICda
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit", "settings"],
-        Provides: ["feature:setup"]);
+        Provides: ["feature:setup"],
+        Description: "Server setup wizard that applies first-run provisioning, exposes the setup API routes and keeps its state in Postgres.",
+        Tags: ["setup", "platform"]);
 
     /// <summary>The apply steps passed to the constructor. Empty means the component registers its default steps.</summary>
     public IReadOnlyList<ISetupStep> Steps { get; } = [.. steps ?? []];

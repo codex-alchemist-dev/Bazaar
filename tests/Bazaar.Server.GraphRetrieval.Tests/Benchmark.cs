@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Bazaar.Server.GraphRetrieval.Tests;
+namespace Bazaar.Server.Constellation.GraphRetrieval.Tests;
 
 /// <summary>
 /// Benchmark harness (doc 64 section 13). Skipped unless <c>BAZAAR_GRAPH_BENCH=1</c>; it measures expansion plus PPR on a
