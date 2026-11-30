@@ -1,5 +1,5 @@
-; Bazaar wire payloads for the CBOR codec, protocol 1.1 (RFC 8610).
-; Schema hash sha256:0c51eca42eda51147ac31f74f3145678298563cfc257a0d9c9bf12aabd04e4f7.
+; Bazaar wire payloads for the CBOR codec, protocol 1.2 (RFC 8610).
+; Schema hash sha256:61b263c97daddc38f381c16a7c8dfe0e404924d41f48f0af3a5da253ae49bab9.
 ; Map keys are text. Absent keys mean null or the default. Readers ignore unknown keys. Generated; do not edit.
 
 envelope = {
@@ -65,10 +65,12 @@ float32-array = #6.85(bstr)
 ; ryusei.trigger.resume = ryusei-trigger-change-request
 ; stream.revoked = stream-revoked
 ; subscribe = subscribe
+; ui.changed = ui-changed
+; ui.get = ui-get
 ; unsubscribe = unsubscribe
 ; welcome = welcome
 
-payload = editor-create-reply / editor-create-request / editor-open-reply / editor-open-request / editor-save-reply / editor-save-request / engine-grant-verify-reply / engine-grant-verify-request / engine-relay-request-frame / engine-relay-result-frame / pr-hunks-reply / pr-hunks-request / pr-list-reply / pr-list-request / pr-merge-reply / pr-merge-request / pr-review-reply / pr-review-request / pr-summary-reply / pr-summary-request / cluster-glyph / focus-request / graph-lod-frame / graph-snapshot / layout-frame / tile-frame / tile-key / viewport-request / hive-grant-change-reply / hive-grant-change-request / kanban-assign-reply / kanban-assign-request / kanban-board-request / kanban-board-snapshot / kanban-move-reply / kanban-move-request / release-manifest / roadmap-board-snapshot / ryusei-trigger-change-reply / ryusei-trigger-change-request / ryusei-trigger-list-reply / ryusei-trigger-list-request / replay-fork-request / replay-fork-result / replay-frame-request / replay-frame-result / replay-frame-wire / replay-message-wire / replay-reputation-part / replay-reputation-wire / replay-soul-wire / replay-souls-part / replay-task-wire / replay-tasks-part / replay-vault-part / replay-vault-wire / erasure-erase-reply / erasure-erase-request / gc-edit / gc-history / gc-list-item / gc-list-reply / gc-list-request / gc-member-add / gc-member-remove / gc-page / gc-react / gc-react-result / gc-reactions-reply / gc-reactions-request / gc-read / gc-send / gc-send-result / gc-typing / gc-typing-result / hello / lagged / pane-frame / ping / pong / presence-snapshot / presence-snapshot-request / presence-typing / presence-update / resync / stream-revoked / subscribe / subscribe-result / unsubscribe / welcome / wire-error / wire-gc-message / wire-gc-reaction / wire-reaction-group
+payload = editor-create-reply / editor-create-request / editor-open-reply / editor-open-request / editor-save-reply / editor-save-request / engine-grant-verify-reply / engine-grant-verify-request / engine-relay-request-frame / engine-relay-result-frame / pr-hunks-reply / pr-hunks-request / pr-list-reply / pr-list-request / pr-merge-reply / pr-merge-request / pr-review-reply / pr-review-request / pr-summary-reply / pr-summary-request / cluster-glyph / focus-request / graph-lod-frame / graph-snapshot / layout-frame / tile-frame / tile-key / viewport-request / hive-grant-change-reply / hive-grant-change-request / kanban-assign-reply / kanban-assign-request / kanban-board-request / kanban-board-snapshot / kanban-move-reply / kanban-move-request / release-manifest / roadmap-board-snapshot / ryusei-trigger-change-reply / ryusei-trigger-change-request / ryusei-trigger-list-reply / ryusei-trigger-list-request / replay-fork-request / replay-fork-result / replay-frame-request / replay-frame-result / replay-frame-wire / replay-message-wire / replay-reputation-part / replay-reputation-wire / replay-soul-wire / replay-souls-part / replay-task-wire / replay-tasks-part / replay-vault-part / replay-vault-wire / erasure-erase-reply / erasure-erase-request / gc-edit / gc-history / gc-list-item / gc-list-reply / gc-list-request / gc-member-add / gc-member-remove / gc-page / gc-react / gc-react-result / gc-reactions-reply / gc-reactions-request / gc-read / gc-send / gc-send-result / gc-typing / gc-typing-result / hello / lagged / pane-frame / ping / pong / presence-snapshot / presence-snapshot-request / presence-typing / presence-update / resync / stream-revoked / subscribe / subscribe-result / ui-changed / ui-get / ui-profile / unsubscribe / welcome / wire-error / wire-gc-message / wire-gc-reaction / wire-reaction-group
 
 editor-create-reply = {
   revision: tstr,  ; 1
@@ -803,6 +805,75 @@ subscribe = {
 }
 subscribe-result = {
   results: [* stream-result],  ; 1
+  * tstr => any
+}
+ui-changed = {
+  revision: int,  ; 1
+  * tstr => any
+}
+ui-command = {
+  id: tstr,  ; 1
+  title: tstr,  ; 2
+  ? mnemonic: tstr,  ; 3
+  keywords: [* tstr],  ; 4
+  * tstr => any
+}
+ui-get = {
+  deviceClass: tstr,  ; 1
+  viewport: ui-viewport,  ; 2
+  posture: tstr,  ; 3
+  * tstr => any
+}
+ui-layout-node = {
+  id: -2147483648..2147483647,  ; 1
+  ? parentId: -2147483648..2147483647,  ; 2
+  ? container: tstr,  ; 3
+  ? paneKind: tstr,  ; 4
+  ? paneId: tstr,  ; 5
+  * tstr => any
+}
+ui-nav-item = {
+  id: tstr,  ; 1
+  title: tstr,  ; 2
+  paneKind: tstr,  ; 3
+  * tstr => any
+}
+ui-profile = {
+  revision: int,  ; 1
+  deviceClass: tstr,  ; 2
+  theme: ui-theme-ref,  ; 3
+  variants: [* ui-variant],  ; 4
+  startScreen: [* ui-widget],  ; 5
+  navigation: [* ui-nav-item],  ; 6
+  commands: [* ui-command],  ; 7
+  overrides: [* ui-setting],  ; 8
+  preferences: [* ui-setting],  ; 9
+  * tstr => any
+}
+ui-setting = {
+  key: tstr,  ; 1
+  value: tstr,  ; 2
+  * tstr => any
+}
+ui-theme-ref = {
+  name: tstr,  ; 1
+  revision: int,  ; 2
+  * tstr => any
+}
+ui-variant = {
+  posture: tstr,  ; 1
+  nodes: [* ui-layout-node],  ; 2
+  * tstr => any
+}
+ui-viewport = {
+  width: -2147483648..2147483647,  ; 1
+  height: -2147483648..2147483647,  ; 2
+  * tstr => any
+}
+ui-widget = {
+  id: tstr,  ; 1
+  kind: tstr,  ; 2
+  ? config: tstr,  ; 3
   * tstr => any
 }
 unsubscribe = {

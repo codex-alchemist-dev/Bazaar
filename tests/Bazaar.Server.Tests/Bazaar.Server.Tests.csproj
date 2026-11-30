@@ -38,7 +38,12 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Constitution\Bazaar.Server.Constitution.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Souls\Bazaar.Server.Souls.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Souls.Postgres\Bazaar.Server.Souls.Postgres.csproj" />
-    <ProjectReference Include="..\..\src\Bazaar.Server.Knowledge\Bazaar.Server.Knowledge.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Archive.Book.Abstractions\Bazaar.Archive.Book.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Analytics.Abstractions\Bazaar.Server.Analytics.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Health.Abstractions\Bazaar.Server.Health.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Council.Abstractions\Bazaar.Server.Council.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.GeneticMemory.Abstractions\Bazaar.Server.GeneticMemory.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Hive.Abstractions\Bazaar.Server.Hive.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Conduit\Bazaar.Conduit.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations.Abstractions\Bazaar.Server.Data.Migrations.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />

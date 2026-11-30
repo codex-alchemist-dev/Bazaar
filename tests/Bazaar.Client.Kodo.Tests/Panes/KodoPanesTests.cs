@@ -61,4 +61,18 @@ public class KodoPanesTests
         Assert.True(registry.TryBuildView(fleetPane, out var fleetView));
         Assert.IsType<KodoFleetView>(fleetView);
     }
+
+    [Fact]
+    public void The_modules_contribute_every_proposed_mnemonic_command()
+    {
+        var registered = new List<string>();
+        foreach (var module in KodoPanes.Modules.OfType<Bazaar.Contracts.Modules.IClientModule>())
+        {
+            var builder = new Bazaar.Contracts.Modules.ClientModuleBuilder(module.Manifest);
+            module.Register(builder);
+            registered.AddRange(builder.RegisteredCommands);
+        }
+
+        Assert.Equal(KodoMnemonics.Proposed.Select(m => m.CommandId).Order(), registered.Order());
+    }
 }

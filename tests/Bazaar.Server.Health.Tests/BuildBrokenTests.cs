@@ -1,4 +1,4 @@
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.Health.Tests;

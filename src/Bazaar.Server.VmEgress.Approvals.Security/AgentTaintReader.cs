@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Security.Taint;
 
 namespace Bazaar.Server.VmEgress.Approvals.Security;
@@ -15,7 +16,7 @@ public sealed class AgentTaintReader(IAgentSessionTaintReader? sessions) : IEgre
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
         if (sessions is null)
         {
-            throw new InvalidOperationException("No agent session taint reader is registered for egress growth.");
+            throw new PartUnavailableException(new DegradedPart("vm-egress-approvals-security", "taint-reader", [nameof(IAgentSessionTaintReader)]));
         }
 
         var state = await sessions.GetActiveTaintAsync(agentId, ct).ConfigureAwait(false);

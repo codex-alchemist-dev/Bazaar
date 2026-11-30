@@ -20,6 +20,7 @@ public sealed class PortabilityImporterObsidianComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["portability-importers:obsidian"],
+        EnabledByDefault: false,
         Description: "Imports Obsidian vault folders into Bazaar, running only inside the parser sandbox.",
         Tags: ["portability", "vault"]);
 

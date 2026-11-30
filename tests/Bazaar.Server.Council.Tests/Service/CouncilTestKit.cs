@@ -299,8 +299,10 @@ internal sealed class CouncilHarness
 
     public List<IMembershipOutcomeSink> Sinks { get; } = new();
 
+    public List<IDecidedVoteSink> DecidedVoteSinks { get; } = new();
+
     public CouncilService CreateService() =>
-        new(Store, Events, Membership, Options, Clock, WithWriter ? Writer : null, Settings, Mirror, Sinks, cipher: Store.Cipher);
+        new(Store, Events, Membership, Options, Clock, WithWriter ? Writer : null, Settings, Mirror, Sinks, cipher: Store.Cipher, decidedVoteSinks: DecidedVoteSinks);
 
     /// <summary>Adds agent members and, optionally, the owner.</summary>
     public void AddAgents(params string[] agents)

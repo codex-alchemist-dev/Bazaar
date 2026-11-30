@@ -10,6 +10,12 @@ public sealed record KodoActionRequest(string Control, string IdempotencyKey, Ko
 /// <summary>What an action runner did. <see cref="Started"/> means the action was handed over, not that it finished: Kodo's verify step reports the end.</summary>
 public sealed record KodoActionResult(bool Started, string Code, string Message)
 {
+    /// <summary>True when the action is waiting on its own approval; nothing ran yet and the client should ask again after approving.</summary>
+    public bool Pending { get; init; }
+
+    /// <summary>The action asked for an approval of its own and is waiting for it.</summary>
+    public static KodoActionResult AwaitingApproval(string message) => new(false, "approval_pending", message) { Pending = true };
+
     /// <summary>The action was handed to whatever carries it out.</summary>
     public static KodoActionResult Handed(string message) => new(true, "started", message);
 
@@ -26,6 +32,12 @@ public interface IKodoActionRunner
     /// <summary>The control this runner carries out (<c>restart</c>, <c>isolate</c>, <c>rollback</c>).</summary>
     string Control { get; }
 
+    /// <summary>
+    /// True when the runner asks for its own approval (for example through the Kodo approval gate), so the Responder must not ask a
+    /// second time. Defaults to false: the Responder gates the control.
+    /// </summary>
+    bool OwnsApproval => false;
+
     /// <summary>Starts the action. Throws only for a bug; an expected failure is a <see cref="KodoActionResult"/>.</summary>
     ValueTask<KodoActionResult> RunAsync(KodoActionRequest request, CancellationToken cancellationToken);
 }
@@ -41,7 +53,8 @@ public sealed class KodoResponder(
     IOwnerApprovalEnqueuer enqueuer,
     IApprovalStore approvals,
     IEnumerable<IKodoActionRunner> runners,
-    TimeProvider time) : IKodoControlHandler
+    TimeProvider time,
+    IReadOnlySet<Cdax.Kodo.Responder.UnattendedRecovery>? unattended = null) : IKodoControlHandler
 {
     /// <summary>The agent id the approval is filed under.</summary>
     public const string ApprovalAgent = "kodo";
@@ -58,6 +71,18 @@ public sealed class KodoResponder(
         if (!_runners.TryGetValue(request.Control, out IKodoActionRunner? runner))
         {
             return KodoControlOutcome.Refuse("no_runner", "No action runner is installed for this control.");
+        }
+
+        // Owner decision 2026-11-19: approval stays the default; the setting may allow only the unattended host restart. Rollback and isolate
+        // are not in the setting's vocabulary, so nothing can waive their step-up. The route still audits the request.
+        if (request.Control == "restart" && unattended?.Contains(Cdax.Kodo.Responder.UnattendedRecovery.HostRestart) == true)
+        {
+            return ToOutcome(await RunAsync(runner, request, "started_unattended", cancellationToken).ConfigureAwait(false));
+        }
+
+        if (runner.OwnsApproval)
+        {
+            return ToOutcome(await RunAsync(runner, request, null, cancellationToken).ConfigureAwait(false));
         }
 
         string tool = ToolPrefix + request.Control;
@@ -110,20 +135,28 @@ public sealed class KodoResponder(
             return new KodoControlOutcome(true, "already_run", "This control already ran for this request.");
         }
 
-        KodoActionResult result;
+        return ToOutcome(await RunAsync(runner, request, null, cancellationToken).ConfigureAwait(false));
+    }
+
+    private static async ValueTask<KodoActionResult> RunAsync(IKodoActionRunner runner, KodoControlRequest request, string? codeOverride, CancellationToken cancellationToken)
+    {
         try
         {
-            result = await runner.RunAsync(new KodoActionRequest(request.Control, request.IdempotencyKey, request.Caller), cancellationToken).ConfigureAwait(false);
+            KodoActionResult result = await runner.RunAsync(new KodoActionRequest(request.Control, request.IdempotencyKey, request.Caller), cancellationToken).ConfigureAwait(false);
+            return codeOverride is not null && result.Started ? result with { Code = codeOverride } : result;
         }
         catch (Exception error) when (error is InvalidOperationException or IOException or TimeoutException or UnauthorizedAccessException)
         {
-            return KodoControlOutcome.Refuse("runner_failed", "The action could not be started.");
+            return KodoActionResult.Failed("runner_failed", "The action could not be started.");
         }
-
-        return result.Started
-            ? new KodoControlOutcome(true, result.Code, result.Message)
-            : KodoControlOutcome.Refuse(result.Code, result.Message);
     }
+
+    private static KodoControlOutcome ToOutcome(KodoActionResult result) =>
+        result.Pending
+            ? new KodoControlOutcome(true, result.Code, result.Message)
+            : result.Started
+                ? new KodoControlOutcome(true, result.Code, result.Message)
+                : KodoControlOutcome.Refuse(result.Code, result.Message);
 
     /// <summary>One stable key per (control, idempotency key): at most 128 characters whatever the client sent.</summary>
     internal static string ActionKey(KodoControlRequest request) =>
