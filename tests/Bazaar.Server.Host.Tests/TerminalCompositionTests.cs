@@ -1,6 +1,8 @@
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Terminal.Abstractions;
 using Bazaar.Server.Terminal.Vms;
+using Bazaar.Server.Terminal.Wire;
+using Bazaar.Server.Wire.Sync;
 using Cdax.Core;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,9 +24,11 @@ public sealed class TerminalCompositionTests
         var manifests = HostComponents.All.Select(c => c.Manifest).ToList();
         Assert.Single(manifests, m => m.Id == "terminal");
         Assert.Single(manifests, m => m.Id == "terminal-vms");
+        Assert.Single(manifests, m => m.Id == "terminal-wire");
 
         var listed = manifests.Select(m => m.Id).ToList();
         Assert.True(listed.IndexOf("terminal") < listed.IndexOf("terminal-vms"));
+        Assert.True(listed.IndexOf("terminal") < listed.IndexOf("terminal-wire"));
         var ordered = ComponentGraph.Order(manifests).Select(m => m.Id).ToList();
         Assert.True(ordered.IndexOf("terminal") < ordered.IndexOf("terminal-vms"));
     }
@@ -40,6 +44,16 @@ public sealed class TerminalCompositionTests
         Assert.IsType<VmGuestPtyChannel>(host.Services.GetRequiredService<IGuestPtyChannel>());
         Assert.Same(broker, host.Services.GetRequiredService<ITerminalBroker>());
         Assert.Empty(broker.List(_agent));
+    }
+
+    [Fact]
+    public void The_host_resolves_the_terminal_stream_handler_gate_and_vm_target_resolver()
+    {
+        using var host = BuildHost();
+
+        Assert.Equal("pane.frame", host.Services.GetRequiredService<PaneFrameHandler>().Type);
+        Assert.IsType<PaneStreamGate>(Assert.Single(host.Services.GetServices<IStreamPrefixGate>()));
+        Assert.IsType<VmTerminalTargetResolver>(host.Services.GetRequiredService<ITerminalTargetResolver>());
     }
 
     [Fact]
@@ -75,6 +89,8 @@ public sealed class TerminalCompositionTests
             ["Bazaar:DevAuth:TokenSecret"] = "env:" + tokenEnv,
         });
         builder.Services.AddBazaarHostApplication(builder.Configuration);
+        // This test resolves only terminal services, so it does not validate the whole host graph (the host graph tests do that).
+        builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateOnBuild = false, ValidateScopes = false }));
         return builder.Build();
     }
 }

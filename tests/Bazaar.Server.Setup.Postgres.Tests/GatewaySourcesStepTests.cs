@@ -1,6 +1,7 @@
-using Cdax.Setup;
 using Bazaar.Server.Setup.Postgres;
+using Bazaar.Setup.Naming;
 using Bazaar.Testing.Postgres;
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.Postgres.Tests;
@@ -50,7 +51,7 @@ public sealed class GatewaySourcesStepTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await SetupDatabase.CreateAsync(ct);
 
-        var result = await new GatewaySourcesStep(db.DataSource).ApplyAsync(Plan(), Context(), ct);
+        var result = await new GatewaySourcesStep(db.DataSource, BazaarSetupNaming.ModelSources).ApplyAsync(Plan(), Context(), ct);
 
         Assert.True(result.Succeeded, result.Message);
         Assert.Equal(
@@ -68,7 +69,7 @@ public sealed class GatewaySourcesStepTests
         Assert.SkipWhen(PgSource.IsUnsupportedHost, _skip);
         var ct = TestContext.Current.CancellationToken;
         await using var db = await SetupDatabase.CreateAsync(ct);
-        var step = new GatewaySourcesStep(db.DataSource);
+        var step = new GatewaySourcesStep(db.DataSource, BazaarSetupNaming.ModelSources);
 
         var first = await step.ApplyAsync(Plan(), Context("hash-a"), ct);
         var second = await step.ApplyAsync(Plan(), Context("hash-b"), ct);
@@ -84,7 +85,7 @@ public sealed class GatewaySourcesStepTests
         Assert.SkipWhen(PgSource.IsUnsupportedHost, _skip);
         var ct = TestContext.Current.CancellationToken;
         await using var db = await SetupDatabase.CreateAsync(ct);
-        var step = new GatewaySourcesStep(db.DataSource);
+        var step = new GatewaySourcesStep(db.DataSource, BazaarSetupNaming.ModelSources);
         await step.ApplyAsync(Plan(), Context("hash-a"), ct);
         await using (var edit = db.DataSource.CreateCommand("UPDATE gw_provider SET enabled = false, headers = '{\"X-Team\":\"a\"}'::jsonb, terms_ack_at = now() WHERE id = 'freellmapi'"))
         {
@@ -109,7 +110,7 @@ public sealed class GatewaySourcesStepTests
         Assert.SkipWhen(PgSource.IsUnsupportedHost, _skip);
         var ct = TestContext.Current.CancellationToken;
         await using var db = await SetupDatabase.CreateAsync(ct);
-        var step = new GatewaySourcesStep(db.DataSource);
+        var step = new GatewaySourcesStep(db.DataSource, BazaarSetupNaming.ModelSources);
         await step.ApplyAsync(Plan(), Context(), ct);
 
         await step.RollbackAsync(Plan(), Context(), ct);
@@ -123,7 +124,7 @@ public sealed class GatewaySourcesStepTests
         Assert.SkipWhen(PgSource.IsUnsupportedHost, _skip);
         var ct = TestContext.Current.CancellationToken;
         await using var db = await SetupDatabase.CreateAsync(ct);
-        var step = new GatewaySourcesStep(db.DataSource);
+        var step = new GatewaySourcesStep(db.DataSource, BazaarSetupNaming.ModelSources);
         await step.ApplyAsync(Plan(), Context("hash-a"), ct);
         await step.ApplyAsync(Plan("secret://bazaar/providers/freellmapi/key2"), Context("hash-b"), ct);
 
@@ -139,7 +140,7 @@ public sealed class GatewaySourcesStepTests
         Assert.SkipWhen(PgSource.IsUnsupportedHost, _skip);
         var ct = TestContext.Current.CancellationToken;
         await using var db = await SetupDatabase.CreateAsync(ct);
-        var step = new GatewaySourcesStep(db.DataSource);
+        var step = new GatewaySourcesStep(db.DataSource, BazaarSetupNaming.ModelSources);
         await step.ApplyAsync(Plan(), Context(), ct);
         await using (var edit = db.DataSource.CreateCommand("UPDATE gw_provider SET base_url = 'http://127.0.0.1:9/v1' WHERE id = 'freellmapi'"))
         {
@@ -159,7 +160,7 @@ public sealed class GatewaySourcesStepTests
         Assert.SkipWhen(PgSource.IsUnsupportedHost, _skip);
         var ct = TestContext.Current.CancellationToken;
         await using var db = await SetupDatabase.CreateAsync(ct);
-        var step = new GatewaySourcesStep(db.DataSource);
+        var step = new GatewaySourcesStep(db.DataSource, BazaarSetupNaming.ModelSources);
         await step.ApplyAsync(Plan(), Context(), ct);
         await using (var model = db.DataSource.CreateCommand("INSERT INTO gw_model (provider_id, model_id, family, identity, first_seen, last_seen, source) VALUES ('freellmapi', 'auto', 'auto', 'pooled', now(), now(), 'test')"))
         {
@@ -180,7 +181,7 @@ public sealed class GatewaySourcesStepTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await SetupDatabase.CreateAsync(ct);
 
-        var result = await new GatewaySourcesStep(db.DataSource).ApplyAsync(Plan("secret://bazaar/providers/canary-secret-0000/key"), Context(), ct);
+        var result = await new GatewaySourcesStep(db.DataSource, BazaarSetupNaming.ModelSources).ApplyAsync(Plan("secret://bazaar/providers/canary-secret-0000/key"), Context(), ct);
 
         Assert.DoesNotContain("canary-secret-0000", result.Message, StringComparison.Ordinal);
     }
