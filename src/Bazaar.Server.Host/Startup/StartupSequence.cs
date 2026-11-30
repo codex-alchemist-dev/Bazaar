@@ -37,15 +37,27 @@ public sealed partial class StartupSequence(
             }
         }
 
-        if (!await instanceLock.TryAcquireAsync(cancellationToken))
+        try
         {
-            LogSecondInstance(logger);
+            if (!await instanceLock.TryAcquireAsync(cancellationToken))
+            {
+                LogSecondInstance(logger);
+                exitCode.Value = 1;
+                lifetime.StopApplication();
+                throw new StartupRefusedException("another Bazaar.Server instance holds the instance lock for this database");
+            }
+
+            await schemaGate.EnsureCurrentAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not StartupRefusedException && !cancellationToken.IsCancellationRequested && StartupFailure.TryDescribe(ex, out var reason))
+        {
+            // A refusal is an expected outcome: one log line and exit code 1, not an unhandled-exception crash. Throwing (not just stopping the
+            // application) keeps the later hosted services, such as the recovery sweep and the listeners, from running against a database this build must not touch.
+            LogStartRefused(logger, reason);
             exitCode.Value = 1;
             lifetime.StopApplication();
-            return;
+            throw new StartupRefusedException(reason);
         }
-
-        await schemaGate.EnsureCurrentAsync(cancellationToken);
 
         foreach (var line in providers.Lines)
         {
@@ -66,6 +78,9 @@ public sealed partial class StartupSequence(
     [LoggerMessage(Level = LogLevel.Critical, Message = "Another Bazaar.Server instance holds the instance lock for this database; exiting.")]
     private static partial void LogSecondInstance(ILogger logger);
 
+    [LoggerMessage(Level = LogLevel.Critical, Message = "Startup refused: {Reason}")]
+    private static partial void LogStartRefused(ILogger logger, string reason);
+
     [LoggerMessage(Level = LogLevel.Critical, Message = "Data volume check refused the start ({Code}): {Reason}")]
     private static partial void LogDataVolumeRefused(ILogger logger, string code, string reason);
 
@@ -83,4 +98,93 @@ public interface ISchemaGate
 public sealed class HostExitCode
 {
     public int Value { get; set; }
+}
+
+/// <summary>Startup stopped on purpose (second instance, schema mismatch, database unreachable). The reason is already logged; the process exits with code 1.</summary>
+public sealed class StartupRefusedException(string message) : Exception(message);
+
+/// <summary>Turns a startup failure that is an expected refusal into one safe line (never a connection string or a stack trace).</summary>
+public static class StartupFailure
+{
+    public static bool TryDescribe(Exception ex, out string reason)
+    {
+        switch (ex)
+        {
+            case Cdax.Database.MigrationException migration:
+                reason = migration.Message;
+                return true;
+            case Npgsql.PostgresException pg:
+                reason = $"the database refused the request (SQLSTATE {pg.SqlState})";
+                return true;
+            case Npgsql.NpgsqlException or System.IO.IOException or TimeoutException or System.Net.Sockets.SocketException:
+                reason = $"the database is unreachable ({ex.GetType().Name})";
+                return true;
+            default:
+                reason = ex.Message;
+                return false;
+        }
+    }
+}
+
+/// <summary>
+/// Runs the host to its end and returns the process exit code. A stop that was asked for is never a crash: a stop requested while
+/// the host is still starting (the second instance, or SIGTERM during start) cancels the start token, so the next hosted service
+/// throws <see cref="OperationCanceledException"/> out of <c>RunAsync</c>; and a stop that overruns the shutdown timeout cancels the stop
+/// token, so any <c>StopAsync</c> that honours it throws the same way (several at once arrive as one <see cref="AggregateException"/>).
+/// Unhandled, either ended the process with SIGABRT (exit 134) instead of the designed exit code. The host is disposed on every path, which closes its listeners.
+/// </summary>
+public static partial class HostRun
+{
+    public static async Task<int> RunAsync(IHost host)
+    {
+        ArgumentNullException.ThrowIfNull(host);
+
+        // Resolve before RunAsync: the container is disposed when the host stops, so resolving afterwards throws.
+        var exitCode = host.Services.GetRequiredService<HostExitCode>();
+        var lifetime = host.Services.GetRequiredService<IHostApplicationLifetime>();
+        var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(HostRun).FullName!);
+        try
+        {
+            await host.RunAsync().ConfigureAwait(false);
+        }
+        catch (StartupRefusedException)
+        {
+            // Logged by StartupSequence; a deliberate refusal exits with code 1 and no crash dump. A host whose start failed is not stopped
+            // by RunAsync, so stop it here: services that already started (the listeners) close their sockets and the instance lock is released.
+            await StopQuietlyAsync(host, logger).ConfigureAwait(false);
+            return 1;
+        }
+        catch (Exception ex) when (lifetime.ApplicationStopping.IsCancellationRequested && OnlyCancellations(ex))
+        {
+            LogStopCancelled(logger);
+        }
+
+        return exitCode.Value;
+    }
+
+    private static async Task StopQuietlyAsync(IHost host, ILogger logger)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await host.StopAsync(timeout.Token).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            LogStopFailed(logger, ex.GetType().Name);
+        }
+    }
+
+    private static bool OnlyCancellations(Exception ex) => ex switch
+    {
+        OperationCanceledException => true,
+        AggregateException aggregate => aggregate.InnerExceptions.Count > 0 && aggregate.InnerExceptions.All(OnlyCancellations),
+        _ => false,
+    };
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Stopping the host after a refused start failed ({Error}); the process exits anyway.")]
+    private static partial void LogStopFailed(ILogger logger, string error);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The host stopped before a hosted service finished starting or stopping; work it did not finish is recovered on the next start.")]
+    private static partial void LogStopCancelled(ILogger logger);
 }

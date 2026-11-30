@@ -117,7 +117,7 @@ public sealed class StartupSequenceTests
         var gate = new FakeGate();
         var (sequence, state, exit, lifetime) = Create(new FakeLock(acquire: false), gate);
 
-        await sequence.StartAsync(TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<StartupRefusedException>(() => sequence.StartAsync(TestContext.Current.CancellationToken));
 
         Assert.True(lifetime.Stopped);
         Assert.Equal(1, exit.Value);
@@ -147,6 +147,32 @@ public sealed class StartupSequenceTests
         await Assert.ThrowsAsync<InvalidOperationException>(() => sequence.StartAsync(TestContext.Current.CancellationToken));
 
         Assert.False(state.Started);
+    }
+
+    [Fact]
+    public async Task A_schema_refusal_is_a_clean_refusal_with_exit_code_1()
+    {
+        // Chaos finding A4: a schema refusal used to escape StartAsync unguarded and end the process as a crash.
+        var (sequence, state, exit, lifetime) = Create(new FakeLock(acquire: true), new FakeGate(new Cdax.Database.MigrationException("schema is newer than this build")));
+
+        var refusal = await Assert.ThrowsAsync<StartupRefusedException>(() => sequence.StartAsync(TestContext.Current.CancellationToken));
+
+        Assert.Equal("schema is newer than this build", refusal.Message);
+        Assert.Equal(1, exit.Value);
+        Assert.True(lifetime.Stopped);
+        Assert.False(state.Started);
+    }
+
+    [Fact]
+    public async Task An_unreachable_database_is_a_clean_refusal_without_leaking_details()
+    {
+        var failure = new Npgsql.NpgsqlException("Host=db;Password=hunter2 refused");
+        var (sequence, _, exit, _) = Create(new FakeLock(acquire: true), new FakeGate(failure));
+
+        var refusal = await Assert.ThrowsAsync<StartupRefusedException>(() => sequence.StartAsync(TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain("hunter2", refusal.Message);
+        Assert.Equal(1, exit.Value);
     }
 
     [Fact]

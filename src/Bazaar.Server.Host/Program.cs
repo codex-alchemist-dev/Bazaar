@@ -191,20 +191,9 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.I
     app.MapBazaarWireDiscovery();
 }
 
-// Resolve before RunAsync: the container is disposed when the host stops, so resolving afterwards throws.
-var exitCode = app.Services.GetRequiredService<HostExitCode>();
-
 var setupStart = app.Services.GetService<SetupPlanStartOutcome>();
 
-try
-{
-    await app.RunAsync();
-}
-catch (OperationCanceledException) when (exitCode.Value != 0)
-{
-    // A start step refused and stopped the host (for example the data volume guard, doc 63 section 5). The cancelled start is
-    // that refusal, already logged with its reason, and not a crash: the process ends with the step's exit code.
-}
+var runExit = await HostRun.RunAsync(app);
 
 // --setup-only returns the plan's exit code (doc 45 section 1.7); a serving host returns its own.
-return setupStart is { ExitCode: not 0 } ? setupStart.ExitCode : exitCode.Value;
+return setupStart is { ExitCode: not 0 } ? setupStart.ExitCode : runExit;
