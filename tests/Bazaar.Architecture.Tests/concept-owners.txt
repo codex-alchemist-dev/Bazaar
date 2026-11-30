@@ -2,7 +2,7 @@
 # A source file under src/ or external/*/src/ that matches the regex outside the owner prefix is a second implementation.
 # Known second implementations are listed in concept-owners-baseline.txt, which only shrinks.
 lease-retry-queue | external/Module.Jobs/ | FOR UPDATE SKIP LOCKED
-circuit-breaker | external/Module.Kodo/src/Kodo/Probes/ | \bclass\s+CircuitBreaker\b
+circuit-breaker | external/Module.Kodo/src/Cdax.Kodo.Contracts/Probes/ | \bclass\s+CircuitBreaker\b
 self-check-runner | external/Module.Kodo/src/Kodo/Testing/ | \bclass\s+SelfCheckRunner\b
 health-rollup | external/Module.Status/ | \b(class|record)\s+(HealthRollup|ModuleHealthAggregator)\b
 update-decision | external/Module.Ouroboros/ | \b(enum|record|struct|class)\s+(UpdateDecision|MaintenanceWindow)\b

@@ -36,6 +36,7 @@ using Bazaar.Server.DevSandbox.Windows;
 using Bazaar.Server.Diagnostics;
 using Bazaar.Server.Diagnostics.Adapters;
 using Bazaar.Server.Diagnostics.Postgres;
+using Bazaar.Server.IssueFiler.Postgres;
 using Bazaar.Server.Embeddings.Postgres;
 using Bazaar.Server.Engines.Postgres;
 using Bazaar.Server.Gateway.Adapters.Anthropic;
@@ -170,6 +171,7 @@ public static class HostApplicationExtensions
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.AddBazaarDiagnosticsModule(configuration);
         services.AddBazaarDiagnosticsPostgres();
+        services.AddBazaarIssueFilerPostgres();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
         services.AddBazaarRetirementLedgerPostgres();
@@ -188,6 +190,7 @@ public static class HostApplicationExtensions
         Bazaar.Server.Kodo.Incidents.Postgres.KodoIncidentsPostgresServiceCollectionExtensions.AddBazaarKodoIncidentsPostgres(services);
         new Bazaar.Server.Kodo.Incidents.KodoIncidentsComponent().AddServices(services, configuration);
         new Bazaar.Server.Agents.IncidentFreeze.AgentsIncidentFreezeComponent().AddServices(services, configuration);
+        new Bazaar.Server.Jobs.IncidentFreeze.JobsIncidentFreezeComponent().AddServices(services, configuration);
         services.AddBazaarSkimmerPostgres();
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
