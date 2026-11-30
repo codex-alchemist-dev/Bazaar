@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Git;
@@ -30,7 +31,10 @@ public sealed class VaultComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:vault"]);
+        Provides: ["feature:vault"],
+        // Soft: the git provider is the Vault's engine. Without it the writer and the index are unavailable, and reads and search still work
+        // (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+        SoftDependsOn: ["git"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
@@ -48,7 +52,12 @@ public sealed class VaultComponent : ICdaxModule
         AddWriter(services, configuration);
         // Page writes (doc 18) are the writer itself: forward the one VaultWriter instance, so the vault lane stays single.
         // Resolving fails until the host registers a VaultWriter, like the other write-side services.
-        services.TryAddSingleton<IVaultPageWriter>(sp => sp.GetRequiredService<VaultWriter>());
+        services.TryAddSingletonOrUnavailable<IVaultPageWriter>(
+            ManifestDefinition.Id,
+            "write",
+            [typeof(IGitProvider)],
+            sp => sp.GetRequiredService<VaultWriter>(),
+            part => new UnavailableVaultWriter(part));
     }
 
     // The Vault's writer, over the main checkout. It resolves IGitProvider, which the Vault Git provider component
@@ -72,12 +81,21 @@ public sealed class VaultComponent : ICdaxModule
             AddIndexing(services, vaultId, repoPath);
         }
 
-        services.TryAddSingleton(sp => new VaultWriter(
-            sp.GetRequiredService<IGitProvider>(),
-            repoPath,
-            new GitIdentity(writerName, writerEmail),
-            sp.GetService<IVaultCommitObserver>()));
-        services.TryAddSingleton<IVaultWriter>(sp => sp.GetRequiredService<VaultWriter>());
+        services.TryAddSingletonOrNull<VaultWriter>(
+            ManifestDefinition.Id,
+            "write",
+            [typeof(IGitProvider)],
+            sp => new VaultWriter(
+                sp.GetRequiredService<IGitProvider>(),
+                repoPath,
+                new GitIdentity(writerName, writerEmail),
+                sp.GetService<IVaultCommitObserver>()));
+        services.TryAddSingletonOrUnavailable<IVaultWriter>(
+            ManifestDefinition.Id,
+            "write",
+            [typeof(IGitProvider)],
+            sp => sp.GetRequiredService<VaultWriter>(),
+            part => new UnavailableVaultWriter(part));
         services.TryAddSingleton<IVaultPageReader>(_ => new VaultPageReader(repoPath));
     }
 
@@ -87,14 +105,41 @@ public sealed class VaultComponent : ICdaxModule
     private static void AddIndexing(IServiceCollection services, Guid vaultId, string repoPath)
     {
         services.AddVaultIndexCatchUp();
-        services.TryAddSingleton<IVaultCommitObserver>(sp => new VaultIndexCommitObserver(
-            sp.GetRequiredService<VaultIndexer>(),
-            vaultId,
-            repoPath));
-        services.AddSingleton<IHostedService>(sp => new VaultIndexStartupCatchUp(
-            sp.GetRequiredService<IVaultCatchUp>(),
-            sp.GetRequiredService<IGitProvider>(),
-            vaultId,
-            repoPath));
+        services.TryAddSingletonOrNull<IVaultCommitObserver>(
+            ManifestDefinition.Id,
+            "index",
+            [typeof(IGitProvider)],
+            sp => new VaultIndexCommitObserver(
+                sp.GetRequiredService<VaultIndexer>(),
+                vaultId,
+                repoPath));
+        services.AddHostedServiceOrIdle(
+            ManifestDefinition.Id,
+            "index",
+            [typeof(IGitProvider)],
+            sp => new VaultIndexStartupCatchUp(
+                sp.GetRequiredService<IVaultCatchUp>(),
+                sp.GetRequiredService<IGitProvider>(),
+                vaultId,
+                repoPath));
     }
+}
+
+/// <summary>
+/// The stand-in for the Vault writers when the git provider is missing. Writes fail with <see cref="PartUnavailableException"/>, so nothing
+/// is committed, while the Vault's reads and search keep working.
+/// </summary>
+internal sealed class UnavailableVaultWriter(DegradedPart part) : IVaultWriter, IVaultPageWriter
+{
+    /// <inheritdoc />
+    public Task<VaultEditResult> SubmitAsync(VaultEditRequest request, CancellationToken ct) =>
+        Task.FromException<VaultEditResult>(new PartUnavailableException(part));
+
+    /// <inheritdoc />
+    public Task<VaultEditResult> CreateDecisionAsync(DecisionDraft draft, CancellationToken ct) =>
+        Task.FromException<VaultEditResult>(new PartUnavailableException(part));
+
+    /// <inheritdoc />
+    public Task<VaultPageResult> CreateOrUpdatePageAsync(VaultPageDraft draft, CancellationToken ct) =>
+        Task.FromException<VaultPageResult>(new PartUnavailableException(part));
 }

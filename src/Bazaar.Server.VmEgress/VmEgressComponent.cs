@@ -17,7 +17,8 @@ public sealed class VmEgressComponent : ICdaxModule
         Id: "vm-egress",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
+        // Hard: every egress decision is audited and the module fails closed, so it has nothing useful to do without the audit log.
+        DependsOn: ["audit"],
         Provides: ["feature:vm-egress"]);
 
     /// <inheritdoc />

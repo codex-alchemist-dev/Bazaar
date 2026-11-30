@@ -17,7 +17,8 @@ public sealed class VmEgressApprovalsSecurityComponent : ICdaxModule
         Id: "vm-egress-approvals-security",
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
-        DependsOn: [],
+        // Hard: an adapter over the approvals service, which is meaningless without it.
+        DependsOn: ["security"],
         Provides: ["feature:vm-egress-approvals-security"]);
 
     /// <inheritdoc />
