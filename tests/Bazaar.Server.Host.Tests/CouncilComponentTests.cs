@@ -74,6 +74,7 @@ public sealed class CouncilComponentTests
             var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
+                ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
                 ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-test-" + Guid.NewGuid().ToString("N")),
                 ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + dbEnv,
                 ["Bazaar:DevAuth:Enabled"] = "true",

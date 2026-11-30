@@ -182,7 +182,7 @@ public sealed class OpenBaoKekTests
         var root = Path.Combine(Path.GetTempPath(), "bazaar-bao-" + Guid.CreateVersion7().ToString("N"));
         try
         {
-            var settings = Settings((KekComponent.KekProviderKey, "openbao"), (KekComponent.DataRootKey, root));
+            var settings = Settings((KekComponent.KekProviderKey, "openbao"), ("Bazaar:Host:DataVolume:DevOptOut", "true"), (KekComponent.DataRootKey, root));
             var config = new FakeConfiguration(settings);
 
             var loaded = new ServiceCollection();
