@@ -15,6 +15,7 @@ public sealed class AthanorComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["git"],
         Provides: ["feature:athanor"],
         Description: "Athanor, the built-in code editor. Declares its module boundaries and host contract, which the host composes.",
         Tags: ["coding", "platform"]);

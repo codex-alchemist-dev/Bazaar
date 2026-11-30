@@ -19,7 +19,7 @@ public sealed class CouncilHostingComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["council", "gc"],
         Provides: ["feature:council-hosting"],
-        SoftDependsOn: ["vault", "approvals"],
+        SoftDependsOn: ["vault", "approvals", "security"],
         Description: "Adapters that connect the Council to GC events, the owner queue, settings and the vault.",
         Tags: ["council", "adapter"]);
 

@@ -26,6 +26,7 @@ public sealed class GcDigestComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["gc"],
+        SoftDependsOn: ["agent-turns"],
         Provides: ["feature:gc-digest"],
         Description: "Builds periodic digests of group chat activity so agents and people can catch up on what changed.",
         Tags: ["chat", "agents"]);
