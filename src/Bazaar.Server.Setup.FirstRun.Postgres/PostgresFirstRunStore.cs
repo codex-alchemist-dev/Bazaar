@@ -30,8 +30,9 @@ public sealed class PostgresFirstRunStore(NpgsqlDataSource dataSource) : IFirstR
         """;
 
     private const string _memberInsertSql = """
-        INSERT INTO gc_member (gc_id, principal_id, role) VALUES (@gc, @principal, @role)
-        ON CONFLICT (gc_id, principal_id) DO NOTHING
+        INSERT INTO gc_member (gc_id, principal_id, role)
+        SELECT @gc, @principal, @role
+        WHERE NOT EXISTS (SELECT 1 FROM gc_member WHERE gc_id = @gc AND principal_id = @principal AND left_seq IS NULL)
         """;
 
     private const string _agentInsertSql = "INSERT INTO agent (name, state, model) VALUES (@name, 'created', @model) RETURNING agent_id";

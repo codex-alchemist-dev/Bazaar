@@ -1,8 +1,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Remote.Postgres;
 
 /// <summary>
 /// Dev-only: writes the owner <c>human</c> row that a local run needs to pair and
@@ -16,6 +17,9 @@ public sealed class DevOwnerSeed(
     IConfiguration configuration,
     ILogger<DevOwnerSeed> logger) : IHostedService
 {
+    /// <summary>Configuration key that turns the dev owner seed on (<c>Bazaar:Remote:DevIssuer:Enabled</c>).</summary>
+    public const string DevIssuerEnabledKey = "Bazaar:Remote:DevIssuer:Enabled";
+
     /// <summary>Fixed id of the dev owner. Not a real person; a dev run pairs and refreshes as this human.</summary>
     public static readonly Guid OwnerId = new("3f0c7a52-6d1e-4b8a-9c4f-0d3e5a1b7e01");
 
@@ -31,7 +35,11 @@ public sealed class DevOwnerSeed(
 
     /// <summary>True only when the dev issuer flag is on and the host runs in the Development environment.</summary>
     public static bool ShouldRun(IHostEnvironment environment, IConfiguration configuration) =>
-        configuration.GetValue<bool>(RemoteAuthCompositionExtensions.DevIssuerEnabledKey) && environment.IsDevelopment();
+        IsEnabled(configuration) && environment.IsDevelopment();
+
+    /// <summary>Reads the flag as a boolean; a missing or unparseable value is off.</summary>
+    internal static bool IsEnabled(IConfiguration configuration) =>
+        bool.TryParse(configuration[DevIssuerEnabledKey], out var enabled) && enabled;
 
     /// <inheritdoc />
     public async Task StartAsync(CancellationToken cancellationToken)
