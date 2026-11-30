@@ -187,7 +187,7 @@ public sealed class ConstellationPaneView : Grid
             Foreground = new SolidColorBrush(Color.FromRgb(200, 210, 230)),
             ItemsSource = AccessibleRows(),
             // A long title wraps inside the column instead of being cut off at its edge.
-            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<NodeRow>((row, _) => new StackPanel
+            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<NodeRow>((row, _) => row is null ? new Panel() : new StackPanel
             {
                 Children =
                 {

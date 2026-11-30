@@ -38,6 +38,11 @@ public sealed class ConstellationPaneTileScreenshotTests
         var window = new Window { Content = new ScrollViewer { Content = card }, Width = 900, Height = 700 };
         window.Show();
 
+        // The list's row template is also asked to build for a null item (the real theme's presenter does); it must give an empty control, not throw.
+        var rowList = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<ListBox>().Single();
+        Assert.NotNull(rowList.ItemTemplate!.Build(null));
+        Assert.NotNull(rowList.ItemTemplate.Build(rowList.Items.Cast<object>().First()));
+
         for (int i = 0; i < 100 && pane.TileNodes.Count == 0; i++)
         {
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
