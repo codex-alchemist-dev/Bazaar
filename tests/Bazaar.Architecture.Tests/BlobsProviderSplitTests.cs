@@ -31,7 +31,7 @@ public class BlobsProviderSplitTests
     public void Filesystem_provider_references_only_abstractions_and_platform()
     {
         var bad = ProjectReferences(_fileSystem)
-            .Where(r => r != "Bazaar.Server.Blobs.Abstractions" && !r.StartsWith("Cdax.", StringComparison.Ordinal))
+            .Where(r => r != "Bazaar.Server.Blobs.Abstractions" && r != "Bazaar.Server.Modules.Abstractions" && !r.StartsWith("Cdax.", StringComparison.Ordinal))
             .ToArray();
         Assert.True(bad.Length == 0, $"{_fileSystem} references {string.Join(", ", bad)}; a provider references the neutral contracts only.");
     }

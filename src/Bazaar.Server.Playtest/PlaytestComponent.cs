@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Playtest.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -29,7 +30,11 @@ public sealed class PlaytestComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => AddBazaarPlaytest(services);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        AddBazaarPlaytest(services);
+    }
 
     /// <summary>Registers the runner, default settings, and a fail-closed default for every port that has no production binding.</summary>
     public static IServiceCollection AddBazaarPlaytest(IServiceCollection services)

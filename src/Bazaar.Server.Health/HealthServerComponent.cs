@@ -1,4 +1,5 @@
 using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Jobs;
@@ -28,7 +29,11 @@ public sealed class HealthServerComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarHealth(configuration);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarHealth(configuration);
+    }
 }
 
 /// <summary>Composition for Bazaar.Server.Health.</summary>

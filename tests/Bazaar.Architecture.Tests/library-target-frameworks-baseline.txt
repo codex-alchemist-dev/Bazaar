@@ -74,7 +74,6 @@ Bazaar.Client.Council
 Bazaar.Client.Dashboard
 Bazaar.Client.Dashboard.Avalonia
 Bazaar.Client.DefaultApp.Linux
-Bazaar.Client.DefaultApp.Linux.Abstractions
 Bazaar.Client.DesktopChrome
 Bazaar.Client.DeviceEnrolment
 Bazaar.Client.DeviceEnrolment.Abstractions

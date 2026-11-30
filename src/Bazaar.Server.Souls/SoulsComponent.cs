@@ -1,4 +1,5 @@
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Souls.Charter;
 using Bazaar.Server.Souls.Judgments;
 using Bazaar.Server.Souls.Retirement;
@@ -7,6 +8,7 @@ using Bazaar.Server.Vault.Writes;
 using Bazaar.Souls.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -42,6 +44,7 @@ public sealed class SoulsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton<ISoulCharterSource>(sp => new VaultSoulCharterSource(
@@ -62,8 +65,20 @@ public sealed class SoulsComponent : ICdaxModule
             sp.GetRequiredService<IRetirementLedger>(),
             sp.GetService<TimeProvider>() ?? TimeProvider.System,
             sp.GetService<ISoulBindingAdmin>()));
-        services.TryAddSingleton<IAgentLifecycleObserver>(sp => new SoulRetirementObserver(
+        // VM disk retention (doc 07 soul.retirement.*): the keys, the policy (the most protective one without a settings store), and the
+        // request factory. The VM source comes from the Vms module; without it the request has no VM steps.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, SoulRetirementSettingContribution>());
+        services.TryAddSingleton<IVmRetentionPolicy>(sp => sp.GetService<ISettingStore>() is { } store
+            ? new SettingsVmRetentionPolicy(store)
+            : new DefaultVmRetentionPolicy());
+        services.TryAddSingleton(sp => new RetirementRequestFactory(
+            sp.GetService<IRetirementVmSource>(),
+            sp.GetRequiredService<IVmRetentionPolicy>(),
+            sp.GetService<TimeProvider>() ?? TimeProvider.System));
+        services.TryAddSingleton<SoulRetirementObserver>(sp => new SoulRetirementObserver(
             sp.GetRequiredService<ISoulBindings>(),
-            sp.GetRequiredService<RetirementCoordinator>()));
+            sp.GetRequiredService<RetirementCoordinator>(),
+            sp.GetRequiredService<RetirementRequestFactory>()));
+        services.TryAddSingleton<IAgentLifecycleObserver>(sp => sp.GetRequiredService<SoulRetirementObserver>());
     }
 }

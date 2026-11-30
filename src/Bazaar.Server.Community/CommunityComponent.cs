@@ -7,6 +7,7 @@ using Bazaar.Server.Community.Observatory;
 using Bazaar.Server.Community.Profile;
 using Bazaar.Server.Community.Quotas;
 using Bazaar.Server.Community.Tools;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Policy;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -33,6 +34,7 @@ public sealed class CommunityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["approvals", "http-rate-limiting", "wire"],
         Provides: ["feature:community"],
         Description: "Community and external platforms: drafts, gates, quotas and blocklists for posting outside Bazaar.",
         Tags: ["community", "safety"]);
@@ -52,6 +54,7 @@ public sealed class CommunityComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         // Only dependency-free services register here. The Postgres-backed stores (Observatory log reader, draft store, action SQL,
         // policy source) are registered by AddBazaarCommunityPostgres (Bazaar.Server.Community.Postgres), which the host calls.
         services.TryAddSingleton<ICommunityFreezeStore, InMemoryCommunityFreezeStore>();

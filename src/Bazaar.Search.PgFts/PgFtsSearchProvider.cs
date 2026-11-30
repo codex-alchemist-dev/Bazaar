@@ -53,7 +53,8 @@ public sealed class PgFtsSearchProvider(NpgsqlDataSource dataSource) : ISearchPr
     public async Task<IReadOnlyList<SearchHit>> QueryAsync(SearchQuery query, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(query);
-        if (query.Limit <= 0 || string.IsNullOrWhiteSpace(query.Text))
+        // Postgres text cannot hold a NUL character, so a query containing one matches nothing instead of throwing.
+        if (query.Limit <= 0 || string.IsNullOrWhiteSpace(query.Text) || query.Text.Contains('\0'))
             return [];
 
         await using var cmd = dataSource.CreateCommand(_querySql);

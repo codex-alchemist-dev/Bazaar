@@ -1,6 +1,7 @@
 using Bazaar.Server.Components.Backup.Jobs;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Components.Backup.Processes;
+using Bazaar.Server.Modules.Health;
 using Cdax.Backup;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -32,6 +33,7 @@ public sealed class BackupComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IBackupRunLog, InMemoryBackupRunLog>();
 
         var options = new BaseBackupJobOptions();

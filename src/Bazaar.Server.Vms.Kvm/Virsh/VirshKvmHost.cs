@@ -25,7 +25,7 @@ public sealed record VirshKvmOptions(
 /// argument list, so nothing is shell-parsed. Every name is validated against <see cref="KvmNames"/> and every path is checked before
 /// any process starts.
 /// </summary>
-public sealed class VirshKvmHost : IKvmHost
+public sealed partial class VirshKvmHost : IKvmHost
 {
     private const string _diskFileName = "disk.qcow2";
     private const string _domainFileName = "domain.xml";
@@ -194,6 +194,34 @@ public sealed class VirshKvmHost : IKvmHost
             _files.DeleteDirectory(directory);
         }
     }
+
+    /// <inheritdoc />
+    public Task DeleteParentDiskAsync(string parentDiskPath, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        ValidatePath(parentDiskPath, nameof(parentDiskPath));
+        if (!ParentFileName().IsMatch(Path.GetFileName(parentDiskPath)))
+        {
+            throw new ArgumentException("A parent disk file is named <32 hex digits>.qcow2.", nameof(parentDiskPath));
+        }
+
+        // Children and domain files live in the VM directory; a parent never does. Refusing here keeps a caller from deleting a live disk.
+        if (IsInside(_options.VmDirectory, parentDiskPath))
+        {
+            throw new ArgumentException("The parent disk must not be inside the VM directory.", nameof(parentDiskPath));
+        }
+
+        if (_files.FileExists(parentDiskPath) && _files.IsFileLink(parentDiskPath))
+        {
+            throw new InvalidOperationException("The parent disk is a link; refusing to delete through it.");
+        }
+
+        _files.DeleteFile(parentDiskPath);
+        return Task.CompletedTask;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex("^[0-9a-f]{32}\\.qcow2$")]
+    private static partial System.Text.RegularExpressions.Regex ParentFileName();
 
     /// <inheritdoc />
     public async Task<KvmDomainState> GetStateAsync(string domainName, CancellationToken ct)

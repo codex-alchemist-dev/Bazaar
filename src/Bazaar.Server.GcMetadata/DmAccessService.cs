@@ -1,16 +1,18 @@
 using System.Text.Json.Nodes;
 using Bazaar.Contracts.Gc;
+using Bazaar.Server.Gc.Members;
 using Bazaar.Server.Security.Audit;
 
 namespace Bazaar.Server.GcMetadata;
 
 /// <summary>
 /// The DM access flow (docs/design/01-gc-data-model.md, DM owner-read flow; docs/design/32, Per-GC). The owner reads every DM; others
-/// request access; each request, decision, refusal and owner read is audited.
+/// request access; each request, decision, revocation, refusal and owner read is audited.
+/// Requests live in the one <see cref="IGcAccessRequestStore"/>, whose approved rows <c>IGcReadAccess</c> reads.
 /// </summary>
 public sealed class DmAccessService(
     IDmDirectory directory,
-    IDmAccessLedger ledger,
+    IGcAccessRequestStore requests,
     IDmAccessEvents events,
     IAuditLog audit,
     IDmAccessOptionsSource? options = null,
@@ -32,14 +34,16 @@ public sealed class DmAccessService(
         if (requester.Kind == PrincipalKind.Owner || dm.ActiveMembers.Contains(requester.Id))
             return new DmAccessResult(DmAccessOutcome.AlreadyAllowed, null);
 
-        var existing = (await ledger.ListAsync(gcId, ct).ConfigureAwait(false)).Where(r => r.Requester == requester.Id).ToList();
-        if (existing.FirstOrDefault(r => r.Status == DmAccessStatus.Approved) is { } approved)
+        var existing = (await requests.ListAsync(gcId, ct).ConfigureAwait(false)).Where(r => r.Requester == requester.Id).ToList();
+        if (existing.FirstOrDefault(r => r.Status == GcAccessStatus.Approved) is { } approved)
             return new DmAccessResult(DmAccessOutcome.AlreadyAllowed, approved);
-        if (existing.FirstOrDefault(r => r.Status == DmAccessStatus.Pending) is { } pending)
+        if (existing.FirstOrDefault(r => r.Status == GcAccessStatus.Pending) is { } pending)
             return new DmAccessResult(DmAccessOutcome.AlreadyPending, pending);
 
         var now = _time.GetUtcNow();
-        var request = await ledger.CreateAsync(gcId, requester.Id, now, ct).ConfigureAwait(false);
+        var requestId = await requests.CreateAsync(gcId, requester.Id, ct).ConfigureAwait(false);
+        var request = await requests.GetAsync(requestId, ct).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"Access request {requestId:D} vanished after it was created.");
         await events.AppendAsync(gcId, "access_requested", request.Id, requester.Id, requester.Id, ct).ConfigureAwait(false);
         await WriteAuditAsync(now, requester, "dm.access.requested", gcId, request.Id, requester.Id, ct).ConfigureAwait(false);
         return new DmAccessResult(DmAccessOutcome.Requested, request);
@@ -49,29 +53,70 @@ public sealed class DmAccessService(
     public async Task<DmAccessResult> DecideAsync(DmActor decider, Guid requestId, bool approve, CancellationToken ct)
     {
         var now = _time.GetUtcNow();
-        var request = await ledger.GetAsync(requestId, ct).ConfigureAwait(false);
-        if (request is null || request.Status != DmAccessStatus.Pending)
+        var request = await requests.GetAsync(requestId, ct).ConfigureAwait(false);
+        if (request is null || request.Status != GcAccessStatus.Pending)
             return new DmAccessResult(DmAccessOutcome.NotPending, request);
 
         var dm = await directory.FindAsync(request.GcId, ct).ConfigureAwait(false);
         if (dm is null)
             return new DmAccessResult(DmAccessOutcome.NotADm, request);
 
-        var settings = await _options.GetAsync(ct).ConfigureAwait(false);
-        if (!MayDecide(decider, dm, request, settings))
+        if (!await MayDecideAsync(decider, dm, request, ct).ConfigureAwait(false))
         {
             await WriteAuditAsync(now, decider, "dm.access.refused", request.GcId, request.Id, request.Requester, ct).ConfigureAwait(false);
             return new DmAccessResult(DmAccessOutcome.NotAllowed, request);
         }
 
-        var status = approve ? DmAccessStatus.Approved : DmAccessStatus.Denied;
-        if (!await ledger.ResolveAsync(requestId, status, decider.Id, now, ct).ConfigureAwait(false))
+        var decision = approve ? GcAccessDecision.Approved : GcAccessDecision.Denied;
+        if (!await requests.ResolveAsync(requestId, decision, decider.Id, now, ct).ConfigureAwait(false))
             return new DmAccessResult(DmAccessOutcome.NotPending, request);
 
         var seq = await events.AppendAsync(request.GcId, approve ? "access_granted" : "access_denied", request.Id, request.Requester, decider.Id, ct).ConfigureAwait(false);
-        await ledger.SetDecidedSeqAsync(request.Id, seq, ct).ConfigureAwait(false);
+        await requests.SetDecidedSeqAsync(request.Id, seq, ct).ConfigureAwait(false);
         await WriteAuditAsync(now, decider, approve ? "dm.access.granted" : "dm.access.denied", request.GcId, request.Id, request.Requester, ct).ConfigureAwait(false);
-        return new DmAccessResult(approve ? DmAccessOutcome.Granted : DmAccessOutcome.Denied, request with { Status = status, DecidedBy = decider.Id, DecidedSeq = seq });
+        return new DmAccessResult(
+            approve ? DmAccessOutcome.Granted : DmAccessOutcome.Denied,
+            request with { Status = approve ? GcAccessStatus.Approved : GcAccessStatus.Denied, DecidedBy = decider.Id, DecidedSeq = seq, DecidedAt = now });
+    }
+
+    /// <inheritdoc />
+    public async Task<DmAccessResult> RevokeAsync(DmActor decider, Guid requestId, CancellationToken ct)
+    {
+        var now = _time.GetUtcNow();
+        var request = await requests.GetAsync(requestId, ct).ConfigureAwait(false);
+        if (request is null || request.Status != GcAccessStatus.Approved)
+            return new DmAccessResult(DmAccessOutcome.NotPending, request);
+
+        var dm = await directory.FindAsync(request.GcId, ct).ConfigureAwait(false);
+        if (dm is null)
+            return new DmAccessResult(DmAccessOutcome.NotADm, request);
+
+        if (!await MayDecideAsync(decider, dm, request, ct).ConfigureAwait(false))
+        {
+            await WriteAuditAsync(now, decider, "dm.access.refused", request.GcId, request.Id, request.Requester, ct).ConfigureAwait(false);
+            return new DmAccessResult(DmAccessOutcome.NotAllowed, request);
+        }
+
+        // The row is revoked first, so a failure while writing the event or audit entry never leaves the grant open.
+        if (!await requests.RevokeAsync(requestId, decider.Id, now, ct).ConfigureAwait(false))
+            return new DmAccessResult(DmAccessOutcome.NotPending, request);
+
+        await events.AppendAsync(request.GcId, "access_revoked", request.Id, request.Requester, decider.Id, ct).ConfigureAwait(false);
+        await WriteAuditAsync(now, decider, "dm.access.revoked", request.GcId, request.Id, request.Requester, ct).ConfigureAwait(false);
+        return new DmAccessResult(DmAccessOutcome.Revoked, request with { Status = GcAccessStatus.Revoked });
+    }
+
+    /// <inheritdoc />
+    public async Task<DmAccessListResult> ListPendingAsync(DmActor viewer, Guid gcId, CancellationToken ct)
+    {
+        var dm = await directory.FindAsync(gcId, ct).ConfigureAwait(false);
+        if (dm is null)
+            return new DmAccessListResult(DmAccessOutcome.NotADm, []);
+
+        if (!await MayDecideAsync(viewer, dm, null, ct).ConfigureAwait(false))
+            return new DmAccessListResult(DmAccessOutcome.NotAllowed, []);
+
+        return new DmAccessListResult(DmAccessOutcome.Requested, await requests.ListPendingAsync(gcId, ct).ConfigureAwait(false));
     }
 
     /// <inheritdoc />
@@ -92,20 +137,21 @@ public sealed class DmAccessService(
         }
 
         // A grant reads forward from its decided seq only; one still missing its seq grants nothing yet (doc 32).
-        var granted = (await ledger.ListAsync(gcId, ct).ConfigureAwait(false))
-            .Any(r => r.Requester == viewer.Id && r.Status == DmAccessStatus.Approved && r.DecidedSeq is not null);
+        var granted = (await requests.ListAsync(gcId, ct).ConfigureAwait(false))
+            .Any(r => r.Requester == viewer.Id && r.Status == GcAccessStatus.Approved && r.DecidedSeq is not null);
         return granted ? new DmReadDecision(true, DmReadBasis.Grant, false) : new DmReadDecision(false, DmReadBasis.None, false);
     }
 
     // The owner always decides. A member decides only when the setting allows it, never for their own request. An agent never decides.
-    private static bool MayDecide(DmActor decider, DmInfo dm, DmAccessRequest request, DmAccessOptions options)
+    private async Task<bool> MayDecideAsync(DmActor decider, DmInfo dm, GcAccessRequestRecord? request, CancellationToken ct)
     {
         if (decider.Kind == PrincipalKind.Agent)
             return false;
         if (decider.Kind == PrincipalKind.Owner)
             return true;
+        var options = await _options.GetAsync(ct).ConfigureAwait(false);
         return options.Approvers == DmApprovers.OwnerOrDmMember
-            && decider.Id != request.Requester
+            && decider.Id != request?.Requester
             && dm.ActiveMembers.Contains(decider.Id);
     }
 
