@@ -97,11 +97,27 @@ public sealed class ReimportComponentTests
     public async Task The_default_wiring_fails_closed_for_tokens_scanning_and_delegation()
     {
         var services = new ServiceCollection();
+        services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog, RecordingAuditLog>();
+        services.AddSingleton<ISnapshotStore, InMemorySnapshotStore>();
+        services.AddSingleton<IReimportSessionStore, InMemoryReimportSessionStore>();
         new ReimportComponent().AddServices(services, new ConfigurationBuilder().Build());
         await using var sp = services.BuildServiceProvider();
         var token = await sp.GetRequiredService<ISnapshotTokenVerifier>().VerifyAsync("anything", DateTimeOffset.UnixEpoch, TestContext.Current.CancellationToken);
         Assert.False(token.Valid);
         Assert.False((await sp.GetRequiredService<IReimportContentScanner>().ScanAsync(new ReimportSubmission(Principal.User("a"), "t", "h", []), TestContext.Current.CancellationToken)).Clean);
         Assert.False(await sp.GetRequiredService<IOnBehalfOfAuthorizer>().MayActForAsync(Principal.User("a"), Principal.User("b"), TestContext.Current.CancellationToken));
+    }
+}
+
+public sealed class ReimportUnboundTests
+{
+    [Fact]
+    public void Without_bound_stores_the_service_fails_at_resolve_time_rather_than_using_memory()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog, RecordingAuditLog>();
+        new ReimportComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var sp = services.BuildServiceProvider();
+        Assert.Throws<InvalidOperationException>(() => sp.GetRequiredService<IReimportService>());
     }
 }

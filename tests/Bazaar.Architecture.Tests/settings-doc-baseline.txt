@@ -62,12 +62,6 @@ android.push_provider
 android.radial_sectors
 android.voice_keep_audio
 approval.coworker_scopes
-archive_sync.drift_policy
-archive_sync.enabled
-archive_sync.max_parallel_targets
-archive_sync.min_targets_ok
-archive_sync.mirror_deletions
-archive_sync.pause_on_unreachable
 audit.retention.data_read.days
 audit.retention.data_read.mode
 audit.retention.data_write.days
@@ -449,14 +443,6 @@ projects.creators
 projects.loans_grant_read
 projects.member_adders
 recovery.printed_codes_enabled
-reimport.allow_on_behalf_of
-reimport.auto_resolve
-reimport.commit_clean_first
-reimport.group_confirm_required
-reimport.max_conflicts_per_session
-reimport.require_token
-reimport.session_ttl_days
-reimport.vault_branch_retention_days
 replay.default_view
 reputation.agent_visibility
 reputation.allow_tag_reset

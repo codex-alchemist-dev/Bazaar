@@ -173,6 +173,9 @@
     { "type": "Bazaar.ModulePermissions.ModulePermissionsComponent", "assembly": "Bazaar.ModulePermissions" },
     { "type": "Bazaar.ModulePermissions.Audit.ModulePermissionsAuditComponent", "assembly": "Bazaar.ModulePermissions.Audit" },
     { "type": "Bazaar.Server.BackupPolicy.BackupPolicyComponent", "assembly": "Bazaar.Server.BackupPolicy" },
+    // Doc 76: optional re-import and offsite-sync modules. Both are off by default (manifest EnabledByDefault false); their ports fail closed until bound.
+    { "type": "Bazaar.Server.Reimport.ReimportComponent", "assembly": "Bazaar.Server.Reimport" },
+    { "type": "Bazaar.Server.ArchiveSync.ArchiveSyncComponent", "assembly": "Bazaar.Server.ArchiveSync" },
     { "type": "Bazaar.Server.MailPolicy.MailPolicyComponent", "assembly": "Bazaar.Server.MailPolicy" },
     { "type": "Bazaar.Server.MailDns.MailDnsComponent", "assembly": "Bazaar.Server.MailDns" },
     { "type": "Bazaar.Server.Privacy.PrivacyComponent", "assembly": "Bazaar.Server.Privacy" },

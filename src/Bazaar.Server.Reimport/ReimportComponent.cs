@@ -11,7 +11,8 @@ namespace Bazaar.Server.Reimport;
 /// <summary>
 /// Idempotent re-import with a three-way diff (docs/design/76-reimport-and-export-framework.md section 6). Its SQL is the <c>reimport</c>
 /// migration namespace under <c>Data/Sql/reimport</c>. Ports with no production binding fail closed: no token verifier means every token
-/// is rejected, no scanner means every source is refused, no delegation policy means nobody decides on behalf of another member.
+/// is rejected, no scanner means every source is refused, no delegation policy means nobody decides on behalf of another member, and the
+/// snapshot and session stores fail at resolve time until a Postgres store is bound (the in-memory stores are for tests).
 /// </summary>
 public sealed class ReimportComponent : ICdaxModule
 {
@@ -53,8 +54,8 @@ public sealed class ReimportComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<IReimportSettings>(new DefaultReimportSettings());
-        services.TryAddSingleton<ISnapshotStore, InMemorySnapshotStore>();
-        services.TryAddSingleton<IReimportSessionStore, InMemoryReimportSessionStore>();
+        services.TryAddSingleton<ISnapshotStore>(_ => throw Unbound(nameof(ISnapshotStore)));
+        services.TryAddSingleton<IReimportSessionStore>(_ => throw Unbound(nameof(IReimportSessionStore)));
         services.TryAddSingleton<ISnapshotTokenVerifier, FailClosedSnapshotTokenVerifier>();
         services.TryAddSingleton<IReimportContentScanner, FailClosedContentScanner>();
         services.TryAddSingleton<IOnBehalfOfAuthorizer, FailClosedOnBehalfOfAuthorizer>();
@@ -62,6 +63,10 @@ public sealed class ReimportComponent : ICdaxModule
         services.TryAddSingleton<IReimportService, ReimportService>();
         return services;
     }
+
+    private static InvalidOperationException Unbound(string port) => new(
+        $"Reimport port {port} has no production binding yet (docs/design/76-reimport-and-export-framework.md section 6.3). " +
+        "Re-import cannot run until a Postgres store over the reimport migration namespace is bound.");
 }
 
 /// <summary>Registration extensions for the module.</summary>
