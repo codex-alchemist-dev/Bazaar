@@ -56,7 +56,7 @@ public sealed class RegistrySetupSettingCatalog : ISetupSettingCatalog
 
         public SetupSettingEvaluation Evaluate(string actorId, JsonElement proposed)
         {
-            var evaluation = inner.Evaluate(new SettingActor(Principal.Service(actorId), SettingRole.Operator), proposed);
+            var evaluation = inner.Evaluate(new SettingActor(SettingActorPrincipals.From(actorId), SettingRole.Operator), proposed);
             return new SetupSettingEvaluation(evaluation.Outcome == SettingWriteOutcome.Accepted, evaluation.Reason, evaluation.ValueJson);
         }
     }

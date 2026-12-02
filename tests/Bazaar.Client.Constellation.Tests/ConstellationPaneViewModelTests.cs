@@ -22,6 +22,21 @@ public class ConstellationPaneViewModelTests
         new(ConstellationTestPanes.Descriptor(PaneKinds.Constellation, model));
 
     [Fact]
+    public void The_graph_read_models_version_starts_tile_requests_without_a_lod_stream()
+    {
+        var pane = Pane("{\"graphVersion\":12,\"clustersOnly\":true,\"nodes\":[],\"edges\":[]}");
+
+        Assert.Equal(12, pane.GraphVersion);
+        Assert.True(pane.ClustersOnly);
+    }
+
+    [Fact]
+    public void A_static_model_without_a_version_leaves_the_pane_waiting_for_one()
+    {
+        Assert.Null(Pane().GraphVersion);
+    }
+
+    [Fact]
     public void Parses_nodes_and_edges_and_skips_edges_with_unknown_endpoints()
     {
         var pane = Pane();

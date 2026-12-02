@@ -64,6 +64,31 @@ public sealed class WireChatReactionSource(Guid gcId, Func<Guid?> self) : IChatR
             Changed?.Invoke(this, reaction.TargetN);
     }
 
+    /// <summary>[PROPOSED] Most pages one snapshot fetch follows; a server that never ends its paging cannot hold the load.</summary>
+    public const int MaxPages = 200;
+
+    /// <summary>
+    /// Fetches the snapshot, following <c>NextAfterN</c> pages (an old server never sets it, so that is one call), and returns one
+    /// merged reply. A page that does not advance the cursor, or more than <see cref="MaxPages"/> pages, ends the fetch with what was read.
+    /// </summary>
+    public static async Task<GcReactionsReply> FetchAllAsync(
+        Func<long?, CancellationToken, Task<GcReactionsReply>> fetchPage, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(fetchPage);
+        List<WireReactionGroup> items = [];
+        long? after = null;
+        for (var page = 0; page < MaxPages; page++)
+        {
+            var reply = await fetchPage(after, cancellationToken).ConfigureAwait(false);
+            items.AddRange(reply.Items);
+            if (reply.NextAfterN is not { } next || (after is { } was && next <= was))
+                break;
+            after = next;
+        }
+
+        return new GcReactionsReply(items);
+    }
+
     /// <summary>Starts a snapshot load: events that arrive until <see cref="Load"/> are held, so none is lost between the request and its answer.</summary>
     public void BeginLoad()
     {

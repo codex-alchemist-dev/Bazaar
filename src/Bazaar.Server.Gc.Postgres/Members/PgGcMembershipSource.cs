@@ -8,7 +8,7 @@ namespace Bazaar.Server.Gc.Postgres;
 /// <summary>Reads the state a membership change is planned against. Read only; the writer does the append.</summary>
 public sealed class PgGcMembershipSource(NpgsqlDataSource dataSource) : IGcMembershipSource
 {
-    private const string _gcSql = "SELECT parent_gc_id, type_key, archived_at, head_seq FROM gc WHERE gc_id = $1";
+    private const string _gcSql = "SELECT parent_gc_id, type_key, archived_at, head_seq, created_by FROM gc WHERE gc_id = $1";
 
     private const string _membersSql = "SELECT principal_id, role, joined_seq, left_seq FROM gc_member_current WHERE gc_id = $1";
 
@@ -27,7 +27,8 @@ public sealed class PgGcMembershipSource(NpgsqlDataSource dataSource) : IGcMembe
                     gcId,
                     reader.IsDBNull(0) ? null : reader.GetGuid(0),
                     reader.GetString(1),
-                    reader.IsDBNull(2) ? null : reader.GetFieldValue<DateTimeOffset>(2));
+                    reader.IsDBNull(2) ? null : reader.GetFieldValue<DateTimeOffset>(2),
+                    reader.IsDBNull(4) ? null : reader.GetGuid(4));
                 head = reader.GetInt64(3);
             }
         }

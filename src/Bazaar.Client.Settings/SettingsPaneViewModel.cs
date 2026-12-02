@@ -1,4 +1,5 @@
 using Bazaar.Client.Abstractions.Panes;
+using Bazaar.Client.ServerAddress;
 using Bazaar.Contracts.Panes;
 using Cdax.Settings;
 
@@ -21,7 +22,7 @@ public sealed class SettingsPaneViewModel : IPaneViewModel
     private Task? _loading;
     private string _search = string.Empty;
 
-    public SettingsPaneViewModel(PaneDescriptor descriptor, ISettingsClient client)
+    public SettingsPaneViewModel(PaneDescriptor descriptor, ISettingsClient client, ServerAddressEditor? serverAddress = null)
     {
         ArgumentNullException.ThrowIfNull(descriptor);
         ArgumentNullException.ThrowIfNull(client);
@@ -29,8 +30,13 @@ public sealed class SettingsPaneViewModel : IPaneViewModel
         Kind = descriptor.Kind;
         Title = string.IsNullOrWhiteSpace(descriptor.Title) || descriptor.Title == descriptor.Kind ? "Settings" : descriptor.Title;
         _client = client;
+        ServerAddress = serverAddress;
+        serverAddress?.Load();
         StatusText = "Loading settings.";
     }
+
+    /// <summary>The device-local Server address block, or null when the head offers none. It works with no server connected.</summary>
+    public ServerAddressEditor? ServerAddress { get; }
 
     /// <summary>Raised when the list, filter or status changed; a view re-renders the list. Row edits raise the row's own event instead.</summary>
     public event Action? Changed;

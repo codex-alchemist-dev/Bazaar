@@ -1,11 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.2, schema hash sha256:8c067db7860e5b87cfd2e845d4ddf888a4e5494695e6ec38901252ef3934dd1b. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
-  "x-protocol": { "major": 1, "minor": 2 },
-  "x-schemaHash": "sha256:8c067db7860e5b87cfd2e845d4ddf888a4e5494695e6ec38901252ef3934dd1b",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "x-protocol": { "major": 1, "minor": 4 },
+  "x-schemaHash": "sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
+    "board.card.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
+    "board.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanBoardCreateRequest" },
+    "board.edge": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanEdgeRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
     "board.snapshot": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanBoardRequest" },
     "editor.create": { "$ref": "#/$defs/Bazaar.Contracts.Athanor.EditorCreateRequest" },
@@ -15,6 +18,7 @@
     "engine.relay.request": { "$ref": "#/$defs/Bazaar.Contracts.Engines.EngineRelayRequestFrame" },
     "engine.relay.result": { "$ref": "#/$defs/Bazaar.Contracts.Engines.EngineRelayResultFrame" },
     "erasure.erase": { "$ref": "#/$defs/Bazaar.Contracts.Wire.ErasureEraseRequest" },
+    "gc.archive": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcArchive" },
     "gc.edit": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcEdit" },
     "gc.history": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcHistory" },
     "gc.list": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcListRequest" },
@@ -27,6 +31,7 @@
     "gc.read": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcRead" },
     "gc.send": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcSend" },
     "gc.typing": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcTyping" },
+    "gc.unarchive": { "$ref": "#/$defs/Bazaar.Contracts.Wire.GcUnarchive" },
     "graph.lod": { "$ref": "#/$defs/Bazaar.Contracts.Graph.GraphLodFrame" },
     "hello": { "$ref": "#/$defs/Bazaar.Contracts.Wire.Hello" },
     "hive.grant.revoke": { "$ref": "#/$defs/Bazaar.Contracts.Hive.HiveGrantChangeRequest" },
@@ -434,7 +439,8 @@
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "kind": { "$ref": "#/$defs/Bazaar.Contracts.Graph.GraphNodeKind" }
+        "kind": { "$ref": "#/$defs/Bazaar.Contracts.Graph.GraphNodeKind" },
+        "label": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
       },
       "required": ["id"],
       "additionalProperties": true
@@ -561,6 +567,25 @@
       "required": ["id", "title", "state", "unfinishedBlockerIds", "blockerTitles"],
       "additionalProperties": true
     },
+    "Bazaar.Contracts.Kanban.KanbanBoardCreateReply": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" },
+        "projectId": { "anyOf": [ { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }, { "type": "null" } ] },
+        "reason": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+      },
+      "required": ["status"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanBoardCreateRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "name": { "type": "string" }
+      },
+      "required": ["projectId", "name"],
+      "additionalProperties": true
+    },
     "Bazaar.Contracts.Kanban.KanbanBoardRequest": {
       "type": "object",
       "properties": {
@@ -576,6 +601,48 @@
         "cards": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanBoardCard" } }
       },
       "required": ["projectId", "cards"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanCardCreateReply": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" },
+        "taskId": { "anyOf": [ { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }, { "type": "null" } ] },
+        "reason": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+      },
+      "required": ["status"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanCardCreateRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "gcId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "messageId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "title": { "type": "string" }
+      },
+      "required": ["projectId", "gcId", "messageId", "title"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanEdgeReply": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" },
+        "cyclePath": { "type": "array", "items": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" } },
+        "reason": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+      },
+      "required": ["status", "cyclePath"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanEdgeRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "blockerId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "blockedId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "remove": { "type": "boolean" }
+      },
+      "required": ["projectId", "blockerId", "blockedId", "remove"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Kanban.KanbanMoveReply": {
@@ -921,6 +988,22 @@
       "required": ["personId", "approvalId", "deviceId", "issuedAt", "expiresAt", "nonce", "signature"],
       "additionalProperties": true
     },
+    "Bazaar.Contracts.Wire.GcArchive": {
+      "type": "object",
+      "properties": {
+        "gcId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+      },
+      "required": ["gcId"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.GcArchiveResult": {
+      "type": "object",
+      "properties": {
+        "n": { "type": "integer" }
+      },
+      "required": ["n"],
+      "additionalProperties": true
+    },
     "Bazaar.Contracts.Wire.GcEdit": {
       "type": "object",
       "properties": {
@@ -1025,7 +1108,8 @@
     "Bazaar.Contracts.Wire.GcReactionsReply": {
       "type": "object",
       "properties": {
-        "items": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireReactionGroup" } }
+        "items": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireReactionGroup" } },
+        "nextAfterN": { "anyOf": [ { "type": "integer" }, { "type": "null" } ] }
       },
       "required": ["items"],
       "additionalProperties": true
@@ -1054,7 +1138,8 @@
         "gcId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
         "text": { "type": "string" },
         "mentions": { "anyOf": [ { "type": "array", "items": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" } }, { "type": "null" } ] },
-        "replyToN": { "anyOf": [ { "type": "integer" }, { "type": "null" } ] }
+        "replyToN": { "anyOf": [ { "type": "integer" }, { "type": "null" } ] },
+        "mentionSpans": { "anyOf": [ { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Wire.WireMentionSpan" } }, { "type": "null" } ] }
       },
       "required": ["gcId", "text"],
       "additionalProperties": true
@@ -1083,6 +1168,14 @@
         "accepted": { "type": "boolean" }
       },
       "required": ["accepted"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.GcUnarchive": {
+      "type": "object",
+      "properties": {
+        "gcId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+      },
+      "required": ["gcId"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Wire.Hello": {
@@ -1425,6 +1518,16 @@
         "replayPageSize": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 }
       },
       "required": ["maxFrameBytes", "inflightRequestsMax", "replayPageSize"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Wire.WireMentionSpan": {
+      "type": "object",
+      "properties": {
+        "start": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "length": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "principalId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+      },
+      "required": ["start", "length", "principalId"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Wire.WireOffer": {

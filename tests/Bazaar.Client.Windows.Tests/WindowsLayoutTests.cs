@@ -14,7 +14,7 @@ public sealed class WindowsLayoutTests
         string dir = Directory.CreateTempSubdirectory().FullName;
         try
         {
-            var result = WindowsLayout.Build(registry, dir, _ => { });
+            var result = WindowsLayout.Build(registry, dir, new Bazaar.Client.Abstractions.Panes.PaneModelFeeds(), _ => { });
 
             Assert.NotNull(result.View);
             Assert.Equal(PaneKinds.Dashboard, result.FirstKind);
@@ -23,6 +23,20 @@ public sealed class WindowsLayoutTests
         {
             Directory.Delete(dir, true);
         }
+    }
+
+    [AvaloniaFact]
+    public void Default_tabs_carry_every_composed_pane_except_those_that_need_a_selection()
+    {
+        var registry = FirstPartyPanes.CreateRegistry(WindowsModules.Create());
+
+        var kinds = WindowsLayout.DefaultKinds(registry);
+
+        Assert.Equal([PaneKinds.Dashboard, PaneKinds.Constellation], kinds.Take(2));
+        Assert.Equal(kinds.Length, kinds.Distinct(StringComparer.Ordinal).Count());
+        Assert.DoesNotContain("git.prs", kinds);
+        Assert.Contains(PaneKinds.Hive, kinds);
+        Assert.Contains(PaneKinds.Settings, kinds);
     }
 
     [AvaloniaFact]
@@ -36,7 +50,7 @@ public sealed class WindowsLayoutTests
                 Path.Combine(dir, "layout.json"),
                 """{"schemaVersion":1,"name":"Mine","slots":[{"deviceClass":"*","display":"*","posture":"*","root":{"paneKind":"bazaar.constellation"}}]}""");
 
-            var result = WindowsLayout.Build(registry, dir, _ => { });
+            var result = WindowsLayout.Build(registry, dir, new Bazaar.Client.Abstractions.Panes.PaneModelFeeds(), _ => { });
 
             Assert.Equal(PaneKinds.Constellation, result.FirstKind);
         }
