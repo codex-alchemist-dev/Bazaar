@@ -56,6 +56,9 @@ public class KanbanComponentTests
         Assert.Contains(Bazaar.Contracts.Wire.WireTypes.BoardSnapshot, types);
         Assert.Contains(Bazaar.Contracts.Wire.WireTypes.BoardMove, types);
         Assert.Contains(Bazaar.Contracts.Wire.WireTypes.BoardAssign, types);
+        Assert.Contains(Bazaar.Contracts.Wire.WireTypes.BoardCreate, types);
+        Assert.Contains(Bazaar.Contracts.Wire.WireTypes.BoardCardCreate, types);
+        Assert.Contains(Bazaar.Contracts.Wire.WireTypes.BoardEdge, types);
     }
 
     [Fact]

@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Bazaar.Client.Abstractions.Panes;
@@ -19,15 +18,17 @@ public static class AvaloniaPaneViews
         _ => WithTitle(pane.Title, new TextBlock { Text = pane.Kind }),
     };
 
-    /// <summary>
-    /// Puts <paramref name="title"/> above <paramref name="body"/>. A dock, not a stack: the body gets the height left under the title, so a
-    /// pane that scrolls (the chat list, the board) scrolls inside its card instead of growing past it.
-    /// </summary>
-    public static DockPanel WithTitle(string title, Control body)
+    /// <summary>Puts <paramref name="title"/> above <paramref name="body"/>.</summary>
+    public static Grid WithTitle(string title, Control body)
     {
-        var heading = new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 18, Margin = new Thickness(0, 0, 0, 8) };
-        DockPanel.SetDock(heading, Dock.Top);
-        return new DockPanel { Children = { heading, body } };
+        // The body takes the rest of the height, so a pane that draws (the Constellation) fills the space it is given. Where the
+        // parent measures without a height limit (a scroll viewer), the body keeps its own height, as it did in a stack.
+        var titleText = new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 18, Margin = new global::Avalonia.Thickness(0, 0, 0, 8) };
+        var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+        Grid.SetRow(body, 1);
+        grid.Children.Add(titleText);
+        grid.Children.Add(body);
+        return grid;
     }
 
     private static ScrollViewer Generic(GenericPaneViewModel generic)
