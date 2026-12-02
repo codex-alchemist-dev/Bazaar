@@ -296,6 +296,7 @@ public sealed class App : Avalonia.Application
             .With<IPendingApprovalSource>(approvals)
             .With<IPendingToolGrantSource>(grants)
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
+            .WithOptionalPanes(ClientServer.Current, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bazaar"), "bazaar-android")
             // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}")));
         // The GC pane takes the chat from the head. With no GC chosen yet there is none, and the pane says so.

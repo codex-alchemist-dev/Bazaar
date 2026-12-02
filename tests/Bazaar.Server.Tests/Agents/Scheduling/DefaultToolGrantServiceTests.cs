@@ -13,7 +13,7 @@ public sealed class DefaultToolGrantServiceTests
     [Fact]
     public void Without_the_setting_the_shipped_read_only_default_applies()
     {
-        Assert.Equal(["ryusei.list", "github.pr_read"], Service([]).ConfiguredTools());
+        Assert.Equal(["ryusei.list", "github.pr_read", "memory_retrieve"], Service([]).ConfiguredTools());
     }
 
     [Fact]
