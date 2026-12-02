@@ -168,6 +168,27 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, AlertsComponent.Manifest
     app.MapBazaarAlertRoutes(HttpCallerGuard.Guarded);
 }
 
+// Docs 74, 75 and 76 client routes: each is mapped only when its adapter is enabled, so a server without it answers 404 and clients leave the pane out.
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Reimport.Http.ReimportHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.Reimport.Http.ReimportEndpoints.MapBazaarReimportRoutes(app, HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.HardwareProbe.Http.HardwareProbeHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.HardwareProbe.Http.HardwareProbeEndpoints.MapBazaarHardwareProbeRoutes(app, HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Watchdog.Http.WatchdogHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.Watchdog.Http.WatchdogEndpoints.MapBazaarWatchdogRoutes(app, HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.SleepWake.Http.SleepWakeHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.SleepWake.Http.SleepWakeEndpoints.MapBazaarSleepWakeRoutes(app, HttpCallerGuard.Guarded);
+}
+
 // Support and status incidents (doc 77, section 9 and 11): each route set is mapped only when its module and its HTTP adapter are on, so a server without them answers 404 and clients leave the pane out.
 if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Support.SupportComponent.ManifestDefinition.Id)
     && CdaxModuleRegistration.IsEnabled(app.Configuration, SupportHttpComponent.ManifestDefinition.Id))
@@ -210,6 +231,22 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.I
 
 // Resolve before RunAsync: the container is disposed when the host stops, so resolving afterwards throws.
 var exitCode = app.Services.GetRequiredService<HostExitCode>();
+
+// Doc 63 section 5: the data volume is verified before the host builds anything else. Hosted services are all constructed when the
+// host starts, and some of them read the database while they are built, so waiting for StartupSequence would open the database first.
+// The guards need only the KEK (custody events go to the local spool), never the database. StartupSequence still runs them again.
+foreach (var guard in app.Services.GetServices<Bazaar.Server.DataVolume.IDataVolumeGuard>())
+{
+    try
+    {
+        await guard.VerifyAsync(CancellationToken.None);
+    }
+    catch (Bazaar.Server.DataVolume.DataVolumeRefusedException refusal)
+    {
+        Console.Out.WriteLine($"data volume refused ({refusal.Code}): {refusal.Message}");
+        return Bazaar.Server.DataVolume.DataVolumeRefusedException.ExitCode;
+    }
+}
 
 var setupStart = app.Services.GetService<SetupPlanStartOutcome>();
 

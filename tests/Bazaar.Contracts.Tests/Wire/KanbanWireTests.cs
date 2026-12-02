@@ -45,6 +45,21 @@ public class KanbanWireTests
     }
 
     [Fact]
+    public void The_owner_board_commands_use_their_wire_types_and_camel_case_names()
+    {
+        var create = JsonSerializer.Serialize(new KanbanBoardCreateRequest(_project, "Roadmap"), WireJsonContext.Default.KanbanBoardCreateRequest);
+        var card = JsonSerializer.Serialize(new KanbanCardCreateRequest(_project, _card, _card, "T"), WireJsonContext.Default.KanbanCardCreateRequest);
+        var edge = JsonSerializer.Serialize(new KanbanEdgeRequest(_project, _card, _project, true), WireJsonContext.Default.KanbanEdgeRequest);
+
+        Assert.Equal($$"""{"projectId":"{{_project}}","name":"Roadmap"}""", create);
+        Assert.Contains("\"messageId\"", card);
+        Assert.Contains("\"remove\":true", edge);
+        Assert.Equal("board.create", WireTypes.BoardCreate);
+        Assert.Equal("board.card.create", WireTypes.BoardCardCreate);
+        Assert.Equal("board.edge", WireTypes.BoardEdge);
+    }
+
+    [Fact]
     public void A_move_request_uses_camel_case_names_and_leaves_out_a_missing_reason()
     {
         var json = JsonSerializer.Serialize(new KanbanMoveRequest(_project, _card, "in_progress", 3), WireJsonContext.Default.KanbanMoveRequest);

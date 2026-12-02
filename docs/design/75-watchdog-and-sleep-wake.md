@@ -611,3 +611,11 @@ WP2 to WP6 (Watchdog) and WP7 to WP11 (SleepWake) are two independent tracks aft
 ## Implementation notes (2026-11-30, PROPOSED, owner confirmation pending)
 
 Built in `src/` (PR #2163 and the Postgres PR): `Bazaar.Server.Watchdog`, `Bazaar.Server.SleepWake`, providers `ActivationProxy` and `Systemd`, and `.Postgres` stores for both modules. Not built: WP1 Core lifecycle hooks (kernel change, owner decision Q1), the out-of-process kick transport and token minting (deny-all validator only), the Kodo bridge and sleeping stub, version pin seams, VM and engine adapters, client sub-views. Additions beyond this doc: event kind `registered`, `Reason` on events and on `SleepStatus`, `Critical` on the service descriptor, audit kind `stop_failed`; a policy of `Never` refuses a manual `SleepNow`; `scheduled_only` refuses request, dependency and event wakes. Settings are read from configuration (`Bazaar:Watchdog`, `Bazaar:SleepWake`), not yet the live settings store.
+
+### Wire routes as built (2026-11-30, PROPOSED, owner confirmation pending)
+
+`Bazaar.Server.Watchdog.Http`: `GET /api/watchdog/v1/state` and `/versions` for the owner and human members (agents denied); `/boot` answers 503 until the WP1 boot report exists. `Bazaar.Server.SleepWake.Http` (`/api/sleepwake/v1`): `GET /state`, `POST /services/{id}/force-wake` and `/sleep-now`, each needing a reason of at most 200 characters and the capability `kodo.control.restart` at instance scope (default deny; the owner kind does not bypass). Open question 8 (role names) stays open: the capability name is a placeholder. Denied force-wake and sleep-now attempts are not audited because section 5.12 lists no kind for them; the owner may want one.
+
+### Safe defaults added (2026-11-30, PROPOSED, coordinator-approved, owner confirmation pending)
+
+Permission denials on `force-wake` and `sleep-now` (no checker bound, a checker that refuses or throws, or a non-member caller) are audited as `sleepwake.action.denied`, carrying the Principal, the service id and the action with a fixed reason code. The gate runs before the body is read, so the reason text is never recorded. Reason validation failures, unknown services and 503 are not audited. The record exists only when the SleepWake audit sink is registered, which needs an `IAuditLog`.

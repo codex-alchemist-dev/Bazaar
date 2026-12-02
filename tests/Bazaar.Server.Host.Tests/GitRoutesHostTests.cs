@@ -35,6 +35,8 @@ public sealed class GitRoutesHostTests : IAsyncLifetime
         builder.Services.AddSingleton<IGitRepositoryDirectory>(new EmptyDirectory());
         builder.Services.AddSingleton<IOwnerSignedMergeGate>(new RefusingMergeGate());
         builder.Services.AddSingleton<IGitReadService>(new UnusedReadService());
+        builder.Services.AddSingleton<Bazaar.Server.Http.Auth.IHttpCallerAuthenticator, Bazaar.Server.Http.Auth.HttpCallerAuthenticator>();
+        builder.Services.AddSingleton(TimeProvider.System);
 
         _app = builder.Build();
         _app.MapBazaarGitReads(GitRouteGuard.Guard);

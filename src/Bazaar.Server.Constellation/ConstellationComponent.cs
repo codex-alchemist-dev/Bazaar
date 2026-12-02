@@ -74,5 +74,8 @@ public sealed partial class ConstellationComponent : ICdaxModule
             sp.GetRequiredService<IConstellationTileSource>(),
             ConstellationSettings.NodeCap.Default));
         services.TryAddSingleton<IConstellationTileHandler>(sp => sp.GetRequiredService<ConstellationTileHandler>());
+        services.TryAddSingleton<IConstellationGraphReadHandler>(sp => new ConstellationGraphReadHandler(
+            sp.GetRequiredService<IConstellationGraphSource>(),
+            ConstellationSettings.NodeCap.Default));
     }
 }
