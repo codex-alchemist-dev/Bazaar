@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Bazaar.Contracts.HardwareProbe;
+using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
@@ -78,13 +79,21 @@ public sealed class HardwareRouteTests : IAsyncLifetime
     {
         var header = http.Request.Headers.Authorization.ToString();
         var token = header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header[7..].Trim() : null;
+        // Like HttpCallerAuthenticator, the stand-in leaves the connection's bound device on the request: "pixel-9" for alice and the
+        // owner, "tablet-1" for alice-tablet, and none for the unbound tokens.
         PrincipalRef? principal = token switch
         {
-            "alice" => new PrincipalRef(_aliceId, "human"),
-            "owner" => new PrincipalRef(_ownerId, "owner"),
+            "alice" or "alice-tablet" or "alice-unbound" => new PrincipalRef(_aliceId, "human"),
+            "owner" or "owner-unbound" => new PrincipalRef(_ownerId, "owner"),
             "agent" => new PrincipalRef(Guid.NewGuid(), "agent"),
             _ => null,
         };
+        var bound = token switch { "alice" or "owner" => "pixel-9", "alice-tablet" => "tablet-1", _ => null };
+        if (bound is not null)
+        {
+            http.Items[HttpCallerItems.DeviceIdKey] = bound;
+        }
+
         return principal is null ? Task.FromResult(Results.StatusCode(StatusCodes.Status401Unauthorized)) : run(http, principal);
     }
 
@@ -132,6 +141,36 @@ public sealed class HardwareRouteTests : IAsyncLifetime
         Assert.NotEmpty(report.Axes);
         var recorded = Assert.Single(_audit.Entries, e => e.Kind == HardwareAuditKinds.ProfileRecorded);
         Assert.Equal(Principal.User(_aliceId.ToString("N")).ToString(), recorded.Actor);
+    }
+
+    [Theory]
+    [InlineData("alice-tablet", "device_mismatch")]
+    [InlineData("alice-unbound", "device_unbound")]
+    [InlineData("owner-unbound", "device_unbound")]
+    public async Task An_upload_for_another_device_or_without_a_device_binding_is_refused_audited_and_not_written(string token, string code)
+    {
+        var response = await UploadAsync(Profile(), token);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(code, await ErrorAsync(response));
+        Assert.Null(await _store.LatestAsync("pixel-9", Ct));
+        Assert.DoesNotContain(_audit.Entries, e => e.Kind == HardwareAuditKinds.ProfileRecorded);
+        var denied = Assert.Single(_audit.Entries, e => e.Kind == "hardware.upload.denied");
+        Assert.Equal(HardwareAuditKinds.UploadDenied, denied.Kind);
+        Assert.StartsWith("user:", denied.Actor, StringComparison.Ordinal);
+        using var payload = System.Text.Json.JsonDocument.Parse(denied.Payload);
+        Assert.Equal("pixel-9", payload.RootElement.GetProperty("claimed_device_id").GetString());
+        Assert.Equal(code, payload.RootElement.GetProperty("reason").GetString());
+        Assert.DoesNotContain("vram", denied.Payload, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_device_binding_comparison_ignores_case_and_a_matching_upload_is_not_denied()
+    {
+        var response = await UploadAsync(Profile("PIXEL-9"), "alice");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.DoesNotContain(_audit.Entries, e => e.Kind == HardwareAuditKinds.UploadDenied);
     }
 
     [Fact]

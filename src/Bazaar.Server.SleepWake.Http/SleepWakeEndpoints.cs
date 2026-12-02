@@ -23,7 +23,8 @@ public static class SleepWakeCapabilities
 /// read is open to the owner and human members; agents are refused. The two actions, force-wake and sleep-now, are role-gated through
 /// <see cref="IPermissionChecker"/> with <see cref="SleepWakeCapabilities.Control"/>: with no checker bound, or a checker that says no,
 /// the answer is denied (default deny, because question 8 is open). Both need a reason, and both run as the signed-in principal, so the
-/// coordinator's own audit entries (<c>sleepwake.force_wake</c>, <c>sleepwake.slept</c>) name that principal and carry the reason.
+/// coordinator's own audit entries (<c>sleepwake.force_wake</c>, <c>sleepwake.slept</c>) name that principal and carry the reason. A denied attempt
+/// (no grant, a refusing or throwing checker, a non-member) is audited as <c>sleepwake.action.denied</c> with the caller, the service id and the action only.
 /// Refusals are <see cref="SleepActionReplyDto"/> bodies, not bare statuses.
 /// </summary>
 public static partial class SleepWakeEndpoints
@@ -34,6 +35,10 @@ public static partial class SleepWakeEndpoints
     private const int _maxBodyBytes = 2 * 1024;
     private const string _ownerKind = "owner";
     private const string _humanKind = "human";
+    private const string _forceWake = "force_wake";
+    private const string _sleepNow = "sleep_now";
+    private const string _noCapability = "no_capability";
+    private const string _notMember = "not_member";
 
     /// <summary>Maps the three routes behind the host's guard. A missing module service answers 503.</summary>
     public static IEndpointRouteBuilder MapBazaarSleepWakeRoutes(
@@ -43,8 +48,8 @@ public static partial class SleepWakeEndpoints
         ArgumentNullException.ThrowIfNull(routes);
         ArgumentNullException.ThrowIfNull(guard);
         routes.MapGet(SleepWakeRoutes.State, Route(guard, StateAsync));
-        routes.MapPost(SleepWakeRoutes.ForceWakeTemplate, Route(guard, (http, principal) => ActAsync(http, principal, wake: true)));
-        routes.MapPost(SleepWakeRoutes.SleepNowTemplate, Route(guard, (http, principal) => ActAsync(http, principal, wake: false)));
+        routes.MapPost(SleepWakeRoutes.ForceWakeTemplate, Route(guard, (http, principal) => ActAsync(http, principal, wake: true), _forceWake));
+        routes.MapPost(SleepWakeRoutes.SleepNowTemplate, Route(guard, (http, principal) => ActAsync(http, principal, wake: false), _sleepNow));
         return routes;
     }
 
@@ -54,10 +59,46 @@ public static partial class SleepWakeEndpoints
     // A RequestDelegate keeps the routes free of reflection (the project is AOT compatible).
     private static RequestDelegate Route(
         Func<HttpContext, Func<HttpContext, PrincipalRef, Task<IResult>>, Task<IResult>> guard,
-        Func<HttpContext, PrincipalRef, Task<IResult>> run) =>
-        async http => await (await guard(http, (h, principal) =>
-            IsMember(principal) ? run(h, principal) : Task.FromResult(Action(StatusCodes.Status403Forbidden, MonitorOutcomes.Denied)))
-            .ConfigureAwait(false)).ExecuteAsync(http).ConfigureAwait(false);
+        Func<HttpContext, PrincipalRef, Task<IResult>> run,
+        string? action = null) =>
+        async http => await (await guard(http, async (h, principal) =>
+        {
+            if (IsMember(principal))
+            {
+                return await run(h, principal).ConfigureAwait(false);
+            }
+
+            // An agent (or any non-member) trying an action is a permission denial too, so it is audited.
+            if (action is not null)
+            {
+                await AuditDeniedAsync(h, principal, action, _notMember).ConfigureAwait(false);
+            }
+
+            return Action(StatusCodes.Status403Forbidden, MonitorOutcomes.Denied);
+        }).ConfigureAwait(false)).ExecuteAsync(http).ConfigureAwait(false);
+
+    // Audits a refused action as sleepwake.action.denied through the module's event sinks (the audit sink among them): the caller,
+    // the service id (only when well formed, so a hostile route value never reaches the log), the action and a fixed denial code.
+    // The reason body is never read before the gate and never recorded. A failing sink must not turn a refusal into an error.
+    private static async Task AuditDeniedAsync(HttpContext http, PrincipalRef principal, string action, string code)
+    {
+        var raw = http.Request.RouteValues["serviceId"]?.ToString();
+        var serviceId = raw is not null && ServiceIdPattern().IsMatch(raw) ? raw : "invalid";
+        var time = (http.RequestServices.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow();
+        var evt = new SleepWakeEvent(SleepWakeEventKinds.ActionDenied, serviceId, null, action, Actor(principal), time, code);
+        foreach (var sink in http.RequestServices.GetServices<ISleepWakeEventSink>())
+        {
+            try
+            {
+                await sink.PublishAsync(evt, http.RequestAborted).ConfigureAwait(false);
+            }
+#pragma warning disable CA1031 // A failing sink must not change the refusal.
+            catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+            {
+            }
+        }
+    }
 
     private static bool IsMember(PrincipalRef principal) =>
         string.Equals(principal.Kind, _ownerKind, StringComparison.Ordinal) || string.Equals(principal.Kind, _humanKind, StringComparison.Ordinal);
@@ -113,6 +154,7 @@ public static partial class SleepWakeEndpoints
         // The role gate comes first, so a caller without the grant learns nothing about services or the body.
         if (!await MayControlAsync(http, principal).ConfigureAwait(false))
         {
+            await AuditDeniedAsync(http, principal, wake ? _forceWake : _sleepNow, _noCapability).ConfigureAwait(false);
             return Action(StatusCodes.Status403Forbidden, MonitorOutcomes.Denied);
         }
 

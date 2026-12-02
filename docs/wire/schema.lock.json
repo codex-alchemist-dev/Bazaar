@@ -1,8 +1,11 @@
 {
   "protocol": { "major": 1, "minor": 4 },
-  "hash": "sha256:56f7119310a6fb74aa1caadada6a73a25bda2eef8e13887567cb39125804de8e",
+  "hash": "sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133",
   "messages": [
     { "type": "board.assign", "payload": "Bazaar.Contracts.Kanban.KanbanAssignRequest" },
+    { "type": "board.card.create", "payload": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
+    { "type": "board.create", "payload": "Bazaar.Contracts.Kanban.KanbanBoardCreateRequest" },
+    { "type": "board.edge", "payload": "Bazaar.Contracts.Kanban.KanbanEdgeRequest" },
     { "type": "board.move", "payload": "Bazaar.Contracts.Kanban.KanbanMoveRequest" },
     { "type": "board.snapshot", "payload": "Bazaar.Contracts.Kanban.KanbanBoardRequest" },
     { "type": "editor.create", "payload": "Bazaar.Contracts.Athanor.EditorCreateRequest" },
@@ -506,7 +509,8 @@
       "kind": "record",
       "fields": [
         { "n": 1, "name": "id", "type": "string", "nullable": false, "default": false },
-        { "n": 2, "name": "kind", "type": "ref:Bazaar.Contracts.Graph.GraphNodeKind", "nullable": false, "default": true }
+        { "n": 2, "name": "kind", "type": "ref:Bazaar.Contracts.Graph.GraphNodeKind", "nullable": false, "default": true },
+        { "n": 3, "name": "label", "type": "string", "nullable": true, "default": true }
       ]
     },
     {
@@ -655,6 +659,25 @@
       ]
     },
     {
+      "name": "Bazaar.Contracts.Kanban.KanbanBoardCreateReply",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "status", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "projectId", "type": "guid", "nullable": true, "default": false },
+        { "n": 3, "name": "reason", "type": "string", "nullable": true, "default": true }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanBoardCreateRequest",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "projectId", "type": "guid", "nullable": false, "default": false },
+        { "n": 2, "name": "name", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
       "name": "Bazaar.Contracts.Kanban.KanbanBoardRequest",
       "kind": "record",
       "payload": true,
@@ -669,6 +692,48 @@
       "fields": [
         { "n": 1, "name": "projectId", "type": "guid", "nullable": false, "default": false },
         { "n": 2, "name": "cards", "type": "list<ref:Bazaar.Contracts.Kanban.KanbanBoardCard>", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCardCreateReply",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "status", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "taskId", "type": "guid", "nullable": true, "default": false },
+        { "n": 3, "name": "reason", "type": "string", "nullable": true, "default": true }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanCardCreateRequest",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "projectId", "type": "guid", "nullable": false, "default": false },
+        { "n": 2, "name": "gcId", "type": "guid", "nullable": false, "default": false },
+        { "n": 3, "name": "messageId", "type": "guid", "nullable": false, "default": false },
+        { "n": 4, "name": "title", "type": "string", "nullable": false, "default": false }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanEdgeReply",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "status", "type": "string", "nullable": false, "default": false },
+        { "n": 2, "name": "cyclePath", "type": "list<guid>", "nullable": false, "default": false },
+        { "n": 3, "name": "reason", "type": "string", "nullable": true, "default": true }
+      ]
+    },
+    {
+      "name": "Bazaar.Contracts.Kanban.KanbanEdgeRequest",
+      "kind": "record",
+      "payload": true,
+      "fields": [
+        { "n": 1, "name": "projectId", "type": "guid", "nullable": false, "default": false },
+        { "n": 2, "name": "blockerId", "type": "guid", "nullable": false, "default": false },
+        { "n": 3, "name": "blockedId", "type": "guid", "nullable": false, "default": false },
+        { "n": 4, "name": "remove", "type": "bool", "nullable": false, "default": false }
       ]
     },
     {

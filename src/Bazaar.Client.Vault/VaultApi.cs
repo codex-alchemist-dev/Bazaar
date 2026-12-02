@@ -45,7 +45,8 @@ public sealed class VaultApi(HttpClient http, Func<string?> credential)
         Guid vaultId, string text, string? project, string? type, int limit, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
-        var url = $"vault/search?vault={vaultId:D}&q={Uri.EscapeDataString(text)}&limit={limit.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+        // An empty id means "this server's Vault" (doc 18): the route is sent without a vault and the server fills in its own.
+        var url = $"vault/search?{VaultParameter(vaultId)}q={Uri.EscapeDataString(text)}&limit={limit.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         if (!string.IsNullOrEmpty(project)) url += "&project=" + Uri.EscapeDataString(project);
         if (!string.IsNullOrEmpty(type)) url += "&type=" + Uri.EscapeDataString(type);
 
@@ -57,11 +58,13 @@ public sealed class VaultApi(HttpClient http, Func<string?> credential)
     /// <summary>Fetches one block's body. A document the caller cannot read answers <see cref="HttpStatusCode.NotFound"/>.</summary>
     public async Task<string> FetchBodyAsync(Guid vaultId, Guid docId, int ordinal, CancellationToken cancellationToken)
     {
-        var url = $"vault/doc?vault={vaultId:D}&doc={docId:D}&ordinal={ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+        var url = $"vault/doc?{VaultParameter(vaultId)}doc={docId:D}&ordinal={ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         var json = await GetAsync(url, cancellationToken);
         var body = JsonSerializer.Deserialize(json, VaultJsonContext.Default.VaultBodyDto);
         return body?.Body ?? throw new VaultApiException(HttpStatusCode.BadGateway);
     }
+
+    private static string VaultParameter(Guid vaultId) => vaultId == Guid.Empty ? string.Empty : $"vault={vaultId:D}&";
 
     private async Task<string> GetAsync(string url, CancellationToken cancellationToken)
     {

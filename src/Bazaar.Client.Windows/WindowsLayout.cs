@@ -33,7 +33,7 @@ internal static class WindowsLayout
         return [.. first.Concat(registry.Kinds.Where(k => !first.Contains(k) && !_needsSelection.Contains(k)))];
     }
 
-    public static HeadLayoutResult Build(PaneRegistry registry, string dataDirectory, PaneModelFeeds feeds, Action<string> report)
+    public static HeadLayoutResult Build(PaneRegistry registry, string dataDirectory, PaneModelFeeds feeds, Action<string> report, PaneRefresh? refresh = null)
     {
         ArgumentNullException.ThrowIfNull(feeds);
 
@@ -43,6 +43,6 @@ internal static class WindowsLayout
             feeds.Has(kind)
                 ? Task.Run(async () => (await feeds.ResolveOrFallbackAsync(kind, PaneTitles.For(kind), PaneEmptyModels.For(kind), report).ConfigureAwait(false)).Model)
                 : null;
-        return HeadLayout.Build(registry, user, DefaultKinds(registry), report, emptyModel: PaneEmptyModels.For, liveModel: Live);
+        return HeadLayout.Build(registry, user, DefaultKinds(registry), report, emptyModel: PaneEmptyModels.For, liveModel: Live, refresh: refresh);
     }
 }

@@ -375,6 +375,7 @@ public sealed class DisplayCompositionTests
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
         builder.Configuration.AddInMemoryCollection(values);
         builder.Services.AddBazaarHostApplication(builder.Configuration);
+        builder.Services.ReplaceKekProviderWithTestKek();
         configureServices?.Invoke(builder.Services);
         return builder.Build();
     }

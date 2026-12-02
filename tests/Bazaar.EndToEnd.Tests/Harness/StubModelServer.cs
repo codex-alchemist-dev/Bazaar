@@ -21,7 +21,8 @@ public sealed class StubModelServer : IAsyncDisposable
 
     private readonly WebApplication _app;
     private readonly ConcurrentQueue<StubRequest> _requests = new();
-    private readonly ConcurrentQueue<(string Name, string ArgumentsJson)> _toolCalls = new();
+    private readonly ConcurrentQueue<(string Name, string ArgumentsJson, string? WhenPromptContains)> _toolCalls = new();
+    private readonly object _toolGate = new();
     private readonly ConcurrentDictionary<string, string> _scripts = new();
 
     private StubModelServer(WebApplication app, int port)
@@ -41,7 +42,37 @@ public sealed class StubModelServer : IAsyncDisposable
     /// Makes the next model call that is offered tools answer with this one tool call instead of text. The call after it, which carries
     /// the tool result, gets the normal reply. One-shot: a test queues one call per tool call it expects.
     /// </summary>
-    public void QueueToolCall(string name, string argumentsJson) => _toolCalls.Enqueue((name, argumentsJson));
+    /// <summary>Queues one tool call. With <paramref name="whenPromptContains"/> only a request whose last user message holds that text takes it, so tests that run in parallel on their own agents never take each other's call.</summary>
+    public void QueueToolCall(string name, string argumentsJson, string? whenPromptContains = null) => _toolCalls.Enqueue((name, argumentsJson, whenPromptContains));
+
+    private bool TryTakeToolCall(string lastUser, out (string Name, string ArgumentsJson, string? WhenPromptContains) call)
+    {
+        lock (_toolGate)
+        {
+            var all = _toolCalls.ToArray();
+            var index = Array.FindIndex(all, c => c.WhenPromptContains is null || lastUser.Contains(c.WhenPromptContains, StringComparison.Ordinal));
+            if (index < 0)
+            {
+                call = default;
+                return false;
+            }
+
+            call = all[index];
+            while (_toolCalls.TryDequeue(out _))
+            {
+            }
+
+            for (var i = 0; i < all.Length; i++)
+            {
+                if (i != index)
+                {
+                    _toolCalls.Enqueue(all[i]);
+                }
+            }
+
+            return true;
+        }
+    }
 
     /// <summary>
     /// Scripts the model for one task: when the last user message contains <paramref name="marker"/>, the reply is
@@ -75,7 +106,7 @@ public sealed class StubModelServer : IAsyncDisposable
 
             holder[0]._requests.Enqueue(new StubRequest(http.Request.Headers.Authorization.ToString(), doc.RootElement.GetRawText(), lastUser));
             var offeredTools = doc.RootElement.TryGetProperty("tools", out var tools) && tools.ValueKind == JsonValueKind.Array && tools.GetArrayLength() > 0;
-            if (offeredTools && holder[0]._toolCalls.TryDequeue(out var call))
+            if (offeredTools && holder[0].TryTakeToolCall(lastUser, out var call))
             {
                 http.Response.ContentType = "text/event-stream";
                 await WriteAsync(http, new { model = Model, choices = new[] { new { delta = new { tool_calls = new[] { new { index = 0, id = "call_stub_1", type = "function", function = new { name = call.Name, arguments = call.ArgumentsJson } } } }, finish_reason = (string?)null } } });

@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.SleepWake.Http\Bazaar.Server.SleepWake.Http.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.SleepWake\Bazaar.Server.SleepWake.csproj" />
   </ItemGroup>
 </Project>

@@ -54,13 +54,21 @@
       "table": "community_action",
       "column": "body",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "body_ct",
+        "body_nonce"
+      ]
     },
     {
       "table": "soul_versions",
       "column": "preferences",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "preferences_ct",
+        "preferences_nonce"
+      ]
     },
     {
       "table": "session_taint",
