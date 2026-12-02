@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bazaar.Server.OutcomeLedger;
 
 /// <summary>
-/// The outcome ledger module. Declares identity and edges only; its services are registered by host composition, so this adds no registration.
+/// The outcome ledger module. Registers its services itself, so the host holds no registration for it.
 /// </summary>
 public sealed class OutcomeLedgerComponent : ICdaxModule
 {
@@ -27,5 +27,6 @@ public sealed class OutcomeLedgerComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddBazaarOutcomeLedger();
     }
 }

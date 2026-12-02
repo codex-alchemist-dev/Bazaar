@@ -17,7 +17,8 @@ public enum GcMemberRole
 /// <param name="ParentGcId">Parent GC, or null for a top-level GC.</param>
 /// <param name="TypeKey">Registry key such as <c>general</c>, <c>dm</c> or <c>thinking</c>.</param>
 /// <param name="ArchivedAt">Archive time, or null when the GC is live.</param>
-public sealed record GcRecord(Guid GcId, Guid? ParentGcId, string TypeKey, DateTimeOffset? ArchivedAt);
+/// <param name="CreatedBy">The creator (<c>gc.created_by</c>), or null when the source does not know it. A null creator never grants the creator right.</param>
+public sealed record GcRecord(Guid GcId, Guid? ParentGcId, string TypeKey, DateTimeOffset? ArchivedAt, Guid? CreatedBy = null);
 
 /// <summary>A membership row. Rows are never updated: leaving sets <see cref="LeftSeq"/> on a new state.</summary>
 /// <param name="GcId">The group chat.</param>

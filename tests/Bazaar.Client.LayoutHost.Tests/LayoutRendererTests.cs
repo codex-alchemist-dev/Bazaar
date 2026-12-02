@@ -58,6 +58,36 @@ public class LayoutRendererTests
     }
 
     [AvaloniaFact]
+    public async Task Refreshing_a_kind_rebuilds_the_live_pane_with_the_servers_newer_model()
+    {
+        var registry = new PaneRegistry();
+        registry.Register("k.live", d => new Vm(d.Kind, d.Model.GetRawText()));
+        registry.RegisterView<Vm>(vm => new TextBlock { Text = vm.Title });
+        var served = 0;
+        var refresh = new Bazaar.Client.Abstractions.Panes.PaneRefresh();
+        var view = new LayoutRenderer(
+            registry,
+            emptyModel: _ => JsonElement.Parse("""{"state":"empty"}"""),
+            liveModel: _ => Task.FromResult(JsonElement.Parse($$"""{"n":{{++served}}}""")),
+            refresh: refresh).Render(Pane("k.live"));
+
+        await WaitForAsync(view, """{"n":1}""");
+        await refresh.RefreshAsync("k.live");
+        await WaitForAsync(view, """{"n":2}""");
+
+        Assert.Contains("""{"n":2}""", Texts(view));
+    }
+
+    private static async Task WaitForAsync(Avalonia.Controls.Control view, string text)
+    {
+        for (int i = 0; i < 50 && !Texts(view).Contains(text); i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            await Task.Delay(20);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_pane_with_a_server_feed_opens_at_once_and_is_rebuilt_with_the_servers_model()
     {
         var registry = new PaneRegistry();

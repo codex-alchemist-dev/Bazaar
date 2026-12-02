@@ -57,17 +57,57 @@ public sealed class ModuleRebuildComponent : ICdaxModule
             && configuration["ModuleRebuild:DevSignerKeyId"] is { Length: > 0 } keyId)
         {
             // Development signing only. Production custody is the owner's choice and is not wired here.
-            services.TryAddSingleton<IServerSlotApply>(_ => new Bazaar.ModuleRebuild.Kodo.SentinelSlotApply(
+            services.TryAddSingleton<IServerSlotApply>(sp => new Bazaar.ModuleRebuild.Kodo.SentinelSlotApply(
                 new Cdax.Kodo.Sentinel.SlotStager(
                     new Bazaar.ModuleRebuild.Kodo.RuntimeRootReader(runtimeRoot),
                     new Bazaar.ModuleRebuild.Kodo.DirectorySlotWriter(runtimeRoot),
                     new Bazaar.ModuleRebuild.Kodo.DevRuntimeSigner(keyId, keyPath),
-                    guard: null),
+                    guard: sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>() is { } gate ? new GateGuard(gate) : null),
                 dataRoot,
                 TimeProvider.System));
         }
 
+        if (configuration["ModuleRebuild:Apply:Mode"] == "sentinel"
+            && configuration["ModuleRebuild:Signer"] == "identity"
+            && configuration["ModuleRebuild:RuntimeRoot"] is { Length: > 0 } identityRuntimeRoot
+            && configuration["ModuleRebuild:DataRoot"] is { Length: > 0 } identityDataRoot)
+        {
+            // Production custody: the private key stays in Identity's signing service (purpose "update"); Kodo's trust root holds the public key
+            // under this key id. Degrades to the unconfigured apply when no key service is registered. The key is created by the owner, never here.
+            var identityKeyId = configuration["ModuleRebuild:IdentityKeyId"] is { Length: > 0 } id ? id : "identity-update";
+            services.TryAddSingleton<IServerSlotApply>(sp => sp.GetService<Cdax.Identity.Signing.ISigningKeyService>() is { } keys
+                ? new Bazaar.ModuleRebuild.Kodo.SentinelSlotApply(
+                    new Cdax.Kodo.Sentinel.SlotStager(
+                        new Bazaar.ModuleRebuild.Kodo.RuntimeRootReader(identityRuntimeRoot),
+                        new Bazaar.ModuleRebuild.Kodo.DirectorySlotWriter(identityRuntimeRoot),
+                        (Cdax.Kodo.Sentinel.IAsyncRuntimeSigner)new Bazaar.ModuleRebuild.Kodo.IdentityRuntimeSigner(keys, identityKeyId),
+                        sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>() is { } gate ? new GateGuard(gate) : null),
+                    identityDataRoot,
+                    TimeProvider.System)
+                : new UnconfiguredServerSlotApply());
+        }
+
         services.TryAddSingleton<IServerSlotApply, UnconfiguredServerSlotApply>();
+        if (configuration["ModuleRebuild:Clients:SourceRoot"] is { Length: > 0 } sourceRoot)
+        {
+            // Degrades: without the shipped catalogue, the company's identity or its output folder there is nothing to build, so the step stays the unconfigured one.
+            services.TryAddSingleton<IClientRebuild>(sp =>
+                sp.GetService<Bazaar.InstalledModules.ShippedModules>() is { } shipped
+                && sp.GetService<Bazaar.CompanyIdentity.CompanyServerIdentity>() is { } identity
+                && sp.GetService<Bazaar.Server.CompanyBuild.CompanyBuildOutputLayout>() is { } layout
+                    ? Publishing(sp, layout, configuration, new CompanyBuildClientRebuild(
+                        shipped.Manifests,
+                        identity,
+                        layout,
+                        new ClientRebuildOptions(
+                            sourceRoot,
+                            configuration["ModuleRebuild:Clients:IdentitySourceDirectory"] is { Length: > 0 } identityDir ? identityDir : Path.Combine(sourceRoot, "src", "Bazaar.Client.Core"),
+                            ClientTargets(sourceRoot, configuration["ModuleRebuild:Clients:Targets"]),
+                            int.TryParse(configuration["ModuleRebuild:Clients:MaxAttempts"], out var attempts) && attempts >= 1 ? attempts : Bazaar.Server.CompanyBuild.CompanyBuildRunner.DefaultMaxAttempts),
+                        Bazaar.Server.CompanyBuild.CompanyBuildTargets.PublishStep()))
+                    : new UnconfiguredClientRebuild());
+        }
+
         services.TryAddSingleton<IClientRebuild, UnconfiguredClientRebuild>();
         services.TryAddSingleton<IRebuildSource>(sp => sp.GetService<IRebuildJobs>() is { } jobs ? new RebuildJobsSource(jobs) : new NoJobsSource());
         services.TryAddSingleton(sp => new ModuleRebuildRunner(
@@ -77,8 +117,50 @@ public sealed class ModuleRebuildComponent : ICdaxModule
             sp.GetRequiredService<IClientRebuild>(),
             sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>()));
         var seconds = int.TryParse(configuration["ModuleRebuild:PollSeconds"], out var s) && s >= 5 ? s : 30;
-        services.AddSingleton<IHostedService>(sp => new ModuleRebuildWorker(sp.GetRequiredService<ModuleRebuildRunner>(), TimeSpan.FromSeconds(seconds)));
+        var exportPath = configuration["ModuleRebuild:Signer"] == "identity" && configuration["ModuleRebuild:PublicKeyExportPath"] is { Length: > 0 } ep ? ep : null;
+        var exportKeyId = configuration["ModuleRebuild:IdentityKeyId"] is { Length: > 0 } ek ? ek : "identity-update";
+        services.AddSingleton<IHostedService>(sp => new ModuleRebuildWorker(
+            sp.GetRequiredService<ModuleRebuildRunner>(),
+            TimeSpan.FromSeconds(seconds),
+            exportPath is not null && sp.GetService<Cdax.Identity.Signing.ISigningKeyService>() is { } keys
+                ? ct => Bazaar.ModuleRebuild.Kodo.UpdateKeyExport.WriteAsync(keys, exportKeyId, exportPath, ct)
+                : null));
     }
+
+    /// <summary>Adds the feed publish after the client build when the update feed module is on; otherwise the build alone.</summary>
+    private static IClientRebuild Publishing(IServiceProvider sp, Bazaar.Server.CompanyBuild.CompanyBuildOutputLayout layout, IConfiguration configuration, IClientRebuild build) =>
+        sp.GetService<Bazaar.UpdateFeed.IUpdateFeedPublisher>() is { } publisher
+            ? new PublishingClientRebuild(
+                build,
+                publisher,
+                layout.CompanyDirectory,
+                configuration["ModuleRebuild:Clients:Version"] is { Length: > 0 } version ? version : Bazaar.Contracts.ProductVersion.Informational,
+                configuration["ModuleRebuild:Clients:Channel"] is { Length: > 0 } channel ? channel : "Stable")
+            : build;
+
+    /// <summary>The client targets named by <c>ModuleRebuild:Clients:Targets</c> (comma list of <c>desktop</c> and <c>android</c>); desktop when unset.</summary>
+    private static List<Bazaar.Server.CompanyBuild.Abstractions.CompanyBuildTarget> ClientTargets(string sourceRoot, string? names)
+    {
+        var wanted = (names ?? "desktop").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var targets = new List<Bazaar.Server.CompanyBuild.Abstractions.CompanyBuildTarget>();
+        if (wanted.Contains("desktop", StringComparer.OrdinalIgnoreCase))
+        {
+            targets.AddRange(Bazaar.Server.CompanyBuild.CompanyBuildTargets.Desktop(sourceRoot));
+        }
+
+        if (wanted.Contains("android", StringComparer.OrdinalIgnoreCase))
+        {
+            targets.Add(Bazaar.Server.CompanyBuild.CompanyBuildTargets.Android(sourceRoot));
+        }
+
+        return targets;
+    }
+}
+
+/// <summary>Lets Kodo's slot apply ask the incident freeze before staging and before the swap.</summary>
+internal sealed class GateGuard(Bazaar.InstalledModules.IInstalledModulesGate gate) : Cdax.Kodo.Sentinel.ISlotApplyGuard
+{
+    public string? Refusal() => gate.Refusal();
 }
 
 internal sealed class RebuildJobsSource(IRebuildJobs jobs) : IRebuildSource
@@ -120,15 +202,22 @@ internal sealed class UnconfiguredClientRebuild : IClientRebuild
 }
 
 /// <summary>Polls the job queue. One pass at a time; a pass that throws is skipped and the next one runs.</summary>
-internal sealed class ModuleRebuildWorker(ModuleRebuildRunner runner, TimeSpan interval) : BackgroundService
+internal sealed class ModuleRebuildWorker(ModuleRebuildRunner runner, TimeSpan interval, Func<CancellationToken, Task<bool>>? exportPublicKey = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(interval);
+        var exported = exportPublicKey is null;
         do
         {
             try
             {
+                if (!exported)
+                {
+                    // Public data only; retried each tick until the owner has created the key. Never creates it.
+                    exported = await exportPublicKey!(stoppingToken).ConfigureAwait(false);
+                }
+
                 await runner.RunOnceAsync(stoppingToken).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

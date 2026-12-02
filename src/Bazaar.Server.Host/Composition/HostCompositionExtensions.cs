@@ -164,47 +164,6 @@ public static class HostCompositionExtensions
         return services;
     }
 
-    /// <summary>Taint policy, loop guard and usage accounting. In-memory stores stand in until the database repositories (GW3, GW8) are wired.</summary>
-    public static IServiceCollection AddBazaarAgentSafety(this IServiceCollection services, IConfiguration configuration)
-    {
-        ArgumentNullException.ThrowIfNull(configuration);
-        services.TryAddSingleton(TaintPolicy.Default);
-        services.TryAddSingleton(TimeProvider.System);
-        services.AddOptions<LoopGuardOptions>()
-            .BindConfiguration(LoopGuardOptions.SectionName)
-            .Validate(options =>
-            {
-                try
-                {
-                    options.Validate();
-                    return true;
-                }
-                catch (ArgumentException)
-                {
-                    return false;
-                }
-            }, "Loop guard limits are invalid.");
-        services.TryAddSingleton<ILoopGuard>(sp => new LoopGuardFacade(
-            sp.GetRequiredService<TimeProvider>(),
-            sp.GetRequiredService<IOptions<LoopGuardOptions>>().Value));
-        services.TryAddSingleton<IUsageStore, InMemoryUsageStore>();
-        services.TryAddSingleton<UsageRecorder>();
-        services.AddBazaarSoulBindingsPostgres();
-        services.AddBazaarSoulVersioningPostgres();
-        services.AddBazaarRetirementLedgerPostgres();
-        services.AddBazaarPsychWard();
-        services.AddBazaarPsychWardPostgres();
-        services.AddReputationPostgres();
-        services.AddBazaarOutcomeLedger();
-        services.AddOutcomeLedgerPostgres();
-        // Peer review capture (doc 11): the Postgres store replaces the in-memory default, so the ledger never runs unbacked in the host.
-        services.AddBazaarReviewLedger();
-        services.AddBazaarReviewLedgerPostgres();
-        services.AddBazaarLoopGuardPostgres();
-        services.AddBazaarLoopTripHandling();
-        return services;
-    }
-
     /// <summary>
     /// Feeds the backup component's offsite policy from the settings store and its credentials reference from the secret
     /// resolver (doc 33, "Offsite composition [PROPOSED]"). Replaces the component's fail-closed defaults. Run after the components.

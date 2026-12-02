@@ -63,6 +63,10 @@ message StringList {
   repeated string items = 1;
 }
 
+message WireMentionSpanList {
+  repeated WireMentionSpan items = 1;
+}
+
 message WireOfferList {
   repeated WireOffer items = 1;
 }
@@ -249,6 +253,14 @@ message FocusRequest {
   string node_id = 2;
 }
 
+message GcArchive {
+  bytes gc_id = 1;
+}
+
+message GcArchiveResult {
+  int64 n = 1;
+}
+
 message GcEdit {
   bytes gc_id = 1;
   bytes message_id = 2;
@@ -312,6 +324,7 @@ message GcReactResult {
 
 message GcReactionsReply {
   repeated WireReactionGroup items = 1;
+  optional int64 next_after_n = 2;
 }
 
 message GcReactionsRequest {
@@ -329,6 +342,7 @@ message GcSend {
   string text = 2;
   BytesList mentions = 3;
   optional int64 reply_to_n = 4;
+  WireMentionSpanList mention_spans = 5;
 }
 
 message GcSendResult {
@@ -343,6 +357,10 @@ message GcTyping {
 
 message GcTypingResult {
   bool accepted = 1;
+}
+
+message GcUnarchive {
+  bytes gc_id = 1;
 }
 
 message GraphEdge {
@@ -381,6 +399,7 @@ message GraphLodTile {
 message GraphNode {
   string id = 1;
   GraphNodeKind kind = 2;
+  optional string label = 3;
 }
 
 message GraphSnapshot {
@@ -437,6 +456,17 @@ message KanbanBoardCard {
   int64 revision = 7;
 }
 
+message KanbanBoardCreateReply {
+  string status = 1;
+  optional bytes project_id = 2;
+  optional string reason = 3;
+}
+
+message KanbanBoardCreateRequest {
+  bytes project_id = 1;
+  string name = 2;
+}
+
 message KanbanBoardRequest {
   bytes project_id = 1;
 }
@@ -444,6 +474,32 @@ message KanbanBoardRequest {
 message KanbanBoardSnapshot {
   bytes project_id = 1;
   repeated KanbanBoardCard cards = 2;
+}
+
+message KanbanCardCreateReply {
+  string status = 1;
+  optional bytes task_id = 2;
+  optional string reason = 3;
+}
+
+message KanbanCardCreateRequest {
+  bytes project_id = 1;
+  bytes gc_id = 2;
+  bytes message_id = 3;
+  string title = 4;
+}
+
+message KanbanEdgeReply {
+  string status = 1;
+  repeated bytes cycle_path = 2;
+  optional string reason = 3;
+}
+
+message KanbanEdgeRequest {
+  bytes project_id = 1;
+  bytes blocker_id = 2;
+  bytes blocked_id = 3;
+  bool remove = 4;
 }
 
 message KanbanMoveReply {
@@ -999,6 +1055,12 @@ message WireLimits {
   int32 max_frame_bytes = 1;
   int32 inflight_requests_max = 2;
   int32 replay_page_size = 3;
+}
+
+message WireMentionSpan {
+  int32 start = 1;
+  int32 length = 2;
+  bytes principal_id = 3;
 }
 
 message WireOffer {
