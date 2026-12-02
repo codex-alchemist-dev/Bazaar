@@ -3,6 +3,7 @@ using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Links;
 using Bazaar.Server.Vault.Markdown;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Vault.Index;
 
@@ -16,12 +17,13 @@ namespace Bazaar.Server.Vault.Index;
 /// repeated from the same indexed commit. Each document is its own transaction (<see cref="Data.IVaultIndexStore"/>).
 /// Dispose the indexer when the host stops.
 /// </remarks>
-public sealed class VaultIndexer(
+public sealed partial class VaultIndexer(
     IGitProvider git,
     IVaultIndexStore index,
     IVaultStateStore state,
     IVaultCommitStore commits,
-    VaultAmbiguousLinkPolicy ambiguousLinkPolicy) : IDisposable
+    VaultAmbiguousLinkPolicy ambiguousLinkPolicy,
+    ILogger<VaultIndexer>? logger = null) : IDisposable
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -293,7 +295,7 @@ public sealed class VaultIndexer(
         }
     }
 
-    private static ParsedVaultDocument? TryParse(
+    private ParsedVaultDocument? TryParse(
         Guid vaultId,
         Guid docId,
         string path,
@@ -304,14 +306,33 @@ public sealed class VaultIndexer(
     {
         try
         {
-            return VaultDocumentParser.TryParse(vaultId, docId, path, source, commit, updatedAt);
+            var parsed = VaultDocumentParser.TryParse(vaultId, docId, path, source, commit, updatedAt);
+            if (parsed is null && logger is not null)
+            {
+                LogNoFrontMatter(logger, path);
+            }
+
+            return parsed;
         }
-        catch (VaultFormatException)
+        catch (VaultFormatException exception)
         {
             invalid.Add(path);
+            if (logger is not null)
+            {
+                LogInvalidFrontMatter(logger, path, exception.Message);
+            }
+
             return null;
         }
     }
+
+    // A file the index leaves out is not an error for the run (the index still moves to the commit), so without a log line a note
+    // that never shows up in search leaves no trace of why.
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Vault file {Path} is not indexed: it has no front matter block (doc 18 requires one on every Vault document).")]
+    private static partial void LogNoFrontMatter(ILogger logger, string path);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Vault file {Path} is not indexed: its front matter is invalid. {Reason}")]
+    private static partial void LogInvalidFrontMatter(ILogger logger, string path, string reason);
 
     private static void AddNames(HashSet<string> names, VaultIndexEntry entry)
     {

@@ -79,7 +79,8 @@ public sealed class FreeLlmApiComponentTests
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IValidateOptions<FreeLlmApiOptions>));
         Assert.DoesNotContain(services, d => d.ServiceKey is not null && Equals(d.ServiceKey, FreeLlmApiComponent.HttpClientKey));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(FreeLlmApiRoutingDiagnostics));
-        Assert.Empty(services);
+        // Every module registers its health probe (doc 48 module health); that is not a FreeLlmApi service.
+        Assert.All(services, d => Assert.Equal(typeof(Cdax.Kodo.Modules.IModuleHealth), d.ServiceType));
     }
 
     [Fact]
@@ -89,7 +90,8 @@ public sealed class FreeLlmApiComponentTests
 
         var services = Register(Config(values));
 
-        Assert.Empty(services);
+        // Every module registers its health probe (doc 48 module health); that is not a FreeLlmApi service.
+        Assert.All(services, d => Assert.Equal(typeof(Cdax.Kodo.Modules.IModuleHealth), d.ServiceType));
     }
 
     [Fact]

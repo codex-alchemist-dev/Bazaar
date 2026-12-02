@@ -40,8 +40,18 @@ public sealed class IdentitySigningComponent : ICdaxModule
             sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new StatusSnapshotSigner(keys) : new RefusingStatusSigner());
         services.AddSingleton<Bazaar.UpdateFeed.IUpdateFeedSigner>(sp =>
             sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new UpdateFeedSigner(keys) : new RefusingFeedSigner());
+        services.AddSingleton<Bazaar.ModuleRebuild.IRebuildSigningApproval>(sp =>
+            sp.GetService<Bazaar.Server.Security.Approvals.IOwnerApprovalEnqueuer>() is { } enqueuer && sp.GetService<Bazaar.Server.Security.Approvals.IApprovalStore>() is { } store
+                ? new OwnerRebuildSigningApproval(enqueuer, store, sp.GetService<TimeProvider>() ?? TimeProvider.System)
+                : new RefusingRebuildApproval());
         services.AddSingleton<ISnapshotSigner>(sp =>
             sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new ExportSnapshotSigner(keys) : NullSnapshotSigner.Instance);
+    }
+
+    private sealed class RefusingRebuildApproval : Bazaar.ModuleRebuild.IRebuildSigningApproval
+    {
+        public Task<Bazaar.ModuleRebuild.RebuildApproval> RequestAsync(Bazaar.ModuleRebuild.RebuildRequest request, CancellationToken ct = default) =>
+            Task.FromResult(Bazaar.ModuleRebuild.RebuildApproval.Pending);
     }
 
     private sealed class RefusingFeedSigner : Bazaar.UpdateFeed.IUpdateFeedSigner

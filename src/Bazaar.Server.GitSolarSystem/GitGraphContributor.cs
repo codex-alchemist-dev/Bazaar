@@ -50,7 +50,7 @@ public sealed class GitGraphContributor(IGitSolarHistorySource history, IGitRepo
 
             foreach (var commit in read.Commits)
             {
-                nodes.TryAdd(commit.Sha, new GraphNode(commit.Sha, GraphNodeKind.Commit));
+                nodes.TryAdd(commit.Sha, new GraphNode(commit.Sha, GraphNodeKind.Commit, commit.Sha.Length > 7 ? commit.Sha[..7] : commit.Sha));
                 for (var i = 0; i < commit.ParentShas.Count; i++)
                 {
                     edges.Add(new GraphEdge(commit.Sha, commit.ParentShas[i], i == 0 ? GraphEdgeKind.Parent : GraphEdgeKind.Merges));
@@ -60,7 +60,7 @@ public sealed class GitGraphContributor(IGitSolarHistorySource history, IGitRepo
             foreach (var branch in read.Refs)
             {
                 var id = $"{info.Repo.FullName}@refs/heads/{branch.Name}";
-                nodes.TryAdd(id, new GraphNode(id, GraphNodeKind.Branch));
+                nodes.TryAdd(id, new GraphNode(id, GraphNodeKind.Branch, branch.Name));
                 edges.Add(new GraphEdge(id, branch.TipSha, GraphEdgeKind.Parent));
             }
         }

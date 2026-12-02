@@ -4,8 +4,6 @@ Bazaar.Server.AgentSafety.Drill.Postgres
 Bazaar.Server.AuditAnomaly
 Bazaar.Server.Browser
 Bazaar.Server.CodingBench
-Bazaar.Server.ColumnSeal
-Bazaar.Server.ColumnSeal.Postgres
 Bazaar.Server.DevSandbox.Linux.Helper
 Bazaar.Server.DevSandbox.Vm
 Bazaar.Server.Embeddings.Fake
@@ -19,6 +17,5 @@ Bazaar.Server.Portability.Verifier
 Bazaar.Server.Portability.Withdrawal
 Bazaar.Server.SchemaIdentity
 Bazaar.Server.SchemaIdentity.Postgres
-Bazaar.Server.Setup.IdentityKek
 Bazaar.Server.VmBench
 Bazaar.Server.VmBench.Display
