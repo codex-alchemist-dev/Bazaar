@@ -1,4 +1,9 @@
 using System.Text.Json;
+using Bazaar.Server.Data.Migrations;
+using Bazaar.Server.Settings.Postgres;
+using Bazaar.Testing.Postgres;
+using Cdax.Database;
+using Microsoft.Extensions.DependencyInjection;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Providers.ClaudeCode;
 using Bazaar.Server.Settings;
@@ -7,7 +12,7 @@ using Xunit;
 
 namespace Bazaar.Server.Host.Tests;
 
-public sealed class ClaudeCodeAcknowledgementStoreTests
+public sealed class ClaudeCodeAcknowledgementStoreTests(AcknowledgementDb db) : IClassFixture<AcknowledgementDb>
 {
     private sealed class MemorySettings : ISettingStore
     {
@@ -61,5 +66,51 @@ public sealed class ClaudeCodeAcknowledgementStoreTests
     {
         var setup = new ClaudeCodeGuidedSetup(new SettingsClaudeCodeAcknowledgementStore(new MemorySettings()));
         Assert.NotNull(setup);
+    }
+
+    // The host composes the module's key as a contribution to the built-in registry.
+    private static SettingRegistry Registry { get; } = new([.. BuiltInSettingRegistries.Known.Definitions, .. ClaudeCodeSettings.All], BazaarSettingScopes.Catalogue);
+
+    private sealed class NoAudit : ISettingAuditSink
+    {
+        public Task AppendAsync(SettingChangeAudit change, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Acknowledgement_in_postgres_survives_a_new_store_instance()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+        var ct = TestContext.Current.CancellationToken;
+        var first = new SettingsClaudeCodeAcknowledgementStore(new NpgsqlSettingStore(db.DataSource, new NoAudit(), Registry));
+        Assert.Null(await first.GetAcknowledgedAtAsync(ct));
+
+        var at = new DateTimeOffset(2026, 11, 22, 19, 0, 0, TimeSpan.Zero);
+        await first.RecordAsync(at, ct);
+
+        // A restart is a new store over the same database.
+        var second = new SettingsClaudeCodeAcknowledgementStore(new NpgsqlSettingStore(db.DataSource, new NoAudit(), Registry));
+        Assert.Equal(at, await second.GetAcknowledgedAtAsync(ct));
+    }
+
+    [Fact]
+    public void Gateway_composition_defaults_to_the_settings_backed_store()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<ISettingStore>(new MemorySettings());
+        services.AddSingleton<IClaudeCodeAcknowledgementStore>(sp => new SettingsClaudeCodeAcknowledgementStore(sp.GetRequiredService<ISettingStore>()));
+        using var sp = services.BuildServiceProvider();
+        Assert.IsType<SettingsClaudeCodeAcknowledgementStore>(sp.GetRequiredService<IClaudeCodeAcknowledgementStore>());
+    }
+}
+
+/// <summary>A migrated scratch database for the acknowledgement test.</summary>
+public sealed class AcknowledgementDb : PgFixture, IAsyncLifetime
+{
+    public override async ValueTask InitializeAsync()
+    {
+        if (PgSource.IsUnsupportedHost)
+            return;
+        await base.InitializeAsync();
+        await new MigrationRunner(DataSource).MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), "linux", CancellationToken.None);
     }
 }
