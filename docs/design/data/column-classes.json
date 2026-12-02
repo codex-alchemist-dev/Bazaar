@@ -60,7 +60,11 @@
       "table": "soul_versions",
       "column": "preferences",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "preferences_ct",
+        "preferences_nonce"
+      ]
     },
     {
       "table": "session_taint",

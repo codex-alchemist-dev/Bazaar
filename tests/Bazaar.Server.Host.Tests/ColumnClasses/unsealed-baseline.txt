@@ -19,7 +19,6 @@ privacy_settings.contact
 ryusei_fire.cause
 ryusei_trigger.spec
 session_taint.sources
-soul_versions.preferences
 task_events.payload
 tasks.title
 turn.context_manifest
