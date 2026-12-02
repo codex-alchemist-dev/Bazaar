@@ -115,7 +115,8 @@ public sealed class ModuleRebuildComponent : ICdaxModule
             sp.GetRequiredService<IServerBuildProducer>(),
             sp.GetRequiredService<IServerSlotApply>(),
             sp.GetRequiredService<IClientRebuild>(),
-            sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>()));
+            sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>(),
+            configuration["ModuleRebuild:Signer"] == "identity" ? sp.GetService<IRebuildSigningApproval>() ?? new PendingApproval() : null));
         var seconds = int.TryParse(configuration["ModuleRebuild:PollSeconds"], out var s) && s >= 5 ? s : 30;
         var exportPath = configuration["ModuleRebuild:Signer"] == "identity" && configuration["ModuleRebuild:PublicKeyExportPath"] is { Length: > 0 } ep ? ep : null;
         var exportKeyId = configuration["ModuleRebuild:IdentityKeyId"] is { Length: > 0 } ek ? ek : "identity-update";
@@ -158,6 +159,12 @@ public sealed class ModuleRebuildComponent : ICdaxModule
 }
 
 /// <summary>Lets Kodo's slot apply ask the incident freeze before staging and before the swap.</summary>
+/// <summary>With the Identity signer and no approval service registered nothing may sign, so the rebuild waits.</summary>
+internal sealed class PendingApproval : IRebuildSigningApproval
+{
+    public Task<RebuildApproval> RequestAsync(RebuildRequest request, CancellationToken ct = default) => Task.FromResult(RebuildApproval.Pending);
+}
+
 internal sealed class GateGuard(Bazaar.InstalledModules.IInstalledModulesGate gate) : Cdax.Kodo.Sentinel.ISlotApplyGuard
 {
     public string? Refusal() => gate.Refusal();

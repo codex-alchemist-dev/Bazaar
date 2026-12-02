@@ -1,6 +1,5 @@
-using Bazaar.Degradation;
-using Bazaar.Server.Souls;
 using Bazaar.Contracts.Gateway;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
@@ -16,6 +15,7 @@ using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
+using Bazaar.Server.Souls;
 using Bazaar.Server.Wire.Sync;
 using Bazaar.Server.WorkLife;
 using Cdax.Core;
@@ -165,7 +165,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
             // The kill switch (doc 15): checked before each model call and before the reply is posted. Fails closed when none is composed.
             sp.GetRequiredService<IAgentWakeGate>(),
             // The operator's reply cap (doc 06 runtime.turn_post_max_bytes). Without a settings store the runner's default applies.
-            sp.GetService<ISettingStore>() is { } settingStore ? new SettingsTurnPostLimitSource(settingStore) : null));
+            sp.GetService<ISettingStore>() is { } settingStore ? new SettingsTurnPostLimitSource(settingStore) : null,
+            sp.GetService<ILogger<TurnRunner>>()));
         // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
         // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
         // The turn runner needs the gateway and the session registrar. It is built only when the wake loop resolves it, so a host without
