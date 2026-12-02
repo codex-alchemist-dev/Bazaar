@@ -59,6 +59,7 @@ public sealed class SealedStorageCompositionTests : IDisposable
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
         builder.Configuration.AddInMemoryCollection(settings);
         builder.Services.AddBazaarHostApplication(builder.Configuration);
+        builder.Services.ReplaceKekProviderWithTestKek();
         return builder.Services;
     }
 

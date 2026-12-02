@@ -399,6 +399,7 @@ message GraphLodTile {
 message GraphNode {
   string id = 1;
   GraphNodeKind kind = 2;
+  optional string label = 3;
 }
 
 message GraphSnapshot {
@@ -455,6 +456,17 @@ message KanbanBoardCard {
   int64 revision = 7;
 }
 
+message KanbanBoardCreateReply {
+  string status = 1;
+  optional bytes project_id = 2;
+  optional string reason = 3;
+}
+
+message KanbanBoardCreateRequest {
+  bytes project_id = 1;
+  string name = 2;
+}
+
 message KanbanBoardRequest {
   bytes project_id = 1;
 }
@@ -462,6 +474,32 @@ message KanbanBoardRequest {
 message KanbanBoardSnapshot {
   bytes project_id = 1;
   repeated KanbanBoardCard cards = 2;
+}
+
+message KanbanCardCreateReply {
+  string status = 1;
+  optional bytes task_id = 2;
+  optional string reason = 3;
+}
+
+message KanbanCardCreateRequest {
+  bytes project_id = 1;
+  bytes gc_id = 2;
+  bytes message_id = 3;
+  string title = 4;
+}
+
+message KanbanEdgeReply {
+  string status = 1;
+  repeated bytes cycle_path = 2;
+  optional string reason = 3;
+}
+
+message KanbanEdgeRequest {
+  bytes project_id = 1;
+  bytes blocker_id = 2;
+  bytes blocked_id = 3;
+  bool remove = 4;
 }
 
 message KanbanMoveReply {
@@ -1002,6 +1040,7 @@ message WireGcMessage {
   optional string author_model = 13;
   optional string cost_amount = 14;
   optional string cost_unit = 15;
+  optional string author_name = 16;
 }
 
 message WireGcReaction {

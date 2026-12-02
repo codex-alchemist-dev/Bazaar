@@ -173,7 +173,8 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
             services.AddSingleton(sp => new ToolRegistration(RyuseiToolContract.ScheduleToolName, new RyuseiScheduleTool(
                 sp.GetRequiredService<RyuseiTriggerService>(),
                 sp.GetRequiredService<IRyuseiAgentDirectory>(),
-                sp.GetRequiredService<TimeProvider>())));
+                sp.GetRequiredService<TimeProvider>(),
+                settings: sp.GetService<ISettingStore>())));
             services.AddSingleton(sp => new ToolRegistration(RyuseiToolContract.ListToolName, new RyuseiListTool(
                 sp.GetRequiredService<RyuseiTriggerService>(),
                 sp.GetRequiredService<IRyuseiAgentDirectory>())));

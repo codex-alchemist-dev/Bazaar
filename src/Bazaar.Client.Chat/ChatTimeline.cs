@@ -51,14 +51,22 @@ public sealed class ChatTimeline(IReadOnlyDictionary<Guid, ChatMember> members, 
     }
 
     /// <summary>The plain display name of a principal (no agent marker), or the first eight characters of its id when unknown.</summary>
-    public string NameOf(Guid principalId) =>
-        _members.TryGetValue(principalId, out ChatMember? known) ? known.Name : principalId.ToString("N", CultureInfo.InvariantCulture)[..8];
+    public string NameOf(Guid principalId)
+    {
+        if (_members.TryGetValue(principalId, out ChatMember? known)) return known.Name;
+        lock (_gate)
+        {
+            string? name = _messages.Values.LastOrDefault(m => m.AuthorId == principalId && !string.IsNullOrWhiteSpace(m.AuthorName))?.AuthorName;
+            return name ?? principalId.ToString("N", CultureInfo.InvariantCulture)[..8];
+        }
+    }
 
     private ChatLine ToLine(WireGcMessage message, bool own)
     {
         string author;
         if (own) author = _ownName;
         else if (_members.TryGetValue(message.AuthorId, out ChatMember? known)) author = known.Label;
+        else if (!string.IsNullOrWhiteSpace(message.AuthorName)) author = string.IsNullOrWhiteSpace(message.AuthorModel) ? message.AuthorName : message.AuthorName + " [agent]";
         else author = message.AuthorId.ToString("N", CultureInfo.InvariantCulture)[..8];
 
         string time = TimeZoneInfo.ConvertTime(message.Ts, _zone).ToString("HH:mm", CultureInfo.InvariantCulture);
