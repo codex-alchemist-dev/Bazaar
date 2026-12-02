@@ -18,6 +18,9 @@ public static class VmAuditActions
     /// <summary>The backend threw while reporting a VM's state. The row is left as it is.</summary>
     public const string BackendError = "vm.reconcile.backend_error";
 
+    /// <summary>A VM was left in Provisioning with no backend ref (a crash during create). It was sent back to Absent.</summary>
+    public const string StuckProvisioning = "vm.reconcile.stuck_provisioning";
+
     /// <summary>A backend VM has no record. It is quarantined, never deleted.</summary>
     public const string OrphanBackendVm = "vm.reconcile.orphan_backend_vm";
 }
