@@ -87,6 +87,11 @@ public static class IssueFilerSettings
         "issuefiler.source.kodo.min_open_minutes", 30, SettingScope.Install, _ownerOrOperator,
         "Minutes a Kodo component must stay red before an issue is filed, so flapping files nothing.", validate: InRange(0, 1440));
 
+    /// <summary><c>issuefiler.source.chaos.enabled</c> (PROPOSED): report sandbox chaos findings.</summary>
+    public static readonly SettingKey<bool> ChaosSourceEnabled = new(
+        "issuefiler.source.chaos.enabled", false, SettingScope.Install, _ownerOrOperator,
+        "Report sandbox chaos findings (data-loss invariant failures, missed abort deadlines) as issues.", ApprovalTier.Tier2, requiresApprovalFor: on => on);
+
     /// <summary><c>issuefiler.consent.show_in_dashboard</c>.</summary>
     public static readonly SettingKey<bool> ShowConsentInDashboard = new(
         "issuefiler.consent.show_in_dashboard", true, SettingScope.Install, _ownerOrOperator,
@@ -96,7 +101,7 @@ public static class IssueFilerSettings
     public static IReadOnlyList<SettingDefinition> All { get; } =
     [
         Enabled, DefaultMode, IssuesPerDay, PerKindPerHour, HoldRetentionDays, SyncIntervalMinutes, ReopenQuietMinutes, ReopenVersionless,
-        MaxBodyBytes, GitHubDestination, GitHubInstallationId, GitHubActAs, CrashSourceEnabled, LoopGuardSourceEnabled, KodoSourceEnabled, KodoMinOpenMinutes, ShowConsentInDashboard,
+        MaxBodyBytes, GitHubDestination, GitHubInstallationId, GitHubActAs, CrashSourceEnabled, LoopGuardSourceEnabled, KodoSourceEnabled, KodoMinOpenMinutes, ChaosSourceEnabled, ShowConsentInDashboard,
     ];
 
     private static Func<int, string?> InRange(int min, int max) =>
@@ -143,6 +148,7 @@ public sealed class IssueFilerSettingsRefresher(ISettingStore store, Microsoft.E
         o.CrashSourceEnabled = await ReadAsync(IssueFilerSettings.CrashSourceEnabled, o.CrashSourceEnabled, ct).ConfigureAwait(false);
         o.LoopGuardSourceEnabled = await ReadAsync(IssueFilerSettings.LoopGuardSourceEnabled, o.LoopGuardSourceEnabled, ct).ConfigureAwait(false);
         o.KodoSourceEnabled = await ReadAsync(IssueFilerSettings.KodoSourceEnabled, o.KodoSourceEnabled, ct).ConfigureAwait(false);
+        o.ChaosSourceEnabled = await ReadAsync(IssueFilerSettings.ChaosSourceEnabled, o.ChaosSourceEnabled, ct).ConfigureAwait(false);
         o.KodoMinOpenMinutes = await ReadAsync(IssueFilerSettings.KodoMinOpenMinutes, o.KodoMinOpenMinutes, ct).ConfigureAwait(false);
         var installation = await ReadAsync(IssueFilerSettings.GitHubInstallationId, string.Empty, ct).ConfigureAwait(false);
         o.GitHubInstallationId = long.TryParse(installation, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0;
