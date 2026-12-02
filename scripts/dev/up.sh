@@ -154,6 +154,26 @@ if [ -n "${BAZAAR_FREELLMAPI_URL:-}" ]; then
   export Bazaar__Gateway__FreeLlmApi__DefaultModel="${BAZAAR_FREELLMAPI_MODEL:-groq/llama-3.3-70b}"
 fi
 
+# --- Vault (dev defaults) ---------------------------------------------------
+# With these keys the Vault, agent memory and the Constellation memory graph have somewhere to read and write. The Vault is a plain
+# git repo under the dev data folder (Markdown in git, doc 18); it is created once with an empty first commit. Set BAZAAR_DEV_VAULT=0
+# to run without one. The names and the e-mail format are placeholders; nothing here is a real identity.
+if [ "${BAZAAR_DEV_VAULT:-1}" != "0" ] && command -v git >/dev/null 2>&1; then
+  VAULT_DIR="$DATA_DIR/vault"
+  if [ ! -d "$VAULT_DIR/.git" ]; then
+    mkdir -p "$VAULT_DIR"
+    git -C "$VAULT_DIR" init -q -b main
+    git -C "$VAULT_DIR" -c user.name="Bazaar dev" -c user.email="dev@bazaar.invalid" commit -q --allow-empty -m "Dev Vault"
+  fi
+  DEV_VAULT_ID=00000000-0000-7000-8000-000000000020
+  export Memory__Vault__RepoPath="$VAULT_DIR"
+  export Memory__Vault__WriterName="Bazaar dev"
+  export Memory__Vault__WriterEmail="dev@bazaar.invalid"
+  export Memory__Vault__AuthorEmailFormat="{agent}@bazaar.invalid"
+  export Memory__Vault__VaultId="$DEV_VAULT_ID"
+  export Constellation__VaultId="$DEV_VAULT_ID"
+fi
+
 # --- Build, migrate, run ----------------------------------------------------
 dotnet build "$PROJECT" -v quiet --nologo
 

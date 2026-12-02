@@ -8,6 +8,20 @@ public sealed class ProcessPostgresCommandRunner : IPostgresCommandRunner
 {
     private static readonly TimeSpan _attachedPollInterval = TimeSpan.FromMilliseconds(250);
 
+    private readonly Func<int, string?> _processNameOf;
+
+    public ProcessPostgresCommandRunner()
+        : this(ReadProcessName)
+    {
+    }
+
+    /// <summary>Test seam: resolves a pid to its process name, or null when no such process exists.</summary>
+    public ProcessPostgresCommandRunner(Func<int, string?> processNameOf)
+    {
+        ArgumentNullException.ThrowIfNull(processNameOf);
+        _processNameOf = processNameOf;
+    }
+
     /// <inheritdoc />
     public async Task<PostgresCommandResult> RunAsync(
         string fileName,
@@ -66,10 +80,23 @@ public sealed class ProcessPostgresCommandRunner : IPostgresCommandRunner
     }
 
     /// <inheritdoc />
-    public IPostgresChild Attach(int processId) => new AttachedChild(processId);
+    public IPostgresChild Attach(int processId) => new AttachedChild(processId, this);
 
     /// <inheritdoc />
     public bool IsProcessAlive(int processId) => IsAlive(processId);
+
+    /// <summary>True for the PostgreSQL server process names (postgres, postmaster, with or without .exe).</summary>
+    public static bool IsPostgresName(string? name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return false;
+        }
+
+        var stem = name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+        return stem.Equals("postgres", StringComparison.OrdinalIgnoreCase)
+            || stem.Equals("postmaster", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static ProcessStartInfo CreateStartInfo(string fileName, IReadOnlyList<string> arguments)
     {
@@ -111,24 +138,29 @@ public sealed class ProcessPostgresCommandRunner : IPostgresCommandRunner
         }
     }
 
-    private static bool IsAlive(int processId)
+    // A pid alone proves nothing: after a crash the OS may hand the same number to an unrelated process, so a live pid
+    // counts as the cluster only when it is also named postgres. Anything else is treated as gone and never signalled.
+    private bool IsAlive(int processId) => IsPostgresName(_processNameOf(processId));
+
+    private static string? ReadProcessName(int processId)
     {
         try
         {
             using var process = Process.GetProcessById(processId);
-            return !process.HasExited;
+            return process.HasExited ? null : process.ProcessName;
         }
         catch (ArgumentException)
         {
-            return false;
+            return null;
         }
         catch (InvalidOperationException)
         {
-            return false;
+            return null;
         }
         catch (Win32Exception)
         {
-            return true;
+            // The process exists but its name is unreadable (access denied): not something this runner may treat as ours.
+            return null;
         }
     }
 
@@ -162,15 +194,15 @@ public sealed class ProcessPostgresCommandRunner : IPostgresCommandRunner
         public void Dispose() => process.Dispose();
     }
 
-    private sealed class AttachedChild(int processId) : IPostgresChild
+    private sealed class AttachedChild(int processId, ProcessPostgresCommandRunner owner) : IPostgresChild
     {
         public int ProcessId { get; } = processId;
 
-        public bool HasExited => !IsAlive(ProcessId);
+        public bool HasExited => !owner.IsAlive(ProcessId);
 
         public async Task<int> WaitForExitAsync(CancellationToken cancellationToken)
         {
-            while (IsAlive(ProcessId))
+            while (owner.IsAlive(ProcessId))
             {
                 await Task.Delay(_attachedPollInterval, cancellationToken);
             }
@@ -180,9 +212,16 @@ public sealed class ProcessPostgresCommandRunner : IPostgresCommandRunner
 
         public void Kill()
         {
+            // Re-verify at kill time: the pid may have been recycled since it was attached.
+            if (!owner.IsAlive(ProcessId))
+            {
+                return;
+            }
+
             try
             {
-                Process.GetProcessById(ProcessId).Kill(entireProcessTree: false);
+                using var process = Process.GetProcessById(ProcessId);
+                process.Kill(entireProcessTree: false);
             }
             catch (ArgumentException)
             {

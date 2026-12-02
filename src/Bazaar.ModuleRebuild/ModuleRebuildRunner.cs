@@ -17,7 +17,7 @@ public enum RebuildPass
 
 /// <summary>
 /// Carries a committed module selection through to a running system (BAZAAR-COMPONENTS section 3): claim a job, refuse while the incident
-/// freeze holds, build the server for the module set, stage it in the inactive slot and swap, then rebuild the clients. Every step is
+/// freeze holds, get the owner's signing approval when one is wired, build the server for the module set, stage it in the inactive slot and swap, then rebuild the clients. Every step is
 /// a port, so nothing here knows how the build, the signing or the publishing works. Uninstall keeps data: nothing here deletes any.
 /// </summary>
 public sealed class ModuleRebuildRunner(
@@ -25,8 +25,12 @@ public sealed class ModuleRebuildRunner(
     IServerBuildProducer producer,
     IServerSlotApply apply,
     IClientRebuild clients,
-    IInstalledModulesGate? freeze = null)
+    IInstalledModulesGate? freeze = null,
+    IRebuildSigningApproval? approval = null)
 {
+    /// <summary>The summary recorded when the owner's signing approval is not given yet.</summary>
+    public const string ApprovalPendingSummary = "owner approval pending: approve the signing request, then apply again; nothing built, staged or published";
+
     /// <summary>The reason code recorded when the incident freeze holds.</summary>
     public const string FrozenCode = "kodo_incident_freeze";
 
@@ -44,6 +48,19 @@ public sealed class ModuleRebuildRunner(
             if (freeze?.Refusal() is { } held)
             {
                 return await EndAsync(job, false, $"not started: {held}", ct).ConfigureAwait(false);
+            }
+
+            if (approval is not null)
+            {
+                switch (await approval.RequestAsync(job, ct).ConfigureAwait(false))
+                {
+                    case RebuildApproval.Approved:
+                        break;
+                    case RebuildApproval.Denied:
+                        return await EndAsync(job, false, "owner approval denied or expired; nothing built, staged or published", ct).ConfigureAwait(false);
+                    default:
+                        return await EndAsync(job, false, ApprovalPendingSummary, ct).ConfigureAwait(false);
+                }
             }
 
             var build = await producer.BuildAsync(job, ct).ConfigureAwait(false);

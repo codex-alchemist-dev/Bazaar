@@ -16,6 +16,7 @@ using Bazaar.Server.ArchiveSync.Postgres;
 using Bazaar.Server.Alerts.Postgres;
 using Bazaar.Server.AuditReader.Postgres;
 using Bazaar.Server.AuditSinks.Postgres;
+using Bazaar.Server.ColumnSeal.Postgres;
 using Bazaar.Server.Quarantine.Postgres;
 using Bazaar.Server.AuditView.Postgres;
 using Bazaar.Server.Blobs;
@@ -27,6 +28,7 @@ using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
+using Bazaar.Server.Constellation.MemoryTools;
 using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Constellation.Memory.ReadLog;
 using Bazaar.Server.Constitution.Postgres;
@@ -168,6 +170,7 @@ public static class HostApplicationExtensions
         services.AddBazaarGitHubPostgres();
         // The durable quarantine store (doc 15), bound before the coding harness ports so the fail-closed stand-in is not the one used.
         services.AddBazaarQuarantinePostgres();
+        services.AddBazaarColumnSealPostgres(configuration);
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
         services.AddBazaarIssueFilerPostgres();
@@ -323,6 +326,9 @@ public static class HostApplicationExtensions
         if (CdaxModuleRegistration.IsEnabled(configuration, ConstellationComponent.ManifestDefinition.Id))
         {
             services.AddMemoryGraphProjection();
+
+            // An agent's queued memory writes are committed when its turn ends (doc 08 section 3). Wraps the final turn activity sink.
+            services.AddMemoryTurnEndFlush();
 
             // The retrieval operation over the graph (constellation-memory-graph.md, "Retrieval operation"): memory.context.* settings,
             // vector seeds through the Vault query embedder when one is registered, the service and the memory.context wire command.

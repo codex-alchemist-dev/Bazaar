@@ -24,7 +24,7 @@ public sealed class AgentGcAuthorBadgeSourceTests
     }
 
     [Fact]
-    public async Task An_agent_gets_the_role_and_model_of_its_row_and_an_unset_row_gets_nothing()
+    public async Task An_agent_gets_the_name_role_and_model_of_its_row_and_an_unknown_agent_gets_nothing()
     {
         var unset = Guid.CreateVersion7();
         var source = new AgentGcAuthorBadgeSource(new FakeAgents(new Dictionary<Guid, AgentListing>
@@ -37,7 +37,9 @@ public sealed class AgentGcAuthorBadgeSourceTests
             [new GcBadgeAuthor(_agent, "agent"), new GcBadgeAuthor(_agent, "agent"), new GcBadgeAuthor(unset, "agent"), new GcBadgeAuthor(Guid.NewGuid(), "agent")],
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(new GcAuthorBadge("Lead developer", "Haiku 5.5"), Assert.Single(badges).Value);
+        Assert.Equal(2, badges.Count);
+        Assert.Equal(new GcAuthorBadge("Lead developer", "Haiku 5.5", "Charles"), badges[_agent]);
+        Assert.Equal(new GcAuthorBadge(null, null, "Bare"), badges[unset]);
     }
 
     [Fact]

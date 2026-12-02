@@ -28,7 +28,12 @@ public static class LoopGuardIssue
             return null;
         }
 
-        var name = KindName(kind);
+        return ToSignal(KindName(kind), verdict.AgentIds.Length, runtimeVersion, promptPackVersion, scope, at);
+    }
+
+    /// <summary>Builds the signal from the wire kind name and the number of agents involved. Nothing else about the trip is accepted.</summary>
+    public static IssueSignal ToSignal(string name, int agentsInvolved, string runtimeVersion, string promptPackVersion, SignalScope scope, DateTimeOffset at)
+    {
         return new IssueSignal(
             SignalKind,
             SourceId,
@@ -39,7 +44,7 @@ public static class LoopGuardIssue
             new Dictionary<string, string>
             {
                 ["guard_kind"] = name,
-                ["agents_involved"] = verdict.AgentIds.Length.ToString(CultureInfo.InvariantCulture),
+                ["agents_involved"] = agentsInvolved.ToString(CultureInfo.InvariantCulture),
                 ["runtime_version"] = runtimeVersion,
                 ["prompt_pack_version"] = promptPackVersion,
             },
@@ -100,6 +105,18 @@ public sealed class LoopGuardIssueReporter(IIssueSignalIntake intake, IOptions<I
 {
     private static readonly Principal _self = Principal.Service("issue-filer-source-loop-guard");
 
+    /// <summary>Submits a trip described by its kind name and agent count. Returns null when the source is off.</summary>
+    public async ValueTask<IntakeResult?> ReportAsync(string kindName, int agentsInvolved, string runtimeVersion, string promptPackVersion, CancellationToken ct)
+    {
+        if (!options.Value.LoopGuardSourceEnabled)
+        {
+            return null;
+        }
+
+        var signal = LoopGuardIssue.ToSignal(kindName, agentsInvolved, runtimeVersion, promptPackVersion, new SignalScope("install", options.Value.InstallScopeId), (clock ?? TimeProvider.System).GetUtcNow());
+        return await intake.SubmitAsync(signal, _self, ct).ConfigureAwait(false);
+    }
+
     /// <summary>Submits the verdict when it is a trip and the source is on. Returns null when nothing was submitted.</summary>
     public async ValueTask<IntakeResult?> ReportAsync(GuardVerdict verdict, string runtimeVersion, string promptPackVersion, CancellationToken ct)
     {
@@ -112,4 +129,32 @@ public sealed class LoopGuardIssueReporter(IIssueSignalIntake intake, IOptions<I
         var signal = LoopGuardIssue.ToSignal(verdict, runtimeVersion, promptPackVersion, new SignalScope("install", options.Value.InstallScopeId), (clock ?? TimeProvider.System).GetUtcNow());
         return signal is null ? null : await intake.SubmitAsync(signal, _self, ct).ConfigureAwait(false);
     }
+}
+
+/// <summary>The versions a loop-guard issue names. The default reads the agent runtime assembly's version and has no prompt-pack version.</summary>
+public interface ILoopGuardVersions
+{
+    /// <summary>The agent runtime version.</summary>
+    string RuntimeVersion { get; }
+
+    /// <summary>The prompt-pack version.</summary>
+    string PromptPackVersion { get; }
+}
+
+/// <summary>Reports each handled loop trip to the Issue Filer (doc 06 observer, doc 70 section 10.5). Only the kind and the agent count are used.</summary>
+public sealed class LoopGuardTripObserver(LoopGuardIssueReporter reporter, ILoopGuardVersions versions) : Bazaar.LoopGuard.Abstractions.ILoopTripObserver
+{
+    /// <inheritdoc />
+    public async Task ObserveAsync(Bazaar.LoopGuard.Abstractions.LoopTrip trip, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(trip);
+        await reporter.ReportAsync(trip.Kind, trip.AgentIds.Count, versions.RuntimeVersion, versions.PromptPackVersion, cancellationToken).ConfigureAwait(false);
+    }
+}
+
+internal sealed class DefaultLoopGuardVersions : ILoopGuardVersions
+{
+    public string RuntimeVersion { get; } = typeof(Bazaar.Server.Agents.LoopGuard.ILoopGuard).Assembly.GetName().Version?.ToString(3) ?? "unknown";
+
+    public string PromptPackVersion => "unversioned";
 }

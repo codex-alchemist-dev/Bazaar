@@ -36,6 +36,14 @@ public static class VaultFrontMatterReader
         }
 
         string type = RequireText(fields, "type");
+        // Memory notes carry the kind in their type (doc 08 section 1: memory-procedure, memory-episode and so on). The Vault index has the one
+        // type "memory" (doc 18), and the kind stays in the note's own front matter, so the index takes every memory-<kind> as "memory"
+        // [PROPOSED; the two docs disagree, see docs/design/constellation-memory-graph.md, Convergence].
+        if (VaultFrontMatter.MemoryKindTypes.Contains(type))
+        {
+            type = "memory";
+        }
+
         if (!VaultFrontMatter.KnownTypes.Contains(type))
         {
             throw new VaultFormatException($"Front matter 'type' '{type}' is not a known Vault document type.");
