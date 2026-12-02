@@ -58,6 +58,12 @@ public sealed partial class ColumnClassRegistryTests
             Environment.SetEnvironmentVariable("BAZAAR_COLCLASS_TEST_DB", null);
         }
 
+        // The host's migrations include the column DEK store, so the sealer has a table to keep its wrapped keys in.
+        await using (var dek = db.DataSource.CreateCommand("SELECT to_regclass('public.column_dek') IS NOT NULL"))
+        {
+            Assert.True((bool)(await dek.ExecuteScalarAsync(ct))!, "column_dek is missing: the host does not run the column_seal migrations.");
+        }
+
         var live = new HashSet<string>(StringComparer.Ordinal);
         var tables = new HashSet<string>(StringComparer.Ordinal);
         var rows = new List<(string Table, string Column)>();
@@ -91,6 +97,12 @@ public sealed partial class ColumnClassRegistryTests
                 {
                     Assert.True(live.Contains($"{e.Table}.{sc}"), $"Registry says {e.Table}.{e.Column} is sealed in {sc}, but that column does not exist.");
                     covered.Add($"{e.Table}.{sc}");
+                }
+
+                // A column sealed before its plain twin is dropped (doc 63 section 9, step 3) still exists, nullable, for rows sealed later.
+                if (live.Contains($"{e.Table}.{e.Column}"))
+                {
+                    covered.Add($"{e.Table}.{e.Column}");
                 }
             }
             else

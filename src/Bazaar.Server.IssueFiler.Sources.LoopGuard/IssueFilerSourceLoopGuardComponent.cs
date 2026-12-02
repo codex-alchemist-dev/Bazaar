@@ -31,5 +31,7 @@ public sealed class IssueFilerSourceLoopGuardComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IIssueTemplate, LoopGuardIssueTemplate>());
         services.TryAddSingleton(sp => ActivatorUtilities.CreateInstance<LoopGuardIssueReporter>(sp));
+        services.TryAddSingleton<ILoopGuardVersions, DefaultLoopGuardVersions>();
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Bazaar.LoopGuard.Abstractions.ILoopTripObserver, LoopGuardTripObserver>());
     }
 }

@@ -17,7 +17,7 @@ public sealed class SoulVersioningServiceTests(SoulDb db) : IClassFixture<SoulDb
     private static void SkipWithoutDatabase() =>
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
 
-    private SoulVersioningService Service() => new(db.DataSource);
+    private SoulVersioningService Service() => new(db.DataSource, SoulDb.NewSealer());
 
     private static SoulVersionAppend Append(Guid soulId, int expected, string? charter = null, string prefs = _prefs, string reason = "test") =>
         new(soulId, expected, charter ?? _charterA, prefs, "owner:dom", reason);
@@ -36,6 +36,81 @@ public sealed class SoulVersioningServiceTests(SoulDb db) : IClassFixture<SoulDb
         Assert.Equal(_charterA, v1.CharterSha256);
         Assert.Equal("{\"tone\":\"dry\",\"verbosity\":2}", v1.PreferencesJson);
         Assert.Equal(1, await service.GetHeadAsync(soulId, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Preferences_are_stored_sealed_and_read_back()
+    {
+        SkipWithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var soulId = Guid.NewGuid();
+        const string canary = "{\"note\":\"CANARY-soul-pref-5521\"}";
+        var sealer = SoulDb.NewSealer();
+        var written = new SoulVersioningService(db.DataSource, sealer);
+
+        await written.AppendAsync(Append(soulId, 0, prefs: canary), ct);
+
+        await using (var cmd = db.DataSource.CreateCommand("SELECT preferences, preferences_ct, preferences_nonce, preferences_key_id FROM soul_versions WHERE soul_id = $1"))
+        {
+            cmd.Parameters.AddWithValue(soulId);
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            Assert.True(await reader.ReadAsync(ct));
+            Assert.True(reader.IsDBNull(0));
+            var ciphertext = reader.GetFieldValue<byte[]>(1);
+            Assert.DoesNotContain("CANARY-soul-pref-5521", System.Text.Encoding.Latin1.GetString(ciphertext), StringComparison.Ordinal);
+            Assert.False(reader.IsDBNull(2));
+            Assert.False(reader.IsDBNull(3));
+        }
+
+        var reread = new SoulVersioningService(db.DataSource, sealer);
+        Assert.Equal(canary, (await reread.GetAsync(soulId, 1, ct))!.PreferencesJson);
+        Assert.Equal(canary, (await reread.ListAsync(soulId, ct)).Single().PreferencesJson);
+    }
+
+    [Fact]
+    public async Task A_sealed_value_moved_to_another_version_fails_closed()
+    {
+        SkipWithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var soulId = Guid.NewGuid();
+        var service = new SoulVersioningService(db.DataSource, SoulDb.NewSealer());
+        await service.AppendAsync(Append(soulId, 0, prefs: "{\"a\":1}"), ct);
+        await service.AppendAsync(Append(soulId, 1, prefs: "{\"a\":2}"), ct);
+
+        // A writer with database access swaps the ciphertext of version 1 into version 2 (the runtime role cannot, a superuser can).
+        await using (var cmd = db.DataSource.CreateCommand("""
+            UPDATE soul_versions v2 SET preferences_ct = v1.preferences_ct, preferences_nonce = v1.preferences_nonce, preferences_key_id = v1.preferences_key_id
+            FROM soul_versions v1 WHERE v1.soul_id = v2.soul_id AND v1.version = 1 AND v2.version = 2 AND v2.soul_id = $1
+            """))
+        {
+            cmd.Parameters.AddWithValue(soulId);
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
+
+        await Assert.ThrowsAsync<Bazaar.Server.ColumnSeal.ColumnSealException>(() => service.GetAsync(soulId, 2, ct));
+        Assert.Equal("{\"a\":1}", (await service.GetAsync(soulId, 1, ct))!.PreferencesJson);
+    }
+
+    [Fact]
+    public async Task A_row_from_before_the_seal_migration_is_still_read()
+    {
+        SkipWithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var soulId = Guid.NewGuid();
+        await using (var cmd = db.DataSource.CreateCommand("""
+            INSERT INTO soul_versions (soul_id, version, parent_version, charter_sha256, preferences, content_sha256, author, reason)
+            VALUES ($1, 1, NULL, $2, '{"legacy":true}', $2, 'owner:dom', 'old')
+            """))
+        {
+            cmd.Parameters.AddWithValue(soulId);
+            cmd.Parameters.AddWithValue(_charterA);
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
+
+        var service = new SoulVersioningService(db.DataSource, SoulDb.NewSealer());
+        Assert.Equal("{\"legacy\":true}", (await service.GetAsync(soulId, 1, ct))!.PreferencesJson);
+        var next = await service.AppendAsync(Append(soulId, 1, prefs: "{\"legacy\":false}"), ct);
+        Assert.Equal(2, next.Version);
     }
 
     [Fact]

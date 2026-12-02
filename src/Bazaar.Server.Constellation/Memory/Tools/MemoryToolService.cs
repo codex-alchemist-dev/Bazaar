@@ -556,6 +556,37 @@ public sealed class MemoryToolService : IDisposable
         }
     }
 
+    /// <summary>
+    /// The idle flush for every agent: commits the queues whose idle window has passed (<c>memory.batch.idle_seconds</c>), then drops
+    /// the overlay of each agent whose queue is empty. The host calls it on a timer, so a write made at the end of a turn reaches the
+    /// Vault without waiting for a later turn.
+    /// </summary>
+    public async Task FlushIdleAsync(CancellationToken ct = default)
+    {
+        await _writeGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            foreach (var (agentId, queue) in _queues.Snapshot())
+            {
+                await queue.RunIdleCheckAsync(ct).ConfigureAwait(false);
+                if (queue.PendingCount == 0)
+                {
+                    lock (_sync)
+                    {
+                        foreach (var entry in _pending.Where(p => p.Value.QueueAgentId == agentId).Select(p => p.Key).ToList())
+                        {
+                            _pending.Remove(entry);
+                        }
+                    }
+                }
+            }
+        }
+        finally
+        {
+            _writeGate.Release();
+        }
+    }
+
     /// <summary>Seals the body's personal tags. A body with tags and no cipher is refused (fail closed); a body without tags passes untouched.</summary>
     private async Task<(string Body, IReadOnlyList<Guid> Subjects)> SealPersonalAsync(string body, string noteId, CancellationToken ct)
     {

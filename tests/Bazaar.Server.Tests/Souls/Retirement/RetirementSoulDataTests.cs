@@ -22,7 +22,7 @@ public sealed class RetirementSoulDataTests(SoulDb db) : IClassFixture<SoulDb>
     {
         SkipWithoutDatabase();
         var ct = TestContext.Current.CancellationToken;
-        var versions = new SoulVersioningService(db.DataSource);
+        var versions = new SoulVersioningService(db.DataSource, SoulDb.NewSealer());
         var soulId = Guid.NewGuid();
         await versions.AppendAsync(new SoulVersionAppend(soulId, 0, _charter, _prefs, "owner:dom", "create"), ct);
         await versions.AppendAsync(new SoulVersionAppend(soulId, 1, _charter, "{\"tone\":\"warm\"}", "owner:dom", "tune"), ct);

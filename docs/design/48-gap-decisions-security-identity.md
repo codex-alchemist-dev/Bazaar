@@ -281,6 +281,12 @@ Docs section 81 and 85 (Tabula is the shared audit library) and DECISIONS-LOG li
 - **Guard.** An architecture test forbids new hash-chain implementations outside `Cdax.Tabula`, `Bazaar.Audit.Abstractions` and `Bazaar.Server.Audit.Postgres`.
 - **Legal exposure:** none; storage mechanics only.
 
+### 5.7 KEK custody events before the database is up [PROPOSED, owner pending]
+
+The KEK must open before the database may start (the data-volume guard needs it), but a custody event (`kek.keyring.fallback`, `kek.keyfile.sealed`, `kek.keyring.required_unavailable`) is an audit entry and the audit log lives in the database. A sink that wrote straight to the audit log made the host's service graph circular and a production host with managed PostgreSQL could not start (found by `DataVolumeRefusalTests`, 2026-11-30).
+
+Proposal (coordinator decision 2026-11-30, owner pending): the sink writes each event to a local append-only spool file (`<boot root or data root>/keys/kek-custody-spool.jsonl`) and forces it to disk before the open continues. If the spool write fails the open fails, so the rule of section 5 ("a failed record fails the open") holds. Once the audit log can be reached, a flusher copies the lines into it in order and removes them. Each line has a stable `spoolId`, also written into the audit payload: a crash between the audit write and the removal can repeat an entry (recognisable by its `spoolId`) but never lose or reorder one. A damaged line is written as `kek.custody_spool.unreadable_line` and never dropped. The spool holds event kinds and detail text only, never key material. The hash chain stays in Tabula (5.5a); the flush goes through the normal audit writer.
+
 ### 5.6 Anomaly alerts and auto-containment with undo
 
 - Detections are deterministic rules first (for example a burst of reads on a personal object class, a read outside an agent's scope, a canary hit, an approval flood), and later optional model-assisted scoring. Each rule has a threshold, a window and a severity.
