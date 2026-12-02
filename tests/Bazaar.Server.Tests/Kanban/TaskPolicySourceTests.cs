@@ -1,7 +1,9 @@
 using System.Reflection;
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.Server.Settings;
 using Bazaar.Server.Tests.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Kanban;
@@ -12,7 +14,7 @@ namespace Bazaar.Server.Tests.Kanban;
 /// </summary>
 public sealed class TaskPolicySourceTests
 {
-    private static readonly SettingActor _owner = new("owner:dom", SettingRole.Owner);
+    private static readonly SettingActor _owner = new(Principal.User("owner-dom"), SettingRole.Owner);
     private static readonly Guid _projectA = Guid.Parse("11111111-1111-7111-8111-111111111111");
     private static readonly Guid _projectB = Guid.Parse("22222222-2222-7222-8222-222222222222");
     private static readonly Guid _agent = Guid.Parse("aaaaaaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa");
@@ -20,7 +22,7 @@ public sealed class TaskPolicySourceTests
     private static readonly Guid _message = Guid.Parse("44444444-4444-7444-8444-444444444444");
 
     private static InMemorySettingStore Open() =>
-        new(new SettingRegistry(KanbanSettings.All), new InMemorySettingAuditSink());
+        new(new SettingRegistry(KanbanSettings.All, BazaarSettingScopes.Catalogue), new InMemorySettingAuditSink());
 
     [Fact]
     public async Task Project_keys_are_read_per_project()
