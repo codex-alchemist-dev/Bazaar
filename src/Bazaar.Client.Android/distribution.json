@@ -22,6 +22,7 @@
     { "type": "Bazaar.Client.Support.SupportPaneModule", "assembly": "Bazaar.Client.Support.Avalonia" },
     { "type": "Bazaar.Client.StatusIncidents.StatusIncidentsPaneModule", "assembly": "Bazaar.Client.StatusIncidents.Avalonia" },
     { "type": "Bazaar.Client.Reimport.ReimportPaneModule", "assembly": "Bazaar.Client.Reimport.Avalonia" },
+    { "type": "Bazaar.Client.IssueFiler.IssueFilerPaneModule", "assembly": "Bazaar.Client.IssueFiler.Avalonia" },
     { "type": "Bazaar.Client.HardwareProbe.HardwarePaneModule", "assembly": "Bazaar.Client.HardwareProbe.Avalonia" },
     { "type": "Bazaar.Client.Watchdog.WatchdogPaneModule", "assembly": "Bazaar.Client.Watchdog.Avalonia" },
     { "type": "Bazaar.Client.SleepWake.SleepWakePaneModule", "assembly": "Bazaar.Client.SleepWake.Avalonia" },
