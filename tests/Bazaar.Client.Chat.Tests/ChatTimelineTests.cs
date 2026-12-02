@@ -20,6 +20,19 @@ public class ChatTimelineTests
         new(_gc, n, ev, Guid.NewGuid(), author, text, _ts.AddMinutes(n), ev > 1, [], null);
 
     [Fact]
+    public void An_author_missing_from_the_member_list_shows_the_name_the_server_sent_and_never_the_raw_id()
+    {
+        var timeline = NewTimeline();
+        timeline.Apply(Msg(1, 1, _stranger, "hi") with { AuthorName = "Ada" });
+        timeline.Apply(Msg(2, 1, Guid.Parse("0196a6f0-0000-7000-8000-0000000000cc"), "beep") with { AuthorName = "Bot", AuthorModel = "Haiku 5.5" });
+
+        var lines = timeline.Lines();
+        Assert.Equal("Ada", lines[0].Author);
+        Assert.Equal("Bot [agent]", lines[1].Author);
+        Assert.Equal("Ada", timeline.NameOf(_stranger));
+    }
+
+    [Fact]
     public void Lines_come_out_in_sequence_order()
     {
         var timeline = NewTimeline();

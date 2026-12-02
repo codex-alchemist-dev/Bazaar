@@ -62,6 +62,7 @@ public static class StatusEndpoints
     private static bool IsApiRoute(PathString path) =>
         path.StartsWithSegments("/blobs")
         || path.Equals("/constellation/tiles", StringComparison.Ordinal)
+        || path.Equals("/constellation/graph", StringComparison.Ordinal)
         || path.Equals("/company-memory/decisions", StringComparison.Ordinal)
         || path.Equals("/company-memory/pages", StringComparison.Ordinal)
         || path.StartsWithSegments("/community/drafts")

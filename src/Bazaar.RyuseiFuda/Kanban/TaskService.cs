@@ -22,6 +22,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal
 {
     private readonly IKanbanTaskStore _store;
     private readonly TaskServiceOptions _options;
+    private readonly ITaskPolicySource? _policy;
     private readonly IGcLogWriter? _gcLog;
     private readonly IGcExistence _gcExistence;
     private readonly IKanbanWaitSink? _waitSink;
@@ -35,6 +36,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     /// (the <c>gc</c> table). <paramref name="waitSink"/> is optional: with it, a card an agent holds that becomes blocked on an unmet
     /// prerequisite, or is freed, is reported after the change commits (doc 12, doc 23). A sink failure never fails the change and goes to
     /// <paramref name="onWaitSinkFailure"/>. <paramref name="changeObservers"/> hear about every committed card write on the board's project, under the same best-effort rule.
+    /// <paramref name="policy"/> supplies the settings for the task's project on each call (doc 12, Settings). Without it, <paramref name="options"/> applies to every project.
     /// </summary>
     public TaskService(
         IKanbanTaskStore store,
@@ -44,12 +46,14 @@ public sealed class TaskService : IKanbanTaskWithdrawal
         IKanbanWaitSink? waitSink = null,
         Action<Exception>? onWaitSinkFailure = null,
         TimeProvider? time = null,
-        IEnumerable<IKanbanChangeObserver>? changeObservers = null)
+        IEnumerable<IKanbanChangeObserver>? changeObservers = null,
+        ITaskPolicySource? policy = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
         _gcLog = gcLog;
         _options = options ?? new TaskServiceOptions();
+        _policy = policy;
         _gcExistence = gcExistence ?? new StoreGcExistence(store);
         _waitSink = waitSink;
         _onWaitSinkFailure = onWaitSinkFailure;
@@ -76,7 +80,8 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             throw new ArgumentException("A merged-PR move must come from the system actor.", nameof(actor));
         }
 
-        var write = await _store.TransitionAsync(taskId, to, actor, reason, expectedVersion, prMerged, _options, ct).ConfigureAwait(false);
+        var options = await OptionsForTaskAsync(taskId, ct).ConfigureAwait(false);
+        var write = await _store.TransitionAsync(taskId, to, actor, reason, expectedVersion, prMerged, options, ct).ConfigureAwait(false);
         var result = await FinishAsync(write, actor, ct).ConfigureAwait(false);
         await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
         return result;
@@ -125,8 +130,9 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     /// </summary>
     public async Task<EdgeResult> AddBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, CancellationToken ct = default)
     {
+        var options = await OptionsForTaskAsync(blockedId, ct).ConfigureAwait(false);
         var result = await FinishAsync(
-            await _store.AddBlockerAsync(blockedId, blockerId, actor, _options.MaxBlockersPerTask, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
+            await _store.AddBlockerAsync(blockedId, blockerId, actor, options.MaxBlockersPerTask, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
         await NotifyTaskChangedAsync(blockedId, ct).ConfigureAwait(false);
         return result;
     }
@@ -229,6 +235,13 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             ArgumentException.ThrowIfNullOrWhiteSpace(importJobId);
         }
 
+        // kanban.pin_permission = owner: only the owner pins by hand; an import is the system's (doc 12, WP6).
+        var pins = await OptionsForProjectAsync(projectId, ct).ConfigureAwait(false);
+        if (pins.PinPermission == KanbanPinAccess.Owner && actor.Kind is not (TaskActorKind.Owner or TaskActorKind.System))
+        {
+            return CreateFromMessageResult.Refused(CreateFromMessageStatus.NotAuthorised);
+        }
+
         var created = await FinishAsync(
             await _store.CreateFromMessageAsync(projectId, gcId, messageId, title, actor, importJobId, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
         await NotifyBoardChangedAsync(projectId, ct).ConfigureAwait(false);
@@ -329,6 +342,21 @@ public sealed class TaskService : IKanbanTaskWithdrawal
 
         return new KanbanBoardSnapshot(projectId, cards);
     }
+
+    /// <summary>The settings of the task's project for a call on one task. An unknown task gets the constructor options; the store refuses it.</summary>
+    private async Task<TaskServiceOptions> OptionsForTaskAsync(Guid taskId, CancellationToken ct)
+    {
+        if (_policy is null)
+        {
+            return _options;
+        }
+
+        var task = await _store.GetTaskAsync(taskId, ct).ConfigureAwait(false);
+        return task is null ? _options : await _policy.GetAsync(task.ProjectId, ct).ConfigureAwait(false);
+    }
+
+    private async Task<TaskServiceOptions> OptionsForProjectAsync(Guid projectId, CancellationToken ct) =>
+        _policy is null ? _options : await _policy.GetAsync(projectId, ct).ConfigureAwait(false);
 
     /// <summary>Tells the change observers that the board of the task's project changed. Best effort, after the commit.</summary>
     private async Task NotifyTaskChangedAsync(Guid taskId, CancellationToken ct)

@@ -28,11 +28,19 @@ public sealed class ConstellationPaneView : Grid
     // cluster ids by the golden ratio, a soft glow behind each core. The Skia fallback draws the same picture the GPU path does.
     private static readonly NightSkyTheme _theme = ConstellationNodeStyles.DefaultTheme;
     private static readonly IBrush _backgroundBrush = new SolidColorBrush(ToColor(_theme.Background.R, _theme.Background.G, _theme.Background.B));
-    private static readonly IBrush _edgeBrush = new SolidColorBrush(Color.FromArgb(70, 170, 195, 255));
+    private static readonly IBrush _panelBrush = new SolidColorBrush(Color.FromRgb(15, 18, 28));
+    private static readonly IBrush _edgeBrush = new SolidColorBrush(Color.FromArgb(120, 170, 195, 255));
     private static readonly IBrush _focusBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
     private static readonly Pen _edgePen = new(_edgeBrush, 1);
+    private static readonly IBrush _arrowBrush = new SolidColorBrush(Color.FromArgb(235, 190, 210, 255));
     private static readonly Pen _focusRingPen = new(new SolidColorBrush(Color.FromRgb(255, 214, 120)), 1.5);
-    private const double _coreRadiusPixels = 3.2;
+    private const double _coreRadiusPixels = 5;
+    private const double _tileCoreRadiusPixels = 6;
+    private const double _labelMaxWidthPixels = 150;
+    private static readonly Typeface _labelTypeface = new(FontFamily.Default);
+    private static readonly Pen _hoverRingPen = new(new SolidColorBrush(Color.FromArgb(200, 190, 210, 255)), 1.2);
+    private static readonly IBrush _labelPlateBrush = new SolidColorBrush(Color.FromArgb(190, 0, 0, 0));
+    private static readonly IBrush _labelBrush = new SolidColorBrush(Color.FromRgb(214, 224, 244));
     private const double _glowScale = 4.5;
 
     private static Color ToColor(float r, float g, float b, byte alpha = 255) => Color.FromArgb(
@@ -78,6 +86,37 @@ public sealed class ConstellationPaneView : Grid
     }
 
     /// <summary>A star: soft radial glow in the cluster colour, then the bright core.</summary>
+    /// <summary>A link from <paramref name="from"/> to <paramref name="to"/>: the line, with a small arrowhead at the target end so the direction of the link shows.</summary>
+    private static void DrawLink(DrawingContext context, Point from, Point to, double targetRadius)
+    {
+        context.DrawLine(_edgePen, from, to);
+        double dx = to.X - from.X;
+        double dy = to.Y - from.Y;
+        double length = Math.Sqrt((dx * dx) + (dy * dy));
+        if (length < targetRadius * 3)
+        {
+            return;
+        }
+
+        double ux = dx / length;
+        double uy = dy / length;
+        // The tip stops at the edge of the target star, so the head is not hidden under it.
+        var tip = new Point(to.X - (ux * (targetRadius + 2)), to.Y - (uy * (targetRadius + 2)));
+        const double size = 11;
+        var left = new Point(tip.X - (ux * size) - (uy * size * 0.4), tip.Y - (uy * size) + (ux * size * 0.4));
+        var right = new Point(tip.X - (ux * size) + (uy * size * 0.4), tip.Y - (uy * size) - (ux * size * 0.4));
+        var head = new StreamGeometry();
+        using (var g = head.Open())
+        {
+            g.BeginFigure(tip, true);
+            g.LineTo(left);
+            g.LineTo(right);
+            g.EndFigure(true);
+        }
+
+        context.DrawGeometry(_arrowBrush, null, head);
+    }
+
     private static void DrawStar(DrawingContext context, Point at, Color color, double coreRadius)
     {
         double glowRadius = coreRadius * _glowScale;
@@ -103,6 +142,8 @@ public sealed class ConstellationPaneView : Grid
 
     private readonly ConstellationPaneViewModel _pane;
     private readonly ListBox _list;
+    private readonly Grid _side;
+    private readonly TextBlock _heading;
     private readonly DispatcherTimer _timer;
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly ConstellationCanvas _canvas;
@@ -124,7 +165,7 @@ public sealed class ConstellationPaneView : Grid
     {
         _pane = pane ?? throw new ArgumentNullException(nameof(pane));
         _gpu = gpu;
-        ColumnDefinitions = new ColumnDefinitions("*,220");
+        ColumnDefinitions = new ColumnDefinitions("*,190");
         Background = _backgroundBrush;
         MinHeight = 320;
         Focusable = true;
@@ -148,27 +189,89 @@ public sealed class ConstellationPaneView : Grid
             Background = Brushes.Transparent,
             Foreground = new SolidColorBrush(Color.FromRgb(200, 210, 230)),
             ItemsSource = AccessibleRows(),
+            // A long title wraps inside the column instead of being cut off at its edge.
+            ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<NodeRow>((row, _) => row is null ? new Panel() : new StackPanel
+            {
+                Children =
+                {
+                    // The title in the primary text colour, the kind beneath it in the secondary style (doc 19, the node list).
+                    new TextBlock { Text = (row.Focused ? "▶ " : string.Empty) + row.Label, TextWrapping = Avalonia.Media.TextWrapping.Wrap, Foreground = new SolidColorBrush(Color.FromRgb(214, 224, 244)) },
+                    new TextBlock { Text = row.Kind, FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(125, 138, 165)) },
+                },
+            }),
         };
+        ScrollViewer.SetHorizontalScrollBarVisibility(_list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
         var itemStyle = new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.OfType<ListBoxItem>(x));
         itemStyle.Setters.Add(new Avalonia.Styling.Setter(ListBoxItem.ForegroundProperty, new SolidColorBrush(Color.FromRgb(200, 210, 230))));
         _list.Styles.Add(itemStyle);
         AutomationProperties.SetName(_list, "Graph nodes");
         _list.SelectionChanged += OnListSelectionChanged;
-        Grid.SetColumn(_list, 1);
+        // Hovering a row rings its node in the graph; leaving the list clears it.
+        _list.PointerMoved += (_, e) =>
+        {
+            string? id = (e.Source as Visual)?.FindAncestorOfType<ListBoxItem>()?.DataContext is NodeRow row ? row.NodeId : null;
+            if (id != _hoverId)
+            {
+                _hoverId = id;
+                _canvas.InvalidateVisual();
+            }
+        };
+        _list.PointerExited += (_, _) =>
+        {
+            if (_hoverId is not null)
+            {
+                _hoverId = null;
+                _canvas.InvalidateVisual();
+            }
+        };
+        _heading = new TextBlock
+        {
+            Text = "NODES",
+            FontSize = 11,
+            FontWeight = FontWeight.SemiBold,
+            Margin = new Thickness(16, 10, 0, 6),
+            Foreground = new SolidColorBrush(Color.FromRgb(125, 138, 165)),
+        };
+        // The side panel sits on a lifted surface beside the sky, so the list reads as a panel and not as stray text on the canvas.
+        _side = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Background = _panelBrush };
+        Grid.SetRow(_list, 1);
+        _side.Children.Add(_heading);
+        _side.Children.Add(_list);
+        Grid.SetColumn(_side, 1);
+        _canvas.ClipToBounds = true;
+        _canvas.SizeChanged += (_, _) =>
+        {
+            FitToTiles();
+            RequestVisibleTiles();
+        };
         Children.Add(_canvas);
         Children.Add(_placeholder);
-        Children.Add(_list);
+        Children.Add(_side);
 
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => Tick());
         _pane.PropertyChanged += (_, _) => Refresh();
         SizeChanged += (_, _) =>
         {
+            FitToTiles();
             RequestVisibleTiles();
             double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
             Resize((int)(Bounds.Width * scale), (int)(Bounds.Height * scale));
         };
         _placeholder.IsVisible = !_pane.HasData;
-        _list.IsVisible = _pane.HasData;
+        _side.IsVisible = _pane.HasData;
+        AttachedToVisualTree += (_, _) =>
+        {
+            // The pane draws and lists its own nodes and sizes itself to the space it is given, so a scroll viewer above it must not
+            // measure it with unlimited height (it would sit at its minimum height in the corner of a tall card).
+            for (var parent = this.GetVisualParent(); parent is not null; parent = parent.GetVisualParent())
+            {
+                if (parent is ScrollViewer viewer)
+                {
+                    viewer.VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
+                    break;
+                }
+            }
+        };
     }
 
     public ConstellationPaneViewModel Pane => _pane;
@@ -308,33 +411,88 @@ public sealed class ConstellationPaneView : Grid
         }
     }
 
+    private bool _userMoved;
+
+    // Layout positions are in the server's own small units (a four-node graph spans about half a unit), but the camera zooms to at most
+    // 64 pixels per unit. The view draws tile nodes at this many camera units per layout unit, set when the camera frames them, so
+    // the graph fills the pane at any size. The request box is divided by it, so the server still sees layout units.
+    private long _fittedVersion = -1;
+    private int _fittedCount = -1;
+
+    // Frames the tile nodes in the pane once per graph and node count, until the person pans or zooms: the layout's world units are
+    // arbitrary, so without this the stars sit bunched in a corner at the default zoom.
+    private void FitToTiles()
+    {
+        var nodes = _pane.TileNodes;
+        // The canvas is one column of this grid (the node list is the other), so the layout is spread over the canvas, not the whole pane.
+        double canvasWidth = _canvas.Bounds.Width;
+        double canvasHeight = _canvas.Bounds.Height;
+        if (_userMoved || nodes.Count == 0 || canvasWidth < 1 || canvasHeight < 1) return;
+        long version = _pane.GraphVersion ?? -1;
+        if (version == _fittedVersion && nodes.Count == _fittedCount && Math.Abs(canvasWidth - _fittedWidth) < 1 && Math.Abs(canvasHeight - _fittedHeight) < 1) return;
+
+        _fittedVersion = version;
+        _fittedCount = nodes.Count;
+        _fittedWidth = canvasWidth;
+        _fittedHeight = canvasHeight;
+
+        // Room around the stars: the star and a margin on the left, the star, its title and a margin on the right, a margin above and below.
+        double left = _tileCoreRadiusPixels + 18;
+        double right = canvasWidth - (_tileCoreRadiusPixels + 8 + _labelMaxWidthPixels + 12);
+        double top = 32;
+        double bottom = canvasHeight - 32;
+        if (right <= left) right = left + 1;
+        if (bottom <= top) bottom = top + 1;
+        _display = ConstellationSpread.Place(nodes.Select(n => (n.Id, n.X, n.Y)).ToList(), left, top, right, bottom, _minNodeSpacingPixels);
+
+        // The display positions are canvas pixels, so the camera is the identity: zoom 1 centred on the canvas centre.
+        _pane.Camera.CenterOn((float)(canvasWidth / 2), (float)(canvasHeight / 2));
+        _pane.Camera.ZoomAt((float)(canvasWidth / 2), (float)(canvasHeight / 2), (int)canvasWidth, (int)canvasHeight, 1f / _pane.Camera.Zoom);
+        RequestVisibleTiles();
+    }
+
+    // The layout's positions are in the server's own small units and bunch where the graph has hubs. The view spreads them over the
+    // canvas (display only: the server layout is unchanged) with a minimum spacing between stars, so titles and links stay readable.
+    private Dictionary<string, (float X, float Y)>? _display;
+    private const double _minNodeSpacingPixels = 72;
+    private string? _hoverId;
+
+    private double _fittedWidth;
+    private double _fittedHeight;
+
     private void Refresh()
     {
+        FitToTiles();
         _list.ItemsSource = AccessibleRows();
         _placeholder.IsVisible = !_pane.HasData;
-        _list.IsVisible = _pane.HasData;
+        _side.IsVisible = _pane.HasData;
         _canvas.InvalidateVisual();
     }
 
     /// <summary>Asks the pane for the nodes in the box the camera currently shows. Only cancellation is swallowed.</summary>
     private async void RequestVisibleTiles()
     {
-        if (Bounds.Width < 1 || Bounds.Height < 1)
+        if (_canvas.Bounds.Width < 1 || _canvas.Bounds.Height < 1)
         {
             return;
         }
 
         try
         {
-            await _pane.SetViewportAsync(_pane.VisibleBox((int)Bounds.Width, (int)Bounds.Height));
+            // Once the stars are spread the camera shows display pixels, not layout units, so the request asks for the whole layout (the
+            // server still caps the node count); before that the camera box and the layout share units.
+            var box = _display is null ? _pane.VisibleBox((int)_canvas.Bounds.Width, (int)_canvas.Bounds.Height) : new ConstellationBox(-1e5f, -1e5f, 1e5f, 1e5f);
+            await _pane.SetViewportAsync(box);
         }
         catch (OperationCanceledException)
         {
         }
     }
 
-    private List<string> AccessibleRows() => _pane.AccessibleList.Items
-        .Select(item => $"{(item.IsFocused ? "▶ " : string.Empty)}{item.Label} ({item.Kind})")
+    private sealed record NodeRow(string NodeId, string Label, string Kind, bool Focused);
+
+    private List<NodeRow> AccessibleRows() => _pane.AccessibleList.Items
+        .Select(item => new NodeRow(item.NodeId, item.Label, item.Kind, item.IsFocused))
         .ToList();
 
     private void OnListSelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -358,7 +516,7 @@ public sealed class ConstellationPaneView : Grid
         public override void Render(DrawingContext context)
         {
             base.Render(context);
-            context.FillRectangle(_backgroundBrush, new Rect(Bounds.Size));
+            DrawSky(context, Bounds.Size);
             var pane = _owner._pane;
             int count = pane.Nodes.Count;
             int width = (int)Math.Max(1, Bounds.Width);
@@ -367,12 +525,7 @@ public sealed class ConstellationPaneView : Grid
             // Tile nodes come from the viewport request and are drawn as they are; they skip the layout interpolator.
             if (pane.TileNodes.Count > 0)
             {
-                foreach (var node in pane.TileNodes)
-                {
-                    var (tx, ty) = pane.Camera.WorldToScreen(node.X, node.Y, width, height);
-                    DrawStar(context, new Point(tx, ty), StarColor(StableHash(node.Id)), 2.2);
-                }
-
+                DrawTiles(context, pane, width, height);
                 return;
             }
 
@@ -403,7 +556,7 @@ public sealed class ConstellationPaneView : Grid
             var edges = pane.Scene.EdgePairs.Span;
             for (int e = 0; e + 1 < edges.Length; e += 2)
             {
-                context.DrawLine(_edgePen, screen[edges[e]], screen[edges[e + 1]]);
+                DrawLink(context, screen[edges[e]], screen[edges[e + 1]], _coreRadiusPixels);
             }
 
             var clusters = pane.Scene.ClusterIds.Span;
@@ -415,6 +568,107 @@ public sealed class ConstellationPaneView : Grid
                 if (focused)
                 {
                     context.DrawEllipse(null, _focusRingPen, screen[i], _coreRadiusPixels * 3, _coreRadiusPixels * 3);
+                }
+            }
+        }
+
+        // The night-sky surface (doc 19, doc 93 Void): the theme's ground at the edges, lifted toward a deep blue at the centre, and a
+        // fixed scatter of faint stars. Deterministic, so a frame never flickers.
+        private static void DrawSky(DrawingContext context, Size size)
+        {
+            var sky = new RadialGradientBrush
+            {
+                Center = RelativePoint.Center,
+                GradientOrigin = RelativePoint.Center,
+                RadiusX = RelativeScalar.Parse("85%"),
+                RadiusY = RelativeScalar.Parse("85%"),
+            };
+            sky.GradientStops.Add(new GradientStop(Color.FromRgb(19, 25, 46), 0));
+            sky.GradientStops.Add(new GradientStop(Color.FromRgb(8, 10, 20), 0.65));
+            sky.GradientStops.Add(new GradientStop(ToColor(_theme.Background.R, _theme.Background.G, _theme.Background.B), 1));
+            context.FillRectangle(sky, new Rect(size));
+            uint state = 2463534242;
+            for (int i = 0; i < 70; i++)
+            {
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                double x = (state & 0xFFFF) / 65535d * size.Width;
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                double y = (state & 0xFFFF) / 65535d * size.Height;
+                byte alpha = (byte)(28 + (i % 4 * 14));
+                context.DrawEllipse(new SolidColorBrush(Color.FromArgb(alpha, 200, 214, 255)), null, new Point(x, y), i % 9 == 0 ? 1.3 : 0.8, i % 9 == 0 ? 1.3 : 0.8);
+            }
+        }
+
+        private void DrawTiles(DrawingContext context, ConstellationPaneViewModel pane, int width, int height)
+        {
+            var display = _owner._display;
+            var at = new Dictionary<string, Point>(pane.TileNodes.Count, StringComparer.Ordinal);
+            foreach (var node in pane.TileNodes)
+            {
+                // Spread positions are canvas pixels (the camera is the identity until the person pans or zooms); a node the spread did
+                // not place yet (a tile that arrived after the fit) falls back to its layout position.
+                var world = display is not null && display.TryGetValue(node.Id, out var placed) ? placed : (node.X * 100f, node.Y * 100f);
+                var (tx, ty) = pane.Camera.WorldToScreen(world.Item1, world.Item2, width, height);
+                at[node.Id] = new Point(tx, ty);
+            }
+
+            // Edges first so the stars sit on top of them.
+            var pairs = pane.Scene.EdgePairs.Span;
+            var links = new List<(string From, string To)>();
+            for (int e = 0; e + 1 < pairs.Length; e += 2)
+            {
+                string fromId = pane.Nodes[pairs[e]].Id;
+                string toId = pane.Nodes[pairs[e + 1]].Id;
+                if (at.TryGetValue(fromId, out var from) && at.TryGetValue(toId, out var to))
+                {
+                    DrawLink(context, from, to, _tileCoreRadiusPixels);
+                    links.Add((fromId, toId));
+                }
+            }
+
+            bool labelled = pane.TileNodes.Count <= 80;
+            Dictionary<string, FormattedText> texts = [];
+            if (labelled)
+            {
+                foreach (var node in pane.TileNodes)
+                {
+                    if (!pane.TryGetNode(node.Id, out var model)) continue;
+                    texts[node.Id] = new FormattedText(model.Label, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, _labelTypeface, 12, _labelBrush)
+                    {
+                        MaxTextWidth = _labelMaxWidthPixels,
+                        MaxTextHeight = 16,
+                        Trimming = TextTrimming.CharacterEllipsis,
+                    };
+                }
+            }
+
+            var boxes = labelled
+                ? ConstellationSpread.PlaceLabels(
+                    [.. pane.TileNodes.Where(n => texts.ContainsKey(n.Id)).Select(n => (n.Id, at[n.Id].X, at[n.Id].Y, Math.Min(texts[n.Id].Width, _labelMaxWidthPixels), Math.Min(texts[n.Id].Height, 16d)))],
+                    links, _tileCoreRadiusPixels, width, height)
+                : [];
+
+            foreach (var node in pane.TileNodes)
+            {
+                var point = at[node.Id];
+                bool known = pane.TryGetNode(node.Id, out var model);
+                bool focused = pane.IsFocused(node.Id);
+                bool hovered = _owner._hoverId == node.Id;
+                DrawStar(context, point, focused ? Colors.White : StarColor(known ? KindSlot(model.Kind) : StableHash(node.Id)), focused ? _tileCoreRadiusPixels * 1.4 : _tileCoreRadiusPixels);
+                if (focused || hovered)
+                {
+                    context.DrawEllipse(null, focused ? _focusRingPen : _hoverRingPen, point, _tileCoreRadiusPixels * 2.6, _tileCoreRadiusPixels * 2.6);
+                }
+
+                if (texts.TryGetValue(node.Id, out var text) && boxes.TryGetValue(node.Id, out var box))
+                {
+                    // A dark plate behind the title keeps it readable if a faint link still passes under it.
+                    context.DrawRectangle(_labelPlateBrush, null, new Rect(box.X - 2, box.Y - 1, box.Width + 4, box.Height + 2), 3, 3);
+                    context.DrawText(text, new Point(box.X, box.Y));
                 }
             }
         }
@@ -445,6 +699,7 @@ public sealed class ConstellationPaneView : Grid
 
             if (_owner._dragging)
             {
+                _owner._userMoved = true;
                 _owner._pane.Camera.PanPixels((float)(point.X - _owner._lastPointer.X), (float)(point.Y - _owner._lastPointer.Y));
                 _owner._lastPointer = point;
                 InvalidateVisual();
@@ -474,6 +729,7 @@ public sealed class ConstellationPaneView : Grid
         {
             base.OnPointerWheelChanged(e);
             var point = e.GetPosition(this);
+            _owner._userMoved = true;
             _owner._pane.Camera.ZoomAt((float)point.X, (float)point.Y, (int)Bounds.Width, (int)Bounds.Height,
                 e.Delta.Y > 0 ? 1.1f : 1f / 1.1f);
             InvalidateVisual();

@@ -78,6 +78,32 @@ public class LoopGuardTests
         Assert.Single(intake.Seen);
     }
 
+    [Fact]
+    public async Task The_trip_observer_reports_only_the_kind_and_the_agent_count()
+    {
+        var intake = new Intake();
+        var reporter = new LoopGuardIssueReporter(intake, Options.Create(new IssueFilerOptions { LoopGuardSourceEnabled = true }));
+        var observer = new LoopGuardTripObserver(reporter, new Versions());
+        var trip = new Bazaar.LoopGuard.Abstractions.LoopTrip(Guid.NewGuid(), "ping_pong", "charles keeps quoting the secret plan", [Guid.NewGuid(), Guid.NewGuid()]);
+
+        await observer.ObserveAsync(trip, TestContext.Current.CancellationToken);
+
+        var signal = Assert.Single(intake.Seen);
+        Assert.Equal("2", signal.Facts["agents_involved"]);
+        Assert.Equal("loop_guard:ping_pong:9.9.9", signal.Fingerprint);
+        var all = signal.Summary + string.Join('|', signal.Facts.Values) + signal.Fingerprint;
+        Assert.DoesNotContain("charles", all);
+        Assert.DoesNotContain("secret", all);
+        Assert.DoesNotContain(trip.GcId.ToString(), all);
+    }
+
+    private sealed class Versions : ILoopGuardVersions
+    {
+        public string RuntimeVersion => "9.9.9";
+
+        public string PromptPackVersion => "pp-1";
+    }
+
     private sealed class Intake : IIssueSignalIntake
     {
         public List<IssueSignal> Seen { get; } = [];

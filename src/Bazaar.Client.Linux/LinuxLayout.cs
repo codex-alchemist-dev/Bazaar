@@ -36,7 +36,7 @@ internal static class LinuxLayout
     /// <summary>The pane kind shown beside the tabs as the chat.</summary>
     public static string ChatKind => GcPaneViewModel.PaneKind;
 
-    public static HeadLayoutResult Build(PaneRegistry registry, string stateDirectory, PaneModelFeeds feeds, Action<string> report)
+    public static HeadLayoutResult Build(PaneRegistry registry, string stateDirectory, PaneModelFeeds feeds, Action<string> report, PaneRefresh? refresh = null)
     {
         ArgumentNullException.ThrowIfNull(feeds);
 
@@ -46,6 +46,6 @@ internal static class LinuxLayout
             feeds.Has(kind)
                 ? Task.Run(async () => (await feeds.ResolveOrFallbackAsync(kind, PaneTitles.For(kind), Bazaar.Client.PaneFeeds.PaneEmptyModels.For(kind), report).ConfigureAwait(false)).Model)
                 : null;
-        return HeadLayout.Build(registry, user, DefaultKinds(registry), report, emptyModel: Bazaar.Client.PaneFeeds.PaneEmptyModels.For, liveModel: Live);
+        return HeadLayout.Build(registry, user, DefaultKinds(registry), report, emptyModel: Bazaar.Client.PaneFeeds.PaneEmptyModels.For, liveModel: Live, refresh: refresh);
     }
 }

@@ -20,6 +20,13 @@ public interface IReimportPort
     /// </summary>
     ValueTask<ReimportResult<SessionView>> DecideAsync(Guid conflictId, ConflictChoice choice, string? manualValue, string? observedOurs, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Decides every open conflict of one group the same way after one explicit confirmation (doc 76 section 7). <paramref name="reviewedConflictIds"/>
+    /// must equal the group's open conflicts at the moment of the call or the server refuses. A manual value is never a group choice. The server
+    /// route carries no seen ours value, so the pane still decides field by field where it must guard against a changed ours.
+    /// </summary>
+    ValueTask<ReimportResult<SessionView>> DecideGroupAsync(Guid sessionId, string groupKey, ConflictChoice choice, IReadOnlyCollection<Guid> reviewedConflictIds, CancellationToken cancellationToken);
+
     /// <summary>Commits the session once every conflict has a decision.</summary>
     ValueTask<ReimportResult<SessionView>> CommitAsync(Guid sessionId, CancellationToken cancellationToken);
 }

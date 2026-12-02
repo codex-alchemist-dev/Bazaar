@@ -13,11 +13,14 @@ internal static class RyuseiFudaPaneViews
 {
     // Theme tokens (one theme file drives every head). Views bind to these, never to a fixed colour.
     private const string _borderToken = "Bazaar.brush.color.border.default";
+    private const double _minColumnWidth = 116;
     private const string _secondaryTextToken = "Bazaar.brush.color.text.secondary";
 
     internal static ScrollViewer KanbanBoard(KanbanPaneViewModel kanban)
     {
-        var board = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        // Every column shares the pane's width equally and none is narrower than _minColumnWidth, so Backlog, Ready, In progress, Review and
+        // Done are all on screen when the pane is wide enough, and scroll sideways (with a scroll bar that takes its own row) when it is not.
+        var board = new UniformGrid { Rows = 1, MinWidth = _minColumnWidth * Math.Max(1, kanban.Columns.Count), Margin = new Thickness(0, 0, 0, 12) };
         foreach (var column in kanban.Columns)
         {
             var cards = new StackPanel { Spacing = 6 };
@@ -43,10 +46,12 @@ internal static class RyuseiFudaPaneViews
                 cards.Children.Add(cardBorder);
             }
 
-            board.Children.Add(new Border { Width = 200, Child = cards });
+            board.Children.Add(new Border { Margin = new Thickness(0, 0, 12, 0), Child = cards });
         }
 
-        return new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Content = board };
+        var scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Content = board };
+        scroll.AllowAutoHide = false;
+        return scroll;
     }
 
     /// <summary>
@@ -166,6 +171,89 @@ internal static class RyuseiFudaPaneViews
         return rowBorder;
     }
 
+
+    /// <summary>
+    /// The owner board commands body (doc 12): create or rename a board, pin a GC message, add or remove an edge. Each button
+    /// runs its view model command and then shows the server's answer; the pickers only change what the next command sends.
+    /// </summary>
+    internal static StackPanel BoardCommands(KanbanBoardCommandsViewModel pane)
+    {
+        var body = new StackPanel { Spacing = 10 };
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetName(status, "Board command result");
+        var board = new TextBlock { Opacity = 0.7 };
+
+        void ShowStatus()
+        {
+            status.Text = pane.Message ?? string.Empty;
+            status.FontWeight = pane.IsError ? FontWeight.SemiBold : FontWeight.Normal;
+            board.Text = pane.ProjectId is { } id ? $"Board: {id:D}" : "No board selected.";
+        }
+
+        TextBox Field(string label, string value, Action<string> set)
+        {
+            var box = new TextBox { Text = value, PlaceholderText = label };
+            AutomationProperties.SetName(box, label);
+            box.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == TextBox.TextProperty)
+                {
+                    set(box.Text ?? string.Empty);
+                }
+            };
+            return box;
+        }
+
+        Button Command(string label, Func<Task> run)
+        {
+            var button = new Button { Content = label, IsEnabled = pane.CanCommand, HorizontalAlignment = HorizontalAlignment.Left };
+            AutomationProperties.SetName(button, label);
+            button.Click += async (_, _) =>
+            {
+                await run().ConfigureAwait(true);
+                ShowStatus();
+            };
+            return button;
+        }
+
+        ComboBox Picker(string label, Func<Guid?> get, Action<Guid?> set)
+        {
+            var combo = new ComboBox { ItemsSource = pane.Cards.Select(c => c.Title).ToList(), PlaceholderText = label, MinWidth = 200 };
+            AutomationProperties.SetName(combo, label);
+            if (get() is { } current && pane.Cards.ToList().FindIndex(c => c.Id == current) is var index and >= 0)
+            {
+                combo.SelectedIndex = index;
+            }
+
+            combo.SelectionChanged += (_, _) => set(combo.SelectedIndex >= 0 ? pane.Cards[combo.SelectedIndex].Id : null);
+            return combo;
+        }
+
+        body.Children.Add(board);
+        body.Children.Add(new TextBlock { Text = "Board", FontWeight = FontWeight.SemiBold });
+        body.Children.Add(Field("Board name", pane.BoardName, v => pane.BoardName = v));
+        body.Children.Add(Command("Create or rename board", () => pane.CreateBoardAsync()));
+
+        body.Children.Add(new TextBlock { Text = "Pin a GC message", FontWeight = FontWeight.SemiBold });
+        body.Children.Add(Field("Card title", pane.PinTitle, v => pane.PinTitle = v));
+        body.Children.Add(Field("GC id", pane.PinGcId, v => pane.PinGcId = v));
+        body.Children.Add(Field("Message id", pane.PinMessageId, v => pane.PinMessageId = v));
+        body.Children.Add(Command("Pin card", () => pane.PinCardAsync()));
+
+        body.Children.Add(new TextBlock { Text = "Dependency edge", FontWeight = FontWeight.SemiBold });
+        body.Children.Add(Picker("Blocker (finishes first)", () => pane.BlockerId, v => pane.BlockerId = v));
+        body.Children.Add(Picker("Blocked (waits)", () => pane.BlockedId, v => pane.BlockedId = v));
+        body.Children.Add(new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            Children = { Command("Add edge", () => pane.AddEdgeAsync()), Command("Remove edge", () => pane.RemoveEdgeAsync()) },
+        });
+
+        body.Children.Add(status);
+        ShowStatus();
+        return body;
+    }
 
     internal static StackPanel Workday(WorkdayPaneViewModel workday)
     {

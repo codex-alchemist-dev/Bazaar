@@ -21,6 +21,7 @@ namespace Bazaar.Contracts.Wire;
 /// <param name="AuthorModel">Model badge label such as <c>Haiku 5.5</c>, agents only [PROPOSED, doc 02]. Null when unknown. Wire 1.1.</param>
 /// <param name="CostAmount">What the turn that wrote the message cost [PROPOSED, doc 02, doc 23]. Null with <paramref name="CostUnit"/> when unknown, never zero for unknown. Wire 1.1.</param>
 /// <param name="CostUnit">Unit of <paramref name="CostAmount"/>, such as <c>usd</c>. Null when the amount is null. Wire 1.1.</param>
+/// <param name="AuthorName">Display name of the author [PROPOSED, doc 02]: the agent row's name or the human's display name. Null when unknown. Wire 1.1.</param>
 [WirePayload(WireTypes.GcMessage)]
 public sealed record WireGcMessage(
     Guid GcId,
@@ -37,7 +38,8 @@ public sealed record WireGcMessage(
     string? AuthorRole = null,
     string? AuthorModel = null,
     decimal? CostAmount = null,
-    string? CostUnit = null);
+    string? CostUnit = null,
+    string? AuthorName = null);
 
 /// <summary>Request <c>gc.send</c>. The envelope <c>id</c> is the idempotency key.</summary>
 /// <param name="GcId">The group chat.</param>

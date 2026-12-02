@@ -699,6 +699,10 @@
     <Project Path="src/Bazaar.Client.StatusIncidents.Avalonia/Bazaar.Client.StatusIncidents.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Support.Http/Bazaar.Client.Support.Http.csproj" />
     <Project Path="src/Bazaar.Client.StatusIncidents.Http/Bazaar.Client.StatusIncidents.Http.csproj" />
+    <Project Path="src/Bazaar.Client.Reimport.Http/Bazaar.Client.Reimport.Http.csproj" />
+    <Project Path="src/Bazaar.Client.HardwareProbe.Http/Bazaar.Client.HardwareProbe.Http.csproj" />
+    <Project Path="src/Bazaar.Client.Watchdog.Http/Bazaar.Client.Watchdog.Http.csproj" />
+    <Project Path="src/Bazaar.Client.SleepWake.Http/Bazaar.Client.SleepWake.Http.csproj" />
     <Project Path="src/Bazaar.Client.DiffViewer/Bazaar.Client.DiffViewer.csproj" />
     <Project Path="src/Bazaar.Client.DiffViewer.Avalonia/Bazaar.Client.DiffViewer.Avalonia.csproj" />
     <Project Path="src/Bazaar.Client.Reimport/Bazaar.Client.Reimport.csproj" />
@@ -871,6 +875,7 @@
     <Project Path="src/Bazaar.Server.RateLimits.Abstractions/Bazaar.Server.RateLimits.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Constellation/Bazaar.Server.Constellation.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.AgentContext/Bazaar.Server.Constellation.AgentContext.csproj" />
+    <Project Path="src/Bazaar.Server.Constellation.MemoryTools/Bazaar.Server.Constellation.MemoryTools.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.Algorithms/Bazaar.Server.Constellation.Algorithms.csproj" />
     <Project Path="src/Bazaar.Server.Embeddings.Abstractions/Bazaar.Server.Embeddings.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Embeddings/Bazaar.Server.Embeddings.csproj" />
@@ -1379,6 +1384,10 @@
     <Project Path="tests/Bazaar.Client.StatusIncidents.Avalonia.Tests/Bazaar.Client.StatusIncidents.Avalonia.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Support.Http.Tests/Bazaar.Client.Support.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.StatusIncidents.Http.Tests/Bazaar.Client.StatusIncidents.Http.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Reimport.Http.Tests/Bazaar.Client.Reimport.Http.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.HardwareProbe.Http.Tests/Bazaar.Client.HardwareProbe.Http.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Watchdog.Http.Tests/Bazaar.Client.Watchdog.Http.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.SleepWake.Http.Tests/Bazaar.Client.SleepWake.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.DiffViewer.Avalonia.Tests/Bazaar.Client.DiffViewer.Avalonia.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Reimport.Avalonia.Tests/Bazaar.Client.Reimport.Avalonia.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.HardwareProbe.Avalonia.Tests/Bazaar.Client.HardwareProbe.Avalonia.Tests.csproj" />

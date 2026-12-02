@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Client.Chat;
@@ -32,6 +33,26 @@ public class ChatViewHeadlessTests
         var lines = window.GetVisualDescendants().OfType<ListBox>().Single();
         Assert.Equal(1, lines.ItemCount);
         Assert.NotNull(window.GetVisualDescendants().OfType<TextBox>().SingleOrDefault());
+    }
+
+    [AvaloniaFact]
+    public async Task A_long_chat_scrolls_to_show_the_newest_message()
+    {
+        var (window, _, vm) = Show();
+        window.Width = 400;
+        window.Height = 300;
+        for (int n = 1; n <= 60; n++)
+            vm.Lines.Add(new ChatLine(n, Guid.Empty, "Ada", "09:00", "line " + n, false, false));
+
+        for (int tries = 0; tries < 20; tries++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
+
+        var list = window.GetVisualDescendants().OfType<ListBox>().Single();
+        var scroll = list.GetVisualDescendants().OfType<ScrollViewer>().First();
+        Assert.True(scroll.Offset.Y + scroll.Viewport.Height >= scroll.Extent.Height - 1, $"Offset {scroll.Offset.Y}, viewport {scroll.Viewport.Height}, extent {scroll.Extent.Height}.");
     }
 
     private static (Window Window, ChatView View, ChatViewModel Vm) Show()
