@@ -1,11 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:56f7119310a6fb74aa1caadada6a73a25bda2eef8e13887567cb39125804de8e. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
   "x-protocol": { "major": 1, "minor": 4 },
-  "x-schemaHash": "sha256:56f7119310a6fb74aa1caadada6a73a25bda2eef8e13887567cb39125804de8e",
+  "x-schemaHash": "sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
+    "board.card.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
+    "board.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanBoardCreateRequest" },
+    "board.edge": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanEdgeRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
     "board.snapshot": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanBoardRequest" },
     "editor.create": { "$ref": "#/$defs/Bazaar.Contracts.Athanor.EditorCreateRequest" },
@@ -436,7 +439,8 @@
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "kind": { "$ref": "#/$defs/Bazaar.Contracts.Graph.GraphNodeKind" }
+        "kind": { "$ref": "#/$defs/Bazaar.Contracts.Graph.GraphNodeKind" },
+        "label": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
       },
       "required": ["id"],
       "additionalProperties": true
@@ -563,6 +567,25 @@
       "required": ["id", "title", "state", "unfinishedBlockerIds", "blockerTitles"],
       "additionalProperties": true
     },
+    "Bazaar.Contracts.Kanban.KanbanBoardCreateReply": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" },
+        "projectId": { "anyOf": [ { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }, { "type": "null" } ] },
+        "reason": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+      },
+      "required": ["status"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanBoardCreateRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "name": { "type": "string" }
+      },
+      "required": ["projectId", "name"],
+      "additionalProperties": true
+    },
     "Bazaar.Contracts.Kanban.KanbanBoardRequest": {
       "type": "object",
       "properties": {
@@ -578,6 +601,48 @@
         "cards": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanBoardCard" } }
       },
       "required": ["projectId", "cards"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanCardCreateReply": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" },
+        "taskId": { "anyOf": [ { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }, { "type": "null" } ] },
+        "reason": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+      },
+      "required": ["status"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanCardCreateRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "gcId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "messageId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "title": { "type": "string" }
+      },
+      "required": ["projectId", "gcId", "messageId", "title"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanEdgeReply": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string" },
+        "cyclePath": { "type": "array", "items": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" } },
+        "reason": { "anyOf": [ { "type": "string" }, { "type": "null" } ] }
+      },
+      "required": ["status", "cyclePath"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanEdgeRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "blockerId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "blockedId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "remove": { "type": "boolean" }
+      },
+      "required": ["projectId", "blockerId", "blockedId", "remove"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Kanban.KanbanMoveReply": {

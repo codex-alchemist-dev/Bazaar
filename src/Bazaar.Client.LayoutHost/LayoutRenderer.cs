@@ -30,6 +30,7 @@ public sealed class LayoutRenderer
     private readonly Action<string>? _report;
     private readonly Func<string, JsonElement>? _emptyModel;
     private readonly Func<string, Task<JsonElement>?>? _liveModel;
+    private readonly Bazaar.Client.Abstractions.Panes.PaneRefresh? _refresh;
 
     /// <param name="registry">Builds each pane.</param>
     /// <param name="report">Receives pane build failures.</param>
@@ -39,7 +40,7 @@ public sealed class LayoutRenderer
     /// at once with its empty model and is rebuilt with the server's model when the read finishes, so the layout shows real data (doc 28, the
     /// start screen) and never blocks the window on the network.
     /// </param>
-    public LayoutRenderer(PaneRegistry registry, Action<string>? report = null, Func<string, JsonElement>? emptyModel = null, Func<string, Task<JsonElement>?>? liveModel = null)
+    public LayoutRenderer(PaneRegistry registry, Action<string>? report = null, Func<string, JsonElement>? emptyModel = null, Func<string, Task<JsonElement>?>? liveModel = null, Bazaar.Client.Abstractions.Panes.PaneRefresh? refresh = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
 
@@ -47,6 +48,7 @@ public sealed class LayoutRenderer
         _report = report;
         _emptyModel = emptyModel;
         _liveModel = liveModel;
+        _refresh = refresh;
     }
 
     public Control Render(PlacedNode node)
@@ -178,8 +180,9 @@ public sealed class LayoutRenderer
                 return (Card(view), title);
             }
 
-            var host = new ContentControl { Content = view, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+            var host = new ContentControl { Content = view, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
             _ = ShowLiveAsync(host, live, kind, title);
+            _refresh?.Register(kind, () => _liveModel!(kind) is { } reload ? ShowLiveAsync(host, reload, kind, title) : Task.CompletedTask);
             return (Card(host), title);
         }
         catch (Exception ex)

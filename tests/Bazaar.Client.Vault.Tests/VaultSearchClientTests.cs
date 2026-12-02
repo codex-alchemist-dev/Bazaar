@@ -49,6 +49,18 @@ public class VaultSearchClientTests
     }
 
     [Fact]
+    public async Task An_empty_vault_id_is_sent_without_a_vault_so_the_server_uses_its_own()
+    {
+        var (api, handler) = Client(_ => Json(_searchJson));
+
+        await api.SearchAsync(Guid.Empty, "auth", null, null, 5, TestContext.Current.CancellationToken);
+
+        var query = Assert.Single(handler.Requests).RequestUri!.Query;
+        Assert.DoesNotContain("vault=", query);
+        Assert.Contains("q=auth", query);
+    }
+
+    [Fact]
     public async Task Search_sends_the_bearer_token_and_parses_snake_case_cards()
     {
         var (api, handler) = Client(_ => Json(_searchJson));

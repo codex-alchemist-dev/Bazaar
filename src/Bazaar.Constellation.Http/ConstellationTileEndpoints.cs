@@ -29,6 +29,7 @@ public static class ConstellationTileEndpoints
         ArgumentNullException.ThrowIfNull(routes);
         ArgumentNullException.ThrowIfNull(guard);
         routes.MapPost("/constellation/tiles", Route(guard, TileAsync));
+        routes.MapPost("/constellation/graph", Route(guard, GraphAsync));
         return routes;
     }
 
@@ -85,6 +86,21 @@ public static class ConstellationTileEndpoints
         http.Response.ContentType = response.ContentType;
         await http.Response.Body.WriteAsync(response.Body, http.RequestAborted);
         return Results.Empty;
+    }
+
+    // The graph read: the pane's first paint (nodes and edges, or the clusters-only counts) for the signed-in viewer. No body is read.
+    private static async Task<IResult> GraphAsync(HttpContext http, PrincipalRef principal)
+    {
+        var viewer = ViewerFor(principal, http.RequestServices);
+        var handler = http.RequestServices.GetRequiredService<IConstellationGraphReadHandler>();
+        var read = await handler.ReadAsync(viewer, http.RequestAborted);
+        var response = new ConstellationGraphResponse(
+            read.GraphVersion,
+            read.ClustersOnly,
+            read.NodeCount,
+            [.. read.Nodes.Select(n => new ConstellationGraphNodeDto(n.Id, string.IsNullOrWhiteSpace(n.Label) ? n.Id : n.Label, n.Kind.ToString()))],
+            [.. read.Edges.Select(e => new ConstellationGraphEdgeDto(e.From, e.To, e.Kind.ToString()))]);
+        return Results.Json(response, ConstellationTileJsonContext.Default.ConstellationGraphResponse);
     }
 
     private static IResult Error(int status, string code) =>
