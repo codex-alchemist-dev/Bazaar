@@ -23,7 +23,7 @@ public sealed class VmReconciler(
 {
     /// <summary>
     /// Compares every non-retired VM with the backend. Each VM is checked under its operation lock, so a lifecycle operation
-    /// and a reconciliation never overlap on one VM. A VM without a backend ref has never reached the backend, so it is skipped.
+    /// and a reconciliation never overlap on one VM. A VM without a backend ref has never reached the backend, so it is skipped, except that one left in Provisioning is sent back to Absent.
     /// </summary>
     public async Task<ReconcileReport> ReconcileAsync(CancellationToken ct)
     {
@@ -40,9 +40,28 @@ public sealed class VmReconciler(
 
             // Read again under the lock: the snapshot may be stale by the time the lock is taken.
             var vm = await repository.GetVmAsync(candidate.Id, ct).ConfigureAwait(false);
-            if (vm is null || vm.State == VmState.Retired || vm.BackendRef is null)
+            if (vm is null || vm.State == VmState.Retired)
             {
                 skipped++;
+                continue;
+            }
+
+            if (vm.BackendRef is null)
+            {
+                // A create holds this lock from the Provisioning write to the backend ref, so a Provisioning row with no ref seen
+                // here is left over from a crash in the middle of a create. The table sends it back to Absent so a retry can reuse it.
+                if (vm.State == VmState.Provisioning
+                    && await repository.TryUpdateVmStateAsync(vm.Id, VmState.Provisioning, VmState.Absent, clock.GetUtcNow(), ct).ConfigureAwait(false))
+                {
+                    var stuck = new JsonObject { ["recorded"] = EnvironmentText.ToDb(VmState.Provisioning), ["actual"] = EnvironmentText.ToDb(VmState.Absent) };
+                    await AuditAsync(actions, VmAuditActions.StuckProvisioning, vm.Id, stuck, ct).ConfigureAwait(false);
+                    corrected++;
+                }
+                else
+                {
+                    skipped++;
+                }
+
                 continue;
             }
 
