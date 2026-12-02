@@ -54,7 +54,11 @@
       "table": "community_action",
       "column": "body",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "body_ct",
+        "body_nonce"
+      ]
     },
     {
       "table": "soul_versions",
