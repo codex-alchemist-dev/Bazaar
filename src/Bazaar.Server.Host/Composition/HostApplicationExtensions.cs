@@ -190,6 +190,7 @@ public static class HostApplicationExtensions
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
+        services.AddBazaarAdminSessionsPostgres();
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
