@@ -13,11 +13,14 @@ internal static class RyuseiFudaPaneViews
 {
     // Theme tokens (one theme file drives every head). Views bind to these, never to a fixed colour.
     private const string _borderToken = "Bazaar.brush.color.border.default";
+    private const double _minColumnWidth = 116;
     private const string _secondaryTextToken = "Bazaar.brush.color.text.secondary";
 
     internal static ScrollViewer KanbanBoard(KanbanPaneViewModel kanban)
     {
-        var board = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        // Every column shares the pane's width equally and none is narrower than _minColumnWidth, so Backlog, Ready, In progress, Review and
+        // Done are all on screen when the pane is wide enough, and scroll sideways (with a scroll bar that takes its own row) when it is not.
+        var board = new UniformGrid { Rows = 1, MinWidth = _minColumnWidth * Math.Max(1, kanban.Columns.Count), Margin = new Thickness(0, 0, 0, 12) };
         foreach (var column in kanban.Columns)
         {
             var cards = new StackPanel { Spacing = 6 };
@@ -43,10 +46,12 @@ internal static class RyuseiFudaPaneViews
                 cards.Children.Add(cardBorder);
             }
 
-            board.Children.Add(new Border { Width = 200, Child = cards });
+            board.Children.Add(new Border { Margin = new Thickness(0, 0, 12, 0), Child = cards });
         }
 
-        return new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Content = board };
+        var scroll = new ScrollViewer { HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, Content = board };
+        scroll.AllowAutoHide = false;
+        return scroll;
     }
 
     /// <summary>
