@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Bazaar.Client.Chat.Abstractions;
 using Bazaar.Client.Motion;
 using Bazaar.Client.Motion.Avalonia;
@@ -15,6 +16,7 @@ public sealed partial class ChatView : UserControl
     {
         InitializeComponent();
 
+        DataContextChanged += OnChatDataContextChanged;
         SendButton.Click += OnSendClick;
         DraftBox.KeyDown += OnDraftKeyDown;
     }
@@ -59,6 +61,25 @@ public sealed partial class ChatView : UserControl
         _sendMotion?.Dispose();
         _sendMotion = null;
     }
+
+    private System.Collections.ObjectModel.ObservableCollection<ChatLine>? _watched;
+
+    // The list shows the newest message: when lines are added the view scrolls to the last one, so a long chat never cuts the latest off.
+    private void OnChatDataContextChanged(object? sender, EventArgs e)
+    {
+        if (_watched is not null) _watched.CollectionChanged -= OnLinesChanged;
+        _watched = (DataContext as IChatViewModel)?.Lines;
+        if (_watched is not null) _watched.CollectionChanged += OnLinesChanged;
+        ScrollToNewest();
+    }
+
+    private void OnLinesChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => ScrollToNewest();
+
+    private void ScrollToNewest() =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (Lines.ItemCount > 0) Lines.ScrollIntoView(Lines.ItemCount - 1);
+        }, DispatcherPriority.Background);
 
     private async void OnSendClick(object? sender, RoutedEventArgs e)
     {

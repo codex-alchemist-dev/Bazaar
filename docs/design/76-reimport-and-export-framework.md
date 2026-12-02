@@ -698,3 +698,19 @@ Built in `src/` (PRs #2122, #2129, #2188 and the doc 76 Postgres PR): `ExportFra
 - Section 8.4: narrative rows are ordered by `occurred_at` then `ctid` (no sequence column); a `seq` column needs an owner-approved migration.
 - Snapshot tokens: `ISnapshotSigner` and `ISnapshotTokenVerifier` fail closed until Identity gains an export-key signing port (ECDSA P-256, doc 44 section 6.3).
 - Not built: Xlsx, Markdown and other providers, Kanban/settings and Vault git reimport targets, restore verification report (section 10), client panes.
+
+### Owner doc gaps found while building the follow-ups (2026-11-30, PROPOSED)
+
+- Section 10 (doc 33): the drill planner uses a placeholder safety factor of 1.5 and a default RTO of 24 hours; neither number is in doc 33. Owner to set them.
+- Section 6.7: the client refuses a commit while any conflict is undecided; the doc does not say whether a partial commit is allowed.
+- Section 6.4: `ISettingStore` has no secret flag on `SettingDefinition`, so the settings reimport target uses a name heuristic that over-blocks. A `Secret` flag on the definition would replace it.
+- Section 6.5: the Vault target writes a branch `import/<session>/<8-hex path hash>` per file and applies against head; the real three-way merge lives in `VaultImportMerger`, and the reimport service has no GitMerge hook. A Git adapter for import branches is not built (fail-closed port).
+- Section 5.2: the `md.tree` row shape and the `vault_files` dataset are assumptions; the doc does not define them. Kanban title, due date and links have no writer, so they are not reimportable.
+
+### Wire routes as built (2026-11-30, PROPOSED, owner confirmation pending)
+
+Section 7 asks for wire types in `Bazaar.Contracts` namespace `Reimport`. Built: `Bazaar.Contracts.Reimport` and route module `Bazaar.Server.Reimport.Http` under `/api/reimport/v1/`: open sessions, get, decide (`observedOurs` mismatch answers Stale with the fresh view and writes nothing), group decide (the reviewed id set must equal the group's open conflicts and the confirmation key must match) and commit (refused while any conflict is undecided). Owner and human members only; the actor is always the authenticated principal; a non-submitter sees 404. `IReimportService` and the session stores gained `ListOpenAsync` for resume. The session label has no server source and is synthesised as `Re-import <first 8 chars of the source hash>`.
+
+### Client heads and Android layout (2026-11-30, PROPOSED, owner confirmation pending)
+
+The Linux, Windows and Android heads supply the Re-import port through an HTTP adapter (`Bazaar.Client.Reimport.Http`). The port exposes both the per-conflict decide, which carries the ours value the person saw, and the group decide, whose server route carries no seen ours value; the pane keeps deciding field by field so a changed ours is never overwritten unseen. Android registers the Re-import pane (and the Support, StatusIncidents, HardwareProbe, Watchdog and SleepWake panes, docs 70, 74, 75, 77) off by default; their phone layout is not designed and stays open until the owner specifies it.

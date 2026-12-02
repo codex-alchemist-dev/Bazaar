@@ -1,10 +1,11 @@
 using Bazaar.Server.Skimmer.Data;
+using Bazaar.Server.Skimmer.Promotion;
 using Npgsql;
 
 namespace Bazaar.Server.Skimmer.Postgres;
 
 /// <summary>SQL-first access to <c>wake_decisions</c> (doc 13, "Idempotency"). Decisions are written once; a repeat is a no-op.</summary>
-public sealed class WakeDecisionRepository(NpgsqlDataSource dataSource) : IWakeDecisionReader
+public sealed class WakeDecisionRepository(NpgsqlDataSource dataSource) : IWakeDecisionReader, IScoredWakeLedger
 {
     private const string _insertSql = """
         INSERT INTO wake_decisions (id, gc_id, seq, agent_id, path, decision, shadow, score_bp, category, model_id, prompt_version)
@@ -82,6 +83,17 @@ public sealed class WakeDecisionRepository(NpgsqlDataSource dataSource) : IWakeD
         cmd.Parameters.AddWithValue("agent_id", agentId);
         cmd.Parameters.AddWithValue("prompt_version", promptVersion);
         return (long)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) ?? 0L);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> CountLiveWakesAsync(Guid agentId, DateTimeOffset since, bool scoredOnly, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand(scoredOnly
+            ? "SELECT count(*) FROM wake_decisions WHERE agent_id = @agent_id AND NOT shadow AND decision = 'wake' AND path = 'scored' AND created_at > @since"
+            : "SELECT count(*) FROM wake_decisions WHERE agent_id = @agent_id AND NOT shadow AND decision = 'wake' AND path IN ('mention', 'dm', 'critical', 'scored') AND created_at > @since");
+        cmd.Parameters.AddWithValue("agent_id", agentId);
+        cmd.Parameters.AddWithValue("since", since);
+        return (int)(long)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) ?? 0L);
     }
 
     private static async Task<List<WakeDecisionRecord>> ReadAsync(NpgsqlCommand cmd, CancellationToken ct)

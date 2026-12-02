@@ -62,7 +62,13 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
     // [PROPOSED] The archived state changes in the transaction of the system event that records it.
     private const string _archivesql = "UPDATE gc SET archived_at = $2 WHERE gc_id = $1";
 
+    // The gc_archived_at_guard trigger (gc/0009) refuses any clearing of archived_at unless this transaction-local flag is on. The flag is
+    // on for the one unarchive UPDATE only, and set back to off right after it, so nothing else in the transaction can clear the stamp.
+    private const string _allowunarchivesql = "SELECT set_config('bazaar.allow_unarchive', 'on', true)";
+
     private const string _unarchivesql = "UPDATE gc SET archived_at = NULL WHERE gc_id = $1";
+
+    private const string _disallowunarchivesql = "SELECT set_config('bazaar.allow_unarchive', 'off', true)";
 
     private const string _insertmentionssql = """
         INSERT INTO gc_mention (gc_id, seq, target_principal_id)
@@ -283,9 +289,16 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
 
             if (r.Archive is { } archiveChange)
             {
-                batch.BatchCommands.Add(archiveChange == GcArchiveChange.Archive
-                    ? Cmd(_archivesql, P(gcId), P(now))
-                    : Cmd(_unarchivesql, P(gcId)));
+                if (archiveChange == GcArchiveChange.Archive)
+                {
+                    batch.BatchCommands.Add(Cmd(_archivesql, P(gcId), P(now)));
+                }
+                else
+                {
+                    batch.BatchCommands.Add(Cmd(_allowunarchivesql));
+                    batch.BatchCommands.Add(Cmd(_unarchivesql, P(gcId)));
+                    batch.BatchCommands.Add(Cmd(_disallowunarchivesql));
+                }
             }
 
             results[index] = new AppendResult(gcId, seq, eventId, Duplicate: false, now, messageId);

@@ -33,7 +33,14 @@ public sealed class SentinelSlotApply(SlotStager stager, string dataRoot, TimePr
         string? reason;
         try
         {
-            staged = stager.Stage(new SlotBuild(build.Version, build.BuildId, files), out reason);
+            var result = await stager.StageAsync(new SlotBuild(build.Version, build.BuildId, files), ct).ConfigureAwait(false);
+            staged = result.Slot;
+            reason = result.Reason;
+        }
+        catch (RuntimeSigningRefusedException)
+        {
+            // Nothing was staged or promoted; the signing key service said no.
+            return new ServerApplyResult(false, "Rejected", "the signing key service refused");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Security.Cryptography.CryptographicException)
         {

@@ -21,6 +21,7 @@ namespace Bazaar.Contracts.Wire;
 /// <param name="AuthorModel">Model badge label such as <c>Haiku 5.5</c>, agents only [PROPOSED, doc 02]. Null when unknown. Wire 1.1.</param>
 /// <param name="CostAmount">What the turn that wrote the message cost [PROPOSED, doc 02, doc 23]. Null with <paramref name="CostUnit"/> when unknown, never zero for unknown. Wire 1.1.</param>
 /// <param name="CostUnit">Unit of <paramref name="CostAmount"/>, such as <c>usd</c>. Null when the amount is null. Wire 1.1.</param>
+/// <param name="AuthorName">Display name of the author [PROPOSED, doc 02]: the agent row's name or the human's display name. Null when unknown. Wire 1.1.</param>
 [WirePayload(WireTypes.GcMessage)]
 public sealed record WireGcMessage(
     Guid GcId,
@@ -37,15 +38,32 @@ public sealed record WireGcMessage(
     string? AuthorRole = null,
     string? AuthorModel = null,
     decimal? CostAmount = null,
-    string? CostUnit = null);
+    string? CostUnit = null,
+    string? AuthorName = null);
 
 /// <summary>Request <c>gc.send</c>. The envelope <c>id</c> is the idempotency key.</summary>
 /// <param name="GcId">The group chat.</param>
 /// <param name="Text">Message text.</param>
 /// <param name="Mentions">Principals mentioned.</param>
 /// <param name="ReplyToN">Sequence number replied to.</param>
+/// <param name="MentionSpans">
+/// [PROPOSED, wire 1.4] Structured mention spans over <paramref name="Text"/> (docs/design/01 "Mentions"). When present, the
+/// server derives the message's mentions from the valid spans and ignores <paramref name="Mentions"/>; an invalid span is
+/// dropped and its text stays plain. When null the id-only behaviour of <paramref name="Mentions"/> is unchanged.
+/// </param>
 [WirePayload(WireTypes.GcSend)]
-public sealed record GcSend(Guid GcId, string Text, IReadOnlyList<Guid>? Mentions, long? ReplyToN);
+public sealed record GcSend(Guid GcId, string Text, IReadOnlyList<Guid>? Mentions, long? ReplyToN, IReadOnlyList<WireMentionSpan>? MentionSpans = null);
+
+/// <summary>
+/// [PROPOSED, wire 1.4] One structured mention in a <c>gc.send</c> body: the text slice <c>[Start, Start + Length)</c> is the
+/// mention (it begins with <c>@</c>) and names <c>PrincipalId</c>. Offsets count UTF-16 code units of <c>Text</c> exactly as sent
+/// (the unit of .NET and JavaScript string indexes), so an emoji outside the BMP counts as two.
+/// </summary>
+/// <param name="Start">Zero-based UTF-16 offset of the first unit of the mention text.</param>
+/// <param name="Length">Number of UTF-16 units the mention covers.</param>
+/// <param name="PrincipalId">The stable principal id the client resolved the handle to.</param>
+[WirePayload]
+public sealed record WireMentionSpan(int Start, int Length, Guid PrincipalId);
 
 /// <summary>Request <c>gc.edit</c>: replaces the text of a message the sender wrote. The envelope <c>id</c> is the idempotency key.</summary>
 /// <param name="GcId">The group chat.</param>

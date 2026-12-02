@@ -250,6 +250,34 @@ public class GcMembershipPlannerTests
     }
 
     [Fact]
+    public void The_gc_creator_may_archive_even_as_a_plain_member()
+    {
+        var gc = General() with { CreatedBy = MemberA };
+
+        var result = GcMembershipPlanner.PlanArchive(gc, Member, Now);
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(Now, result.Gc!.ArchivedAt);
+    }
+
+    [Fact]
+    public void Another_member_or_an_unknown_creator_still_cannot_archive()
+    {
+        Assert.Equal(GcPlanRefusal.NotPermitted, GcMembershipPlanner.PlanArchive(General() with { CreatedBy = Outsider }, Member, Now).Refusal);
+        Assert.Equal(GcPlanRefusal.NotPermitted, GcMembershipPlanner.PlanArchive(General() with { CreatedBy = null }, Member, Now).Refusal);
+    }
+
+    [Fact]
+    public void The_creator_gets_no_unarchive_right_under_the_owner_policy()
+    {
+        var gc = General(archived: true) with { CreatedBy = Outsider };
+
+        var result = GcMembershipPlanner.PlanUnarchive(gc, GeneralMembers(), OutsiderViewer, GcUnarchivePolicy.Owner);
+
+        Assert.Equal(GcPlanRefusal.NotPermitted, result.Refusal);
+    }
+
+    [Fact]
     public void Member_cannot_archive()
     {
         var result = GcMembershipPlanner.PlanArchive(General(), Member, Now);

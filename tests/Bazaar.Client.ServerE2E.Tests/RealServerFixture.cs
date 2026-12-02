@@ -76,6 +76,8 @@ public sealed class RealServerFixture : PgFixture, IAsyncLifetime
             [_tokenEnv] = Token,
             [_keyEnv] = "freellmapi-e2e-key",
             ["Bazaar__Host__DataRoot"] = _dataRoot,
+            ["DOTNET_ENVIRONMENT"] = "Development",
+            ["Bazaar__Host__DataVolume__DevOptOut"] = "true",
             ["Bazaar__Host__DatabaseConnectionReference"] = "env:" + _dbEnv,
             ["Bazaar__Host__Status__Port"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["signin__enabled"] = "true",

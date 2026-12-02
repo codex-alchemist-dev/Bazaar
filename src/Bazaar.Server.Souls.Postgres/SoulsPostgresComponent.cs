@@ -19,7 +19,8 @@ public sealed class SoulsPostgresComponent : ICdaxModule
         Kind: ComponentKind.Provider,
         // Soft: an operator may switch the feature off, and the provider must then idle instead of failing the graph. Every registration here is a
         // Replace or a TryAdd with no competing default, so the order against the feature does not matter.
-        DependsOn: [],
+        // column-seal: the version service seals soul_versions.preferences (doc 63 section 9), so it cannot run without the sealer.
+        DependsOn: ["column-seal"],
         SoftDependsOn: ["souls"],
         Provides: ["provider:souls-postgres"],
         Description: "Postgres provider for souls, storing soul bindings, versions and the retirement ledger.",

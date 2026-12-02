@@ -51,7 +51,7 @@ public sealed class SigningAdapterTests : IDisposable
 
     private sealed class Approve : ISigningApprovalGate
     {
-        public Task<bool> ApproveAsync(SigningOperation operation, string purpose, string actor, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> ApproveAsync(SigningOperation operation, string purpose, int version, string actor, CancellationToken ct) => Task.FromResult(true);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

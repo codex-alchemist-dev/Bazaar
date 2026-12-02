@@ -22,12 +22,13 @@ public static class RyuseiFudaPanes
     /// <summary>The Workday board. Heads list it first, so it opens the phone pager (doc 29).</summary>
     public static IPaneModule Board { get; } = new KanbanPaneModule();
 
-    /// <summary>The Orrery schedule, the Roadmap and the Workday team schedule, in registration order.</summary>
+    /// <summary>The Orrery schedule, the Roadmap, the Workday team schedule and the owner board commands, in registration order.</summary>
     public static IReadOnlyList<IPaneModule> Modules { get; } =
     [
         new RyuseiSchedulePaneModule(),
         new RoadmapPaneModule(),
         new WorkdayPaneModule(),
+        new KanbanBoardCommandsPaneModule(),
     ];
 
     /// <summary>
