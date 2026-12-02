@@ -16,6 +16,9 @@
     { "type": "Bazaar.Client.Kodo.Panes.KodoPanes", "assembly": "Bazaar.Client.Kodo.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Engines.EnginePaneModule", "assembly": "Bazaar.Client.Engines.Avalonia" },
     { "type": "Bazaar.Client.GitSolarSystem.Panes.GitSolarSystemPanes", "assembly": "Bazaar.Client.GitSolarSystem.Avalonia", "member": "Modules" },
+    // Doc 29 phone-use scope: watch agents (Presence list) and review a PR (summary). Both say so when the head supplies no feed yet.
+    { "type": "Bazaar.Client.Presence.PresencePanes", "assembly": "Bazaar.Client.Presence.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.PullRequests.PullRequestsPaneModule", "assembly": "Bazaar.Client.PullRequests.Avalonia" },
     { "type": "Bazaar.Client.Analytics.AgentAnalyticsPaneModule", "assembly": "Bazaar.Client.Analytics.Avalonia" },
     { "type": "Bazaar.Client.Alerts.AlertsPaneModule", "assembly": "Bazaar.Client.Alerts.Avalonia" },
     // Optional modules (EnabledByDefault false): shipped here, loaded only when the head enables them (docs 74 to 77).

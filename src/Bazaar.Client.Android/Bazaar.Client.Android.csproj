@@ -104,6 +104,8 @@
     <ProjectReference Include="..\Bazaar.Client.Kodo.Avalonia\Bazaar.Client.Kodo.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Presence\Bazaar.Client.Presence.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Presence.Avalonia\Bazaar.Client.Presence.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.PullRequests\Bazaar.Client.PullRequests.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.PullRequests.Avalonia\Bazaar.Client.PullRequests.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Interrupts\Bazaar.Client.Interrupts.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Interrupts.Avalonia\Bazaar.Client.Interrupts.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.GitSolarSystem\Bazaar.Client.GitSolarSystem.csproj" />
