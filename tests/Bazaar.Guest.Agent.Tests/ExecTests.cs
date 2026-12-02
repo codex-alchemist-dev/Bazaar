@@ -176,6 +176,20 @@ public sealed class ExecTests
     }
 
     [Fact]
+    public async Task A_timeout_longer_than_the_timer_allows_is_clamped_and_the_exec_still_runs()
+    {
+        await using var root = new TempRoot();
+        await using var guest = new GuestHarness(root.Options());
+        await guest.ReceiveAsync<Hello>();
+
+        await guest.SendAsync(new Exec("e-long", ["/bin/sh", "-c", "exit 0"], root.Root, [], int.MaxValue));
+
+        var result = await guest.CollectExecAsync("e-long").WaitAsync(GuestHarness.Bound, TestContext.Current.CancellationToken);
+        Assert.Equal(0, result.Exit.Code);
+        Assert.False(result.Exit.TimedOut);
+    }
+
+    [Fact]
     public async Task Missing_program_ends_with_a_nonzero_exit()
     {
         await using var root = new TempRoot();
