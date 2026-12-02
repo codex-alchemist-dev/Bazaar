@@ -2,7 +2,6 @@
 approval.payload
 approval.target
 bot_profile.contact
-community_action.body
 constellation_memory_revision.title
 device.label
 entry_ref.snapshot
