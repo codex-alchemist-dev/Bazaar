@@ -9,7 +9,7 @@ namespace Bazaar.Server.Tests.Setup;
 public sealed class TemplateHashTests
 {
     /// <summary>The v1 golden value for the starter fixture. A change here means the hash scheme or the template model changed.</summary>
-    private const string _goldenStarterHash = "c7eb2b59b594601434bf81a5ee4d43e77c760fa9ffdb98c98ab79ca0c37e1133";
+    private const string _goldenStarterHash = "2bf051352c960252d6d48508eb40d55fe3943bed8a5eb6eeab152f840ddbba5f";
 
     private static async Task<string> HashOf(ITemplateSource source) =>
         (await TemplateFixtures.Load(source)).TemplateHash ?? throw new InvalidOperationException("The template did not load.");

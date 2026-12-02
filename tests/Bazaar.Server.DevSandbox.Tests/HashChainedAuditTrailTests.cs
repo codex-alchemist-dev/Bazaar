@@ -104,8 +104,18 @@ public class HashChainedAuditTrailTests
 
         Assert.Equal(first.HeadHash, second.HeadHash);
         Assert.Equal(first.Events[0].Hash, second.Events[0].Hash);
-        // Pinned from an independent SHA-256 over the same canonical encoding, so a silent format change fails here.
-        Assert.Equal("f30035a35ee0e094165ccea25e0c4df71db29ff1274cad4293397e44b929a053", first.HeadHash);
+        // Pinned from an independent recomputation of the Cdax.Tabula entry encoding over the same fields, so a silent format change fails here.
+        Assert.Equal("f9f1d03d3436bef29c3a12e71e0ba6a3f251ef105d32fb4bf113e69568da6214", first.HeadHash);
+    }
+
+    [Fact]
+    public void WrongFirstPreviousHashIsDetected()
+    {
+        var events = BuildChain(3);
+        var rebased = events.ToArray();
+        rebased[0] = rebased[0] with { PreviousHash = new string('f', 64) };
+
+        Assert.False(HashChainedAuditTrail.VerifyEvents(rebased));
     }
 
     [Fact]

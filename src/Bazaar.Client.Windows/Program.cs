@@ -15,9 +15,10 @@ using Bazaar.Client.Athanor.Sources;
 using Bazaar.Client.Calcinato.Panes;
 using Bazaar.Client.Calendar;
 using Bazaar.Client.Chat;
+using Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Chat.Avalonia;
 using Bazaar.Client.ColdArchive;
 using Bazaar.Client.Commands;
-using Bazaar.Client.Components.Chat;
 using Bazaar.Client.Components.Launcher;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.Constellation.Abstractions;
@@ -30,6 +31,7 @@ using Bazaar.Client.GitGui;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
 using Bazaar.Client.GitSolarSystem.Panes;
+using Bazaar.Client.Hive;
 using Bazaar.Client.Interrupts;
 using Bazaar.Client.Launcher;
 using Bazaar.Client.Modules;
@@ -38,6 +40,7 @@ using Bazaar.Client.Motion.Avalonia;
 using Bazaar.Client.Navigation;
 using Bazaar.Client.Org;
 using Bazaar.Client.PaneFeeds;
+using Bazaar.Client.Projects;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.Posture;
@@ -46,8 +49,10 @@ using Bazaar.Client.Preferences.Abstractions;
 using Bazaar.Client.Preload;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
+using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
+using Bazaar.Client.Souls;
 using Bazaar.Client.Terminal.Wire;
 using Bazaar.Client.Theme;
 using Bazaar.Client.Vault;
@@ -76,6 +81,12 @@ internal static class Program
             Environment.ExitCode = exitCode;
             return;
         }
+        // Default-app actions (doc 28, OS integration) run headless and exit. A bazaar:// launch carries its URL, never a flag.
+        if (DefaultAppComposition.TryRun(args) is { } defaultAppExit)
+        {
+            Environment.ExitCode = defaultAppExit;
+            return;
+        }
 
         var request = LaunchArgs.Parse(args);
         var pipeName = LaunchPipe.DefaultName(Environment.UserName);
@@ -99,20 +110,46 @@ internal static class Program
             Console.Error.WriteLine("Bazaar: the running instance did not answer; this launch will not be forwarded.");
         }
 
+        // Crash capture (doc 43 section 4.2) runs in the primary instance only, so a forwarded launch never touches the sentinel.
+        // The shipped consent is ask: reports are redacted and queued locally, nothing is sent (section 7.3). A clean exit removes the sentinel.
+        using var crashCapture = isPrimary ? WindowsCrashCapture.Start(ClientDataPaths.DataDir()) : null;
         using var launcher = isPrimary ? LauncherHost.Start(pipeName, Console.Error.WriteLine) : null;
 
-        var chatSettings = ChatSettings(args);
         ChatHost? chat = null;
         // The Studio bridge (doc 20): off unless engine.studio.mcp_path (BAZAAR_STUDIO_MCP_PATH) names a Studio MCP executable.
         IAsyncDisposable? studio = null;
 
         // Panes come from the first-party registry; the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
-        ClientServer.ConnectToCompanyServer();
+        Bazaar.Client.ServerAddress.ServerAddressStartup.Connect(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), Environment.GetEnvironmentVariable);
         // Every pane client sends the saved session's access token, refreshed before it expires (doc 32 section 5).
         ClientSessions.StartCredential(Console.Error.WriteLine);
+        // The chat settings come after the endpoint and the saved session are known: the stored session supplies the token (doc 30).
+        var chatSettings = ChatSettings(args);
+        // One cursor file for every chat this head runs; the GC list reads the same cursors for its unread counts.
+        var cursors = new FileCursorStore(CursorPath());
+        var gcChats = new GcChatSwitch(
+            gc => ChatSettingsResolver.ForGroupChat(gc, ClientServer.Current, ClientCredential.Current, Environment.GetEnvironmentVariable(ChatConnectionSettings.NameVariable)),
+            cursors,
+            WindowsChatSettings.DeviceClass,
+            WindowsChatSettings.ClientBuild,
+            action => Dispatcher.UIThread.Post(action),
+            Console.Error.WriteLine,
+            remember: s => ChatSettingsResolver.Remember(WindowsChatSettings.LastGcPath(), s));
+        var gcList = new GcListViewModel(gcChats.Open, gc => GcListViewModel.LastReadFrom(cursors, gc));
+        // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
+        var sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(SharedWireCursorPath()), "panes-" + Environment.MachineName.ToLowerInvariant(), "windows", "bazaar-windows");
+        // Agent presence rides the panes' socket (docs/design/23): the Presence pane reads it.
+        var presence = Bazaar.Client.Presence.PresenceWiring.Attach(sharedWire.Client);
+        sharedWire.Start();
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
-        var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current);
+        // The project the Kanban board and the Schedule pane show is chosen before the window opens, off the UI thread, within 3 s (doc 93 section 8).
+        var projectId = new ProjectSelection(OrgDirectoryProjectSource.Create(ClientServer.Current), new FileProjectSelectionStore(ProjectSelectionPath()))
+            .ResolveWithinAsync(TimeSpan.FromSeconds(3), Console.Error.WriteLine)
+            .GetAwaiter()
+            .GetResult();
+        var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current, "windows", projectId);
+        var paneRefresh = new Bazaar.Client.Abstractions.Panes.PaneRefresh();
         var athanorModule = new AthanorPaneModule();
         var modules = WindowsModules.Create(athanorModule);
         // The four view actions (doc 41c section 6) go to the navigator, the command runner and the preference store. The surface is bound
@@ -138,14 +175,22 @@ internal static class Program
                 .With(WindowsConstellationGpu.Create())
                 .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
                 .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
+                .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
+                .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))
                 .WithGitGui(ClientServer.Current)
                 .WithCommunity(ClientServer.Current)
+                .WithOptionalPanes(ClientServer.Current, ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), WindowsChatSettings.ClientBuild)
+                .WithHiveGrants(sharedWire.Requester)
+                .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(sharedWire.Requester))
+                .With<Bazaar.Client.Abstractions.Panes.PaneRefresh>(paneRefresh)
+                .With<Bazaar.Client.Presence.Abstractions.IAgentPresenceView>(presence)
+                .WithSoulProfiles(ClientServer.Current)
                 // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
                 .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}"))),
             terminals);
         features = ComposeMergeApproval(features);
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
-        var loaded = ClientModuleHost.Load(modules.OfType<IClientModule>().Append(new SupportBundleClientModule()), ClientHostFacts.Current(), Console.Error.WriteLine);
+        var loaded = ClientModuleHost.Load(modules.OfType<IClientModule>().Append(new SupportBundleClientModule()).Append(new SharedWireModule()), ClientHostFacts.Current(), Console.Error.WriteLine);
         var shipped = loaded.Only(modules);
         var showPanes = args.Contains("--panes", StringComparer.Ordinal);
         var showAthanor = args.Contains("--athanor", StringComparer.Ordinal);
@@ -168,7 +213,22 @@ internal static class Program
         {
             if (chatSettings is not null)
             {
-                chat = ChatHost.Start(chatSettings, new FileCursorStore(CursorPath()), "windows", "bazaar-windows", action => Dispatcher.UIThread.Post(action), Console.Error.WriteLine);
+                chat = gcChats.Start(chatSettings);
+            }
+
+            // The GC list fills the GC pane while no chat is open; it is fetched off the UI thread once the window exists.
+            gcList.SetCurrentChat(chat?.Model);
+            var token = ClientCredential.Current;
+            if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
+            {
+                gcList.ShowSignedOut();
+            }
+            else
+            {
+                var server = EndpointWireClient.SocketUri(ClientServer.Current);
+                _ = gcList.LoadAsync(
+                    ct => GcStartChoice.FetchAsync(server, token, WindowsChatSettings.DeviceClass, WindowsChatSettings.ClientBuild, TimeProvider.System, ct),
+                    action => Dispatcher.UIThread.Post(action));
             }
 
             // The registry is built here, on the UI thread, because the editor hosts are Avalonia controls (doc 57 section 2.2).
@@ -182,7 +242,7 @@ internal static class Program
             var registry = FirstPartyPanes.CreateRegistry(
                 shipped,
                 report: message => Console.Error.WriteLine($"Bazaar: {message}"),
-                features: WithEditor(features, athanor));
+                features: WithGcList(WithEditor(features, athanor), gcList, chat?.Model));
             CalcinatoTerminalPanes.RegisterView(registry);
 
             // The warm process (doc 40) builds the window hidden; a forwarded launch shows it.
@@ -206,6 +266,22 @@ internal static class Program
                 window.ShowPanes([RyuseiFudaPanes.WindowPane, ConstellationPaneModule.WindowPane], registry);
                 paneView = window.Content as Control;
             }
+            else if (window.Content == chatView)
+            {
+                // No flag and no first-run screen chose the panes: the layout document places them (doc 41 section 4.12).
+                // With no layout the window keeps its plain start content, as before.
+                // The Terminal tab opens on a shell: a tab has no other moment to start one.
+                if (registry.Contains(PaneKinds.Terminal) && terminals.Sessions.Count == 0)
+                {
+                    terminals.OpenLocal();
+                }
+
+                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, paneFeeds, message => Console.Error.WriteLine($"Bazaar: {message}"), paneRefresh).View is { } layoutView)
+                {
+                    window.Content = layoutView;
+                    paneView = layoutView;
+                }
+            }
 
             // Mica or acrylic on the window chrome and a flat desktop posture; the chat and panes are content and stay opaque (doc 93).
             // The person's theme, materials, density and motion level come from the client settings file; the OS reduced-motion flag
@@ -223,7 +299,7 @@ internal static class Program
             async Task OpenKindAsync(string kind, CancellationToken cancellationToken)
             {
                 var descriptor = await Task.Run(
-                    () => paneFeeds.ResolveOrFallbackAsync(kind, kind, JsonElement.Parse("{}"), message => Console.Error.WriteLine($"Bazaar: {message}"), cancellationToken),
+                    () => paneFeeds.ResolveOrFallbackAsync(kind, kind, PaneEmptyModels.For(kind), message => Console.Error.WriteLine($"Bazaar: {message}"), cancellationToken),
                     cancellationToken);
                 await Dispatcher.UIThread.InvokeAsync(() => window.ShowPanes([descriptor], registry));
             }
@@ -277,9 +353,11 @@ internal static class Program
         finally
         {
             themeSync?.Dispose();
-            chat?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            gcChats.DisposeAsync().AsTask().GetAwaiter().GetResult();
             athanor?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             studio?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            presence.Dispose();
+            sharedWire.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminals.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminalWire?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
@@ -338,15 +416,27 @@ internal static class Program
         Path.Combine(AthanorHeadComposition.DefaultDataDirectory(), "athanor-drafts");
 
     /// <summary>
-    /// Chat settings from the environment. <c>--dev-gc</c> overrides <c>BAZAAR_GC</c> for this run. Null means no chat is configured.
+    /// Chat settings for this launch: the environment and <c>--dev-gc</c> first, then the saved session (doc 30). Null means no chat;
+    /// a bad value is reported and starts without a chat.
     /// </summary>
     private static ChatConnectionSettings? ChatSettings(IReadOnlyList<string> args)
     {
-        var devGc = DevChatGcResolver.Resolve(args, cachedId: null);
-        return ChatConnectionSettings.FromEnvironment(name =>
-            name == ChatConnectionSettings.GcVariable && devGc is { } gc
-                ? gc.ToString("D")
-                : Environment.GetEnvironmentVariable(name));
+        try
+        {
+            return WindowsChatSettings.Resolve(args, Environment.GetEnvironmentVariable, ClientSessions.Store, () => ClientServer.Current, WindowsChatSettings.LastGcPath(), TimeProvider.System);
+        }
+        catch (ArgumentException exception)
+        {
+            Console.Error.WriteLine(exception.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Adds the GC list and the chat the head runs to the pane services, so the GC pane shows them (docs/design/28, GC pane).</summary>
+    private static PaneModuleContext WithGcList(PaneModuleContext context, GcListViewModel list, IChatViewModel? chat)
+    {
+        var withList = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(list);
+        return chat is null ? withList : withList.With<IChatViewModel>(chat);
     }
 
     // What a chosen command does belongs to the pane module that registered a handler for it.
@@ -363,6 +453,11 @@ internal static class Program
 
     private static string PreferencesPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "preferences.json");
+
+    private static string ProjectSelectionPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "project-selection.json");
+    private static string SharedWireCursorPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "panes-cursors.json");
 
     private static string CursorPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "cursors.json");

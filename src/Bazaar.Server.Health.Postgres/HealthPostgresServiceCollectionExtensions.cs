@@ -1,4 +1,4 @@
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;

@@ -2,13 +2,12 @@ using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Search;
 using Bazaar.Server.Agents.LoopGuard;
-using Bazaar.Server.ColumnSeal.Postgres;
+using Bazaar.Server.Agents.Recovery;
+using Bazaar.Server.BackupPolicy;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Gateway.Usage;
-using Bazaar.Server.Host.Recovery;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.LoopGuard;
 using Bazaar.Server.LoopGuard.Postgres;
@@ -28,6 +27,8 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Souls.Postgres;
+using Bazaar.Server.Status;
+using Bazaar.Server.Status.Http;
 using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Remote.Wire;
@@ -46,10 +47,9 @@ public static class HostCompositionExtensions
     public static IServiceCollection AddBazaarHostRuntime(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddOptions<BazaarStatusOptions>().Bind(configuration.GetSection(BazaarStatusOptions.SectionName)).ValidateOnStart();
-        services.AddSingleton<IValidateOptions<BazaarStatusOptions>, BazaarStatusOptionsValidator>();
         services.AddOptions<BazaarReadinessOptions>().Bind(configuration.GetSection(BazaarReadinessOptions.SectionName));
         services.TryAddSingleton<HostState>();
+        services.TryAddSingleton<IHostStartState>(sp => sp.GetRequiredService<HostState>());
         services.TryAddSingleton<IAdminStatusSource, HostAdminStatusSource>();
         services.TryAddSingleton<HostExitCode>();
         // Managed PostgreSQL (packaging.md P5). External mode is the default and leaves the configured secret reference in charge.
@@ -163,48 +163,6 @@ public static class HostCompositionExtensions
         return services;
     }
 
-    /// <summary>Taint policy, loop guard and usage accounting. In-memory stores stand in until the database repositories (GW3, GW8) are wired.</summary>
-    public static IServiceCollection AddBazaarAgentSafety(this IServiceCollection services, IConfiguration configuration)
-    {
-        ArgumentNullException.ThrowIfNull(configuration);
-        services.TryAddSingleton(TaintPolicy.Default);
-        services.TryAddSingleton(TimeProvider.System);
-        services.AddOptions<LoopGuardOptions>()
-            .BindConfiguration(LoopGuardOptions.SectionName)
-            .Validate(options =>
-            {
-                try
-                {
-                    options.Validate();
-                    return true;
-                }
-                catch (ArgumentException)
-                {
-                    return false;
-                }
-            }, "Loop guard limits are invalid.");
-        services.TryAddSingleton<ILoopGuard>(sp => new LoopGuardFacade(
-            sp.GetRequiredService<TimeProvider>(),
-            sp.GetRequiredService<IOptions<LoopGuardOptions>>().Value));
-        services.TryAddSingleton<IUsageStore, InMemoryUsageStore>();
-        services.TryAddSingleton<UsageRecorder>();
-        services.AddBazaarColumnSealPostgres(configuration);
-        services.AddBazaarSoulBindingsPostgres();
-        services.AddBazaarSoulVersioningPostgres();
-        services.AddBazaarRetirementLedgerPostgres();
-        services.AddBazaarPsychWard();
-        services.AddBazaarPsychWardPostgres();
-        services.AddReputationPostgres();
-        services.AddBazaarOutcomeLedger();
-        services.AddOutcomeLedgerPostgres();
-        // Peer review capture (doc 11): the Postgres store replaces the in-memory default, so the ledger never runs unbacked in the host.
-        services.AddBazaarReviewLedger();
-        services.AddBazaarReviewLedgerPostgres();
-        services.AddBazaarLoopGuardPostgres();
-        services.AddBazaarLoopTripHandling();
-        return services;
-    }
-
     /// <summary>
     /// Feeds the backup component's offsite policy from the settings store and its credentials reference from the secret
     /// resolver (doc 33, "Offsite composition [PROPOSED]"). Replaces the component's fail-closed defaults. Run after the components.
@@ -238,7 +196,8 @@ internal sealed class SettingsBackupOffsiteOptions(ISettingStore settings) : IBa
         await settings.GetAsync(BackupSettings.OffsiteRepository, cancellationToken: ct).ConfigureAwait(false),
         await settings.GetAsync(BackupSettings.OffsiteCredentialsRef, cancellationToken: ct).ConfigureAwait(false),
         await settings.GetAsync(_includeCookieProfiles, cancellationToken: ct).ConfigureAwait(false),
-        await settings.GetAsync(BackupSettings.OffsiteDirectory, cancellationToken: ct).ConfigureAwait(false));
+        await settings.GetAsync(BackupSettings.OffsiteDirectory, cancellationToken: ct).ConfigureAwait(false),
+        await settings.GetAsync(BackupPolicySettings.Target, cancellationToken: ct).ConfigureAwait(false));
 }
 
 /// <summary>

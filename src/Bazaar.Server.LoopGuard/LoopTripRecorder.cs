@@ -22,7 +22,8 @@ public sealed partial class LoopTripRecorder(
     IGcLogWriter writer,
     IPsychWardGate psychWard,
     ILogger<LoopTripRecorder> logger,
-    TimeProvider? time = null) : ILoopTripHandler
+    TimeProvider? time = null,
+    IEnumerable<ILoopTripObserver>? observers = null) : ILoopTripHandler
 {
     /// <summary>The system author id for notices written by this handler.</summary>
     public static readonly Guid SystemAuthorId = Guid.Parse("00000000-0000-7000-8000-00000000106d");
@@ -41,6 +42,10 @@ public sealed partial class LoopTripRecorder(
         await StepAsync("guard_event", () => WriteGuardEventAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
         await StepAsync("notice", () => WriteNoticeAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
         await StepAsync("psych_ward", () => psychWard.AdmitAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
+        foreach (var observer in observers ?? [])
+        {
+            await StepAsync("observer", () => observer.ObserveAsync(trip, cancellationToken), cancellationToken).ConfigureAwait(false);
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Loop trip step {Step} failed")]

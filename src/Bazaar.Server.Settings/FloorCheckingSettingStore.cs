@@ -64,7 +64,7 @@ public sealed class FloorCheckingSettingStore(ISettingStore inner, ISettingAudit
                     key,
                     definition.Scope,
                     scopeId,
-                    actor.Id,
+                    actor.Action,
                     SettingWriteOutcome.Rejected,
                     OldValueJson: null,
                     NewValueJson: proposed.GetRawText(),

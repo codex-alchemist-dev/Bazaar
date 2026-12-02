@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +15,9 @@ public sealed class SealedPassportWindowsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-passport"],
-        Provides: ["sealed-passport:provider:windows"]);
+        Provides: ["sealed-passport:provider:windows"],
+        Description: "DACL profile folder provider for sealed Passport profiles; registers nothing on other systems.",
+        Tags: ["security", "identity", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -23,6 +26,7 @@ public sealed class SealedPassportWindowsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         if (!OperatingSystem.IsWindows())
         {

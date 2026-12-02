@@ -253,6 +253,7 @@ Design consequences:
 
 - Each checkpoint hash is anchored to at least one external target. Targets are pluggable: an RFC 3161 time-stamp authority, an operator-controlled offsite Git remote, or a public transparency log. The operator chooses one or more. The shipped default is one RFC 3161 target and one offsite Git remote, both configurable. Anchors are outbound only (`33`).
 - A Merkle inclusion proof can be produced for any row against an anchored checkpoint. The proof is exported as a file the owner can verify offline with the verifier.
+- **Outbound HTTP [PROPOSED, 2026-11-30].** External anchor targets that use HTTP share the `audit-anchor` client of the resilience layer (30 s total, 2 retries of safe calls, a breaker, a cap of 4). A refused call by an open breaker is an anchor failure like any other: audited, alerted, anchored at the next success. Doc 05 "Outbound resilience".
 - Anchor failures are audited and raise an alert. Chain writing continues; the gap is anchored at the next success.
 
 OPEN: the default external target set and the public transparency log choice. The owner has chosen anchoring, not the vendor. Needs counsel for any target outside the operator's control.
@@ -268,6 +269,23 @@ OPEN: the default external target set and the public transparency log choice. Th
 
 - Personal fields in audit rows (for example a name in a sign-in event, or a purpose note that names a person) are encrypted with a per-subject key. The key is in the per-person key table (`04`), so erasure destroys the key (section 9).
 - Non-personal fields stay in clear, so the chain can be verified after erasure without the keys.
+
+### 5.5a One audit writer and verifier on Cdax.Tabula [PROPOSED, owner pending]
+
+Docs section 81 and 85 (Tabula is the shared audit library) and DECISIONS-LOG lines 553 and 558 (consume extracted libraries) are DECIDED. This subsection states how the chain in 5.2 is stored; it changes none of 5.1 to 5.4 and none of the DECIDED text above.
+
+- **One writer, one chain, one lock.** Every feature appends through `IAuditLog` / `ITransactionalAuditLog` (`Bazaar.Audit.Abstractions`) with its own operation kinds. No feature hashes rows or takes the append advisory lock itself. The Postgres writer lives in `Bazaar.Server.Audit.Postgres`; hashing and verification are `Cdax.Tabula` (`ChainHasher`, `ChainVerifier`) in `Bazaar.Audit.Abstractions`.
+- **Format versions.** `audit_log` gains `hash_format smallint` (1 = pre-Tabula encoding, 2 = Tabula encoding on chain `bazaar.audit`) and `on_behalf_of text`. Existing rows are never rewritten; they stay format 1 and verify through a documented legacy verifier (`LegacyAuditChain`). New rows are format 2. A verifier reads each row's format, so a chain may mix formats; links (`prev_hash`) are continuous across the cut-over.
+- **Merkle.** One implementation (Cdax.Kodo.Contracts `MerkleTree`); the encoding already used by signed checkpoints stays reproducible.
+- **Per-run trails.** An in-memory, per-run trace (the developer sandbox) uses Tabula's `ChainHasher` on its own named chain and is not part of `audit_log`.
+- **Guard.** An architecture test forbids new hash-chain implementations outside `Cdax.Tabula`, `Bazaar.Audit.Abstractions` and `Bazaar.Server.Audit.Postgres`.
+- **Legal exposure:** none; storage mechanics only.
+
+### 5.7 KEK custody events before the database is up [PROPOSED, owner pending]
+
+The KEK must open before the database may start (the data-volume guard needs it), but a custody event (`kek.keyring.fallback`, `kek.keyfile.sealed`, `kek.keyring.required_unavailable`) is an audit entry and the audit log lives in the database. A sink that wrote straight to the audit log made the host's service graph circular and a production host with managed PostgreSQL could not start (found by `DataVolumeRefusalTests`, 2026-11-30).
+
+Proposal (coordinator decision 2026-11-30, owner pending): the sink writes each event to a local append-only spool file (`<boot root or data root>/keys/kek-custody-spool.jsonl`) and forces it to disk before the open continues. If the spool write fails the open fails, so the rule of section 5 ("a failed record fails the open") holds. Once the audit log can be reached, a flusher copies the lines into it in order and removes them. Each line has a stable `spoolId`, also written into the audit payload: a crash between the audit write and the removal can repeat an entry (recognisable by its `spoolId`) but never lose or reorder one. A damaged line is written as `kek.custody_spool.unreadable_line` and never dropped. The spool holds event kinds and detail text only, never key material. The hash chain stays in Tabula (5.5a); the flush goes through the normal audit writer.
 
 ### 5.6 Anomaly alerts and auto-containment with undo
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Commands;
 using Bazaar.Client.Panes.Abstractions;
@@ -55,20 +56,38 @@ public sealed class TimeMachineModule : IClientModule
     }
 }
 
-/// <summary>Registers the replay scrubber pane (<see cref="ReplayScrubberViewModel.PaneKind"/>).</summary>
-public sealed class ReplayScrubberPaneModule : IPaneModule
+/// <summary>
+/// Registers the replay scrubber pane (<see cref="ReplayScrubberViewModel.PaneKind"/>) and its palette command. A palette open
+/// carries no GC, so it shows the not-connected state instead of a generic tree.
+/// </summary>
+public sealed class ReplayScrubberPaneModule : IPaneModule, IClientModule
 {
+    /// <summary>The manifest the host checks at load (doc 41 section 8). The same one the module declares on its own.</summary>
+    public ModuleManifest Manifest { get; } = new TimeMachineModule().Manifest;
+
     public string Id => ReplayScrubberViewModel.PaneKind;
+
+    /// <summary>Records the pane kind and the palette command, as the manifest declares them.</summary>
+    public void Register(ClientModuleBuilder builder) => new TimeMachineModule().Register(builder);
 
     public void Register(PaneRegistry registry, PaneModuleContext context)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(context);
 
+        PaneCommandBindings.Open(context, TimeMachineModule.OpenCommandId, ReplayScrubberViewModel.PaneKind);
         var client = context.Get<IReplayClient>();
         // No durable preference store exists in Client.Abstractions yet: without one handed over, the override lasts the session.
         var preferences = context.Get<IReplayPreferences>() ?? new InMemoryReplayPreferences();
-        registry.Register(ReplayScrubberViewModel.PaneKind, descriptor => ReplayScrubberViewModel.FromModel(descriptor.Model, client, preferences));
+        registry.Register(ReplayScrubberViewModel.PaneKind, descriptor => descriptor.Model.ValueKind == JsonValueKind.Object && descriptor.Model.EnumerateObject().Any()
+            ? ReplayScrubberViewModel.FromModel(descriptor.Model, client, preferences)
+            : ReplayScrubberViewModel.NotConnected(preferences));
         registry.RegisterView<ReplayScrubberViewModel>(vm => ReplayScrubberView.Build(vm));
     }
+}
+
+/// <summary>The Time Machine panes a head ships. The replay pane needs a head-supplied <see cref="IReplayClient"/>; none is bound yet.</summary>
+public static class TimeMachinePanes
+{
+    public static IReadOnlyList<IPaneModule> Modules { get; } = [TimeMachineModule.Pane];
 }

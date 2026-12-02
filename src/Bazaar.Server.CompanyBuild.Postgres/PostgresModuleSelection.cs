@@ -13,8 +13,19 @@ namespace Bazaar.Server.CompanyBuild.Postgres;
 /// idempotency key (one rebuild per revision; a repeat start returns the existing job), and at most one rebuild is queued or running.
 /// The module catalogue is a snapshot the server publishes at start (<see cref="PostgresModuleCatalogue"/>).
 /// </summary>
-public sealed class PostgresModuleSelection(NpgsqlDataSource dataSource, TimeProvider clock) : IAdminModuleSelection, IRebuildJobs
+public sealed class PostgresModuleSelection(
+    NpgsqlDataSource dataSource,
+    TimeProvider clock,
+    Bazaar.InstalledModules.IInstalledModules? installed = null,
+    IEnumerable<Bazaar.InstalledModules.IInstalledModulesGate>? installedGates = null,
+    IEnumerable<Bazaar.Server.Settings.ISettingWriteGate>? settingGates = null) : IAdminModuleSelection, IRebuildJobs
 {
+    /// <summary>The reason code when a gate threw, so the change is refused (fail closed).</summary>
+    public const string GateFailedCode = "gate_unavailable";
+
+    private readonly Bazaar.InstalledModules.IInstalledModulesGate[] _installedGates = installedGates is null ? [] : [.. installedGates];
+    private readonly Bazaar.Server.Settings.ISettingWriteGate[] _settingGates = settingGates is null ? [] : [.. settingGates];
+
     /// <summary>The settings key that holds the selection (doc 37 section 4a).</summary>
     public const string SelectionKey = "modules.selection";
 
@@ -71,6 +82,14 @@ public sealed class PostgresModuleSelection(NpgsqlDataSource dataSource, TimePro
     public async Task<AdminSelectionCommit> CommitAsync(Guid actorPrincipalId, IReadOnlyList<string> selectedModuleIds, long expectedRevision, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(selectedModuleIds);
+
+        // Fail closed before anything is read or written (doc 46 section 16.3: module installs are blocked and config changes outside the
+        // allowlist are refused during an incident): the selection row and the install-set file are one change.
+        if (await RefusalAsync(actorPrincipalId, includeSettingGates: true, ct).ConfigureAwait(false) is { } refused)
+        {
+            return new AdminSelectionCommit(false, expectedRevision, [new AdminSelectionProblem("", refused)]);
+        }
+
         var modules = await ReadCatalogueAsync(ct).ConfigureAwait(false);
         var wanted = new HashSet<string>(selectedModuleIds, StringComparer.Ordinal);
         var problems = Validate(modules, wanted);
@@ -109,6 +128,24 @@ public sealed class PostgresModuleSelection(NpgsqlDataSource dataSource, TimePro
 
         if (rows == 1)
         {
+            // The owner's install set is a file beside the data directory (BAZAAR-COMPONENTS section 3). It follows the committed selection;
+            // a failed write is reported as a problem and the committed selection stays, so a retry rewrites it.
+            if (installed is not null)
+            {
+                try
+                {
+                    var applied = await installed.ApplySelectionAsync("user:" + actor, [.. wanted], ct).ConfigureAwait(false);
+                    if (!applied.Committed)
+                    {
+                        return new AdminSelectionCommit(true, next, [.. applied.Preview.Blockers.Select(b => new AdminSelectionProblem("", "installed-modules.json not written: " + b))]);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    return new AdminSelectionCommit(true, next, [new AdminSelectionProblem("", "installed-modules.json could not be written: " + ex.GetType().Name)]);
+                }
+            }
+
             return new AdminSelectionCommit(true, next, []);
         }
 
@@ -119,6 +156,13 @@ public sealed class PostgresModuleSelection(NpgsqlDataSource dataSource, TimePro
     public async Task<AdminRebuildStart> StartRebuildAsync(Guid actorPrincipalId, string idempotencyKey, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(idempotencyKey);
+
+        // A rebuild applies the install set, so it is held by the same gate as a selection change, before any lock or insert.
+        if (await RefusalAsync(actorPrincipalId, includeSettingGates: false, ct).ConfigureAwait(false) is { } refused)
+        {
+            return new AdminRebuildStart(false, null, refused);
+        }
+
         await using var connection = await dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var tx = await connection.BeginTransactionAsync(ct).ConfigureAwait(false);
 
@@ -174,6 +218,46 @@ public sealed class PostgresModuleSelection(NpgsqlDataSource dataSource, TimePro
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return new AdminRebuildStart(true, buildId.ToString("D"), null);
+    }
+
+    /// <summary>The first gate's refusal reason, or null when every gate allows the change. A gate that throws refuses (fail closed) with a code that carries no content.</summary>
+    private async ValueTask<string?> RefusalAsync(Guid actorPrincipalId, bool includeSettingGates, CancellationToken ct)
+    {
+        foreach (var gate in _installedGates)
+        {
+            try
+            {
+                if (gate.Refusal() is { } reason)
+                {
+                    return reason;
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                return GateFailedCode;
+            }
+        }
+
+        if (includeSettingGates)
+        {
+            var actor = actorPrincipalId.ToString("D");
+            foreach (var gate in _settingGates)
+            {
+                try
+                {
+                    if (await gate.RefusalAsync(SelectionKey, actor, ct).ConfigureAwait(false) is { } reason)
+                    {
+                        return reason;
+                    }
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    return GateFailedCode;
+                }
+            }
+        }
+
+        return null;
     }
 
     public async Task<RebuildJob?> ClaimNextAsync(CancellationToken ct = default)

@@ -33,12 +33,16 @@ public sealed class SearchToolHandler(ISearchTool search) : ICodingToolHandler
         SearchRequest request;
         try
         {
-            var args = new CodingToolArgs(toolCall.Args, "pattern", "glob", "max_results", "case_insensitive");
+            var args = new CodingToolArgs(toolCall.Args, "pattern", "glob", "max_results", "case_insensitive", "output_mode", "context", "offset", "literal");
             request = new SearchRequest(
                 args.RequiredString("pattern", _maxPattern),
                 args.OptionalString("glob", _maxGlob),
                 args.OptionalInt("max_results", 1, 1000, 100),
-                args.OptionalBool("case_insensitive", false));
+                args.OptionalBool("case_insensitive", false),
+                ParseMode(args.OptionalString("output_mode", 16) ?? "matches"),
+                args.OptionalInt("context", 0, 5, 0),
+                args.OptionalInt("offset", 0, 1_000_000, 0),
+                args.OptionalBool("literal", false));
         }
         catch (CodingToolArgumentException ex)
         {
@@ -50,10 +54,12 @@ public sealed class SearchToolHandler(ISearchTool search) : ICodingToolHandler
         {
             result = await search.SearchAsync(request, cancellationToken).ConfigureAwait(false);
         }
-        catch (ArgumentException)
+        catch (ArgumentException ex)
         {
-            // The search tool rejects patterns and globs it cannot run; the message can echo the input, so it is not passed on.
-            return CodingToolResults.Failure(CodingToolResults.MalformedCode, "The search request is not valid.", CodingToolResults.MalformedExitCode);
+            // The search tool's own messages are fixed text; a derived exception (such as a range error) can echo the input, so only
+            // a SearchRequestException message is passed on, to tell the model what to fix.
+            var detail = ex is SearchRequestException ? ex.Message : "The search request is not valid.";
+            return CodingToolResults.Failure(CodingToolResults.MalformedCode, detail, CodingToolResults.MalformedExitCode);
         }
         catch (RepoToolException)
         {
@@ -64,6 +70,21 @@ public sealed class SearchToolHandler(ISearchTool search) : ICodingToolHandler
         return new CodingToolOutput(new ExecOutcome(0), CodingToolResults.Json(w =>
         {
             w.WriteBoolean("truncated", result.Truncated);
+            if (request.Mode != SearchOutputMode.Matches)
+            {
+                w.WriteStartArray("files");
+                foreach (var file in result.Files)
+                {
+                    w.WriteStartObject();
+                    w.WriteString("path", file.Path);
+                    w.WriteNumber("count", file.Count);
+                    w.WriteEndObject();
+                }
+
+                w.WriteEndArray();
+                return;
+            }
+
             w.WriteStartArray("matches");
             foreach (var match in result.Matches)
             {
@@ -71,10 +92,23 @@ public sealed class SearchToolHandler(ISearchTool search) : ICodingToolHandler
                 w.WriteString("path", match.Path);
                 w.WriteNumber("line", match.Line);
                 w.WriteString("text", match.Text);
+                if (match.IsContext)
+                {
+                    w.WriteBoolean("context", true);
+                }
+
                 w.WriteEndObject();
             }
 
             w.WriteEndArray();
         }));
     }
+
+    private static SearchOutputMode ParseMode(string mode) => mode switch
+    {
+        "matches" => SearchOutputMode.Matches,
+        "files" => SearchOutputMode.Files,
+        "count" => SearchOutputMode.Count,
+        _ => throw new CodingToolArgumentException("output_mode", "must be 'matches', 'files' or 'count'"),
+    };
 }

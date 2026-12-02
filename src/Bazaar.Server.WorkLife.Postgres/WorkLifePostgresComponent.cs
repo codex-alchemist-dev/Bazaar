@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WorkLife.Scheduler.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -20,7 +21,9 @@ public sealed class WorkLifePostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["work-life:provider:postgres"]);
+        Provides: ["work-life:provider:postgres"],
+        Description: "Postgres provider for the Work-Life Simulation that stores agent schedules and availability.",
+        Tags: ["work-life", "data", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -29,6 +32,7 @@ public sealed class WorkLifePostgresComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarWorkLifePostgres();
     }

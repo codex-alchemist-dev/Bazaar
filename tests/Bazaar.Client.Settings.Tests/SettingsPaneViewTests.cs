@@ -49,6 +49,29 @@ public class SettingsPaneViewTests
     }
 
     [AvaloniaFact]
+    public async Task View_shows_the_server_address_block_only_when_the_head_hands_an_editor_over()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "bazaar-sp-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var editor = new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(dir), _ => null);
+            var with = new SettingsPaneViewModel(Descriptor(), new FakeClient(Snapshot(Operator)), editor);
+            await with.LoadAsync(TestContext.Current.CancellationToken);
+            var without = await LoadedAsync(Operator);
+
+            var withTexts = SettingsPaneView.Create(with).GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty).ToArray();
+            var withoutTexts = SettingsPaneView.Create(without).GetLogicalDescendants().OfType<TextBlock>().Select(t => t.Text ?? string.Empty).ToArray();
+
+            Assert.Contains("Server address", withTexts);
+            Assert.DoesNotContain("Server address", withoutTexts);
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task View_renders_groups_rows_editors_and_automation_names()
     {
         var pane = await LoadedAsync(Operator);

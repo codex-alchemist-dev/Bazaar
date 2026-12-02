@@ -1,9 +1,11 @@
 using Bazaar.Contracts.Wire;
+using Bazaar.Degradation;
 using Bazaar.Server.Constellation.Memory.Tools;
 using Bazaar.Server.Constellation.Memory.Trust;
 using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Hive.Settings;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Wire.Connection;
@@ -23,8 +25,8 @@ namespace Bazaar.Server.Hive;
 /// </summary>
 /// <remarks>
 /// Memory and Vault are soft dependencies: <see cref="HiveCopyService"/> writes through <see cref="IMemoryBatchSink"/> and reads
-/// through <see cref="IHiveNoteReader"/>, which those components provide. Without them the grant store, ledger and policy still
-/// resolve, and resolving the copy service fails with a message naming the missing service. The stores here are in-memory; the
+/// through <see cref="IHiveNoteReader"/>, which those components provide. Without Constellation the grant store, ledger and policy
+/// still resolve, and every copy is refused as unavailable instead of failing (docs/design/BAZAAR-COMPONENTS.md section 4.3). The stores here are in-memory; the
 /// Postgres provider (Bazaar.Server.Hive.Postgres, <c>AddBazaarHivePostgres</c>) replaces them when the host composes it.
 /// </remarks>
 public sealed class HiveComponent : ICdaxModule
@@ -41,13 +43,16 @@ public sealed class HiveComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:hive"],
-        SoftDependsOn: ["constellation", "vault"]);
+        SoftDependsOn: ["constellation", "vault"],
+        Description: "Hive Mind: copies procedural and failure lessons between projects under owner grants, with the grants stored in Postgres.",
+        Tags: ["memory", "company"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(ReadOptions(configuration.GetSection(SectionName)));
@@ -91,7 +96,7 @@ public sealed class HiveComponent : ICdaxModule
             sp.GetRequiredService<IHiveGrantStore>(),
             sp.GetRequiredService<IHiveCopyLedger>(),
             sp.GetRequiredService<IHiveNoteReader>(),
-            sp.GetRequiredService<IMemoryBatchSink>(),
+            sp.GetOptional<IMemoryBatchSink>("hive", "copy") ?? new UnavailableMemoryBatchSink(),
             sp.GetRequiredService<HiveCopyOptions>(),
             sp.GetService<TimeProvider>(),
             sp.GetRequiredService<IHiveKindSource>()));
@@ -157,4 +162,11 @@ public sealed class HiveComponent : ICdaxModule
 
         return options;
     }
+}
+
+/// <summary>Stands in for the memory writer when Constellation is not installed: every commit is refused, so a copy answers "unavailable".</summary>
+internal sealed class UnavailableMemoryBatchSink : IMemoryBatchSink
+{
+    public Task<MemoryCommitResult> CommitAsync(MemoryBatch batch, CancellationToken ct) =>
+        Task.FromResult(MemoryCommitResult.Failure("memory is unavailable: the constellation module is not installed"));
 }

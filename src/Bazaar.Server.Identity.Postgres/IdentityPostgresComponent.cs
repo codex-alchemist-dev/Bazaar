@@ -1,8 +1,10 @@
 using Bazaar.Server.Identity.Leases;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Identity.Postgres;
 
@@ -19,7 +21,10 @@ public sealed class IdentityPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["provider:identity-postgres"]);
+        SoftDependsOn: ["secrets", "identity-kek"],
+        Provides: ["provider:identity-postgres"],
+        Description: "Postgres identity provider with the read-only credential directory that the identity service looks people up in.",
+        Tags: ["identity", "provider", "data"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -28,7 +33,9 @@ public sealed class IdentityPostgresComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarPostgresCredentialDirectory();
+        services.TryAddSingleton<Cdax.Identity.Signing.ISigningKeyStore>(sp => new PostgresAsymmetricKeyStore(sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
     }
 }

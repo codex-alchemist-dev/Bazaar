@@ -20,10 +20,11 @@ public sealed partial class PullRequestVerificationWorker : BackgroundService, I
     private readonly IPullRequestVerifier _verifier;
     private readonly ICheckRunStore _store;
     private readonly VerificationOptions _options;
+    private readonly IVerificationCloneAuth? _auth;
     private readonly ILogger<PullRequestVerificationWorker> _logger;
 
     /// <summary>Creates the worker.</summary>
-    public PullRequestVerificationWorker(IPullRequestVerifier verifier, ICheckRunStore store, VerificationOptions options, ILogger<PullRequestVerificationWorker> logger)
+    public PullRequestVerificationWorker(IPullRequestVerifier verifier, ICheckRunStore store, VerificationOptions options, ILogger<PullRequestVerificationWorker> logger, IVerificationCloneAuth? auth = null)
     {
         ArgumentNullException.ThrowIfNull(verifier);
         ArgumentNullException.ThrowIfNull(store);
@@ -33,6 +34,7 @@ public sealed partial class PullRequestVerificationWorker : BackgroundService, I
         _store = store;
         _options = options;
         _logger = logger;
+        _auth = auth;
     }
 
     /// <inheritdoc />
@@ -100,7 +102,22 @@ public sealed partial class PullRequestVerificationWorker : BackgroundService, I
     {
         try
         {
-            var result = await _verifier.VerifyAsync(new PullRequestVerificationRequest(item.CloneLocation, "origin/" + item.BaseRef, item.HeadSha, item.Number), ct).ConfigureAwait(false);
+            CloneCredential? credential = null;
+            string? preflight = null;
+            if (_auth is not null)
+            {
+                var acquired = await _auth.AcquireAsync(item.RepoFullName, ct).ConfigureAwait(false);
+                credential = acquired.Credential;
+                preflight = acquired.IsAvailable ? null : $"No clone credential is available: {acquired.UnavailableReason}";
+                if (preflight is not null)
+                {
+                    LogUnavailable(_logger, item.RepoFullName, acquired.UnavailableReason ?? "unknown");
+                }
+            }
+
+            // A forge's pull request ref carries heads that no branch of the base repository names, such as a fork's.
+            var result = await _verifier.VerifyAsync(
+                new PullRequestVerificationRequest(item.CloneLocation, "origin/" + item.BaseRef, item.HeadSha, item.Number, credential, item.ExtraFetchRefs, preflight), ct).ConfigureAwait(false);
             LogVerified(_logger, item.RepoFullName, item.Number, result.Verdict);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -119,6 +136,9 @@ public sealed partial class PullRequestVerificationWorker : BackgroundService, I
     }
 
     private static string Key(PullRequestEvent e) => e.RepoFullName + "@" + e.HeadSha;
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Verification of {Repo} is unavailable, no clone credential: {Reason}.")]
+    private static partial void LogUnavailable(ILogger logger, string repo, string reason);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Verified {Repo}#{Number}: {Verdict}.")]
     private static partial void LogVerified(ILogger logger, string repo, int number, string verdict);

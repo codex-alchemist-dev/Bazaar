@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -23,13 +24,16 @@ public sealed class RoadmapComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vault", "kanban"],
-        Provides: ["feature:ryusei-roadmap"]);
+        Provides: ["feature:ryusei-roadmap"],
+        Description: "RyuseiFuda roadmap layer. Provides roadmap views over the planned work, stored as SQL views.",
+        Tags: ["company", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The IRoadmapStore comes from the storage provider (Bazaar.RyuseiFuda.Postgres).

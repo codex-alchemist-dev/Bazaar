@@ -22,7 +22,8 @@ public sealed class ReviewLedgerComponentTests
         var postgres = ReviewLedgerPostgresComponent.ManifestDefinition;
         Assert.Equal("review-ledger-postgres", postgres.Id);
         Assert.Equal(ComponentKind.Provider, postgres.Kind);
-        Assert.Equal(["review-ledger"], postgres.DependsOn);
+        Assert.Empty(postgres.DependsOn);
+        Assert.Equal(["review-ledger"], postgres.SoftDependsOn);
     }
 
     [Fact]

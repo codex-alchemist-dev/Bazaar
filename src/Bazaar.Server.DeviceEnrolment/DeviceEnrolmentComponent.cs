@@ -1,4 +1,5 @@
 using Bazaar.Server.Biometric;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,14 +18,17 @@ public sealed class DeviceEnrolmentComponent : ICdaxModule
         Id: "device-enrolment",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["biometric"],
-        Provides: ["feature:device-enrolment"]);
+        DependsOn: ["biometric", "remote"],
+        Provides: ["feature:device-enrolment"],
+        Description: "Owner device enrolment ceremony that uses the biometric verifier; attestation stays refused until a hardware verifier is composed.",
+        Tags: ["identity", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         if (string.IsNullOrWhiteSpace(configuration[BiometricNames.RelyingPartyIdKey]))
         {

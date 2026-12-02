@@ -109,7 +109,7 @@ public sealed class PostgresReactionTests(ReactionsDb db) : IClassFixture<Reacti
         var options = new GcReactionsOptions();
         return (
             new GcReactHandler(new GcLogWriter(db.DataSource, new NoNotifier()), access, store, broadcaster, new SlidingRateLimiter(clock, TimeSpan.FromMinutes(1)), options),
-            new GcReactionsHandler(access, store),
+            new GcReactionsHandler(access, store, new GcReactionsOptions()),
             new GcTypingHandler(access, new TypingTracker(clock), broadcaster, options),
             store);
     }

@@ -438,6 +438,10 @@ public sealed class KvmAdversarialTests
 
         public bool FileExists(string path) => Existing.Contains(path);
 
+        public bool IsFileLink(string path) => false;
+
+        public void DeleteFile(string path) => Existing.Remove(path);
+
         public void CreateDirectory(string path) => Created.Add(path);
 
         public Task WriteAllTextAsync(string path, string contents, CancellationToken ct)

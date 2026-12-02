@@ -1,3 +1,5 @@
+using Bazaar.Degradation;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -25,13 +27,16 @@ public sealed class WhatIfComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:what-if"]);
+        Provides: ["feature:what-if"],
+        Description: "What If Engine that runs hypothetical company scenarios; its SQL is embedded here.",
+        Tags: ["company", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarWhatIf(configuration);
     }
@@ -71,7 +76,5 @@ public static class WhatIfRegistration
         return services;
     }
 
-    private static InvalidOperationException Unbound(string port) => new(
-        $"What If port {port} has no production binding yet (docs/design/26-fun-systems.md section 3; docs/FEATURES.md). " +
-        "The What If Engine cannot run until the host binds it.");
+    private static PartUnavailableException Unbound(string port) => new(new DegradedPart("what-if", port, [port]));
 }

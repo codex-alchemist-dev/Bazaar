@@ -1,14 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <RootNamespace>Bazaar.Client.Chat</RootNamespace>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
   </PropertyGroup>
   <ItemGroup>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Transport.WebSocket\Bazaar.Client.Transport.WebSocket.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Abstractions\Bazaar.Client.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Chat.Abstractions\Bazaar.Client.Chat.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SignIn.Abstractions\Bazaar.Client.SignIn.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Presence\Bazaar.Client.Presence.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Presence.Abstractions\Bazaar.Client.Presence.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
   </ItemGroup>
 </Project>

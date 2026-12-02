@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Projects;
 using Bazaar.Server.Twin.Prose;
 using Bazaar.Server.Vault.Access;
@@ -31,13 +32,16 @@ public sealed class TwinComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:twin"],
-        SoftDependsOn: ["vault", "projects"]);
+        SoftDependsOn: ["vault", "projects"],
+        Description: "Digital Twin feature that indexes company facts and serves the twin pane payload to clients.",
+        Tags: ["company", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var repoPath = configuration.GetSection(SectionName)["VaultRepoPath"];
@@ -46,6 +50,11 @@ public sealed class TwinComponent : ICdaxModule
             string.IsNullOrWhiteSpace(repoPath) ? new NoTwinPageReader() : new VaultTwinPageReader(repoPath));
         services.TryAddSingleton<ITwinProjectTitles>(sp =>
             sp.GetService<IProjectStore>() is { } projects ? new ProjectStoreTitles(projects) : new NoTwinProjectTitles());
+        services.TryAddSingleton(sp => new TwinFactExtractor(sp.GetService<TimeProvider>()));
+        // One producer per extractor (doc 25 WP3). Each yields nothing until the module that owns its source registers the port.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITwinFactProducer, RepoDependencyFactProducer>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITwinFactProducer, PullRequestStateFactProducer>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ITwinFactProducer, CiRunFactProducer>());
         services.TryAddSingleton<ITwinFactSource>(sp => new StoreTwinFactSource(sp.GetRequiredService<ITwinFactStore>()));
         services.TryAddSingleton(sp => ReadRebuildOptions(configuration));
         services.TryAddSingleton<ITwinBuilder>(sp => new TwinBuilder(

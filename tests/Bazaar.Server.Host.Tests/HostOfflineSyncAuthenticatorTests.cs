@@ -1,5 +1,5 @@
 using Bazaar.Http.RateLimiting;
-using Bazaar.Server.Host.Components.OfflineSync;
+using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Http;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Wire.Connection;

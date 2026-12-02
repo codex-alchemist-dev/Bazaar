@@ -1,5 +1,5 @@
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.Host.Auth;
+using Bazaar.Server.SignIn.Tokens;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Kek;

@@ -57,12 +57,14 @@ public sealed class CompanyBuildTests
     }
 
     [Fact]
-    public void Compose_refuses_a_hard_cycle()
+    public void Compose_accepts_a_hard_cycle_and_pulls_in_both_members()
     {
         var catalogue = new[] { M("x", hard: ["y"]), M("y", hard: ["x"]) };
 
-        Assert.Throws<ComponentGraphException>(() =>
-            CompanyBuildComposer.Compose(catalogue, new CompanyBuildRequest("acme", ["x"])));
+        var plan = CompanyBuildComposer.Compose(catalogue, new CompanyBuildRequest("acme", ["x"]));
+
+        Assert.Equal(["x", "y"], plan.Modules.Select(m => m.Id));
+        Assert.Equal(["y"], plan.AddedDependencies);
     }
 
     [Fact]

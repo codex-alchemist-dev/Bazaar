@@ -52,7 +52,8 @@ public static class RegistrationEndpoints
             ? null
             : await AuthorizeBeginAsync(ctx, options, request.BootstrapCode);
 
-        if (request is null || principal is not { } who || SanitizeLabel(request.Label) is not { } label)
+        if (request is null || principal is not { } who || SanitizeLabel(request.Label) is not { } label
+            || !await services.GetRequiredService<IRegistrationPrincipalDirectory>().IsActivePersonAsync(who.PrincipalId, ctx.RequestAborted))
         {
             await DeniedAsync(ctx, now, "begin");
             return;
@@ -95,7 +96,8 @@ public static class RegistrationEndpoints
             ? null
             : services.GetRequiredService<AttestationVerifier>().Verify(challenge.Challenge, request.Attestation);
 
-        if (challenge is null || verified is null || !await StillAuthorizedAsync(ctx, options, challenge))
+        if (challenge is null || verified is null || !await StillAuthorizedAsync(ctx, options, challenge)
+            || !await services.GetRequiredService<IRegistrationPrincipalDirectory>().IsActivePersonAsync(challenge.PrincipalId, ctx.RequestAborted))
         {
             await DeniedAsync(ctx, now, "finish");
             return;

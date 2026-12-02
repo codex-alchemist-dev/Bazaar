@@ -139,7 +139,7 @@ Rules, from Resibo (deep-dive 31 section 2, `ExportProvider` protocol and error 
 
 ### 5.4 Data
 
-Migration namespace `export-framework`, folder `src/Bazaar.Server.ExportFramework/Data/Sql/export-framework/`.
+Component id `export-framework`; migration namespace `export_framework` (the component id with `-` as `_`, as `ComponentManifest.MigrationNamespace` derives it), folder `src/Bazaar.Server.ExportFramework/Data/Sql/export_framework/`.
 
 ```sql
 -- 0001_export_run.sql
@@ -511,7 +511,7 @@ The composite implements the existing `IBackupTarget`, so the backup component s
 ### 9.4 Data
 
 ```sql
--- namespace: archive-sync, src/Bazaar.Server.ArchiveSync/Data/Sql/archive-sync/0001_cursor.sql
+-- namespace: archive_sync (component id `archive-sync`, id with `-` as `_`), src/Bazaar.Server.ArchiveSync/Data/Sql/archive_sync/0001_cursor.sql
 CREATE TABLE archive_sync_target (
   target_id     text PRIMARY KEY,           -- operator-chosen id of a child
   kind          text NOT NULL,              -- 'restic-s3','restic-b2','custom',...
@@ -623,6 +623,7 @@ The rule (doc 01, owner 2026-10-24): GCs are append-only, never purged, edits ke
 ## 13. Security and privacy
 
 - Re-imported and exported content is untrusted until scanned: sandboxed parse, secret scan, `external` trust, as doc 44 (8.3, 8.5). Reader-session rules of doc 15 apply to agents that read imported text.
+- **Signature envelope [PROPOSED, 2026-11-30]:** the signature part of a round-trip token is an envelope, not bare bytes: one format byte (`0x01`), one algorithm byte (`1` = ECDSA P-256 with SHA-256, `2` = Ed25519), the key version as 4 bytes big-endian, then the signature. A verifier reads the algorithm from the envelope, so a later algorithm needs no token change. The signer is Identity's `export` key (doc 14).
 - A signed round-trip token prevents a submitter choosing their own base. The signing key stays in the Identity Service and never appears in an export.
 - Diff panes show personal field values only to a principal who could read the field. Audit entries for conflict decisions hold hashes of values for personal targets.
 - On-behalf-of decisions always record both principals.
@@ -687,3 +688,29 @@ Each is one project or file group with its own tests. Order is by dependency.
 8. Owner: should `ArchiveSync` mirror deletions ever be allowed beyond the erasure window (proposed: never)?
 9. Owner and counsel: processor terms for several offsite children (doc 33 Conflict 6 grows with each child).
 10. Whether the pane for Vault conflicts replaces doc 18's GC conflict card or only supplements it (proposed: supplements).
+
+## Implementation notes (2026-11-30, PROPOSED, owner confirmation pending)
+
+Built in `src/` (PRs #2122, #2129, #2188 and the doc 76 Postgres PR): `ExportFramework` with `Export.Jsonl` and `Export.Csv`, `Narrative`, `Reimport`, `ArchiveSync` and `.Postgres` stores. Differences from the sketches above:
+
+- Section 6.3: `reimport_session.snapshot_id` is nullable and `reimport_session.error` exists (migration `0004_session_error`), so rejected submissions with no snapshot keep their reason. `reimport_pending_write` and `reimport_rejected_field` (migration 0003) hold deferred writes and projection rejections.
+- Section 5.3: providers read data through an `IExportDataSource` seam (`ReadAsync(dataset, scope)`), implemented by the owning modules. Files are `{path, sha256, bytes, mediaType}`; `export.max_run_bytes` is a `long`. Export files use a directory store because `IBlobStore.StoreAsync` is content-addressed and needs the length up front, there is no (run, path) to hash index, deletes are not reference counted, and blob owner is a Guid while requesters are Principals; a blob-backed store needs those decided.
+- Section 8.4: narrative rows are ordered by `occurred_at` then `ctid` (no sequence column); a `seq` column needs an owner-approved migration.
+- Snapshot tokens: `ISnapshotSigner` and `ISnapshotTokenVerifier` fail closed until Identity gains an export-key signing port (ECDSA P-256, doc 44 section 6.3).
+- Not built: Xlsx, Markdown and other providers, Kanban/settings and Vault git reimport targets, restore verification report (section 10), client panes.
+
+### Owner doc gaps found while building the follow-ups (2026-11-30, PROPOSED)
+
+- Section 10 (doc 33): the drill planner uses a placeholder safety factor of 1.5 and a default RTO of 24 hours; neither number is in doc 33. Owner to set them.
+- Section 6.7: the client refuses a commit while any conflict is undecided; the doc does not say whether a partial commit is allowed.
+- Section 6.4: `ISettingStore` has no secret flag on `SettingDefinition`, so the settings reimport target uses a name heuristic that over-blocks. A `Secret` flag on the definition would replace it.
+- Section 6.5: the Vault target writes a branch `import/<session>/<8-hex path hash>` per file and applies against head; the real three-way merge lives in `VaultImportMerger`, and the reimport service has no GitMerge hook. A Git adapter for import branches is not built (fail-closed port).
+- Section 5.2: the `md.tree` row shape and the `vault_files` dataset are assumptions; the doc does not define them. Kanban title, due date and links have no writer, so they are not reimportable.
+
+### Wire routes as built (2026-11-30, PROPOSED, owner confirmation pending)
+
+Section 7 asks for wire types in `Bazaar.Contracts` namespace `Reimport`. Built: `Bazaar.Contracts.Reimport` and route module `Bazaar.Server.Reimport.Http` under `/api/reimport/v1/`: open sessions, get, decide (`observedOurs` mismatch answers Stale with the fresh view and writes nothing), group decide (the reviewed id set must equal the group's open conflicts and the confirmation key must match) and commit (refused while any conflict is undecided). Owner and human members only; the actor is always the authenticated principal; a non-submitter sees 404. `IReimportService` and the session stores gained `ListOpenAsync` for resume. The session label has no server source and is synthesised as `Re-import <first 8 chars of the source hash>`.
+
+### Client heads and Android layout (2026-11-30, PROPOSED, owner confirmation pending)
+
+The Linux, Windows and Android heads supply the Re-import port through an HTTP adapter (`Bazaar.Client.Reimport.Http`). The port exposes both the per-conflict decide, which carries the ours value the person saw, and the group decide, whose server route carries no seen ours value; the pane keeps deciding field by field so a changed ours is never overwritten unseen. Android registers the Re-import pane (and the Support, StatusIncidents, HardwareProbe, Watchdog and SleepWake panes, docs 70, 74, 75, 77) off by default; their phone layout is not designed and stays open until the owner specifies it.

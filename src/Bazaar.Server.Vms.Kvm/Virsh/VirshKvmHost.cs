@@ -1,3 +1,7 @@
+using System.Globalization;
+using System.Xml;
+using System.Xml.Linq;
+
 namespace Bazaar.Server.Vms.Kvm.Virsh;
 
 /// <summary>Settings of the virsh adapter.</summary>
@@ -21,7 +25,7 @@ public sealed record VirshKvmOptions(
 /// argument list, so nothing is shell-parsed. Every name is validated against <see cref="KvmNames"/> and every path is checked before
 /// any process starts.
 /// </summary>
-public sealed class VirshKvmHost : IKvmHost
+public sealed partial class VirshKvmHost : IKvmHost
 {
     private const string _diskFileName = "disk.qcow2";
     private const string _domainFileName = "domain.xml";
@@ -192,6 +196,34 @@ public sealed class VirshKvmHost : IKvmHost
     }
 
     /// <inheritdoc />
+    public Task DeleteParentDiskAsync(string parentDiskPath, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        ValidatePath(parentDiskPath, nameof(parentDiskPath));
+        if (!ParentFileName().IsMatch(Path.GetFileName(parentDiskPath)))
+        {
+            throw new ArgumentException("A parent disk file is named <32 hex digits>.qcow2.", nameof(parentDiskPath));
+        }
+
+        // Children and domain files live in the VM directory; a parent never does. Refusing here keeps a caller from deleting a live disk.
+        if (IsInside(_options.VmDirectory, parentDiskPath))
+        {
+            throw new ArgumentException("The parent disk must not be inside the VM directory.", nameof(parentDiskPath));
+        }
+
+        if (_files.FileExists(parentDiskPath) && _files.IsFileLink(parentDiskPath))
+        {
+            throw new InvalidOperationException("The parent disk is a link; refusing to delete through it.");
+        }
+
+        _files.DeleteFile(parentDiskPath);
+        return Task.CompletedTask;
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex("^[0-9a-f]{32}\\.qcow2$")]
+    private static partial System.Text.RegularExpressions.Regex ParentFileName();
+
+    /// <inheritdoc />
     public async Task<KvmDomainState> GetStateAsync(string domainName, CancellationToken ct)
     {
         RequireDomain(domainName);
@@ -223,6 +255,62 @@ public sealed class VirshKvmHost : IKvmHost
             default:
                 throw new KvmCommandException($"virsh domstate returned an unknown state '{text}' for '{domainName}'.");
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<uint?> GetVsockCidAsync(string domainName, CancellationToken ct)
+    {
+        RequireDomain(domainName);
+        var result = await RunVirshAsync(["dumpxml", domainName], ct);
+        if (result.ExitCode != 0)
+        {
+            if (IsMissing(result))
+            {
+                return null;
+            }
+
+            throw Failure("virsh dumpxml", result);
+        }
+
+        return ParseVsockCid(domainName, result.StdOut);
+    }
+
+    /// <summary>
+    /// Reads <c>devices/vsock/cid/@address</c> from a domain XML with a non-DTD reader. The XML is never echoed in an exception: a malformed
+    /// document or an unreadable address throws <see cref="KvmCommandException"/> with the domain name only.
+    /// </summary>
+    private static uint? ParseVsockCid(string domainName, string xml)
+    {
+        XDocument document;
+        try
+        {
+            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+            using var reader = XmlReader.Create(new StringReader(xml), settings);
+            document = XDocument.Load(reader);
+        }
+        catch (XmlException ex)
+        {
+            throw new KvmCommandException($"virsh dumpxml returned malformed XML for '{domainName}'.", ex);
+        }
+
+        var cid = document.Root?.Element("devices")?.Element("vsock")?.Element("cid");
+        if (cid is null)
+        {
+            return null;
+        }
+
+        var address = cid.Attribute("address")?.Value;
+        if (address is null)
+        {
+            return null;
+        }
+
+        if (!uint.TryParse(address, NumberStyles.None, CultureInfo.InvariantCulture, out var value))
+        {
+            throw new KvmCommandException($"virsh dumpxml returned an unreadable vsock CID for '{domainName}'.");
+        }
+
+        return value;
     }
 
     private static bool IsMissing(KvmCommandResult result) =>
@@ -267,7 +355,7 @@ public sealed class VirshKvmHost : IKvmHost
         }
     }
 
-    private static void ValidateConnectionUri(string uri)
+    internal static void ValidateConnectionUri(string uri)
     {
         if (string.IsNullOrEmpty(uri) || uri[0] == '-' || uri.Any(char.IsControl) || uri.Any(char.IsWhiteSpace))
         {

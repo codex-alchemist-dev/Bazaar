@@ -30,6 +30,15 @@ public sealed class VaultGraphSource(IVaultGraphIndex index, Guid vaultId) : ICo
             : new VaultCaller(IsOwner: false, viewer.AgentOwner) { Projects = viewer.Projects.ToHashSet(StringComparer.Ordinal) };
         var docIds = await index.ListReadableDocIdsAsync(vaultId, caller, cancellationToken).ConfigureAwait(false);
         var links = await index.ListResolvedLinksAsync(vaultId, cancellationToken).ConfigureAwait(false);
-        return VaultGraphProjection.Build(docIds, links);
+        var snapshot = VaultGraphProjection.Build(docIds, links);
+
+        // Titles for the nodes the viewer may read (the same ids; no title of a hidden note is read into the answer).
+        var visible = snapshot.Nodes.Select(n => n.Id).ToHashSet(StringComparer.Ordinal);
+        var titles = (await index.ListEntriesAsync(vaultId, cancellationToken).ConfigureAwait(false))
+            .Where(e => !string.IsNullOrWhiteSpace(e.Title) && visible.Contains(e.DocId.ToString("D")))
+            .ToDictionary(e => e.DocId.ToString("D"), e => e.Title!, StringComparer.Ordinal);
+        return titles.Count == 0
+            ? snapshot
+            : snapshot with { Nodes = [.. snapshot.Nodes.Select(n => titles.TryGetValue(n.Id, out var title) ? n with { Label = title } : n)] };
     }
 }

@@ -17,6 +17,10 @@ namespace Bazaar.Contracts.Wire;
 /// <param name="Mentions">Principals mentioned.</param>
 /// <param name="ReplyToN">Sequence number of the entry this replies to.</param>
 /// <param name="Withdrawn">True when the current version was withdrawn by an import; <paramref name="Text"/> is then a placeholder.</param>
+/// <param name="AuthorRole">Role badge text [PROPOSED, doc 02]: <c>owner</c>, <c>human</c>, or an agent's free-text role. Null when unknown. Wire 1.1.</param>
+/// <param name="AuthorModel">Model badge label such as <c>Haiku 5.5</c>, agents only [PROPOSED, doc 02]. Null when unknown. Wire 1.1.</param>
+/// <param name="CostAmount">What the turn that wrote the message cost [PROPOSED, doc 02, doc 23]. Null with <paramref name="CostUnit"/> when unknown, never zero for unknown. Wire 1.1.</param>
+/// <param name="CostUnit">Unit of <paramref name="CostAmount"/>, such as <c>usd</c>. Null when the amount is null. Wire 1.1.</param>
 [WirePayload(WireTypes.GcMessage)]
 public sealed record WireGcMessage(
     Guid GcId,
@@ -29,15 +33,35 @@ public sealed record WireGcMessage(
     bool Edited,
     IReadOnlyList<Guid> Mentions,
     long? ReplyToN,
-    bool Withdrawn = false);
+    bool Withdrawn = false,
+    string? AuthorRole = null,
+    string? AuthorModel = null,
+    decimal? CostAmount = null,
+    string? CostUnit = null);
 
 /// <summary>Request <c>gc.send</c>. The envelope <c>id</c> is the idempotency key.</summary>
 /// <param name="GcId">The group chat.</param>
 /// <param name="Text">Message text.</param>
 /// <param name="Mentions">Principals mentioned.</param>
 /// <param name="ReplyToN">Sequence number replied to.</param>
+/// <param name="MentionSpans">
+/// [PROPOSED, wire 1.4] Structured mention spans over <paramref name="Text"/> (docs/design/01 "Mentions"). When present, the
+/// server derives the message's mentions from the valid spans and ignores <paramref name="Mentions"/>; an invalid span is
+/// dropped and its text stays plain. When null the id-only behaviour of <paramref name="Mentions"/> is unchanged.
+/// </param>
 [WirePayload(WireTypes.GcSend)]
-public sealed record GcSend(Guid GcId, string Text, IReadOnlyList<Guid>? Mentions, long? ReplyToN);
+public sealed record GcSend(Guid GcId, string Text, IReadOnlyList<Guid>? Mentions, long? ReplyToN, IReadOnlyList<WireMentionSpan>? MentionSpans = null);
+
+/// <summary>
+/// [PROPOSED, wire 1.4] One structured mention in a <c>gc.send</c> body: the text slice <c>[Start, Start + Length)</c> is the
+/// mention (it begins with <c>@</c>) and names <c>PrincipalId</c>. Offsets count UTF-16 code units of <c>Text</c> exactly as sent
+/// (the unit of .NET and JavaScript string indexes), so an emoji outside the BMP counts as two.
+/// </summary>
+/// <param name="Start">Zero-based UTF-16 offset of the first unit of the mention text.</param>
+/// <param name="Length">Number of UTF-16 units the mention covers.</param>
+/// <param name="PrincipalId">The stable principal id the client resolved the handle to.</param>
+[WirePayload]
+public sealed record WireMentionSpan(int Start, int Length, Guid PrincipalId);
 
 /// <summary>Request <c>gc.edit</c>: replaces the text of a message the sender wrote. The envelope <c>id</c> is the idempotency key.</summary>
 /// <param name="GcId">The group chat.</param>
@@ -59,6 +83,27 @@ public sealed record GcMemberAdd(Guid GcId, Guid PrincipalId, PrincipalKind Kind
 /// <param name="PrincipalId">The principal to remove.</param>
 [WirePayload(WireTypes.GcMemberRemove)]
 public sealed record GcMemberRemove(Guid GcId, Guid PrincipalId);
+
+/// <summary>
+/// [PROPOSED] Request <c>gc.archive</c>: archives a GC (docs/design/01, "Attachments, embeds, archiving"). Owner only. The envelope
+/// <c>id</c> is the idempotency key. Nothing is deleted; children are not archived.
+/// </summary>
+/// <param name="GcId">The group chat.</param>
+[WirePayload(WireTypes.GcArchive)]
+public sealed record GcArchive(Guid GcId);
+
+/// <summary>
+/// [PROPOSED] Request <c>gc.unarchive</c>: unarchives a GC. The owner always may; any active member may when the operator setting
+/// <c>gc.unarchive_policy</c> is <c>any-member</c>. The envelope <c>id</c> is the idempotency key.
+/// </summary>
+/// <param name="GcId">The group chat.</param>
+[WirePayload(WireTypes.GcUnarchive)]
+public sealed record GcUnarchive(Guid GcId);
+
+/// <summary>[PROPOSED] Response to <c>gc.archive</c> and <c>gc.unarchive</c>.</summary>
+/// <param name="N">The seq of the system event that archived or unarchived the GC.</param>
+[WirePayload]
+public sealed record GcArchiveResult(long N);
 
 /// <summary>Response to <c>gc.send</c>.</summary>
 /// <param name="N">The assigned log sequence number.</param>

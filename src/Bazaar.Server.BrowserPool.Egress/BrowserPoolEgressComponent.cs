@@ -1,4 +1,5 @@
 using Bazaar.Server.BrowserPool.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmEgress;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -22,7 +23,10 @@ public sealed class BrowserPoolEgressComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["browser-pool"],
-        Provides: ["browser-pool:egress"]);
+        SoftDependsOn: ["vm-egress"],
+        Provides: ["browser-pool:egress"],
+        Description: "Connects the browser pool to the per-agent egress proxy, so browsers reach only allowed destinations.",
+        Tags: ["browser", "security"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -31,6 +35,7 @@ public sealed class BrowserPoolEgressComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton(PoolEgressOptions.Bind(configuration));

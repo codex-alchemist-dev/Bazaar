@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Portability.Sandbox;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -18,7 +19,10 @@ public sealed class PortabilityImporterDocxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["portability-importers:docx"]);
+        Provides: ["portability-importers:docx"],
+        EnabledByDefault: false,
+        Description: "Imports Word .docx documents into Bazaar, running only inside the parser sandbox.",
+        Tags: ["portability", "integration"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -27,6 +31,7 @@ public sealed class PortabilityImporterDocxComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton(new ParserImporterAssembly(typeof(PortabilityImporterDocxComponent).Assembly.Location));
     }

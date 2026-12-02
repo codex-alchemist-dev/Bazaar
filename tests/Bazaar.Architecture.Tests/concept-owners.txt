@@ -1,0 +1,10 @@
+# One owner per concept (docs/design/85, DECISIONS-LOG line 553). Format: concept | owner path prefix | regex that identifies an implementation.
+# A source file under src/ or external/*/src/ that matches the regex outside the owner prefix is a second implementation.
+# Known second implementations are listed in concept-owners-baseline.txt, which only shrinks.
+lease-retry-queue | external/Module.Jobs/ | FOR UPDATE SKIP LOCKED
+circuit-breaker | external/Module.Kodo/src/Cdax.Kodo.Contracts/Probes/ | \bclass\s+CircuitBreaker\b
+self-check-runner | external/Module.Kodo/src/Kodo/Testing/ | \bclass\s+SelfCheckRunner\b
+health-rollup | external/Module.Status/ | \b(class|record)\s+(HealthRollup|ModuleHealthAggregator)\b
+update-decision | external/Module.Ouroboros/ | \b(enum|record|struct|class)\s+(UpdateDecision|MaintenanceWindow)\b
+pg-test-fixture | external/Database.Module.Postgres/ | \bclass\s+PgFixture\b
+# module-manifest is deliberately absent: owner not yet decided (Cdax.Core ComponentManifest, Kodo ModuleManifest, Bazaar.Contracts ModuleManifest; doc 85 is silent).

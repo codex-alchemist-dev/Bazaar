@@ -162,7 +162,7 @@ A snapshot is a small set of static files, rendered by the server:
 | `status.css` | Styling (the page loads no external font, script or image) |
 | `freshness.js` | Optional, same-origin, no network calls: compares the current time with `valid_until` and shows a "this page may be out of date" banner |
 | `status.json` | The same data for programs (schema `bazaar.status/1`: `generatedAt`, `validUntil`, `components[]`, `incidents[]`, `maintenance[]`, `uptime`) |
-| `status.json.sig` | Detached Ed25519 signature over the canonical JSON (RFC 8785), if signing is on |
+| `status.json.sig` | Detached signature over the canonical JSON (RFC 8785), if signing is on. The file is `alg=`, `key=` and `sig=` lines, so a verifier chooses the algorithm by name. **PROPOSED (2026-11-30, owner pending):** until an Ed25519 engine is bound in Identity (doc 14), `alg` is `ecdsa-p256-sha256` (IEEE P1363 `r \|\| s`, base64) and `key` is `status-<version>`; `ed25519` is added later without a format change |
 | `feed.atom` | Atom feed of incident updates |
 | `history/<yyyy-mm>.json` | Resolved incidents by month (older ones are not re-rendered into the main page) |
 
@@ -215,6 +215,8 @@ The module keeps `status-cache/` in its own data directory: the last good bundle
 - replays the journal into Postgres when it returns, idempotently by record hash.
 
 This is deliberately separate from Kodo's journal spill (doc 46 section 7.5): different records, different owner, and a status edit must be possible when Kodo itself is unhealthy. The shared idea is a hash-chained local file; sharing the code is OPEN (section 14, question 7).
+
+> **PROPOSED amendment (coordinator ruling 2026-11-30, owner confirmation pending):** doc 48 section 5.5a keeps hash chains in Tabula only, and the `AuditHashChainGuard` architecture test enforces it. So the local status journal is a plain append-only file in which each entry carries a SHA-256 digest of its own content and a sequence number, with no previous-entry link. Each offline update also appends a `status.incident.update` entry through `IAuditLog` (Tabula), written before the journal entry; when Tabula is unreachable the offline update is refused. Tamper evidence for the sequence comes from the audit entry, not from a local chain. The text above stays until the owner confirms. Implementation: `Bazaar.Server.StatusIncidents` (`StatusLocalCache`, `OfflineStatusUpdater`).
 
 If the whole server is down, no one can publish through Bazaar. The documented fallback is the sink itself: the operator edits `status.json` and `index.html` at the host (for GitHub Pages, a commit). The schema `bazaar.status/1` is published so a hand edit is valid. A hand edit has no signature; the page then shows "unsigned update" when signing is on. This is a stated limit, not a gap to hide.
 
@@ -597,3 +599,24 @@ Each is one project or file group with tests, its own branch `agent/<wp-id>`, me
 11. **First-wave sinks.** FileSystem, GitHub Pages and S3 are proposed; the owner may name the host the owner's install will use first.
 12. **Public component names and the default uptime figure** for the owner's own instance, including whether the owner's page is public at all.
 13. **External email to tickets** (a support mailbox): wanted, and via a reader session.
+
+## Implementation notes (2026-11-30, PROPOSED, owner confirmation pending)
+
+Built in `src/` (PRs #2169, the doc 77 Postgres PR and the optional-modules PR): `StatusIncidents` with sinks FileSystem, GitHubPages and S3, `Support`, `.Postgres` stores, `KodoBridge`, `Support.GcBridge`, `StatusIncidents.Subscribers` and the Conduit `IExposureState`. Differences and gaps:
+
+- Migrations live under `Sql/components/status_incidents/` and `Sql/components/support/` (namespace with `_`), not `Data/Sql/status-incidents/`.
+- Subscribers declare `SoftDependsOn` both `email` and `mail-delivery` (the mail ports need the latter). Section 16 has no subscriber schema, so no subscriber store exists yet; audit kinds `status.subscriber.add`, `.remove` and `.notify` and the capability `status.settings` are placeholders.
+- `Support.Sla` is not built: section 9.9 names no fields, targets or rules. The `/public-status/*` route is not built (needs an Abstractions port and a Host edit). `support.agent.cooldown_minutes` defaults to 5.
+- `StatusIncidents.IdentitySigner` is not built: Identity has no asymmetric key kind or sign-bytes and public-key-export port (only HMAC bearer tokens), and section 7 needs a detached Ed25519 signature.
+- `PeerToPeer` exposure is treated as `Public` (the protective reading) until question 5 is answered. The Kodo bridge derives its single incident from the `frozen` state with ref `incident-mode`, because Kodo's snapshot has no incident id.
+
+### Owner doc gaps found while building the follow-ups (2026-11-30, PROPOSED)
+
+- Section 9.9 (`Support.Sla`): names "priorities and response targets" only. Needed before any code: fields, targets, clocks, pause rules.
+- Section 16 and section 4.3 (`Subscribers`): no subscriber table, so no store exists. Needed: list, consent note, delivered keys; the audit kinds and the capability that manages the list.
+- Section 7.5: the `/public-status/*` route needs a port in `StatusIncidents.Abstractions` that exposes the latest bundle, plus a Host route mapping.
+- Sections 9.2 and 11 (client panes): the wire records and routes for tickets, status publishing, Reimport and hardware upload are specified nowhere; the route modules named in the wire-route PRs follow the pane ports. Pane mnemonics beyond `sup`, `supn`, `supq`, `stat` and `statp` (for example `reim`, `hw`, `kwatch`, `ksleep`) are picks, not doc names.
+
+### Wire routes as built (2026-11-30, PROPOSED, owner confirmation pending)
+
+`Bazaar.Server.Support.Http`: `GET support/access`, `GET|POST support/tickets`, `GET support/tickets/{id}`, `POST .../messages`, `.../status`, `.../assign`, `GET .../links`, `GET support/incidents/open`. A denied thread read looks like a missing ticket. `Bazaar.Server.StatusIncidents.Http`: `GET status/overview`, `GET status/maintenance`, `POST status/incidents/{id}/lint`, `PUT .../updates/{seq}`, `GET .../preview`, `POST .../publish`; owner and human callers only. Publish checks `status.incident.publish`, then the preview content hash (stale hash is 409 and publishes nothing). The preview is the incident title plus phase-prefixed updates, not the rendered public page: showing the exact page needs a snapshot-preview API in the module. A new update is accepted only at sequence max plus one, and an edit cannot change an update's phase.

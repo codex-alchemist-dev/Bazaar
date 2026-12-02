@@ -86,7 +86,6 @@ public sealed class HttpVaultAccessTests(VaultDb db) : IClassFixture<VaultDb>, I
         builder.Services.AddBazaarBlobFileSystem(builder.Configuration);
         builder.Services.AddBazaarHttpRateLimiting(builder.Configuration);
         var app = builder.Build();
-        app.MapBazaarHttpSurface();
         await app.StartAsync(Ct);
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         return (app, new HttpClient { BaseAddress = new Uri(address) });

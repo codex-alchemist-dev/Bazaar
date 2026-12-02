@@ -1,4 +1,5 @@
 using Bazaar.Server.BrowserPool.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -21,7 +22,9 @@ public sealed class BrowserPoolComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["browser-pool:sessions"],
-        SoftDependsOn: ["vms", "browser", "security", "audit", "vm-display"]);
+        SoftDependsOn: ["vms", "browser", "security", "audit", "vm-display"],
+        Description: "Shared browser pool for agents. Starts browser sessions only through its gate, egress and VM ports, failing closed by default.",
+        Tags: ["browser", "agents"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -30,6 +33,7 @@ public sealed class BrowserPoolComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddOptions<BrowserPoolOptions>()

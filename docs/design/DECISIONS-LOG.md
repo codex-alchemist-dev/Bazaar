@@ -449,7 +449,7 @@ Note: this round is numbered 23 as the owner asked. Rounds 23 (2026-11-11) and 2
 | Unbound agent posts | Refused by default. The operator may turn the requirement off while onboarding (`gc.require_soul_binding`, configuration `Bazaar:Gc:AgentPost:RequireSoulBinding`, shipped default on). | 07 |
 | Loop-guard trip | Writes `guard_event`, one idempotent system notice and the Psych Ward hand-off (default no-op until doc 26 is built); the post is refused. | 06 |
 | Binding writers | `ISoulBindingAdmin.BindAsync` is for the hire flow, which does not exist on the server yet; `RetirementCoordinator` ends the binding first. Until a hire flow exists, an unbound agent cannot post with the default setting. | 06, 07 |
-| Not done in this change | Mention depth (needs the wake's depth on the inbox row, which doc 06 owns) and @here/@all agent broadcasts (needs the broadcast rate counter; #438 keeps them ignored). | 06, 01 |
+| Not done in this change | Mention depth (needs the wake's depth on the inbox row, which doc 06 owns). @here/@all were left out here and are now handled, see Round 46. | 06, 01 |
 
 ## Round 29 (2026-11-19): Encrypted data folder
 
@@ -587,6 +587,7 @@ See doc 06 "Wake loop default" and doc 38.
 | There is one KEK contract: `IKekProvider` in `Bazaar.Server.Identity.Kek.Abstractions`, key-id aware. `KekId` names the KEK new wraps use; `UnwrapAsync(keyId, wrapped, associatedData)` refuses a wrap made under a KEK id the provider does not hold. The duplicate `Bazaar.Secrets.Abstractions.IKekProvider` is removed, and `Bazaar.Secrets` uses the Identity contract directly | DECIDED (coordinator, 2026-11-29, per doc 40 canonical KEK) | 40, 14 |
 | Every KEK provider module (file, DPAPI, TPM, OpenBao, Linux keyring, Windows secret store, software reference) implements this one contract. `SecretsKekAdapter` is removed; no bridge remains | DECIDED | 40, 14, 61 |
 | Sealing and the secret store keep one custody path under the single host KEK, so a provider switch stays one re-wrap | DECIDED | 40, 61 |
+| The start-screen "since last seen" dashboard is its own module: `Bazaar.Server.Dashboard` (assembler and `GET /dashboard/since-last-seen`), `Bazaar.Server.Dashboard.Abstractions` (`IDashboardSectionSource`) and `Bazaar.Server.Dashboard.Gc` (unread GCs, messages and mentions from the GC catch-up read). Sections are pluggable and ordered by `client.dashboard.order`; the doc 27 default order (awaiting you first) is used where doc 28 lists unread and mentions first | PROPOSED (agent, 2026-11-30; owner to confirm the order and the route) | 02, 27, 28 |
 
 ## Round 42 (2026-11-30): required data volume, owner approval verifier
 
@@ -615,3 +616,19 @@ All entries are PROPOSED, owner pending. They apply the DECIDED round 41 (one cu
 | Each OS provider registers its own `IKekProviderRegistration` behind its own platform guard; the secret store composition does no OS check and, with no provider registered, fails closed when the store is first resolved | PROPOSED (owner pending) | 14 |
 | `ISecretStore` over `secret_scope_key` and `secret_record` is the one secret store. `soul_dek` is retired and `credential` loses its ciphertext columns (it stays as the registry), in three steps: copy (legacy rows untouched, marked `copied_at`), switch readers, drop in a later migration that refuses while a live row is uncopied. GitHub App keys and the signing key wraps move first | PROPOSED (owner pending) | 14 |
 | The Windows CNG KEK (`Bazaar.Secrets.Windows`, TPM where present) is not selectable: `identity.kek_provider` is the DECIDED enum `dpapi`, `file`, `tpm`, `openbao`, and a fifth value is the owner's call | OPEN (owner) | 14 |
+
+## Round 45 (2026-11-30): Identity gains an asymmetric signing key kind
+
+| Decision | Status | Docs |
+|---|---|---|
+| Identity holds named signing keys (purposes `export`, `status`, `update`) with create, rotate, sign, verify and public-key export. No method returns a private key. Keys are sealed under the one KEK, and rotation needs approval (floor on). Algorithms: ECDSA P-256 built in; Ed25519 is a contract value that needs a supplied engine, because the .NET base library has none | PROPOSED (owner pending) | 14, 44, 76, 77 |
+| Whether doc 77 `status.json.sig` may use ECDSA P-256 until an Ed25519 engine exists, and who holds the update signing key, are not decided here | OPEN (owner) | 46, 49, 77 |
+
+## Round 46 (2026-11-30): broadcast mentions (@here, @all) [PROPOSED, owner pending]
+
+| Decision | Detail | Docs |
+|---|---|---|
+| Broadcast mentions | Supersedes the "@here and @all are ignored" line of #438. The owner may always broadcast; a human co-member never; an agent only under `gc.broadcast_mentions = owner-and-agents-rate-limited` and within `gc.broadcast_mention_rate_per_hour` (default 2 [PROPOSED]) per GC and sender per hour. An allowed broadcast mentions every active member but the author (same `gc_mention` and inbox rows as individual mentions). A denied one is posted as plain text, not refused. | 01 |
+| Rate counter | In-memory sliding one-hour window per (GC, sender) in `Bazaar.Server.Mentions`, behind `IBroadcastRateCounter`; a restart resets it. A Postgres-backed count can replace it. | 01 |
+| Degradation | A missing or failing settings store, limit source or counter leaves owner-only in force. | 01 |
+| Not done | `@owner` for a non-member owner (the writer validates targets against active members) and human mention spans (the wire carries ids, no spans). Both need the owner's call on the wire contract. | 01 |

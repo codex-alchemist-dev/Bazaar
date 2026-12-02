@@ -84,7 +84,11 @@ public static class LinuxTheme
             return normalised;
         }
 
-        var dictionary = Build(BundledThemes.Load(normalised));
+        var theme = BundledThemes.Load(normalised);
+        var dictionary = Build(theme);
+        // Controls take their default text colour from the Fluent variant, not from the Bazaar tokens, so the variant follows the
+        // theme's base background. Without this a dark theme on a light system variant draws black text on a dark surface.
+        app.RequestedThemeVariant = VariantFor(theme);
         var merged = app.Resources.MergedDictionaries;
         if (_applied is not null)
         {
@@ -95,6 +99,15 @@ public static class LinuxTheme
         _applied = dictionary;
         Current = normalised;
         return normalised;
+    }
+
+    /// <summary>Dark when the theme's base background is darker than mid grey, else light, so default control text contrasts with it.</summary>
+    public static Avalonia.Styling.ThemeVariant VariantFor(ThemeDefinition theme)
+    {
+        ArgumentNullException.ThrowIfNull(theme);
+        var colour = Color.Parse(ToAvaloniaColour(theme.Tokens["color.background.base"]));
+        var luminance = ((0.2126 * colour.R) + (0.7152 * colour.G) + (0.0722 * colour.B)) / 255.0;
+        return luminance < 0.5 ? Avalonia.Styling.ThemeVariant.Dark : Avalonia.Styling.ThemeVariant.Light;
     }
 
     /// <summary>Builds the resource dictionary for a validated theme, with the keys <see cref="AvaloniaThemeGenerator"/> emits.</summary>

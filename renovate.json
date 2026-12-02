@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Prerelease tracking for NuGet packages that Dependabot cannot follow (Dependabot has no documented opt-in for prereleases). Renovate only touches the packages listed below; everything else stays with Dependabot. Inert until the Renovate GitHub App is installed on the repository.",
+  "description": "Stable-version tracking for NuGet packages that Dependabot hands over to Renovate (see dependabot.yml). Main pins only ever move to stable releases. Prereleases are NOT proposed here: they are built and tested by the Day zero workflow (.github/workflows/day-zero.yml, preview-packages lane), which overrides pins on a runner copy and publishes a version table. Renovate only touches the packages listed below; inert until the Renovate GitHub App is installed on the repository.",
   "enabledManagers": [
     "nuget"
   ],
@@ -25,7 +25,7 @@
       "enabled": false
     },
     {
-      "description": "Tracked: follow prereleases as well as stable releases (see docs/FORWARD-FACING.md).",
+      "description": "Tracked: stable releases only. Prereleases (Npgsql 11, Avalonia 12.x previews, StackExchange.Redis 4.x alpha and so on) are tested by the day-zero preview lane, never proposed as main pins (docs/FORWARD-FACING.md, Day-zero pipeline).",
       "matchManagers": [
         "nuget"
       ],
@@ -43,21 +43,6 @@
         "LibGit2Sharp"
       ],
       "enabled": true,
-      "ignoreUnstable": false
-    },
-    {
-      "description": "Skip prerelease MAJOR bumps (for example StackExchange.Redis 4.0.x alpha, PR 596) until a stable release exists. Stable majors and prerelease minor/patch updates still flow. .NET runtime-aligned packages (Microsoft.*, Npgsql 11 previews) keep intentional prerelease tracking.",
-      "matchManagers": [
-        "nuget"
-      ],
-      "matchPackageNames": [
-        "*",
-        "!Microsoft.*",
-        "!Npgsql"
-      ],
-      "matchUpdateTypes": [
-        "major"
-      ],
       "ignoreUnstable": true
     },
     {

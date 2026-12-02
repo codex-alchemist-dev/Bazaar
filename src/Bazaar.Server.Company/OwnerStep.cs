@@ -16,7 +16,7 @@ namespace Bazaar.Server.Company;
 /// page. Idempotent, refuses a conflict, rolls back only what this run created. One audit row, <c>setup.owner.created</c>: plan hash,
 /// entry path, owner id and flags; never the display name or the reference. A failed audit write removes the step's own rows first.
 /// </remarks>
-public sealed class OwnerStep(IOwnerStore store, IAuditLog audit, TimeProvider? time = null) : ISetupStep
+public sealed class OwnerStep(IOwnerStore store, IAuditLog audit, TimeProvider? time = null, IOwnerRoleGrant? ownerRole = null) : ISetupStep
 {
     /// <summary>The step id written to the apply audit row.</summary>
     public const string StepId = "owner.create";
@@ -73,12 +73,23 @@ public sealed class OwnerStep(IOwnerStore store, IAuditLog audit, TimeProvider? 
 
         try
         {
+            // The owner is the human holding the owner role, so the role is part of creating the owner.
+            if (outcome.OwnerCreatedId is { } ownerId && ownerRole is not null)
+            {
+                await ownerRole.GrantAsync(ownerId, cancellationToken).ConfigureAwait(false);
+            }
+
             await audit.AppendAsync(
                 new AuditEntry(_time.GetUtcNow(), context.OperatorIdentity, CreatedKind, Payload(context, outcome, request).ToJsonString()),
                 cancellationToken).ConfigureAwait(false);
         }
         catch
         {
+            if (outcome.OwnerCreatedId is { } created && ownerRole is not null)
+            {
+                await ownerRole.RevokeAsync(created, CancellationToken.None).ConfigureAwait(false);
+            }
+
             await store.RollbackAsync(outcome, CancellationToken.None).ConfigureAwait(false);
             throw;
         }
@@ -95,6 +106,11 @@ public sealed class OwnerStep(IOwnerStore store, IAuditLog audit, TimeProvider? 
         if (!_created.TryRemove(context.PlanHash, out var outcome))
         {
             return;
+        }
+
+        if (outcome.OwnerCreatedId is { } ownerId && ownerRole is not null)
+        {
+            await ownerRole.RevokeAsync(ownerId, cancellationToken).ConfigureAwait(false);
         }
 
         await store.RollbackAsync(outcome, cancellationToken).ConfigureAwait(false);

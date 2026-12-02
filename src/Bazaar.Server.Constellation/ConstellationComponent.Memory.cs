@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Constellation.Memory.GitVault;
 using Bazaar.Server.Constellation.Memory.Tools;
 using Bazaar.Server.Constellation.Memory.Write;
@@ -74,17 +75,22 @@ public sealed partial class ConstellationComponent
             agent => new GitIdentity(agent, authorFormat.Replace(_agentToken, agent, StringComparison.Ordinal)));
         Guid? vaultId = Guid.TryParse(configuration[MemoryVaultIdKey], out var parsed) ? parsed : null;
 
-        // IGitProvider and IVaultWriter come from the Vault component (it reads the same Memory:Vault:* host keys).
+        // IGitProvider comes from the git module and IVaultWriter from the Vault module (both read the Memory:Vault:* host keys). Without
+        // either, the memory vault answers "unavailable" instead of failing (docs/design/BAZAAR-COMPONENTS.md section 4.3).
 
         services.TryAddSingleton<IMemoryLexicalIndex>(sp => vaultId is { } id && sp.GetService<IVaultSearchService>() is { } search
             ? new VaultSearchLexicalIndex(search, id)
             : new NullMemoryLexicalIndex());
-        services.TryAddSingleton<GitMemoryVault>(sp => new GitMemoryVault(
-            sp.GetRequiredService<IGitProvider>(),
-            sp.GetRequiredService<IVaultWriter>(),
-            sp.GetRequiredService<IMemoryLexicalIndex>(),
-            options));
-        services.TryAddSingleton<IMemoryVault>(sp => sp.GetRequiredService<GitMemoryVault>());
+        services.TryAddSingletonOrUnavailable<IMemoryVault>(
+            "constellation",
+            "memory",
+            [typeof(IGitProvider), typeof(IVaultWriter)],
+            sp => new GitMemoryVault(
+                sp.GetRequiredService<IGitProvider>(),
+                sp.GetRequiredService<IVaultWriter>(),
+                sp.GetRequiredService<IMemoryLexicalIndex>(),
+                options),
+            part => new UnavailableMemoryVault(part));
 
         // The write path is the Vault itself. The Constellation module decorates this registration with its graph sink
         // (Bazaar.Server.Constellation, AddMemoryGraphProjection) after every component has registered, so the order of

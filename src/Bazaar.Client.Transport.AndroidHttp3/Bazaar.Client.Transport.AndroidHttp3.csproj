@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>gRPC over HTTP/3 on Android through Cronet (doc 90 section 9). Platform-neutral: the Android head supplies the Cronet binding behind ICronetEngine.</Description>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>

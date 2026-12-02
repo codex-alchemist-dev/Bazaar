@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Terminal.Abstractions;
 using Bazaar.Server.VmTransport;
 using Cdax.Core;
@@ -25,8 +26,10 @@ public sealed class TerminalVmsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["terminal"],
-        Provides: ["terminal:vm-channel"],
-        SoftDependsOn: ["vms"]);
+        Provides: ["terminal:vm-channel", "terminal:vm-targets"],
+        SoftDependsOn: ["vms", "vm-transport"],
+        Description: "Gives the terminal broker its VM backend by registering a guest terminal channel over the guest transport.",
+        Tags: ["vm"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -35,10 +38,13 @@ public sealed class TerminalVmsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // Replace, not TryAdd: the terminal module's "no backend" default is already registered by the time this runs.
         services.RemoveAll<IGuestPtyChannel>();
         services.AddSingleton<IGuestPtyChannel>(sp => new VmGuestPtyChannel(sp.GetService<IGuestChannelDirectory>()));
+        services.RemoveAll<ITerminalTargetResolver>();
+        services.AddSingleton<ITerminalTargetResolver>(sp => new VmTerminalTargetResolver(sp.GetService<IGuestChannelDirectory>()));
     }
 }

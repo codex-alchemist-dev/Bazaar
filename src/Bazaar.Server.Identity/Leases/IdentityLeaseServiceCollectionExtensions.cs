@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Identity;
 using Bazaar.Server.Security.Approvals;
 using Bazaar.Server.Security.Audit;
@@ -32,9 +33,12 @@ public static class IdentityLeaseServiceCollectionExtensions
         services.TryAddSingleton<IAccessApprovalSource, NoAccessApprovals>();
         // The audit sink and the approval queue bind here, not in the host. Both resolve their ports lazily or on first use, so a host
         // without an audit log or approval store fails closed (no lease, no Tier 2) instead of handing out leases unrecorded.
-        services.TryAddSingleton<IIdentityAudit>(sp => new AuditLogIdentityAudit(
-            sp.GetRequiredService<IAuditLog>(),
-            sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingletonOrUnavailable<IIdentityAudit>(
+            "identity",
+            "audit",
+            [typeof(IAuditLog)],
+            sp => new AuditLogIdentityAudit(sp.GetRequiredService<IAuditLog>(), sp.GetRequiredService<TimeProvider>()),
+            part => new UnavailableIdentityAudit(part));
         services.TryAddSingleton(sp => new OwnerApprovalFiler(
             () => sp.GetService<IOwnerApprovalEnqueuer>(),
             () => sp.GetService<IApprovalStore>(),
@@ -55,4 +59,13 @@ public static class IdentityLeaseServiceCollectionExtensions
 
         return services;
     }
+}
+
+/// <summary>
+/// Stands in for the identity audit when the audit log is not installed. Every append fails, so no lease is handed out unrecorded:
+/// the identity service fails closed.
+/// </summary>
+internal sealed class UnavailableIdentityAudit(DegradedPart part) : IIdentityAudit
+{
+    public Task AppendAsync(string kind, string payloadJson, CancellationToken ct) => Task.FromException(new PartUnavailableException(part));
 }

@@ -6,34 +6,24 @@ using Cdax.Setup;
 namespace Bazaar.Server.Host.Composition;
 
 /// <summary>
-/// Registers the data volume guard (doc 63 section 5) on every start. The guard runs first in the start sequence and before
-/// PostgreSQL, and a refusal ends the process with exit code 78. A host without <c>Bazaar:Host:BootRoot</c> is refused, except for
-/// the audited development opt-out (<see cref="DataVolumeDevOptOut"/>, doc 63 section 8).
+/// Composes the data volume module (doc 63 section 5) on every start. The refusal rules (no boot root, development opt-out) live in
+/// <see cref="DataVolumeComponent"/>; the host only adds what is per-OS and the setup apply step.
 /// </summary>
 public static class DataVolumeCompositionExtensions
 {
-    /// <summary>True when host configuration names a boot root, so the install follows doc 63.</summary>
-    public static bool HasBootRoot(IConfiguration configuration) =>
-        !string.IsNullOrWhiteSpace(configuration[DataVolumeOptions.BootRootKey]);
-
     public static IServiceCollection AddBazaarDataVolume(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
-        if (!HasBootRoot(configuration))
-        {
-            // Doc 63 section 5 and 8: no boot root is a refusal, unless the explicit development opt-out is set in a Development environment.
-            if (!DataVolumeDevOptOut.IsAllowed(configuration))
-            {
-                throw DataVolumeDevOptOut.Refusal(configuration);
-            }
 
-            services.AddHostedService<DataVolumeDevOptOutAudit>();
+        // The component refuses a host without a boot root (or registers the audited dev opt-out) and otherwise adds the guard and dev-plain provider.
+        new DataVolumeComponent().AddServices(services, configuration);
+        if (!DataVolumePreflight.HasBootRoot(configuration))
+        {
             return services;
         }
 
-        // The component adds the guard and the dev-plain provider; the OS providers come from the one per-OS place.
-        new DataVolumeComponent().AddServices(services, configuration);
+        // The OS providers come from the one per-OS place.
         foreach (var provider in VolumePlatform.Create().Providers.Where(p => p is not DevPlainDataVolumeProvider))
         {
             services.AddSingleton(provider);

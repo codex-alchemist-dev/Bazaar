@@ -12,6 +12,9 @@ public sealed record LinuxPaths(string StateDirectory)
     /// <summary>The last group chat the head opened and its server (doc 30), mode 0600.</summary>
     public string LastGcFile => Path.Combine(StateDirectory, "last-gc.json");
 
+    /// <summary>The project the person picked last on this device (doc 93 section 8). It holds no secret.</summary>
+    public string ProjectSelectionFile => Path.Combine(StateDirectory, "project-selection.json");
+
     /// <summary>The per-device preference file the pane host's preference store keeps (doc 41c section 6).</summary>
     public string PreferencesFile => Path.Combine(StateDirectory, "preferences.json");
 

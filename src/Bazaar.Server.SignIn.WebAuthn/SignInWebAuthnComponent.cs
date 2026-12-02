@@ -1,3 +1,5 @@
+using Bazaar.Degradation;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -23,11 +25,16 @@ public sealed class SignInWebAuthnComponent : ICdaxModule
         DependsOn: ["sign-in", "audit"],
         Provides: ["feature:sign-in-webauthn"],
         Description: "Real passkey verification and registration for the sign-in page.",
-        SingleOwnerSeams: ["IPasskeyAssertionVerifier"]);
+        SingleOwnerSeams: ["IPasskeyAssertionVerifier"],
+        Tags: ["auth", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddBazaarSignInWebAuthn(configuration);
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
+        services.AddBazaarSignInWebAuthn(configuration);
+    }
 }
 
 public static class SignInWebAuthnServiceCollectionExtensions
@@ -48,11 +55,16 @@ public static class SignInWebAuthnServiceCollectionExtensions
         services.TryAddSingleton<RegistrationChallengeStore>();
         services.TryAddSingleton<BootstrapCodeService>();
         services.TryAddSingleton<IRegistrationPrincipalResolver, NoSignedInPrincipalResolver>();
+        services.TryAddSingleton<IRegistrationPrincipalDirectory, AnyRegistrationPrincipalDirectory>();
         services.TryAddSingleton<IBootstrapCodeSink, ConsoleBootstrapCodeSink>();
 
         // Replace, not TryAdd: the sign-in module registers its deny-all verifier first, and this component depends on it.
         services.Replace(ServiceDescriptor.Singleton<IPasskeyAssertionVerifier, WebAuthnAssertionVerifier>());
-        services.AddHostedService<BootstrapCodeAnnouncer>();
+        services.AddHostedServiceOrIdle(
+            "sign-in-webauthn",
+            "bootstrap-announce",
+            [typeof(IPasskeyCredentialStore)],
+            sp => ActivatorUtilities.CreateInstance<BootstrapCodeAnnouncer>(sp));
         return services;
     }
 }

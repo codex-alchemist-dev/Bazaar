@@ -1,4 +1,5 @@
 using System.Globalization;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.WebAdmin.Http;
 using Bazaar.Server.WebAdmin.Security;
@@ -21,13 +22,16 @@ public sealed class WebAdminComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["roles", "audit"],
-        Provides: ["feature:web-admin"]);
+        Provides: ["feature:web-admin"],
+        Description: "Admin web panel defaults for the server's admin page; owning modules register the sections they report.",
+        Tags: ["observability", "platform"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(TimeProvider.System);

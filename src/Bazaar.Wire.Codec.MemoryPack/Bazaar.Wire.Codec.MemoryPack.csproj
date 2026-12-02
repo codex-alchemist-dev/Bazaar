@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>MemoryPack wire codec, name "memorypack" (doc 90). Binary, .NET to .NET only. Serialisation code is generated, no reflection.</Description>
     <IsAotCompatible>true</IsAotCompatible>
     <RootNamespace>Bazaar.Wire.Codec.MemoryPack</RootNamespace>

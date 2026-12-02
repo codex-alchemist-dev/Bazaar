@@ -1,6 +1,7 @@
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.GeneticMemory.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -24,13 +25,16 @@ public sealed class GeneticMemoryComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:genetic-memory"],
-        SoftDependsOn: ["constellation", "vault"]);
+        SoftDependsOn: ["constellation", "vault", "identity", "http-auth"],
+        Description: "Genetic Memory Transfer: stages lessons from finished subagents as candidates for owner review, with memory as a soft dependency.",
+        Tags: ["memory", "agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(ReadOptions(configuration.GetSection(SectionName)));

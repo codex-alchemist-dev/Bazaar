@@ -52,10 +52,11 @@ public sealed class EditToolHandler : ICodingToolHandler
             EditFormat.WholeFile when Str(toolCall.Args, "content") is { } content => new WholeFileEditRequest(path, content),
             EditFormat.LineAnchored when Int(toolCall.Args, "start_line") is { } s
                 && Int(toolCall.Args, "end_line") is { } e
-                && Str(toolCall.Args, "expected_lines_sha256") is { } h
-                && Str(toolCall.Args, "replacement") is { } r => new LineAnchoredEditRequest(path, s, e, h, r),
+                && Str(toolCall.Args, "replacement") is { } r
+                && (Str(toolCall.Args, "expected_lines_sha256") is not null || Str(toolCall.Args, "expected_text") is not null)
+                => new LineAnchoredEditRequest(path, s, e, Str(toolCall.Args, "expected_lines_sha256") ?? string.Empty, r) { ExpectedText = Str(toolCall.Args, "expected_text") },
             EditFormat.SearchReplace when Str(toolCall.Args, "search") is { } search
-                && Str(toolCall.Args, "replace") is { } replace => new SearchReplaceEditRequest(path, search, replace),
+                && Str(toolCall.Args, "replace") is { } replace => new SearchReplaceEditRequest(path, search, replace, Bool(toolCall.Args, "replace_all")),
             _ => null,
         };
 
@@ -79,6 +80,9 @@ public sealed class EditToolHandler : ICodingToolHandler
 
     private static string? Str(JsonElement args, string name) =>
         args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    private static bool Bool(JsonElement args, string name) =>
+        args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;
 
     private static int? Int(JsonElement args, string name) =>
         args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i) ? i : null;

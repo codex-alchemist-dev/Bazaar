@@ -22,10 +22,12 @@ public sealed class TaskService : IKanbanTaskWithdrawal
 {
     private readonly IKanbanTaskStore _store;
     private readonly TaskServiceOptions _options;
+    private readonly ITaskPolicySource? _policy;
     private readonly IGcLogWriter? _gcLog;
     private readonly IGcExistence _gcExistence;
     private readonly IKanbanWaitSink? _waitSink;
     private readonly Action<Exception>? _onWaitSinkFailure;
+    private readonly IReadOnlyList<IKanbanChangeObserver> _changeObservers;
     private readonly TimeProvider _time;
 
     /// <summary>
@@ -33,7 +35,8 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     /// pins still work and post nothing to a GC. <paramref name="gcExistence"/> is how GC links are checked; null asks the store
     /// (the <c>gc</c> table). <paramref name="waitSink"/> is optional: with it, a card an agent holds that becomes blocked on an unmet
     /// prerequisite, or is freed, is reported after the change commits (doc 12, doc 23). A sink failure never fails the change and goes to
-    /// <paramref name="onWaitSinkFailure"/>.
+    /// <paramref name="onWaitSinkFailure"/>. <paramref name="changeObservers"/> hear about every committed card write on the board's project, under the same best-effort rule.
+    /// <paramref name="policy"/> supplies the settings for the task's project on each call (doc 12, Settings). Without it, <paramref name="options"/> applies to every project.
     /// </summary>
     public TaskService(
         IKanbanTaskStore store,
@@ -42,16 +45,20 @@ public sealed class TaskService : IKanbanTaskWithdrawal
         IGcExistence? gcExistence = null,
         IKanbanWaitSink? waitSink = null,
         Action<Exception>? onWaitSinkFailure = null,
-        TimeProvider? time = null)
+        TimeProvider? time = null,
+        IEnumerable<IKanbanChangeObserver>? changeObservers = null,
+        ITaskPolicySource? policy = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
         _gcLog = gcLog;
         _options = options ?? new TaskServiceOptions();
+        _policy = policy;
         _gcExistence = gcExistence ?? new StoreGcExistence(store);
         _waitSink = waitSink;
         _onWaitSinkFailure = onWaitSinkFailure;
         _time = time ?? TimeProvider.System;
+        _changeObservers = changeObservers is null ? [] : [.. changeObservers];
     }
 
     /// <summary>
@@ -73,8 +80,11 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             throw new ArgumentException("A merged-PR move must come from the system actor.", nameof(actor));
         }
 
-        var write = await _store.TransitionAsync(taskId, to, actor, reason, expectedVersion, prMerged, _options, ct).ConfigureAwait(false);
-        return await FinishAsync(write, actor, ct).ConfigureAwait(false);
+        var options = await OptionsForTaskAsync(taskId, ct).ConfigureAwait(false);
+        var write = await _store.TransitionAsync(taskId, to, actor, reason, expectedVersion, prMerged, options, ct).ConfigureAwait(false);
+        var result = await FinishAsync(write, actor, ct).ConfigureAwait(false);
+        await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
+        return result;
     }
 
     /// <summary>Runs the after-commit work of a write (wait reports, then GC reason lines) and returns its result.</summary>
@@ -94,29 +104,46 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     /// may assign only while it is a member of the card's origin GC, and not to itself (it claims instead). Anyone else is
     /// <see cref="TransitionOutcome.NotAuthorised"/>, checked before the version.
     /// </summary>
-    public Task<TransitionResult> AssignAsync(
-        Guid taskId, Guid? assigneeAgentId, TaskActor actor, long expectedVersion, CancellationToken ct = default) =>
-        _store.AssignAsync(taskId, assigneeAgentId, actor, expectedVersion, ct);
+    public async Task<TransitionResult> AssignAsync(
+        Guid taskId, Guid? assigneeAgentId, TaskActor actor, long expectedVersion, CancellationToken ct = default)
+    {
+        var result = await _store.AssignAsync(taskId, assigneeAgentId, actor, expectedVersion, ct).ConfigureAwait(false);
+        await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
+        return result;
+    }
 
     /// <summary>
     /// Withdraws a task: the only way into <see cref="TaskState.Withdrawn"/> (doc 12, "Withdrawn state"). The gates are
     /// <see cref="TaskTransitionRules.EvaluateWithdrawal"/>. The row keeps its history; one <c>task.transitioned</c> event and a GC
     /// reason line are added. Dependents stop being blocked by it (exclusive graph lock, like Done) but are not moved.
     /// </summary>
-    public async Task<TaskWithdrawalStatus> WithdrawAsync(Guid taskId, TaskActor actor, string reason, CancellationToken ct = default) =>
-        await FinishAsync(await _store.WithdrawAsync(taskId, actor, reason, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
+    public async Task<TaskWithdrawalStatus> WithdrawAsync(Guid taskId, TaskActor actor, string reason, CancellationToken ct = default)
+    {
+        var status = await FinishAsync(await _store.WithdrawAsync(taskId, actor, reason, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
+        await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
+        return status;
+    }
 
     /// <summary>
     /// Adds "<paramref name="blockerId"/> blocks <paramref name="blockedId"/>". Runs under the exclusive graph lock, so two
     /// concurrent inserts that would close a cycle cannot both pass.
     /// </summary>
-    public async Task<EdgeResult> AddBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, CancellationToken ct = default) =>
-        await FinishAsync(
-            await _store.AddBlockerAsync(blockedId, blockerId, actor, _options.MaxBlockersPerTask, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
+    public async Task<EdgeResult> AddBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, CancellationToken ct = default)
+    {
+        var options = await OptionsForTaskAsync(blockedId, ct).ConfigureAwait(false);
+        var result = await FinishAsync(
+            await _store.AddBlockerAsync(blockedId, blockerId, actor, options.MaxBlockersPerTask, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
+        await NotifyTaskChangedAsync(blockedId, ct).ConfigureAwait(false);
+        return result;
+    }
 
     /// <summary>Removes an edge. Takes the same exclusive graph lock as adding one.</summary>
-    public async Task<EdgeResult> RemoveBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, CancellationToken ct = default) =>
-        await FinishAsync(await _store.RemoveBlockerAsync(blockedId, blockerId, actor, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
+    public async Task<EdgeResult> RemoveBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, CancellationToken ct = default)
+    {
+        var result = await FinishAsync(await _store.RemoveBlockerAsync(blockedId, blockerId, actor, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
+        await NotifyTaskChangedAsync(blockedId, ct).ConfigureAwait(false);
+        return result;
+    }
 
     /// <summary>
     /// Records a gate decision (doc 12, WP9). Owner gates are decided by the owner; council gates by the council hook, which
@@ -145,15 +172,21 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             return TransitionResult.Refused(TransitionOutcome.NotAuthorised, []);
         }
 
-        return await _store.RecordGateDecisionAsync(taskId, outcome, actor, reference, ct).ConfigureAwait(false);
+        var recorded = await _store.RecordGateDecisionAsync(taskId, outcome, actor, reference, ct).ConfigureAwait(false);
+        await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
+        return recorded;
     }
 
     /// <summary>
     /// Sets the reviewer-approval flag on a card in Review (doc 12, PR cards). The flag moves nothing: Done still needs the
     /// merge (for PR cards) or the normal rules. The reviewer is the owner or an agent that is not the assignee.
     /// </summary>
-    public Task<TransitionResult> RecordReviewApprovalAsync(Guid taskId, TaskActor reviewer, CancellationToken ct = default) =>
-        _store.RecordReviewApprovalAsync(taskId, reviewer, ct);
+    public async Task<TransitionResult> RecordReviewApprovalAsync(Guid taskId, TaskActor reviewer, CancellationToken ct = default)
+    {
+        var result = await _store.RecordReviewApprovalAsync(taskId, reviewer, ct).ConfigureAwait(false);
+        await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
+        return result;
+    }
 
     /// <summary>
     /// Consumes a merged-PR event (doc 21's <c>pr_event</c>, WP12). Every card linked to <paramref name="prRef"/> that is in
@@ -202,8 +235,17 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             ArgumentException.ThrowIfNullOrWhiteSpace(importJobId);
         }
 
-        return await FinishAsync(
+        // kanban.pin_permission = owner: only the owner pins by hand; an import is the system's (doc 12, WP6).
+        var pins = await OptionsForProjectAsync(projectId, ct).ConfigureAwait(false);
+        if (pins.PinPermission == KanbanPinAccess.Owner && actor.Kind is not (TaskActorKind.Owner or TaskActorKind.System))
+        {
+            return CreateFromMessageResult.Refused(CreateFromMessageStatus.NotAuthorised);
+        }
+
+        var created = await FinishAsync(
             await _store.CreateFromMessageAsync(projectId, gcId, messageId, title, actor, importJobId, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
+        await NotifyBoardChangedAsync(projectId, ct).ConfigureAwait(false);
+        return created;
     }
 
     /// <summary>
@@ -229,7 +271,9 @@ public sealed class TaskService : IKanbanTaskWithdrawal
             return AddLinkResult.Refuse(new LinkRefusal(kind, LinkRefusalReason.UnknownGc, "No GC has this id."));
         }
 
-        return await _store.AddLinkAsync(taskId, kind, reference, ct).ConfigureAwait(false);
+        var added = await _store.AddLinkAsync(taskId, kind, reference, ct).ConfigureAwait(false);
+        await NotifyTaskChangedAsync(taskId, ct).ConfigureAwait(false);
+        return added;
     }
 
     /// <summary>
@@ -297,6 +341,58 @@ public sealed class TaskService : IKanbanTaskWithdrawal
         }).ToList();
 
         return new KanbanBoardSnapshot(projectId, cards);
+    }
+
+    /// <summary>The settings of the task's project for a call on one task. An unknown task gets the constructor options; the store refuses it.</summary>
+    private async Task<TaskServiceOptions> OptionsForTaskAsync(Guid taskId, CancellationToken ct)
+    {
+        if (_policy is null)
+        {
+            return _options;
+        }
+
+        var task = await _store.GetTaskAsync(taskId, ct).ConfigureAwait(false);
+        return task is null ? _options : await _policy.GetAsync(task.ProjectId, ct).ConfigureAwait(false);
+    }
+
+    private async Task<TaskServiceOptions> OptionsForProjectAsync(Guid projectId, CancellationToken ct) =>
+        _policy is null ? _options : await _policy.GetAsync(projectId, ct).ConfigureAwait(false);
+
+    /// <summary>Tells the change observers that the board of the task's project changed. Best effort, after the commit.</summary>
+    private async Task NotifyTaskChangedAsync(Guid taskId, CancellationToken ct)
+    {
+        if (_changeObservers.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var card = await _store.GetTaskAsync(taskId, ct).ConfigureAwait(false);
+            if (card is not null)
+            {
+                await NotifyBoardChangedAsync(card.ProjectId, ct).ConfigureAwait(false);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        {
+            _onWaitSinkFailure?.Invoke(ex);
+        }
+    }
+
+    private async Task NotifyBoardChangedAsync(Guid projectId, CancellationToken ct)
+    {
+        foreach (var observer in _changeObservers)
+        {
+            try
+            {
+                await observer.OnBoardChangedAsync(projectId, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+            {
+                _onWaitSinkFailure?.Invoke(ex);
+            }
+        }
     }
 
     /// <summary>
