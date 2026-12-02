@@ -73,6 +73,10 @@ public sealed class LinuxHeadModule : IClientModule
         ["nav.dashboard"] = PaneKinds.Dashboard,
         [KanbanPaneModule.OpenCommandId] = PaneKinds.Kanban,
         [RoadmapPaneModule.OpenCommandId] = PaneKinds.Roadmap,
+        // The board commands pane owns its three palette commands (doc 12, Client board commands); the head only maps them to it.
+        [KanbanBoardCommandsPaneModule.CreateCommandId] = PaneKinds.RyuseiBoardCommands,
+        [KanbanBoardCommandsPaneModule.PinCommandId] = PaneKinds.RyuseiBoardCommands,
+        [KanbanBoardCommandsPaneModule.EdgeCommandId] = PaneKinds.RyuseiBoardCommands,
         // The Kodo, Council and Presence modules own their commands; the head only maps them to their panes, as above.
         [KodoMnemonics.StatusCommandId] = PaneKinds.KodoStatus,
         [KodoMnemonics.FleetCommandId] = PaneKinds.KodoFleet,

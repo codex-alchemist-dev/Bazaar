@@ -23,7 +23,7 @@ public static class ChatConnection
         var client = new WireClient(
             new WebSocketWireTransportFactory(settings.Server),
             new JsonWireCodec(),
-            cursors,
+            new TimelineReplayCursorStore(cursors),
             new WireClientOptions
             {
                 DeviceId = $"{deviceClass}-{Environment.MachineName}",

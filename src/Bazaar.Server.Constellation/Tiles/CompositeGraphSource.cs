@@ -60,9 +60,15 @@ public sealed class CompositeGraphSource(IConstellationGraphSource baseSource, I
         ArgumentNullException.ThrowIfNull(contributions);
 
         var kinds = new Dictionary<string, GraphNodeKind>(StringComparer.Ordinal);
+        var labels = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var node in baseSnapshot.Nodes.Concat(contributions.SelectMany(c => c.Nodes)))
         {
             kinds.TryAdd(node.Id, node.Kind);
+            // The first non-empty title wins, in the order the sources were added, so a node's label does not flip between reads.
+            if (!string.IsNullOrWhiteSpace(node.Label))
+            {
+                labels.TryAdd(node.Id, node.Label);
+            }
         }
 
         var edges = baseSnapshot.Edges.Concat(contributions.SelectMany(c => c.Edges))
@@ -72,7 +78,7 @@ public sealed class CompositeGraphSource(IConstellationGraphSource baseSource, I
             .ThenBy(e => e.To, StringComparer.Ordinal)
             .ThenBy(e => e.Kind)
             .ToArray();
-        var nodes = kinds.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => new GraphNode(k.Key, k.Value)).ToArray();
+        var nodes = kinds.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => new GraphNode(k.Key, k.Value, labels.GetValueOrDefault(k.Key))).ToArray();
         return new GraphSnapshot(VersionOf(nodes, edges), nodes, edges);
     }
 
@@ -81,7 +87,7 @@ public sealed class CompositeGraphSource(IConstellationGraphSource baseSource, I
         var hash = 14695981039346656037UL;
         foreach (var node in nodes)
         {
-            hash = Fold(hash, $"n {node.Id} {(int)node.Kind}\n");
+            hash = Fold(hash, $"n {node.Id} {(int)node.Kind} {node.Label}\n");
         }
 
         foreach (var edge in edges)
