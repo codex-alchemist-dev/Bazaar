@@ -110,6 +110,9 @@ check_runs.base_commit
 check_runs.commit_sha
 check_runs.tool_exit_codes
 check_runs.verdict
+column_dek.kek_id
+column_dek.scope
+column_dek.wrapped_dek
 community_action.action
 community_action.agent_id
 community_action.approval_id
@@ -182,6 +185,11 @@ constellation_memory_revision.scope_agent_id
 constellation_memory_revision.status
 constellation_memory_revision.trust
 constellation_memory_revision.vault_path
+constellation_memory_spool.content
+constellation_memory_spool.gc_id
+constellation_memory_spool.path
+constellation_memory_spool.task_id
+constellation_memory_spool.validation_summary
 constellation_task_edges.from_node_id
 constellation_task_edges.kind
 constellation_task_edges.to_node_id

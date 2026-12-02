@@ -12,3 +12,13 @@ public interface IBoardDirectoryReader
 {
     Task<IReadOnlyList<BoardListing>> ListBoardsAsync(CancellationToken ct = default);
 }
+
+/// <summary>
+/// Write side of the board list (doc 12, Owner board commands [PROPOSED]): creates a board's name row or renames it. Authority is
+/// the caller's (the <c>board.create</c> handler allows only the owner principal); this port only stores.
+/// </summary>
+public interface IBoardDirectoryWriter
+{
+    /// <summary>Inserts the board's name row, or replaces its name when the row exists. Idempotent. <paramref name="name"/> is already trimmed and non-blank.</summary>
+    Task UpsertBoardAsync(Guid boardId, string name, CancellationToken ct = default);
+}

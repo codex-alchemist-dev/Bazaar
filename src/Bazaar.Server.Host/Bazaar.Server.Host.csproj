@@ -315,6 +315,8 @@
     <ProjectReference Include="..\Bazaar.Server.AuditSinks\Bazaar.Server.AuditSinks.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditSinks.Postgres\Bazaar.Server.AuditSinks.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Quarantine.Postgres\Bazaar.Server.Quarantine.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ColumnSeal\Bazaar.Server.ColumnSeal.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ColumnSeal.Postgres\Bazaar.Server.ColumnSeal.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditView\Bazaar.Server.AuditView.csproj" />
     <ProjectReference Include="..\Bazaar.Server.AuditView.Postgres\Bazaar.Server.AuditView.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SignIn\Bazaar.Server.SignIn.csproj" />
@@ -378,6 +380,7 @@
     <ProjectReference Include="..\Bazaar.Server.SealedVault\Bazaar.Server.SealedVault.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation\Bazaar.Server.Constellation.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.AgentContext\Bazaar.Server.Constellation.AgentContext.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Constellation.MemoryTools\Bazaar.Server.Constellation.MemoryTools.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GitSolarSystem\Bazaar.Server.GitSolarSystem.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.GraphRetrieval.Cpu\Bazaar.Server.Constellation.GraphRetrieval.Cpu.csproj" />
     <ProjectReference Include="..\Bazaar.Constellation.Http\Bazaar.Constellation.Http.csproj" />
@@ -405,6 +408,7 @@
     <ProjectReference Include="..\Bazaar.Server.IssueFiler.Sources.Crash\Bazaar.Server.IssueFiler.Sources.Crash.csproj" />
     <ProjectReference Include="..\Bazaar.Server.IssueFiler.Sources.LoopGuard\Bazaar.Server.IssueFiler.Sources.LoopGuard.csproj" />
     <ProjectReference Include="..\Bazaar.Server.IssueFiler.Sources.Kodo\Bazaar.Server.IssueFiler.Sources.Kodo.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.IssueFiler.Sources.Chaos\Bazaar.Server.IssueFiler.Sources.Chaos.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reputation.Postgres\Bazaar.Server.Reputation.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ReviewLedger\Bazaar.Server.ReviewLedger.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ReviewLedger.Postgres\Bazaar.Server.ReviewLedger.Postgres.csproj" />

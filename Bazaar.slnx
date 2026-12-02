@@ -875,6 +875,7 @@
     <Project Path="src/Bazaar.Server.RateLimits.Abstractions/Bazaar.Server.RateLimits.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Constellation/Bazaar.Server.Constellation.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.AgentContext/Bazaar.Server.Constellation.AgentContext.csproj" />
+    <Project Path="src/Bazaar.Server.Constellation.MemoryTools/Bazaar.Server.Constellation.MemoryTools.csproj" />
     <Project Path="src/Bazaar.Server.Constellation.Algorithms/Bazaar.Server.Constellation.Algorithms.csproj" />
     <Project Path="src/Bazaar.Server.Embeddings.Abstractions/Bazaar.Server.Embeddings.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Embeddings/Bazaar.Server.Embeddings.csproj" />
@@ -994,6 +995,7 @@
     <Project Path="src/Bazaar.Server.IssueFiler.Sources.Crash/Bazaar.Server.IssueFiler.Sources.Crash.csproj" />
     <Project Path="src/Bazaar.Server.IssueFiler.Sources.LoopGuard/Bazaar.Server.IssueFiler.Sources.LoopGuard.csproj" />
     <Project Path="src/Bazaar.Server.IssueFiler.Sources.Kodo/Bazaar.Server.IssueFiler.Sources.Kodo.csproj" />
+    <Project Path="src/Bazaar.Server.IssueFiler.Sources.Chaos/Bazaar.Server.IssueFiler.Sources.Chaos.csproj" />
     <Project Path="src/Bazaar.Server.ProgramLogs.Abstractions/Bazaar.Server.ProgramLogs.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.ProgramLogs/Bazaar.Server.ProgramLogs.csproj" />
     <Project Path="src/Bazaar.Testing/Bazaar.Testing.csproj" />
@@ -1135,6 +1137,7 @@
     <Project Path="tests/Bazaar.Server.IssueFiler.Sources.Crash.Tests/Bazaar.Server.IssueFiler.Sources.Crash.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Sources.LoopGuard.Tests/Bazaar.Server.IssueFiler.Sources.LoopGuard.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.IssueFiler.Sources.Kodo.Tests/Bazaar.Server.IssueFiler.Sources.Kodo.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.IssueFiler.Sources.Chaos.Tests/Bazaar.Server.IssueFiler.Sources.Chaos.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ProgramLogs.Tests/Bazaar.Server.ProgramLogs.Tests.csproj" />
     <Project Path="tests/Bazaar.Secrets.Tests/Bazaar.Secrets.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Core.Tests/Bazaar.Client.Core.Tests.csproj" />

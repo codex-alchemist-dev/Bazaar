@@ -102,6 +102,7 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly SharedWireClient _sharedWire;
     private readonly PresenceReceiver _presence;
     private PaneModelFeeds _feeds = new();
+    private readonly PaneRefresh _paneRefresh = new();
     private int _disposed;
 
     private LinuxHead(LinuxHeadOptions options)
@@ -177,6 +178,8 @@ internal sealed class LinuxHead : IAsyncDisposable
             .WithCommunity(ClientServer.Current)
             .WithOptionalPanes(ClientServer.Current, options.Paths.StateDirectory, options.ClientBuild)
             .WithHiveGrants(_sharedWire.Requester)
+            .With<PaneRefresh>(_paneRefresh)
+            .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(_sharedWire.Requester))
             .With<IAgentPresenceView>(_presence)
             .WithSoulProfiles(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
@@ -227,7 +230,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             _terminals.OpenLocal();
         }
 
-        if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, _feeds, message => log($"Bazaar: {message}")) is { View: { } layoutView } layout)
+        if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, _feeds, message => log($"Bazaar: {message}"), _paneRefresh) is { View: { } layoutView } layout)
         {
             _slot.Content = layoutView;
             ShownKind = layout.FirstKind;
@@ -409,11 +412,17 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
         else
         {
-            _slot.Content = new ScrollViewer { Content = PaneHost.Build([fallback], Registry) };
+            _slot.Content = HostPane(fallback);
         }
 
         ShownKind = paneKind;
     }
+
+    // Most panes scroll in a stack. The Constellation sizes itself to the space it is given, so it sits in the slot directly: a stack or
+    // scroll viewer would measure it with unlimited height and leave it at its minimum in the corner.
+    private Control HostPane(PaneDescriptor descriptor) => descriptor.Kind == PaneKinds.Constellation
+        ? new Border { Margin = new Thickness(16), Child = Registry.CreateView(Registry.Create(descriptor)) }
+        : new ScrollViewer { Content = PaneHost.Build([descriptor], Registry) };
 
     /// <summary>Reads the pane's model from the server off the UI thread, then replaces the loading text if the person is still on that pane.</summary>
     private async Task LoadPaneAsync(string paneKind, PaneDescriptor fallback)
@@ -422,7 +431,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             if (ShownKind != paneKind || Volatile.Read(ref _disposed) != 0) return;
-            _slot.Content = new ScrollViewer { Content = PaneHost.Build([descriptor], Registry) };
+            _slot.Content = HostPane(descriptor);
         });
     }
 

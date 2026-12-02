@@ -54,6 +54,9 @@ public sealed class IssueFilerOptions
     /// <summary>Whether Kodo incidents and silent modules are reported (<c>issuefiler.source.kodo.enabled</c>).</summary>
     public bool KodoSourceEnabled { get; set; }
 
+    /// <summary>Whether sandbox chaos findings are reported (<c>issuefiler.source.chaos.enabled</c>, PROPOSED).</summary>
+    public bool ChaosSourceEnabled { get; set; }
+
     /// <summary>How long a component stays red before it files (<c>issuefiler.source.kodo.min_open_minutes</c>), 0 to 1440.</summary>
     public int KodoMinOpenMinutes { get; set; } = 30;
 
@@ -88,6 +91,7 @@ public sealed class IssueFilerOptions
         GitHubInstallationId = long.TryParse(section["GitHubInstallationId"], NumberStyles.Integer, CultureInfo.InvariantCulture, out var inst) ? inst : GitHubInstallationId;
         LoopGuardSourceEnabled = Bool(section["LoopGuardSourceEnabled"], LoopGuardSourceEnabled);
         KodoSourceEnabled = Bool(section["KodoSourceEnabled"], KodoSourceEnabled);
+        ChaosSourceEnabled = Bool(section["ChaosSourceEnabled"], ChaosSourceEnabled);
         KodoMinOpenMinutes = Int(section["KodoMinOpenMinutes"], KodoMinOpenMinutes);
         CrashSourceEnabled = Bool(section["CrashSourceEnabled"], CrashSourceEnabled);
         GitHubActAs = section["GitHubActAs"] ?? GitHubActAs;

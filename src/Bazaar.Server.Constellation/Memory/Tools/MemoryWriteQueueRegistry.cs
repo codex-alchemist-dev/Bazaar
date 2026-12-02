@@ -44,6 +44,15 @@ public sealed class MemoryWriteQueueRegistry : IDisposable
         }
     }
 
+    /// <summary>The queues created so far, with their agent ids. A snapshot: queues made later are not in it.</summary>
+    public IReadOnlyList<(string AgentId, MemoryWriteQueue Queue)> Snapshot()
+    {
+        lock (_sync)
+        {
+            return _queues.Select(q => (q.Key, q.Value)).ToList();
+        }
+    }
+
     /// <summary>Disposes every queue.</summary>
     public void Dispose()
     {

@@ -234,20 +234,25 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.I
     app.MapBazaarWireDiscovery();
 }
 
-// Resolve before RunAsync: the container is disposed when the host stops, so resolving afterwards throws.
-var exitCode = app.Services.GetRequiredService<HostExitCode>();
+// Doc 63 section 5: the data volume is verified before the host builds anything else. Hosted services are all constructed when the
+// host starts, and some of them read the database while they are built, so waiting for StartupSequence would open the database first.
+// The guards need only the KEK (custody events go to the local spool), never the database. StartupSequence still runs them again.
+foreach (var guard in app.Services.GetServices<Bazaar.Server.DataVolume.IDataVolumeGuard>())
+{
+    try
+    {
+        await guard.VerifyAsync(CancellationToken.None);
+    }
+    catch (Bazaar.Server.DataVolume.DataVolumeRefusedException refusal)
+    {
+        Console.Out.WriteLine($"data volume refused ({refusal.Code}): {refusal.Message}");
+        return Bazaar.Server.DataVolume.DataVolumeRefusedException.ExitCode;
+    }
+}
 
 var setupStart = app.Services.GetService<SetupPlanStartOutcome>();
 
-try
-{
-    await app.RunAsync();
-}
-catch (OperationCanceledException) when (exitCode.Value != 0)
-{
-    // A start step refused and stopped the host (for example the data volume guard, doc 63 section 5). The cancelled start is
-    // that refusal, already logged with its reason, and not a crash: the process ends with the step's exit code.
-}
+var runExit = await HostRun.RunAsync(app);
 
 // --setup-only returns the plan's exit code (doc 45 section 1.7); a serving host returns its own.
-return setupStart is { ExitCode: not 0 } ? setupStart.ExitCode : exitCode.Value;
+return setupStart is { ExitCode: not 0 } ? setupStart.ExitCode : runExit;

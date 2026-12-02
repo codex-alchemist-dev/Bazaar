@@ -54,6 +54,8 @@ public class SectionFGuardTests
         "Restic", "PgBasebackup", "DirectoryTarget", "Remote", "Gateway", "FileSystem", "LibGit2", "GitHub", "GitLab", "Git",
         "Cloudflare", "Generic", "ScamBait", "MimeKit", "Fcm", "UnifiedPush", "WebView2", "Garnet", "Valkey", "WindowsSandbox",
         "Fake", "Vault",
+        // Incident freeze listeners (doc 46 section 16.3): each provides a Module.* claim gate or gate interface, e.g. Jobs.IncidentFreeze implements IJobClaimGate.
+        "IncidentFreeze",
     ];
 
     /// <summary>
