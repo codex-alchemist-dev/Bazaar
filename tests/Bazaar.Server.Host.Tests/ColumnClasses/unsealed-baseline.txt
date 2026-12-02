@@ -2,7 +2,6 @@
 approval.payload
 approval.target
 bot_profile.contact
-community_action.body
 constellation_memory_revision.title
 device.label
 entry_ref.snapshot
@@ -19,7 +18,6 @@ privacy_settings.contact
 ryusei_fire.cause
 ryusei_trigger.spec
 session_taint.sources
-soul_versions.preferences
 task_events.payload
 tasks.title
 turn.context_manifest

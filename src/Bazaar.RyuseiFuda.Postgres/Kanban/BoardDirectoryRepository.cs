@@ -5,7 +5,7 @@ using Npgsql;
 namespace Bazaar.RyuseiFuda.Postgres;
 
 /// <summary>SQL-first read of the board list (doc 12, "Board names"): named boards plus boards that still hold non-withdrawn tasks.</summary>
-public sealed class BoardDirectoryRepository(NpgsqlDataSource dataSource) : IBoardDirectoryReader
+public sealed class BoardDirectoryRepository(NpgsqlDataSource dataSource) : IBoardDirectoryReader, IBoardDirectoryWriter
 {
     private const string _listSql = """
         SELECT b.project_id, p.name
@@ -28,6 +28,21 @@ public sealed class BoardDirectoryRepository(NpgsqlDataSource dataSource) : IBoa
         }
 
         return boards;
+    }
+
+    private const string _upsertSql = """
+        INSERT INTO kanban_project (project_id, name) VALUES ($1, $2)
+        ON CONFLICT (project_id) DO UPDATE SET name = EXCLUDED.name
+        """;
+
+    /// <inheritdoc />
+    public async Task UpsertBoardAsync(Guid boardId, string name, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        await using var cmd = KanbanCommands.Create(dataSource, null, _upsertSql);
+        cmd.Parameters.AddWithValue(boardId);
+        cmd.Parameters.AddWithValue(name);
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
     /// <summary>The name shown for a board with no name row.</summary>

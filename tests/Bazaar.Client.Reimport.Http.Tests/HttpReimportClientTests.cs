@@ -92,6 +92,32 @@ public class HttpReimportClientTests
     }
 
     [Fact]
+    public async Task Group_decide_posts_the_reviewed_set_to_the_group_route()
+    {
+        var handler = new StubHandler(_ => Reply(HttpStatusCode.OK, new ReimportReplyDto("ok", View("resolved", choice: "keep_ours"))));
+
+        var result = await Client(handler).DecideGroupAsync(_session, "card-1", ConflictChoice.KeepOurs, [_conflict], Ct);
+
+        Assert.True(result.IsOk);
+        var post = handler.Seen[0];
+        Assert.Equal((HttpMethod.Post, $"/api/reimport/v1/sessions/{_session}/decide-group"), (post.Method, post.Path));
+        Assert.Contains("\"groupKey\":\"card-1\"", post.Body);
+        Assert.Contains("\"choice\":\"keep_ours\"", post.Body);
+        Assert.Contains(_conflict.ToString(), post.Body);
+    }
+
+    [Fact]
+    public async Task Group_decide_never_sends_a_manual_value()
+    {
+        var handler = new StubHandler(_ => Reply(HttpStatusCode.OK, new ReimportReplyDto("ok", View())));
+
+        var result = await Client(handler).DecideGroupAsync(_session, "card-1", ConflictChoice.ManualValue, [_conflict], Ct);
+
+        Assert.Equal(ReimportOutcome.Refused, result.Outcome);
+        Assert.Empty(handler.Seen);
+    }
+
+    [Fact]
     public async Task Decide_finds_the_session_through_the_open_sessions_when_it_was_not_shown_here()
     {
         var handler = new StubHandler(r => r.RequestUri!.AbsolutePath switch
