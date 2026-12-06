@@ -301,9 +301,16 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
 
         var server = _options.Settings?.Server ?? EndpointWireClient.SocketUri(ClientServer.Current);
-        _ = _gcList.LoadAsync(
+        _ = OpenFirstChatAfterLoadAsync(server, token, clientBuild);
+    }
+
+    // The list loads first; then, with no chat running, the default (or first) group chat opens so the window never starts on an empty timeline.
+    private async Task OpenFirstChatAfterLoadAsync(Uri server, string token, string clientBuild)
+    {
+        await _gcList.LoadAsync(
             ct => GcStartChoice.FetchAsync(server, token, "linux", clientBuild, TimeProvider.System, ct),
-            action => Dispatcher.UIThread.Post(action));
+            action => Dispatcher.UIThread.Post(action)).ConfigureAwait(false);
+        Dispatcher.UIThread.Post(() => _gcList.OpenInitial());
     }
 
     /// <summary>The main window. Its content is the pane slot, wrapped by the shell chrome.</summary>
