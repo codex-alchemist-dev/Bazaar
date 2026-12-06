@@ -21,9 +21,10 @@ public static class GitHubDegradation
 }
 
 /// <summary>
-/// <see cref="IGitHubRateState"/> for a host with no database (owner, 2026-12-06: no in-memory fallback in a default install). No
-/// window is known, so reads are never deferred locally (GitHub's own limits and retry-after still apply); a write throws
-/// <see cref="PartUnavailableException"/>, which the adapter treats as "not kept".
+/// <see cref="IGitHubRateState"/> for a host with no database (owner, 2026-12-06: no in-memory fallback in a default install, and the
+/// rate state fails closed). No window is known and none can be kept: a read throws <see cref="PartUnavailableException"/>, which the
+/// adapter turns into a refusal before the request is sent (an unknown window is not "free"); a write throws too, and the adapter
+/// treats a failed write-back as "not kept" so a call that already succeeded is never failed by it.
 /// </summary>
 public sealed class UnavailableGitHubRateState(DegradedPart part) : IGitHubRateState
 {
@@ -31,7 +32,8 @@ public sealed class UnavailableGitHubRateState(DegradedPart part) : IGitHubRateS
     public DegradedPart Part { get; } = part ?? throw new ArgumentNullException(nameof(part));
 
     /// <inheritdoc />
-    public Task<GitHubRateSnapshot?> GetAsync(long installationId, CancellationToken cancellationToken) => Task.FromResult<GitHubRateSnapshot?>(null);
+    public Task<GitHubRateSnapshot?> GetAsync(long installationId, CancellationToken cancellationToken) =>
+        Task.FromException<GitHubRateSnapshot?>(new PartUnavailableException(Part));
 
     /// <inheritdoc />
     public Task SetAsync(long installationId, GitHubRateSnapshot snapshot, CancellationToken cancellationToken) =>

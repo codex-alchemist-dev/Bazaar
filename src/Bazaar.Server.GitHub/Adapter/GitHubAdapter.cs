@@ -269,10 +269,7 @@ public sealed class GitHubAdapter : IGitHubAdapter
 
     private async Task<GitHubResponse> ExecuteAsync(GitHubCall call, CancellationToken cancellationToken)
     {
-        if (call.IsRead)
-        {
-            await EnsureReadAllowedAsync(call.InstallationId, cancellationToken);
-        }
+        await EnsureAllowedAsync(call, cancellationToken);
 
         for (var attempt = 0; ; attempt++)
         {
@@ -291,11 +288,25 @@ public sealed class GitHubAdapter : IGitHubAdapter
         }
     }
 
-    /// <summary>Defers reads locally once the core window passes the defer threshold, until it resets.</summary>
-    private async Task EnsureReadAllowedAsync(long installationId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Refuses the call when the rate state cannot be read (no database: an unknown window is not "free", owner 2026-12-06), and defers
+    /// reads locally once the core window passes the defer threshold, until it resets. A state that is readable but holds no snapshot
+    /// yet (first call for the installation) allows the call.
+    /// </summary>
+    private async Task EnsureAllowedAsync(GitHubCall call, CancellationToken cancellationToken)
     {
-        var snapshot = await _rateState.GetAsync(installationId, cancellationToken);
-        if (snapshot is null || _time.GetUtcNow() >= snapshot.ResetAt || snapshot.UsageRatio < _options.DeferUsageRatio)
+        var installationId = call.InstallationId;
+        GitHubRateSnapshot? snapshot;
+        try
+        {
+            snapshot = await _rateState.GetAsync(installationId, cancellationToken);
+        }
+        catch (Bazaar.Degradation.PartUnavailableException unavailable)
+        {
+            throw new GitHubRateStateUnavailableException(installationId, unavailable);
+        }
+
+        if (!call.IsRead || snapshot is null || _time.GetUtcNow() >= snapshot.ResetAt || snapshot.UsageRatio < _options.DeferUsageRatio)
         {
             return;
         }

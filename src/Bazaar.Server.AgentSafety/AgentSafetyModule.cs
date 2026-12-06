@@ -10,9 +10,7 @@ using Bazaar.Server.Identity.Leases;
 using Bazaar.Server.Security;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Budgets;
-using Bazaar.Server.Security.Budgets.Postgres;
 using Bazaar.Server.Security.KillSwitch;
-using Bazaar.Server.Security.KillSwitch.Postgres;
 using Bazaar.Server.Security.Quarantine;
 using Bazaar.Server.VmEgress;
 using Bazaar.Server.VmMounts.Abstractions;
@@ -48,9 +46,9 @@ public static class AgentSafetyModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.TryAddSingleton<IKillSwitchStateStore, PostgresKillSwitchStateStore>();
-        services.TryAddSingleton<IContainmentStateStore, PostgresContainmentStateStore>();
-        services.TryAddSingleton<ITokenBudgetStore, PostgresTokenBudgetStore>();
+        // Postgres when a data source is bound; otherwise the fail-closed Unavailable stand-ins (owner, 2026-12-06): every effect is denied,
+        // contained agents stay contained, budget consumption is denied. Nothing is kept in process memory.
+        services.AddBazaarSafetyStatePostgres();
         services.AddBazaarApprovals();
         services.TryAddSingleton<IAgentContainmentCheck, StoreAgentContainmentCheck>();
         // Without audit the kill switch records an engage nowhere and refuses a resume (a stop is never lifted without a record).
@@ -96,7 +94,11 @@ public static class AgentSafetyModule
         {
             var revoker = sp.GetRequiredService<IAgentTokenRevoker>();
             var time = sp.GetService<TimeProvider>();
-            if (sp.Missing(Module, "containment", containmentNeeds) is { } degraded)
+            // No contained-agent store (no database): the real adapter would stop a contain before it pauses or revokes, so the stand-in
+            // is used. It records nothing, still revokes and pauses on a contain, and denies every release.
+            var degraded = sp.Missing(Module, "containment", containmentNeeds)
+                ?? (sp.GetRequiredService<IContainmentStateStore>() as UnavailableContainmentStateStore)?.Part;
+            if (degraded is not null)
             {
                 return new UnavailableAgentContainment(
                     degraded,

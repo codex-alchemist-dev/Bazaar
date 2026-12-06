@@ -41,4 +41,16 @@ public sealed class AgentSafetyPostgresRegistrationTests
         Assert.IsType<PostgresContainmentRecordStore>(provider.GetRequiredService<IContainmentRecordStore>());
         Assert.Equal("agent-safety", AgentSafetyPostgresComponent.ManifestDefinition.SoftDependsOn!.Single());
     }
+
+    [Fact]
+    public void With_no_data_source_the_provider_registers_the_fail_closed_stand_ins_and_resolution_does_not_throw()
+    {
+        var services = new ServiceCollection();
+        services.AddBazaarAgentSafetyPostgres();
+        using var provider = services.BuildServiceProvider();
+
+        var nonces = Assert.IsType<UnavailableNonceStore>(provider.GetRequiredService<INonceStore>());
+        Assert.IsType<UnavailableContainmentRecordStore>(provider.GetRequiredService<IContainmentRecordStore>());
+        Assert.Contains("NpgsqlDataSource", nonces.Part.Reason);
+    }
 }

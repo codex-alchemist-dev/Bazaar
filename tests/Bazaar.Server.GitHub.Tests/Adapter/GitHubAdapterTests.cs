@@ -121,7 +121,7 @@ public sealed class GitHubAdapterTests
     }
 
     [Fact]
-    public async Task An_unavailable_rate_state_does_not_fail_a_successful_call()
+    public async Task An_unavailable_rate_state_refuses_every_call_before_it_is_sent()
     {
         var http = new ScriptedHttpHandler();
         var part = new Bazaar.Degradation.DegradedPart("github", "rate-state", ["a database"]);
@@ -131,12 +131,37 @@ public sealed class GitHubAdapterTests
         http.Route(HttpMethod.Get, _searchPath, Reply.Json(HttpStatusCode.OK, "[]"));
         http.Route(HttpMethod.Post, _pullsPath, Reply.Json(HttpStatusCode.Created, PullJson(42, _headSha)));
 
+        var refused = await Assert.ThrowsAsync<GitHubRateStateUnavailableException>(() => adapter.OpenDraftPrAsync(_openRequest, CancellationToken.None));
+
+        Assert.IsType<Bazaar.Degradation.PartUnavailableException>(refused.InnerException);
+        Assert.Empty(http.Requests);
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(() => new UnavailableGitHubRateState(part).GetAsync(_installation, CancellationToken.None));
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(
+            () => new UnavailableGitHubRateState(part).SetAsync(_installation, new GitHubRateSnapshot(5000, 1, DateTimeOffset.UnixEpoch), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task A_readable_state_with_no_snapshot_yet_allows_the_call_and_a_failed_write_back_does_not_fail_it()
+    {
+        var http = new ScriptedHttpHandler();
+        var part = new Bazaar.Degradation.DegradedPart("github", "rate-state", ["a database"]);
+        var adapter = new GitHubAdapter(
+            new HttpClient(http), new StubTokenProvider(_token), new WriteFailingRateState(part),
+            new GitHubAdapterOptions { BaseAddress = new Uri("https://api.test/") }, new CapturingLogger<GitHubAdapter>(), new RecordingTimeProvider());
+        http.Route(HttpMethod.Get, _searchPath, Reply.Json(HttpStatusCode.OK, "[]"));
+        http.Route(HttpMethod.Post, _pullsPath, Reply.Json(HttpStatusCode.Created, PullJson(42, _headSha)));
+
         var pr = await adapter.OpenDraftPrAsync(_openRequest, CancellationToken.None);
 
         Assert.Equal(42, pr.Pr.Number);
-        Assert.Null(await new UnavailableGitHubRateState(part).GetAsync(_installation, CancellationToken.None));
-        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(
-            () => new UnavailableGitHubRateState(part).SetAsync(_installation, new GitHubRateSnapshot(5000, 1, DateTimeOffset.UnixEpoch), CancellationToken.None));
+    }
+
+    private sealed class WriteFailingRateState(Bazaar.Degradation.DegradedPart part) : IGitHubRateState
+    {
+        public Task<GitHubRateSnapshot?> GetAsync(long installationId, CancellationToken cancellationToken) => Task.FromResult<GitHubRateSnapshot?>(null);
+
+        public Task SetAsync(long installationId, GitHubRateSnapshot snapshot, CancellationToken cancellationToken) =>
+            Task.FromException(new Bazaar.Degradation.PartUnavailableException(part));
     }
 
     [Fact]
