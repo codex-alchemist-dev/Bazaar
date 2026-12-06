@@ -174,6 +174,11 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Reimport.H
     Bazaar.Server.Reimport.Http.ReimportEndpoints.MapBazaarReimportRoutes(app, HttpCallerGuard.Guarded);
 }
 
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.IssueFiler.Http.IssueFilerHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.IssueFiler.Http.IssueFilerEndpoints.MapBazaarIssueFilerRoutes(app, HttpCallerGuard.Guarded);
+}
+
 if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.HardwareProbe.Http.HardwareProbeHttpComponent.ManifestDefinition.Id))
 {
     Bazaar.Server.HardwareProbe.Http.HardwareProbeEndpoints.MapBazaarHardwareProbeRoutes(app, HttpCallerGuard.Guarded);
