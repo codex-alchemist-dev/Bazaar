@@ -112,6 +112,16 @@ public sealed class VmSecurityCompositionTests : IDisposable
     }
 
     [Fact]
+    public void The_default_install_composes_this_OS_hard_link_probe_so_mounts_keep_working()
+    {
+        var sp = Build(new() { ["VmMounts:AgentsRoot"] = Path.GetTempPath() });
+
+        var probe = sp.GetRequiredService<IHardLinkProbe>();
+
+        Assert.Equal(OperatingSystem.IsLinux() ? "LinuxHardLinkProbe" : OperatingSystem.IsWindows() ? "WindowsHardLinkProbe" : "UnavailableHardLinkProbe", probe.GetType().Name);
+    }
+
+    [Fact]
     public void The_channel_directory_is_composed_and_the_mount_provider_reads_it()
     {
         var sp = Build(new() { ["VmMounts:AgentsRoot"] = Path.GetTempPath() });

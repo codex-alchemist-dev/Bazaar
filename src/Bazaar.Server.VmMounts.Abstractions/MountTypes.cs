@@ -135,6 +135,9 @@ public enum MountRefusalReason
 
     /// <summary>An <see cref="IMountAttachGuard"/> refused the Soul attach (for example an anonymous browser runs on the VM).</summary>
     AttachGuardRefused,
+
+    /// <summary>The host has no hard-link probe, or the probe could not read a regular file's link count, so the tree cannot be proved free of hard links (doc 16, "Hard-link probes"). Fail closed.</summary>
+    HardLinkCheckUnavailable,
 }
 
 /// <summary>The manager refused an operation. Nothing was attached or changed.</summary>

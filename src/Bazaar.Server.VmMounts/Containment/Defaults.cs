@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.VmMounts.Abstractions;
 
 namespace Bazaar.Server.VmMounts.Containment;
@@ -13,9 +14,16 @@ public sealed class RefusingGuestScrubber : IGuestScrubber
             "No IGuestScrubber is wired: the guest still holds its profile copy. Register an implementation over the Vms lifecycle.");
 }
 
-/// <summary>The shipped <see cref="IHardLinkProbe"/>: it cannot tell, so hard links are not detected until a provider supplies a probe.</summary>
-public sealed class NullHardLinkProbe : IHardLinkProbe
+/// <summary>
+/// The default <see cref="IHardLinkProbe"/> when no OS probe module is composed: it cannot tell, so the mount scan refuses every tree that
+/// holds a regular file (fail closed, doc 16 "Hard-link probes"). <see cref="Part"/> is reported to health.
+/// </summary>
+public sealed class UnavailableHardLinkProbe(DegradedPart part) : IHardLinkProbe
 {
+    /// <summary>The degraded part, for health.</summary>
+    public DegradedPart Part { get; } = part ?? throw new ArgumentNullException(nameof(part));
+
+    /// <inheritdoc />
     public int? GetLinkCount(string filePath) => null;
 }
 

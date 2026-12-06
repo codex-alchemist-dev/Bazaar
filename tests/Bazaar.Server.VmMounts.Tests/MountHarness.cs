@@ -85,6 +85,10 @@ public sealed class MountHarness : IDisposable
     public MountManager NewManager(IAuditLog? audit = null, IGuestScrubber? scrubber = null) => new(
         Store, Canaries, Provider, Transfer, Sink, audit ?? Audit, Policy, scrubber ?? Scrubber, LinkProbe, AttachGuard, Options, Time);
 
+    /// <summary>A manager over the same stores and fakes with another hard-link probe.</summary>
+    public MountManager BuildManager(IHardLinkProbe probe) => new(
+        Store, Canaries, Provider, Transfer, Sink, Audit, Policy, Scrubber, probe, AttachGuard, Options, Time);
+
     /// <summary>Registers another Linux VM for an agent (default: the harness agent) and returns its id.</summary>
     public Guid NewVm(Guid? agent = null, GuestOs os = GuestOs.Linux, bool retired = false)
     {

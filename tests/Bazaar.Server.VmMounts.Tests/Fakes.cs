@@ -162,12 +162,18 @@ public sealed class FakeGuestScrubber : IGuestScrubber
     }
 }
 
-/// <summary>Reports a hard link count for files whose name is in <see cref="Linked"/>, and null (cannot tell) for the rest.</summary>
+/// <summary>Reports a link count of 2 for files whose name is in <see cref="Linked"/>, null (cannot tell) for names in <see cref="Unknown"/>, and 1 for the rest.</summary>
 public sealed class FakeHardLinkProbe : IHardLinkProbe
 {
     public HashSet<string> Linked { get; } = [];
 
-    public int? GetLinkCount(string filePath) => Linked.Contains(Path.GetFileName(filePath)) ? 2 : null;
+    public HashSet<string> Unknown { get; } = [];
+
+    public int? GetLinkCount(string filePath)
+    {
+        var name = Path.GetFileName(filePath);
+        return Linked.Contains(name) ? 2 : Unknown.Contains(name) ? null : 1;
+    }
 }
 
 /// <summary>Throws from the audit log for the named kinds only.</summary>
