@@ -20,7 +20,7 @@ public sealed class RelayActivationProviderTests : IAsyncDisposable
     {
         _target.Start();
         _echoes.Add(EchoLoop());
-        _relay = new RelayActivationProvider(() => _coordinator, () => _coordinator, _coordinator, _clock, TimeSpan.FromSeconds(30));
+        _relay = new RelayActivationProvider(() => _coordinator, () => _coordinator, () => _coordinator, _clock, TimeSpan.FromSeconds(30));
     }
 
     private int TargetPort => ((IPEndPoint)_target.LocalEndpoint).Port;
@@ -289,6 +289,20 @@ public sealed class RelayActivationProviderTests : IAsyncDisposable
         Assert.Equal(TimeSpan.FromSeconds(5), ActivationProxyComponent.WakeTimeout(new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["Bazaar:SleepWake:WakeTimeoutSeconds"] = "5" }).Build()));
         Assert.Equal(TimeSpan.FromSeconds(30), ActivationProxyComponent.WakeTimeout(new ConfigurationBuilder().Build()));
+    }
+
+    [Fact]
+    public async Task The_real_coordinator_and_the_relay_resolve_without_a_dependency_cycle()
+    {
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder().Build();
+        new Bazaar.Server.SleepWake.SleepWakeComponent().AddServices(services, configuration);
+        new ActivationProxyComponent().AddServices(services, configuration);
+
+        await using var sp = services.BuildServiceProvider();
+
+        Assert.NotNull(sp.GetRequiredService<ISleepCoordinator>());
+        Assert.NotNull(sp.GetRequiredService<IActivationProvider>());
     }
 
     public async ValueTask DisposeAsync()

@@ -21,22 +21,23 @@ public sealed class RelayActivationProvider : IActivationProvider, IAsyncDisposa
 
     private readonly Func<ISleepCoordinator> _coordinator;
     private readonly Func<ISleepStateReader> _states;
-    private readonly IActivityReporter? _activity;
+    private readonly Func<IActivityReporter?> _activityFactory;
+    private IActivityReporter? _activity => _activityFactory();
     private readonly TimeProvider _clock;
     private readonly TimeSpan _wakeTimeout;
     private readonly ConcurrentDictionary<string, Listener> _listeners = new(StringComparer.Ordinal);
     private int _disposed;
 
     /// <summary>
-    /// Creates the relay. The coordinator and reader are passed as factories because the coordinator itself receives this provider,
+    /// Creates the relay. The coordinator, reader and activity reporter are passed as factories because the coordinator is the reporter and itself receives this provider,
     /// and the two must not construct each other.
     /// </summary>
     public RelayActivationProvider(
-        Func<ISleepCoordinator> coordinator, Func<ISleepStateReader> states, IActivityReporter? activity, TimeProvider clock, TimeSpan wakeTimeout)
+        Func<ISleepCoordinator> coordinator, Func<ISleepStateReader> states, Func<IActivityReporter?> activity, TimeProvider clock, TimeSpan wakeTimeout)
     {
         _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
         _states = states ?? throw new ArgumentNullException(nameof(states));
-        _activity = activity;
+        _activityFactory = activity ?? throw new ArgumentNullException(nameof(activity));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _wakeTimeout = wakeTimeout > TimeSpan.Zero ? wakeTimeout : throw new ArgumentOutOfRangeException(nameof(wakeTimeout));
     }
