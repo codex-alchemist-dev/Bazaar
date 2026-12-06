@@ -340,7 +340,6 @@ public static class HostApplicationExtensions
         services.AddBazaarModuleHostWiring(HostComponents.All.Select(c => c.Manifest));
         // Module selection, the rebuild queue and the catalogue snapshot the TUI reads (doc 37 section 4a, PROPOSED).
         services.AddBazaarModuleSelectionPostgres(HostComponents.All.Select(c => c.Manifest));
-        Bazaar.InstalledModules.ShippedModules.AddShippedModules(services, HostComponents.All.Select(c => c.Manifest));
         services.AddBazaarBackupOffsite();
         // Mail provider back ends (doc 22): the MimeKit parser and encoder, then the back ends. The neutral mail component
         // registers the send ledger; each provider registers its own services here, so the core never names a provider.
