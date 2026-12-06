@@ -4,14 +4,14 @@ Status: PROPOSED (2026-11-01). Split accepted under the owner's delegated author
 
 ## Decision
 
-- **The Constellation is the primary knowledge surface and renders on Vulkan across clients.** It is the Obsidian and Milanote replacement: notes, canvas, the Vault's links, agent memory and related items. Owner, 2026-11-01: it is the whole knowledge workspace, not a side graph view. It draws through the renderer behind `IConstellationRenderer` (#173), with Skia through Avalonia as the fallback where Vulkan is unavailable.
+- **The Constellation is the primary knowledge surface and renders on Vulkan across clients.** It is the Obsidian and Milanote replacement: notes, canvas, the Vault's links, agent memory and related items. Owner, 2026-11-01: it is the whole knowledge workspace, not a side graph view. It draws through the renderer behind `IConstellationRenderer` (#173). Vulkan is the only drawing path; there is no Skia fallback (owner, 2026-12-06: "Delete skia entirely" from the Constellation renderer). Where no Vulkan device or native window exists, the pane shows a plain error with the reason: a hard, clear error with no fallback of any kind (owner, 2026-12-06 follow-up: a Windows machine with no Vulkan device is an error). The accessible node list stays as the keyboard and screen-reader view of the same nodes. Software Vulkan (lavapipe, SwiftShader) is for headless CI and pixel tests only.
 - **Avalonia stays for chrome, Kanban and text-heavy editing panes.** Kanban is a separate screen (doc 12) and stays on Avalonia unless a measurement says otherwise.
 - **Monaco stays separate.** It is an embedded web component (WebView2, WebKitGTK on Linux), not drawn by either renderer. Android never uses Monaco.
 - **No full-Vulkan UI.** Menus, dialogs, settings, forms and the theme stay on Avalonia.
 
 ## Why Vulkan for the Constellation
 
-- Its contents are dense and it zooms and pans continuously: documents, canvas items, links, memory notes and graph edges. Doc 19 sets the budget at 60 fps for 5,000 to 10,000 visible nodes on the PC, with cluster level-of-detail above `constellation.node_cap` (default 10,000). The GPU path is for cases Skia cannot hold.
+- Its contents are dense and it zooms and pans continuously: documents, canvas items, links, memory notes and graph edges. Doc 19 sets the budget at 60 fps for 5,000 to 10,000 visible nodes on the PC, with cluster level-of-detail above `constellation.node_cap` (default 10,000). The GPU path exists so these sizes hold their frame budget.
 - The server does layout and aggregation (doc 19). The client draws the frame it is sent.
 
 ## Costs of Vulkan to manage (flagged as the owner asked)
@@ -20,8 +20,8 @@ Status: PROPOSED (2026-11-01). Split accepted under the owner's delegated author
 - **Accessibility.** Screen readers and keyboard focus use the Avalonia accessibility tree. A Vulkan-drawn canvas has none, so the Constellation needs a parallel accessible list of its visible items (`AccessibleNodeList` in `Bazaar.Client.Core` already covers part of this). Every item reachable by mouse must be reachable by keyboard and through that list.
 - **Input and hit-testing.** Pointer, touch, IME and keyboard routing go through Avalonia and are passed to the Vulkan control. Hit-testing uses the spatial grid in doc 19.
 - **Theming.** The one theme file drives Avalonia and Monaco (CLAUDE.md). The Vulkan renderer reads the same tokens, so colours and fonts come from that file.
-- **Drivers and devices.** GPU behaviour varies by driver, and CI has no GPU. The Skia fallback must stay complete and tested. The GPU path is verified on the owner's PC.
-- **Two drawing paths.** Golden-image tests run on Skia in Avalonia.Headless. The Vulkan path runs on a software Vulkan device in CI where one exists, and on the PC for real frame numbers.
+- **Drivers and devices.** GPU behaviour varies by driver, and CI has no GPU. With no drawn fallback, the accessible node list is the complete path on a machine without Vulkan, and it must stay complete and tested. The GPU path is verified on the owner's PC.
+- **One drawing path.** The Constellation and the Git Solar System draw through Vulkan only. Their pixel tests run on a software Vulkan device in CI where one exists, and on the PC for real frame numbers. Avalonia chrome keeps its own renderer (Avalonia.Skia is Avalonia's only backend and is not part of this decision), so Avalonia.Headless screenshots of chrome and panes are unchanged.
 
 ## Thresholds to revisit the split
 
@@ -29,7 +29,7 @@ Starting points only. S14 (doc 35) measures them on the owner's PC. Android numb
 
 | Surface | Current choice | Revisit when |
 |---|---|---|
-| Constellation (canvas, graph, memory) | Vulkan, Skia fallback | Vulkan misses the frame budget on the PC or Android at the agreed sizes, or the fallback fails its tests |
+| Constellation (canvas, graph, memory) | Vulkan only | Vulkan misses the frame budget on the PC or Android at the agreed sizes |
 | Kanban board | Avalonia | Sustained over 16 ms frames with 5,000+ visible cards or edges after virtualisation |
 | Text editing panes | Avalonia (or Monaco) | Not moved to Vulkan: text input and accessibility stay on Avalonia |
 | Whole UI | Avalonia for chrome | Only if Avalonia misses the budget on ordinary screens, which no measurement shows so far |
@@ -38,14 +38,14 @@ Above `constellation.node_cap`, the server sends clusters only (doc 19), so the 
 
 ## Platforms
 
-- **Windows PC:** Avalonia for chrome, Kanban and text panes. Vulkan for the Constellation (primary), Skia fallback.
-- **Linux:** same split. GPU drivers vary, so the Skia fallback must stay complete.
-- **Android:** Avalonia for chrome, Kanban and text panes. The Constellation uses Vulkan (primary) with Skia fallback, but its first release is a read-only drawer (doc 29), and the Android numbers are still owed.
+- **Windows PC:** Avalonia for chrome, Kanban and text panes. Vulkan for the Constellation (only path).
+- **Linux:** same split. GPU drivers vary, so the error must name the cause where no device attaches.
+- **Android:** Avalonia for chrome, Kanban and text panes. The Constellation uses Vulkan only, but its first release is a read-only drawer (doc 29), and the Android numbers are still owed.
 
 ## Open items
 
 - Owner: confirm the revised split.
-- S14 on the owner's PC: Skia baseline and Vulkan numbers at 5k, 10k and 100k visible items.
+- S14 on the owner's PC: Vulkan numbers at 5k, 10k and 100k visible items.
 - Android device numbers.
 - Accessibility plan for the Vulkan canvas: the parallel accessible list must cover every canvas item.
 
@@ -60,7 +60,7 @@ Above `constellation.node_cap`, the server sends clusters only (doc 19), so the 
 
 **What a Vulkan-only UI would have to rebuild** (each is per-OS work, not a single library):
 - Windowing and input: a thin layer such as SDL3 or Silk.NET windowing (both MIT or zlib-style). Plus touch, pen and keyboard routing per OS.
-- Text layout and shaping: HarfBuzz with FreeType, or SkiaSharp's text stack under Vulkan. Bidi and font fallback are extra work.
+- Text layout and shaping: HarfBuzz with FreeType, or the renderer's own glyph atlas under Vulkan. Bidi and font fallback are extra work.
 - IME: TSF on Windows, IBus or fcitx on Linux, the input method framework on Android. This is the largest single risk.
 - Accessibility: UI Automation on Windows, AT-SPI on Linux, AccessibilityNodeInfo on Android. A drawn surface needs a parallel accessible tree on each.
 - Layout, controls and theming: flex and grid layout, focus and keyboard navigation, dialogs, forms, and a theme driver. This is most of Avalonia's value.
