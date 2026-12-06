@@ -1,5 +1,5 @@
 using Bazaar.Server.Health.Postgres;
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 

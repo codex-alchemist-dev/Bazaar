@@ -18,11 +18,12 @@ public static class VolumeHostConfigFile
     public static string PathFor(string bootRoot) => Path.Combine(bootRoot, "config", "volume.json");
 
     /// <summary>Writes the file through a temporary file and a rename, so a crash never leaves half a file.</summary>
-    public static async Task WriteAsync(string bootRoot, string dataRoot, DataVolumeDescriptor descriptor, string? kekProvider, CancellationToken cancellationToken)
+    public static async Task WriteAsync(string bootRoot, string dataRoot, DataVolumeDescriptor descriptor, string? kekProvider, SetupSignInSection? signIn, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(bootRoot);
         ArgumentException.ThrowIfNullOrWhiteSpace(dataRoot);
         ArgumentNullException.ThrowIfNull(descriptor);
+        signIn ??= new SetupSignInSection();
 
         var path = PathFor(bootRoot);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -65,6 +66,21 @@ public static class VolumeHostConfigFile
             }
 
             writer.WriteEndObject();
+
+            // Sign-in is closed by default (doc 32 section 4): no relying-party id means no passkey can be enrolled or used. A production
+            // install gets the plan's signin section, whose shipped default is the loopback pair that needs no operator domain, so the owner
+            // can sign in on the server machine. The bootstrap principal is the owner row setup creates later, so it is not written here.
+            if (descriptor.InstanceClass == InstanceClass.Production)
+            {
+                writer.WriteStartObject("signin");
+                writer.WriteBoolean("enabled", true);
+                writer.WriteString("rpId", signIn.RpId);
+                writer.WriteStartObject("webauthn");
+                writer.WriteString("origins", string.Join(',', signIn.Origins));
+                writer.WriteEndObject();
+                writer.WriteEndObject();
+            }
+
             writer.WriteEndObject();
         }
 

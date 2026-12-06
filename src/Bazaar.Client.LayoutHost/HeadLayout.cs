@@ -94,8 +94,10 @@ public static class HeadLayout
     /// <param name="user">The person's layout, or null.</param>
     /// <param name="defaultKinds">Pane kinds for the baked default, in tab order.</param>
     /// <param name="report">Receives layout issues and pane build failures.</param>
+    /// <param name="emptyModel">The valid empty model for a pane kind, for panes the layout gives no model.</param>
+    /// <param name="liveModel">Reads a pane kind's model from the server, or null for a kind with no feed (see <see cref="LayoutRenderer"/>).</param>
     /// <param name="widthDp">The window width the <c>visibleWhen</c> rules see.</param>
-    public static HeadLayoutResult Build(PaneRegistry registry, LayoutDocument? user, IEnumerable<string> defaultKinds, Action<string>? report = null, decimal widthDp = DefaultWidthDp)
+    public static HeadLayoutResult Build(PaneRegistry registry, LayoutDocument? user, IEnumerable<string> defaultKinds, Action<string>? report = null, decimal widthDp = DefaultWidthDp, Func<string, System.Text.Json.JsonElement>? emptyModel = null, Func<string, Task<System.Text.Json.JsonElement>?>? liveModel = null, Bazaar.Client.Abstractions.Panes.PaneRefresh? refresh = null)
     {
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(defaultKinds);
@@ -113,7 +115,7 @@ public static class HeadLayout
             return new HeadLayoutResult(null, null, null);
         }
 
-        Control view = new ScrollViewer { Content = new LayoutRenderer(registry, report).Render(placement.Root) };
+        Control view = new LayoutRenderer(registry, report, emptyModel, liveModel, refresh).Render(placement.Root);
         return new HeadLayoutResult(view, FirstPaneKind(placement.Root), placement);
     }
 

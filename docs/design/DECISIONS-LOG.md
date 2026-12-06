@@ -449,7 +449,7 @@ Note: this round is numbered 23 as the owner asked. Rounds 23 (2026-11-11) and 2
 | Unbound agent posts | Refused by default. The operator may turn the requirement off while onboarding (`gc.require_soul_binding`, configuration `Bazaar:Gc:AgentPost:RequireSoulBinding`, shipped default on). | 07 |
 | Loop-guard trip | Writes `guard_event`, one idempotent system notice and the Psych Ward hand-off (default no-op until doc 26 is built); the post is refused. | 06 |
 | Binding writers | `ISoulBindingAdmin.BindAsync` is for the hire flow, which does not exist on the server yet; `RetirementCoordinator` ends the binding first. Until a hire flow exists, an unbound agent cannot post with the default setting. | 06, 07 |
-| Not done in this change | Mention depth (needs the wake's depth on the inbox row, which doc 06 owns) and @here/@all agent broadcasts (needs the broadcast rate counter; #438 keeps them ignored). | 06, 01 |
+| Not done in this change | Mention depth (needs the wake's depth on the inbox row, which doc 06 owns). @here/@all were left out here and are now handled, see Round 46. | 06, 01 |
 
 ## Round 29 (2026-11-19): Encrypted data folder
 
@@ -616,3 +616,27 @@ All entries are PROPOSED, owner pending. They apply the DECIDED round 41 (one cu
 | Each OS provider registers its own `IKekProviderRegistration` behind its own platform guard; the secret store composition does no OS check and, with no provider registered, fails closed when the store is first resolved | PROPOSED (owner pending) | 14 |
 | `ISecretStore` over `secret_scope_key` and `secret_record` is the one secret store. `soul_dek` is retired and `credential` loses its ciphertext columns (it stays as the registry), in three steps: copy (legacy rows untouched, marked `copied_at`), switch readers, drop in a later migration that refuses while a live row is uncopied. GitHub App keys and the signing key wraps move first | PROPOSED (owner pending) | 14 |
 | The Windows CNG KEK (`Bazaar.Secrets.Windows`, TPM where present) is not selectable: `identity.kek_provider` is the DECIDED enum `dpapi`, `file`, `tpm`, `openbao`, and a fifth value is the owner's call | OPEN (owner) | 14 |
+
+## Round 45 (2026-11-30): Identity gains an asymmetric signing key kind
+
+| Decision | Status | Docs |
+|---|---|---|
+| Identity holds named signing keys (purposes `export`, `status`, `update`) with create, rotate, sign, verify and public-key export. No method returns a private key. Keys are sealed under the one KEK, and rotation needs approval (floor on). Algorithms: ECDSA P-256 built in; Ed25519 is a contract value that needs a supplied engine, because the .NET base library has none | PROPOSED (owner pending) | 14, 44, 76, 77 |
+| Whether doc 77 `status.json.sig` may use ECDSA P-256 until an Ed25519 engine exists, and who holds the update signing key, are not decided here | OPEN (owner) | 46, 49, 77 |
+
+## Round 46 (2026-11-30): broadcast mentions (@here, @all) [PROPOSED, owner pending]
+
+| Decision | Detail | Docs |
+|---|---|---|
+| Broadcast mentions | Supersedes the "@here and @all are ignored" line of #438. The owner may always broadcast; a human co-member never; an agent only under `gc.broadcast_mentions = owner-and-agents-rate-limited` and within `gc.broadcast_mention_rate_per_hour` (default 2 [PROPOSED]) per GC and sender per hour. An allowed broadcast mentions every active member but the author (same `gc_mention` and inbox rows as individual mentions). A denied one is posted as plain text, not refused. | 01 |
+| Rate counter | In-memory sliding one-hour window per (GC, sender) in `Bazaar.Server.Mentions`, behind `IBroadcastRateCounter`; a restart resets it. A Postgres-backed count can replace it. | 01 |
+| Degradation | A missing or failing settings store, limit source or counter leaves owner-only in force. | 01 |
+| Not done | `@owner` for a non-member owner (the writer validates targets against active members) and human mention spans (the wire carries ids, no spans). Both need the owner's call on the wire contract. | 01 |
+
+## Round 47 (2026-12-06): the Constellation renderer is Vulkan only
+
+| Decision | Detail | Docs |
+|---|---|---|
+| No Skia fallback | Owner, 2026-12-06, in words: "Delete skia entirely" from the Constellation renderer, and "don't break anything in the project just for constellation.renderer". Supersedes the 2026-11-01 Skia-fallback decision (round 3 consequence line, docs 19 and 36). The Constellation and the Git Solar System draw with Vulkan only; `BAZAAR_CONSTELLATION_SKIA` and `ConstellationBackend.Skia` go away. Where no device or window attaches, the pane shows a hard error with the reason; software Vulkan is for headless CI and pixel tests only (owner follow-up, 2026-12-06). The Git Solar System draws through the same Vulkan backend (its scene is already a ConstellationScene); its Avalonia canvas is now only the input layer and draws nothing. | 19, 36, 49, 74 |
+| Avalonia.Skia stays | It is Avalonia's own renderer for chrome, Kanban, text panes, the Linux head and Avalonia.Headless. It is not part of this decision. | 27, 30, 36 |
+| Order of work | Linux (X11) and Android native surface hosts first, so no head loses its graph; then the Skia canvas, the backend selection Skia state and the env variable are deleted. | 19 |

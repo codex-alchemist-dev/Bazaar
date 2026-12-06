@@ -12,8 +12,8 @@ namespace Bazaar.Server.Hive.Postgres;
 public static class HivePostgresServiceCollectionExtensions
 {
     /// <summary>
-    /// Replaces the in-memory defaults that <c>HiveComponent</c> registers with the Postgres stores. The settings store still wins over
-    /// Postgres for the grant matrix (doc 08 settings table). With no data source the in-memory stores stay in place. The stores read
+    /// Replaces the defaults that <c>HiveComponent</c> registers with the Postgres stores. The settings store still wins over
+    /// Postgres for the grant matrix (doc 08 settings table). With no data source the fail-closed Unavailable stand-ins are registered and health names the missing database (owner, 2026-12-06). The stores read
     /// through the <see cref="AuditedDbDataSource"/> when the read-audit component registered one (doc 48 section 5.1).
     /// </summary>
     public static IServiceCollection AddBazaarHivePostgres(this IServiceCollection services)
@@ -26,11 +26,11 @@ public static class HivePostgresServiceCollectionExtensions
                 ? new SettingsHiveGrantStore(settings)
                 : ReadSource(sp) is { } dataSource
                     ? new PgHiveGrantStore(dataSource)
-                    : new InMemoryHiveGrantStore()));
+                    : new UnavailableHiveGrantStore(HiveDegradation.Report(sp, "grant-store"))));
         services.Replace(ServiceDescriptor.Singleton<IHiveCopyLedger>(sp =>
             ReadSource(sp) is { } dataSource
                 ? new PgHiveLedger(dataSource)
-                : new InMemoryHiveCopyLedger()));
+                : new UnavailableHiveCopyLedger(HiveDegradation.Report(sp, "copy-ledger"))));
         return services;
     }
 

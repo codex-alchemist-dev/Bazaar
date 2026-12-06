@@ -1,6 +1,5 @@
-using Bazaar.Degradation;
-using Bazaar.Server.Souls;
 using Bazaar.Contracts.Gateway;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
@@ -16,6 +15,7 @@ using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
+using Bazaar.Server.Souls;
 using Bazaar.Server.Wire.Sync;
 using Bazaar.Server.WorkLife;
 using Cdax.Core;
@@ -163,7 +163,10 @@ public sealed class AgentTurnsComponent : ICdaxModule
             // A wake with no trigger GC (a card assignment) is answered where the component that owns it says.
             sp.GetServices<ITurnReplyTarget>(),
             // The kill switch (doc 15): checked before each model call and before the reply is posted. Fails closed when none is composed.
-            sp.GetRequiredService<IAgentWakeGate>()));
+            sp.GetRequiredService<IAgentWakeGate>(),
+            // The operator's reply cap (doc 06 runtime.turn_post_max_bytes). Without a settings store the runner's default applies.
+            sp.GetService<ISettingStore>() is { } settingStore ? new SettingsTurnPostLimitSource(settingStore) : null,
+            sp.GetService<ILogger<TurnRunner>>()));
         // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
         // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
         // The turn runner needs the gateway and the session registrar. It is built only when the wake loop resolves it, so a host without
@@ -173,7 +176,33 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<TurnRunner>(),
             sp.GetRequiredService<IAgentSessionRegistrar>()));
 
+        AddLoopGuard(services);
         AddScheduler(services, configuration);
+    }
+
+    /// <summary>
+    /// Binds the loop guard limits (<see cref="LoopGuardOptions.SectionName"/>) and registers the in-memory guard the wake loop and the GC post
+    /// sink check (doc 06, doc 13). Invalid limits fail when the guard is first resolved. TryAdd, so a host-supplied guard wins.
+    /// </summary>
+    private static void AddLoopGuard(IServiceCollection services)
+    {
+        services.AddOptions<LoopGuardOptions>()
+            .BindConfiguration(LoopGuardOptions.SectionName)
+            .Validate(options =>
+            {
+                try
+                {
+                    options.Validate();
+                    return true;
+                }
+                catch (ArgumentException)
+                {
+                    return false;
+                }
+            }, "Loop guard limits are invalid.");
+        services.TryAddSingleton<ILoopGuard>(sp => new LoopGuardFacade(
+            sp.GetService<TimeProvider>() ?? TimeProvider.System,
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<LoopGuardOptions>>().Value));
     }
 
     /// <summary>Reports turn activity to the presence port when a presence module registered one; null otherwise.</summary>

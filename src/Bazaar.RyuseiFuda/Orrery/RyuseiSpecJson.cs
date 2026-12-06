@@ -28,7 +28,12 @@ public static class RyuseiSpecJson
         return node.ToJsonString();
     }
 
-    public static RyuseiTriggerSpec Decode(RyuseiTriggerKind kind, string json)
+    /// <summary>
+    /// Decodes a spec. A watcher's <c>pollSeconds</c> and <c>debounceSeconds</c> may be omitted when the operator's
+    /// <c>ryusei.poll_seconds</c> and <c>ryusei.debounce_seconds</c> defaults are passed in (doc 38, Settings). Without a
+    /// default, an omitted field is refused as before.
+    /// </summary>
+    public static RyuseiTriggerSpec Decode(RyuseiTriggerKind kind, string json, int? defaultPollSeconds = null, int? defaultDebounceSeconds = null)
     {
         ArgumentException.ThrowIfNullOrEmpty(json);
         var node = JsonNode.Parse(json) as JsonObject
@@ -42,8 +47,8 @@ public static class RyuseiSpecJson
                 ReadInstant(node, "anchor")),
             RyuseiTriggerKind.Watcher => new RyuseiWatcherTriggerSpec(
                 ReadPredicate(RequiredObject(node, "predicate")),
-                ReadInt(node, "pollSeconds"),
-                ReadInt(node, "debounceSeconds"),
+                ReadIntOrDefault(node, "pollSeconds", defaultPollSeconds),
+                ReadIntOrDefault(node, "debounceSeconds", defaultDebounceSeconds),
                 ReadOptionalInstant(node, "expiresAt"),
                 ReadOptionalInt(node, "maxFires")),
             RyuseiTriggerKind.Event => new RyuseiEventTriggerSpec(ReadPredicate(RequiredObject(node, "predicate"))),
@@ -111,6 +116,10 @@ public static class RyuseiSpecJson
 
     private static int ReadInt(JsonObject node, string name) =>
         node[name]?.GetValue<int>() ?? throw new InvalidDataException($"Spec field '{name}' is required.");
+
+    private static int ReadIntOrDefault(JsonObject node, string name, int? fallback) =>
+        node[name] is not null ? node[name]!.GetValue<int>()
+            : fallback ?? throw new InvalidDataException($"Spec field '{name}' is required.");
 
     private static int? ReadOptionalInt(JsonObject node, string name) =>
         node[name] is null ? null : node[name]!.GetValue<int>();

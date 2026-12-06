@@ -1,4 +1,5 @@
 using Bazaar.Server.Security.Approvals;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Bazaar.Server.Kodo.Tests;
@@ -215,5 +216,95 @@ public sealed class KodoResponderTests
                 Directory.Delete(dir, true);
             }
         }
+    }
+
+    [Fact]
+    public async Task The_unattended_restart_setting_skips_approval_for_restart_only()
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 30, 6, 0, 0, TimeSpan.Zero));
+        var store = new Store(time);
+        var restart = new Runner("restart", KodoActionResult.Handed("ok"));
+        var rollback = new Runner("rollback", KodoActionResult.Handed("ok"));
+        var responder = new KodoResponder(store, store, [restart, rollback], time, Cdax.Kodo.Responder.UnattendedRecoveries.Parse(["host_restart"]));
+
+        var restarted = await responder.HandleAsync(Request("restart"), _ct);
+        var rolled = await responder.HandleAsync(Request("rollback"), _ct);
+
+        Assert.Equal("started_unattended", restarted.Code);
+        Assert.Equal(1, restart.Runs);
+        Assert.Equal("approval_pending", rolled.Code);
+        Assert.Equal(0, rollback.Runs);
+        Assert.Equal("kodo.control.rollback", Assert.Single(store.Rows.Values).Tool);
+    }
+
+    [Fact]
+    public void The_unattended_setting_accepts_only_the_two_names_and_refuses_the_whole_list_otherwise()
+    {
+        var good = KodoServiceCollectionExtensions.ReadOptions(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["Bazaar:Kodo:Settings:kodo.recover.unattended"] = "host_restart,slot_switch" }).Build().GetSection("Bazaar:Kodo"));
+        var bad = KodoServiceCollectionExtensions.ReadOptions(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["Bazaar:Kodo:Settings:kodo.recover.unattended"] = "host_restart,rollback" }).Build().GetSection("Bazaar:Kodo"));
+
+        Assert.Equal(2, good.UnattendedRecoveries.Count);
+        Assert.Empty(bad.UnattendedRecoveries);
+        Assert.Contains(bad.SettingErrors, e => e.StartsWith("kodo.recover.unattended", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_runner_that_owns_its_approval_is_not_gated_twice_and_pending_is_accepted()
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 30, 6, 0, 0, TimeSpan.Zero));
+        var store = new Store(time);
+        var runner = new OwnApprovalRunner();
+        var responder = new KodoResponder(store, store, [runner], time);
+
+        var outcome = await responder.HandleAsync(Request("incidentExit"), _ct);
+
+        Assert.True(outcome.Accepted);
+        Assert.Equal("approval_pending", outcome.Code);
+        Assert.Empty(store.Rows);
+    }
+
+    private sealed class OwnApprovalRunner : IKodoActionRunner
+    {
+        public string Control => "incidentExit";
+
+        public bool OwnsApproval => true;
+
+        public ValueTask<KodoActionResult> RunAsync(KodoActionRequest request, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(KodoActionResult.AwaitingApproval("wait"));
+    }
+
+    [Fact]
+    public async Task The_gate_is_pending_then_approved_only_with_a_signature_and_never_on_a_mismatch()
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 30, 6, 0, 0, TimeSpan.Zero));
+        var store = new Store(time);
+        var gate = new OwnerApprovalGate(store, store, time);
+        var request = new Cdax.Kodo.Responder.ApprovalRequest("run-1", "rb", 1, "exit", "incident.exit", "digest-1", Cdax.Kodo.Responder.RunbookRisk.High, true, false, "incidentExit");
+
+        var first = await gate.RequestAsync(request, _ct);
+        var again = await gate.RequestAsync(request, _ct);
+        store.Decide(ApprovalStatus.Approved, signed: false);
+        var unsigned = await gate.RequestAsync(request, _ct);
+        store.Decide(ApprovalStatus.Approved, signed: true);
+        var signed = await gate.RequestAsync(request, _ct);
+
+        Assert.Equal(Cdax.Kodo.Responder.ApprovalDecision.Pending, first.Decision);
+        Assert.Equal(first.ApprovalId, again.ApprovalId);
+        Assert.Single(store.Rows);
+        Assert.False(unsigned.StepUpSatisfied);
+        Assert.Equal(Cdax.Kodo.Responder.ApprovalDecision.Approved, signed.Decision);
+        Assert.True(signed.StepUpSatisfied);
+        Assert.Equal("digest-1", signed.RequestDigest);
+    }
+
+    [Fact]
+    public async Task Incident_exit_with_no_controller_or_no_incident_says_so()
+    {
+        var none = await new IncidentExitRunner(null).RunAsync(new KodoActionRequest("incidentExit", "key-0000001", _owner), _ct);
+
+        Assert.False(none.Started);
+        Assert.Equal("no_incident_support", none.Code);
     }
 }

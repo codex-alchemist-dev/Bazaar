@@ -44,6 +44,20 @@ internal static class LinuxClientSessions
         var service = new HttpSignInService(ClientServer.Current.CreateHttpClient(), provider, "linux", ProductVersion.Informational);
         provider.AttachRefresh(service.RefreshAsync);
         ClientCredential.Use(() => provider.Current);
+        UseDevToken(Environment.GetEnvironmentVariable);
+    }
+
+    /// <summary>
+    /// The dev environment's <c>BAZAAR_TOKEN</c> is the signed-in token from the first request on, so the start-up project list and the
+    /// panes agree with the chat. Without it the project list went out unauthenticated and the head logged "no project selected (401)".
+    /// </summary>
+    internal static void UseDevToken(Func<string, string?> env)
+    {
+        ArgumentNullException.ThrowIfNull(env);
+        if (env(Bazaar.Client.Chat.ChatConnectionSettings.TokenVariable) is { Length: > 0 } token && !string.IsNullOrWhiteSpace(token))
+        {
+            ClientCredential.Use(() => token);
+        }
     }
 
     /// <summary>Tests replace the process store so no run touches the real keyring or state directory.</summary>

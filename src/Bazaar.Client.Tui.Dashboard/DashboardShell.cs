@@ -48,6 +48,8 @@ public sealed class DashboardShell
         _actions = actions;
     }
 
+    private const int OpenAlertLimit = 50;
+
     public MenuBarState Menu { get; } = new(DefaultMenus.Create());
 
     public AlertCenter Alerts { get; } = new();
@@ -70,7 +72,8 @@ public sealed class DashboardShell
         var status = await SoftPort.TryAsync(_ports.Status, (source, token) => source.GetAsync(token), ct).ConfigureAwait(false);
         var kodo = await SoftPort.TryAsync(_ports.Kodo, (source, token) => source.GetAsync(token), ct).ConfigureAwait(false);
         var events = await OpsScreens.ReadEventsAsync(_ports, _rows, ct).ConfigureAwait(false) ?? [];
-        var overview = HealthOverviewBuilder.Build(status, kodo, events, now, _zone);
+        var openAlerts = await SoftPort.TryAsync(_ports.OpenAlerts, (source, token) => source.ReadOpenAsync(OpenAlertLimit, token), ct).ConfigureAwait(false);
+        var overview = HealthOverviewBuilder.Build(status, kodo, events, now, _zone, openAlerts);
         var bell = Alerts.Observe(overview.SeriousItems);
         Alerts.ObserveWins(events);
 
@@ -81,9 +84,11 @@ public sealed class DashboardShell
         var bodyRows = Math.Max(1, _rows - top.Count - 1 - (actionRow is null ? 0 : 1));
         var context = provisional with { Rows = bodyRows };
 
-        IReadOnlyList<string> body = CurrentScreen == DefaultMenus.Health
+        // An open menu with items (Admin) previews its highlighted item, so the body does not keep an older screen under it.
+        var shown = Menu.HighlightedItemId ?? CurrentScreen;
+        IReadOnlyList<string> body = shown == DefaultMenus.Health
             ? HealthOverviewRenderer.Render(overview, context)
-            : await OpsScreens.LoadAsync(CurrentScreen, _ports, context, LogsFilter, ct).ConfigureAwait(false);
+            : await OpsScreens.LoadAsync(shown, _ports, context, LogsFilter, ct).ConfigureAwait(false);
 
         var lines = new List<string>(top);
         lines.AddRange(body.Take(bodyRows));

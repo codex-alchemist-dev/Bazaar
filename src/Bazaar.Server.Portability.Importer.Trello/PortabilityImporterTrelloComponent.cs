@@ -20,6 +20,7 @@ public sealed class PortabilityImporterTrelloComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["portability-importers:trello"],
+        EnabledByDefault: false,
         Description: "Imports Trello board exports into Bazaar, running only inside the parser sandbox.",
         Tags: ["portability", "integration"]);
 

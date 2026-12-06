@@ -16,13 +16,24 @@ namespace Bazaar.Constellation.Vulkan;
 /// <see cref="NextFrameDelay"/> (or until input) between draws.
 /// The backend never claims a surface it did not bind, and reports why when it cannot draw.
 /// </summary>
-public sealed class VulkanConstellationRenderer : IConstellationRenderer
+public sealed class VulkanConstellationRenderer : IConstellationRenderer, IConstellationOverlayTarget
 {
     /// <summary>Background colour cleared each frame until node drawing lands (RGBA, linear).</summary>
     private static readonly (float R, float G, float B, float A) _background = ConstellationNodeStyles.DefaultTheme.Background;
 
-    /// <summary>Style used for every node until per-node styles arrive from the adapter (RGBA, radius in world units).</summary>
-    private static readonly NodeStyle _nodeStyle = NodeStyle.Create(0.80f, 0.86f, 0.95f, 1f, 0.012f);
+    /// <summary>Default node radius in screen pixels. Converted to world units at each draw from the live view (PR: node size in pixels).</summary>
+    public const float DefaultNodeRadiusPixels = 5f;
+
+    /// <summary>Default node colour (RGBA): a bright star-white that reads on the black night-sky ground.</summary>
+    private const float _nodeRed = 0.92f;
+    private const float _nodeGreen = 0.95f;
+    private const float _nodeBlue = 1.00f;
+
+    /// <summary>Radius of the default style in world units, updated from the view on each draw.</summary>
+    private float _nodeRadiusWorld = 0.012f;
+
+    /// <summary>True while the nodes use the default style; per-node styles from the adapter turn it off.</summary>
+    private bool _stylesAreDefault = true;
 
     private readonly Lazy<VulkanProbeResult> _probe;
     private readonly Func<RenderSurface, (VulkanSwapchain? Swapchain, string Reason)> _createSwapchain;
@@ -40,6 +51,8 @@ public sealed class VulkanConstellationRenderer : IConstellationRenderer
     private readonly FramePacer _pacer;
     private readonly Func<TimeSpan> _clock;
     private byte[] _sectionBytes = [];
+    private OverlayBuilder? _overlayBuilder;
+    private readonly OverlayCanvas _overlay = new();
     private bool _disposed;
 
     public VulkanConstellationRenderer(
@@ -115,7 +128,8 @@ public sealed class VulkanConstellationRenderer : IConstellationRenderer
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(scene);
         _scene = scene;
-        _styles = new NodeStyleTable(scene.NodeCount, _nodeStyle);
+        _stylesAreDefault = true;
+        _styles = new NodeStyleTable(scene.NodeCount, DefaultStyle(_nodeRadiusWorld));
         RebuildPalette();
         _instances.Clear();
         _dimensions = 0;
@@ -188,6 +202,7 @@ public sealed class VulkanConstellationRenderer : IConstellationRenderer
             throw new ArgumentException("The style table must have one entry per node of the scene.", nameof(styles));
         }
 
+        _stylesAreDefault = false;
         _styles = styles;
         RebuildPalette();
         _pacer.Wake();
@@ -262,13 +277,75 @@ public sealed class VulkanConstellationRenderer : IConstellationRenderer
         ReadOnlySpan<float> positions = SamplePositions(nowSeconds);
         if (positions.IsEmpty || _palette is null)
         {
+            _swapchain.SetOverlay(ReadOnlySpan<byte>.Empty);
             _ = _swapchain.Present(_background, ReadOnlySpan<byte>.Empty, 0, NodeView.Identity);
             return;
         }
 
-        _instances.Fill(positions, _dimensions, _palette);
         NodeView view = FitView(positions, _dimensions);
+        UpdateDefaultNodeRadius(WorldPerPixel(view, _heightPixels));
+        _instances.Fill(positions, _dimensions, _palette!);
+        _swapchain.SetOverlay(BuildOverlay(positions, view));
         _ = _swapchain.Present(_background, _instances.Bytes, _instances.InstanceCount, view);
+    }
+
+    /// <summary>
+    /// Sets the builder that fills the overlay primitives (rings, edges, selection, tint) from the sampled positions at each
+    /// draw. Null removes the overlay. Wakes the pacer so the overlay appears or changes at once.
+    /// </summary>
+    public void SetOverlay(OverlayBuilder? builder)
+    {
+        ThrowIfDisposed();
+        _overlayBuilder = builder;
+        _pacer.Wake();
+    }
+
+    /// <summary>
+    /// World units per screen pixel for a view over a surface of the given height. Clip spans two units over the height and the
+    /// view scales y by <see cref="NodeView.ScaleY"/>, so one pixel is 2 / (ScaleY * height) world units.
+    /// </summary>
+    internal static float WorldPerPixel(NodeView view, int heightPixels) =>
+        heightPixels > 0 && view.ScaleY > 0f ? 2f / (view.ScaleY * heightPixels) : 1f;
+
+    /// <summary>The node radius in world units for a radius in pixels at the given scale.</summary>
+    internal static float NodeRadiusWorld(float radiusPixels, float worldPerPixel) => radiusPixels * worldPerPixel;
+
+    private static NodeStyle DefaultStyle(float radiusWorld) => NodeStyle.Create(_nodeRed, _nodeGreen, _nodeBlue, 1f, radiusWorld);
+
+    /// <summary>
+    /// Keeps the default node radius at <see cref="DefaultNodeRadiusPixels"/> on screen: when the scale has moved, the default
+    /// style table is rebuilt with the new world radius. Per-node styles from the adapter are left alone.
+    /// </summary>
+    private void UpdateDefaultNodeRadius(float worldPerPixel)
+    {
+        if (!_stylesAreDefault || _scene is null || worldPerPixel <= 0f)
+        {
+            return;
+        }
+
+        float radius = NodeRadiusWorld(DefaultNodeRadiusPixels, worldPerPixel);
+        if (MathF.Abs(radius - _nodeRadiusWorld) <= radius * 1e-4f)
+        {
+            return;
+        }
+
+        _nodeRadiusWorld = radius;
+        _styles = new NodeStyleTable(_scene.NodeCount, DefaultStyle(radius));
+        RebuildPalette();
+    }
+
+    /// <summary>Runs the overlay builder over the positions and returns the packed vertices; empty when no builder is set.</summary>
+    private ReadOnlySpan<byte> BuildOverlay(ReadOnlySpan<float> positions, NodeView view)
+    {
+        if (_overlayBuilder is null)
+        {
+            return ReadOnlySpan<byte>.Empty;
+        }
+
+        _overlay.WorldPerPixel = WorldPerPixel(view, _heightPixels);
+        _overlay.Clear();
+        _overlayBuilder(positions, _dimensions, _overlay);
+        return _overlay.Bytes;
     }
 
     /// <summary>Asks the pacer whether to draw; false at a standstill. When true, pacing restarts from this frame and the count rises.</summary>

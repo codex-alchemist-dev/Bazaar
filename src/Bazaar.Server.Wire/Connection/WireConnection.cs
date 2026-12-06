@@ -301,7 +301,9 @@ internal sealed partial class WireConnection : Bazaar.Server.Wire.Connection.IWi
         // Version and codec first, so an old client learns it must upgrade whatever its credential.
         var serverMin = _options.PreviousMajorSupported ? _serverMajor - 1 : _serverMajor;
         var chosen = Math.Min(body.VersionMax, _serverMajor);
-        var codec = _codecFixed ? _codec : _codecs.FirstOrDefault(c => body.Codecs.Contains(c.Name, StringComparer.Ordinal));
+        // A hello with no codec list (a missing JSON field deserialises to null) offers none, so it takes the upgrade path.
+        var offeredCodecs = body.Codecs ?? [];
+        var codec = _codecFixed ? _codec : _codecs.FirstOrDefault(c => offeredCodecs.Contains(c.Name, StringComparer.Ordinal));
         if (chosen < Math.Max(body.VersionMin, serverMin) || codec is null)
         {
             var upgrade = new Welcome(
@@ -366,7 +368,8 @@ internal sealed partial class WireConnection : Bazaar.Server.Wire.Connection.IWi
         var welcome = new Welcome(
             _version, _serverMinor, _codec.Name, Principal.Id, _time.GetUtcNow(), _options.HeartbeatIntervalS,
             _options.HeartbeatTimeoutS, Limits(), Capabilities(), 0, null, null,
-            SchemaVersion: schemaVersion, PreviousMajorSupported: _options.PreviousMajorSupported, Offers: _offers);
+            SchemaVersion: schemaVersion, PreviousMajorSupported: _options.PreviousMajorSupported, Offers: _offers,
+            OfferHash: body.Transports is null ? null : WireNegotiator.OfferHash(body.Transports, offeredCodecs));
         await SendDirectAsync(Frame(WireTypes.Welcome, EnvelopeKind.Response, hello.Id, null, _time.GetUtcNow(), _codec.EncodePayload(welcome))).ConfigureAwait(false);
         return true;
     }

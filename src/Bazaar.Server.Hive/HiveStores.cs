@@ -75,7 +75,7 @@ public interface IHiveNoteReader
     Task<string?> ReadAsync(string path, CancellationToken ct);
 }
 
-/// <summary>In-memory grant store for tests and dev runs.</summary>
+/// <summary>In-memory grant store for tests. No host composition registers it (owner, 2026-12-06).</summary>
 public sealed class InMemoryHiveGrantStore : IHiveGrantStore
 {
     private readonly Lock _gate = new();
@@ -129,7 +129,7 @@ public sealed class InMemoryHiveGrantStore : IHiveGrantStore
         && string.Equals(g.ToProject, to, StringComparison.Ordinal);
 }
 
-/// <summary>In-memory ledger for tests and dev runs.</summary>
+/// <summary>In-memory ledger for tests. No host composition registers it (owner, 2026-12-06).</summary>
 public sealed class InMemoryHiveCopyLedger : IHiveCopyLedger
 {
     private readonly Lock _gate = new();

@@ -12,6 +12,9 @@ public enum TransitionOutcome
     PrNotMerged,
     GateNotSatisfied,
     BlockersUnfinished,
+
+    /// <summary>The reason holds a NUL character, which a jsonb or text column cannot store.</summary>
+    InvalidReason,
 }
 
 /// <summary>Facts the transition rules need. The task service fills these under the task's lock; the rules do no I/O.</summary>

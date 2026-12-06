@@ -13,6 +13,9 @@ public enum GraphEdgeKind : byte
     ResolvedBy = 7,
     Affects = 8,
     ApprovedBy = 9,
+
+    /// <summary>A source file refers to another source file (code project graph, docs/design/code-project-graph.md). Not a DAG kind: references can cycle.</summary>
+    References = 10,
 }
 
 /// <summary>The starting edge weights of doc 64 section 5.3. Hosts may pass their own weight per edge instead.</summary>
@@ -30,6 +33,7 @@ public static class GraphEdgeWeights
         GraphEdgeKind.ResolvedBy => 0.6,
         GraphEdgeKind.Affects => 0.6,
         GraphEdgeKind.ApprovedBy => 0.3,
+        GraphEdgeKind.References => 0.7,
         _ => 0.0,
     };
 }

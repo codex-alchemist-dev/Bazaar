@@ -22,10 +22,10 @@ public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, 
     }
 
     /// <summary>
-    /// Local debug default: a server on this machine over plaintext loopback, with no credential. Release builds never use it;
+    /// Local debug default: a server on this machine over plaintext loopback, with no credential. It says localhost, not 127.0.0.1, because the sign-in passkey is bound to the localhost relying-party id (doc 32). Release builds never use it;
     /// they connect to the server they were built for (<see cref="ClientServer.ConnectToCompanyServer"/>).
     /// </summary>
-    public static ServerEndpoint Development { get; } = new(new Uri("http://127.0.0.1:8080/"));
+    public static ServerEndpoint Development { get; } = new(new Uri("http://localhost:8080/"));
 
     /// <summary>
     /// The reason this endpoint must not be contacted, or null when it may be. An https endpoint needs a pin. Plain http is
@@ -68,11 +68,11 @@ public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, 
             : new HttpClientHandler();
     }
 
-    /// <summary>Refuses every request with the reason, before any connection is made.</summary>
+    /// <summary>Refuses every request with the reason, before any connection is made. The refusal is a transport failure, so callers that map transport failures (such as the tile source) treat it as no data.</summary>
     private sealed class RefusingHandler(string reason) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromException<HttpResponseMessage>(new InvalidOperationException(reason));
+            Task.FromException<HttpResponseMessage>(new HttpRequestException(reason));
     }
 }
 

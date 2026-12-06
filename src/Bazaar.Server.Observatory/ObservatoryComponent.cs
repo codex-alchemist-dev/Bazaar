@@ -1,15 +1,21 @@
+using Bazaar.Server.Alerts;
+using Bazaar.Server.Gateway.Usage;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Observatory;
 
 /// <summary>
 /// The Observatory module (doc 23): usage by agent, model and source, GC cost chips, lane near-limit state and the dashboard card.
-/// The host supplies <see cref="IUsageReader"/>, <see cref="IUsageCostCalculator"/> and <see cref="ILaneReader"/> from the gateway's tables.
+/// The Postgres provider supplies <see cref="IUsageReader"/>, <see cref="ILaneReader"/> and the <c>usage_hour</c> store from the gateway's tables;
+/// the cost calculator prices from the gateway <see cref="PriceTable"/> when one is registered (unknown otherwise). The rollup job
+/// (<see cref="UsageRollupJobHandler"/>) runs through Module.Jobs and does nothing without a store.
 /// Settings: <c>Bazaar:Observatory:NearLimitPercent</c>, <c>:LongPromptTokens</c>, <c>:EstimateLabel</c>.
 /// </summary>
 public sealed class ObservatoryComponent : ICdaxModule
@@ -19,7 +25,8 @@ public sealed class ObservatoryComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["observatory:usage", "observatory:cost-chip", "observatory:lanes"],
+        SoftDependsOn: ["gateway-catalogue", "alerts", "jobs"],
+        Provides: ["observatory:usage", "observatory:cost-chip", "observatory:lanes", "observatory:price-calculator", "observatory:usage-rollup"],
         Description: "Tracks model usage and cost by agent, model and source, and shows lane near-limit state on the usage dashboard.",
         Tags: ["observability", "ai-gateway"]);
 
@@ -30,7 +37,31 @@ public sealed class ObservatoryComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(_ => ReadOptions(configuration));
-        services.AddSingleton<IObservatoryService, ObservatoryService>();
+        services.TryAddSingleton<IUsageCostCalculator>(sp => PriceTableCostCalculator.FromSource(() => sp.GetService<PriceTable>()));
+        services.AddSingleton<IObservatoryService>(sp => new ObservatoryService(
+            sp.GetRequiredService<IUsageReader>(),
+            sp.GetRequiredService<IUsageCostCalculator>(),
+            sp.GetRequiredService<ILaneReader>(),
+            sp.GetRequiredService<ObservatoryOptions>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetService<IUsageHourReader>()));
+
+        // The usage_hour rollup (doc 23). The store comes from the Postgres provider; the job is idempotent.
+        services.AddSingleton<UsageRollupJobHandler>(sp => new UsageRollupJobHandler(
+            sp.GetRequiredService<IUsageReader>(),
+            sp.GetRequiredService<IUsageHourStore>(),
+            sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IJobHandler>(sp => sp.GetRequiredService<UsageRollupJobHandler>());
+        services.AddSingleton(new RecurringJob(UsageRollupJobHandler.JobKind, UsageRollupJobHandler.Interval));
+
+        // The quota producer for the Alert module (doc 96 row 11): a scheduled sweep, never a read path. Without Alerts it does nothing.
+        services.AddSingleton<QuotaAlertSweep>(sp => new QuotaAlertSweep(
+            sp.GetRequiredService<IObservatoryService>(),
+            sp.GetService<IAlertPublisher>(),
+            sp.GetService<ILogger<QuotaAlertSweep>>()));
+        services.AddSingleton<IJobHandler>(sp => new QuotaAlertJobHandler(sp.GetRequiredService<QuotaAlertSweep>()));
+        services.AddSingleton(new RecurringJob(QuotaAlertJobHandler.JobKind, QuotaAlertSweep.Interval));
+        services.AddHostedService<QuotaAlertFallbackService>();
     }
 
     public static ObservatoryOptions ReadOptions(IConfiguration configuration)

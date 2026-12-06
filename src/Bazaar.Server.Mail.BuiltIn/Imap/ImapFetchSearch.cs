@@ -12,7 +12,7 @@ internal enum ImapParseError
     /// <summary>Malformed: the server answers BAD.</summary>
     Syntax,
 
-    /// <summary>Well formed but not built (ENVELOPE, OR, MIME parts, ...): the server answers NO.</summary>
+    /// <summary>Well formed but not built (OR, keywords, ...): the server answers NO.</summary>
     Unsupported,
 }
 
@@ -24,6 +24,10 @@ internal enum FetchKind
     Size,
     InternalDate,
     Body,
+    Envelope,
+
+    /// <summary>BODYSTRUCTURE (extended) or BODY without a section (the non-extensible form); <see cref="FetchItem.Name"/> tells which.</summary>
+    Structure,
 }
 
 /// <summary>Which part of the message a body item asks for.</summary>
@@ -34,6 +38,9 @@ internal enum SectionKind
     Text,
     HeaderFields,
     HeaderFieldsNot,
+
+    /// <summary>The MIME header block of a numbered part (BODY[n.MIME]); without a part number it is invalid and answers NIL.</summary>
+    Mime,
 }
 
 /// <summary>One FETCH item. <see cref="Name"/> is the label of the answer (<c>BODY[HEADER]</c>, <c>RFC822.SIZE</c>, ...).</summary>
@@ -44,13 +51,24 @@ internal sealed record FetchItem(
     bool Peek = true,
     IReadOnlyList<string>? Fields = null,
     long? PartialStart = null,
-    long? PartialLength = null);
+    long? PartialLength = null,
+    IReadOnlyList<int>? PartPath = null)
+{
+    /// <summary>True for BODY[n...] with a part number, which needs the MIME part reader.</summary>
+    public bool Numbered => PartPath is not null;
+}
 
-/// <summary>Parses the item list of a FETCH. Supports FLAGS, UID, RFC822.SIZE, INTERNALDATE, FAST, RFC822*, BODY[] / BODY.PEEK[] with HEADER, TEXT and HEADER.FIELDS.</summary>
+/// <summary>
+/// Parses the item list of a FETCH. Supports FLAGS, UID, RFC822.SIZE, INTERNALDATE, ENVELOPE, BODYSTRUCTURE, BODY, the macros ALL, FAST
+/// and FULL, RFC822*, and BODY[] / BODY.PEEK[] with HEADER, TEXT, HEADER.FIELDS, HEADER.FIELDS.NOT, numbered parts (<c>1.2</c>) and
+/// their MIME, HEADER, TEXT and HEADER.FIELDS sections. A section that is well formed but names nothing (part 0, MIME without a
+/// part) parses and answers NIL; a malformed one is a syntax error.
+/// </summary>
 internal static class ImapFetchParser
 {
     private const int _maxItems = 16;
     private const int _maxFields = 32;
+    private const int _maxPathLength = 16;
 
     public static ImapParseError TryParse(string text, out List<FetchItem> items)
     {
@@ -156,6 +174,29 @@ internal static class ImapFetchParser
                     items.Add(new FetchItem(FetchKind.InternalDate, "INTERNALDATE"));
                     items.Add(new FetchItem(FetchKind.Size, "RFC822.SIZE"));
                     return ImapParseError.None;
+                case "ENVELOPE":
+                    items.Add(new FetchItem(FetchKind.Envelope, "ENVELOPE"));
+                    return ImapParseError.None;
+                case "BODYSTRUCTURE":
+                    items.Add(new FetchItem(FetchKind.Structure, "BODYSTRUCTURE"));
+                    return ImapParseError.None;
+                case "BODY":
+                    // Without a section this is the non-extensible body structure (RFC 3501 section 6.4.5).
+                    items.Add(new FetchItem(FetchKind.Structure, "BODY"));
+                    return ImapParseError.None;
+                case "ALL":
+                    items.Add(new FetchItem(FetchKind.Flags, "FLAGS"));
+                    items.Add(new FetchItem(FetchKind.InternalDate, "INTERNALDATE"));
+                    items.Add(new FetchItem(FetchKind.Size, "RFC822.SIZE"));
+                    items.Add(new FetchItem(FetchKind.Envelope, "ENVELOPE"));
+                    return ImapParseError.None;
+                case "FULL":
+                    items.Add(new FetchItem(FetchKind.Flags, "FLAGS"));
+                    items.Add(new FetchItem(FetchKind.InternalDate, "INTERNALDATE"));
+                    items.Add(new FetchItem(FetchKind.Size, "RFC822.SIZE"));
+                    items.Add(new FetchItem(FetchKind.Envelope, "ENVELOPE"));
+                    items.Add(new FetchItem(FetchKind.Structure, "BODY"));
+                    return ImapParseError.None;
                 case "RFC822":
                     items.Add(new FetchItem(FetchKind.Body, "RFC822", SectionKind.Full, Peek: false));
                     return ImapParseError.None;
@@ -166,7 +207,7 @@ internal static class ImapFetchParser
                     items.Add(new FetchItem(FetchKind.Body, "RFC822.TEXT", SectionKind.Text, Peek: false));
                     return ImapParseError.None;
                 default:
-                    // ENVELOPE, BODYSTRUCTURE, ALL, FULL, BODY and anything else: well formed names this server does not build.
+                    // Any other well formed name is one this server does not build.
                     return IsAtomName(name) ? ImapParseError.Unsupported : ImapParseError.Syntax;
             }
         }
@@ -183,7 +224,7 @@ internal static class ImapFetchParser
         }
 
         var section = raw[(open + 1)..close].Trim();
-        var error = ParseSection(section, out var kind, out var fields, out var label);
+        var error = ParseSection(section, out var kind, out var fields, out var path, out var label);
         if (error != ImapParseError.None)
         {
             return error;
@@ -198,17 +239,64 @@ internal static class ImapFetchParser
         }
 
         var response = "BODY[" + label + "]" + (start is { } s ? "<" + s.ToString(CultureInfo.InvariantCulture) + ">" : string.Empty);
-        items.Add(new FetchItem(FetchKind.Body, response, kind, Peek: name == "BODY.PEEK", fields, start, length));
+        items.Add(new FetchItem(FetchKind.Body, response, kind, Peek: name == "BODY.PEEK", fields, start, length, path));
         return ImapParseError.None;
     }
 
-    private static ImapParseError ParseSection(string section, out SectionKind kind, out IReadOnlyList<string>? fields, out string label)
+    private static ImapParseError ParseSection(string section, out SectionKind kind, out IReadOnlyList<string>? fields, out IReadOnlyList<int>? path, out string label)
     {
         kind = SectionKind.Full;
         fields = null;
+        path = null;
         label = string.Empty;
         if (section.Length == 0)
         {
+            return ImapParseError.None;
+        }
+
+        // A leading run of part numbers (1, 2.1, ...), each followed by a dot when a keyword comes after it.
+        var numbers = new List<int>();
+        var at = 0;
+        var dotAfter = false;
+        while (at < section.Length && char.IsAsciiDigit(section[at]))
+        {
+            var begin = at;
+            while (at < section.Length && char.IsAsciiDigit(section[at]))
+            {
+                at++;
+            }
+
+            if (at - begin > 9 || numbers.Count >= _maxPathLength)
+            {
+                return ImapParseError.Syntax;
+            }
+
+            numbers.Add(int.Parse(section.AsSpan(begin, at - begin), NumberStyles.None, CultureInfo.InvariantCulture));
+            dotAfter = at < section.Length && section[at] == '.';
+            if (!dotAfter)
+            {
+                break;
+            }
+
+            at++;
+        }
+
+        var prefix = numbers.Count == 0 ? string.Empty : string.Join('.', numbers) + ".";
+        if (numbers.Count > 0)
+        {
+            path = numbers;
+        }
+
+        section = section[at..];
+        if (section.Length == 0)
+        {
+            // BODY[1.2] is the body of part 1.2; BODY[1.2.] (a dot and nothing) is malformed.
+            if (numbers.Count == 0 || dotAfter)
+            {
+                return numbers.Count == 0 ? ImapParseError.None : ImapParseError.Syntax;
+            }
+
+            label = prefix[..^1];
             return ImapParseError.None;
         }
 
@@ -217,21 +305,22 @@ internal static class ImapFetchParser
         {
             case "HEADER":
                 kind = SectionKind.Header;
-                label = "HEADER";
+                label = prefix + "HEADER";
                 return ImapParseError.None;
             case "TEXT":
                 kind = SectionKind.Text;
-                label = "TEXT";
+                label = prefix + "TEXT";
+                return ImapParseError.None;
+            case "MIME":
+                kind = SectionKind.Mime;
+                label = prefix + "MIME";
                 return ImapParseError.None;
         }
 
         var not = upper.StartsWith("HEADER.FIELDS.NOT", StringComparison.Ordinal);
         if (!not && !upper.StartsWith("HEADER.FIELDS", StringComparison.Ordinal))
         {
-            // A numbered MIME part, MIME, or anything else: not built.
-            return upper.Length > 0 && (char.IsDigit(upper[0]) || upper.StartsWith("MIME", StringComparison.Ordinal))
-                ? ImapParseError.Unsupported
-                : ImapParseError.Syntax;
+            return ImapParseError.Syntax;
         }
 
         var rest = section[(not ? "HEADER.FIELDS.NOT".Length : "HEADER.FIELDS".Length)..].Trim();
@@ -256,7 +345,7 @@ internal static class ImapFetchParser
 
         kind = not ? SectionKind.HeaderFieldsNot : SectionKind.HeaderFields;
         fields = names;
-        label = (not ? "HEADER.FIELDS.NOT" : "HEADER.FIELDS") + " (" + string.Join(' ', names) + ")";
+        label = prefix + (not ? "HEADER.FIELDS.NOT" : "HEADER.FIELDS") + " (" + string.Join(' ', names) + ")";
         return ImapParseError.None;
     }
 

@@ -1,21 +1,2 @@
 # Shrink-only host guard: host source files that are not composition (owner 2026-11-30: the host holds composition only). Each moves into its feature module; remove the line when it does.
-src/Bazaar.Server.Host/Auth/AuthSignOutEndpoint.cs
-src/Bazaar.Server.Host/Auth/AuthWhoAmIEndpoint.cs
-src/Bazaar.Server.Host/Auth/AuthenticatedCallerMiddleware.cs
-src/Bazaar.Server.Host/Auth/HostEnrolmentCaller.cs
-src/Bazaar.Server.Host/Auth/SignerAccessTokenIssuer.cs
-src/Bazaar.Server.Host/Auth/SignerAccessTokenVerifier.cs
-src/Bazaar.Server.Host/Auth/SigningKeyKekWrapper.cs
-src/Bazaar.Server.Host/Auth/UnavailableAccessTokenSigner.cs
 src/Bazaar.Server.Host/Components/Audit/AuditComponent.cs
-src/Bazaar.Server.Host/Components/Embeddings/SettingStoreEmbeddingSettingSource.cs
-src/Bazaar.Server.Host/Components/GcMetadata/SettingsDmAccessOptionsSource.cs
-src/Bazaar.Server.Host/Components/OfflineSync/HostOfflineSyncAuthenticator.cs
-src/Bazaar.Server.Host/Components/ReadAudit/ReadAuditComponent.cs
-src/Bazaar.Server.Host/Components/SealedStorage/HostSealAuditSink.cs
-src/Bazaar.Server.Host/Components/Settings/SettingsComponent.cs
-src/Bazaar.Server.Host/Display/ScreenToolPolicyExtensions.cs
-src/Bazaar.Server.Host/GeneticMemory/GeneticMemoryHost.cs
-src/Bazaar.Server.Host/Http/CompanyReadRoutes.cs
-src/Bazaar.Server.Host/Wire/GcForkTargetProvisioner.cs
-src/Bazaar.Server.Host/Wire/ReplayWireAdapters.cs

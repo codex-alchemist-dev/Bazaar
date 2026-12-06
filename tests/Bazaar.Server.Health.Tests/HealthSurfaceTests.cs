@@ -1,6 +1,6 @@
 using System.Reflection;
 using System.Text.Json;
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
 using Cdax.Core;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;

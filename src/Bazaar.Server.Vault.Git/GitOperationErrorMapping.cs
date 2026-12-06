@@ -35,6 +35,19 @@ public sealed class GitOperationErrorMapping(LibGit2GitProvider inner) : IGitPro
     public Task AbortMergeAsync(string checkoutPath, CancellationToken ct) =>
         MapVoid(() => inner.AbortMergeAsync(checkoutPath, ct));
 
+    // The interface answers NotSupportedException for these unless they are forwarded, and the engine implements all four.
+    public Task EnsureRepositoryAsync(string repoPath, CancellationToken ct) =>
+        MapVoid(() => inner.EnsureRepositoryAsync(repoPath, ct));
+
+    public Task UnstageAsync(string checkoutPath, IReadOnlyCollection<string> paths, CancellationToken ct) =>
+        MapVoid(() => inner.UnstageAsync(checkoutPath, paths, ct));
+
+    public Task<IReadOnlyList<WorkingTreeChange>> DiffWorkingTreeAsync(string checkoutPath, string baseRef, CancellationToken ct) =>
+        Map(() => inner.DiffWorkingTreeAsync(checkoutPath, baseRef, ct));
+
+    public Task<string?> GetRemoteUrlAsync(string checkoutPath, string remoteName, CancellationToken ct) =>
+        Map(() => inner.GetRemoteUrlAsync(checkoutPath, remoteName, ct));
+
     public Task<IReadOnlyList<DiffEntry>> DiffAsync(string repoPath, string oldSha, string newSha, CancellationToken ct) =>
         Map(() => inner.DiffAsync(repoPath, oldSha, newSha, ct));
 

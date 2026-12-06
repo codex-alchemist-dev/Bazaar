@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Bazaar.Server.Skimmer.Digest;
 using Cdax.Settings;
 
@@ -22,18 +23,18 @@ public static class SkimmerSettings
 {
     /// <summary><c>skimmer.threshold_bp</c>. Relevance score, in basis points, at which a message wakes an agent.</summary>
     public static readonly SettingKey<int> ThresholdBpKey = new(
-        "skimmer.threshold_bp", 7000, SettingScope.Agent, SettingRole.Operator,
+        "skimmer.threshold_bp", 7000, BazaarSettingScopes.Agent, SettingRole.Operator,
         "Relevance score, in basis points, at which a message wakes an agent.",
         approvalTier: ApprovalTier.Tier2, validate: BasisPoints);
 
     /// <summary><c>skimmer.mention_exempt_from_scored_cap</c>. Whether a mention skips the scored wake cap.</summary>
     public static readonly SettingKey<bool> MentionExemptFromScoredCapKey = new(
-        "skimmer.mention_exempt_from_scored_cap", true, SettingScope.Agent, SettingRole.Operator,
+        "skimmer.mention_exempt_from_scored_cap", true, BazaarSettingScopes.Agent, SettingRole.Operator,
         "Whether a mention skips the scored wake cap.", approvalTier: ApprovalTier.Tier2);
 
     /// <summary><c>skimmer.dm_always_wakes</c>. Whether a direct message always wakes its agent.</summary>
     public static readonly SettingKey<bool> DmAlwaysWakesKey = new(
-        "skimmer.dm_always_wakes", true, SettingScope.Agent, SettingRole.Operator,
+        "skimmer.dm_always_wakes", true, BazaarSettingScopes.Agent, SettingRole.Operator,
         "Whether a direct message always wakes its agent.", approvalTier: ApprovalTier.Tier2);
 
     /// <summary><c>skimmer.scorer_model</c>. Gateway model id that scores messages. Needs counsel: GC text leaves the install.</summary>
@@ -84,15 +85,34 @@ public static class SkimmerSettings
 
     /// <summary><c>skimmer.forced_wake_in_curfew</c>. Whether a forced wake may run during an agent's curfew.</summary>
     public static readonly SettingKey<bool> ForcedWakeInCurfewKey = new(
-        "skimmer.forced_wake_in_curfew", false, SettingScope.Agent, SettingRole.Operator,
+        "skimmer.forced_wake_in_curfew", false, BazaarSettingScopes.Agent, SettingRole.Operator,
         "Whether a forced wake may run during an agent's curfew.", approvalTier: ApprovalTier.Tier2);
+
+    /// <summary>
+    /// <c>skimmer.wake_decisions_retention_days</c>. Age in days after which an unlabelled <c>wake_decisions</c> row may be deleted
+    /// (doc 13, "Retention" [PROPOSED]). 0 keeps every row (the default); otherwise at least <see cref="SkimmerRetention.MinDays"/>.
+    /// </summary>
+    public static readonly SettingKey<int> WakeDecisionsRetentionDaysKey = new(
+        "skimmer.wake_decisions_retention_days", 0, SettingScope.Install, SettingRole.Operator,
+        "Days to keep unlabelled Skimmer decision rows. 0 keeps them forever (the default); otherwise 30 or more. Labelled decisions stay until their labels go.",
+        validate: RetentionDays);
+
+    /// <summary>
+    /// <c>skimmer.gate_labels_retention_days</c>. Age in days after which a <c>gate_labels</c> row on an equally old decision may be
+    /// deleted (doc 13, "Retention" [PROPOSED]). 0 keeps every row (the default); otherwise at least <see cref="SkimmerRetention.MinDays"/>.
+    /// Labels feed the promotion gate, so set this well above the time it takes to reach <c>skimmer.promotion_min_labels</c>.
+    /// </summary>
+    public static readonly SettingKey<int> GateLabelsRetentionDaysKey = new(
+        "skimmer.gate_labels_retention_days", 0, SettingScope.Install, SettingRole.Operator,
+        "Days to keep Skimmer gate labels. 0 keeps them forever (the default); otherwise 30 or more. Labels count toward the promotion gate, so keep them long enough to measure.",
+        validate: RetentionDays);
 
     /// <summary>Every <c>skimmer.*</c> key this build reads from the registry.</summary>
     public static IReadOnlyList<SettingDefinition> All { get; } =
     [
         ThresholdBpKey, MentionExemptFromScoredCapKey, DmAlwaysWakesKey, ScorerModelKey, ScorerTimeoutMsKey,
         ForcedWakeAfterMinutesKey, OutagePolicyKey, QueueDepthLimitKey, PromotionMinLabelsKey, PromotionMaxMissBoundBpKey,
-        DigestQuoteModeKey, ForcedWakeInCurfewKey,
+        DigestQuoteModeKey, ForcedWakeInCurfewKey, WakeDecisionsRetentionDaysKey, GateLabelsRetentionDaysKey,
     ];
 
     private static string? Positive(int value) => value > 0 ? null : "must be more than 0";
@@ -101,11 +121,25 @@ public static class SkimmerSettings
 
     private static string? BasisPoints(int value) => value is >= 0 and <= 10000 ? null : "must be 0 to 10000 basis points";
 
+    private static string? RetentionDays(int value) =>
+        value == 0 || value >= SkimmerRetention.MinDays ? null : $"must be 0 (keep forever) or at least {SkimmerRetention.MinDays} days";
+
     private static string? NonEmpty(string value) => string.IsNullOrWhiteSpace(value) ? "must not be empty" : null;
 
     private static string? ImplementedQuoteModes(DigestQuoteMode mode) =>
         mode == DigestQuoteMode.EncryptedExcerpt ? "encrypted excerpts are not implemented until doc 14 lands" : null;
 }
+
+/// <summary>Limits of the Skimmer's derived-table retention (doc 13, "Retention" [PROPOSED]).</summary>
+public static class SkimmerRetention
+{
+    /// <summary>
+    /// The floor in days for a non-zero retention. Shadow measurement needs weeks of labelled decisions, so a setting may keep rows
+    /// longer but never shorter than this, and the sweep clamps to it as well.
+    /// </summary>
+    public const int MinDays = 30;
+}
+
 
 /// <summary>The Skimmer module's contribution to the settings registry (the <c>skimmer.*</c> keys).</summary>
 public sealed class SkimmerSettingContribution : ISettingContribution

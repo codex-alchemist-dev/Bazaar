@@ -3,6 +3,7 @@ using Bazaar.Server.Modules.LineMove;
 using Bazaar.Server.Modules.Settings;
 using Bazaar.Server.Modules.Updates;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Modules.Tests.Settings;
@@ -10,7 +11,7 @@ namespace Bazaar.Server.Modules.Tests.Settings;
 /// <summary>Module manager operator keys (doc 42 sections 10 and 15, doc 49 section 6): registration, defaults, bounds and the ring order rule.</summary>
 public sealed class ModuleManagerSettingsTests
 {
-    private static readonly SettingActor _operator = new("operator:dom", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("operator-dom"), SettingRole.Operator);
 
     /// <summary>The registry the host builds: the built-in keys plus this module's contribution.</summary>
     private static readonly SettingRegistry _known = BuiltInSettingRegistries.WithContributions([new ModuleManagerSettingContribution()]);
@@ -221,7 +222,7 @@ public sealed class ModuleManagerSettingsTests
     [Fact]
     public void An_agent_actor_cannot_change_a_module_manager_key()
     {
-        var agent = new SettingActor("agent:charles", SettingRole.Agent);
+        var agent = new SettingActor(Principal.Agent("charles"), SettingRole.None);
         var evaluation = Eval("deps.update.deferWarnDays", "7", agent);
         Assert.Equal(SettingWriteOutcome.Rejected, evaluation.Outcome);
     }
@@ -278,10 +279,10 @@ public sealed class ModuleManagerSettingsTests
     [InlineData("\"ltsc\"", SettingWriteOutcome.Accepted)]
     [InlineData("\"stable\"", SettingWriteOutcome.Accepted)]
     [InlineData("\"beta\"", SettingWriteOutcome.Accepted)]
-    [InlineData("\"alpha\"", SettingWriteOutcome.Accepted)]
-    [InlineData("\"latest_commit\"", SettingWriteOutcome.Accepted)]
+    [InlineData("\"nightly\"", SettingWriteOutcome.Accepted)]
+    [InlineData("\"alpha\"", SettingWriteOutcome.Rejected)]
+    [InlineData("\"latest_commit\"", SettingWriteOutcome.Rejected)]
     [InlineData("\"latest-commit\"", SettingWriteOutcome.Rejected)]
-    [InlineData("\"nightly\"", SettingWriteOutcome.Rejected)]
     [InlineData("\"lts\"", SettingWriteOutcome.Rejected)]
     [InlineData("\"lt_sc\"", SettingWriteOutcome.Rejected)]
     [InlineData("1", SettingWriteOutcome.Rejected)]
@@ -294,9 +295,9 @@ public sealed class ModuleManagerSettingsTests
     [Fact]
     public void Update_channel_accepted_value_is_stored_in_canonical_form()
     {
-        var evaluation = Eval("update.channel", "\"latest_commit\"");
+        var evaluation = Eval("update.channel", "\"nightly\"");
         Assert.Equal(SettingWriteOutcome.Accepted, evaluation.Outcome);
-        Assert.Equal("\"latest_commit\"", evaluation.ValueJson);
+        Assert.Equal("\"nightly\"", evaluation.ValueJson);
     }
 
     [Fact]

@@ -51,7 +51,9 @@ public sealed class EditorEndToEndTests : IDisposable
         services.AddSingleton<ISettingStore>(new EmptySettings());
         services.AddSingleton<IPermissionChecker>(_checker);
         services.AddSingleton<IAuditLog>(new NullAudit());
-        services.AddBazaarHostAthanor(configuration);
+        new Bazaar.Server.Athanor.AthanorComponent().AddServices(services, configuration);
+        new Bazaar.Server.Athanor.Wire.AthanorWireComponent().AddServices(services, configuration);
+        new Bazaar.Server.Athanor.Vault.AthanorVaultComponent().AddServices(services, configuration);
         _server = services.BuildServiceProvider(validateScopes: true);
 
         _requester = new InProcessRequester(_server.GetServices<IWireRequestHandler>().ToList(), new HumanConnection(Guid.CreateVersion7()));

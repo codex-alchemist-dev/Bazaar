@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <PropertyGroup>
     <!-- Client: workstation concurrent GC with TieredPGO (doc 40, owner decision 2026-11-11). Latency mode is set at start-up. -->
@@ -26,6 +27,7 @@
     <InternalsVisibleTo Include="Bazaar.Client.Linux.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Client.Transport.WebSocket\Bazaar.Client.Transport.WebSocket.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Chat.Avalonia\Bazaar.Client.Chat.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Preload\Bazaar.Client.Preload.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Community\Bazaar.Client.Community.csproj" />
@@ -39,6 +41,7 @@
     <ProjectReference Include="..\Bazaar.Client.TimeMachine.Avalonia\Bazaar.Client.TimeMachine.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Twin.Avalonia\Bazaar.Client.Twin.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.SupportBundle\Bazaar.SupportBundle.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.ServerAddress\Bazaar.Client.ServerAddress.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Diagnostics\Bazaar.Client.Diagnostics.csproj" />
     <ProjectReference Include="..\Bazaar.Ex\Bazaar.Ex.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Launcher\Bazaar.Client.Launcher.csproj" />
@@ -77,12 +80,27 @@
     <ProjectReference Include="..\Bazaar.Client.TimeMachine.Avalonia\Bazaar.Client.TimeMachine.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.GeneticMemory.Avalonia\Bazaar.Client.GeneticMemory.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Portability.Avalonia\Bazaar.Client.Portability.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Support.Avalonia\Bazaar.Client.Support.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.StatusIncidents.Avalonia\Bazaar.Client.StatusIncidents.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Reimport.Avalonia\Bazaar.Client.Reimport.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.IssueFiler.Avalonia\Bazaar.Client.IssueFiler.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.HardwareProbe.Avalonia\Bazaar.Client.HardwareProbe.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Watchdog.Avalonia\Bazaar.Client.Watchdog.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SleepWake.Avalonia\Bazaar.Client.SleepWake.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Support.Http\Bazaar.Client.Support.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.StatusIncidents.Http\Bazaar.Client.StatusIncidents.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Reimport.Http\Bazaar.Client.Reimport.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.IssueFiler.Http\Bazaar.Client.IssueFiler.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.HardwareProbe.Http\Bazaar.Client.HardwareProbe.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Watchdog.Http\Bazaar.Client.Watchdog.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.SleepWake.Http\Bazaar.Client.SleepWake.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Avalonia\Bazaar.Client.Calcinato.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Pty\Bazaar.Client.Calcinato.Pty.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calcinato.Pty.Unix\Bazaar.Client.Calcinato.Pty.Unix.csproj" />
     <!-- The pane host (doc 30 section 1): the cross-platform pane modules, view actions and preferences, as the Windows head composes them. -->
     <ProjectReference Include="..\Bazaar.Client.Constellation\Bazaar.Client.Constellation.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Constellation.Avalonia\Bazaar.Client.Constellation.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Constellation.Vulkan\Bazaar.Constellation.Vulkan.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Views\Bazaar.Client.Views.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Views.Avalonia\Bazaar.Client.Views.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Navigation\Bazaar.Client.Navigation.csproj" />
@@ -104,6 +122,8 @@
     <ProjectReference Include="..\Bazaar.Client.Presence.Avalonia\Bazaar.Client.Presence.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calendar\Bazaar.Client.Calendar.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Calendar.Avalonia\Bazaar.Client.Calendar.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Mail\Bazaar.Client.Mail.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Mail.Avalonia\Bazaar.Client.Mail.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Kodo\Bazaar.Client.Kodo.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Kodo.Avalonia\Bazaar.Client.Kodo.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.ColdArchive\Bazaar.Client.ColdArchive.csproj" />
@@ -114,6 +134,8 @@
     <ProjectReference Include="..\Bazaar.Client.Gc.Avalonia\Bazaar.Client.Gc.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics\Bazaar.Client.Analytics.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Analytics.Avalonia\Bazaar.Client.Analytics.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Alerts\Bazaar.Client.Alerts.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.Alerts.Avalonia\Bazaar.Client.Alerts.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Health.Avalonia\Bazaar.Client.Health.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Twin.Avalonia\Bazaar.Client.Twin.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Archive.Avalonia\Bazaar.Client.Archive.Avalonia.csproj" />

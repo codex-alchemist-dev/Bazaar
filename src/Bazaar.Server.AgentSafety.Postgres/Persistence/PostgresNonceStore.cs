@@ -6,7 +6,7 @@ namespace Bazaar.Server.AgentSafety.Persistence;
 /// <summary>
 /// Postgres <see cref="INonceStore"/> over the <c>release_nonces</c> table (agent_safety migration 0004). A restart keeps every
 /// pending nonce, so a used nonce cannot be replayed after a restart. It lives in the host because the server project is ratcheted
-/// against new files; the host registers it through <c>AddBazaarAgentSafetyPostgres</c>.
+/// against new files; <c>AgentSafetyPostgresComponent</c> registers it through <c>AddBazaarAgentSafetyPostgres</c>.
 /// </summary>
 /// <remarks>
 /// <see cref="TryConsumeAsync"/> is a single <c>DELETE ... RETURNING</c>, so at most one caller gets the record. Expired rows are

@@ -31,21 +31,30 @@ public static class CodingToolHandlerRegistration
         services.AddSingleton<ICodingToolHandler>(sp => new ListToolHandler(
             sp.GetRequiredService<IWorktreeFilesSource>(),
             sp.GetRequiredService<ICodingToolHostContext>()));
+        services.AddSingleton<ICodingToolHandler>(sp => new GlobToolHandler(
+            sp.GetRequiredService<IWorktreeFilesSource>(),
+            sp.GetRequiredService<ICodingToolHostContext>()));
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "search", [typeof(ISearchTool)]) is { } searchGap
             ? new UnavailableToolHandler(SearchToolHandler.ToolName, ToolCapabilityClass.Read, writes: false, searchGap)
             : new SearchToolHandler(sp.GetRequiredService<ISearchTool>()));
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "repo-map", [typeof(IRepoMapBuilder)]) is { } repoMapGap
             ? new UnavailableToolHandler(RepoMapToolHandler.ToolName, ToolCapabilityClass.Read, writes: false, repoMapGap)
             : new RepoMapToolHandler(sp.GetRequiredService<IRepoMapBuilder>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new GitDiffToolHandler(
-            sp.GetRequiredService<CodingGitService>(),
-            sp.GetRequiredService<ICodingToolHostContext>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new GitCommitToolHandler(
-            sp.GetRequiredService<CodingGitService>(),
-            sp.GetRequiredService<ICodingToolHostContext>()));
-        services.AddSingleton<ICodingToolHandler>(sp => new GitPushDraftPrToolHandler(
-            sp.GetRequiredService<CodingGitService>(),
-            sp.GetRequiredService<ICodingToolHostContext>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "git", [typeof(CodingGitService)]) is { } gitGap
+            ? new UnavailableToolHandler(GitDiffToolHandler.ToolName, ToolCapabilityClass.Read, writes: false, gitGap)
+            : new GitDiffToolHandler(
+                sp.GetRequiredService<CodingGitService>(),
+                sp.GetRequiredService<ICodingToolHostContext>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "git", [typeof(CodingGitService)]) is { } gitGap
+            ? new UnavailableToolHandler(GitCommitToolHandler.ToolName, ToolCapabilityClass.Exec, writes: true, gitGap)
+            : new GitCommitToolHandler(
+                sp.GetRequiredService<CodingGitService>(),
+                sp.GetRequiredService<ICodingToolHostContext>()));
+        services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "git", [typeof(CodingGitService)]) is { } gitGap
+            ? new UnavailableToolHandler(GitPushDraftPrToolHandler.ToolName, ToolCapabilityClass.Post, writes: false, gitGap)
+            : new GitPushDraftPrToolHandler(
+                sp.GetRequiredService<CodingGitService>(),
+                sp.GetRequiredService<ICodingToolHostContext>()));
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "review", [typeof(ReviewService)]) is { } reviewGap
             ? new UnavailableToolHandler(ReviewToolHandler.ToolName, ToolCapabilityClass.Post, writes: false, reviewGap)
             : new ReviewToolHandler(
@@ -71,6 +80,11 @@ public static class CodingToolHandlerRegistration
         services.AddSingleton<ICodingToolHandler>(sp => sp.Missing(Module, "run-checks", [typeof(Bazaar.Server.CodingStore.ICheckRunStore), typeof(Bazaar.Server.Verification.IChangeRules)]) is { } checksGap
             ? new UnavailableToolHandler(RunChecksToolHandler.ToolName, ToolCapabilityClass.Read, writes: true, checksGap)
             : new RunChecksToolHandler(sp.GetRequiredService<ICheckSubjectSource>(), sp.GetRequiredService<IGuestWorktreeSource>(), sp.GetRequiredService<Bazaar.Server.CodingStore.ICheckRunStore>(), sp.GetRequiredService<Bazaar.Server.Verification.IChangeRules>()));
+        foreach (var offer in CodingToolDispatchExtensions.GuestOffers)
+        {
+            CodingToolDispatchExtensions.AddOffer(services, offer);
+        }
+
         return services;
     }
 

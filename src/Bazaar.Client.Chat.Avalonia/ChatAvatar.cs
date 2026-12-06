@@ -1,5 +1,7 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Bazaar.Client.Motion.Avalonia;
@@ -27,6 +29,8 @@ public sealed class ChatAvatar : Border
         CornerRadius = new CornerRadius(18);
         VerticalAlignment = VerticalAlignment.Top;
         Child = _text;
+        Cursor = new Cursor(StandardCursorType.Hand);
+        AutomationProperties.SetName(this, "Open profile");
         ThemeBinding.BindBrush(_text, TextBlock.ForegroundProperty, "color.background.base");
         BindHue();
     }
