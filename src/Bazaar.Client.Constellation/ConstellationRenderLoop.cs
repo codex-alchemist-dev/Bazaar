@@ -84,6 +84,24 @@ public sealed class ConstellationRenderLoop : IDisposable
     }
 
     /// <summary>
+    /// Sets the overlay builder on a renderer that draws overlay primitives (rings, edges, selection, tint). Passing null
+    /// removes the overlay. Returns false, and changes nothing, when the renderer has no overlay support.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The loop has been disposed.</exception>
+    public bool SetOverlay(OverlayBuilder? builder)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_renderer is not IConstellationOverlayTarget target)
+        {
+            return false;
+        }
+
+        target.SetOverlay(builder);
+        return true;
+    }
+
+    /// <summary>
     /// Offers a layout frame to the renderer, timed with the loop clock.
     /// </summary>
     /// <param name="frame">The layout frame.</param>
