@@ -251,9 +251,12 @@ public sealed class ConstellationPaneView : Grid
 
         _gpuLoop = loop;
         loop.SetScene(_pane.Scene);
+        _gpuLoop = loop;
+        SubmitTilesToGpu();
         ActiveBackend = ConstellationBackend.Vulkan;
         BackendReason = choice.Reason;
-        _canvas.IsVisible = false;
+        // Hidden by opacity, not IsVisible: a collapsed control has no size, and the fit and the tile requests read the canvas bounds.
+        _canvas.Opacity = 0;
         _gpuError.IsVisible = false;
         Resize(width, height);
     }
@@ -364,9 +367,46 @@ public sealed class ConstellationPaneView : Grid
     private double _fittedWidth;
     private double _fittedHeight;
 
+    private long _gpuSequence;
+
+    // The Vulkan renderer draws from layout frames in scene index order; the tile feed is what the pane has, so each tile update becomes
+    // one frame (the spread display positions when the pane has made them, else the layout's own). Without this the GPU path has a scene
+    // but no positions and shows only the background.
+    private void SubmitTilesToGpu()
+    {
+        if (_gpuLoop is null)
+        {
+            return;
+        }
+
+        int count = _pane.Scene.NodeCount;
+        var nodes = _pane.TileNodes;
+        if (count == 0 || nodes.Count == 0)
+        {
+            return;
+        }
+
+        var positions = new float[count * 2];
+        foreach (var node in nodes)
+        {
+            int index = _pane.IndexOf(node.Id);
+            if (index < 0)
+            {
+                continue;
+            }
+
+            (float x, float y) = _display is not null && _display.TryGetValue(node.Id, out var shown) ? shown : (node.X, node.Y);
+            positions[index * 2] = x;
+            positions[(index * 2) + 1] = y;
+        }
+
+        _gpuLoop.Submit(new RenderFrame(_pane.GraphVersion ?? 0, ++_gpuSequence, 2, positions));
+    }
+
     private void Refresh()
     {
         FitToTiles();
+        SubmitTilesToGpu();
         _list.ItemsSource = AccessibleRows();
         _placeholder.IsVisible = !_pane.HasData;
         _side.IsVisible = _pane.HasData;

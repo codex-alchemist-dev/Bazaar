@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
+using Bazaar.Client.Constellation.Abstractions;
+using Bazaar.Contracts.Graph;
 using Bazaar.Client.Constellation;
 using Bazaar.Constellation.Rendering;
 using Bazaar.Contracts.Panes;
@@ -84,6 +86,39 @@ public class ConstellationGpuAttachTests
         window.Close();
     }
 
+    private sealed class FixedTiles(TileFrame frame) : IConstellationTileSource
+    {
+        public Task<TileFrame?> GetFrameAsync(ViewportRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromResult<TileFrame?>(frame with { ViewId = request.ViewId, GraphVersion = request.GraphVersion });
+    }
+
+    [AvaloniaFact]
+    public async Task The_gpu_backend_still_requests_tiles_and_is_fed_a_frame_in_scene_order()
+    {
+        const string model = """{"graphVersion":3,"nodeCount":2,"nodes":[{"id":"a","label":"A","kind":"note"},{"id":"b","label":"B","kind":"note"}],"edges":[{"from":"a","to":"b"}]}""";
+        // The tile lists the nodes in the reverse of the model order; the frame must follow the model (scene) order.
+        var tile = new TileFrame("constellation", 3, 1, new Bazaar.Contracts.Graph.TileKey(0, 0, 0), Bazaar.Contracts.Graph.ZoomTier.Near, 3, ["b", "a"],
+            new float[] { 0.9f, 0.8f, 0, 0.1f, 0.2f, 0 }, []);
+        var renderer = new GpuRenderer(attach: true, devices: ["Test GPU"]);
+        var host = new FakeHost();
+        var pane = new ConstellationPaneViewModel(ConstellationTestPanes.Descriptor(PaneKinds.Constellation, model), new FixedTiles(tile), 5000);
+        var view = new ConstellationPaneView(pane, new ConstellationGpuOptions(() => renderer, () => host));
+        var window = new Window { Content = view, Width = 800, Height = 600 };
+        window.Show();
+        host.Raise();
+
+        for (int i = 0; i < 100 && renderer.Frames.Count == 0; i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(ConstellationBackend.Vulkan, view.ActiveBackend);
+        Assert.NotEmpty(renderer.Frames);
+        Assert.All(renderer.Frames, f => Assert.Equal(2, f.NodeCount));
+        window.Close();
+    }
+
     private static string? ErrorText(ConstellationPaneView view) => view.GetVisualDescendants()
         .OfType<TextBlock>()
         .FirstOrDefault(t => Avalonia.Automation.AutomationProperties.GetName(t) == "Constellation error" && t.IsVisible)?.Text;
@@ -138,7 +173,13 @@ public class ConstellationGpuAttachTests
         {
         }
 
-        public bool SubmitFrame(RenderFrame frame, double nowSeconds) => true;
+        public List<RenderFrame> Frames { get; } = [];
+
+        public bool SubmitFrame(RenderFrame frame, double nowSeconds)
+        {
+            Frames.Add(frame);
+            return true;
+        }
 
         public void Resize(int widthPixels, int heightPixels)
         {
