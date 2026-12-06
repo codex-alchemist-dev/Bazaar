@@ -196,6 +196,9 @@ public static class SleepWakeEventKinds
     /// <summary><c>sleepwake.policy.changed</c>, for a policy or a schedule change.</summary>
     public const string PolicyChanged = "policy_changed";
 
+    /// <summary><c>sleepwake.action.denied</c>: a force-wake or sleep-now attempt the permission gate refused. The event's trigger is the action, its reason a fixed denial code, never the caller's text.</summary>
+    public const string ActionDenied = "action_denied";
+
     /// <summary>A stop that failed or hung. Not named in doc 75 section 5.12; see the report's questions.</summary>
     public const string StopFailed = "stop_failed";
 }

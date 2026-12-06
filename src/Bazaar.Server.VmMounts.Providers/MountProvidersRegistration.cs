@@ -14,7 +14,8 @@ namespace Bazaar.Server.VmMounts.Providers;
 /// <summary>
 /// Registration of the host-side ports of the scoped-mount module (doc 16 WP8, PROPOSED): <see cref="IMountProvider"/> (SMB on a Windows
 /// host, the directory provider elsewhere), <see cref="IMountGuestChannel"/> (over the transport's guest channel) and
-/// <see cref="ICanarySink"/> (audit plus containment). Every registration is <c>TryAdd</c>, so a host override registered earlier wins.
+/// <see cref="ICanarySink"/> (audit plus containment). Every registration is <c>TryAdd</c>, so a host override registered earlier wins, except the canary
+/// sink, which replaces agent safety's default.
 /// </summary>
 public static class MountProvidersRegistration
 {
@@ -62,7 +63,9 @@ public static class MountProvidersRegistration
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<CanarySinkOptions>(),
             sp.GetRequiredService<ILogger<ContainingCanarySink>>()));
-        services.TryAddSingleton<ICanarySink>(sp => sp.GetRequiredService<ContainingCanarySink>());
+        // Replace, not TryAdd: agent safety registers its own canary sink by TryAdd, and this one (audit plus containment) must win whichever
+        // component runs first, as it did when the host called this before agent safety.
+        services.Replace(ServiceDescriptor.Singleton<ICanarySink>(sp => sp.GetRequiredService<ContainingCanarySink>()));
 
         services.AddHostedService(sp => new CanaryTripRetryService(sp.GetRequiredService<ContainingCanarySink>(), sp.GetRequiredService<TimeProvider>()));
         services.AddHostedService(sp => new SmbShareReconcileService(

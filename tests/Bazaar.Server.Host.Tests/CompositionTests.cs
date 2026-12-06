@@ -28,8 +28,7 @@ public sealed class CompositionTests
         services.AddBazaarSecrets();
         services.AddBazaarProviders();
         services.AddBazaarHostWire(configuration);
-        services.AddBazaarAgentSafety(new ConfigurationBuilder().Build());
-        services.AddCdaxModules(configuration, [new AuditComponent(), new SettingsComponent()]);
+        services.AddCdaxModules(configuration, [new AuditComponent(), new SettingsComponent(), new Bazaar.Server.LoopGuard.LoopGuardComponent(), new Bazaar.Server.PsychWard.PsychWardComponent()]);
         services.AddBazaarGateway();
         return services.BuildServiceProvider(validateScopes: true);
     }

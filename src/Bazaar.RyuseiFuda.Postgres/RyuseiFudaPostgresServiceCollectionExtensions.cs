@@ -32,6 +32,7 @@ public static class RyuseiFudaPostgresServiceCollectionExtensions
         services.TryAddSingleton<IKanbanDeadlineStore>(sp => new PgKanbanDeadlineStore(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<BoardDirectoryRepository>(sp => new BoardDirectoryRepository(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IBoardDirectoryReader>(sp => sp.GetRequiredService<BoardDirectoryRepository>());
+        services.TryAddSingleton<IBoardDirectoryWriter>(sp => sp.GetRequiredService<BoardDirectoryRepository>());
 
         // Kanban's part of the Constellation graph (doc 19): task and pr nodes, depends_on and implements edges.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IConstellationGraphContributor, KanbanGraphContributor>());

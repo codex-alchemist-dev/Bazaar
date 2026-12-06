@@ -40,7 +40,7 @@ public sealed class SetupComponentStepTests
         // The profile and the owner come first: the first-run seed finds the owner row. The Constitution is drafted just before the
         // first-run seed, which needs a commit to accept.
         Assert.Equal(
-            ["company.profile", "owner.create", "constitution.seed", "firstrun.seed", "models.sources", "install.settings"],
+            ["company.profile", "owner.create", "constitution.seed", "firstrun.seed", "models.sources", "install.settings", "custody.hostconfig", "identity.kek.hostconfig"],
             steps.Select(step => step.Id));
         Assert.IsType<CompanyProfileStep>(steps[0]);
         Assert.IsType<OwnerStep>(steps[1]);

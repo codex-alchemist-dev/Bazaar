@@ -15,6 +15,9 @@ public static class IdentityKekPostgresServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<ISoulDekStore>(sp => new PostgresSoulDekStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The custody check at start (doc 03 startup step 4a) walks these two tables.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IKekRewrapStore>(sp => new PostgresKekRewrapStore(sp.GetRequiredService<NpgsqlDataSource>())));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IKekRewrapStore>(sp => new PostgresSoulDekRewrapStore(sp.GetRequiredService<NpgsqlDataSource>())));
         return services;
     }
 }

@@ -33,10 +33,12 @@ public sealed class PostgresCredentialDirectoryTests
     {
         var dek = Guid.NewGuid();
         await using (var dekCmd = dataSource.CreateCommand(
-            "INSERT INTO soul_dek (dek_id, scope, wrapped_dek, kek_id) VALUES ($1, 'test', $2, 'kek-1')"))
+            "INSERT INTO soul_dek (dek_id, scope, wrapped_dek, kek_id) VALUES ($1, $3, $2, 'kek-1')"))
         {
             dekCmd.Parameters.AddWithValue(dek);
             dekCmd.Parameters.AddWithValue(RandomNumberGenerator.GetBytes(32));
+            // soul_dek allows one live key per scope, so each credential's key gets its own scope.
+            dekCmd.Parameters.AddWithValue("test-" + dek.ToString("N"));
             await dekCmd.ExecuteNonQueryAsync(ct);
         }
 

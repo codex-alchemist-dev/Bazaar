@@ -45,6 +45,15 @@ public static class PaneTitles
         ["bazaar.replay"] = "Time Machine",
         ["bazaar.gmt-review"] = "Genetic memory",
         ["bazaar.portability"] = "Portability",
+        ["bazaar.support"] = "Support",
+        ["bazaar.support.report"] = "Report a problem",
+        ["bazaar.support.queue"] = "Support queue",
+        ["bazaar.status-incidents"] = "Status incidents",
+        ["bazaar.status-incidents.publish"] = "Publish status",
+        ["bazaar.reimport"] = "Re-import",
+        ["bazaar.hardware"] = "Hardware",
+        ["bazaar.watchdog"] = "Watchdog",
+        ["bazaar.sleep-wake"] = "Sleep and wake",
     };
 
     /// <summary>The title for <paramref name="kind"/>: a known name, else its last dotted segment in sentence case ("git.prs" gives "Prs").</summary>

@@ -16,6 +16,7 @@ using Bazaar.Server.ArchiveSync.Postgres;
 using Bazaar.Server.Alerts.Postgres;
 using Bazaar.Server.AuditReader.Postgres;
 using Bazaar.Server.AuditSinks.Postgres;
+using Bazaar.Server.ColumnSeal.Postgres;
 using Bazaar.Server.Quarantine.Postgres;
 using Bazaar.Server.AuditView.Postgres;
 using Bazaar.Server.Blobs;
@@ -27,6 +28,7 @@ using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory;
+using Bazaar.Server.Constellation.MemoryTools;
 using Bazaar.Server.Constellation.Memory.Context;
 using Bazaar.Server.Constellation.Memory.ReadLog;
 using Bazaar.Server.Constitution.Postgres;
@@ -153,17 +155,11 @@ public static class HostApplicationExtensions
         services.AddBazaarHostInterrupts();
         services.AddBazaarHostConstitution();
         services.AddBazaarSync(configuration);
-        services.AddBazaarAgentSafety(configuration);
         services.AddBazaarGeneticMemoryReview();
         services.AddBazaarGeneticMemoryPostgres();
         services.AddBazaarIdentityKekPostgres();
         services.AddBazaarPostgresCredentialLeases();
         services.AddBazaarPostgresGitHubAppKeys();
-        services.AddBazaarVmsPostgres();
-        services.AddBazaarVms(configuration);
-        // Developer sandbox (doc 48 section 2.1) composes through its components in HostComponents (see DevSandboxComponent): the core, then
-        // each OS provider and engine, which adds itself only when its launch plan is registered (none in production, so every run is refused).
-        services.AddBazaarVmSecurity(configuration);
         // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
         services.AddApprovalsPostgres();
         // The owner device enrolment stores and the durable publisher trust store (doc 32 section 5b, doc 48 section 1). Both are idempotent, and
@@ -172,19 +168,15 @@ public static class HostApplicationExtensions
         services.AddBazaarInstallPostgres();
         services.AddBazaarAgentsPostgres();
         services.AddBazaarGitHubPostgres();
-        services.AddBazaarAgentSafetyPostgres();
         // The durable quarantine store (doc 15), bound before the coding harness ports so the fail-closed stand-in is not the one used.
         services.AddBazaarQuarantinePostgres();
-        services.AddBazaarAgentSafetyModule(configuration);
+        services.AddBazaarColumnSealPostgres(configuration);
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
-        services.AddBazaarDiagnosticsModule(configuration);
-        services.AddBazaarDiagnosticsPostgres();
         services.AddBazaarIssueFilerPostgres();
         services.TryAddSingleton<Bazaar.Server.IssueFiler.Sinks.GitHub.IIssueGitHubTokenSource, IssueFilerGitHubTokenSource>();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
-        services.AddBazaarRetirementLedgerPostgres();
         services.AddBazaarGateway();
         services.AddBazaarGatewayRetentionPostgres();
         services.AddBazaarSecretStore(configuration);
@@ -323,8 +315,6 @@ public static class HostApplicationExtensions
         // The DM access flow reads gc.dm_access_approvers live from the settings store. Registered first, so the gc-metadata component keeps it.
         services.TryAddSingleton<Bazaar.Server.GcMetadata.IDmAccessOptionsSource, Bazaar.Server.GcMetadata.SettingsDmAccessOptionsSource>();
         services.AddCdaxModules(configuration, HostComponents.All);
-        // The VM backend router, built after the backend components have registered their backends (doc 16, "VM backend router").
-        services.AddBazaarVmBackendRouter(configuration);
         // Health's Postgres stores replace the in-memory defaults that the Health component registered above.
         services.AddBazaarHealthPostgres();
         // The Embeddings component's Postgres stores (profile and index). Registered with TryAdd, so the component needs no default for them.
@@ -337,6 +327,9 @@ public static class HostApplicationExtensions
         if (CdaxModuleRegistration.IsEnabled(configuration, ConstellationComponent.ManifestDefinition.Id))
         {
             services.AddMemoryGraphProjection();
+
+            // An agent's queued memory writes are committed when its turn ends (doc 08 section 3). Wraps the final turn activity sink.
+            services.AddMemoryTurnEndFlush();
 
             // The retrieval operation over the graph (constellation-memory-graph.md, "Retrieval operation"): memory.context.* settings,
             // vector seeds through the Vault query embedder when one is registered, the service and the memory.context wire command.

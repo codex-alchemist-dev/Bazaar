@@ -114,6 +114,7 @@ public sealed class BoardMoveHandler(TaskService tasks) : IWireRequestHandler
         TransitionOutcome.PrNotMerged => "A card with a PR is Done only when its PR is merged.",
         TransitionOutcome.GateNotSatisfied => "The card's approval gate has not been satisfied.",
         TransitionOutcome.BlockersUnfinished => "The card is blocked by unfinished prerequisites.",
+        TransitionOutcome.InvalidReason => "The reason holds a character that cannot be stored.",
         _ => "The move was refused.",
     };
 }

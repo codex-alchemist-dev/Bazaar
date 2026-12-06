@@ -40,10 +40,25 @@ class Handler(BaseHTTPRequestHandler):
         if os.environ.get("FAKE_MODE") == "429":
             return self.send_json(429, {"error": "all keys exhausted"}, [("Retry-After", "7")])
         if req.get("tools") and not any(m.get("role") == "tool" for m in req["messages"]):
-            call = {"id": "call_1", "type": "function", "function": {"name": "get_time", "arguments": "{}"}}
+            # Call the first tool the request offers (get_time for the smoke script), with empty arguments.
+            name = (req["tools"][0].get("function") or {}).get("name", "get_time")
+            call = {"id": "call_1", "type": "function", "function": {"name": name, "arguments": "{}"}}
+            if req.get("stream"):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                for k, v in TRAIL:
+                    self.send_header(k, v)
+                self.end_headers()
+                start = dict(call, index=0)
+                for chunk in [{"delta": {"tool_calls": [start]}}, {"delta": {}, "finish_reason": "tool_calls"}]:
+                    line = {"model": SERVED, "choices": [dict(index=0, **chunk)]}
+                    self.wfile.write(("data: " + json.dumps(line) + "\n\n").encode())
+                self.wfile.write(b"data: [DONE]\n\n")
+                return
             msg = {"role": "assistant", "content": None, "tool_calls": [call]}
             return self.send_json(200, {"model": SERVED, "choices": [{"index": 0, "message": msg}]}, TRAIL)
-        text = "It is 12:00 UTC." if any(m.get("role") == "tool" for m in req["messages"]) else "pong"
+        tool_msgs = [m for m in req["messages"] if m.get("role") == "tool"]
+        text = ("Tool said: " + str(tool_msgs[-1].get("content"))[:200]) if tool_msgs else "pong"
         if req.get("stream"):
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
