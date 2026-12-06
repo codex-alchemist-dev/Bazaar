@@ -31,7 +31,7 @@ public sealed class HardwareProbeComponent : ICdaxModule
         DependsOn: [],
         Provides: ["feature:hardware-probe"],
         SoftDependsOn: ["kodo", "audit"],
-        EnabledByDefault: false,
+        EnabledByDefault: true,
         Description: "Detects CPU, memory, GPU, NPU, disks and virtualization through provider modules, merges the claims by confidence, assigns per-axis tiers and diffs profiles for drift.",
         Tags: ["hardware", "infrastructure"]);
 

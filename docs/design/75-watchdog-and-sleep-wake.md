@@ -49,6 +49,8 @@ Both are needed for the same reason Kodo exists: a persistent company must notic
 | Settings sections | `Bazaar:Watchdog` | `Bazaar:SleepWake` |
 | Version | plain SemVer with commit appended, as for every module | same |
 
+**Default enablement.** DECIDED (owner, 2026-12-06): watchdog and hardware-probe on by default; export-framework, narrative and sleep-wake off until enabled. `watchdog` ships `enabledByDefault: true` (read-only and cheap; it only reports silence, it never restarts anything) and `sleep-wake` stays off, so a default install watches services but never sleeps one. `watchdog-http` stays off until enabled.
+
 Soft edges follow BAZAAR-COMPONENTS section 4.1: they never set start order and a missing target degrades only the features that name it. Neither module can depend on Kodo for correctness: Kodo reads them, they do not need Kodo.
 
 Core additions (section 5.1) land in `Bazaar.Core` as kernel lifecycle code, not as a feature module. That is a kernel change and needs the owner's confirmation (section 11, Q1).
@@ -470,7 +472,7 @@ All install scope. Floors are stated; a value that breaks a floor is rejected. E
 | `sleepwake.selftest_wakes` | bool | true | operator | no |
 | `sleepwake.relay.bind` | string | loopback | n/a | floor: never wider than loopback |
 
-`sleepwake.enabled` defaults to false so an install behaves exactly as before until the operator turns sleeping on in the setup wizard or advanced settings. Watchdog has no enable key beyond the component's own enable/disable (BAZAAR-COMPONENTS section 3); it is read-only and cheap.
+`sleepwake.enabled` defaults to false so an install behaves exactly as before until the operator turns sleeping on in the setup wizard or advanced settings. Watchdog has no enable key beyond the component's own enable/disable (BAZAAR-COMPONENTS section 3); it is read-only and cheap, and it is on by default (DECIDED, owner, 2026-12-06).
 
 ### 5.12 Audit events (Principal-attributed)
 

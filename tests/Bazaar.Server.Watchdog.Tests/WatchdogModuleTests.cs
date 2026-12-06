@@ -20,7 +20,7 @@ public sealed class WatchdogModuleTests
         Assert.Equal(ComponentKind.Feature, m.Kind);
         Assert.Empty(m.DependsOn);
         Assert.Equal(["kodo"], m.Soft);
-        Assert.False(m.EnabledByDefault);
+        Assert.True(m.EnabledByDefault); // owner, 2026-12-06: on by default
         Assert.False(string.IsNullOrWhiteSpace(m.Description));
         Assert.NotEmpty(m.TagList);
         Assert.Equal("watchdog", m.MigrationNamespace);

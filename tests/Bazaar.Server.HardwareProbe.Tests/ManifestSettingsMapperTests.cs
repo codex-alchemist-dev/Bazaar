@@ -20,7 +20,7 @@ public sealed class ManifestSettingsMapperTests
 
         Assert.Equal("hardware-probe", m.Id);
         Assert.Equal(ComponentKind.Feature, m.Kind);
-        Assert.False(m.EnabledByDefault);
+        Assert.True(m.EnabledByDefault); // owner, 2026-12-06: on by default
         Assert.Empty(m.DependsOn);
         Assert.Equal(["kodo", "audit"], m.Soft);
         Assert.Equal("hardware_probe", m.MigrationNamespace);

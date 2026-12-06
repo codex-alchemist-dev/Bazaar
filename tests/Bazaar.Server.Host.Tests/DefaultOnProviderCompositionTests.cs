@@ -6,17 +6,20 @@ using Bazaar.Server.SleepWake;
 using Bazaar.Server.Watchdog;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Bazaar.Server.Host.Tests;
 
 /// <summary>
 /// The five Postgres providers (sleep-wake, export-framework, narrative, hardware-probe, watchdog) are on by default and only
-/// softly depend on their neutral module, which stays off by default (BAZAAR-COMPONENTS.md sections 2.3 and 3). Enabling just the
-/// neutral module therefore yields the durable store, never process memory. No connection is opened; the test resolves types.
+/// softly depend on their neutral module. Owner, 2026-12-06: watchdog and hardware-probe are on by default; export-framework,
+/// narrative and sleep-wake stay off until enabled (BAZAAR-COMPONENTS.md sections 2.3 and 3). Enabling a neutral module
+/// therefore yields the durable store, never process memory. No connection is opened; the test resolves types.
 /// </summary>
 public sealed class DefaultOnProviderCompositionTests
 {
     private static readonly string[] _neutrals = ["sleep-wake", "export-framework", "narrative", "hardware-probe", "watchdog"];
+    private static readonly string[] _defaultOn = ["hardware-probe", "watchdog"];
 
     private static ServiceProvider Build(bool neutralsOn)
     {
@@ -40,6 +43,7 @@ public sealed class DefaultOnProviderCompositionTests
         }
 
         var services = new ServiceCollection();
+        services.AddSingleton<IHostApplicationLifetime>(new Microsoft.Extensions.Hosting.Internal.ApplicationLifetime(Microsoft.Extensions.Logging.Abstractions.NullLogger<Microsoft.Extensions.Hosting.Internal.ApplicationLifetime>.Instance));
         services.AddBazaarHostApplication(new ConfigurationBuilder().AddInMemoryCollection(settings).Build());
         return services.BuildServiceProvider();
     }
@@ -47,7 +51,7 @@ public sealed class DefaultOnProviderCompositionTests
     private static bool IsDurable(object store) => store.GetType().Namespace?.EndsWith(".Postgres", StringComparison.Ordinal) == true;
 
     [Fact]
-    public void Providers_are_default_on_soft_dependent_and_the_neutral_modules_stay_off()
+    public void Providers_are_default_on_soft_dependent_and_only_watchdog_and_hardware_probe_are_on_by_default()
     {
         var manifests = HostComponents.All.Select(c => c.Manifest).ToDictionary(m => m.Id);
         foreach (var neutral in _neutrals)
@@ -56,16 +60,53 @@ public sealed class DefaultOnProviderCompositionTests
             Assert.True(provider.EnabledByDefault, provider.Id);
             Assert.Empty(provider.DependsOn);
             Assert.Equal([neutral], provider.SoftDependsOn);
-            Assert.False(manifests[neutral].EnabledByDefault, neutral);
+            Assert.Equal(_defaultOn.Contains(neutral), manifests[neutral].EnabledByDefault);
+        }
+
+        // A default-on component never hard-depends on a default-off one, and no default-on component's soft edge needs more than it can degrade without.
+        var off = manifests.Values.Where(m => !m.EnabledByDefault).Select(m => m.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var id in _defaultOn)
+        {
+            Assert.DoesNotContain(manifests[id].DependsOn, off.Contains);
         }
     }
 
     [Fact]
-    public async Task Host_starts_with_the_providers_on_and_their_neutral_modules_off()
+    public async Task A_default_install_resolves_watchdog_and_hardware_probe_and_the_host_still_starts()
     {
         await using var sp = Build(neutralsOn: false);
 
-        // Inert: nothing of the neutral modules is composed, and building the container did not throw.
+        // Default-on (owner, 2026-12-06): both neutral modules are composed with the durable providers.
+        Assert.NotNull(sp.GetRequiredService<IWatchdogReader>());
+        Assert.NotNull(sp.GetRequiredService<IHardwareProfileReader>());
+        Assert.True(IsDurable(sp.GetRequiredService<IHardwareProfileStore>()), "IHardwareProfileStore");
+        Assert.Contains(sp.GetServices<IWatchdogEventSink>(), IsDurable);
+
+        // Their hosted services start and stop without throwing; the platform providers that do not apply are off, so the probe degrades.
+        Assert.Contains(HostComponents.All, c => c.Manifest.Id == "hardware-probe" && c.Manifest.EnabledByDefault);
+        Assert.Contains(HostComponents.All, c => c.Manifest.Id == "watchdog" && c.Manifest.EnabledByDefault);
+        IHostedService[] hosted =
+        [
+            ActivatorUtilities.CreateInstance<HardwareProbeScheduler>(sp),
+            ActivatorUtilities.CreateInstance<WatchdogDetectorLoop>(sp),
+        ];
+        foreach (var service in hosted)
+        {
+            await service.StartAsync(TestContext.Current.CancellationToken);
+        }
+
+        foreach (var service in hosted)
+        {
+            await service.StopAsync(TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task Export_framework_narrative_and_sleep_wake_stay_off_in_a_default_install()
+    {
+        await using var sp = Build(neutralsOn: false);
+
+        // Inert: nothing of the off-by-default modules is composed, and building the container did not throw.
         Assert.Empty(sp.GetServices<ISleepCoordinator>());
     }
 
