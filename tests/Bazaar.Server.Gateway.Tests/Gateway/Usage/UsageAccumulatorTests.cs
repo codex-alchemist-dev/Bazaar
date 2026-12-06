@@ -257,4 +257,34 @@ public class UsageAccumulatorTests
             typeof(GatewayUsageRecord).GetProperties(BindingFlags.Public | BindingFlags.Instance),
             p => p.Name.Contains("Text", StringComparison.Ordinal) || p.Name.Contains("Prompt", StringComparison.Ordinal) || p.Name.Contains("Completion", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void A_usage_report_with_a_negative_count_is_not_trusted_and_the_call_is_estimated()
+    {
+        var accumulator = Accumulator(estimatedInputTokens: 7);
+        accumulator.Observe(new ModelEvent.TextDelta("abcdefgh"));
+        accumulator.Observe(new ModelEvent.UsageReported(new GatewayTokenUsage(Input: -500, CacheWrite5m: 0, CacheWrite1h: 0, CacheRead: 0, Output: 3, Thinking: 0)));
+        accumulator.Observe(new ModelEvent.Done(StopReason.EndTurn, "served-1"));
+
+        var record = accumulator.Build(null);
+
+        Assert.True(record.Estimated);
+        Assert.Equal(7, record.Tokens.Input);
+        Assert.Equal(2, record.Tokens.Output);
+    }
+
+    [Fact]
+    public void A_later_trusted_report_replaces_an_untrusted_one()
+    {
+        var accumulator = Accumulator();
+        accumulator.Observe(new ModelEvent.UsageReported(new GatewayTokenUsage(Input: -1, CacheWrite5m: 0, CacheWrite1h: 0, CacheRead: 0, Output: 0, Thinking: 0)));
+        accumulator.Observe(new ModelEvent.UsageReported(new GatewayTokenUsage(Input: 100, CacheWrite5m: 0, CacheWrite1h: 0, CacheRead: 0, Output: 20, Thinking: 0)));
+        accumulator.Observe(new ModelEvent.Done(StopReason.EndTurn, "served-1"));
+
+        var record = accumulator.Build(null);
+
+        Assert.False(record.Estimated);
+        Assert.Equal(100, record.Tokens.Input);
+        Assert.Equal(20, record.Tokens.Output);
+    }
 }
