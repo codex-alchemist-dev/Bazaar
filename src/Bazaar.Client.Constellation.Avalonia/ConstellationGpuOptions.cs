@@ -22,12 +22,10 @@ public interface IConstellationNativeSurface
 
 /// <summary>
 /// What a head hands the Constellation pane so the GPU path (Vulkan, doc 19) can draw: a renderer factory (a renderer attaches to
-/// one window, so each view gets its own) and a native host factory. The pane keeps Skia when either is missing or refuses.
+/// one window, so each view gets its own) and a native host factory. The pane shows an error when either is missing or refuses; nothing else draws.
 /// </summary>
 /// <param name="CreateRenderer">Makes a fresh renderer for one view. The view owns and disposes it.</param>
 /// <param name="CreateHost">Makes the native host control; it must implement <see cref="IConstellationNativeSurface"/>.</param>
-/// <param name="UserPrefersSkia">True when the user or operator asked for the Skia path.</param>
 public sealed record ConstellationGpuOptions(
     Func<IConstellationRenderer> CreateRenderer,
-    Func<NativeControlHost> CreateHost,
-    bool UserPrefersSkia = false);
+    Func<NativeControlHost> CreateHost);
