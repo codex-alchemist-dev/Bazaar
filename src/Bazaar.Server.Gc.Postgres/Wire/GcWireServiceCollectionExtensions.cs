@@ -59,7 +59,7 @@ public static class GcWireServiceCollectionExtensions
         services.TryAddSingleton<IGcMessageTurnSource>(sp => new PgGcMessageTurnSource(sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
         services.TryAddSingleton<IGcMessageCostSource>(sp => new ObservatoryGcMessageCostSource(
             sp.GetRequiredService<IGcMessageTurnSource>(), sp.GetService<Bazaar.Server.Observatory.IObservatoryService>()));
-        services.TryAddSingleton<IGcAuthorBadgeSource>(sp => new AgentGcAuthorBadgeSource(sp.GetService<Bazaar.Server.Agents.Data.IAgentStore>()));
+        services.TryAddSingleton<IGcAuthorBadgeSource>(sp => new AgentGcAuthorBadgeSource(sp.GetService<Bazaar.Server.Agents.Data.IAgentStore>(), sp.GetService<Npgsql.NpgsqlDataSource>()));
         services.TryAddSingleton<PgGcStreamSource>();
         services.TryAddSingleton<IGcStreamSource>(sp => sp.GetRequiredService<PgGcStreamSource>());
         services.TryAddSingleton<IGcHistorySource>(sp => sp.GetRequiredService<PgGcStreamSource>());
@@ -82,6 +82,8 @@ public static class GcWireServiceCollectionExtensions
         services.TryAddSingleton<Bazaar.Server.Gc.Members.IGcMembershipSource>(sp => sp.GetRequiredService<PgGcMembershipSource>());
         services.AddSingleton<IWireRequestHandler, GcMemberAddHandler>();
         services.AddSingleton<IWireRequestHandler, GcMemberRemoveHandler>();
+        services.AddSingleton<IWireRequestHandler, GcArchiveHandler>();
+        services.AddSingleton<IWireRequestHandler, GcUnarchiveHandler>();
         services.AddSingleton<IWireRequestHandler, GcHistoryHandler>();
         services.TryAddSingleton<Bazaar.Server.Gc.Members.IGcMemberListSource>(sp => new PgGcMemberListSource(
             sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));

@@ -81,10 +81,20 @@ public sealed class StatusEndpointsTests
             var tiles = await client.PostAsync("/constellation/tiles", new StringContent(string.Empty), TestContext.Current.CancellationToken);
             Assert.NotEqual(HttpStatusCode.MethodNotAllowed, tiles.StatusCode);
 
+            var graph = await client.PostAsync("/constellation/graph", new StringContent("{}"), TestContext.Current.CancellationToken);
+            Assert.NotEqual(HttpStatusCode.MethodNotAllowed, graph.StatusCode);
+
             var talent = await client.PostAsync("/talent/templates/x/versions/1/tool-grant", new StringContent(string.Empty), TestContext.Current.CancellationToken);
             Assert.NotEqual(HttpStatusCode.MethodNotAllowed, talent.StatusCode);
             var decision = await client.PostAsync("/community/drafts/11111111-1111-1111-1111-111111111111/decision", new StringContent(string.Empty), TestContext.Current.CancellationToken);
             Assert.NotEqual(HttpStatusCode.MethodNotAllowed, decision.StatusCode);
+            // The Company pane read routes are POST (doc 24 section 5): the clients' pane feeds post to them.
+            foreach (var route in new[] { "/company/org", "/company/calendar", "/company/interrupts" })
+            {
+                var company = await client.PostAsync(route, new StringContent("{}"), TestContext.Current.CancellationToken);
+                Assert.NotEqual(HttpStatusCode.MethodNotAllowed, company.StatusCode);
+            }
+
             var memory = await client.PostAsync("/company-memory/decisions", new StringContent(string.Empty), TestContext.Current.CancellationToken);
             Assert.NotEqual(HttpStatusCode.MethodNotAllowed, memory.StatusCode);
 

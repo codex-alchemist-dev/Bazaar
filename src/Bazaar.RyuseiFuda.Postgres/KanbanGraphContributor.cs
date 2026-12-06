@@ -17,7 +17,7 @@ public sealed class KanbanGraphContributor(NpgsqlDataSource dataSource) : IConst
         WHERE $1 OR t.origin_gc_id IN (SELECT m.gc_id FROM gc_member_current m WHERE m.principal_id = $2 AND m.left_seq IS NULL)
         """;
 
-    private const string _tasksSql = "SELECT t.id " + _visibleTasks + " ORDER BY t.id";
+    private const string _tasksSql = "SELECT t.id, t.title " + _visibleTasks + " ORDER BY t.id";
 
     private const string _blocksSql = """
         SELECT e.blocked_id, e.blocker_id FROM task_edges e
@@ -47,9 +47,9 @@ public sealed class KanbanGraphContributor(NpgsqlDataSource dataSource) : IConst
         var nodes = new List<GraphNode>();
         var edges = new List<GraphEdge>();
 
-        foreach (var id in await ReadAsync(_tasksSql, viewer, principal, r => r.GetGuid(0), cancellationToken).ConfigureAwait(false))
+        foreach (var (id, title) in await ReadAsync(_tasksSql, viewer, principal, r => (r.GetGuid(0), r.GetString(1)), cancellationToken).ConfigureAwait(false))
         {
-            nodes.Add(new GraphNode(id.ToString("D"), GraphNodeKind.Task));
+            nodes.Add(new GraphNode(id.ToString("D"), GraphNodeKind.Task, title));
         }
 
         // A card depends on the cards that block it. The merge drops an edge whose blocker the viewer cannot see.
@@ -60,7 +60,7 @@ public sealed class KanbanGraphContributor(NpgsqlDataSource dataSource) : IConst
 
         foreach (var (task, pr) in await ReadAsync(_prLinksSql, viewer, principal, r => (r.GetGuid(0), r.GetString(1)), cancellationToken).ConfigureAwait(false))
         {
-            nodes.Add(new GraphNode(pr, GraphNodeKind.Pr));
+            nodes.Add(new GraphNode(pr, GraphNodeKind.Pr, pr));
             edges.Add(new GraphEdge(pr, task.ToString("D"), GraphEdgeKind.Implements));
         }
 

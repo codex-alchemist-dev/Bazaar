@@ -275,6 +275,17 @@ public sealed class FrontMatterTests
         Assert.Equal(type, frontMatter.Type);
     }
 
+    [Theory]
+    [InlineData("memory-procedure")]
+    [InlineData("memory-episode")]
+    [InlineData("memory-failure")]
+    public void Read_MemoryKindType_IsIndexedAsMemory(string type)
+    {
+        var frontMatter = VaultFrontMatterReader.Read($"id: {_validId}\ntype: {type}\ntitle: T\n");
+
+        Assert.Equal("memory", frontMatter.Type);
+    }
+
     [Fact]
     public void Read_MissingTitle_Throws()
     {

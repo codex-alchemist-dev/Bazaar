@@ -1,6 +1,7 @@
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Settings;
 using Cdax.Telemetry.Redaction;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -34,9 +35,14 @@ public sealed class IssueFilerComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddOptions<IssueFilerOptions>().Configure(o => o.ApplyConfiguration(configuration.GetSection(IssueFilerOptions.SectionName)));
+        services.AddSingleton<ISettingContribution, IssueFilerSettingContribution>();
+        services.TryAddSingleton<IIssueFilerSettingsRefresher>(sp => sp.GetService<ISettingStore>() is { } store
+            ? new IssueFilerSettingsRefresher(store, sp.GetRequiredService<IOptions<IssueFilerOptions>>())
+            : new NoSettingsRefresher());
         services.TryAddSingleton(new Redactor());
         services.TryAddSingleton(sp => new IssueRedactionGate(sp.GetRequiredService<Redactor>()));
         services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton(sp => new SinkBreaker(sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<IIssueSignalIntake>(sp => sp.GetService<IIssueLedgerWriter>() is null
             || sp.GetService<IIssueGroupStore>() is null
             || sp.GetService<IIssueRefStore>() is null
@@ -46,6 +52,8 @@ public sealed class IssueFilerComponent : ICdaxModule
                 ? new UnconfiguredIntake()
                 : ActivatorUtilities.CreateInstance<IssuePipeline>(sp));
         services.TryAddSingleton(sp => ActivatorUtilities.CreateInstance<IssueSyncRunner>(sp));
+        services.TryAddSingleton(sp => ActivatorUtilities.CreateInstance<IssueHoldService>(sp));
+        services.TryAddSingleton(sp => ActivatorUtilities.CreateInstance<IssueSourcePoller>(sp));
         services.AddHostedService<IssueFilerWorker>();
         services.AddModuleHealth(
             Manifest,
@@ -60,4 +68,10 @@ internal sealed class UnconfiguredIntake : IIssueSignalIntake
 {
     public ValueTask<IntakeResult> SubmitAsync(IssueSignal signal, Principal submittedBy, CancellationToken ct) =>
         ValueTask.FromResult(new IntakeResult(IntakeOutcome.Refused, "not_configured"));
+}
+
+/// <summary>Used when no settings store is registered: the configuration values stay.</summary>
+internal sealed class NoSettingsRefresher : IIssueFilerSettingsRefresher
+{
+    public ValueTask RefreshAsync(CancellationToken ct = default) => ValueTask.CompletedTask;
 }

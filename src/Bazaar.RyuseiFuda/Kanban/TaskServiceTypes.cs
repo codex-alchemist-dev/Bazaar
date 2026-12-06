@@ -21,6 +21,9 @@ public sealed record TaskServiceOptions
     /// <summary>kanban.reviewer_ungated_done: a reviewer may move an ungated task to Done.</summary>
     public bool ReviewerUngatedDone { get; init; } = true;
 
+    /// <summary>kanban.pin_permission: who may pin a message into a task. Owner means only the owner, and system imports.</summary>
+    public KanbanPinAccess PinPermission { get; init; } = KanbanPinAccess.AnyMember;
+
     /// <summary>kanban.max_blockers_per_task.</summary>
     public int MaxBlockersPerTask
     {
@@ -76,6 +79,9 @@ public enum CreateFromMessageStatus
 
     /// <summary>The message is in a GC other than the one the pin was made from.</summary>
     OtherGc,
+
+    /// <summary>kanban.pin_permission is owner, and the actor is neither the owner nor the system. Nothing was written.</summary>
+    NotAuthorised,
 }
 
 /// <summary>Result of <see cref="TaskService.CreateFromMessageAsync"/>. <see cref="TaskId"/> is set only when created.</summary>

@@ -154,7 +154,7 @@ Final field set. `ReleaseManifest` is the one shared release contract: the Linux
 - `Artifacts` holds 1 to 64 builds, all for one `Os` (one signing scheme and key per manifest, so a feed serves one manifest per OS), at most one per architecture and format.
 - `Os` is `linux` or `windows`.
 - `Architecture` is the .NET runtime identifier: `linux-x64`, `linux-arm64`, `windows-x64` or `windows-arm64`; it must belong to `Os`.
-- `Format` is `tar.gz` or `appimage` for Linux (section 3; deb and rpm stay deferred) and `msix` or `velopack` for Windows; it must belong to `Os`.
+- `Format` is `tar.gz` or `appimage` for Linux (section 3; deb and rpm stay deferred) and `msix` or `velopack` for Windows (plus `zip`, PROPOSED, doc 37 section 4e: the module-rebuild feed's v1 archive until a native installer replaces it); it must belong to `Os`.
 - `Url` is where the package downloads from: absolute `https`, or relative to the manifest's own address; no credentials, query or fragment. Plain `http` is refused.
 - `SizeBytes` is the package size (1 byte to 4 GiB); the updater aborts a download that exceeds it.
 - `Sha256` is the lowercase 64-character hex SHA-256 of the package bytes.

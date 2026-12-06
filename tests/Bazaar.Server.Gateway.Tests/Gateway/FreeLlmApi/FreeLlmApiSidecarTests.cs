@@ -75,7 +75,8 @@ public sealed class FreeLlmApiSidecarTests : IDisposable
         options.ApplyManagedSidecarDefaults();
 
         Assert.False(options.Enabled);
-        Assert.Equal("", options.ApiKey);
+        // The default key is the secret-store reference (doc 14), never empty; an unmanaged sidecar leaves it alone.
+        Assert.Equal(Bazaar.Server.Secrets.ProviderKeyReference.For("freellmapi"), options.ApiKey);
     }
 
     [Fact]
