@@ -59,7 +59,7 @@ These drafts turn the decisions in `CLAUDE.md` and `docs/deep-dives/` into build
 | # | Doc | Purpose | Qs | Key dependencies |
 |---|---|---|---|---|
 | 18 | [18-vault.md](18-vault.md) | Markdown Vault in a private git repo: links, writer, indexer, search, decisions | 12 | 01, 04, 05, 21 |
-| 19 | [19-constellation-and-git-solar-system.md](19-constellation-and-git-solar-system.md) | Graph view and git visualisation: server layout, client Skia renderer, budgets | 10 | 04, 12, 18, 21, 27 |
+| 19 | [19-constellation-and-git-solar-system.md](19-constellation-and-git-solar-system.md) | Graph view and git visualisation: server layout, client Vulkan renderer, budgets | 10 | 04, 12, 18, 21, 27 |
 | 25 | [25-company-systems-knowledge.md](25-company-systems-knowledge.md) | Health and Analytics, Digital Twin, Archive, Company Memory, Hive Mind, Talent Pool, Genetic Memory Transfer | 15 | 07, 08, 11, 18, 21, 23 |
 
 ### Clients and packaging
@@ -177,3 +177,4 @@ Rows for the docs added on 2026-11-13. Docs 42 to 48 are DRAFT or DECIDED as the
 | 60 | [60-legal-team.md](60-legal-team.md) | Legal team (PROPOSED): terms review before site votes and sign-ups, accepted-terms ledger, legal Souls, limits | 07, 10, 14, 15, 36, 59 |
 | 63 | [63-encrypted-data-folder.md](63-encrypted-data-folder.md) | Encrypted data folder: the data root and PostgreSQL live in a Bazaar-keyed encrypted volume (BitLocker VHDX, LUKS2), fail-closed start guard, default column sealing | 4 | 03, 04, 14, 33, 42, 45, 46, 48, 61 |
 | 64 | [64-gpu-graph-retrieval.md](64-gpu-graph-retrieval.md) | GraphDRAG retrieval over Constellation nodes: RAG plus DAG graph reasoning, multi-core CPU engine, optional GPU provider (PROPOSED) | 08, 18, 19, constellation-memory-graph |
+| -- | [code-project-graph.md](code-project-graph.md) | Whole-project file graph with reference edges and agent blast-radius query, its own scope and pane (PROPOSED) | 4 | 19, 64, graph-index |

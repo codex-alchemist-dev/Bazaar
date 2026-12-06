@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Presence;
@@ -10,7 +11,7 @@ public static class PresenceSettings
 {
     /// <summary>The base label for an on-shift agent that is idle, waiting or drafting. The projector adds the <c>idle</c> overlay.</summary>
     public static readonly SettingKey<string> IdleLabel = new(
-        "presence.idle_label", "working", SettingScope.Agent, SettingRole.Owner,
+        "presence.idle_label", "working", BazaarSettingScopes.Agent, SettingRole.Owner,
         "The presence label for an on-shift agent that is idle, waiting or drafting. The default is working, with an idle overlay.",
         validate: label => string.IsNullOrWhiteSpace(label) ? "must not be empty" : null);
 

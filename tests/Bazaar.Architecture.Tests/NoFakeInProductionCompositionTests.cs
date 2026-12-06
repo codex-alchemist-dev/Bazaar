@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Bazaar.Architecture.Tests;
 
 /// <summary>
-/// No Fake*, InMemory*, NoOp* or Null* implementation is registered in production composition (a dependency-injection registration
+/// No Fake*, InMemory*, NoOp*, Null*, Process*, InProcess* or Session*Store implementation is registered in production composition (a dependency-injection registration
 /// under src). A registration names its implementation as the last generic argument (<c>AddSingleton&lt;IFoo, InMemoryFoo&gt;()</c>),
 /// the single generic argument (<c>AddSingleton&lt;InMemoryFoo&gt;()</c>), or the type of an <c>X.Instance</c> argument
 /// (<c>TryAddSingleton&lt;IFoo&gt;(NullFoo.Instance)</c>). A forwarder lambda (<c>sp =&gt; sp.GetRequiredService&lt;InMemoryFoo&gt;()</c>)
@@ -13,6 +13,9 @@ namespace Bazaar.Architecture.Tests;
 public sealed class NoFakeInProductionCompositionTests
 {
     private const string _baselineFile = "tests/Bazaar.Architecture.Tests/fake-in-production-baseline.txt";
+
+    /// <summary>Entries the widened scan (Process*, InProcess*, Session*Store, and lambda constructions) added. Its own shrink-only file, so the first list is not loosened.</summary>
+    private const string _processBaselineFile = "tests/Bazaar.Architecture.Tests/fake-in-production-process-baseline.txt";
 
     /// <summary>A generic registration call (Add or TryAdd, optionally Keyed, then Singleton, Scoped or Transient), capturing its generic arguments and the text after the '('.</summary>
     private static readonly Regex _genericRegistration = new(
@@ -27,7 +30,19 @@ public sealed class NoFakeInProductionCompositionTests
     /// <summary>An X.Instance argument at the start of a registration's arguments.</summary>
     private static readonly Regex _instanceArgument = new(@"^\s*(?<type>[\w.]+)\.Instance\b", RegexOptions.CultureInvariant);
 
-    private static readonly Regex _fakeName = new(@"^(?:Fake|InMemory|NoOp|Null)[A-Za-z0-9_]*$", RegexOptions.CultureInvariant);
+    /// <summary>
+    /// Fake-style names, plus the process-memory names that dodged the original list (B-04): InProcess* and Process* state holders (Process*Store, Registry, Cache, Ledger, Index, Sink or Queue: ProcessExportRunStore,
+    /// InProcessNarrativeStore, ProcessLocalHardwareProfileStore) and Session*Store (SessionSleepScheduleStore). Process* runners that wrap an OS process
+    /// (ProcessCommandRunner, ProcessHostCommandRunner) are real implementations and stay out.
+    /// </summary>
+    private static readonly Regex _fakeName = new(
+        @"^(?:(?:Fake|InMemory|NoOp|Null|InProcess)[A-Za-z0-9_]*|Process[A-Za-z0-9_]*(?:Store|Registry|Cache|Ledger|Index|Sink|Queue)|Session[A-Za-z0-9_]*Store)$",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>A <c>new Null*</c> (or other fake-style) object created inside a registration's lambda, which the generic-argument scan cannot see.</summary>
+    private static readonly Regex _lambdaConstruction = new(
+        @"\b(?:TryAdd|Add)(?:Keyed)?(?:Singleton|Scoped|Transient)\b[^;]{0,600}?\bnew\s+(?<type>(?:Fake|InMemory|NoOp|Null|InProcess)[A-Za-z0-9_]*)\s*[(<{]",
+        RegexOptions.CultureInvariant);
 
     /// <summary>Framework null loggers. They are the standard fallback, not a fake in production.</summary>
     private static readonly string[] _frameworkNulls = ["NullLogger", "NullLoggerFactory", "NullLoggerProvider"];
@@ -104,6 +119,11 @@ public sealed class NoFakeInProductionCompositionTests
         {
             yield return LastName(registration.Groups["type"].Value);
         }
+
+        foreach (Match registration in _lambdaConstruction.Matches(text))
+        {
+            yield return LastName(registration.Groups["type"].Value);
+        }
     }
 
     /// <summary>Entry keys (<c>path:ImplType</c>) for fake-style implementations registered in production source, in name order.</summary>
@@ -135,6 +155,7 @@ public sealed class NoFakeInProductionCompositionTests
 
     private static HashSet<string> Baseline() =>
         File.ReadAllLines(Path.Combine(RepoPaths.Root, _baselineFile))
+            .Concat(File.ReadAllLines(Path.Combine(RepoPaths.Root, _processBaselineFile)))
             .Select(l => l.Trim().Replace('\\', '/'))
             .Where(l => l.Length > 0 && !l.StartsWith('#'))
             .ToHashSet(StringComparer.Ordinal);
@@ -163,7 +184,7 @@ public sealed class NoFakeInProductionCompositionTests
 
         Assert.True(
             stale.Length == 0,
-            "Remove these lines from tests/Bazaar.Architecture.Tests/fake-in-production-baseline.txt (no longer registered in production):\n"
+            "Remove these lines from fake-in-production-baseline.txt or fake-in-production-process-baseline.txt (no longer registered in production):\n"
             + string.Join('\n', stale));
     }
 
@@ -179,6 +200,8 @@ public sealed class NoFakeInProductionCompositionTests
             ("src/Bazaar.Seeded/Logging.cs", "services.TryAddSingleton<ILogger>(NullLogger.Instance);\nservices.TryAddSingleton<ILoggerFactory, NullLoggerFactory>();"),
             ("src/Bazaar.Seeded/Forwarder.cs", "services.TryAddSingleton<IFoo>(sp => sp.GetRequiredService<InMemoryFoo>());"),
             ("src/Bazaar.Seeded/Real.cs", "services.TryAddSingleton<IRealFoo, RealFoo>();"),
+            ("src/Bazaar.Seeded/Process.cs", "services.TryAddSingleton<IRunStore, ProcessRunStore>();\nservices.TryAddSingleton<ISched, SessionSleepScheduleStore>();"),
+            ("src/Bazaar.Seeded/Lambda.cs", "services.AddSingleton<ISink>(sp => sp.GetService<IAudit>() is { } a ? new AuditSink(a) : new NullEventSink());"),
             ("src/Bazaar.Seeded.Tests/Fake.cs", "services.TryAddSingleton<IFoo, FakeFoo>();"),
             ("tests/Bazaar.Seeded/Fake.cs", "services.TryAddSingleton<IFoo, FakeFoo>();"),
         };
@@ -189,10 +212,14 @@ public sealed class NoFakeInProductionCompositionTests
                 "src/Bazaar.Seeded/Bare.cs:NoOpBar",
                 "src/Bazaar.Seeded/Composition.cs:InMemoryFoo",
                 "src/Bazaar.Seeded/Instance.cs:NullFoo",
+                "src/Bazaar.Seeded/Lambda.cs:NullEventSink",
+                "src/Bazaar.Seeded/Process.cs:ProcessRunStore",
+                "src/Bazaar.Seeded/Process.cs:SessionSleepScheduleStore",
             ],
             FakeRegistrationOffenders(sources).ToArray());
 
         Assert.True(IsFakeName("InMemoryFoo") && IsFakeName("NullFoo") && IsFakeName("FakeClock") && IsFakeName("NoOpBar"));
-        Assert.False(IsFakeName("NullLogger") || IsFakeName("NullLoggerFactory") || IsFakeName("RealFoo"));
+        Assert.False(IsFakeName("NullLogger") || IsFakeName("NullLoggerFactory") || IsFakeName("RealFoo") || IsFakeName("SessionManager"));
+        Assert.True(IsFakeName("InProcessNarrativeStore") && IsFakeName("ProcessLocalHardwareProfileStore") && IsFakeName("SessionSleepTransitionStore"));
     }
 }

@@ -33,8 +33,8 @@ using Npgsql;
 namespace Bazaar.Server.Host.Composition;
 
 /// <summary>
-/// Wires the model gateway (docs/design/05-model-gateway.md) onto the host's database. Database repositories replace the
-/// in-memory usage stand-in from <c>AddBazaarAgentSafety</c>. FreeLLMAPI is registered from <c>Bazaar:Gateway:FreeLlmApi</c>
+/// Wires the model gateway (docs/design/05-model-gateway.md) onto the host's database. Database repositories supply the
+/// usage store and the other gateway stores. FreeLLMAPI is registered from <c>Bazaar:Gateway:FreeLlmApi</c>
 /// and the owner's Anthropic key from <c>Bazaar:Gateway:AnthropicDirect</c>, each only when enabled; otherwise provider secrets
 /// fail closed.
 /// </summary>
@@ -158,7 +158,7 @@ public static class GatewayCompositionExtensions
             sp.GetRequiredService<IProviderSecretSource>(),
             sp.GetRequiredService<HealthTracker>(),
             sp.GetRequiredService<UsageRecorder>(),
-            prices: sp.GetService<PriceTable>(),
+            priceSource: () => sp.GetService<PriceTable>(),
             quota: new RetryAfterQuotaTracker(sp.GetRequiredService<TimeProvider>()),
             time: sp.GetRequiredService<TimeProvider>(),
             onInternalError: ex => GatewayProviderRowSync.LogInternalError(sp.GetRequiredService<ILoggerFactory>().CreateLogger<ModelGateway>(), ex),

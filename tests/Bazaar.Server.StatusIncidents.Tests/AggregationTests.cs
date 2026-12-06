@@ -38,7 +38,7 @@ public sealed class AggregationTests
         Assert.Equal(90, StatusIncidentsSettings.UptimeWindowDays.Default);
         Assert.Equal("Service status", StatusIncidentsSettings.PageTitle.Default);
 
-        var actor = new SettingActor("setup:plan", SettingRole.Operator);
+        var actor = new SettingActor(Principal.User("setup-plan"), SettingRole.Operator);
         Assert.Equal(SettingWriteOutcome.PendingApproval, Eval(StatusIncidentsSettings.PublishApproval, "\"capability\"", actor).Outcome);
         Assert.Equal(SettingWriteOutcome.Accepted, Eval(StatusIncidentsSettings.PublishApproval, "\"owner\"", actor).Outcome);
         Assert.Equal(SettingWriteOutcome.PendingApproval, Eval(StatusIncidentsSettings.Enabled, "true", actor).Outcome);

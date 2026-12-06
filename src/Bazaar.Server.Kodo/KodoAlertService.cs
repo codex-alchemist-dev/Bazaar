@@ -6,22 +6,19 @@ namespace Bazaar.Server.Kodo;
 
 /// <summary>
 /// Runs Kodo's <see cref="AlertRouter"/> and <see cref="AlertDispatcher"/> inside Bazaar (doc 46 sections 13.4, 16.1 and 16.8). The router
-/// is documented as not thread-safe ("one caller at a time"), so every call into it, and every dispatch that records a result on its
-/// breakers, goes through one gate here. The monitor raises alerts, a timer flushes groups and escalates, and the Alert module's
+/// is thread-safe (every public member takes its own short lock, Kodo #18) and is the one shared instance: the monitor, the timer, the Alert
+/// module's acknowledgement and the incident notifier all call it, so dedupe, grouping, rate limits and breakers are shared (section 16.9).
+/// No extra gate is held here: it would only serialise channel I/O across callers, and the router already makes each decision atomic.
+/// The monitor raises alerts, a timer flushes groups and escalates, and the Alert module's
 /// acknowledgement reaches the router through <see cref="AcknowledgeAsync"/>. Nothing here throws into a caller: a failed alert is logged
 /// and dropped, so alerting never stops a health pass.
 /// </summary>
-public sealed partial class KodoAlertService(AlertRouter router, AlertDispatcher dispatcher, ILogger<KodoAlertService> logger) : IDisposable
+public sealed partial class KodoAlertService(AlertRouter router, AlertDispatcher dispatcher, ILogger<KodoAlertService> logger)
 {
-    private readonly SemaphoreSlim _gate = new(1, 1);
-
-    public void Dispose() => _gate.Dispose();
-
     /// <summary>Routes one alert and sends what the router allows. Returns the router's answer, or null when the alert could not be handled.</summary>
     public async Task<AlertRouteResult?> RaiseAsync(KodoAlert alert, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(alert);
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             AlertRouteResult routed = router.Route(alert);
@@ -33,16 +30,11 @@ public sealed partial class KodoAlertService(AlertRouter router, AlertDispatcher
             LogRaiseFailed(logger, error);
             return null;
         }
-        finally
-        {
-            _gate.Release();
-        }
     }
 
     /// <summary>Flushes expired groups as one summary alert each, then escalates critical alerts nobody acknowledged (section 16.1). Call it on a timer.</summary>
     public async Task TickAsync(CancellationToken cancellationToken)
     {
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             foreach (AlertRouteResult summary in router.FlushGroups())
@@ -59,25 +51,14 @@ public sealed partial class KodoAlertService(AlertRouter router, AlertDispatcher
         {
             LogTickFailed(logger, error);
         }
-        finally
-        {
-            _gate.Release();
-        }
     }
 
     /// <summary>The owner acknowledged or resolved the alert elsewhere (the Alert module): stop escalating it. False when none was waiting.</summary>
-    public async Task<bool> AcknowledgeAsync(string fingerprint, CancellationToken cancellationToken)
+    public Task<bool> AcknowledgeAsync(string fingerprint, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrEmpty(fingerprint);
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            return router.Acknowledge(fingerprint);
-        }
-        finally
-        {
-            _gate.Release();
-        }
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(router.Acknowledge(fingerprint));
     }
 
     private async Task SendAsync(IReadOnlyList<AlertDelivery> deliveries, CancellationToken cancellationToken)

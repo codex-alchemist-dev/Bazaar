@@ -83,7 +83,7 @@ public sealed class StorageVolumeBootstrap(IConfiguration configuration, Storage
             if (File.Exists(VolumeHostConfigFile.PathFor(bootRoot)) && !string.IsNullOrWhiteSpace(configuredDataRoot) && !SamePath(configuredDataRoot, dataRoot))
                 return Refuse(DataVolumeRefusal.AlreadyInitialised, "The existing volume is mounted at another data root than the plan names. A volume is never moved by setup.");
 
-            await VolumeHostConfigFile.WriteAsync(bootRoot, dataRoot, existing, kekProvider, cancellationToken);
+            await VolumeHostConfigFile.WriteAsync(bootRoot, dataRoot, existing, kekProvider, plan.SignIn, cancellationToken);
             return new StorageBootstrapResult(StorageBootstrapOutcome.Unchanged, 0, null, $"volume {existing.VolumeId} already exists");
         }
 
@@ -109,7 +109,7 @@ public sealed class StorageVolumeBootstrap(IConfiguration configuration, Storage
         if (created is null)
             return new StorageBootstrapResult(StorageBootstrapOutcome.Refused, StorageCommand.FailedExitCode, "storage_init_failed", "storage init reported success but wrote no descriptor.");
 
-        await VolumeHostConfigFile.WriteAsync(bootRoot, dataRoot, created, kekProvider, cancellationToken);
+        await VolumeHostConfigFile.WriteAsync(bootRoot, dataRoot, created, kekProvider, plan.SignIn, cancellationToken);
         return new StorageBootstrapResult(StorageBootstrapOutcome.Created, 0, null, $"volume {created.VolumeId} created");
     }
 

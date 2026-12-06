@@ -45,6 +45,27 @@ public sealed class IssueFilerOptions
     /// <summary>The sink destination (<c>issuefiler.sink.github.destination</c>), empty for none.</summary>
     public string Destination { get; set; } = string.Empty;
 
+    /// <summary>Whether crash filing passes through this module instead of doc 43's inline filer (<c>issuefiler.source.crash.enabled</c>).</summary>
+    public bool CrashSourceEnabled { get; set; }
+
+    /// <summary>Whether loop-guard trips are reported outward (<c>issuefiler.source.agent.loop_guard.enabled</c>).</summary>
+    public bool LoopGuardSourceEnabled { get; set; }
+
+    /// <summary>Whether Kodo incidents and silent modules are reported (<c>issuefiler.source.kodo.enabled</c>).</summary>
+    public bool KodoSourceEnabled { get; set; }
+
+    /// <summary>Whether sandbox chaos findings are reported (<c>issuefiler.source.chaos.enabled</c>, PROPOSED).</summary>
+    public bool ChaosSourceEnabled { get; set; }
+
+    /// <summary>How long a component stays red before it files (<c>issuefiler.source.kodo.min_open_minutes</c>), 0 to 1440.</summary>
+    public int KodoMinOpenMinutes { get; set; } = 30;
+
+    /// <summary>GitHub App installation that holds the destination repository (PROPOSED <c>issuefiler.sink.github.installation_id</c>, doc 70 section 8). Zero means not set.</summary>
+    public long GitHubInstallationId { get; set; }
+
+    /// <summary>The service principal id the sink acts as when it asks for a token (PROPOSED <c>issuefiler.sink.github.act_as</c>). Empty means not set.</summary>
+    public string GitHubActAs { get; set; } = string.Empty;
+
     /// <summary>Scope id of the install, for install-level consent rows.</summary>
     public string InstallScopeId { get; set; } = "self";
 
@@ -67,6 +88,13 @@ public sealed class IssueFilerOptions
         SinkId = section["SinkId"] is { Length: > 0 } sink ? sink : SinkId;
         Destination = section["Destination"] ?? Destination;
         InstallScopeId = section["InstallScopeId"] is { Length: > 0 } scope ? scope : InstallScopeId;
+        GitHubInstallationId = long.TryParse(section["GitHubInstallationId"], NumberStyles.Integer, CultureInfo.InvariantCulture, out var inst) ? inst : GitHubInstallationId;
+        LoopGuardSourceEnabled = Bool(section["LoopGuardSourceEnabled"], LoopGuardSourceEnabled);
+        KodoSourceEnabled = Bool(section["KodoSourceEnabled"], KodoSourceEnabled);
+        ChaosSourceEnabled = Bool(section["ChaosSourceEnabled"], ChaosSourceEnabled);
+        KodoMinOpenMinutes = Int(section["KodoMinOpenMinutes"], KodoMinOpenMinutes);
+        CrashSourceEnabled = Bool(section["CrashSourceEnabled"], CrashSourceEnabled);
+        GitHubActAs = section["GitHubActAs"] ?? GitHubActAs;
         FiledBy = section["FiledBy"] is { Length: > 0 } by ? by : FiledBy;
 
         static bool Bool(string? text, bool fallback) => bool.TryParse(text, out var v) ? v : fallback;

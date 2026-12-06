@@ -93,6 +93,23 @@ public sealed class HardwareProbeService(
         return RecordAsync(actor, reported, new Dictionary<string, int>(), ct);
     }
 
+    /// <summary>
+    /// Audits a refused client profile upload (<see cref="HardwareAuditKinds.UploadDenied"/>): the caller, the device id the upload named and
+    /// the device the connection is bound to (null when it has none), and a fixed denial code. Nothing from the profile body is kept. A
+    /// failing audit never changes the refusal.
+    /// </summary>
+    public Task RecordUploadDeniedAsync(Principal actor, string? claimedDeviceId, string? boundDeviceId, string code, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        ArgumentException.ThrowIfNullOrEmpty(code);
+        return TryAuditAsync(actor, HardwareAuditKinds.UploadDenied, w =>
+        {
+            w.WriteString("claimed_device_id", claimedDeviceId);
+            w.WriteString("bound_device_id", boundDeviceId);
+            w.WriteString("reason", code);
+        }, ct);
+    }
+
     /// <summary>An owner or operator presses re-detect: audits the request, then probes.</summary>
     public async Task<ProbeRun> RequestRedetectAsync(Principal actor, DeviceClass deviceClass, CancellationToken ct)
     {

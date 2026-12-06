@@ -105,6 +105,21 @@ public sealed class KanbanTransitionToolTests(KanbanDb db) : IClassFixture<Kanba
         Assert.Equal("not_authorised", reply.GetProperty("outcome").GetString());
     }
 
+    [Fact]
+    public async Task A_reason_holding_a_nul_is_refused_before_any_database_call()
+    {
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(new Npgsql.NpgsqlDataSourceBuilder("Host=127.0.0.1;Port=1").Build());
+        var tool = new KanbanTransitionTool(service);
+        var args = JsonSerializer.SerializeToElement(new { taskId = Guid.CreateVersion7(), to = "done", expectedVersion = 1, reason = "ok\0bad" });
+
+        var text = await tool.ExecuteAsync(args, new ToolCallContext(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7()), Ct);
+
+        var reply = JsonElement.Parse(text);
+        Assert.Equal("invalid", reply.GetProperty("status").GetString());
+        Assert.Equal("invalid_reason", reply.GetProperty("outcome").GetString());
+        Assert.Equal(TaskWithdrawalStatus.MissingReason, await service.WithdrawAsync(Guid.CreateVersion7(), TaskActor.SystemActor, "a\0b", Ct));
+    }
+
     [Theory]
     [InlineData("{\"taskId\":\"nope\",\"to\":\"done\",\"expectedVersion\":1}")]
     [InlineData("{\"taskId\":\"00000000-0000-0000-0000-000000000001\",\"to\":\"blocked\",\"expectedVersion\":1}")]

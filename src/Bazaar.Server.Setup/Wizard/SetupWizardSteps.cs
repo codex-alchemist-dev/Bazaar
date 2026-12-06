@@ -1,6 +1,6 @@
 using System.Globalization;
-using Cdax.Setup;
 using Bazaar.Setup.Naming;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup;
 
@@ -215,6 +215,7 @@ public static class SetupWizardSteps
         ModelSourcesStep.Create(),
         EmailStep(),
         ScamMailStep(),
+        AlertTiersStep.Create(),
         RemoteAccessStep.Create(),
     ];
 
@@ -250,6 +251,7 @@ public static class SetupWizardSteps
         return question.Id switch
         {
             "email.backend" or ScamMailConsiderQuestionId => IsYes(answers, EmailEnabledQuestionId),
+            AlertTiersStep.TiersQuestionId => IsYes(answers, AlertTiersStep.ChangeQuestionId),
             ScamMailAcknowledgeQuestionId => IsYes(answers, EmailEnabledQuestionId) && IsYes(answers, ScamMailConsiderQuestionId),
             _ => true,
         };

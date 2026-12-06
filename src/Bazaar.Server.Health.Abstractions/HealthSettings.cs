@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Health;
@@ -9,12 +10,12 @@ namespace Bazaar.Server.Health;
 public static class HealthSettings
 {
     public static readonly SettingKey<int> CoverageDropPoints = new(
-        "health.coverage_drop_points", HealthDefaults.CoverageDropPoints, SettingScope.Project, SettingRole.Owner,
+        "health.coverage_drop_points", HealthDefaults.CoverageDropPoints, BazaarSettingScopes.Project, SettingRole.Owner,
         "Coverage drop, in percentage points, that raises an alert. Compared only within one toolchain.",
         validate: Between(0, 100));
 
     public static readonly SettingKey<int> BuildFailureStreak = new(
-        "health.build_failure_streak", HealthDefaults.BuildFailureStreak, SettingScope.Project, SettingRole.Owner,
+        "health.build_failure_streak", HealthDefaults.BuildFailureStreak, BazaarSettingScopes.Project, SettingRole.Owner,
         "Consecutive failed builds that raise an alert.",
         validate: Between(1, 100));
 

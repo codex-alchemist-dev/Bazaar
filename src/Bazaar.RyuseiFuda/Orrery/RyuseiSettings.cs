@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using System.Xml;
 using Cdax.Settings;
 
@@ -56,7 +57,7 @@ public static class RyuseiSettings
 
     /// <summary>ryusei.coworker_triggers: whether an agent may create a trigger for a coworker in the same project.</summary>
     public static readonly SettingKey<RyuseiCoworkerTriggers> CoworkerTriggers = new(
-        "ryusei.coworker_triggers", RyuseiCoworkerTriggers.Allowed, SettingScope.Project, SettingRole.Owner,
+        "ryusei.coworker_triggers", RyuseiCoworkerTriggers.Allowed, BazaarSettingScopes.Project, SettingRole.Owner,
         "Whether an agent may schedule a trigger for a coworker in its project: allowed, ask_first or off.");
 
     /// <summary>ryusei.bypass_curfew: whether triggers may wake an agent during its curfew. Owner approval to turn on.</summary>

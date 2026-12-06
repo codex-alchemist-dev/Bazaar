@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Archive.Gc;
 
-/// <summary>The archive-gc component (Feature). It registers no services yet; the feature's services are added here as they land.</summary>
+/// <summary>The archive-gc component (Feature): the GC and project archive sources. It registers no services yet; the feature's services are added here as they land.</summary>
 public sealed class ArchiveGcComponent : ICdaxModule
 {
     /// <summary>The component manifest.</summary>
@@ -16,7 +16,7 @@ public sealed class ArchiveGcComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:archive-gc"],
-        Description: "Garbage collection for the archive feature. Registers no services yet, so its cleanup rules are not in code.",
+        Description: "Archive source adapters for GCs and projects: reads a GC log as archive records and archives a GC without deleting. No services yet; no owner entry point.",
         Tags: ["storage", "needs-review"]);
 
     /// <inheritdoc />
