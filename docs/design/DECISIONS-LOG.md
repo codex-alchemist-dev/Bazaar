@@ -640,3 +640,9 @@ All entries are PROPOSED, owner pending. They apply the DECIDED round 41 (one cu
 | No Skia fallback | Owner, 2026-12-06, in words: "Delete skia entirely" from the Constellation renderer, and "don't break anything in the project just for constellation.renderer". Supersedes the 2026-11-01 Skia-fallback decision (round 3 consequence line, docs 19 and 36). The Constellation and the Git Solar System draw with Vulkan only; `BAZAAR_CONSTELLATION_SKIA` and `ConstellationBackend.Skia` go away. Where no device or window attaches, the pane shows a hard error with the reason; software Vulkan is for headless CI and pixel tests only (owner follow-up, 2026-12-06). The Git Solar System draws through the same Vulkan backend (its scene is already a ConstellationScene); its Avalonia canvas is now only the input layer and draws nothing. | 19, 36, 49, 74 |
 | Avalonia.Skia stays | It is Avalonia's own renderer for chrome, Kanban, text panes, the Linux head and Avalonia.Headless. It is not part of this decision. | 27, 30, 36 |
 | Order of work | Linux (X11) and Android native surface hosts first, so no head loses its graph; then the Skia canvas, the backend selection Skia state and the env variable are deleted. | 19 |
+
+## Round 48 (2026-12-06): VM mount hard-link probes [PROPOSED, owner name pending]
+
+| Decision | Detail | Docs |
+|---|---|---|
+| Real probes, then fail closed | Owner, on a decision card, 2026-12-06: "Build real probes first" for hard-link detection in `Bazaar.Server.VmMounts`, and then fail closed when no probe is composed. Per-OS provider modules (`Bazaar.Server.VmMounts.Linux`, `.Windows`) supply `IHardLinkProbe`; with none composed the mount scan refuses a tree that holds a regular file (new reason `HardLinkCheckUnavailable`) and health shows a degraded part. `NullHardLinkProbe` becomes a test fake. The design detail is PROPOSED until the owner confirms it. | 16 |
