@@ -20,6 +20,9 @@ public interface IRebuildSource
 
     /// <summary>Ends a running job. False when it was not running.</summary>
     Task<bool> CompleteAsync(string buildId, bool succeeded, string? summary, CancellationToken ct = default);
+
+    /// <summary>Puts a running job back to queued with a status note, so it runs again later. False when the source cannot, and the caller then ends the job as failed.</summary>
+    Task<bool> ReleaseAsync(string buildId, string? summary, CancellationToken ct = default) => Task.FromResult(false);
 }
 
 /// <summary>Builds the server with a given module set (distribution.json narrowed to the selection) and returns its files.</summary>

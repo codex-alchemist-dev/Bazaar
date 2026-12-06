@@ -296,6 +296,20 @@ public sealed class PostgresModuleSelection(
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 
+    public async Task<bool> ReleaseAsync(string buildId, string? reportSummary, CancellationToken ct = default)
+    {
+        if (!Guid.TryParse(buildId, out var id))
+        {
+            return false;
+        }
+
+        await using var cmd = dataSource.CreateCommand(
+            "UPDATE module_rebuild SET state = 'queued', started_at = NULL, attempt = GREATEST(attempt - 1, 0), report_summary = $2 WHERE build_id = $1 AND state = 'running'");
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = id });
+        cmd.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Text, Value = (object?)reportSummary ?? DBNull.Value });
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+    }
+
     private static List<AdminSelectionProblem> Validate(IReadOnlyList<CatalogueModule> modules, HashSet<string> wanted)
     {
         var problems = new List<AdminSelectionProblem>();

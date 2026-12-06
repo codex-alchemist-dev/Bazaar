@@ -11,6 +11,9 @@ public enum RebuildPass
     /// <summary>The server swapped to the new build and the clients were rebuilt.</summary>
     Succeeded,
 
+    /// <summary>The job is waiting for the owner's signing approval and was put back in the queue; it runs again on a later pass.</summary>
+    Waiting,
+
     /// <summary>A job ended as failed. The summary says where; the active server build is unchanged unless the summary says it swapped.</summary>
     Failed,
 }
@@ -29,7 +32,7 @@ public sealed class ModuleRebuildRunner(
     IRebuildSigningApproval? approval = null)
 {
     /// <summary>The summary recorded when the owner's signing approval is not given yet.</summary>
-    public const string ApprovalPendingSummary = "owner approval pending: approve the signing request, then apply again; nothing built, staged or published";
+    public const string ApprovalPendingSummary = "owner approval pending: approve the signing request and the rebuild runs by itself; nothing built, staged or published yet";
 
     /// <summary>The reason code recorded when the incident freeze holds.</summary>
     public const string FrozenCode = "kodo_incident_freeze";
@@ -59,7 +62,10 @@ public sealed class ModuleRebuildRunner(
                     case RebuildApproval.Denied:
                         return await EndAsync(job, false, "owner approval denied or expired; nothing built, staged or published", ct).ConfigureAwait(false);
                     default:
-                        return await EndAsync(job, false, ApprovalPendingSummary, ct).ConfigureAwait(false);
+                        // Failing the job here would make the owner's later approval useless: a failed revision is never retried. Put it back instead.
+                        return await queue.ReleaseAsync(job.BuildId, ApprovalPendingSummary, ct).ConfigureAwait(false)
+                            ? RebuildPass.Waiting
+                            : await EndAsync(job, false, ApprovalPendingSummary, ct).ConfigureAwait(false);
                 }
             }
 

@@ -21,6 +21,9 @@ public interface IRebuildJobs
 
     /// <summary>Ends a running job as succeeded or failed. False when the job is not running.</summary>
     Task<bool> CompleteAsync(string buildId, bool succeeded, string? reportSummary, CancellationToken ct = default);
+
+    /// <summary>Puts a running job back to queued with a status note, without counting a new attempt, so it runs again later (waiting on an owner approval). False when the job is not running.</summary>
+    Task<bool> ReleaseAsync(string buildId, string? reportSummary, CancellationToken ct = default);
 }
 
 /// <summary>
