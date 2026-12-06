@@ -82,3 +82,7 @@ Extractor (types, usings, ambiguity, drop rules, self-reference), builder (exclu
 2. Accept the doc 64 `References` edge kind (bit 10)?
 3. Should agents get the tool by default grant, or per grant only (slice 1: per grant)?
 4. Which languages after C# (Luau for Roblox, GDScript, TypeScript)?
+
+## Build status (2026-12-06)
+
+Slice 1 is built: `Bazaar.CodeGraph.Abstractions`, `Bazaar.Server.CodeGraph` (component `code-graph`, listed in the host `distribution.json`), `GraphEdgeKind.References`, and `Bazaar.Server.CodeGraph.Tests` (24 tests). Checked against this repo's `src/`: 7 671 files and 28 018 references build in about 7 seconds; the blast radius of `IConstellationGraphContributor.cs` lists the GC, Kanban, Git and Constellation contributor registrations. Not built: the read route, the client pane, persistence, non-C# edges. The component registers nothing until `Bazaar:CodeGraph:Projects:<id>:Root` is set, and the tool needs a tool grant.
