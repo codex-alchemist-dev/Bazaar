@@ -36,7 +36,7 @@ public sealed class VmMountsComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["vms", "audit"],
         // The mount ports come from the providers adapter and the stores from the Postgres provider; without them the manager is not built.
-        SoftDependsOn: ["vm-mounts-providers", "vm-mounts-postgres"],
+        SoftDependsOn: ["vm-mounts-providers", "vm-mounts-postgres", "degradation"],
         Provides: ["feature:vm-mounts"],
         Description: "Scoped mounts that give an agent VM access to chosen folders under the rules of the vms module.",
         Tags: ["vm", "storage"]);
@@ -67,6 +67,8 @@ public static class VmMountsRegistration
     /// <summary>The configuration section of the mount module.</summary>
     public const string SectionName = "VmMounts";
 
+    private const string _manifestId = "vm-mounts";
+
     /// <summary>
     /// Registers the manager and its default parts. Settings come from the <c>VmMounts</c> section: <c>AgentsRoot</c> (required),
     /// <c>DenyPaths</c> (list) and <c>CaseInsensitive</c>. Everything else keeps the shipped defaults.
@@ -87,7 +89,13 @@ public static class VmMountsRegistration
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IMountContentPolicy, DefaultMountContentPolicy>();
         services.TryAddSingleton<IGuestScrubber, RefusingGuestScrubber>();
-        services.TryAddSingleton<IHardLinkProbe, NullHardLinkProbe>();
+        // Fail closed: with no OS probe module composed (vm-mounts-linux, vm-mounts-windows) every tree that holds a file is refused, and health says why.
+        services.TryAddSingleton<IHardLinkProbe>(sp =>
+        {
+            DegradedPart part = new(_manifestId, "hard-link-probe", ["an OS hard-link probe provider (vm-mounts-linux or vm-mounts-windows)"]);
+            sp.GetService<IDegradedParts>()?.Report(part.Module, part.Part, part.Missing);
+            return new UnavailableHardLinkProbe(part);
+        });
         services.TryAddSingleton<IMountAttachGuard, AllowAllMountAttachGuard>();
         services.TryAddSingleton<IGuestMountLayoutProvider>(sp => sp.GetRequiredService<VmMountOptions>());
         services.TryAddSingleton<IWorkShareLayout>(sp => sp.GetRequiredService<VmMountOptions>());

@@ -7,11 +7,11 @@ namespace Bazaar.Server.VmMounts.Paths;
 /// Walks a tree that is about to be shared and refuses it when it holds something the share must not expose: a file the content
 /// policy refuses, a link that leaves the tree, or more entries than the scan limit (a tree too big to check is not mounted).
 /// A link that stays inside the tree is allowed but never followed, so a loop cannot trap the scan. A file with more than one hard
-/// link is refused where the host can tell (<see cref="IHardLinkProbe"/>).
+/// link is refused, and so is a file whose link count the host cannot tell (fail closed, <see cref="IHardLinkProbe"/>).
 /// </summary>
 /// <remarks>
 /// The scan is advisory. It is a point-in-time look at a tree that, for a workspace, the guest can change the next moment, and it
-/// cannot see hard links on a host with no probe. The control that holds is the provider's rule never to follow a link out of the
+/// cannot see a hard link made after it ran. The control that holds is the provider's rule never to follow a link out of the
 /// share (<see cref="IMountProvider"/>); the scan only stops an obviously bad tree from being offered at all.
 /// </remarks>
 internal static class MountTreeScanner
@@ -49,9 +49,8 @@ internal static class MountTreeScanner
                 }
 
                 var isDirectory = Directory.Exists(entry);
-                if (!isDirectory && linkProbe.GetLinkCount(entry) is > 1)
-                    throw new MountRefusedException(
-                        MountRefusalReason.LinkNotAllowed, $"'{SafeText.Clean(relative)}' has more than one hard link.");
+                if (!isDirectory)
+                    CheckHardLinks(linkProbe, entry, relative);
                 Judge(policy, kind, relative, isDirectory ? 0 : new FileInfo(entry).Length);
                 if (isDirectory)
                     pending.Push(entry);
@@ -75,6 +74,19 @@ internal static class MountTreeScanner
         {
             return false;
         }
+    }
+
+    /// <summary>More than one link refuses; an unknown count refuses too (fail closed): a file whose links cannot be counted cannot be proved safe.</summary>
+    private static void CheckHardLinks(IHardLinkProbe linkProbe, string entry, string relative)
+    {
+        var links = linkProbe.GetLinkCount(entry);
+        if (links is null)
+            throw new MountRefusedException(
+                MountRefusalReason.HardLinkCheckUnavailable,
+                $"The hard-link check could not be made for '{SafeText.Clean(relative)}' (no hard-link probe for this host, or it could not read the file), so the tree is not mounted.");
+        if (links > 1)
+            throw new MountRefusedException(
+                MountRefusalReason.LinkNotAllowed, $"'{SafeText.Clean(relative)}' has more than one hard link.");
     }
 
     private static void Judge(IMountContentPolicy policy, MountKind kind, string relative, long length)

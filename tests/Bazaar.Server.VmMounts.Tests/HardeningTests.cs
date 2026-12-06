@@ -126,6 +126,46 @@ public sealed class HardeningTests
     }
 
     [Fact]
+    public async Task A_file_whose_link_count_is_unknown_is_refused_with_a_clear_reason()
+    {
+        using var h = new MountHarness();
+        await File.WriteAllTextAsync(Path.Combine(h.Workspace(h.Agent), "mystery.txt"), "x", MountHarness.Ct);
+        h.LinkProbe.Unknown.Add("mystery.txt");
+
+        var ex = await Assert.ThrowsAsync<MountRefusedException>(() => h.Manager.AttachAsync(h.WorkspaceSpec(), MountHarness.Ct));
+
+        Assert.Equal(MountRefusalReason.HardLinkCheckUnavailable, ex.Reason);
+        Assert.Contains("mystery.txt", ex.Message, StringComparison.Ordinal);
+        Assert.Empty(h.Provider.Calls);
+    }
+
+    [Fact]
+    public async Task A_file_with_one_link_is_allowed()
+    {
+        using var h = new MountHarness();
+        await File.WriteAllTextAsync(Path.Combine(h.Workspace(h.Agent), "plain.txt"), "x", MountHarness.Ct);
+
+        var mount = await h.Manager.AttachAsync(h.WorkspaceSpec(), MountHarness.Ct);
+
+        Assert.NotEqual(Guid.Empty, mount.MountId);
+    }
+
+    [Fact]
+    public async Task With_the_unavailable_probe_a_tree_holding_a_file_is_refused_and_an_empty_tree_is_not()
+    {
+        var probe = new Containment.UnavailableHardLinkProbe(new Bazaar.Degradation.DegradedPart("vm-mounts", "hard-link-probe", ["x"]));
+        using var h = new MountHarness();
+        var manager = h.BuildManager(probe);
+
+        await manager.AttachAsync(h.WorkspaceSpec(), MountHarness.Ct);
+        await manager.DetachAllForAgentAsync(h.Agent, DetachReason.Clean, MountHarness.Ct);
+        await File.WriteAllTextAsync(Path.Combine(h.Workspace(h.Agent), "a.txt"), "x", MountHarness.Ct);
+        var ex = await Assert.ThrowsAsync<MountRefusedException>(() => manager.AttachAsync(h.WorkspaceSpec(), MountHarness.Ct));
+
+        Assert.Equal(MountRefusalReason.HardLinkCheckUnavailable, ex.Reason);
+    }
+
+    [Fact]
     public async Task The_deny_list_is_case_insensitive_even_on_a_case_sensitive_volume()
     {
         using var h = new MountHarness(caseInsensitive: false, denyRelativeToAgentsRoot: ["{agent}/workspace/vault"]);

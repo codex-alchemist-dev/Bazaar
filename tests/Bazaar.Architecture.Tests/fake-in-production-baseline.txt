@@ -18,4 +18,3 @@ src/Bazaar.Server.Security/OwnerApprovalsServiceCollectionExtensions.cs:InMemory
 src/Bazaar.Server.Security/Taint/AgentSessionTaintServiceCollectionExtensions.cs:InMemoryAgentSessionDirectory
 # process-local by design, PROPOSED (owner choice relayed 2026-12-06; typed confirmation pending; doc 51 'Passkey challenge store'): challenges are 60-second and single-use, so nothing durable is wanted. Stays listed.
 src/Bazaar.Server.SignIn/SignInComponent.cs:InMemoryPasskeyChallengeStore
-src/Bazaar.Server.VmMounts/VmMountsComponent.cs:NullHardLinkProbe
