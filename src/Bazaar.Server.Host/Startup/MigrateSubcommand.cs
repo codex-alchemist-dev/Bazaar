@@ -10,19 +10,15 @@ using Cdax.Database;
 namespace Bazaar.Server.Host.Startup;
 
 /// <summary>
-/// <c>Bazaar.Server.Host migrate</c> (doc 03 startup, doc 04). Reads the same host configuration as the service, takes the instance lock so it
+/// <c>Bazaar.Server.Host migrate</c> (doc 03 startup, doc 04). Reads the same host configuration as the service (<see cref="HostConfigurationSetup"/>), takes the instance lock so it
 /// cannot race a running host, applies pending migrations and exits. Returns 0 on success and 1 when refused or failed.
 /// </summary>
 public static class MigrateSubcommand
 {
     public static async Task<int> RunAsync(string[] args, TextWriter output, IConfiguration? configuration = null, CancellationToken ct = default)
     {
-        configuration ??= new ConfigurationBuilder()
-            .SetBasePath(AppContext.BaseDirectory)
-            .AddJsonFile("appsettings.json", optional: true)
-            .AddEnvironmentVariables("BAZAAR__")
-            .AddCommandLine(args)
-            .Build();
+        // The same sources as the service, so migrate reads the settings and the install set the host reads and applies the migrations it expects.
+        configuration ??= HostConfigurationSetup.Build(args);
 
         var options = configuration.GetSection(BazaarHostOptions.SectionName).Get<BazaarHostOptions>() ?? new BazaarHostOptions();
         var kekOptions = configuration.GetSection(KekHostOptions.SectionName).Get<KekHostOptions>() ?? new KekHostOptions();
