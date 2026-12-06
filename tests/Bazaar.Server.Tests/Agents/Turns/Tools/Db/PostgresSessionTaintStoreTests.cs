@@ -33,7 +33,7 @@ public sealed class PostgresSessionTaintStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresSessionTaintStore(db.DataSource);
+        var store = new PostgresSessionTaintStore(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.NewSealer());
 
         var taint = await store.LoadAsync(_session, Ct);
 
@@ -46,7 +46,7 @@ public sealed class PostgresSessionTaintStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresSessionTaintStore(db.DataSource);
+        var store = new PostgresSessionTaintStore(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.NewSealer());
 
         await store.SaveAsync(_session, Taint(TaintState.Soft, 1), Ct);
         var latest = Taint(TaintState.Hard, 2);
@@ -63,7 +63,7 @@ public sealed class PostgresSessionTaintStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresSessionTaintStore(db.DataSource);
+        var store = new PostgresSessionTaintStore(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.NewSealer());
         await store.SaveAsync(_session, Taint(TaintState.Hard, 1), Ct);
 
         var ex = await Assert.ThrowsAsync<PostgresException>(() => store.SaveAsync(_session, Taint(TaintState.Soft, 1), Ct));
@@ -76,10 +76,33 @@ public sealed class PostgresSessionTaintStoreTests
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
-        var store = new PostgresSessionTaintStore(db.DataSource);
+        var store = new PostgresSessionTaintStore(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.NewSealer());
         await store.SaveAsync(_session, Taint(TaintState.Soft, 1), Ct);
 
         await using var cmd = db.DataSource.CreateCommand("UPDATE session_taint SET state = 'Clean'");
         await Assert.ThrowsAsync<PostgresException>(() => cmd.ExecuteNonQueryAsync(Ct));
+    }
+
+    [Fact]
+    public async Task The_sources_are_stored_sealed_and_a_moved_row_fails_closed()
+    {
+        SkipWithoutDatabase();
+        await using var db = await ApprovalTestDb.CreateAsync(Ct);
+        var sealer = Bazaar.Server.Tests.Souls.SoulDb.NewSealer();
+        var store = new PostgresSessionTaintStore(db.DataSource, sealer);
+        await store.SaveAsync(_session, Taint(TaintState.Hard, 2), Ct);
+
+        await using (var cmd = db.DataSource.CreateCommand("SELECT sources, sources_ct, sources_nonce FROM session_taint WHERE session_id = $1"))
+        {
+            cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = _session });
+            await using var reader = await cmd.ExecuteReaderAsync(Ct);
+            Assert.True(await reader.ReadAsync(Ct));
+            Assert.True(reader.IsDBNull(0));
+            // The plain form carries the source id; the stored bytes must not.
+            Assert.DoesNotContain(_source.ToString("D"), System.Text.Encoding.Latin1.GetString(reader.GetFieldValue<byte[]>(1)), StringComparison.Ordinal);
+            Assert.False(reader.IsDBNull(2));
+        }
+
+        Assert.Equal(2, (await store.LoadAsync(_session, Ct)).Sources.Length);
     }
 }

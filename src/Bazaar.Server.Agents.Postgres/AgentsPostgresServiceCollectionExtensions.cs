@@ -41,7 +41,7 @@ public static class AgentsPostgresServiceCollectionExtensions
         services.TryAddSingleton<AgentLeaseRecovery>();
         services.TryAddSingleton<IAgentLeaseRecovery>(sp => sp.GetRequiredService<AgentLeaseRecovery>());
 
-        services.TryAddSingleton<ISessionTaintStore>(sp => new PostgresSessionTaintStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<ISessionTaintStore>(sp => new PostgresSessionTaintStore(sp.GetRequiredService<NpgsqlDataSource>(), (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer))));
         services.TryAddSingleton<IInFlightCallStore, PostgresInFlightCallStore>();
         services.TryAddSingleton(sp => new PostgresAgentToolGrants(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IAgentToolGrants>(sp => sp.GetRequiredService<PostgresAgentToolGrants>());
