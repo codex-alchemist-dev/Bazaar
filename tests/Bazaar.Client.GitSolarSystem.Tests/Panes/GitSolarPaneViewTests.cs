@@ -84,4 +84,23 @@ public class GitSolarPaneViewTests
 
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void The_graph_sits_above_the_commit_list_and_the_list_is_capped()
+    {
+        var source = new FakeGitSolarSource();
+        using var pane = new GitSolarPaneViewModel(GitSolarFixtures.Descriptor(), source);
+        var view = new GitSolarPaneView(pane);
+        var window = new Window { Content = view, Width = 800, Height = 700 };
+        window.Show();
+        source.Push(new GitSolarUpdate.Snapshot(GitSolarFixtures.Snapshot()));
+
+        var list = view.GetVisualDescendants().OfType<ListBox>().Single();
+        var host = view.GetVisualDescendants().OfType<ContentControl>().Single(c => c.Name == "PART_Canvas");
+        Eventually.UntilUiIdle(() => list.ItemCount == 3, "rows rendered");
+
+        Assert.True(host.Bounds.Top < list.Bounds.Top, "the graph is below the list");
+        Assert.True(list.MaxHeight <= 220);
+        window.Close();
+    }
 }
