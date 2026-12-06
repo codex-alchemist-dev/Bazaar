@@ -24,6 +24,7 @@ public sealed class HealthServerComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:project-health"],
+        SoftDependsOn: ["degradation"],
         Description: "Project health and analytics service that computes health reports for company projects and exposes their settings.",
         Tags: ["observability"]);
 
@@ -41,7 +42,7 @@ public static class HealthServiceCollectionExtensions
 {
     /// <summary>
     /// Registers <see cref="IProjectHealthService"/>, the metric store and the recurring collection job. The stores default to the
-    /// in-memory implementations here; Bazaar.Server.Health.Postgres (<c>AddBazaarHealthPostgres</c>) replaces them with the Postgres
+    /// Unavailable stand-ins here (no in-memory fallback, owner 2026-12-06); Bazaar.Server.Health.Postgres (<c>AddBazaarHealthPostgres</c>) replaces them with the Postgres
     /// stores. Settings read <c>Bazaar:Health</c> (<c>CoverageDropPoints</c>, <c>BuildFailureStreak</c>, <c>WindowDays</c>, <c>MoraleSignals</c>,
     /// <c>CollectIntervalMinutes</c>, default 60; <c>RawRetentionDays</c>, default 90, replaced by the host's setting; <c>RetentionIntervalMinutes</c>, default 1440). Bound by hand, no reflection. Every registration is TryAdd, so a host or test can
     /// substitute first. The collection job needs the host's job poller and does nothing until a module registers an
@@ -62,9 +63,9 @@ public static class HealthServiceCollectionExtensions
             MoraleSignals = signals is { Length: > 0 } ? signals : d.MoraleSignals,
         });
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IMetricStore, InMemoryMetricStore>();
+        services.TryAddSingleton<IMetricStore, UnavailableMetricStore>();
         services.TryAddSingleton<IProjectHealthService, ProjectHealthService>();
-        services.TryAddSingleton<IHealthReportStore, InMemoryHealthReportStore>();
+        services.TryAddSingleton<IHealthReportStore, UnavailableHealthReportStore>();
         services.TryAddSingleton<HealthReportFactSource>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHealthFactSource, HealthReportFactSource>(sp => sp.GetRequiredService<HealthReportFactSource>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHealthProjectSource, HealthReportFactSource>(sp => sp.GetRequiredService<HealthReportFactSource>()));

@@ -19,6 +19,7 @@ public sealed class MirrorComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["mirror:profile", "mirror:annotate"],
+        SoftDependsOn: ["degradation"],
         Description: "Mirror Agent that reviews a Soul's own signals and can offer rewrite proposals, using a local or approved hosted model.",
         Tags: ["agents", "work-life"]);
 
@@ -28,10 +29,10 @@ public sealed class MirrorComponent : ICdaxModule
     {
         services.AddModuleHealth(Manifest);
         services.TryAddSingleton(TimeProvider.System);
-        // Defaults are process-local: no cipher (every call fails, so nothing is stored unsealed) and an in-memory store. The Postgres
+        // Defaults are process-local: no cipher (every call fails, so nothing is stored unsealed) and a fail-closed store (no in-memory fallback, owner 2026-12-06). The Postgres
         // provider (Bazaar.Server.Mirror.Postgres, AddBazaarMirrorPostgres) replaces both when the host has a database and a KEK.
         services.TryAddSingleton<IMirrorCipher, UnavailableMirrorCipher>();
-        services.TryAddSingleton<IMirrorStore, InMemoryMirrorStore>();
+        services.TryAddSingleton<IMirrorStore>(sp => new UnavailableMirrorStore(MirrorDegradation.Report(sp, "store")));
         services.AddSingleton(_ => ReadOptions(configuration));
         services.AddSingleton<IMirrorService, MirrorService>();
         services.AddSingleton<IMirrorFeed, MirrorFeed>();

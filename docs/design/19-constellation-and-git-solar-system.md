@@ -182,6 +182,18 @@ The Constellation pane on the Vulkan path drew only a few tiny, faint dots: no l
 - **Not included.** Glow around cores (needs a blur or additive pass), node labels (their own section and change: a glyph atlas or SDF pass, ellipsis truncation, collision via the existing label placement), and icons.
 - **Owner decisions.** Name for this section; whether cluster ids are added to the render scene so clusters can be coloured on Vulkan.
 
+## Camera and pointer input on the Vulkan renderer [PROPOSED, 2026-12-06; owner name pending]
+
+On the Vulkan path, pan, wheel zoom and click change the pane's camera, but the renderer draws with its own fit (`FitView`) and never reads that camera. Input therefore has no visible effect. The pane's hit-testing and tile fit also work in canvas pixels (`_display`), while the GPU draws the server layout positions. This section fixes the coordinate space first.
+
+- **One space for the GPU path.** The Vulkan path draws and hit-tests in layout units, the same positions the renderer samples. The tile display (`_display`, canvas pixels) stays on the software path only.
+- **Camera.** The pane owns one `Camera2D` for the GPU path. The renderer draws with it through an optional camera target (`SetCamera`); without a camera it keeps `FitView`. Clip is `(p - centre) * 2 * zoom / size`, in device pixels.
+- **Fit.** The camera is framed once per graph and per surface size, centred on the bounding box of the layout positions, until the person pans or zooms (the same rule as the tile fit).
+- **Input.** Drag pans, wheel zooms about the pointer, a click without drag focuses the nearest node. DIP pointer positions are multiplied by the render scale before they reach the camera, which is in device pixels. Each change calls `CameraChanged`, which wakes the pacer.
+- **Not included.** The Git Solar canvas (its own change with the same rule), labels, and the centring of tile fit on the software path.
+- **Decided (owner, 2026-12-06).** The Vulkan path drops the tile display and works only in layout units. The pane owns one camera in layout units and passes it to the renderer (`IConstellationCameraTarget`); clicks are hit-tested against the layout positions through that same camera.
+- **Scale.** Positions reach the GPU multiplied by a fit factor (`GpuViewMath.FitScale`), so the camera's zoom limits frame small layouts at a readable size; a click divides by the same factor (`GpuViewMath.ToLayout`).
+
 ## Testing
 - **Layout engine:** xUnit v3, no Avalonia. Fixed seed. Invariants: no NaN, settling, hop ordering, determinism. Barnes-Hut matches brute force within tolerance at 1k nodes.
 - **Clustering:** two cliques joined by one edge yield two communities.
