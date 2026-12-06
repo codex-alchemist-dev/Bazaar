@@ -187,6 +187,20 @@ public class DashboardShellTests
     }
 
     [Fact]
+    public async Task An_open_admin_menu_previews_its_highlighted_item_instead_of_keeping_the_old_screen()
+    {
+        var (shell, _, _, _, _) = Create();
+        var ct = TestContext.Current.CancellationToken;
+        shell.HandleKey(TerminalKey.Of('e'));
+
+        shell.HandleKey(TerminalKey.Of('a'));
+        var open = await shell.RenderAsync(ct);
+
+        Assert.DoesNotContain(open.Lines, l => l.TrimStart().StartsWith("Events", StringComparison.Ordinal) && !l.Contains("Admin"));
+        Assert.Contains(open.Lines, l => l.StartsWith("Modules", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Type_to_search_jumps_to_the_first_match()
     {
         var (shell, _, _, _, _) = Create(t => t.Lines("audit"));

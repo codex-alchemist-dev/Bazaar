@@ -22,6 +22,13 @@ public sealed class GcDb : PgFixture, IAsyncLifetime
         _pool = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ConnectionString) { MaxPoolSize = 12 }.ConnectionString);
         await new MigrationRunner(DataSource, new BazaarMigrationOptions(16))
             .MigrateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), "linux", CancellationToken.None);
+        // The souls namespace lives in Bazaar.Server.Souls.Postgres (agent bindings, retirement, the sealed preferences column).
+        var soulFiles = new EmbeddedMigrationSource(typeof(Bazaar.Server.Souls.Postgres.PostgresSoulBindings).Assembly).Load("souls");
+        foreach (var file in soulFiles.OrderBy(f => f.Version))
+        {
+            await using var apply = DataSource.CreateCommand(file.Sql);
+            await apply.ExecuteNonQueryAsync();
+        }
     }
 
     public async Task<Guid> CreateGcAsync(bool archived = false)

@@ -32,8 +32,12 @@ public sealed record WireReactionGroup(long TargetN, string Emoji, IReadOnlyList
 
 /// <summary>Response to <c>gc.reactions</c>.</summary>
 /// <param name="Items">Groups ordered by message, then by when the emoji first appeared.</param>
+/// <param name="NextAfterN">
+/// [PROPOSED] Null when the reply is complete. Otherwise the reply holds only whole messages up to and including this <c>n</c> and
+/// the client asks again with <c>AfterN</c> set to it; an old server never sets it, an old client ignores it.
+/// </param>
 [WirePayload]
-public sealed record GcReactionsReply(IReadOnlyList<WireReactionGroup> Items);
+public sealed record GcReactionsReply(IReadOnlyList<WireReactionGroup> Items, long? NextAfterN = null);
 
 /// <summary>Event <c>gc.reaction</c> on <c>gc:&lt;id&gt;</c>: one reaction changed. The envelope <c>n</c> is the reaction event's seq. Live only.</summary>
 /// <param name="GcId">The group chat.</param>

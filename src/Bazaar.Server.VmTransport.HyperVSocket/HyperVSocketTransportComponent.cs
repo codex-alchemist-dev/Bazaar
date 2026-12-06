@@ -11,7 +11,8 @@ namespace Bazaar.Server.VmTransport.HyperVSocket;
 
 /// <summary>
 /// The Hyper-V socket guest transport as a Bazaar Component (doc 16 WP7). It registers one <see cref="IGuestConnectionListener"/> (TryAdd, so a host
-/// override wins) that reads the service GUID setting, and the setting itself. It does not choose the OS: the host decides whether to register it.
+/// override wins) that reads the service GUID setting, and the setting itself. It does not choose the OS: the distribution lists it with an
+/// <c>os</c> filter, so it registers on Windows only.
 /// </summary>
 public sealed class HyperVSocketTransportComponent : ICdaxModule
 {
@@ -21,6 +22,8 @@ public sealed class HyperVSocketTransportComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["vm-transport"],
+        // The service GUID is read from the settings store; without one the listener cannot be built and waits fail.
+        SoftDependsOn: ["settings"],
         Provides: ["vm-transport:hyperv-socket"],
         Description: "Hyper-V socket transport for reaching guest VMs over a configured service GUID.",
         Tags: ["vm", "infrastructure"]);
@@ -43,7 +46,8 @@ public sealed class HyperVSocketTransportComponent : ICdaxModule
 public static class HyperVSocketTransportRegistration
 {
     /// <summary>
-    /// Registers the Hyper-V socket listener (through <see cref="IHyperVServiceGuidSource"/>, which the host must register) and the
+    /// Registers the Hyper-V socket listener (through <see cref="IHyperVServiceGuidSource"/>, which defaults to the settings store when no
+    /// other source is registered) and the
     /// <c>vm.transport.service_guid</c> setting contribution. Neither binds a socket until the first wait. Every registration is TryAdd.
     /// The caller decides whether the host is Windows; this method does not check the OS.
     /// </summary>
@@ -52,6 +56,7 @@ public static class HyperVSocketTransportRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, VmTransportSettingContribution>());
+        services.TryAddSingleton<IHyperVServiceGuidSource>(sp => new SettingStoreServiceGuidSource(sp.GetRequiredService<ISettingStore>()));
         services.TryAddSingleton<IGuestConnectionListener>(sp => new SettingBackedHvSocketListener(
             sp.GetRequiredService<IHyperVServiceGuidSource>(),
             sp.GetRequiredService<ILoggerFactory>().CreateLogger<SettingBackedHvSocketListener>(),

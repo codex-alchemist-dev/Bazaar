@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.VisualTree;
 using Bazaar.Client.Constellation;
 using Bazaar.Constellation.Rendering;
 using Bazaar.Contracts.Panes;
@@ -30,7 +31,7 @@ public class ConstellationGpuAttachTests
     }
 
     [AvaloniaFact]
-    public void No_vulkan_device_keeps_the_skia_path_and_says_why()
+    public void No_vulkan_device_shows_a_clear_error_and_nothing_draws()
     {
         var renderer = new GpuRenderer(attach: true, devices: []);
         var host = new FakeHost();
@@ -38,14 +39,15 @@ public class ConstellationGpuAttachTests
 
         host.Raise();
 
-        Assert.Equal(ConstellationBackend.Skia, view.ActiveBackend);
+        Assert.Equal(ConstellationBackend.None, view.ActiveBackend);
         Assert.Contains("No Vulkan device", view.BackendReason, StringComparison.Ordinal);
         Assert.Null(renderer.Surface);
+        Assert.Contains("cannot draw", ErrorText(view), StringComparison.Ordinal);
         window.Close();
     }
 
     [AvaloniaFact]
-    public void A_refused_attach_falls_back_to_skia()
+    public void A_refused_attach_shows_the_reason_as_an_error()
     {
         var renderer = new GpuRenderer(attach: false, devices: ["Test GPU"]);
         var host = new FakeHost();
@@ -53,33 +55,38 @@ public class ConstellationGpuAttachTests
 
         host.Raise();
 
-        Assert.Equal(ConstellationBackend.Skia, view.ActiveBackend);
+        Assert.Equal(ConstellationBackend.None, view.ActiveBackend);
         Assert.Contains("could not attach", view.BackendReason, StringComparison.Ordinal);
+        Assert.Contains("device lost", ErrorText(view), StringComparison.Ordinal);
         window.Close();
     }
 
     [AvaloniaFact]
-    public void The_user_can_force_skia()
-    {
-        var renderer = new GpuRenderer(attach: true, devices: ["Test GPU"]);
-        var host = new FakeHost();
-        var (view, window) = Show(new ConstellationGpuOptions(() => renderer, () => host, UserPrefersSkia: true));
-
-        host.Raise();
-
-        Assert.Equal(ConstellationBackend.Skia, view.ActiveBackend);
-        Assert.Null(renderer.Surface);
-        window.Close();
-    }
-
-    [AvaloniaFact]
-    public void Without_gpu_options_the_pane_stays_on_skia()
+    public void Without_gpu_options_the_pane_shows_an_error()
     {
         var (view, window) = Show(null);
 
-        Assert.Equal(ConstellationBackend.Skia, view.ActiveBackend);
+        Assert.Equal(ConstellationBackend.None, view.ActiveBackend);
+        Assert.Contains("cannot draw", ErrorText(view), StringComparison.Ordinal);
         window.Close();
     }
+
+    [AvaloniaFact]
+    public void A_working_device_hides_the_error()
+    {
+        var renderer = new GpuRenderer(attach: true, devices: ["Test GPU"]);
+        var host = new FakeHost();
+        var (view, window) = Show(new ConstellationGpuOptions(() => renderer, () => host));
+
+        host.Raise();
+
+        Assert.Null(ErrorText(view));
+        window.Close();
+    }
+
+    private static string? ErrorText(ConstellationPaneView view) => view.GetVisualDescendants()
+        .OfType<TextBlock>()
+        .FirstOrDefault(t => Avalonia.Automation.AutomationProperties.GetName(t) == "Constellation error" && t.IsVisible)?.Text;
 
     private static (ConstellationPaneView View, Window Window) Show(ConstellationGpuOptions? gpu)
     {

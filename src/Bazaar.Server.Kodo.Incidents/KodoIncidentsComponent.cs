@@ -75,7 +75,8 @@ public sealed class KodoIncidentsComponent : ICdaxModule
             sp.GetRequiredService<IIncidentFreezeSink>(),
             gate,
             sp.GetRequiredService<IncidentOptions>(),
-            sp.GetRequiredService<TimeProvider>());
+            sp.GetRequiredService<TimeProvider>(),
+            notifier: sp.GetService<IncidentNotifier>());
     }
 
     /// <summary>Reads <c>CriticalRedGraceSeconds</c>, <c>StabilityWindowSeconds</c>, <c>EnterRequiresStepUp</c>, <c>JournalLookBackSeconds</c> and <c>ConfigAllowlist</c> (comma list). A bad value throws at start.</summary>

@@ -112,14 +112,15 @@ public static class GcMembershipPlanner
         return GcPlanResult.Ok(null, left, SystemEvent(gc, actor, Payload("member_removed", actor, targetPrincipalId, row.Role)));
     }
 
-    /// <summary>Archives a GC. Owner only. Children are not archived.</summary>
+    /// <summary>Archives a GC. The owner or the GC's creator may [PROPOSED, owner pending]. Children are not archived.</summary>
     /// <param name="now">Archive time, supplied by the caller so the plan stays deterministic.</param>
     public static GcPlanResult PlanArchive(GcRecord gc, GcViewer actor, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(gc);
         ArgumentNullException.ThrowIfNull(actor);
 
-        if (actor.Kind != PrincipalKind.Owner)
+        var isCreator = gc.CreatedBy is { } creator && creator == actor.PrincipalId;
+        if (actor.Kind != PrincipalKind.Owner && !isCreator)
         {
             return GcPlanResult.Refused(GcPlanRefusal.NotPermitted);
         }

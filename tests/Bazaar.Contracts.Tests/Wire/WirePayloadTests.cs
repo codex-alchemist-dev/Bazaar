@@ -140,6 +140,17 @@ public class WirePayloadTests
         Assert.False(WireStreams.TryParseGc(null, out _));
     }
 
+    [Fact]
+    public void An_upper_case_stream_name_for_the_same_gc_is_refused_so_each_gc_has_one_stream()
+    {
+        var upper = "gc:" + _gc.ToString("D").ToUpperInvariant();
+
+        Assert.False(WireStreams.TryParseGc(upper, out _));
+        Assert.False(WireStreams.TryParseGraph("graph:" + _gc.ToString("D").ToUpperInvariant(), out _));
+        Assert.True(WireStreams.TryParseGraph(WireStreams.Graph(_gc), out var graph));
+        Assert.Equal(_gc, graph);
+    }
+
     private static string Serialize(object payload) => JsonSerializer.Serialize(payload, payload.GetType(), WireJsonContext.Default);
 
     private static void AddUnknownField(JsonNode node)

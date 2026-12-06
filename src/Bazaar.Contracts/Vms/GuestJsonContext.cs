@@ -4,11 +4,15 @@ namespace Bazaar.Contracts.Vms;
 
 /// <summary>
 /// Source-generated JSON metadata for guest protocol bodies. Field names are camelCase; unknown fields are
-/// skipped so a later minor version can add fields.
+/// skipped so a later minor version can add fields. A body that leaves out a required field, or sends null for a
+/// field that is not nullable, is refused as a malformed frame (doc 16, "Guest protocol") instead of reaching the
+/// guest agent as a null it would dereference.
 /// </summary>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
-    UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip)]
+    UnmappedMemberHandling = JsonUnmappedMemberHandling.Skip,
+    RespectNullableAnnotations = true,
+    RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(Hello))]
 [JsonSerializable(typeof(Exec))]
 [JsonSerializable(typeof(Output))]

@@ -40,6 +40,7 @@ public sealed class ForgeProviderCompositionTests : IDisposable
         });
         bindCredentials?.Invoke(builder.Services);
         builder.Services.AddBazaarHostApplication(builder.Configuration);
+        builder.Services.ReplaceKekProviderWithTestKek();
         return builder.Services.BuildServiceProvider();
     }
 

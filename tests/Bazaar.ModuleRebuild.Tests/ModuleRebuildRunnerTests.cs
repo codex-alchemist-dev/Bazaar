@@ -122,6 +122,36 @@ public sealed class ModuleRebuildRunnerTests
         Assert.False(q.Done!.Value.Ok);
     }
 
+    private sealed class Approval(RebuildApproval answer) : IRebuildSigningApproval
+    {
+        public Task<RebuildApproval> RequestAsync(RebuildRequest request, CancellationToken ct = default) => Task.FromResult(answer);
+    }
+
+    [Theory]
+    [InlineData(RebuildApproval.Pending, "owner approval pending")]
+    [InlineData(RebuildApproval.Denied, "owner approval denied")]
+    public async Task Without_the_owners_approval_nothing_is_built_staged_or_published(RebuildApproval answer, string summary)
+    {
+        var q = new Jobs(Job);
+        var producer = new Producer();
+        var apply = new Apply(true);
+        var clients = new Clients(true);
+        var run = new ModuleRebuildRunner(q, producer, apply, clients, null, new Approval(answer));
+
+        Assert.Equal(RebuildPass.Failed, await run.RunOnceAsync(TestContext.Current.CancellationToken));
+        Assert.StartsWith(summary, q.Done!.Value.Summary);
+        Assert.Equal((0, 0, 0), (producer.Calls, apply.Calls, clients.Calls));
+    }
+
+    [Fact]
+    public async Task With_the_owners_approval_the_rebuild_runs_through()
+    {
+        var q = new Jobs(Job);
+        var run = new ModuleRebuildRunner(q, new Producer(), new Apply(true), new Clients(true), null, new Approval(RebuildApproval.Approved));
+
+        Assert.Equal(RebuildPass.Succeeded, await run.RunOnceAsync(TestContext.Current.CancellationToken));
+    }
+
     private sealed class ThrowingProducer : IServerBuildProducer
     {
         public Task<ServerBuildArtifact> BuildAsync(RebuildRequest request, CancellationToken ct = default) => throw new InvalidOperationException("no sdk");

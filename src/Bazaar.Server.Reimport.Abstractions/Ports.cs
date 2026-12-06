@@ -37,6 +37,9 @@ public interface IReimportSessionStore
     /// <summary>Inserts or replaces conflict rows (keyed by conflict id).</summary>
     ValueTask SaveConflictsAsync(IReadOnlyList<ReimportConflict> conflicts, CancellationToken ct);
 
+    /// <summary>The sessions of <paramref name="submittedBy"/> that still wait for review (diffed or awaiting review), without their conflicts, newest first.</summary>
+    ValueTask<IReadOnlyList<ReimportSession>> ListOpenAsync(Principal submittedBy, CancellationToken ct);
+
     /// <summary>The conflicts of a session.</summary>
     ValueTask<IReadOnlyList<ReimportConflict>> ListConflictsAsync(Guid sessionId, CancellationToken ct);
 

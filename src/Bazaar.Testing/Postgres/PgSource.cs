@@ -134,9 +134,30 @@ public sealed class PgSource : IAsyncDisposable
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
             Console.Error.WriteLine($"[bazaar-test-pg] origin={source.Origin}; test databases created={Interlocked.Read(ref _databasesServed)}");
-            source.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            DisposeWithin(() => source.DisposeAsync(), _exitDisposeBudget);
         };
         return source;
+    }
+
+    /// <summary>How long process exit may spend stopping the container. The test runner kills a process still alive 10 seconds after its run.</summary>
+    private static readonly TimeSpan _exitDisposeBudget = TimeSpan.FromSeconds(4);
+
+    /// <summary>
+    /// Runs <paramref name="dispose"/> and waits for it at most <paramref name="budget"/>. Returns false when it ran out of time or threw.
+    /// An exit handler that waits without a bound keeps a finished test process alive until the runner force-closes it
+    /// and reports a failed run with every test passed (the same hazard as the template drop in <c>PgTemplate</c>).
+    /// </summary>
+    public static bool DisposeWithin(Func<ValueTask> dispose, TimeSpan budget)
+    {
+        ArgumentNullException.ThrowIfNull(dispose);
+        try
+        {
+            return Task.Run(() => dispose().AsTask()).Wait(budget);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     public async ValueTask DisposeAsync()
