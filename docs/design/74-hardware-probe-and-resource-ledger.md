@@ -59,6 +59,8 @@ Neither module contains the OS-specific reads. Those are provider modules.
 | `Bazaar.Server.ResourceLedger.Abstractions` | n/a | contracts | `IResourceLedger`, `ILeaseHolder`, `IDiagnosticSink`, `ICapabilityCheck`, records |
 | `Bazaar.Server.ResourceLedger` | `resource-ledger` | feature | pools, leases, reconcile, queue, live diagnostic, drift registry |
 
+**Default enablement.** DECIDED (owner, 2026-12-06): watchdog and hardware-probe on by default; export-framework, narrative and sleep-wake off until enabled. `hardware-probe` ships `enabledByDefault: true`; the platform and import providers (`hardware-probe-windows`, `-linux`, `-vulkan`, `-report-import`) and `hardware-probe-http` stay off until enabled, and report import stays consent-gated. With no provider enabled, or a provider that reports `NotApplicable`, the probe degrades (an empty or partial profile with a stated reason) and never throws or stops the host.
+
 Each is a component with a manifest; `hardware-probe` and `resource-ledger` are first-party, in-process, and soft-depend on `kodo` and `audit`. `resource-ledger` hard-depends on `hardware-probe` for pool capacities (it reads the profile through `IHardwareProfileReader`, never probes, which is Resibo's division of labour). Provider modules depend on `hardware-probe` only. Hard edges stay acyclic; Kodo and the issue filer are soft (BAZAAR-COMPONENTS.md section 4.1). Component ids follow the kebab-case rule; the working names are PROPOSED, in the same way doc 46 section 4 labels Kodo's.
 
 Client modules hold no server code. The wire types (`HardwareProfileDto`, `TierReport`) live in `Bazaar.Contracts` under the namespace `Bazaar.Contracts.HardwareProbe`, so the client module never references a server module.
