@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Agents.Settings;
@@ -32,27 +33,27 @@ public static class AgentRuntimeSettings
 
     /// <summary><c>runtime.budget.system_tokens</c>. Token budget for the system prompt, per agent.</summary>
     public static readonly SettingKey<int> BudgetSystemTokensKey = new(
-        "runtime.budget.system_tokens", 4000, SettingScope.Agent, SettingRole.Operator | SettingRole.Owner,
+        "runtime.budget.system_tokens", 4000, BazaarSettingScopes.Agent, SettingRole.Operator | SettingRole.Owner,
         "Token budget for an agent's system prompt (Haiku-class default).", validate: Positive);
 
     /// <summary><c>runtime.budget.memory_tokens</c>. Token budget for retrieved memory, per agent.</summary>
     public static readonly SettingKey<int> BudgetMemoryTokensKey = new(
-        "runtime.budget.memory_tokens", 4000, SettingScope.Agent, SettingRole.Operator | SettingRole.Owner,
+        "runtime.budget.memory_tokens", 4000, BazaarSettingScopes.Agent, SettingRole.Operator | SettingRole.Owner,
         "Token budget for memory an agent receives in a turn.", validate: Positive);
 
     /// <summary><c>runtime.budget.task_tokens</c>. Token budget for the current task, per agent.</summary>
     public static readonly SettingKey<int> BudgetTaskTokensKey = new(
-        "runtime.budget.task_tokens", 2000, SettingScope.Agent, SettingRole.Operator | SettingRole.Owner,
+        "runtime.budget.task_tokens", 2000, BazaarSettingScopes.Agent, SettingRole.Operator | SettingRole.Owner,
         "Token budget for the current task an agent receives in a turn.", validate: Positive);
 
     /// <summary><c>runtime.budget.vault_tokens</c>. Token budget for Vault content, per agent.</summary>
     public static readonly SettingKey<int> BudgetVaultTokensKey = new(
-        "runtime.budget.vault_tokens", 4000, SettingScope.Agent, SettingRole.Operator | SettingRole.Owner,
+        "runtime.budget.vault_tokens", 4000, BazaarSettingScopes.Agent, SettingRole.Operator | SettingRole.Owner,
         "Token budget for Vault content an agent receives in a turn.", validate: Positive);
 
     /// <summary><c>runtime.budget.backread_tokens</c>. Token budget for recent chat history, per agent.</summary>
     public static readonly SettingKey<int> BudgetBackreadTokensKey = new(
-        "runtime.budget.backread_tokens", 12000, SettingScope.Agent, SettingRole.Operator | SettingRole.Owner,
+        "runtime.budget.backread_tokens", 12000, BazaarSettingScopes.Agent, SettingRole.Operator | SettingRole.Owner,
         "Token budget for the recent chat history an agent reads in a turn.", validate: Positive);
 
     /// <summary><c>runtime.budget.sonnet_multiplier</c>. Budget multiplier used when a turn runs on a Sonnet-class model.</summary>
@@ -95,6 +96,11 @@ public static class AgentRuntimeSettings
         "runtime.turn_step_cap", 40, SettingScope.Install, SettingRole.Operator,
         "The most steps one agent turn may take.", validate: Positive);
 
+    /// <summary><c>runtime.turn_post_max_bytes</c>. The most UTF-8 bytes one turn's final reply may hold; a longer reply is refused.</summary>
+    public static readonly SettingKey<int> TurnPostMaxBytesKey = new(
+        "runtime.turn_post_max_bytes", 65_536, SettingScope.Install, SettingRole.Operator,
+        "The most bytes one agent turn's final reply may hold. A longer reply is refused, not truncated.", validate: Positive);
+
     /// <summary><c>runtime.subagent_max_depth</c>. How deeply subagents may nest.</summary>
     public static readonly SettingKey<int> SubagentMaxDepthKey = new(
         "runtime.subagent_max_depth", 2, SettingScope.Install, SettingRole.Operator,
@@ -134,7 +140,7 @@ public static class AgentRuntimeSettings
         BudgetSystemTokensKey, BudgetMemoryTokensKey, BudgetTaskTokensKey, BudgetVaultTokensKey, BudgetBackreadTokensKey,
         BudgetSonnetMultiplierKey,
         GuardPingpongLimitKey, GuardMentionDepthKey, GuardWakesPerHourKey, GuardThreadAgentMessagesKey, GuardRepeatToolCallKey,
-        TurnStepCapKey,
+        TurnStepCapKey, TurnPostMaxBytesKey,
         SubagentMaxDepthKey, SubagentMaxConcurrentKey, SubagentStepCapKey, SubagentMayPostKey, SubagentModelRuleKey,
         TurnBodyRetentionDaysKey,
     ];

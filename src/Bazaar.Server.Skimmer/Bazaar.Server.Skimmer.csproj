@@ -15,6 +15,10 @@
     <ProjectReference Include="..\Bazaar.Degradation.Abstractions\Bazaar.Degradation.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Skimmer.Abstractions\Bazaar.Server.Skimmer.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.Abstractions\Bazaar.Server.Gateway.Abstractions.csproj" />
+    <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs.Abstractions\Module.Jobs.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Contracts\Bazaar.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Settings.Composition.Abstractions\Bazaar.Settings.Composition.Abstractions.csproj" />
   </ItemGroup>
 </Project>

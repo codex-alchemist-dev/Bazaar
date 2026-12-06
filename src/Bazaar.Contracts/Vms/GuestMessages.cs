@@ -95,7 +95,7 @@ public sealed record PtyClose(string Id) : GuestMessage;
 /// <param name="Path">Guest path from the PutFile.</param>
 /// <param name="Ok">True when the file was written and moved into place.</param>
 /// <param name="Error">Why the upload failed; null when <paramref name="Ok"/> is true.</param>
-public sealed record PutFileResult(string Path, bool Ok, string? Error) : GuestMessage;
+public sealed record PutFileResult(string Path, bool Ok, string? Error = null) : GuestMessage;
 
 /// <summary>
 /// Guest answer to a <see cref="GetFile"/> that cannot be served: the path is refused, or the file is missing or cannot
@@ -131,7 +131,7 @@ public sealed record DeleteFile(string Path) : GuestMessage;
 /// <param name="Path">Path from the DeleteFile.</param>
 /// <param name="Ok">True when the file was removed.</param>
 /// <param name="Error">Why it was not; null when <paramref name="Ok"/> is true.</param>
-public sealed record DeleteFileResult(string Path, bool Ok, string? Error) : GuestMessage;
+public sealed record DeleteFileResult(string Path, bool Ok, string? Error = null) : GuestMessage;
 
 /// <summary>Host asks for the entries of one directory, not recursive (protocol version 3). The path is relative to the worktree root.</summary>
 /// <param name="Dir">Root-relative directory; empty or <c>.</c> is the root itself.</param>
@@ -147,7 +147,7 @@ public sealed record GuestFileEntry(string Name, long Size, bool IsDirectory);
 /// <param name="Dir">Directory from the ListFiles.</param>
 /// <param name="Entries">Entries ordered by name; empty when <paramref name="Error"/> is set.</param>
 /// <param name="Error">Why the directory could not be listed; null on success.</param>
-public sealed record ListFilesResult(string Dir, IReadOnlyList<GuestFileEntry> Entries, string? Error) : GuestMessage;
+public sealed record ListFilesResult(string Dir, IReadOnlyList<GuestFileEntry> Entries, string? Error = null) : GuestMessage;
 
 /// <summary>
 /// Host asks where a path really points once symlinks are followed (protocol version 3). The path is relative to the
@@ -163,7 +163,7 @@ public sealed record ResolveRealPath(string Path) : GuestMessage;
 /// root, cannot be resolved, or the path was refused (fail closed).
 /// </param>
 /// <param name="Error">Set only when the path was refused outright (absolute or <c>..</c>); null otherwise.</param>
-public sealed record ResolveRealPathResult(string Path, string? RealPath, string? Error) : GuestMessage;
+public sealed record ResolveRealPathResult(string Path, string? RealPath = null, string? Error = null) : GuestMessage;
 
 /// <summary>Reason codes carried in <see cref="ExecError.Code"/>.</summary>
 public static class ExecRefusalCodes

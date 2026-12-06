@@ -3,6 +3,7 @@ using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Roles;
 using Bazaar.Roles.Abstractions;
 using Bazaar.Roles.Postgres;
+using Bazaar.Server.Alerts.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.OpsPorts;
@@ -78,11 +79,13 @@ public sealed class ServerTuiWiring : ITuiHostWiring
         services.AddBazaarRolesPostgres();
         services.AddSingleton<IAdminAudit>(sp => new AdminAuditRecorder(sp.GetRequiredService<IAuditLog>(), sp.GetRequiredService<TimeProvider>()));
 
-        // The panel's session store, in this process, with the floors of doc 51 (sliding 15 minutes, absolute 8 hours): a TUI session is its
-        // own, and the roles check still decides per sign-in. The TUI adds no setting that could loosen the floors.
+        // The panel's session store, durable in Postgres (doc 51 Session) with the floors of doc 51 (sliding 15 minutes, absolute 8 hours):
+        // a TUI sign-in survives a restart, and the roles check still decides per sign-in. The TUI adds no setting that could loosen the floors.
+        services.AddSingleton(AdminSessionOptions.Default);
         services.AddSingleton<IAdminRevocationCheck, NoRevocation>();
-        services.AddSingleton<IAdminSessionStore>(sp =>
-            new InMemoryAdminSessionStore(AdminSessionOptions.Default, sp.GetRequiredService<IAdminRevocationCheck>()));
+        services.AddBazaarAdminSessionsPostgres();
+        // The Alert module's store, read-only, for the open-alerts section (doc 96). A database without its tables reads as no alerts.
+        services.AddBazaarAlertsPostgres();
         new OpsPortsComponent().AddServices(services, configuration);
         services.AddOpsPortsPostgres();
 
@@ -118,7 +121,8 @@ public sealed class ServerTuiWiring : ITuiHostWiring
             Users: provider.GetService<IAdminUserDirectory>(),
             Devices: provider.GetService<IAdminDeviceDirectory>(),
             Approvals: provider.GetService<IAdminApprovalSource>(),
-            Modules: provider.GetService<IAdminModuleSelection>());
+            Modules: provider.GetService<IAdminModuleSelection>(),
+            OpenAlerts: provider.GetService<IOpsAlertSource>());
         // Writes with an owning operation: device revoke, suspend and unsuspend a person (identity, doc 32), and module selection
         // (doc 37 section 4a). Not wired, and why: IOpsApprovalDecider (a decision needs a signed owner approval and the step-up proof
         // format is undefined) and IOpsStepUp (needs an approval-key device, so approving from the terminal tells the operator to use

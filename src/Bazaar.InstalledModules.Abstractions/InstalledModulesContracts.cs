@@ -36,6 +36,18 @@ public interface IInstalledModules
     /// <summary>Dry run. Writes nothing.</summary>
     InstalledChangePreview Preview(string moduleId, bool enable);
 
+    /// <summary>
+    /// Writes the install set for a whole selection: every shipped module in <paramref name="selectedModuleIds"/> is on, every other is off.
+    /// Ids the build does not ship are ignored. A selection that leaves an enabled module without a hard dependency is refused and writes nothing.
+    /// </summary>
+    Task<InstalledChangeResult> ApplySelectionAsync(string actor, IReadOnlyCollection<string> selectedModuleIds, CancellationToken ct = default);
+
+    /// <summary>
+    /// The text of <c>installed-modules.json</c> for a selection, without writing it, so a build can carry the install set into a new runtime slot.
+    /// Returns null with the problems when the selection is invalid (same rules as <see cref="ApplySelectionAsync"/>).
+    /// </summary>
+    string? RenderSelection(IReadOnlyCollection<string> selectedModuleIds, out IReadOnlyList<string> problems);
+
     /// <summary>Commits against <paramref name="expectedRevision"/>. A refused or stale change commits nothing. <paramref name="actor"/> is the canonical <c>kind:id</c> principal.</summary>
     Task<InstalledChangeResult> SetEnabledAsync(string actor, string moduleId, bool enable, long expectedRevision, CancellationToken ct = default);
 }

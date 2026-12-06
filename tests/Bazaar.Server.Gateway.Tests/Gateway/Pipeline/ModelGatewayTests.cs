@@ -1,3 +1,4 @@
+using BreakerState = Cdax.Kodo.Probes.BreakerState;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Fakes;

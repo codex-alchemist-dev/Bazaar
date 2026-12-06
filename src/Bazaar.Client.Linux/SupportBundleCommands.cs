@@ -1,5 +1,5 @@
-using Cdax.Telemetry.Capture;
 using Bazaar.SupportBundle;
+using Cdax.Telemetry.Capture;
 
 namespace Bazaar.Client.Linux;
 

@@ -1,4 +1,4 @@
-using Bazaar.Server.Host.Components.Settings;
+using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;

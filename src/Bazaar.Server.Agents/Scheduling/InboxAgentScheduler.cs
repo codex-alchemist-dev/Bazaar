@@ -50,6 +50,7 @@ public sealed partial class InboxAgentScheduler(
     private readonly AgentSchedulerOptions _options = options;
     private readonly TimeProvider _time = time;
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> _guardHoldUntil = new();
+    private readonly ConcurrentDictionary<Guid, int> _gatewayFailuresInARow = new();
     private readonly ILogger<InboxAgentScheduler> _logger = logger;
 
     /// <inheritdoc />
@@ -163,6 +164,7 @@ public sealed partial class InboxAgentScheduler(
             else
             {
                 Interlocked.Increment(ref tally.TurnsStarted);
+                NoteTurnEnd(agentId, result.Outcome?.Reason, now);
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -174,6 +176,31 @@ public sealed partial class InboxAgentScheduler(
             LogWakeFailed(_logger, ex, agentId);
             Interlocked.Increment(ref tally.Errors);
         }
+    }
+
+    /// <summary>
+    /// Backs the agent off after a gateway failure: the wait doubles with each failure in a row, up to the maximum, with jitter. A turn
+    /// that ends any other way clears the count. The hold is the same one a loop guard trip uses, so a held agent costs no turn.
+    /// </summary>
+    private void NoteTurnEnd(Guid agentId, TurnEndReason? reason, DateTimeOffset now)
+    {
+        if (reason != TurnEndReason.GatewayFailed)
+        {
+            _gatewayFailuresInARow.TryRemove(agentId, out _);
+            return;
+        }
+
+        if (_options.FailedTurnBackoff <= TimeSpan.Zero)
+            return;
+
+        var failures = _gatewayFailuresInARow.AddOrUpdate(agentId, 1, static (_, n) => n < 30 ? n + 1 : n);
+        var seconds = Math.Min(_options.FailedTurnBackoffMax.TotalSeconds, _options.FailedTurnBackoff.TotalSeconds * Math.Pow(2, failures - 1));
+        if (_options.FailedTurnBackoffJitter > 0)
+            seconds *= 1 + _options.FailedTurnBackoffJitter * ((Random.Shared.NextDouble() * 2) - 1);
+        seconds = Math.Min(seconds, _options.FailedTurnBackoffMax.TotalSeconds);
+        var until = now + TimeSpan.FromSeconds(seconds);
+        _guardHoldUntil.AddOrUpdate(agentId, until, (_, existing) => existing > until ? existing : until);
+        LogFailedTurnBackoff(_logger, agentId, failures, TimeSpan.FromSeconds(seconds));
     }
 
     /// <summary>Counts for one pass. Each agent's task updates these with interlocked increments.</summary>
@@ -205,6 +232,9 @@ public sealed partial class InboxAgentScheduler(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Wake gate {Gate} failed for agent {AgentId}; the wake is denied.")]
     private static partial void LogGateFailed(ILogger logger, Exception exception, string gate, Guid agentId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Agent {AgentId}: {Failures} gateway failure(s) in a row; its next wake waits {Delay}.")]
+    private static partial void LogFailedTurnBackoff(ILogger logger, Guid agentId, int failures, TimeSpan delay);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Agent {AgentId} was not woken: loop guard {GuardKind} tripped. Its inbox items stay pending.")]
     private static partial void LogGuardSkipped(ILogger logger, Guid agentId, GuardKind? guardKind);

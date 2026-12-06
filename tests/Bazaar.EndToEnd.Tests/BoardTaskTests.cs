@@ -22,11 +22,12 @@ public sealed class BoardTaskTests(EndToEndFixture env) : IClassFixture<EndToEnd
     public async Task An_assigned_card_wakes_the_agent_and_the_agent_moves_it_to_review()
     {
         env.RequireRunning();
+        var lane = EndToEndFixture.LaneOf("board");
         var ct = TestContext.Current.CancellationToken;
-        await SeedAsync(ct);
+        await SeedAsync(lane, ct);
 
         // The card is at revision 1; the assign makes it 2, and the agent passes that version to kanban.transition.
-        env.Model.QueueToolCall("kanban.transition", $$"""{"taskId":"{{_cardId:D}}","to":"review","expectedVersion":2,"reason":"The smoke note is written."}""");
+        env.Model.QueueToolCall("kanban.transition", $$"""{"taskId":"{{_cardId:D}}","to":"review","expectedVersion":2,"reason":"The smoke note is written."}""", _cardId.ToString("D"));
 
         var client = new WireClient(
             new WebSocketWireTransportFactory(env.Host.WireUri), new JsonWireCodec(), new InMemoryCursorStore(),
@@ -37,9 +38,9 @@ public sealed class BoardTaskTests(EndToEndFixture env) : IClassFixture<EndToEnd
         var run = client.RunAsync(cts.Token);
         try
         {
-            await client.SubscribeAsync(WireStreams.GcPrefix + EndToEndFixture.GcId.ToString("D"), cts.Token);
+            await client.SubscribeAsync(WireStreams.GcPrefix + lane.GcId.ToString("D"), cts.Token);
             var reply = await client.RequestAsync<KanbanAssignRequest, KanbanAssignReply>(
-                WireTypes.BoardAssign, new KanbanAssignRequest(_projectId, _cardId, EndToEndFixture.AgentId, 1), cts.Token);
+                WireTypes.BoardAssign, new KanbanAssignRequest(_projectId, _cardId, lane.AgentId, 1), cts.Token);
             Assert.Equal(KanbanAssignStatuses.Applied, reply.Status);
 
             string? state = null;
@@ -50,7 +51,7 @@ public sealed class BoardTaskTests(EndToEndFixture env) : IClassFixture<EndToEnd
             }
 
             Assert.True(state == "review", await DiagnosticsAsync(ct));
-            Assert.Equal("done", await ScalarAsync("SELECT state FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1", EndToEndFixture.AgentId, ct));
+            Assert.Equal("done", await ScalarAsync("SELECT state FROM inbox_item WHERE kind = 'assignment' AND agent_id = $1", lane.AgentId, ct));
             Assert.Contains(env.Model.Requests, r => r.Body.Contains("Write the smoke note", StringComparison.Ordinal));
 
             // The reply lands in the card's GC. The tests share that GC, so match this card's reply by the card id the stub echoes.
@@ -64,7 +65,7 @@ public sealed class BoardTaskTests(EndToEndFixture env) : IClassFixture<EndToEnd
                 {
                     var message = await client.Messages.ReadAsync(wait.Token);
                     seen.AppendLine(CultureInfo.InvariantCulture, $"seen {message.AuthorId:D} {message.Text}");
-                    if (message.AuthorId == EndToEndFixture.AgentId && message.Text.Contains(_cardId.ToString("D"), StringComparison.Ordinal)) posted = message;
+                    if (message.AuthorId == lane.AgentId && message.Text.Contains(_cardId.ToString("D"), StringComparison.Ordinal)) posted = message;
                 }
             }
             catch (OperationCanceledException) when (!cts.IsCancellationRequested)
@@ -88,16 +89,16 @@ public sealed class BoardTaskTests(EndToEndFixture env) : IClassFixture<EndToEnd
         }
     }
 
-    private async Task SeedAsync(CancellationToken ct)
+    private async Task SeedAsync(EndToEndFixture.Lane lane, CancellationToken ct)
     {
         // Stand-ins (GAPS.md): no wire command creates a card or an agent row yet, so the harness writes them.
         await using var seed = env.Db.CreateBatch();
         seed.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO agent (agent_id, name, state) VALUES ($1, 'Smoke', 'active') ON CONFLICT DO NOTHING")
-        { Parameters = { new() { Value = EndToEndFixture.AgentId } } });
+        { Parameters = { new() { Value = lane.AgentId } } });
         seed.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO agent_tool_grant (agent_id, tool, granted_by) VALUES ($1, 'kanban.transition', 'e2e-harness') ON CONFLICT DO NOTHING")
-        { Parameters = { new() { Value = EndToEndFixture.AgentId } } });
+        { Parameters = { new() { Value = lane.AgentId } } });
         seed.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO tasks (id, project_id, title, state, origin_gc_id) VALUES ($1, $2, 'Write the smoke note', 'in_progress', $3)")
-        { Parameters = { new() { Value = _cardId }, new() { Value = _projectId }, new() { Value = EndToEndFixture.GcId } } });
+        { Parameters = { new() { Value = _cardId }, new() { Value = _projectId }, new() { Value = lane.GcId } } });
         // Review needs one link (kanban.review_min_links); a commit link stands in for the work the agent would have linked.
         seed.BatchCommands.Add(new NpgsqlBatchCommand("INSERT INTO task_links (task_id, kind, ref) VALUES ($1, 'commit', 'e2e0000000000000000000000000000000000000')")
         { Parameters = { new() { Value = _cardId } } });

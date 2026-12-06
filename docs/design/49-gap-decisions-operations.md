@@ -60,7 +60,7 @@ Screen reader:
 - Every pane, control and message exposes a name, a role and a state through the platform accessibility layer: UI Automation on Windows, AT-SPI on Linux, and the Android accessibility services on Android.
 - Avalonia's automation support is partial and varies by platform. The first build measures it per control type. Where a gap is found, the fix goes in `Bazaar.Client.Core` once, not per pane. OPEN: whether a dedicated spike is needed before the Avalonia decision is final. If so, it is added to doc 35 with its own pass criteria.
 - Live regions announce new GC messages, mentions, approval requests and Kodo incidents. Announcements are rate-limited and can be turned off per category.
-- Charts and the Constellation (doc 19, Vulkan with Skia fallback) carry a text alternative: a list view of the same nodes with the same actions. The graph is never the only way to reach information.
+- Charts and the Constellation (doc 19, Vulkan only) carry a text alternative: a list view of the same nodes with the same actions. The graph is never the only way to reach information.
 - Colour is never the only signal. The theme (one theme file drives Avalonia and Monaco) keeps contrast at WCAG 2.2 AA for text and controls, and the theme checker fails the build when it does not.
 - Motion can be reduced, and text can be scaled to at least 200 percent without loss of function.
 
@@ -370,7 +370,7 @@ Continuity:
 
 These are recorded, not resolved here. Each needs an owner answer in DECISIONS-LOG.
 
-1. **Release channel names.** `docs/VERSIONING.md` and CLAUDE.md name channels LTSC, Stable, Beta, Alpha and Latest-Commit. The owner decision of 2026-11-13 names stable, beta, nightly and LTS. OPEN: whether Alpha maps to nightly, whether Latest-Commit is the same as nightly, and whether LTSC and LTS are one channel. Until answered, this doc uses the 2026-11-13 names and `VERSIONING.md` is out of date on this point.
+1. **Release channel names. Resolved 2026-11-30 (owner decision).** The channels are LTSC, Stable, Beta and Nightly. Alpha and Latest-Commit are retired, Nightly replaces Latest-Commit, and LTSC and LTS are one channel (setting value `ltsc`; the old `lts` is still read). The client, server and Contracts enums and `docs/VERSIONING.md` section 4 follow this. Nightly keeps the owner-only install gate that Latest-Commit had, until the owner decides otherwise.
 2. **Licence of Bazaar.Sdk and Bazaar.Contracts.** CLAUDE.md (2026-10-25) and the root NOTICE say Apache-2.0. The owner decision of 2026-11-13 says AGPL-3.0 everywhere and retires Apache-2.0. This doc follows the newer decision. The NOTICE file, the per-directory LICENSE files and the csproj licence fields need a follow-up change. That change is not part of this doc.
 3. **Contributor licence.** `CONTRIBUTING.md` describes DCO only. The 2026-11-13 decision adds a CLA for core code. The file needs a follow-up change.
 4. **Dependency update default for beta.** Whether dependency betas install automatically on beta-channel installs is OPEN. The default in this doc is manual, with day-0 test coverage in beta and nightly.

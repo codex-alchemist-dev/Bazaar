@@ -13,9 +13,9 @@ public sealed class ModelSourcesStepTests
     private const string _backup = "file:/mnt/backup/bazaar";
     private const string _freeTierWarning = "Some free tiers train on prompts";
 
-    /// <summary>The answers up to the modules step, then the four model-source answers, then the email answer, then the three remote-access answers and the hash.</summary>
+    /// <summary>The answers up to the modules step, then the four model-source answers, then the email answer, the alert tiers answer, then the three remote-access answers and the hash.</summary>
     private static string[] Answers(params string[] models) =>
-        ["Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", .. models, "", "", "", "", ""];
+        ["Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", .. models, "", "", "", "", "", ""];
 
     private static WizardQuestion Question(string id) =>
         ModelSourcesStep.Create().Questions.Single(question => question.Id == id);
@@ -146,5 +146,24 @@ public sealed class ModelSourcesStepTests
 
         public Task<SetupWizardReview> ApplyAsync(IReadOnlyList<string> setArguments, string planHash, SetupEntryPath entryPath, CancellationToken cancellationToken) =>
             Task.FromResult(new SetupWizardReview((int)SetupExitCode.Ok, planHash, ["applied"]));
+    }
+}
+
+public sealed class ModulesStepTests
+{
+    private static WizardQuestion Modules() =>
+        SetupWizardSteps.Create().SelectMany(step => step.Questions).Single(question => question.Id == "modules");
+
+    [Fact]
+    public void Choosing_no_optional_module_leaves_the_plan_at_its_default_so_it_is_not_held()
+    {
+        Assert.Equal("[]", Modules().JoinChoices!([]));
+        Assert.Equal("[]", Modules().JoinChoices!([SetupWizardSteps.AlwaysModule]));
+    }
+
+    [Fact]
+    public void An_optional_module_is_listed_after_the_always_present_one()
+    {
+        Assert.Equal("[\"Bazaar.GC\",\"Bazaar.Calendar\"]", Modules().JoinChoices!(["Bazaar.Calendar"]));
     }
 }

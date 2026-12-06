@@ -57,6 +57,9 @@ public sealed class FreeLlmApiWiringTests
         services.AddCdaxModules(configuration, [new FreeLlmApiComponent()]);
         services.AddSingleton<ISettingStore, MemorySettings>();
         services.AddSingleton<ISecretResolver, NoSecrets>();
+        // The gateway and the OpenAI chat adapter belong to other modules; guided setup is built only when both are present.
+        services.AddSingleton<Bazaar.Server.Gateway.Policy.IGatewayDirectory, Degradation.StubGatewayDirectory>();
+        services.AddSingleton<Bazaar.Server.Gateway.Adapters.IOpenAiChatAdapterFactory, Degradation.StubOpenAiFactory>();
         return services.BuildServiceProvider();
     }
 

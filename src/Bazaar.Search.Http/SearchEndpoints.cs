@@ -13,7 +13,7 @@ namespace Bazaar.Search.Http;
 
 /// <summary>
 /// The search route (doc 02 WP10): <c>GET /search?gc=&amp;q=&amp;limit=</c> searches one GC and answers only the hits the caller
-/// may read. The module maps the route behind the host's own guard (<c>HttpSurfaceEndpoints.Guarded</c>: plaintext refusal,
+/// may read. The module maps the route behind the host's own guard (<c>HttpCallerGuard.Guarded</c>: plaintext refusal,
 /// bearer check, rate bucket), which runs the route with the signed-in principal. Errors never carry internal detail.
 /// </summary>
 public static class SearchEndpoints

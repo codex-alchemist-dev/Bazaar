@@ -383,12 +383,12 @@ public class AdapterTests
     {
         var hostRunner = new FakeGodotRunner();
         var services = new ServiceCollection();
-        services.AddSingleton<IProcessRunner>(hostRunner);
+        services.AddKeyedSingleton<IProcessRunner>(GodotServiceCollectionExtensions.ProcessRunnerKey, hostRunner);
         services.AddBazaarGodot(new GodotAdapterOptions { BinaryPath = "godot-x" });
         using ServiceProvider provider = services.BuildServiceProvider();
 
         Assert.IsType<GodotAdapter>(provider.GetRequiredService<IGodotAdapter>());
-        Assert.Same(hostRunner, provider.GetRequiredService<IProcessRunner>());
+        Assert.Same(hostRunner, provider.GetRequiredKeyedService<IProcessRunner>(GodotServiceCollectionExtensions.ProcessRunnerKey));
         Assert.Equal("godot-x", provider.GetRequiredService<GodotAdapterOptions>().BinaryPath);
     }
 
@@ -399,7 +399,7 @@ public class AdapterTests
         services.AddBazaarGodot();
         using ServiceProvider provider = services.BuildServiceProvider();
 
-        Assert.IsType<SystemGodotProcessRunner>(provider.GetRequiredService<IProcessRunner>());
+        Assert.IsType<SystemGodotProcessRunner>(provider.GetRequiredKeyedService<IProcessRunner>(GodotServiceCollectionExtensions.ProcessRunnerKey));
     }
 
     private static void InterlockedMax(ref int target, int value)

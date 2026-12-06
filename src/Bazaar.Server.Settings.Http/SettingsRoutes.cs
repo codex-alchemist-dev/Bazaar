@@ -31,7 +31,7 @@ public static class SettingsRoutes
     private static readonly string[] _secretWords = ["secret", "token", "password", "passphrase", "apikey"];
 
     /// <summary>
-    /// Maps <c>GET /settings</c> behind the host guard (<c>HttpSurfaceEndpoints.Guarded</c>: TLS rule, bearer check, rate bucket),
+    /// Maps <c>GET /settings</c> behind the host guard (<c>HttpCallerGuard.Guarded</c>: TLS rule, bearer check, rate bucket),
     /// which runs the route with the signed-in principal; only the owner passes (403 otherwise). A missing service answers 503.
     /// </summary>
     public static IEndpointRouteBuilder MapBazaarSettingsRoutes(
@@ -107,7 +107,7 @@ public static class SettingsRoutes
             }
 
             // The owner of an install is also its operator (same actor the read route reports).
-            var actor = new SettingActor(principal.Id.ToString("N"), SettingRole.Owner | SettingRole.Operator);
+            var actor = new SettingActor(Cdax.Core.Principal.User(principal.Id.ToString("N")), SettingRole.Owner | SettingRole.Operator);
             var result = await store.SetJsonAsync(definition.Name, value, actor, string.Empty, http.RequestAborted).ConfigureAwait(false);
             // The value is never echoed; the reason comes from the validator and names the key, not the value.
             var (status, outcome) = result.Outcome switch
@@ -204,7 +204,7 @@ public static class SettingsRoutes
         }
 
         var roles = new JsonArray();
-        foreach (var role in new[] { SettingRole.Operator, SettingRole.Owner, SettingRole.Agent })
+        foreach (var role in new[] { SettingRole.Operator, SettingRole.Owner })
         {
             if ((definition.WhoMayChange & role) != SettingRole.None)
             {
@@ -215,7 +215,7 @@ public static class SettingsRoutes
         return new JsonObject
         {
             ["name"] = definition.Name,
-            ["scope"] = Name(definition.Scope),
+            ["scope"] = definition.Scope.Name,
             ["whoMayChange"] = roles,
             ["approvalTier"] = Name(definition.ApprovalTier),
             ["description"] = definition.Description,

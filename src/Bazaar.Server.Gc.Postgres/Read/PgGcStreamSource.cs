@@ -39,8 +39,15 @@ public sealed class PgGcStreamSource(
         JOIN gc_event e ON e.gc_id = m.gc_id AND e.seq = m.first_seq
         """;
 
+    // [PROPOSED] Prefilter for the paged reads (audit 2026-11-30, scaling). A message can pass the page's "cur.ev > $4" only if its current
+    // version has seq > $4, and the current version is one of the message's versions, so only messages that have SOME version with
+    // seq > $4 can pass. Dropping the others changes no result row. It lets the (gc_id, seq) index of gc/0008 find the few candidates
+    // instead of visiting every message. The "(cur.first_seq > $2 OR cur.ev > $3)" and ORDER BY / LIMIT parts are untouched.
+    private static string HasVersionAfterEv(string message) =>
+        message + ".message_id IN (SELECT pv.message_id FROM gc_message_version pv WHERE pv.gc_id = $1 AND pv.seq > $4)";
+
     private static readonly string _readSql = Wrap(
-        "(SELECT * FROM gc_message WHERE gc_id = $1) m",
+        "(SELECT * FROM gc_message mm WHERE mm.gc_id = $1 AND " + HasVersionAfterEv("mm") + ") m",
         "WHERE (cur.first_seq > $2 OR cur.ev > $3) AND cur.ev > $4 ORDER BY cur.ev LIMIT $5");
 
     private static readonly string _tailSql = Wrap(
@@ -50,7 +57,7 @@ public sealed class PgGcStreamSource(
     // The agent-context variants of the two reads above (doc 01, "Provenance and trust": context builders never deliver quarantined
     // events). The predicate sits inside the message source, before the LIMIT, so a page is still full when quarantined messages are skipped.
     private static readonly string _contextReadSql = Wrap(
-        "(SELECT * FROM gc_message mm WHERE mm.gc_id = $1 AND " + GcQuarantineSql.NotQuarantined("mm") + ") m",
+        "(SELECT * FROM gc_message mm WHERE mm.gc_id = $1 AND " + HasVersionAfterEv("mm") + " AND " + GcQuarantineSql.NotQuarantined("mm") + ") m",
         "WHERE (cur.first_seq > $2 OR cur.ev > $3) AND cur.ev > $4 ORDER BY cur.ev LIMIT $5");
 
     private static readonly string _contextTailSql = Wrap(
@@ -216,7 +223,7 @@ public sealed class PgGcStreamSource(
         {
             var item = items[i];
             if (badgeById is not null && badgeById.TryGetValue(item.AuthorId, out var badge))
-                item = item with { AuthorRole = badge.Role, AuthorModel = badge.Model };
+                item = item with { AuthorRole = badge.Role, AuthorModel = badge.Model, AuthorName = badge.Name };
             if (costById is not null && costById.TryGetValue(item.MessageId, out var cost))
                 item = item with { CostAmount = cost.Amount, CostUnit = cost.Unit };
             items[i] = item;

@@ -98,4 +98,40 @@ public sealed class SendLedgerTests
 
         Assert.Equal(2, sends);
     }
+
+    private sealed class Gate(Func<bool> open) : IMailSendGate
+    {
+        public ValueTask<bool> MaySendAsync(CancellationToken ct) => ValueTask.FromResult(open());
+    }
+
+    [Fact]
+    public async Task A_closed_gate_holds_a_new_send_records_nothing_and_a_retry_sends_once_it_opens()
+    {
+        var open = false;
+        var sends = 0;
+        var ledger = new SendLedger([new Gate(() => open)]);
+        Task<SendReceipt> Send(CancellationToken _) => Task.FromResult(new SendReceipt("k-1", "<id@example.org>", AlreadySent: false)).ContinueWith(t => { sends++; return t.Result; }, TaskScheduler.Default);
+
+        await Assert.ThrowsAsync<MailSendHeldException>(() => ledger.SendOnceAsync("k-1", Send, TestContext.Current.CancellationToken));
+        Assert.Equal(0, sends);
+        Assert.Null(ledger.Find("k-1"));
+
+        open = true;
+        var receipt = await ledger.SendOnceAsync("k-1", Send, TestContext.Current.CancellationToken);
+        Assert.Equal(1, sends);
+        Assert.False(receipt.AlreadySent);
+    }
+
+    [Fact]
+    public async Task A_key_that_already_has_a_receipt_still_returns_it_while_the_gate_is_closed()
+    {
+        var open = true;
+        var ledger = new SendLedger([new Gate(() => open)]);
+        await ledger.SendOnceAsync("k-2", _ => Task.FromResult(new SendReceipt("k-2", "<a@example.org>", AlreadySent: false)), TestContext.Current.CancellationToken);
+
+        open = false;
+        var again = await ledger.SendOnceAsync("k-2", _ => throw new InvalidOperationException("must not send"), TestContext.Current.CancellationToken);
+
+        Assert.True(again.AlreadySent);
+    }
 }

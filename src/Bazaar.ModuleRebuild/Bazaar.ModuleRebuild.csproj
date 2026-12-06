@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.ModuleRebuild.Abstractions\Bazaar.ModuleRebuild.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.InstalledModules.Abstractions\Bazaar.InstalledModules.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

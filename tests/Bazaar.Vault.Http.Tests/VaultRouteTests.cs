@@ -52,7 +52,7 @@ public sealed class VaultRouteTests
         public VaultCaller ForAgent(Guid agentId) => new(IsOwner: false, AgentOwner: "agent:" + agentId.ToString("D"));
     }
 
-    /// <summary>Stands in for <c>HttpSurfaceEndpoints.Guarded</c>: bearer token to principal, 401 otherwise.</summary>
+    /// <summary>Stands in for <c>HttpCallerGuard.Guarded</c>: bearer token to principal, 401 otherwise.</summary>
     private static Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run)
     {
         var header = http.Request.Headers.Authorization.ToString();
@@ -68,10 +68,11 @@ public sealed class VaultRouteTests
     }
 
     private static async Task<(WebApplication App, HttpClient Client, RecordingVaultSearch Search)> StartAsync(
-        bool withSearch = true, bool withCallers = true, string? searchMaxResults = null)
+        bool withSearch = true, bool withCallers = true, string? searchMaxResults = null, Guid? configuredVault = null)
     {
         var values = new Dictionary<string, string?>();
         if (searchMaxResults is not null) values["Bazaar:Http:SearchMaxResults"] = searchMaxResults;
+        if (configuredVault is { } configured) values["Memory:Vault:VaultId"] = configured.ToString("D");
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
@@ -143,6 +144,20 @@ public sealed class VaultRouteTests
             var longProject = await client.SendAsync(Req("/vault/search?" + _vaultParam + "&q=x&project=" + new string('p', 201)), Ct);
             Assert.Equal(HttpStatusCode.BadRequest, longProject.StatusCode);
             Assert.Empty(search.Queries);
+        }
+    }
+
+    [Fact]
+    public async Task A_search_that_names_no_vault_or_the_empty_one_uses_the_instances_own_vault()
+    {
+        var (app, client, search) = await StartAsync(configuredVault: _vault);
+        await using (app)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(Req("/vault/search?q=owner", "owner"), Ct)).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(Req("/vault/search?vault=00000000-0000-0000-0000-000000000000&q=owner", "owner"), Ct)).StatusCode);
+            Assert.All(search.Queries, q => Assert.Equal(_vault, q.VaultId));
+            Assert.Equal(2, search.Queries.Count);
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.SendAsync(Req("/vault/search?vault=nope&q=owner", "owner"), Ct)).StatusCode);
         }
     }
 

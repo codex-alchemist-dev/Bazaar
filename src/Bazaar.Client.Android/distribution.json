@@ -11,11 +11,21 @@
     { "type": "Bazaar.Client.RyuseiFuda.RyuseiFudaPanes", "assembly": "Bazaar.Client.RyuseiFuda.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Org.OrgPanes", "assembly": "Bazaar.Client.Org.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Calendar.CalendarPanes", "assembly": "Bazaar.Client.Calendar.Avalonia", "member": "Modules" },
+    { "type": "Bazaar.Client.Mail.MailPanes", "assembly": "Bazaar.Client.Mail.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Interrupts.InterruptPanes", "assembly": "Bazaar.Client.Interrupts.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Kodo.Panes.KodoPanes", "assembly": "Bazaar.Client.Kodo.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Engines.EnginePaneModule", "assembly": "Bazaar.Client.Engines.Avalonia" },
     { "type": "Bazaar.Client.GitSolarSystem.Panes.GitSolarSystemPanes", "assembly": "Bazaar.Client.GitSolarSystem.Avalonia", "member": "Modules" },
     { "type": "Bazaar.Client.Analytics.AgentAnalyticsPaneModule", "assembly": "Bazaar.Client.Analytics.Avalonia" },
+    { "type": "Bazaar.Client.Alerts.AlertsPaneModule", "assembly": "Bazaar.Client.Alerts.Avalonia" },
+    // Optional modules (EnabledByDefault false): shipped here, loaded only when the head enables them (docs 74 to 77).
+    { "type": "Bazaar.Client.Support.SupportPaneModule", "assembly": "Bazaar.Client.Support.Avalonia" },
+    { "type": "Bazaar.Client.StatusIncidents.StatusIncidentsPaneModule", "assembly": "Bazaar.Client.StatusIncidents.Avalonia" },
+    { "type": "Bazaar.Client.Reimport.ReimportPaneModule", "assembly": "Bazaar.Client.Reimport.Avalonia" },
+    { "type": "Bazaar.Client.IssueFiler.IssueFilerPaneModule", "assembly": "Bazaar.Client.IssueFiler.Avalonia" },
+    { "type": "Bazaar.Client.HardwareProbe.HardwarePaneModule", "assembly": "Bazaar.Client.HardwareProbe.Avalonia" },
+    { "type": "Bazaar.Client.Watchdog.WatchdogPaneModule", "assembly": "Bazaar.Client.Watchdog.Avalonia" },
+    { "type": "Bazaar.Client.SleepWake.SleepWakePaneModule", "assembly": "Bazaar.Client.SleepWake.Avalonia" },
     // Background pane (doc 29, Unfolded and watch agents): the agents' presence rows.
     { "type": "Bazaar.Client.Presence.PresencePanes", "assembly": "Bazaar.Client.Presence.Avalonia", "member": "Modules" }
   ]

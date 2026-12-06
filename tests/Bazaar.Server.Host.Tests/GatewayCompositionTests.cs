@@ -36,7 +36,6 @@ public sealed class GatewayCompositionTests
         services.AddBazaarHostOptions(configuration);
         services.AddBazaarHostRuntime(configuration);
         services.AddBazaarSecrets();
-        services.AddBazaarAgentSafety(new ConfigurationBuilder().Build());
         beforeGateway?.Invoke(services);
         services.AddBazaarGateway();
         return services.BuildServiceProvider(validateScopes: true);
@@ -71,6 +70,7 @@ public sealed class GatewayCompositionTests
         {
             // The three wire-family adapters arrive through their Bazaar Components, as the host registers them.
             await using var sp = Build(s => s.AddCdaxModules(new ConfigurationBuilder().Build(), [
+                new GatewayComponent(),
                 new OpenAiChatAdapterComponent(),
                 new AnthropicMessagesAdapterComponent(),
                 new GeminiGenerateContentAdapterComponent(),

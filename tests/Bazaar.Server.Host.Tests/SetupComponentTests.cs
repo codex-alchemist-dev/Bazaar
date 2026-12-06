@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using Bazaar.Server.BackupPolicy;
-using Bazaar.Server.Host.Components.Settings;
+using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
 using Npgsql;
@@ -370,7 +370,8 @@ public sealed class SetupComponentTests
         var settings = rig.Audit.Where(r => r.Kind == AuditLogSettingSink.Kind).ToList();
         Assert.Equal(14, settings.Count);
         Assert.Contains(settings, r => r.Payload.Contains("host.shutdown_timeout_seconds", StringComparison.Ordinal));
-        Assert.All(settings, r => Assert.Equal(SetupHttpConstants.BootstrapActor, r.Actor));
+        // The free-text label is mapped to a valid service principal before the settings store sees it (#2248).
+        Assert.All(settings, r => Assert.Equal("service:setup-bootstrap", r.Actor));
         Assert.Contains(rig.Audit, r => r.Kind == SetupHttpConstants.AuditKind);
     }
 

@@ -1,8 +1,8 @@
-using Bazaar.Server.Knowledge.Health;
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health;
+using Bazaar.Server.Health.Metrics;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Bazaar.Server.Knowledge.Tests.Health;
+namespace Bazaar.Server.Health.Tests;
 
 public sealed class ProjectHealthQueryTests
 {

@@ -61,6 +61,33 @@ public sealed class TaskWaitPresenceTests(KanbanDb db) : IClassFixture<KanbanDb>
         Assert.Equal([(agent, true), (agent, false)], sink.Calls.Select(c => (c.Agent, c.Waiting)));
     }
 
+    private sealed class FakeChanges(bool fail = false) : IKanbanChangeObserver
+    {
+        public List<Guid> Boards { get; } = [];
+
+        public Task OnBoardChangedAsync(Guid projectId, CancellationToken ct)
+        {
+            Boards.Add(projectId);
+            return fail ? throw new InvalidOperationException("observer down") : Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task A_committed_card_write_tells_the_change_observers_which_board_changed_and_a_failure_does_not_fail_it()
+    {
+        SkipWithoutDatabase();
+        var board = await NewBoardAsync();
+        var blocker = await AddTaskAsync(board, TaskState.Ready);
+        var held = await AddTaskAsync(board, TaskState.Ready);
+        var ok = new FakeChanges();
+        var broken = new FakeChanges(fail: true);
+        var service = RyuseiFudaPostgresFactory.CreateTaskService(db.DataSource, changeObservers: [broken, ok]);
+
+        await service.AddBlockerAsync(held, blocker, _owner, Ct);
+
+        Assert.Equal([board.ProjectId], ok.Boards);
+    }
+
     [Fact]
     public async Task A_card_nobody_holds_reports_nothing()
     {
