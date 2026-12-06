@@ -13,8 +13,6 @@ src/Bazaar.Server.CompanyMemory/CompanyMemoryComponent.cs:NullCompanyKnowledgeAu
 src/Bazaar.Server.Components.Backup/BackupComponent.cs:InMemoryBackupRunLog
 src/Bazaar.Server.Diagnostics.Adapters/DiagnosticsModule.cs:InMemoryPendingAttachmentStore
 src/Bazaar.Server.GeneticMemory/GeneticMemoryComponent.cs:InMemoryGmtLedger
-src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubDeliveryStore
-src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubRateState
 src/Bazaar.Server.Host/Composition/CodingHarnessHostExtensions.cs:InMemoryGitHubRateState
 src/Bazaar.Server.Identity/Leases/IdentityLeaseServiceCollectionExtensions.cs:InMemoryCredentialLeaseStore
 src/Bazaar.Server.Providers.ClaudeCode/ClaudeCodeComponent.cs:InMemoryClaudeCodeAcknowledgementStore

@@ -19,7 +19,7 @@ public sealed class GitHubComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["git", "git-github", "reader-sessions"],
-        SoftDependsOn: ["identity", "secrets", "verification", "ryusei"],
+        SoftDependsOn: ["identity", "secrets", "verification", "ryusei", "degradation"],
         Provides: ["feature:github", "forge:github"],
         Description: "GitHub forge integration for pull requests and merges, using GitHub App identity.",
         Tags: ["git", "integration"]);
