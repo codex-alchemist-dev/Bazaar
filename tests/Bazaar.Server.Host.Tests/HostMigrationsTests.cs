@@ -76,6 +76,7 @@ public sealed class HostMigrationsTests
 
         Assert.Contains("signin", source.Namespaces());
         Assert.Contains(source.Load("signin"), f => f.Version == 1 && f.Name == "handoff_code");
+        Assert.Contains(source.Load("signin"), f => f.Version == 2 && f.Name == "admin_session");
     }
 
     [Fact]

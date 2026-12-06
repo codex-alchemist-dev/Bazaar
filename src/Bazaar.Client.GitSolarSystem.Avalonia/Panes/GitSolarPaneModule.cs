@@ -1,4 +1,5 @@
 using Bazaar.Client.Abstractions.Panes;
+using Bazaar.Client.Constellation;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Panes.Avalonia;
@@ -47,6 +48,7 @@ public sealed class GitSolarPaneModule : IPaneModule, IClientModule
         PaneCommandBindings.Open(context, OpenCommandId, PaneKinds.GitSolarSystem);
         var source = context.Get<IGitSolarSource>();
         registry.Register(PaneKinds.GitSolarSystem, descriptor => new GitSolarPaneViewModel(descriptor, source));
-        registry.RegisterView<GitSolarPaneViewModel>(pane => new GitSolarPaneView(pane));
+        var gpu = context.Get<ConstellationGpuOptions>();
+        registry.RegisterView<GitSolarPaneViewModel>(pane => new GitSolarPaneView(pane, gpu));
     }
 }

@@ -35,7 +35,17 @@ public sealed class RyuseiScheduleTool(
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var parsed = RyuseiToolContract.ParseSchedule(args);
+        // ryusei.poll_seconds and ryusei.debounce_seconds are install keys (doc 38, Settings): the defaults a watcher spec
+        // gets when it leaves the field out. Read on each request, so an operator's change applies without a restart.
+        int? pollDefault = null;
+        int? debounceDefault = null;
+        if (_settings is not null)
+        {
+            pollDefault = await _settings.GetAsync(RyuseiSettings.PollSeconds, string.Empty, cancellationToken).ConfigureAwait(false);
+            debounceDefault = await _settings.GetAsync(RyuseiSettings.DebounceSeconds, string.Empty, cancellationToken).ConfigureAwait(false);
+        }
+
+        var parsed = RyuseiToolContract.ParseSchedule(args, pollDefault, debounceDefault);
         if (!parsed.IsValid)
         {
             return RyuseiToolContract.BuildRefusal(parsed.Refusal!).ToJsonString();

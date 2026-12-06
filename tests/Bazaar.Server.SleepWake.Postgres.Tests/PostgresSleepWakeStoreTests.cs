@@ -180,8 +180,9 @@ public class PostgresSleepWakeStoreTests
 
         Assert.Equal("sleep-wake-postgres", m.Id);
         Assert.Equal(ComponentKind.Provider, m.Kind);
-        Assert.False(m.EnabledByDefault);
-        Assert.Equal(["sleep-wake"], m.DependsOn);
+        Assert.True(m.EnabledByDefault);
+        Assert.Empty(m.DependsOn);
+        Assert.Equal(["sleep-wake"], m.SoftDependsOn);
         Assert.False(string.IsNullOrWhiteSpace(m.Description));
         Assert.NotEmpty(m.Tags!);
     }

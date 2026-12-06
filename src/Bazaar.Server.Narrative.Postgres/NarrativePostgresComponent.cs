@@ -20,9 +20,9 @@ public sealed class NarrativePostgresComponent : ICdaxModule
         Id: "narrative-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["narrative"],
+        DependsOn: [],
+        SoftDependsOn: ["narrative"],
         Provides: ["feature:narrative-postgres"],
-        EnabledByDefault: false,
         Description: "Postgres provider for the narrative track: the append-only narrative_event store.",
         Tags: ["narrative", "postgres", "provider"]);
 
@@ -45,7 +45,7 @@ public static class NarrativePostgresServiceCollectionExtensions
     public static IServiceCollection AddBazaarNarrativePostgres(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<INarrativeStore>(sp => new PostgresNarrativeStore(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.Replace(ServiceDescriptor.Singleton<INarrativeStore>(sp => new PostgresNarrativeStore(sp.GetRequiredService<NpgsqlDataSource>())));
         return services;
     }
 }

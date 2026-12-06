@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <PropertyGroup>
     <!-- Client: workstation concurrent GC with TieredPGO (doc 40, owner decision 2026-11-11). Latency mode is set at start-up. -->
@@ -99,6 +100,7 @@
     <!-- The pane host (doc 30 section 1): the cross-platform pane modules, view actions and preferences, as the Windows head composes them. -->
     <ProjectReference Include="..\Bazaar.Client.Constellation\Bazaar.Client.Constellation.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Constellation.Avalonia\Bazaar.Client.Constellation.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Constellation.Vulkan\Bazaar.Constellation.Vulkan.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Views\Bazaar.Client.Views.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Views.Avalonia\Bazaar.Client.Views.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Navigation\Bazaar.Client.Navigation.csproj" />

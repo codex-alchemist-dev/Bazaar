@@ -382,6 +382,7 @@
     <ProjectReference Include="..\Bazaar.Server.Constellation.AgentContext\Bazaar.Server.Constellation.AgentContext.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.MemoryTools\Bazaar.Server.Constellation.MemoryTools.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GitSolarSystem\Bazaar.Server.GitSolarSystem.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CodeGraph\Bazaar.Server.CodeGraph.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.GraphRetrieval.Cpu\Bazaar.Server.Constellation.GraphRetrieval.Cpu.csproj" />
     <ProjectReference Include="..\Bazaar.Constellation.Http\Bazaar.Constellation.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.Postgres\Bazaar.Server.Constellation.Postgres.csproj" />

@@ -1,6 +1,5 @@
 # Shrink-only ratchet, second list: entries the widened NoFakeInProduction scan found (Process*/InProcess*/Session*Store state holders and `new Null*`/`new InMemory*` inside lambda registrations), as path:ImplType. A '#' line above each entry gives the reason. Remove a line once the registration is gone. Kept separate so fake-in-production-baseline.txt is not loosened.
 # in-memory admin session store registered in the TUI host; not yet reviewed for a durable form
-src/Bazaar.Client.Tui.Host.Postgres/ServerTuiWiring.cs:InMemoryAdminSessionStore
 # intentionally process-local (doc 06 'Running-turn registry'): an entry never outlives its lease and a restart ends every lease, so nothing durable exists to recover. Stays listed; no durable form is wanted.
 src/Bazaar.Server.Agents/Turns/Registry/InProcessRunningTurnRegistry.cs:InProcessRunningTurnRegistry
 # in-process subagent trace registered by default; not yet reviewed for a durable form
@@ -20,7 +19,6 @@ src/Bazaar.Server.Hive/HiveComponent.cs:InMemoryHiveCopyLedger
 # fallback inside a lambda when no Postgres provider is composed; the provider replaces it
 src/Bazaar.Server.Hive/HiveComponent.cs:InMemoryHiveGrantStore
 # in-memory acknowledgement store constructed in a host lambda; acknowledgements are lost on restart unless replaced
-src/Bazaar.Server.Host/Composition/GatewayCompositionExtensions.cs:InMemoryClaudeCodeAcknowledgementStore
 # intentionally process-local first implementation (doc 01 'Broadcast mentions', DECISIONS-LOG 'Rate counter'): a sliding one-hour window that resets on restart; a Postgres count may replace it behind IBroadcastRateCounter
 src/Bazaar.Server.Mentions/MentionsComponent.cs:InMemoryBroadcastRateCounter
 # B-04: process-memory narrative default; Narrative.Postgres replaces it when enabled (doc 76 8.4)
