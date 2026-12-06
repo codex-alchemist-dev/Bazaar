@@ -1,6 +1,10 @@
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Kodo.Incidents;
+using Bazaar.Server.Mail.Delivery.Http;
 using Cdax.Kodo.Incidents;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -39,6 +43,32 @@ public sealed class ComponentEnabledWiringTests
 
     private static bool HasMailListenerHost(IServiceCollection services) =>
         services.Any(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType?.Name == "BuiltInMailHostedService");
+
+    private static bool RequeueRoutesMapped(bool? enabled)
+    {
+        var settings = new Dictionary<string, string?>();
+        if (enabled is { } on)
+        {
+            settings["Cdax:Modules:mail-delivery-http:Enabled"] = on ? "true" : "false";
+        }
+
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        var builder = WebApplication.CreateBuilder();
+        using var app = builder.Build();
+        var mapped = app.MapBazaarMailDeliveryRequeueRoutesWhenEnabled(configuration, (_, _) => Task.FromResult(Results.Ok()));
+        var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(s => s.Endpoints).OfType<RouteEndpoint>()
+            .Any(e => e.RoutePattern.RawText == MailDeliveryRequeueRoutes.HeldPath);
+        Assert.Equal(mapped, endpoints);
+        return mapped;
+    }
+
+    [Fact]
+    public void Mail_requeue_routes_are_mapped_only_while_the_delivery_http_component_is_enabled()
+    {
+        Assert.True(RequeueRoutesMapped(enabled: true));
+        Assert.False(RequeueRoutesMapped(enabled: false));
+        Assert.False(RequeueRoutesMapped(enabled: null)); // the component ships off by default
+    }
 
     [Fact]
     public void Mail_builtin_listener_host_is_registered_only_while_the_component_is_enabled()
