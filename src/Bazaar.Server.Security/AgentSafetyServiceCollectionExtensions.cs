@@ -17,8 +17,9 @@ public static class AgentSafetyServiceCollectionExtensions
     /// <summary>
     /// Registers <see cref="KillSwitchEngine"/> (also as <see cref="IKillSwitchReader"/>), the token budget service (through <see cref="TokenBudgetServiceCollectionExtensions.AddAgentTokenBudgets"/>),
     /// <see cref="KillSwitchAuditAdapter"/>, <see cref="AgentContainmentAdapter"/> and the agent session taint reads
-    /// (<see cref="AgentSessionTaintServiceCollectionExtensions.AddAgentSessionTaint"/>), with the in-memory kill switch and
-    /// containment stores unless the host registers durable ones (Postgres: Bazaar.Server.Security.KillSwitch.Postgres) first.
+    /// (<see cref="AgentSessionTaintServiceCollectionExtensions.AddAgentSessionTaint"/>), with fail-closed Unavailable stand-ins
+    /// for the kill switch, containment, nonce and token budget stores unless the host registers durable ones (Postgres) first
+    /// (owner, 2026-12-06: no in-memory fallback in a default install).
     /// All are singletons and use TryAdd, so a host registration made before this call wins.
     /// </summary>
     /// <remarks>
@@ -36,10 +37,10 @@ public static class AgentSafetyServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddAgentTokenBudgets(configuration);
-        services.TryAddSingleton<IKillSwitchStateStore, InMemoryKillSwitchStateStore>();
-        services.TryAddSingleton<IContainmentStateStore, InMemoryContainmentStateStore>();
+        services.TryAddSingleton<IKillSwitchStateStore>(sp => new UnavailableKillSwitchStateStore(SafetyStoreDegradation.Report(sp, "kill-switch-state")));
+        services.TryAddSingleton<IContainmentStateStore>(sp => new UnavailableContainmentStateStore(SafetyStoreDegradation.Report(sp, "containment-state")));
         services.TryAddSingleton<IKillSwitchAuditSink, KillSwitchAuditAdapter>();
-        services.TryAddSingleton<INonceStore, InMemoryNonceStore>();
+        services.TryAddSingleton<INonceStore>(sp => new UnavailableNonceStore(SafetyStoreDegradation.Report(sp, "nonce-store")));
         services.TryAddSingleton<ContainmentReleaseGuard>();
         services.TryAddSingleton<IAgentContainment, AgentContainmentAdapter>();
         services.TryAddSingleton<KillSwitchEngine>();

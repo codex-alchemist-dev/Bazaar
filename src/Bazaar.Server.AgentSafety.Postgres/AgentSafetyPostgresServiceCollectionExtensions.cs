@@ -3,6 +3,7 @@ using Bazaar.Server.AgentSafety.Persistence;
 using Bazaar.Server.Security.KillSwitch;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace Bazaar.Server.AgentSafety.Postgres;
 
@@ -17,8 +18,13 @@ public static class AgentSafetyPostgresServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.Replace(ServiceDescriptor.Singleton<INonceStore, PostgresNonceStore>());
-        services.Replace(ServiceDescriptor.Singleton<IContainmentRecordStore, PostgresContainmentRecordStore>());
+        // Without a data source the nonce store is the fail-closed stand-in (owner, 2026-12-06): no nonce is ever accepted.
+        services.Replace(ServiceDescriptor.Singleton<INonceStore>(sp => sp.GetService<NpgsqlDataSource>() is { } dataSource
+            ? new PostgresNonceStore(dataSource, sp.GetService<TimeProvider>())
+            : new UnavailableNonceStore(SafetyStoreDegradation.Report(sp, "nonce-store"))));
+        services.Replace(ServiceDescriptor.Singleton<IContainmentRecordStore>(sp => sp.GetService<NpgsqlDataSource>() is { } dataSource
+            ? new PostgresContainmentRecordStore(dataSource)
+            : new UnavailableContainmentRecordStore(AgentSafetyDegradation.Report(sp, "containment-records"))));
         return services;
     }
 }

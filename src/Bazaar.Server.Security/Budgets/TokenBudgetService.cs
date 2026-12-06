@@ -66,14 +66,15 @@ public sealed class TokenBudgetService : ITokenBudgetService, IDisposable
 
     private async Task ReportHardStopAsync(string agentId, TokenBudgetDecision decision, CancellationToken ct)
     {
-        if (_ward is null || !Guid.TryParse(agentId, out var id))
+        // No window means the store could not be read (no database), not that the agent spent its quota: nothing to report to the ward.
+        if (_ward is null || decision.Window is null || !Guid.TryParse(agentId, out var id))
         {
             return;
         }
 
         try
         {
-            await _ward.ReportTokenHardStopAsync(id, $"{decision.Window?.ToString() ?? "unknown"} window", ct).ConfigureAwait(false);
+            await _ward.ReportTokenHardStopAsync(id, $"{decision.Window} window", ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

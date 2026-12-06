@@ -11,10 +11,6 @@ src/Bazaar.Server.Components.Backup/BackupComponent.cs:InMemoryBackupRunLog
 src/Bazaar.Server.Diagnostics.Adapters/DiagnosticsModule.cs:InMemoryPendingAttachmentStore
 # intentionally process-local fallback (DECISIONS-LOG round 37, doc 15): CacheRateLimiter falls back to the in-process limiter on a cache timeout, error or missing counter; never fail open, never throw. Whether the strictest limits should fail closed instead is OPEN (owner question).
 src/Bazaar.Server.RateLimits/RateLimitServiceCollectionExtensions.cs:InMemoryRateLimiter
-src/Bazaar.Server.Security/AgentSafetyServiceCollectionExtensions.cs:InMemoryContainmentStateStore
-src/Bazaar.Server.Security/AgentSafetyServiceCollectionExtensions.cs:InMemoryKillSwitchStateStore
-src/Bazaar.Server.Security/AgentSafetyServiceCollectionExtensions.cs:InMemoryNonceStore
-src/Bazaar.Server.Security/Budgets/TokenBudgetServiceCollectionExtensions.cs:InMemoryTokenBudgetStore
 src/Bazaar.Server.Security/Credentials/LeasedCredentialMatcherServiceCollectionExtensions.cs:InMemoryLeasedCredentialMatcher
 src/Bazaar.Server.Security/OwnerApprovalsServiceCollectionExtensions.cs:InMemoryRateBucketStore
 src/Bazaar.Server.Security/Taint/AgentSessionTaintServiceCollectionExtensions.cs:InMemoryAgentSessionDirectory

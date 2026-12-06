@@ -12,14 +12,14 @@ public class TokenBudgetServiceCollectionExtensionsTests
             .Build();
 
     [Fact]
-    public void The_in_memory_store_is_the_default_when_no_durable_store_is_registered()
+    public void The_fail_closed_unavailable_store_is_the_default_when_no_durable_store_is_registered()
     {
         var services = new ServiceCollection();
 
         services.AddAgentTokenBudgets(Configuration());
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<InMemoryTokenBudgetStore>(provider.GetRequiredService<ITokenBudgetStore>());
+        Assert.IsType<UnavailableTokenBudgetStore>(provider.GetRequiredService<ITokenBudgetStore>());
         Assert.IsType<TokenBudgetService>(provider.GetRequiredService<ITokenBudgetService>());
     }
 

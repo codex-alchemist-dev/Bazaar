@@ -39,6 +39,21 @@ public sealed class GitHubRateLimitedException : GitHubApiException
     public DateTimeOffset ResetAt { get; }
 }
 
+/// <summary>
+/// The call was refused before it was sent because the installation's rate state cannot be read (no database), so the API budget is
+/// unknown. Nothing reached GitHub. Fail closed (owner, 2026-12-06).
+/// </summary>
+public sealed class GitHubRateStateUnavailableException : GitHubApiException
+{
+    public GitHubRateStateUnavailableException(long installationId, Exception inner)
+        : base(null, null, $"GitHub call for installation {installationId} refused: the rate state is unavailable (no database).", inner)
+    {
+        InstallationId = installationId;
+    }
+
+    public long InstallationId { get; }
+}
+
 /// <summary>A PR's head moved since the caller last saw it, so its file list no longer matches the approval or review.</summary>
 public sealed class GitHubStaleHeadException : Exception
 {
