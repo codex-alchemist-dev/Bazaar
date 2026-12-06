@@ -1,10 +1,13 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.WorkLife.Scheduler;
 using Bazaar.Server.WorkLife.Scheduler.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 
 namespace Bazaar.Server.WorkLife.Postgres;
 
@@ -43,13 +46,19 @@ public static class WorkLifePostgresServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the Postgres schedule source, availability state store, availability reader, schedule provisioner and capacity store.
-    /// The source and state store replace the scheduler's in-memory ones whichever registers first. Needs an <c>NpgsqlDataSource</c>.
+    /// The source and state store replace the scheduler's refusing defaults whichever registers first; with no <c>NpgsqlDataSource</c> the stand-ins stay and health names the missing database (owner, 2026-12-06). The other stores need an <c>NpgsqlDataSource</c>.
     /// </summary>
     public static IServiceCollection AddBazaarWorkLifePostgres(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.Replace(ServiceDescriptor.Singleton<IAgentScheduleSource, PgAgentScheduleSource>());
-        services.Replace(ServiceDescriptor.Singleton<IAvailabilityStateStore, PgAvailabilityStateStore>());
+        services.Replace(ServiceDescriptor.Singleton<IAgentScheduleSource>(sp =>
+            sp.GetService<NpgsqlDataSource>() is not null
+                ? ActivatorUtilities.CreateInstance<PgAgentScheduleSource>(sp)
+                : new UnavailableAgentScheduleSource(DatabaseDegradation.Report(sp, "work-life-scheduler", "schedule-source", "Work-Life Postgres"))));
+        services.Replace(ServiceDescriptor.Singleton<IAvailabilityStateStore>(sp =>
+            sp.GetService<NpgsqlDataSource>() is { } dataSource
+                ? new PgAvailabilityStateStore(dataSource)
+                : new UnavailableAvailabilityStateStore(DatabaseDegradation.Report(sp, "work-life-scheduler", "availability-store", "Work-Life Postgres"))));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IAgentScheduleProvisioner, PgAgentScheduleProvisioner>();
         services.TryAddSingleton<IAgentAvailabilityReader, PgAgentAvailabilityReader>();

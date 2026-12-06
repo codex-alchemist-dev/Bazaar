@@ -95,6 +95,9 @@ Task ApplyAsync(AgentId agent, AgentCapacityChanged change);            // from 
 ```
 Only events with `affects_availability` change availability; `schedule.calendar_availability_kinds` (default empty) can add kinds.
 
+**No database, no memory fallback [PROPOSED] (owner decision 2026-12-06, decision card "Remove fallbacks", recorded in #2377; this section pending the owner's confirmation).** With no database `IAgentScheduleSource` is `UnavailableAgentScheduleSource` (no agent has a schedule, so the scheduler moves nobody) and `IAvailabilityStateStore` is `UnavailableAvailabilityStateStore` (a load finds no state, a save throws `PartUnavailableException`). The host still starts, the stand-in reports a degraded part to health naming the missing database (BAZAAR-COMPONENTS.md section 4.3), and the in-memory class remains only as a test fake that tests register themselves.
+
+
 ### Settings [PROPOSED]
 Keys owned here. The registry and the audit entry on change are doc 03's; the setup wizard and advanced settings surface them (docs 27, 32). Floors (provider states, taint, DM reading) cannot be lowered by any of these.
 

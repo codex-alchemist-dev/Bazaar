@@ -11,6 +11,7 @@
     <PackageReference Include="Microsoft.Extensions.Hosting" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Degradation.Abstractions\Bazaar.Degradation.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.SleepWake.Abstractions\Bazaar.Server.SleepWake.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Watchdog.Abstractions\Bazaar.Server.Watchdog.Abstractions.csproj" />

@@ -104,6 +104,7 @@ public sealed class AuthHandoffEndpointTests
         builder.Logging.AddProvider(log);
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         var config = new ConfigurationBuilder().AddInMemoryCollection(settings ?? new() { ["signin:enabled"] = "true" }).Build();
+        builder.Services.AddSingleton<IHandoffCodeStore, InMemoryHandoffCodeStore>();
         new SignInComponent().AddServices(builder.Services, config);
         builder.Services.AddSingleton<TimeProvider>(time);
         if (tokens is not null) builder.Services.AddSingleton<ITokenService>(tokens);

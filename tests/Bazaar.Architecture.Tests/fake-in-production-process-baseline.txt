@@ -9,11 +9,5 @@ src/Bazaar.Server.Constellation/ConstellationComponent.Memory.cs:NullMemoryLexic
 src/Bazaar.Server.Mentions/MentionsComponent.cs:InMemoryBroadcastRateCounter
 # B-04: fallback sink when the host has no IAuditLog; the composed host always has one
 src/Bazaar.Server.SleepWake/SleepWakeComponent.cs:NullSleepWakeEventSink
-# B-04: process-memory schedule default; SleepWake.Postgres replaces it when enabled (doc 75 5.10)
-src/Bazaar.Server.SleepWake/SleepWakeComponent.cs:SessionSleepScheduleStore
-# B-04: process-memory transition default; SleepWake.Postgres replaces it when enabled (doc 75 5.3)
-src/Bazaar.Server.SleepWake/SleepWakeComponent.cs:SessionSleepTransitionStore
 # B-04: fallback sink when the host has no IAuditLog; the composed host always has one
 src/Bazaar.Server.Watchdog/WatchdogComponent.cs:NullWatchdogEventSink
-# TryAdd fallback only: PostgresAdminSessionStore (Bazaar.Server.SignIn.Postgres, AddBazaarAdminSessionsPostgres) replaces it in the composed host and the resident TUI (doc 51 "Durable sessions"); in-memory stays for tests and no-database runs
-src/Bazaar.Server.WebAdmin/WebAdminComponent.cs:InMemoryAdminSessionStore
