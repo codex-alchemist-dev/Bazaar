@@ -1,6 +1,6 @@
 # 77. Status incidents and support (public status page publishing, ticketing)
 
-Status: PROPOSED. Design intent only; nothing here is built. The owner's direction of 2026-11-19 to adopt Resibo's status page and support ticketing features into Bazaar, as separate modules where they conflict with Bazaar's design, is DECIDED (owner, 2026-11-19, relayed by the coordinating session). The module names, contracts, tables, settings and capability names below are PROPOSED. Resibo material is design input, not code to import. Owner questions: section 14.
+Status: PROPOSED. Design intent. As-built note (status unchanged): `Bazaar.Server.StatusIncidents` (with its sinks, subscribers and Kodo bridge) and `Bazaar.Server.Support` (with its Postgres store and GC bridge) are built (#2169, #2203). Nothing else is built. The owner's direction of 2026-11-19 to adopt Resibo's status page and support ticketing features into Bazaar, as separate modules where they conflict with Bazaar's design, is DECIDED (owner, 2026-11-19, relayed by the coordinating session). The module names, contracts, tables, settings and capability names below are PROPOSED. Resibo material is design input, not code to import. Owner questions: section 14.
 Depends on: 02-wire-protocol-and-sync.md (HTTP surface, `/ws` stream registry, `/status` format), 03-server-host-and-providers.md (status listener, bind floor, settings registry), 04-postgres-schema-and-migrations.md, 14-identity-service-and-passport.md (`ISecretStore`, signing key custody), 15-security-taint-and-approvals.md (approval tiers, taint, `audit_log`), 22-email-subsystem.md (external-only email), 23-observatory-and-usage.md (status page contents, telemetry allow-list), 32-remote-access-auth-and-privacy.md (roles, passkey sign-in), 39-conduit-remote-connectivity.md (scopes, offers), 40-core-feature-modules-audit.md (module layout), 43-telemetry-and-crash-reporting.md (crash reports), 45-onboarding.md (Michi tours), 46-kodo-health-module.md (incident mode, health contract, section 12.4 public page), 48-gap-decisions-security-identity.md (custom roles, audit, erasure), 51-web-admin-module.md (admin panel ports), `BAZAAR-COMPONENTS.md` (sections 4.2 Principal, 5 migrations, 6 boundaries).
 Used by: 46 (Kodo public page, section 12.4, superseded in part, see section 12), 72 (access-grant reasons, sibling doc in the same change set; its side is OPEN here), 51 (optional admin sections), 45 (two new tours), 28, 29, 30 (client panes).
 
@@ -162,7 +162,7 @@ A snapshot is a small set of static files, rendered by the server:
 | `status.css` | Styling (the page loads no external font, script or image) |
 | `freshness.js` | Optional, same-origin, no network calls: compares the current time with `valid_until` and shows a "this page may be out of date" banner |
 | `status.json` | The same data for programs (schema `bazaar.status/1`: `generatedAt`, `validUntil`, `components[]`, `incidents[]`, `maintenance[]`, `uptime`) |
-| `status.json.sig` | Detached Ed25519 signature over the canonical JSON (RFC 8785), if signing is on |
+| `status.json.sig` | Detached signature over the canonical JSON (RFC 8785), if signing is on. The file is `alg=`, `key=` and `sig=` lines, so a verifier chooses the algorithm by name. **PROPOSED (2026-11-30, owner pending):** until an Ed25519 engine is bound in Identity (doc 14), `alg` is `ecdsa-p256-sha256` (IEEE P1363 `r \|\| s`, base64) and `key` is `status-<version>`; `ed25519` is added later without a format change |
 | `feed.atom` | Atom feed of incident updates |
 | `history/<yyyy-mm>.json` | Resolved incidents by month (older ones are not re-rendered into the main page) |
 
@@ -609,3 +609,14 @@ Built in `src/` (PRs #2169, the doc 77 Postgres PR and the optional-modules PR):
 - `Support.Sla` is not built: section 9.9 names no fields, targets or rules. The `/public-status/*` route is not built (needs an Abstractions port and a Host edit). `support.agent.cooldown_minutes` defaults to 5.
 - `StatusIncidents.IdentitySigner` is not built: Identity has no asymmetric key kind or sign-bytes and public-key-export port (only HMAC bearer tokens), and section 7 needs a detached Ed25519 signature.
 - `PeerToPeer` exposure is treated as `Public` (the protective reading) until question 5 is answered. The Kodo bridge derives its single incident from the `frozen` state with ref `incident-mode`, because Kodo's snapshot has no incident id.
+
+### Owner doc gaps found while building the follow-ups (2026-11-30, PROPOSED)
+
+- Section 9.9 (`Support.Sla`): names "priorities and response targets" only. Needed before any code: fields, targets, clocks, pause rules.
+- Section 16 and section 4.3 (`Subscribers`): no subscriber table, so no store exists. Needed: list, consent note, delivered keys; the audit kinds and the capability that manages the list.
+- Section 7.5: the `/public-status/*` route needs a port in `StatusIncidents.Abstractions` that exposes the latest bundle, plus a Host route mapping.
+- Sections 9.2 and 11 (client panes): the wire records and routes for tickets, status publishing, Reimport and hardware upload are specified nowhere; the route modules named in the wire-route PRs follow the pane ports. Pane mnemonics beyond `sup`, `supn`, `supq`, `stat` and `statp` (for example `reim`, `hw`, `kwatch`, `ksleep`) are picks, not doc names.
+
+### Wire routes as built (2026-11-30, PROPOSED, owner confirmation pending)
+
+`Bazaar.Server.Support.Http`: `GET support/access`, `GET|POST support/tickets`, `GET support/tickets/{id}`, `POST .../messages`, `.../status`, `.../assign`, `GET .../links`, `GET support/incidents/open`. A denied thread read looks like a missing ticket. `Bazaar.Server.StatusIncidents.Http`: `GET status/overview`, `GET status/maintenance`, `POST status/incidents/{id}/lint`, `PUT .../updates/{seq}`, `GET .../preview`, `POST .../publish`; owner and human callers only. Publish checks `status.incident.publish`, then the preview content hash (stale hash is 409 and publishes nothing). The preview is the incident title plus phase-prefixed updates, not the rendered public page: showing the exact page needs a snapshot-preview API in the module. A new update is accepted only at sequence max plus one, and an edit cannot change an update's phase.

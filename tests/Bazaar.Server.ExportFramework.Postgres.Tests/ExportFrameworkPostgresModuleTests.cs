@@ -14,8 +14,9 @@ public sealed class ExportFrameworkPostgresModuleTests
 
         Assert.Equal("export-framework-postgres", manifest.Id);
         Assert.Equal(ComponentKind.Provider, manifest.Kind);
-        Assert.False(manifest.EnabledByDefault);
-        Assert.Equal(["export-framework"], manifest.DependsOn);
+        Assert.True(manifest.EnabledByDefault);
+        Assert.Empty(manifest.DependsOn);
+        Assert.Equal(["export-framework"], manifest.SoftDependsOn);
         Assert.False(string.IsNullOrWhiteSpace(manifest.Description));
         Assert.NotEmpty(manifest.TagList);
     }

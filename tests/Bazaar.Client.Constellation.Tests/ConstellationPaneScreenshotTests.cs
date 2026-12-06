@@ -1,8 +1,9 @@
+using System.Globalization;
+using System.Text;
 using Avalonia.Controls;
-using Avalonia.VisualTree;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
-using System.Globalization;
+using Avalonia.VisualTree;
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Constellation;
 using Bazaar.Client.Core.Panes;
@@ -10,17 +11,16 @@ using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Panes;
 using Cdax.Constellation.Renderer;
 using Cdax.Constellation.Renderer.Core;
-using System.Text;
 
 namespace Bazaar.Client.Constellation.Tests;
 
-/// <summary>Doc 93 / doc 19 look of the Skia pane: a captured frame is not blank and is dominated by the night-sky ground.</summary>
+/// <summary>The pane lists its nodes beside the graph surface and can be captured as a frame. The graph itself is drawn by Vulkan only; headless has no device, so the frame carries the error and the node list.</summary>
 public class ConstellationPaneScreenshotTests
 {
     private static readonly string[] _kinds = ["gc", "task", "pr", "commit", "note", "screenshot"];
 
     [AvaloniaFact]
-    public void Pane_draws_coloured_stars_on_a_black_ground_and_can_be_saved_as_a_screenshot()
+    public void Pane_lists_every_node_and_can_be_saved_as_a_screenshot()
     {
         var nodes = new StringBuilder();
         var edges = new StringBuilder();

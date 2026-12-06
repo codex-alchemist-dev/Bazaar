@@ -138,6 +138,8 @@ internal static class Program
         var gcList = new GcListViewModel(gcChats.Open, gc => GcListViewModel.LastReadFrom(cursors, gc));
         // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
         var sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(SharedWireCursorPath()), "panes-" + Environment.MachineName.ToLowerInvariant(), "windows", "bazaar-windows");
+        // Agent presence rides the panes' socket (docs/design/23): the Presence pane reads it.
+        var presence = Bazaar.Client.Presence.PresenceWiring.Attach(sharedWire.Client);
         sharedWire.Start();
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
@@ -147,6 +149,7 @@ internal static class Program
             .GetAwaiter()
             .GetResult();
         var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current, "windows", projectId);
+        var paneRefresh = new Bazaar.Client.Abstractions.Panes.PaneRefresh();
         var athanorModule = new AthanorPaneModule();
         var modules = WindowsModules.Create(athanorModule);
         // The four view actions (doc 41c section 6) go to the navigator, the command runner and the preference store. The surface is bound
@@ -176,7 +179,11 @@ internal static class Program
                 .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))
                 .WithGitGui(ClientServer.Current)
                 .WithCommunity(ClientServer.Current)
+                .WithOptionalPanes(ClientServer.Current, ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), WindowsChatSettings.ClientBuild)
                 .WithHiveGrants(sharedWire.Requester)
+                .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(sharedWire.Requester))
+                .With<Bazaar.Client.Abstractions.Panes.PaneRefresh>(paneRefresh)
+                .With<Bazaar.Client.Presence.Abstractions.IAgentPresenceView>(presence)
                 .WithSoulProfiles(ClientServer.Current)
                 // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
                 .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}"))),
@@ -263,7 +270,13 @@ internal static class Program
             {
                 // No flag and no first-run screen chose the panes: the layout document places them (doc 41 section 4.12).
                 // With no layout the window keeps its plain start content, as before.
-                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, message => Console.Error.WriteLine($"Bazaar: {message}")).View is { } layoutView)
+                // The Terminal tab opens on a shell: a tab has no other moment to start one.
+                if (registry.Contains(PaneKinds.Terminal) && terminals.Sessions.Count == 0)
+                {
+                    terminals.OpenLocal();
+                }
+
+                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, paneFeeds, message => Console.Error.WriteLine($"Bazaar: {message}"), paneRefresh).View is { } layoutView)
                 {
                     window.Content = layoutView;
                     paneView = layoutView;
@@ -343,6 +356,7 @@ internal static class Program
             gcChats.DisposeAsync().AsTask().GetAwaiter().GetResult();
             athanor?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             studio?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            presence.Dispose();
             sharedWire.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminals.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminalWire?.DisposeAsync().AsTask().GetAwaiter().GetResult();

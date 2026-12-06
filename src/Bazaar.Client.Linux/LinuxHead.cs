@@ -26,6 +26,7 @@ using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
 using Bazaar.Client.Hive;
 using Bazaar.Client.LayoutHost;
+using Bazaar.Client.Linux.Constellation;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Modules;
 using Bazaar.Client.Motion;
@@ -38,6 +39,8 @@ using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Client.Posture;
 using Bazaar.Client.Preferences;
 using Bazaar.Client.Preferences.Abstractions;
+using Bazaar.Client.Presence;
+using Bazaar.Client.Presence.Abstractions;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
 using Bazaar.Client.SharedWire;
@@ -98,7 +101,9 @@ internal sealed class LinuxHead : IAsyncDisposable
     private readonly EditorThemeSync? _themeSync;
     private readonly AthanorPaneModule? _athanorModule;
     private readonly SharedWireClient _sharedWire;
+    private readonly PresenceReceiver _presence;
     private PaneModelFeeds _feeds = new();
+    private readonly PaneRefresh _paneRefresh = new();
     private int _disposed;
 
     private LinuxHead(LinuxHeadOptions options)
@@ -116,6 +121,12 @@ internal sealed class LinuxHead : IAsyncDisposable
             log($"Bazaar: {ex.Message}");
         }
 
+        // The dev environment (BAZAAR_TOKEN) is a signed-in token for the panes too, so the pane routes and the chat agree on who is connected.
+        if (options.Settings is { Token: { Length: > 0 } devToken } && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(ChatConnectionSettings.TokenVariable)))
+        {
+            ClientCredential.Use(() => devToken);
+        }
+
         // The saved session was loaded by Program.Main before the window (LinuxClientSessions.StartCredential), so the pane feeds carry it.
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
         _feeds = ServerPaneFeeds.Create(ClientServer.Current, "linux", options.ProjectId);
@@ -123,6 +134,8 @@ internal sealed class LinuxHead : IAsyncDisposable
         Directory.CreateDirectory(options.Paths.StateDirectory);
         // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
         _sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(Path.Combine(options.Paths.StateDirectory, "panes-cursors.json")), "panes-" + Environment.MachineName.ToLowerInvariant(), "linux", options.ClientBuild);
+        // Agent presence rides the panes' socket (docs/design/23): the Presence pane and the head's other presence views read it.
+        _presence = PresenceWiring.Attach(_sharedWire.Client);
         _sharedWire.Start();
         // Server terminals attach over their own wire connection, made only when a server is configured and started on the first attach.
         _terminalWire = options.Settings is { } server
@@ -158,13 +171,18 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         var context = new PaneModuleContext(Report: message => log($"Bazaar: {message}"))
             .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
+            .With(LinuxConstellationGpu.Create())
             .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
             .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
             .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(Bazaar.SupportBundle.ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
             .WithGitGui(ClientServer.Current)
             .WithCommunity(ClientServer.Current)
+            .WithOptionalPanes(ClientServer.Current, options.Paths.StateDirectory, options.ClientBuild)
             .WithHiveGrants(_sharedWire.Requester)
+            .With<PaneRefresh>(_paneRefresh)
+            .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(_sharedWire.Requester))
+            .With<IAgentPresenceView>(_presence)
             .WithSoulProfiles(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
         context = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(_gcList);
@@ -214,7 +232,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             _terminals.OpenLocal();
         }
 
-        if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, _feeds, message => log($"Bazaar: {message}")) is { View: { } layoutView } layout)
+        if (!HasPaneFlag(options) && LinuxLayout.Build(Registry, options.Paths.StateDirectory, _feeds, message => log($"Bazaar: {message}"), _paneRefresh) is { View: { } layoutView } layout)
         {
             _slot.Content = layoutView;
             ShownKind = layout.FirstKind;
@@ -345,6 +363,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         _options.Updates.Coordinator.NoticeChanged -= _banner.Show;
         _themeSync?.Dispose();
+        _presence.Dispose();
         await _sharedWire.DisposeAsync().ConfigureAwait(false);
         await _gcChats.DisposeAsync().ConfigureAwait(false);
 
@@ -395,11 +414,17 @@ internal sealed class LinuxHead : IAsyncDisposable
         }
         else
         {
-            _slot.Content = new ScrollViewer { Content = PaneHost.Build([fallback], Registry) };
+            _slot.Content = HostPane(fallback);
         }
 
         ShownKind = paneKind;
     }
+
+    // Most panes scroll in a stack. The Constellation sizes itself to the space it is given, so it sits in the slot directly: a stack or
+    // scroll viewer would measure it with unlimited height and leave it at its minimum in the corner.
+    private Control HostPane(PaneDescriptor descriptor) => descriptor.Kind == PaneKinds.Constellation
+        ? new Border { Margin = new Thickness(16), Child = Registry.CreateView(Registry.Create(descriptor)) }
+        : new ScrollViewer { Content = PaneHost.Build([descriptor], Registry) };
 
     /// <summary>Reads the pane's model from the server off the UI thread, then replaces the loading text if the person is still on that pane.</summary>
     private async Task LoadPaneAsync(string paneKind, PaneDescriptor fallback)
@@ -408,7 +433,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             if (ShownKind != paneKind || Volatile.Read(ref _disposed) != 0) return;
-            _slot.Content = new ScrollViewer { Content = PaneHost.Build([descriptor], Registry) };
+            _slot.Content = HostPane(descriptor);
         });
     }
 

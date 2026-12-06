@@ -31,6 +31,24 @@ public static class VaultEndpoints
         return routes;
     }
 
+    /// <summary>
+    /// The Vault the request names, or this instance's own Vault (<c>Memory:Vault:VaultId</c>) when it names none or the empty id (doc 18:
+    /// the search route takes no vault). Clients have no other way to learn the id, so an unset one is the normal case for them.
+    /// </summary>
+    private static bool TryVaultId(HttpContext http, out Guid vaultId)
+    {
+        var asked = http.Request.Query["vault"].ToString();
+        if (asked.Length > 0 && Guid.TryParse(asked, out vaultId) && vaultId != Guid.Empty) return true;
+        if (asked.Length > 0 && !Guid.TryParse(asked, out _))
+        {
+            vaultId = Guid.Empty;
+            return false;
+        }
+
+        var configured = http.RequestServices.GetService<Microsoft.Extensions.Configuration.IConfiguration>()?["Memory:Vault:VaultId"];
+        return Guid.TryParse(configured, out vaultId) && vaultId != Guid.Empty;
+    }
+
     // A RequestDelegate maps each route to the guard and the run without a lambda per route in the host.
     private static RequestDelegate Route(
         Func<HttpContext, Func<HttpContext, PrincipalRef, Task<IResult>>, Task<IResult>> guard,
@@ -47,7 +65,7 @@ public static class VaultEndpoints
         var services = http.RequestServices;
         var options = services.GetRequiredService<VaultHttpOptions>();
         var q = http.Request.Query;
-        if (!Guid.TryParse(q["vault"].ToString(), out var vaultId)) return Error(StatusCodes.Status400BadRequest, "bad_request");
+        if (!TryVaultId(http, out var vaultId)) return Error(StatusCodes.Status400BadRequest, "bad_request");
         var text = q["q"].ToString();
         var project = q["project"].ToString();
         var type = q["type"].ToString();
@@ -97,7 +115,7 @@ public static class VaultEndpoints
     private static async Task<IResult> ReadVaultDocAsync(HttpContext http, PrincipalRef principal)
     {
         var q = http.Request.Query;
-        if (!Guid.TryParse(q["vault"].ToString(), out var vaultId)
+        if (!TryVaultId(http, out var vaultId)
             || !Guid.TryParse(q["doc"].ToString(), out var docId)
             || !int.TryParse(q["ordinal"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var ordinal))
             return Error(StatusCodes.Status400BadRequest, "bad_request");

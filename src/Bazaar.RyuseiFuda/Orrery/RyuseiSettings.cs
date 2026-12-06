@@ -1,5 +1,5 @@
-using Bazaar.Server.Settings;
 using System.Xml;
+using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.RyuseiFuda.Orrery;

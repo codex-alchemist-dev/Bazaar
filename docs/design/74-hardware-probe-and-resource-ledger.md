@@ -1,6 +1,6 @@
 # 74. Hardware probe and resource ledger
 
-Status: PLANNED. Design intent only; no code, migration or pane exists yet for either module. The owner's direction of 2026-11-19 to adopt Resibo's hardware detection and tiering, live resource ledger, live diagnostic and capability drift check into Bazaar as separate modules is DECIDED (as direction; module names below are working names). Every design detail is PROPOSED unless it restates a DECIDED item. Owner questions: 8 (section 16).
+Status: PLANNED. As-built note (status unchanged): `Bazaar.Server.HardwareProbe` (with Windows, Linux, Vulkan, Postgres and report-import parts, #2154, #2239) and `Bazaar.Server.ResourceLedger` (with Postgres, #2154, #2239) are built. Anything not listed there is not built. The owner's direction of 2026-11-19 to adopt Resibo's hardware detection and tiering, live resource ledger, live diagnostic and capability drift check into Bazaar as separate modules is DECIDED (as direction; module names below are working names). Every design detail is PROPOSED unless it restates a DECIDED item. Owner questions: 8 (section 16).
 Depends on: 03-server-host-and-providers.md (provider seam, settings registry, configurability rule), 04-postgres-schema-and-migrations.md (conventions), 16-agent-vms-and-environments.md (VM sizing, which this doc feeds), 31-local-coworker-npu.md (execution-provider chain, placement verification), 40-core-feature-modules-audit.md and BAZAAR-COMPONENTS.md (module shape, soft dependencies, `Principal` in section 4.2), 45-onboarding.md (setup plan and steps), 46-kodo-health-module.md (probe catalogue, module health contract), `constellation-render-core.md` and `constellation-scale-and-lod.md` (renderer tiers and budgets), 43-telemetry-and-crash-reporting.md (fingerprint and issue sink).
 Used by: 16, 31, 45, 46, the Constellation renderer budgets, `Bazaar.Server.Vms`, `Bazaar.Client.LocalInference`, the issue filer module (sibling adoption doc, number OPEN).
 
@@ -391,7 +391,7 @@ Bazaar's initial checks (all PROPOSED), each an example of a graceful fallback t
 | Check id | Expected | Actual read from |
 |---|---|---|
 | `local.execution_provider` | the best provider the profile says is available (doc 31: NPU, then GPU, then CPU) | the running session's `SessionInfo` and its placement report (95 percent of nodes on the NPU, no attention or KV op on CPU) |
-| `renderer.backend` | Vulkan where the profile shows a usable Vulkan device (`constellation-render-core.md`) | the renderer in use; Skia fallback reported when Vulkan was available |
+| `renderer.backend` | Vulkan where the profile shows a usable Vulkan device (`constellation-render-core.md`) | the renderer in use (`vulkan`, or `none` with the reason; `none` is an error state, not a fallback) |
 | `runtime.dotnet_version` | the target runtime from `global.json` or newer (CLAUDE.md forward-facing rule) | the running runtime version; an install on an older runtime is drifted |
 | `runtime.api_path` | no obsolete code path active | a module-declared shim flag, registered in the PR that adds a shim |
 | `vm.virtualization` | hardware virtualization on when the VM backend is configured | the profile's `Virtualization` facet versus the backend's reported mode |
@@ -517,7 +517,7 @@ Section 6 of the scale doc already says tiers come from measured device capabili
 |---|---|
 | PC tier (2M instances, 1.5 GB resident GPU) | device class Desktop or Server and `Graphics` tier at least `Standard`, GPU device-local heap at least the cap with the 10 percent headroom |
 | Phone tier (300k instances, 256 MB resident GPU) | device class Phone or Tablet, or `Graphics` tier `Light` |
-| Floor (Skia fallback or reduced caps) | `Graphics` tier `Floor`, no usable Vulkan device, or client has no cached report |
+| Floor (reduced caps; no device is an error, not a tier) | `Graphics` tier `Floor`, no usable Vulkan device, or client has no cached report |
 
 The renderer adds a **runtime adaptive frame budget**: it reports its GPU frame time p95 to the diagnostic sink (`constellation.frame`, expected `CpuBound` or `Negligible` on CPU side, with GPU time as the measured value); if p95 exceeds 14 ms (60 fps target) for the window it steps down one cap (instance count, then resident tiles) and records a `renderer.tier_stepdown` finding. Stepping up again requires a profile or manual action, not a timer, so the renderer does not oscillate. This reuses the scale doc's own measured numbers (for example 1.49 GiB resident at 100M nodes on the Arc B580) as tier-table entries. The Skia-fallback case is a capability drift finding (`renderer.backend`) when Vulkan was available.
 
@@ -621,3 +621,11 @@ Built in `src/` (PRs #2154, #2203-series Postgres PRs): `Bazaar.Server.HardwareP
 - `LeaseMode.Queue` is not built (no migration 0003 queue table); queue requests answer `PolicyDenied`.
 - The Vulkan provider is a port (`IVulkanDeviceSource`), because the client Vulkan library cannot be referenced from a server module.
 - Work packages 10 to 15 (VM integration, renderer mapping, inference selector, Setup step, client and Android modules, benchmark lane) are not built.
+
+### Wire routes as built (2026-11-30, PROPOSED, owner confirmation pending)
+
+`Bazaar.Server.HardwareProbe.Http`: `POST /api/hardware/v1/profile` (owner or human uploads a profile, receives a `TierReport`; device id `server` and device class `server` are refused; body, fact and note counts are capped) and `GET /api/hardware/v1/profile/{deviceId}` (owner only, per section 5.6). The caller's principal has no device binding, so a human could upload under another member's device id; binding the upload to the connection's device is an owner decision.
+
+### Safe defaults added (2026-11-30, PROPOSED, coordinator-approved, owner confirmation pending)
+
+The profile upload route accepts a profile only for the device the authenticated credential is bound to (`HttpCallerItems.BoundDeviceId`, set by the caller authenticator from `AuthResult.DeviceId`): a mismatch is 403 `device_mismatch`, a credential with no binding is 403 `device_unbound` (even for the owner), and neither writes anything. Both refusals write the audit kind `hardware.upload.denied` (claimed device, bound device or null, fixed reason code, nothing from the profile body). Clients must therefore upload with the enrolment device id as `DeviceId`; a token-only login can no longer upload a profile.

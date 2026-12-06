@@ -1,7 +1,7 @@
 Golden frame: WireGcMessage
 Codec: json (text)
-Protocol: 1.2
-Schema hash: sha256:8c067db7860e5b87cfd2e845d4ddf888a4e5494695e6ec38901252ef3934dd1b
+Protocol: 1.4
+Schema hash: sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133
 Payload record: Bazaar.Contracts.Wire.WireGcMessage
 Envelope: v=1 t=gc.message k=evt id=vector-1 s=gc:0196a6f0-0000-7000-8000-000000000001 n=7 ts=2026-11-19T05:36:12.345Z
 Frame length: 546 bytes

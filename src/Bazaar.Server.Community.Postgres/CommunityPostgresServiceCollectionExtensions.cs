@@ -24,7 +24,8 @@ public static class CommunityPostgresServiceCollectionExtensions
         services.TryAddSingleton<ICommunityPolicySource>(sp => new PlatformPolicySource(sp.GetRequiredService<PlatformPolicyLoader>()));
         services.TryAddSingleton<ICommunityLogReader>(sp => new NpgsqlCommunityLogReader(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<ICommunityDraftStore>(sp => new NpgsqlCommunityDraftStore(sp.GetRequiredService<NpgsqlDataSource>()));
-        services.TryAddSingleton<ICommunityActionSql>(sp => new NpgsqlCommunityActionSql(sp.GetRequiredService<NpgsqlDataSource>()));
+        // The action body is sealed (doc 63 section 9, class A): resolving the action SQL needs the column sealer, and fails closed without it.
+        services.TryAddSingleton<ICommunityActionSql>(sp => new NpgsqlCommunityActionSql(sp.GetRequiredService<NpgsqlDataSource>(), (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer))));
         return services;
     }
 }

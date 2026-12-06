@@ -1,18 +1,11 @@
 # Shrink-only ratchet, second list: entries the widened NoFakeInProduction scan found (Process*/InProcess*/Session*Store state holders and `new Null*`/`new InMemory*` inside lambda registrations), as path:ImplType. A '#' line above each entry gives the reason. Remove a line once the registration is gone. Kept separate so fake-in-production-baseline.txt is not loosened.
 # in-memory admin session store registered in the TUI host; not yet reviewed for a durable form
-src/Bazaar.Client.Tui.Host.Postgres/ServerTuiWiring.cs:InMemoryAdminSessionStore
-# in-process registry of running turns registered by default; not yet reviewed whether it needs a durable form
+# intentionally process-local (doc 06 'Running-turn registry'): an entry never outlives its lease and a restart ends every lease, so nothing durable exists to recover. Stays listed; no durable form is wanted.
 src/Bazaar.Server.Agents/Turns/Registry/InProcessRunningTurnRegistry.cs:InProcessRunningTurnRegistry
 # in-process subagent trace registered by default; not yet reviewed for a durable form
 src/Bazaar.Server.CodingStore/CodingStoreTraceServiceCollectionExtensions.cs:InProcessSubagentTrace
 # in-process tool-call trace registered by default; not yet reviewed for a durable form
 src/Bazaar.Server.CodingStore/CodingStoreTraceServiceCollectionExtensions.cs:InProcessToolCallTrace
-# fallback inside a lambda when no Postgres provider is composed; the provider replaces it
-src/Bazaar.Server.CompanyMemory/CompanyMemoryComponent.cs:InMemoryCompanyDecisionStore
-# default registered by lambda; CompanyMemory.Postgres replaces it
-src/Bazaar.Server.CompanyMemory/CompanyMemoryComponent.cs:InMemoryDecisionLinkIndex
-# fallback inside a lambda when no Postgres provider is composed; the provider replaces it
-src/Bazaar.Server.CompanyMemory/CompanyMemoryComponent.cs:InMemoryKnowledgePageStore
 # null lexical index constructed inside a lambda when no index is composed; search degrades to none
 src/Bazaar.Server.Constellation/ConstellationComponent.Memory.cs:NullMemoryLexicalIndex
 # B-04: process-memory run store default; ExportFramework.Postgres replaces it when enabled (doc 76 5.4)
@@ -26,9 +19,8 @@ src/Bazaar.Server.Hive/HiveComponent.cs:InMemoryHiveCopyLedger
 # fallback inside a lambda when no Postgres provider is composed; the provider replaces it
 src/Bazaar.Server.Hive/HiveComponent.cs:InMemoryHiveGrantStore
 # in-memory acknowledgement store constructed in a host lambda; acknowledgements are lost on restart unless replaced
-src/Bazaar.Server.Host/Composition/GatewayCompositionExtensions.cs:InMemoryClaudeCodeAcknowledgementStore
-# in-memory trusted key store registered as the TryAdd default; not yet reviewed whether a durable store replaces it in the composed host
-src/Bazaar.Server.Host/Composition/ModuleHostCompositionExtensions.cs:InMemoryTrustedKeyStore
+# intentionally process-local first implementation (doc 01 'Broadcast mentions', DECISIONS-LOG 'Rate counter'): a sliding one-hour window that resets on restart; a Postgres count may replace it behind IBroadcastRateCounter
+src/Bazaar.Server.Mentions/MentionsComponent.cs:InMemoryBroadcastRateCounter
 # B-04: process-memory narrative default; Narrative.Postgres replaces it when enabled (doc 76 8.4)
 src/Bazaar.Server.Narrative/NarrativeComponent.cs:InProcessNarrativeStore
 # B-04: fallback sink when the host has no IAuditLog; the composed host always has one
