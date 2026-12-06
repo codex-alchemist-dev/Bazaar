@@ -566,6 +566,9 @@ The client's sign-in ends at `bazaar://signin?code=...` (doc 32 section 4). The 
 
 One client module, `Bazaar.Client.Walkthrough` with `.Abstractions` and `.Avalonia`, adds no code to Client.Core. It is a short card shown once after sign-in. It guides the person through the first three real actions and uses their own company (section 2.4: no sample data). It is separate from the keyboard-first tour (section 2.3), which teaches navigation; this one teaches what to do first.
 
+**No database, no memory fallback [PROPOSED] (owner decision 2026-12-06, decision card "Remove fallbacks", recorded in #2377; this section pending the owner's confirmation).** With no database `IWalkthroughPrefsStore` is `UnavailableWalkthroughPrefsStore`: `GET`/`PUT /prefs/walkthrough` answer 503 `unavailable` and nothing is kept in process memory. Each stand-in reports a degraded part to health naming the missing database (BAZAAR-COMPONENTS.md section 4.3), the host still starts, and the in-memory class remains only as a test fake that tests register themselves.
+
+
 - **Steps.** Welcome, create the company, meet the first agent, give a first task, done. Every step is skippable. Nothing advances by itself and nothing depends on animation or a timer (section 2.2); the card has no motion, so reduced motion needs no substitute.
 - **Real actions, not copies.** A step's button opens the real screen (create-company, the agent's profile, the task composer) through the `IWalkthroughActions` port. The head wires those to the shell.
 - **Done is a server fact.** A step shows as done when the server reports it (`IWalkthroughFactsSource`: company exists, first agent name, a first task given). A returning person whose company already exists starts at the first step not yet done. If the server cannot be asked, the walkthrough still works and says so.

@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Bazaar.Contracts.HardwareProbe;
@@ -55,8 +56,21 @@ public static partial class HardwareProbeEndpoints
         Func<HttpContext, PrincipalRef, Task<IResult>> run,
         bool ownerOnly) =>
         async http => await (await guard(http, (h, principal) =>
-            Allowed(principal, ownerOnly) ? run(h, principal) : Task.FromResult(Error(StatusCodes.Status403Forbidden, "denied")))
+            Allowed(principal, ownerOnly) ? RunOrUnavailableAsync(run, h, principal) : Task.FromResult(Error(StatusCodes.Status403Forbidden, "denied")))
             .ConfigureAwait(false)).ExecuteAsync(http).ConfigureAwait(false);
+
+    // A host with no database has no profile store: the refusal becomes 503, not a server error (owner, 2026-12-06).
+    private static async Task<IResult> RunOrUnavailableAsync(Func<HttpContext, PrincipalRef, Task<IResult>> run, HttpContext http, PrincipalRef principal)
+    {
+        try
+        {
+            return await run(http, principal).ConfigureAwait(false);
+        }
+        catch (PartUnavailableException)
+        {
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
+    }
 
     private static bool Allowed(PrincipalRef principal, bool ownerOnly) =>
         string.Equals(principal.Kind, _ownerKind, StringComparison.Ordinal)

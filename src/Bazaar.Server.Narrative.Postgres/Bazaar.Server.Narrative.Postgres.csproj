@@ -13,6 +13,7 @@
   <ItemGroup>
     <!-- The narrative SQL (doc 76 section 8.4) is embedded by Bazaar.Server.Narrative and is not copied here. -->
     <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Narrative\Bazaar.Server.Narrative.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Narrative.Abstractions\Bazaar.Server.Narrative.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />

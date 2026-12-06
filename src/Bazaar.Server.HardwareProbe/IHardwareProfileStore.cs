@@ -32,8 +32,8 @@ public interface IHardwareProfileStore
 }
 
 /// <summary>
-/// A process-local <see cref="IHardwareProfileStore"/>: thread safe, not durable. A restart forgets the previous profile, so drift is
-/// seen only within one run until a Postgres store over <c>Sql/components/hardware_probe</c> exists (not built yet).
+/// A process-local <see cref="IHardwareProfileStore"/>, a test fake only: no composition registers it. Thread safe, not durable.
+/// The durable store is the Postgres one; with no database the host registers <see cref="UnavailableHardwareProfileStore"/> (owner, 2026-12-06).
 /// </summary>
 public sealed class ProcessLocalHardwareProfileStore : IHardwareProfileStore
 {

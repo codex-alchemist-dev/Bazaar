@@ -23,7 +23,7 @@ public sealed class TimeMachineComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:time-machine"],
-        SoftDependsOn: ["gc", "kanban", "vault"],
+        SoftDependsOn: ["gc", "kanban", "vault", "degradation"],
         Description: "Time Machine feature that replays the GC history and forks a chosen point, with Postgres stores.",
         Tags: ["company", "data"]);
 
@@ -48,7 +48,10 @@ public static class TimeMachineRegistration
     public static IServiceCollection AddBazaarTimeMachine(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<IForkLinkStore, InMemoryForkLinkStore>();
+        // No database, no fork links: the stand-in refuses a fork before anything is provisioned, and health names the missing database
+        // until the Postgres provider replaces it (owner, 2026-12-06). InMemoryForkLinkStore is a test fake only.
+        services.TryAddSingleton<IForkLinkStore>(sp => new UnavailableForkLinkStore(
+            DatabaseDegradation.Report(sp, "time-machine", "fork-links", "Time Machine Postgres")));
 
         // The GC read seams come from the gc module (soft dependency). Without them each part answers "unavailable" and the module
         // still starts (docs/design/BAZAAR-COMPONENTS.md section 4.3).

@@ -65,6 +65,9 @@ Purpose: read the company's history as it was, and fork from any point.
 - **Fork:** `fork(gc, seq)` creates a new project GC linked to the source and to a Vault branch. No messages are copied by default (Q1).
 - **Permissions:** the 01 viewer filter applies to every replayed entry; quarantined entries are not delivered to agents.
 
+**No database, no memory fallback [PROPOSED] (owner decision 2026-12-06, decision card "Remove fallbacks", recorded in #2377; this section pending the owner's confirmation).** With no database `IForkLinkStore` is `UnavailableForkLinkStore`: a fork is refused before any fork GC is provisioned and listing is empty. Each stand-in reports a degraded part to health naming the missing database (BAZAAR-COMPONENTS.md section 4.3), the host still starts, and the in-memory class remains only as a test fake that tests register themselves.
+
+
 ### 5. Mirror Agent [PROPOSED]
 Purpose: a server-side model of the owner's preferences, used to annotate, order and offer rewrites of agent suggestions in the owner's view.
 - **Learns only from owner decisions:** card accept or reject with reason, owner edits to agent text, review comments, Council tie-breaks, explicit preference statements (the set is `mirror.signal_kinds`). No keystroke, clipboard, screen or file capture. Clients learn nothing; they display what the server returns.

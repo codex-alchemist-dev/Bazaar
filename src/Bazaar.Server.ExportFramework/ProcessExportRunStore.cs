@@ -4,8 +4,8 @@ using Cdax.Core;
 namespace Bazaar.Server.ExportFramework;
 
 /// <summary>
-/// Run records kept for the life of the server process. The <c>export_run</c> migration ships with the module; until a Postgres store
-/// is registered this store holds the records, so they do not survive a restart (the files expire by retention anyway, section 5.5).
+/// A test fake: no composition registers it. Run records kept for the life of the server process. The <c>export_run</c> migration ships with the module;
+/// with no database the host registers <see cref="UnavailableExportRunStore"/> instead (owner, 2026-12-06).
 /// </summary>
 public sealed class ProcessExportRunStore : IExportRunStore
 {

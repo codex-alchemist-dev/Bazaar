@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -30,7 +31,7 @@ public sealed class HardwareProbeComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:hardware-probe"],
-        SoftDependsOn: ["kodo", "audit"],
+        SoftDependsOn: ["kodo", "audit", "degradation"],
         EnabledByDefault: true,
         Description: "Detects CPU, memory, GPU, NPU, disks and virtualization through provider modules, merges the claims by confidence, assigns per-axis tiers and diffs profiles for drift.",
         Tags: ["hardware", "infrastructure"]);
@@ -63,7 +64,10 @@ public sealed class HardwareProbeComponent : ICdaxModule
         services.AddSingleton<ISettingContribution, HardwareProbeSettingContribution>();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new HardwareProbeOptions());
-        services.TryAddSingleton<IHardwareProfileStore, ProcessLocalHardwareProfileStore>();
+        // No database, no profile history: the stand-in refuses a save and reads nothing, and health names the missing database until the
+        // Postgres provider replaces it (owner, 2026-12-06). ProcessLocalHardwareProfileStore is a test fake only.
+        services.TryAddSingleton<IHardwareProfileStore>(sp => new UnavailableHardwareProfileStore(
+            DatabaseDegradation.Report(sp, ManifestDefinition.Id, "profile-store", "Hardware Probe Postgres")));
         services.TryAddSingleton<IHardwareTierSource>(_ => new TableTierSource(TierTable.LoadShipped()));
         services.TryAddSingleton<HardwareProbeService>();
         services.TryAddSingleton<IHardwareProfileReader>(sp => sp.GetRequiredService<HardwareProbeService>());
