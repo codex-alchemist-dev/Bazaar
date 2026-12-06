@@ -4,7 +4,7 @@ Status: PROPOSED (2026-11-01). Split accepted under the owner's delegated author
 
 ## Decision
 
-- **The Constellation is the primary knowledge surface and renders on Vulkan across clients.** It is the Obsidian and Milanote replacement: notes, canvas, the Vault's links, agent memory and related items. Owner, 2026-11-01: it is the whole knowledge workspace, not a side graph view. It draws through the renderer behind `IConstellationRenderer` (#173). Vulkan is the only drawing path; there is no Skia fallback (owner, 2026-12-06: "Delete skia entirely" from the Constellation renderer). Where no Vulkan device or native window exists, the pane shows the accessible node list and a one-line reason instead of a drawn graph.
+- **The Constellation is the primary knowledge surface and renders on Vulkan across clients.** It is the Obsidian and Milanote replacement: notes, canvas, the Vault's links, agent memory and related items. Owner, 2026-11-01: it is the whole knowledge workspace, not a side graph view. It draws through the renderer behind `IConstellationRenderer` (#173). Vulkan is the only drawing path; there is no Skia fallback (owner, 2026-12-06: "Delete skia entirely" from the Constellation renderer). Where no Vulkan device or native window exists, the pane shows a plain error with the reason: a hard, clear error with no fallback of any kind (owner, 2026-12-06 follow-up: a Windows machine with no Vulkan device is an error). The accessible node list stays as the keyboard and screen-reader view of the same nodes. Software Vulkan (lavapipe, SwiftShader) is for headless CI and pixel tests only.
 - **Avalonia stays for chrome, Kanban and text-heavy editing panes.** Kanban is a separate screen (doc 12) and stays on Avalonia unless a measurement says otherwise.
 - **Monaco stays separate.** It is an embedded web component (WebView2, WebKitGTK on Linux), not drawn by either renderer. Android never uses Monaco.
 - **No full-Vulkan UI.** Menus, dialogs, settings, forms and the theme stay on Avalonia.
@@ -39,7 +39,7 @@ Above `constellation.node_cap`, the server sends clusters only (doc 19), so the 
 ## Platforms
 
 - **Windows PC:** Avalonia for chrome, Kanban and text panes. Vulkan for the Constellation (only path).
-- **Linux:** same split. GPU drivers vary, so the accessible node list must stay complete where no device attaches.
+- **Linux:** same split. GPU drivers vary, so the error must name the cause where no device attaches.
 - **Android:** Avalonia for chrome, Kanban and text panes. The Constellation uses Vulkan only, but its first release is a read-only drawer (doc 29), and the Android numbers are still owed.
 
 ## Open items
