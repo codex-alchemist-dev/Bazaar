@@ -19,5 +19,4 @@ src/Bazaar.Server.Security/Credentials/LeasedCredentialMatcherServiceCollectionE
 src/Bazaar.Server.Security/OwnerApprovalsServiceCollectionExtensions.cs:InMemoryRateBucketStore
 src/Bazaar.Server.Security/Taint/AgentSessionTaintServiceCollectionExtensions.cs:InMemoryAgentSessionDirectory
 src/Bazaar.Server.SignIn/SignInComponent.cs:InMemoryPasskeyChallengeStore
-src/Bazaar.Server.VmEgress/VmEgressModule.cs:InMemoryEgressAllowlistStore
 src/Bazaar.Server.VmMounts/VmMountsComponent.cs:NullHardLinkProbe
