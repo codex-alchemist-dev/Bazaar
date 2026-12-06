@@ -29,6 +29,24 @@ public sealed class HttpsSenderBackend(
         [property: JsonPropertyName("text")] string Text,
         [property: JsonPropertyName("message_id")] string MessageId);
 
+    private static List<string> ParseRecipients(IReadOnlyList<string> to)
+    {
+        var parsed = new List<string>(to.Count);
+        foreach (var raw in to)
+        {
+            try
+            {
+                parsed.Add(new System.Net.Mail.MailAddress(raw).Address);
+            }
+            catch (FormatException)
+            {
+                throw new InvalidOperationException("A recipient is not a valid address.");
+            }
+        }
+
+        return parsed;
+    }
+
     private sealed record ApiSendReply([property: JsonPropertyName("id")] string? Id);
 
     public Task<IReadOnlyList<RawMail>> ReceiveAsync(MailboxRef box, CancellationToken ct) =>
@@ -54,7 +72,8 @@ public sealed class HttpsSenderBackend(
         ct = deadline.Token;
 
         var encoded = encoder.Encode(mail, footer);
-        var body = new ApiSendBody(mail.From.Address, mail.To, mail.Subject, encoded.TextBody, encoded.MessageId);
+        // The API gets the addresses parsed from each recipient, never the raw strings: a display name can carry another address.
+        var body = new ApiSendBody(mail.From.Address, ParseRecipients(mail.To), mail.Subject, encoded.TextBody, encoded.MessageId);
 
         var login = await credentials.GetAsync(mail.From, ct);
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(apiBase, "emails"))
