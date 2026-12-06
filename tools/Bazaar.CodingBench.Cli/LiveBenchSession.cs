@@ -36,6 +36,9 @@ internal sealed class LiveBenchSession(IBenchChatClient chat, LiveBenchOptions o
             Message("user", request.Task.Prompt),
         };
         var tools = toolbox.Definitions();
+        var toolNames = tools.Select(t => t!["function"]!["name"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        var nudges = 0;
+        var textCalls = 0;
         long input = 0;
         long output = 0;
         var turns = 0;
@@ -63,18 +66,47 @@ internal sealed class LiveBenchSession(IBenchChatClient chat, LiveBenchOptions o
                     }).ToArray());
                 }
 
-                messages.Add(assistant);
-                if (reply.ToolCalls.Count == 0)
+                var calls = reply.ToolCalls;
+                var recovered = false;
+                if (calls.Count == 0)
                 {
-                    // Plain text with no tool call: the model stopped. Count it as a claim of completion.
+                    calls = TextToolCalls.Parse(reply.Text, toolNames);
+                    recovered = calls.Count > 0;
+                }
+
+                messages.Add(assistant);
+                if (calls.Count == 0)
+                {
+                    // Text only. A model that has changed nothing and not called finish has not stopped; ask it twice to use the tools.
+                    if (!toolbox.Finished && toolbox.EditsAttempted == 0 && nudges < 2 && turns < options.MaxTurns)
+                    {
+                        nudges++;
+                        messages.Add(Message("user", "You have not changed any file or called finish. Do the task with the tools (read, edit or patch, then finish). Call a tool now."));
+                        continue;
+                    }
+
+                    // Otherwise the model stopped: count it as a claim of completion.
                     toolbox.ExecuteFinishFromText(reply.Text);
                     break;
                 }
 
-                foreach (var call in reply.ToolCalls)
+                if (recovered)
+                {
+                    textCalls += calls.Count;
+                }
+
+                foreach (var call in calls)
                 {
                     var result = await toolbox.ExecuteAsync(call.Name, call.ArgumentsJson, timeout.Token);
-                    messages.Add(new JsonObject { ["role"] = "tool", ["tool_call_id"] = call.Id, ["content"] = BenchToolbox.Clip(result) });
+                    if (recovered)
+                    {
+                        // The call was written as text, so the reply has no tool_calls to answer: the result goes back as a user message.
+                        messages.Add(Message("user", $"Result of {call.Name}: {BenchToolbox.Clip(result)}"));
+                    }
+                    else
+                    {
+                        messages.Add(new JsonObject { ["role"] = "tool", ["tool_call_id"] = call.Id, ["content"] = BenchToolbox.Clip(result) });
+                    }
                 }
             }
         }
@@ -101,7 +133,7 @@ internal sealed class LiveBenchSession(IBenchChatClient chat, LiveBenchOptions o
             OutputTokens: output,
             Turns: turns,
             CostUsd: null,
-            CostSource: "local");
+            CostSource: textCalls > 0 ? "local+text-tool-calls" : "local");
     }
 
     public async Task<bool> VerifyAsync(CodingRunRequest request, CancellationToken ct)
