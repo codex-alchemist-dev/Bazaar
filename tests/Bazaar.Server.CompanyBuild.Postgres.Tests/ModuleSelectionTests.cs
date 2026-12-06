@@ -88,6 +88,22 @@ public class PostgresModuleSelectionTests
     }
 
     [Fact]
+    public async Task An_unpublished_catalogue_accepts_no_selection_at_all()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await PgTestDatabase.CreateAsync("modsel", MigrateAsync, ct);
+        var store = Store(db);
+
+        var preview = await store.PreviewAsync([], ct);
+        var commit = await store.CommitAsync(_actor, [], 0, ct);
+
+        Assert.False(preview.Valid);
+        Assert.False(commit.Committed);
+        Assert.Contains(commit.Problems, p => p.Message.Contains("catalogue is empty"));
+    }
+
+    [Fact]
     public async Task Valid_preview_lists_what_is_added_and_removed()
     {
         var ct = TestContext.Current.CancellationToken;
