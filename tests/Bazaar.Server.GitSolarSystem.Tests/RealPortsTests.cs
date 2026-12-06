@@ -31,6 +31,36 @@ public class RealPortsTests
     }
 
     [Fact]
+    public async Task A_branch_whose_tip_an_earlier_walk_reached_is_not_walked_again_and_unchanged_tips_reuse_the_result()
+    {
+        var reader = new FakeReader(
+            [new GitRefInfo("branch", "main", "c2"), new GitRefInfo("branch", "merged", "c1")],
+            new Dictionary<string, GitHistoryCommit[]> { ["c2"] = [Commit("c2", "c1"), Commit("c1")], ["c1"] = [Commit("c1")] });
+        var source = new HistoryReaderSolarSource(reader, new GitSolarSettings());
+
+        var first = await source.ReadAsync("github", "o", "r", TestContext.Current.CancellationToken);
+        var second = await source.ReadAsync("github", "o", "r", TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, reader.Walks);
+        Assert.Same(first, second);
+    }
+
+    [Fact]
+    public async Task A_moved_branch_tip_walks_again()
+    {
+        var history = new Dictionary<string, GitHistoryCommit[]> { ["c1"] = [Commit("c1")], ["c2"] = [Commit("c2", "c1"), Commit("c1")] };
+        var reader = new FakeReader([new GitRefInfo("branch", "main", "c1")], history);
+        var source = new HistoryReaderSolarSource(reader, new GitSolarSettings());
+        await source.ReadAsync("github", "o", "r", TestContext.Current.CancellationToken);
+
+        reader.Refs = [new GitRefInfo("branch", "main", "c2")];
+        var after = await source.ReadAsync("github", "o", "r", TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, reader.Walks);
+        Assert.Equal(2, after!.Commits.Count);
+    }
+
+    [Fact]
     public async Task An_unknown_repository_is_null()
     {
         var reader = new FakeReader([], new Dictionary<string, GitHistoryCommit[]>()) { Unknown = true };
@@ -82,19 +112,24 @@ public class RealPortsTests
 
     private static GitHistoryCommit Commit(string sha, params string[] parents) => new(sha, parents, "a", _t0, _t0, sha);
 
-    private sealed class FakeReader(GitRefInfo[] refs, Dictionary<string, GitHistoryCommit[]> history) : IGitHistoryReader
+    private sealed class FakeReader(GitRefInfo[] initialRefs, Dictionary<string, GitHistoryCommit[]> history) : IGitHistoryReader
     {
+        public GitRefInfo[] Refs { get; set; } = initialRefs;
+        public int Walks { get; private set; }
         public bool Unknown { get; init; }
         public RepoRef? LastRepo { get; private set; }
 
         public Task<IReadOnlyList<GitRefInfo>> ListRefsAsync(RepoRef repo, CancellationToken cancellationToken)
         {
             LastRepo = repo;
-            return Unknown ? throw new KeyNotFoundException() : Task.FromResult<IReadOnlyList<GitRefInfo>>(refs);
+            return Unknown ? throw new KeyNotFoundException() : Task.FromResult<IReadOnlyList<GitRefInfo>>(Refs);
         }
 
-        public Task<IReadOnlyList<GitHistoryCommit>> ReadHistoryAsync(RepoRef repo, string tipSha, int limit, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<GitHistoryCommit>>(history[tipSha]);
+        public Task<IReadOnlyList<GitHistoryCommit>> ReadHistoryAsync(RepoRef repo, string tipSha, int limit, CancellationToken cancellationToken)
+        {
+            Walks++;
+            return Task.FromResult<IReadOnlyList<GitHistoryCommit>>(history[tipSha]);
+        }
     }
 
     private sealed class FakeOrbit : IConstellationOrbitLayout
