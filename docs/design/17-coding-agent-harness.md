@@ -174,6 +174,12 @@ Host sources for the identity and state ports (PROPOSED, 2026-11-20). All three 
   - `CloseAsync(key)` unregisters, releases the locks and keeps the directory and branch (the commits may be needed for review). `DiscardAsync(key)` does that and then deletes the worktree directory (checked to be strictly under the agent's work-share root and not near the Passport folder; links are removed, never followed). The branch and git's worktree record stay until the pruning job (out of scope above); opening the same task again meanwhile is refused. An unknown key is a no-op for both.
 - Out of scope here: creating the share directories (the engine does when it adds a worktree), SMB sharing and guest mounts (doc 16, WP8), removing finished worktrees.
 
+### Start-up check: degrade, not refuse [DECIDED (owner, 2026-12-06)]
+
+DECIDED (owner, 2026-12-06): when the harness is enabled but a port is unbound, the host starts with the harness disabled and a health warning that says why.
+
+The nine host ports with no production source of their own (`ICodingRepoDirectory`, `IWorkShareLayout`, `ISubagentWorktreeAllocator`, `IAgentGitIdentity`, `IRuntimeSubagentParentDirectory`, `IAgentStateReader`, `IPushSessionRecords`, `IWorktreeFilesSource`, `ICodingToolHostContext`) are checked at host start by `CodingHarnessStartupCheck` (`Bazaar.Server.Host/Composition/CodingHarnessPorts.cs`). This replaces the earlier rule that stopped the host with the port's name. Now the check never throws: it records the unbound port names in `CodingHarnessAvailability`, logs one warning, and the admin health view carries a `coding-harness` entry, degraded (never failing) with the text `coding harness disabled: Coding:Harness:Enabled is true but unbound ports: <names>`. The entry is healthy when every port is bound. The harness stays inert while degraded: it starts no hosted work, and its adapters are lazy and fail closed, so nothing opens a gate. This is the degrade rule of `docs/design/BAZAAR-COMPONENTS.md` section 4.3. The separate `Coding:Harness:Repo` setting check (below) is a configuration error and is unchanged.
+
 ## Behaviour and edge cases
 - Command output is untrusted. Output that echoes external text taints the session hard (Question 3).
 - A timeout returns a timeout code, never success. Partial output is kept.

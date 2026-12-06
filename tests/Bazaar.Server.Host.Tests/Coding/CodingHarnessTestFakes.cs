@@ -13,7 +13,7 @@ namespace Bazaar.Server.Host.Tests.Coding;
 
 /// <summary>
 /// Contract-first fakes for the ports that have no production source yet (<see cref="CodingHarnessPorts.Required"/>). They are
-/// test-only: production registers none of them, so an enabled harness with no host binding stops at start.
+/// test-only: production registers none of them, so an enabled harness with no host binding degrades at start (health warning, harness inert).
 /// </summary>
 public static class CodingHarnessTestFakes
 {

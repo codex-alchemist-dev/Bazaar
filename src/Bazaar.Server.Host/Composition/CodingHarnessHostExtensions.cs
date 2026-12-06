@@ -18,7 +18,9 @@ using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Subagents;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Bazaar.Server.WebAdmin;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -40,7 +42,7 @@ public sealed class CodingHarnessHostOptions
 /// provider projects; this class only calls their registration extensions, in the order the harness has always bound them. The
 /// harness is off unless <c>Coding:Harness:Enabled</c> is true; when off it registers nothing. When on, every adapter dependency
 /// that has no default must come from the host. Ports with no production source yet are checked at host start
-/// (<see cref="CodingHarnessPorts"/>), so a missing one stops the host with the port's name. Adapters are registered with TryAdd
+/// (<see cref="CodingHarnessPorts"/>), so a missing one degrades the harness (the host starts, the harness stays disabled, and a health entry names the port). Adapters are registered with TryAdd
 /// and lazily, so a host registration made first always wins, and a dependency that is still unbound fails only when that service
 /// is first resolved, never opening a gate.
 /// </summary>
@@ -108,8 +110,14 @@ public static class CodingHarnessHostExtensions
         services.TryAddSingleton(configuration?.GetSection("Bazaar:GitHub:Adapter").Get<GitHubAdapterOptions>() ?? new GitHubAdapterOptions());
         services.TryAddSingleton<IGitHubAdapter, GitHubAdapter>();
 
-        // Fail closed at host start if a port with no production source is unbound.
-        services.AddSingleton<IHostedService>(_ => new CodingHarnessStartupCheck(services));
+        // Degrade at host start if a port with no production source is unbound: the host starts, the harness stays disabled, and a
+        // health entry names the ports (owner, 2026-12-06).
+        services.TryAddSingleton<CodingHarnessAvailability>();
+        services.AddSingleton<IAdminHealthSource, CodingHarnessHealthSource>();
+        services.AddSingleton<IHostedService>(sp => new CodingHarnessStartupCheck(
+            services,
+            sp.GetRequiredService<CodingHarnessAvailability>(),
+            sp.GetService<ILogger<CodingHarnessStartupCheck>>()));
 
         return services;
     }

@@ -174,6 +174,8 @@ The check runs when the service is first resolved, not at registration, because 
 
 **What a missing dependency does.** The module still registers, starts and stops. Hosted services, job handlers and wire handlers of an unavailable part are not built from the missing service: they are skipped or answer "unavailable". Nothing throws at start. A feature flag that the missing module owns reads as off.
 
+**Host-composed harness ports (DECIDED, owner, 2026-12-06).** The coding harness start-up check follows this rule: when `Coding:Harness:Enabled` is true but a required port is unbound, the host starts with the harness disabled and a degraded `coding-harness` health entry naming the unbound ports (doc 17, start-up check).
+
 **Reporting.** The optional `degradation` module (`Bazaar.Degradation`) adds one admin health check per declared need: healthy when every needed service is registered, degraded (never failing) when not, named `module:part` with the missing type names. Without that module the helpers still work; they only skip the report.
 
 **Tests.** `ModuleAloneTests` composes each manifest with only its transitive hard dependencies, builds the provider, starts and stops every hosted service, and resolves every multi-registered service. `ModuleSubsetTests` removes one module at a time from the server distribution and repeats it. An architecture test (`ForeignRequiredServiceTests`, baseline empty) fails any `GetRequiredService<T>` for a type another module owns that is not a declared hard dependency.
