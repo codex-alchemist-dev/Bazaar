@@ -35,7 +35,7 @@ public sealed class ActivationProxyComponent : ICdaxModule
         services.AddSingleton(sp => new RelayActivationProvider(
             () => sp.GetRequiredService<ISleepCoordinator>(),
             () => sp.GetRequiredService<ISleepStateReader>(),
-            sp.GetService<IActivityReporter>(),
+            () => sp.GetService<IActivityReporter>(),
             sp.GetService<TimeProvider>() ?? TimeProvider.System,
             WakeTimeout(configuration)));
         services.AddSingleton<IActivationProvider>(sp => sp.GetRequiredService<RelayActivationProvider>());

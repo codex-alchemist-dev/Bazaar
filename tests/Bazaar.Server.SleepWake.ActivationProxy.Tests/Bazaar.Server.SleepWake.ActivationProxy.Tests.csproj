@@ -13,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.SleepWake.ActivationProxy\Bazaar.Server.SleepWake.ActivationProxy.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.SleepWake\Bazaar.Server.SleepWake.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.SleepWake.Abstractions\Bazaar.Server.SleepWake.Abstractions.csproj" />
   </ItemGroup>
 </Project>
