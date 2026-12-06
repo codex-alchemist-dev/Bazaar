@@ -1,4 +1,5 @@
 using Bazaar.Server.Skimmer.Data;
+using Bazaar.Server.Skimmer.Promotion;
 using Bazaar.Server.Skimmer.Shadow;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -23,6 +24,7 @@ public static class SkimmerPostgresServiceCollectionExtensions
         services.TryAddSingleton<IGateLabelStore>(sp => sp.GetRequiredService<GateLabelRepository>());
         services.TryAddSingleton<IShadowLabelSource>(sp => sp.GetRequiredService<GateLabelRepository>());
         services.TryAddSingleton<IWakeDecisionReader>(sp => sp.GetRequiredService<WakeDecisionRepository>());
+        services.TryAddSingleton<IScoredWakeLedger>(sp => sp.GetRequiredService<WakeDecisionRepository>());
         services.TryAddSingleton<ISkimmerRetentionStore>(sp => new SkimmerRetentionRepository(sp.GetRequiredService<NpgsqlDataSource>()));
         services.TryAddSingleton<IShadowAgentDirectory>(sp => new PgShadowAgentDirectory(sp.GetRequiredService<NpgsqlDataSource>()));
         return services;

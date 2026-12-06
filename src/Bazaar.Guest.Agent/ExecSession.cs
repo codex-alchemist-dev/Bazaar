@@ -71,12 +71,18 @@ internal sealed class ExecSession : IDisposable
         process.StandardInput.Close();
         _process = process;
         _ownsGroup = ownsGroup;
-        _timeout = new CancellationTokenSource(TimeSpan.FromSeconds(_exec.TimeoutSec));
+        _timeout = new CancellationTokenSource(TimeSpan.FromSeconds(Math.Min(_exec.TimeoutSec, MaxTimeoutSec)));
         _ = _timeout.Token.Register(() => Kill(_reasonTimedOut));
         Completion = ReportAsync(process);
         error = null;
         return true;
     }
+
+    /// <summary>
+    /// The longest timeout the timer accepts, in whole seconds (a timer's due time is at most 4,294,967,294 ms). A longer
+    /// request from the host is clamped to this rather than throwing out of the exec start (doc 16, "Guest protocol").
+    /// </summary>
+    internal const int MaxTimeoutSec = 4_294_967;
 
     /// <summary>Kills the exec's process tree and reports the exit as cancelled. Has no effect after the exit reason is set.</summary>
     public void Cancel() => Kill(_reasonCancelled);

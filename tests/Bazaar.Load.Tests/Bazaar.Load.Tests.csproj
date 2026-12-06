@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Transport.WebSocket\Bazaar.Server.Transport.WebSocket.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Gc\Bazaar.Server.Gc.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Souls.Postgres\Bazaar.Server.Souls.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Gateway\Bazaar.Server.Gateway.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Gateway.TestKit\Bazaar.Server.Gateway.TestKit.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Mail\Bazaar.Server.Mail.csproj" />

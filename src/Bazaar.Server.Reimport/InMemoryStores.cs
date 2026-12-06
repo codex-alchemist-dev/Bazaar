@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Cdax.Core;
 
 namespace Bazaar.Server.Reimport;
 
@@ -50,6 +51,19 @@ public sealed class InMemoryReimportSessionStore : IReimportSessionStore
         lock (_gate)
         {
             return ValueTask.FromResult(_sessions.TryGetValue(sessionId, out var s) ? s : null);
+        }
+    }
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<ReimportSession>> ListOpenAsync(Principal submittedBy, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(submittedBy);
+        lock (_gate)
+        {
+            IReadOnlyList<ReimportSession> list = [.. _sessions.Values
+                .Where(s => s.SubmittedBy == submittedBy && s.State is ReimportSessionState.Diffed or ReimportSessionState.AwaitingReview)
+                .OrderByDescending(s => s.CreatedAt)];
+            return ValueTask.FromResult(list);
         }
     }
 

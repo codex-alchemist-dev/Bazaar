@@ -52,6 +52,7 @@ public static class GcReactionSettings
                 MaxDistinctPerMessage = await store.GetAsync(MaxDistinctKey, cancellationToken: ct).ConfigureAwait(false),
                 MaxPerPersonPerMessage = await store.GetAsync(MaxPerPersonKey, cancellationToken: ct).ConfigureAwait(false),
                 RatePerMinute = await store.GetAsync(RatePerMinuteKey, cancellationToken: ct).ConfigureAwait(false),
+                ReplyMaxRows = fallback.ReplyMaxRows,
                 TypingEnabled = fallback.TypingEnabled,
                 TypingTtlS = fallback.TypingTtlS,
                 TypingMinIntervalS = fallback.TypingMinIntervalS,
