@@ -2,22 +2,12 @@
 # in-memory admin session store registered in the TUI host; not yet reviewed for a durable form
 # intentionally process-local (doc 06 'Running-turn registry'): an entry never outlives its lease and a restart ends every lease, so nothing durable exists to recover. Stays listed; no durable form is wanted.
 src/Bazaar.Server.Agents/Turns/Registry/InProcessRunningTurnRegistry.cs:InProcessRunningTurnRegistry
-# in-process subagent trace registered by default; not yet reviewed for a durable form
-src/Bazaar.Server.CodingStore/CodingStoreTraceServiceCollectionExtensions.cs:InProcessSubagentTrace
-# in-process tool-call trace registered by default; not yet reviewed for a durable form
-src/Bazaar.Server.CodingStore/CodingStoreTraceServiceCollectionExtensions.cs:InProcessToolCallTrace
 # null lexical index constructed inside a lambda when no index is composed; search degrades to none
 src/Bazaar.Server.Constellation/ConstellationComponent.Memory.cs:NullMemoryLexicalIndex
 # B-04: process-memory run store default; ExportFramework.Postgres replaces it when enabled (doc 76 5.4)
 src/Bazaar.Server.ExportFramework/ExportFrameworkComponent.cs:ProcessExportRunStore
 # B-04: process-local profile store default; HardwareProbe.Postgres replaces it when enabled (doc 74 6.5)
 src/Bazaar.Server.HardwareProbe/HardwareProbeComponent.cs:ProcessLocalHardwareProfileStore
-# fallback inside a lambda when no data source is registered
-src/Bazaar.Server.Hive.Approvals/HiveGrantApprovalsServiceCollectionExtensions.cs:InMemoryHiveGrantChangeLedger
-# default registered by lambda; Hive.Postgres replaces it
-src/Bazaar.Server.Hive/HiveComponent.cs:InMemoryHiveCopyLedger
-# fallback inside a lambda when no Postgres provider is composed; the provider replaces it
-src/Bazaar.Server.Hive/HiveComponent.cs:InMemoryHiveGrantStore
 # in-memory acknowledgement store constructed in a host lambda; acknowledgements are lost on restart unless replaced
 # intentionally process-local first implementation (doc 01 'Broadcast mentions', DECISIONS-LOG 'Rate counter'): a sliding one-hour window that resets on restart; a Postgres count may replace it behind IBroadcastRateCounter
 src/Bazaar.Server.Mentions/MentionsComponent.cs:InMemoryBroadcastRateCounter

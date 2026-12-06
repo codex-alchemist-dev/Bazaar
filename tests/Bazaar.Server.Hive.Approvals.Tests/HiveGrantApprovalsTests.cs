@@ -182,4 +182,25 @@ public sealed class HiveGrantApprovalsTests
         Assert.Equal(1, log.Warnings);
         Assert.Single(await rig.Ledger.SnapshotAsync(Ct));
     }
+
+    [Fact]
+    public async Task Without_a_database_the_ledger_is_a_stand_in_and_approvals_stay_denied()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IApprovalStore>(new InMemoryApprovalStore());
+        services.AddSingleton<IOwnerApprovalEnqueuer>(new OwnerApprovalEnqueuer(new InMemoryApprovalStore(), new InMemoryRateBucketStore()));
+        services.AddSingleton<IHiveGrantApprovals, DenyAllHiveGrantApprovals>();
+        services.AddBazaarHiveGrantApprovals();
+        await using var sp = services.BuildServiceProvider();
+
+        var ledger = Assert.IsType<UnavailableHiveGrantChangeLedger>(sp.GetRequiredService<IHiveGrantChangeLedger>());
+        Assert.IsType<DenyAllHiveGrantApprovals>(sp.GetRequiredService<IHiveGrantApprovals>());
+        Assert.Contains("NpgsqlDataSource", ledger.Part.Reason);
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(() => ledger.AddAsync(Guid.NewGuid(), _set, Ct));
+        Assert.Empty(await ledger.SnapshotAsync(Ct));
+
+        // The sweeper has nothing to sweep and does not throw.
+        var sweeper = new HiveGrantApprovalSweeper(ledger, sp, TimeProvider.System, NullLogger<HiveGrantApprovalSweeper>.Instance);
+        Assert.Equal(0, await sweeper.SweepOnceAsync(Ct));
+    }
 }

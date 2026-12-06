@@ -56,7 +56,7 @@ public sealed class InProcessAppendOnlyLog<T>
 /// </summary>
 /// <remarks>
 /// The durable replacement is <see cref="ToolCallLogTrace"/>, used when a Postgres data source is registered; rows here live in
-/// memory and are lost on restart, so this is the fallback for tests.
+/// memory and are lost on restart, so this is a test fake. No host composition registers it (owner, 2026-12-06): a host with no database gets the Unavailable traces.
 /// </remarks>
 public sealed class InProcessToolCallTrace : IToolCallTrace
 {
@@ -121,7 +121,7 @@ public sealed class InProcessToolCallTrace : IToolCallTrace
 /// </summary>
 /// <remarks>
 /// The durable replacement is <see cref="ToolCallLogSubagentTrace"/>, used when a Postgres data source is registered; rows here
-/// live in memory and are lost on restart, so this is the fallback for tests.
+/// live in memory and are lost on restart, so this is a test fake. No host composition registers it (owner, 2026-12-06): a host with no database gets the Unavailable traces.
 /// </remarks>
 public sealed class InProcessSubagentTrace : ISubagentTrace
 {
