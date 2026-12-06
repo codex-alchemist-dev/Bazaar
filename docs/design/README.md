@@ -59,7 +59,7 @@ These drafts turn the decisions in `CLAUDE.md` and `docs/deep-dives/` into build
 | # | Doc | Purpose | Qs | Key dependencies |
 |---|---|---|---|---|
 | 18 | [18-vault.md](18-vault.md) | Markdown Vault in a private git repo: links, writer, indexer, search, decisions | 12 | 01, 04, 05, 21 |
-| 19 | [19-constellation-and-git-solar-system.md](19-constellation-and-git-solar-system.md) | Graph view and git visualisation: server layout, client Skia renderer, budgets | 10 | 04, 12, 18, 21, 27 |
+| 19 | [19-constellation-and-git-solar-system.md](19-constellation-and-git-solar-system.md) | Graph view and git visualisation: server layout, client Vulkan renderer, budgets | 10 | 04, 12, 18, 21, 27 |
 | 25 | [25-company-systems-knowledge.md](25-company-systems-knowledge.md) | Health and Analytics, Digital Twin, Archive, Company Memory, Hive Mind, Talent Pool, Genetic Memory Transfer | 15 | 07, 08, 11, 18, 21, 23 |
 
 ### Clients and packaging

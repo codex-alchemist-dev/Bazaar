@@ -60,7 +60,7 @@ Screen reader:
 - Every pane, control and message exposes a name, a role and a state through the platform accessibility layer: UI Automation on Windows, AT-SPI on Linux, and the Android accessibility services on Android.
 - Avalonia's automation support is partial and varies by platform. The first build measures it per control type. Where a gap is found, the fix goes in `Bazaar.Client.Core` once, not per pane. OPEN: whether a dedicated spike is needed before the Avalonia decision is final. If so, it is added to doc 35 with its own pass criteria.
 - Live regions announce new GC messages, mentions, approval requests and Kodo incidents. Announcements are rate-limited and can be turned off per category.
-- Charts and the Constellation (doc 19, Vulkan with Skia fallback) carry a text alternative: a list view of the same nodes with the same actions. The graph is never the only way to reach information.
+- Charts and the Constellation (doc 19, Vulkan only) carry a text alternative: a list view of the same nodes with the same actions. The graph is never the only way to reach information.
 - Colour is never the only signal. The theme (one theme file drives Avalonia and Monaco) keeps contrast at WCAG 2.2 AA for text and controls, and the theme checker fails the build when it does not.
 - Motion can be reduced, and text can be scaled to at least 200 percent without loss of function.
 

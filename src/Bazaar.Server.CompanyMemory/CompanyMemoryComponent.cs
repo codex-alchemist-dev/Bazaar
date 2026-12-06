@@ -1,9 +1,9 @@
+using Bazaar.Server.Constellation.Memory.Tools;
 using Bazaar.Server.Git;
 using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Writes;
-using Bazaar.Server.Constellation.Memory.Tools;
-using Bazaar.Server.Vault.Access;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -19,8 +19,8 @@ namespace Bazaar.Server.CompanyMemory;
 /// </summary>
 /// <remarks>
 /// Vault is a soft dependency. When the host registers an <see cref="IGitProvider"/> and a <see cref="IVaultWriter"/> and the
-/// <c>Bazaar:CompanyMemory:VaultRepoPath</c> setting names the Vault checkout, decisions go to the Vault. Otherwise the
-/// in-memory store keeps them for the life of the process.
+/// <c>Bazaar:CompanyMemory:VaultRepoPath</c> setting names the Vault checkout, decisions go to the Vault. Otherwise
+/// the stores refuse writes and read nothing; no decision or page is ever held in process memory.
 /// </remarks>
 public sealed class CompanyMemoryComponent : ICdaxModule
 {
@@ -55,17 +55,17 @@ public sealed class CompanyMemoryComponent : ICdaxModule
             && sp.GetService<IGitProvider>() is { } git
             && sp.GetService<IVaultWriter>() is { } writer
                 ? new VaultCompanyDecisionStore(git, writer, repoPath)
-                : new InMemoryCompanyDecisionStore());
+                : new UnconfiguredCompanyDecisionStore());
         services.TryAddSingleton<IKnowledgePageStore>(sp =>
             !string.IsNullOrWhiteSpace(repoPath)
             && sp.GetService<IGitProvider>() is { } git
             && sp.GetService<IVaultPageWriter>() is { } pageWriter
                 ? new VaultKnowledgePageStore(git, pageWriter, repoPath)
-                : new InMemoryKnowledgePageStore());
+                : new UnconfiguredKnowledgePageStore());
 
-        // In-memory index is a singleton, so a host without a database keeps its edges between calls. The Postgres index
-        // replaces it from Bazaar.Server.CompanyMemory.Postgres (AddBazaarCompanyMemoryPostgres) when a data source exists.
-        services.TryAddSingleton<IDecisionLinkIndex>(_ => new InMemoryDecisionLinkIndex());
+        // The index is derived from the Vault and rebuildable, so without a database provider it holds nothing. The Postgres index
+        // replaces this from Bazaar.Server.CompanyMemory.Postgres (AddBazaarCompanyMemoryPostgres) when a data source exists.
+        services.TryAddSingleton<IDecisionLinkIndex, UnconfiguredDecisionLinkIndex>();
         services.TryAddSingleton<ICompanyMemory>(sp => new CompanyMemoryService(
             sp.GetRequiredService<ICompanyDecisionStore>(),
             sp.GetRequiredService<IDecisionLinkIndex>(),
