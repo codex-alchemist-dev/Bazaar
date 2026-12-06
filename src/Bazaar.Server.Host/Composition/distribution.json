@@ -112,6 +112,7 @@
     { "type": "Bazaar.Server.GitSolarSystem.GitSolarSystemComponent", "assembly": "Bazaar.Server.GitSolarSystem" },
     { "type": "Bazaar.Server.Git.LibGit2.LibGit2HistoryComponent", "assembly": "Bazaar.Server.Git.LibGit2" },
     { "type": "Bazaar.Server.Constellation.GraphRetrieval.GraphRetrievalCpuComponent", "assembly": "Bazaar.Server.Constellation.GraphRetrieval.Cpu" },
+    { "type": "Bazaar.Server.CodeGraph.CodeGraphComponent", "assembly": "Bazaar.Server.CodeGraph" },
     { "type": "Bazaar.Server.Components.Backup.BackupComponent", "assembly": "Bazaar.Server.Components.Backup" },
     { "type": "Bazaar.Search.SearchComponent", "assembly": "Bazaar.Search" },
     { "type": "Bazaar.Search.PgFts.PgFtsSearchComponent", "assembly": "Bazaar.Search.PgFts" },
