@@ -13,7 +13,7 @@ namespace Bazaar.Server.Identity.Leases;
 public static class IdentityLeaseServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds <see cref="IdentityOptions"/>, the in-memory lease store, <see cref="NoAccessApprovals"/> and
+    /// Adds <see cref="IdentityOptions"/>, the fail-closed lease store default (no in-memory fallback, owner 2026-12-06), <see cref="NoAccessApprovals"/> and
     /// <see cref="IIdentityService"/> (all with TryAdd). The host must supply <see cref="IAgentStateReader"/>,
     /// <see cref="ICredentialDirectory"/> and <see cref="IIdentityAudit"/>. Nothing is wired into the host here.
     /// </summary>
@@ -29,7 +29,7 @@ public static class IdentityLeaseServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IdentityOptions>(sp => sp.GetRequiredService<IOptions<IdentityOptions>>().Value);
-        services.TryAddSingleton<ICredentialLeaseStore, InMemoryCredentialLeaseStore>();
+        services.TryAddSingleton<ICredentialLeaseStore>(sp => new UnavailableCredentialLeaseStore(IdentityLeaseDegradation.Report(sp, "lease-store")));
         services.TryAddSingleton<IAccessApprovalSource, NoAccessApprovals>();
         // The audit sink and the approval queue bind here, not in the host. Both resolve their ports lazily or on first use, so a host
         // without an audit log or approval store fails closed (no lease, no Tier 2) instead of handing out leases unrecorded.

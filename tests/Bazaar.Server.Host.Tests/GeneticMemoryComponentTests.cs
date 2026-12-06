@@ -47,7 +47,7 @@ public sealed class GeneticMemoryComponentTests
         Assert.Equal("genetic-memory", manifest.Id);
         Assert.Equal(ComponentKind.Feature, manifest.Kind);
         Assert.Empty(manifest.DependsOn);
-        Assert.Equal(["constellation", "vault", "identity", "http-auth"], manifest.Soft);
+        Assert.Equal(["constellation", "vault", "identity", "http-auth", "degradation"], manifest.Soft);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class GeneticMemoryComponentTests
     }
 
     [Fact]
-    public void The_component_alone_keeps_the_ledger_in_memory_even_with_a_data_source()
+    public void The_component_alone_registers_the_unavailable_ledger_even_with_a_data_source()
     {
         using var dataSource = NpgsqlDataSource.Create("Host=localhost;Database=unused;Username=unused");
         var services = new ServiceCollection();
@@ -104,11 +104,11 @@ public sealed class GeneticMemoryComponentTests
         new GeneticMemoryComponent().AddServices(services, Config());
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<InMemoryGmtLedger>(provider.GetRequiredService<IGmtLedger>());
+        Assert.IsType<UnavailableGmtLedger>(provider.GetRequiredService<IGmtLedger>());
     }
 
     [Fact]
-    public void The_postgres_provider_uses_the_ledger_in_postgres_with_a_data_source_and_memory_without_one()
+    public void The_postgres_provider_uses_the_ledger_in_postgres_with_a_data_source_and_the_unavailable_ledger_without_one()
     {
         using var dataSource = NpgsqlDataSource.Create("Host=localhost;Database=unused;Username=unused");
         var withSource = new ServiceCollection();
@@ -124,8 +124,8 @@ public sealed class GeneticMemoryComponentTests
         using var fallback = withoutSource.BuildServiceProvider();
 
         Assert.IsType<PgGmtLedger>(with.GetRequiredService<IGmtLedger>());
-        Assert.IsType<InMemoryGmtLedger>(fallback.GetRequiredService<IGmtLedger>());
-        Assert.IsType<InMemoryGmtLedger>(without.GetRequiredService<IGmtLedger>());
+        Assert.IsType<UnavailableGmtLedger>(fallback.GetRequiredService<IGmtLedger>());
+        Assert.IsType<UnavailableGmtLedger>(without.GetRequiredService<IGmtLedger>());
     }
 
     [Fact]
@@ -167,5 +167,35 @@ public sealed class GeneticMemoryComponentTests
 
         var hook = Assert.Single(provider.GetServices<ISubagentEndHook>());
         Assert.NotNull(hook);
+    }
+
+    [Fact]
+    public async Task With_no_database_the_ledger_refuses_staging_reads_empty_and_reports_the_missing_part()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var parts = new ReportedParts();
+        var services = new ServiceCollection();
+        services.AddSingleton<Bazaar.Degradation.IDegradedParts>(parts);
+        new GeneticMemoryComponent().AddServices(services, Config());
+        using var provider = services.BuildServiceProvider();
+
+        var ledger = provider.GetRequiredService<IGmtLedger>();
+
+        Assert.Empty(await ledger.ListAsync(ct));
+        Assert.Null(await ledger.GetAsync(Guid.NewGuid(), ct));
+        var candidate = new GmtCandidate(
+            Guid.NewGuid(), "child", "target", GmtContentClass.Lesson, default, "title", "body", null, false, GmtReviewer.Architect, GmtStatus.Staged, DateTimeOffset.UnixEpoch);
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(() => ledger.AddAsync(candidate, ct));
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(() => ledger.UpdateAsync(candidate, ct));
+        Assert.Contains(parts.Reported, p => p.Name == "genetic-memory:review-queue");
+    }
+
+    private sealed class ReportedParts : Bazaar.Degradation.IDegradedParts
+    {
+        public List<Bazaar.Degradation.DegradedPart> Reported { get; } = [];
+
+        public void Report(string moduleId, string part, IReadOnlyList<string> missing) => Reported.Add(new(moduleId, part, missing));
+
+        public IReadOnlyList<Bazaar.Degradation.DegradedPart> Snapshot() => Reported;
     }
 }

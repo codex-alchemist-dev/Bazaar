@@ -51,8 +51,9 @@ public static class GitHubRegistration
 
         var section = configuration.GetSection(ConfigurationSection);
         services.TryAddSingleton(section.GetSection("Adapter").Get<GitHubAdapterOptions>() ?? new GitHubAdapterOptions());
-        // The in-memory default; the Postgres provider (Bazaar.Server.GitHub.Postgres) replaces it when a database exists.
-        services.TryAddSingleton<IGitHubRateState, InMemoryGitHubRateState>();
+        // No database: the Unavailable stand-in (no rate window is kept; reads are not deferred locally). The Postgres provider
+        // (Bazaar.Server.GitHub.Postgres) replaces it when a database exists.
+        services.TryAddSingleton<IGitHubRateState>(sp => new UnavailableGitHubRateState(GitHubDegradation.Report(sp, "rate-state")));
 
         // External issue and pull-request text goes to a reader session; the woken agent gets the validated github_item_triage hand-over (doc 21, doc 15).
         services.AddSingleton(Bazaar.Server.GitHub.Ingress.GitHubItemTriageSchema.Schema);
@@ -99,7 +100,7 @@ public static class GitHubRegistration
         // No-op defaults; the Postgres provider replaces them when a database exists.
         services.TryAddSingleton<IGitHubPrLookup, NoGitHubPrLookup>();
         services.AddBazaarGitHubIssueGc(configuration);
-        services.TryAddSingleton<IGitHubDeliveryStore, InMemoryGitHubDeliveryStore>();
+        services.TryAddSingleton<IGitHubDeliveryStore>(sp => new UnavailableGitHubDeliveryStore(GitHubDegradation.Report(sp, "delivery-store")));
         services.TryAddSingleton(sp => new GitHubEventsPoller(
             sp.GetRequiredService<IGitHubEventsSource>(),
             sp.GetRequiredService<IGitHubEventSink>(),

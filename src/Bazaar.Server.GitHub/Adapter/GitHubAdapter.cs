@@ -430,7 +430,14 @@ public sealed class GitHubAdapter : IGitHubAdapter
 
         var limit = rate.Limit ?? _defaultCoreLimit;
         var snapshot = new GitHubRateSnapshot(limit, Math.Clamp(remaining, 0, limit), reset);
-        await _rateState.SetAsync(installationId, snapshot, cancellationToken);
+        try
+        {
+            await _rateState.SetAsync(installationId, snapshot, cancellationToken);
+        }
+        catch (Bazaar.Degradation.PartUnavailableException)
+        {
+            // No database: the window cannot be kept, which only turns off the local read deferral. The call itself succeeded.
+        }
 
         if (now < reset && snapshot.UsageRatio >= _options.WarnUsageRatio)
         {

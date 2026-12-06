@@ -52,15 +52,23 @@ public sealed class GitSolarPaneView : UserControl
         AutomationProperties.SetName(_list, "Commits, newest first");
         _list.SelectionChanged += OnSelectionChanged;
 
-        _canvas = new GitSolarCanvas { Height = 360 };
+        _canvas = new GitSolarCanvas();
         _canvas.NodeClicked += sha => _pane.Handle(GitSolarCommands.FocusCommit, sha);
-        _gpu = new GitSolarGpu(_canvas, gpu) { Height = 360 };
-        var canvasHost = new ContentControl { Name = "PART_Canvas", Content = _gpu };
-        Content = new StackPanel
-        {
-            Spacing = 8,
-            Children = { _status, _empty, _list, canvasHost },
-        };
+        _gpu = new GitSolarGpu(_canvas, gpu) { MinHeight = 360 };
+        var canvasHost = new ContentControl { Name = "PART_Canvas", Content = _gpu, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Stretch, HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+        // The graph sits right under the status line and the commit list below it with its own scroll, so thousands of commits never
+        // push the graph out of view.
+        _list.MaxHeight = 220;
+        var layout = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto"), RowSpacing = 8 };
+        Grid.SetRow(_status, 0);
+        Grid.SetRow(_empty, 1);
+        Grid.SetRow(canvasHost, 2);
+        Grid.SetRow(_list, 3);
+        layout.Children.Add(_status);
+        layout.Children.Add(_empty);
+        layout.Children.Add(canvasHost);
+        layout.Children.Add(_list);
+        Content = layout;
 
         // Tunnelling runs before the list's own key handling, so a handled key moves only the pane's selection.
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
