@@ -245,6 +245,16 @@
       "sealedColumns": [
         "payload_ct"
       ]
+    },
+    {
+      "table": "constellation_memory_spool",
+      "column": "content",
+      "class": "A",
+      "sealed": true,
+      "sealedColumns": [
+        "content_ct",
+        "content_nonce"
+      ]
     }
   ]
 }
