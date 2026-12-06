@@ -4,8 +4,8 @@ using Cdax.Core;
 namespace Bazaar.Server.Narrative;
 
 /// <summary>
-/// Lines kept for the life of the server process, append-only (no update or delete exists on <see cref="INarrativeStore"/>). The
-/// <c>narrative_event</c> migration ships with the module; until a Postgres store is registered the story does not survive a restart.
+/// A test fake: no composition registers it. Lines kept for the life of the server process, append-only (no update or delete exists on <see cref="INarrativeStore"/>). The
+/// <c>narrative_event</c> migration ships with the module; with no database the host registers <see cref="UnavailableNarrativeStore"/> instead (owner, 2026-12-06).
 /// </summary>
 public sealed class InProcessNarrativeStore : INarrativeStore
 {

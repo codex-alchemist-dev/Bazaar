@@ -5,7 +5,7 @@ using System.Text;
 namespace Bazaar.Server.WebAdmin.Security;
 
 /// <summary>
-/// In-memory panel session store (doc 51 section 5). The cookie value is 32 random bytes (base64url); only its SHA-256 hash
+/// In-memory panel session store, a test fake: no composition registers it (doc 51 section 5). The cookie value is 32 random bytes (base64url); only its SHA-256 hash
 /// (hex) is kept, as the session id. Lookup is by hash, so no secret comparison happens on attacker-timed data.
 /// </summary>
 public sealed class InMemoryAdminSessionStore : IAdminSessionStore

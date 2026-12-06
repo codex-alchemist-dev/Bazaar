@@ -17,6 +17,7 @@
     <ProjectReference Include="..\Bazaar.Server.Company.Abstractions\Bazaar.Server.Company.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife\Bazaar.Server.WorkLife.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Abstractions\Bazaar.Server.WorkLife.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.WorkLife.Scheduler\Bazaar.Server.WorkLife.Scheduler.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WorkLife.Scheduler.Abstractions\Bazaar.Server.WorkLife.Scheduler.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>

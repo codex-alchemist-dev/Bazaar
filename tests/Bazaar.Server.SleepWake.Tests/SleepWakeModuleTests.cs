@@ -34,7 +34,7 @@ public sealed class SleepWakeModuleTests
         Assert.Equal("sleep-wake", m.Id);
         Assert.Equal(ComponentKind.Feature, m.Kind);
         Assert.Empty(m.DependsOn);
-        Assert.Equal(["watchdog", "kodo"], m.Soft);
+        Assert.Equal(["watchdog", "kodo", "degradation"], m.Soft);
         Assert.False(m.EnabledByDefault);
         Assert.False(string.IsNullOrWhiteSpace(m.Description));
         Assert.NotEmpty(m.TagList);
@@ -144,6 +144,24 @@ public sealed class SleepWakeModuleTests
 
         Assert.NotNull(provider.GetRequiredService<SleepCoordinator>());
         Assert.Null(provider.GetService<IWatchdogRegistry>());
+    }
+
+    [Fact]
+    public async Task With_no_database_the_stores_refuse_writes_read_empty_and_report_the_missing_database()
+    {
+        var services = new ServiceCollection();
+        var parts = new RecordingParts();
+        services.AddSingleton<Bazaar.Degradation.IDegradedParts>(parts);
+        new SleepWakeComponent().AddServices(services, new ConfigurationBuilder().Build());
+        await using var provider = services.BuildServiceProvider();
+        var ct = TestContext.Current.CancellationToken;
+
+        var schedules = Assert.IsType<UnavailableSleepScheduleStore>(provider.GetRequiredService<ISleepScheduleStore>());
+        var transitions = Assert.IsType<UnavailableSleepTransitionStore>(provider.GetRequiredService<ISleepTransitionStore>());
+        Assert.Empty(await schedules.ListAsync(ct));
+        Assert.Empty(await transitions.RecentAsync("llama", 10, ct));
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(async () => await schedules.RemoveAsync(1, ct));
+        Assert.Equal(["sleep-wake:schedule-store", "sleep-wake:transition-store"], parts.Snapshot().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
     }
 
     [Fact]
@@ -289,4 +307,13 @@ public sealed class SleepWakeHealthContractTests
         await f.TickAsync();
         Assert.Equal(HealthStatus.Warn, (await health.ReadinessAsync(CancellationToken.None)).Status);
     }
+}
+
+internal sealed class RecordingParts : Bazaar.Degradation.IDegradedParts
+{
+    private readonly List<Bazaar.Degradation.DegradedPart> _parts = [];
+
+    public void Report(string moduleId, string part, IReadOnlyList<string> missing) => _parts.Add(new Bazaar.Degradation.DegradedPart(moduleId, part, missing));
+
+    public IReadOnlyList<Bazaar.Degradation.DegradedPart> Snapshot() => _parts;
 }

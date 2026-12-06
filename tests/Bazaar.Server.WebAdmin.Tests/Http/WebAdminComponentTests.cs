@@ -44,12 +44,30 @@ public sealed partial class WebAdminComponentTests
         });
         Assert.Equal(AdminSessionOptions.Default, sp.GetRequiredService<AdminSessionOptions>());
         Assert.IsType<EmbeddedAssetProvider>(sp.GetRequiredService<IAdminAssetProvider>());
-        Assert.NotNull(sp.GetRequiredService<IAdminSessionStore>());
+        Assert.IsType<UnavailableAdminSessionStore>(sp.GetRequiredService<IAdminSessionStore>());
         Assert.IsType<CookieAdminSessionReader>(sp.GetRequiredService<IAdminSessionReader>());
         Assert.NotNull(sp.GetRequiredService<IAdminGate>());
         Assert.NotNull(sp.GetRequiredService<IAdminRevocationCheck>());
         Assert.NotNull(sp.GetRequiredService<TimeProvider>());
         Assert.Equal("admin", AdminRateLimit.Bucket);
+    }
+
+    [Fact]
+    public async Task With_no_database_no_panel_session_is_created_or_valid()
+    {
+        using var sp = Build([], s =>
+        {
+            s.AddSingleton<IPermissionChecker, NoChecker>();
+            s.AddSingleton<IAuditLog, NullLog>();
+        });
+        var store = Assert.IsType<UnavailableAdminSessionStore>(sp.GetRequiredService<IAdminSessionStore>());
+        var ct = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(
+            () => store.CreateAsync(new AdminIdentity(Guid.NewGuid(), Bazaar.Roles.Abstractions.PrincipalKind.Human, Guid.NewGuid()), DateTimeOffset.UtcNow, ct));
+        Assert.Null(await store.ValidateAsync("any-cookie", DateTimeOffset.UtcNow, ct));
+        Assert.Equal("web-admin:admin-sessions", store.Part.Name);
+        Assert.Contains("database", store.Part.Reason);
     }
 
     [Fact]

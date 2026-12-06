@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Modules.Health;
@@ -25,7 +26,7 @@ public sealed class WorkLifeSchedulerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["presence-sources"],
-        SoftDependsOn: ["agent-turns"],
+        SoftDependsOn: ["agent-turns", "degradation"],
         Provides: ["feature:work-life-scheduler"],
         Description: "Shift scheduler that moves each agent between availability states from its schedule and reports them to presence.",
         Tags: ["work-life", "agents"]);
@@ -50,9 +51,12 @@ public static class WorkLifeSchedulerServiceCollectionExtensions
 
         services.TryAddSingleton(ShiftSchedulerOptionsReader.Read(configuration.GetSection(ShiftSchedulerOptions.SectionName)));
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<InMemoryAgentScheduleSource>();
-        services.TryAddSingleton<IAgentScheduleSource>(sp => sp.GetRequiredService<InMemoryAgentScheduleSource>());
-        services.TryAddSingleton<IAvailabilityStateStore, InMemoryAvailabilityStateStore>();
+        // No database, no schedules: the stand-ins list no agent (so nothing is scheduled) and refuse a state save, and health names
+        // the missing database until the Postgres provider replaces them (owner, 2026-12-06). The InMemory* classes are test fakes only.
+        services.TryAddSingleton<IAgentScheduleSource>(sp => new UnavailableAgentScheduleSource(
+            DatabaseDegradation.Report(sp, "work-life-scheduler", "schedule-source", "Work-Life Postgres")));
+        services.TryAddSingleton<IAvailabilityStateStore>(sp => new UnavailableAvailabilityStateStore(
+            DatabaseDegradation.Report(sp, "work-life-scheduler", "availability-store", "Work-Life Postgres")));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, WorkLifeSettingContribution>());
         // A host that runs agent turns has a lease store: a shift that ends mid-turn waits for the turn. Without one, drain is immediate.
         services.TryAddSingleton<IDrainGate>(sp => sp.GetService<ILeaseStore>() is { } leases

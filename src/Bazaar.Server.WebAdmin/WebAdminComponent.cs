@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using System.Globalization;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
@@ -22,6 +23,7 @@ public sealed class WebAdminComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["roles", "audit"],
+        SoftDependsOn: ["degradation"],
         Provides: ["feature:web-admin"],
         Description: "Admin web panel defaults for the server's admin page; owning modules register the sections they report.",
         Tags: ["observability", "platform"]);
@@ -37,8 +39,11 @@ public sealed class WebAdminComponent : ICdaxModule
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(ReadSessionOptions(configuration));
         services.TryAddSingleton<IAdminRevocationCheck, NoRevocation>();
-        services.TryAddSingleton<IAdminSessionStore>(sp =>
-            new InMemoryAdminSessionStore(sp.GetRequiredService<AdminSessionOptions>(), sp.GetRequiredService<IAdminRevocationCheck>()));
+        // No database, no panel sessions: the stand-in creates none and validates none (the panel answers 401), and health names the
+        // missing database until the sign-in Postgres provider replaces it (owner, 2026-12-06; doc 51 "Durable sessions"). The
+        // in-memory store is a test fake only.
+        services.TryAddSingleton<IAdminSessionStore>(sp => new UnavailableAdminSessionStore(
+            DatabaseDegradation.Report(sp, ManifestDefinition.Id, "admin-sessions", "Sign-in Postgres")));
 
         // Fail closed: the cookie reader reads nobody until the handoff redeemer has created a session.
         services.TryAddSingleton<IAdminSessionReader, CookieAdminSessionReader>();

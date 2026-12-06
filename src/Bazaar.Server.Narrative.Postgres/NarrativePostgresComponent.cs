@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -38,14 +39,17 @@ public sealed class NarrativePostgresComponent : ICdaxModule
     }
 }
 
-/// <summary>Registers the durable narrative store. Call it before the narrative component's own registrations, so it wins over the in-process store.</summary>
+/// <summary>Registers the durable narrative store. Call it before the narrative component's own registrations, so it wins over the refusing default.</summary>
 public static class NarrativePostgresServiceCollectionExtensions
 {
     /// <summary>Registers <see cref="PostgresNarrativeStore"/> as <see cref="INarrativeStore"/> (TryAdd). Needs the host's <see cref="NpgsqlDataSource"/>; it resolves on first use.</summary>
     public static IServiceCollection AddBazaarNarrativePostgres(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.Replace(ServiceDescriptor.Singleton<INarrativeStore>(sp => new PostgresNarrativeStore(sp.GetRequiredService<NpgsqlDataSource>())));
+        services.Replace(ServiceDescriptor.Singleton<INarrativeStore>(sp =>
+            sp.GetService<NpgsqlDataSource>() is { } dataSource
+                ? new PostgresNarrativeStore(dataSource)
+                : new UnavailableNarrativeStore(DatabaseDegradation.Report(sp, "narrative", "event-store", "Narrative Postgres"))));
         return services;
     }
 }

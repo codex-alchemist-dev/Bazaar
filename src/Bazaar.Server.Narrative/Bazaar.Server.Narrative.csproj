@@ -17,6 +17,7 @@
     <InternalsVisibleTo Include="Bazaar.Server.Narrative.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Degradation.Abstractions\Bazaar.Degradation.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Narrative.Abstractions\Bazaar.Server.Narrative.Abstractions.csproj" />
     <!-- The hard dependency "audit": its contract only (IAuditLog). -->

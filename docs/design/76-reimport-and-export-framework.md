@@ -141,6 +141,9 @@ Rules, from Resibo (deep-dive 31 section 2, `ExportProvider` protocol and error 
 
 Component id `export-framework`; migration namespace `export_framework` (the component id with `-` as `_`, as `ComponentManifest.MigrationNamespace` derives it), folder `src/Bazaar.Server.ExportFramework/Data/Sql/export_framework/`.
 
+**No database, no memory fallback [PROPOSED] (owner decision 2026-12-06, decision card "Remove fallbacks", recorded in #2377; this section pending the owner's confirmation).** With no database `IExportRunStore` is `UnavailableExportRunStore`: a run cannot be recorded, so the registry refuses it before the provider is called (error `audit_unavailable`); reads and the retention sweep are empty. Each stand-in reports a degraded part to health naming the missing database (BAZAAR-COMPONENTS.md section 4.3), the host still starts, and the in-memory class remains only as a test fake that tests register themselves.
+
+
 ```sql
 -- 0001_export_run.sql
 CREATE TABLE export_run (
@@ -461,6 +464,9 @@ CREATE TABLE narrative_event (
 );
 CREATE INDEX narrative_subject ON narrative_event (subject_kind, subject_id, occurred_at);
 ```
+
+**No database, no memory fallback [PROPOSED] (owner decision 2026-12-06, decision card "Remove fallbacks", recorded in #2377; this section pending the owner's confirmation).** With no database `INarrativeStore` is `UnavailableNarrativeStore`: an append throws `PartUnavailableException` (the queued sink counts it as failed) and a read yields no lines. Each stand-in reports a degraded part to health naming the missing database (BAZAAR-COMPONENTS.md section 4.3), the host still starts, and the in-memory class remains only as a test fake that tests register themselves.
+
 
 - Append-only. Corrections append a new event. Nothing is updated or deleted, except by erasure tombstone (doc 48 flow).
 - Summaries are produced by deterministic summarizers (templates over structured facts). Whether a model may write them is OPEN. If it ever does, the text carries the "unverified" label that Kodo uses for model explanations (doc 46 section 13) and is never used as an input to decisions.

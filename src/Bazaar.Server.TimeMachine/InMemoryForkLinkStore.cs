@@ -1,6 +1,6 @@
 namespace Bazaar.Server.TimeMachine;
 
-/// <summary>An in-memory <see cref="IForkLinkStore"/> for tests and hosts without Postgres. Not durable.</summary>
+/// <summary>An in-memory <see cref="IForkLinkStore"/>, a test fake only: no composition registers it. Not durable.</summary>
 public sealed class InMemoryForkLinkStore : IForkLinkStore
 {
     private readonly Lock _gate = new();

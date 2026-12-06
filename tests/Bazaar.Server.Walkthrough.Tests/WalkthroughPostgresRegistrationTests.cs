@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Walkthrough.Postgres;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,14 +10,20 @@ namespace Bazaar.Server.Walkthrough.Tests;
 public sealed class WalkthroughPostgresRegistrationTests
 {
     [Fact]
-    public void Without_a_data_source_the_in_memory_store_stays()
+    public async Task Without_a_data_source_the_store_refuses_and_health_names_the_database()
     {
+        var degraded = new RecordingParts();
         var services = new ServiceCollection();
+        services.AddSingleton<IDegradedParts>(degraded);
         new WalkthroughComponent().AddServices(services, new ConfigurationBuilder().Build());
         services.AddBazaarWalkthroughPostgres();
 
         using var provider = services.BuildServiceProvider();
-        Assert.IsType<InMemoryWalkthroughPrefsStore>(provider.GetRequiredService<IWalkthroughPrefsStore>());
+        var store = Assert.IsType<UnavailableWalkthroughPrefsStore>(provider.GetRequiredService<IWalkthroughPrefsStore>());
+        Assert.Equal("walkthrough:prefs-store", store.Part.Name);
+        await Assert.ThrowsAsync<PartUnavailableException>(() => store.GetAsync("p", TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<PartUnavailableException>(() => store.SetAsync("p", new WalkthroughPrefs(false, false, "welcome", []), TestContext.Current.CancellationToken));
+        Assert.Contains("database", Assert.Single(degraded.Snapshot()).Reason);
     }
 
     [Fact]
@@ -43,5 +50,14 @@ public sealed class WalkthroughPostgresRegistrationTests
 
         using var provider = services.BuildServiceProvider();
         Assert.IsType<PostgresWalkthroughPrefsStore>(provider.GetRequiredService<IWalkthroughPrefsStore>());
+    }
+
+    private sealed class RecordingParts : IDegradedParts
+    {
+        private readonly List<DegradedPart> _parts = [];
+
+        public void Report(string moduleId, string part, IReadOnlyList<string> missing) => _parts.Add(new DegradedPart(moduleId, part, missing));
+
+        public IReadOnlyList<DegradedPart> Snapshot() => _parts;
     }
 }

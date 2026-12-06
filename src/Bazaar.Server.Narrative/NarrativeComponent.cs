@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using System.Diagnostics;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
@@ -27,6 +28,7 @@ public sealed class NarrativeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
+        SoftDependsOn: ["degradation"],
         Provides: ["feature:narrative"],
         EnabledByDefault: false,
         Description: "Optional readable why-did-this-change track per subject, kept apart from the audit log and filtered by source access.",
@@ -42,7 +44,10 @@ public sealed class NarrativeComponent : ICdaxModule
         services.AddSingleton<ISettingContribution, NarrativeSettingContribution>();
 
         services.TryAddSingleton(NarrativeOptions.FromConfiguration(configuration));
-        services.TryAddSingleton<INarrativeStore, InProcessNarrativeStore>();
+        // No database, no narrative store: the stand-in refuses appends (the queued sink counts them as failed) and reads nothing, and
+        // health names the missing database until the Postgres provider replaces it (owner, 2026-12-06). InProcessNarrativeStore is a test fake only.
+        services.TryAddSingleton<INarrativeStore>(sp => new UnavailableNarrativeStore(
+            DatabaseDegradation.Report(sp, ManifestDefinition.Id, "event-store", "Narrative Postgres")));
         services.TryAddSingleton<QueuedNarrativeSink>();
         services.TryAddSingleton<INarrativeSink>(sp => sp.GetRequiredService<QueuedNarrativeSink>());
         services.TryAddSingleton<INarrativeReader>(sp => new NarrativeReader(sp.GetRequiredService<INarrativeStore>(), sp.GetService<INarrativeAccessPolicy>()));

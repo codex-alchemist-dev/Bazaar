@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -10,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Bazaar.Server.Walkthrough;
 
 /// <summary>
-/// The first-run walkthrough's server side as a Bazaar Component (doc 45 section 2.9, PROPOSED). It registers the in-memory
+/// The first-run walkthrough's server side as a Bazaar Component (doc 45 section 2.9, PROPOSED). It registers a refusing
 /// preference store (the Postgres provider <c>AddBazaarWalkthroughPostgres</c> replaces it) and marks the component enabled, so
 /// <see cref="WalkthroughRouting.MapBazaarWalkthrough"/> maps the routes. The caller resolver and the facts provider come from the modules
 /// that own that knowledge (sign-in tokens, agents and Kanban); until they are registered the routes answer 503, never a guess.
@@ -23,6 +24,7 @@ public sealed class WalkthroughComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:walkthrough"],
+        SoftDependsOn: ["degradation"],
         Description: "First-run walkthrough on the server: keeps walkthrough preferences and reports setup facts to the client.",
         Tags: ["setup", "platform"]);
 
@@ -32,8 +34,10 @@ public sealed class WalkthroughComponent : ICdaxModule
     {
         services.AddModuleHealth(Manifest);
         services.TryAddSingleton<WalkthroughComponentMarker>();
-        // In memory (a restart forgets) until a host calls the Postgres provider to make it durable.
-        services.TryAddSingleton<IWalkthroughPrefsStore, InMemoryWalkthroughPrefsStore>();
+        // No database, no preference store: the stand-in refuses and health names the missing database until the Postgres provider
+        // replaces it (owner, 2026-12-06). The in-memory store stays as a test fake only.
+        services.TryAddSingleton<IWalkthroughPrefsStore>(sp => new UnavailableWalkthroughPrefsStore(
+            DatabaseDegradation.Report(sp, ManifestDefinition.Id, "prefs-store", "Walkthrough Postgres")));
     }
 }
 

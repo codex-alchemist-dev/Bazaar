@@ -4,7 +4,7 @@ using Bazaar.Server.WorkLife.Scheduler.Abstractions;
 namespace Bazaar.Server.WorkLife.Scheduler;
 
 /// <summary>
-/// An in-memory agent schedule source (doc 09 WP3 gives the durable one). Callers add and remove agents; the scheduler reads the
+/// A test fake: no composition registers it. An in-memory agent schedule source (the durable one is the Postgres source). Callers add and remove agents; the scheduler reads the
 /// current set each tick.
 /// </summary>
 public sealed class InMemoryAgentScheduleSource : IAgentScheduleSource
@@ -26,7 +26,7 @@ public sealed class InMemoryAgentScheduleSource : IAgentScheduleSource
         ValueTask.FromResult<IReadOnlyList<AgentShiftEntry>>([.. _entries.Values]);
 }
 
-/// <summary>An in-memory last-known-state store; it forgets on restart (the Postgres one is doc 09 WP3).</summary>
+/// <summary>A test fake: no composition registers it. An in-memory last-known-state store; it forgets on restart (the durable one is the Postgres store).</summary>
 public sealed class InMemoryAvailabilityStateStore : IAvailabilityStateStore
 {
     private readonly ConcurrentDictionary<Guid, AvailabilityMachineState> _states = new();

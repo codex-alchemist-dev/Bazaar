@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using System.Text.Json;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
@@ -328,6 +329,7 @@ public sealed class NarrativeTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<IAuditLog>(new ListLog());
+        services.AddSingleton<INarrativeStore, InProcessNarrativeStore>();
         new NarrativeComponent().AddServices(services, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Narrative:Enabled"] = "true" }).Build());
         await using var provider = services.BuildServiceProvider();
 
@@ -337,6 +339,23 @@ public sealed class NarrativeTests
         Assert.Single(await Read(provider.GetRequiredService<INarrativeStore>(), "kanban_task", "task-1"));
         Assert.Empty(await ReadAll(provider.GetRequiredService<INarrativeReader>(), "kanban_task", "task-1", _owner));
         Assert.True(provider.GetRequiredService<NarrativeEmitter>().Emit(new NarrativeContext("setting", "k", NarrativeStages.SettingChanged, new Dictionary<string, string> { ["key"] = "x.y" }, _owner, _t0, NarrativeLinks.None)));
+    }
+
+    [Fact]
+    public async Task With_no_database_the_default_store_refuses_reads_nothing_and_reports_the_missing_database()
+    {
+        var parts = new RecordingParts();
+        var services = new ServiceCollection();
+        services.AddSingleton<IAuditLog>(new ListLog());
+        services.AddSingleton<IDegradedParts>(parts);
+        new NarrativeComponent().AddServices(services, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:Narrative:Enabled"] = "true" }).Build());
+        await using var provider = services.BuildServiceProvider();
+
+        var store = Assert.IsType<UnavailableNarrativeStore>(provider.GetRequiredService<INarrativeStore>());
+        await Assert.ThrowsAsync<PartUnavailableException>(async () => await store.AppendAsync(Event(), TestContext.Current.CancellationToken));
+        Assert.Empty(await Read(store, "kanban_task", "task-1"));
+        Assert.Equal("narrative:event-store", store.Part.Name);
+        Assert.Contains("database", Assert.Single(parts.Snapshot()).Reason);
     }
 
     [Fact]
@@ -456,5 +475,14 @@ public sealed class NarrativeTests
     private sealed class FixedClock(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    private sealed class RecordingParts : IDegradedParts
+    {
+        private readonly List<DegradedPart> _parts = [];
+
+        public void Report(string moduleId, string part, IReadOnlyList<string> missing) => _parts.Add(new DegradedPart(moduleId, part, missing));
+
+        public IReadOnlyList<DegradedPart> Snapshot() => _parts;
     }
 }

@@ -18,12 +18,6 @@ src/Bazaar.Server.Security/Budgets/TokenBudgetServiceCollectionExtensions.cs:InM
 src/Bazaar.Server.Security/Credentials/LeasedCredentialMatcherServiceCollectionExtensions.cs:InMemoryLeasedCredentialMatcher
 src/Bazaar.Server.Security/OwnerApprovalsServiceCollectionExtensions.cs:InMemoryRateBucketStore
 src/Bazaar.Server.Security/Taint/AgentSessionTaintServiceCollectionExtensions.cs:InMemoryAgentSessionDirectory
-src/Bazaar.Server.SignIn/SignInComponent.cs:InMemoryHandoffCodeStore
 src/Bazaar.Server.SignIn/SignInComponent.cs:InMemoryPasskeyChallengeStore
-src/Bazaar.Server.TalentPool/TalentPoolRegistration.cs:InMemoryTalentTemplateStore
-src/Bazaar.Server.TimeMachine/TimeMachineComponent.cs:InMemoryForkLinkStore
 src/Bazaar.Server.VmEgress/VmEgressModule.cs:InMemoryEgressAllowlistStore
 src/Bazaar.Server.VmMounts/VmMountsComponent.cs:NullHardLinkProbe
-src/Bazaar.Server.Walkthrough/WalkthroughComponent.cs:InMemoryWalkthroughPrefsStore
-src/Bazaar.Server.WorkLife.Scheduler/WorkLifeSchedulerComponent.cs:InMemoryAgentScheduleSource
-src/Bazaar.Server.WorkLife.Scheduler/WorkLifeSchedulerComponent.cs:InMemoryAvailabilityStateStore

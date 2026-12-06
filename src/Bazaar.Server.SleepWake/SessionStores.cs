@@ -2,7 +2,7 @@ using Cdax.Core;
 
 namespace Bazaar.Server.SleepWake;
 
-/// <summary>Schedule rows kept for this process session only. Shipped until a Postgres store over <c>sleep_schedule</c> lands.</summary>
+/// <summary>A test fake: no composition registers it. Schedule rows kept for this process session only; the durable store is the Postgres one.</summary>
 public sealed class SessionSleepScheduleStore : ISleepScheduleStore
 {
     private readonly object _gate = new();
@@ -55,7 +55,7 @@ public sealed class SessionSleepScheduleStore : ISleepScheduleStore
     }
 }
 
-/// <summary>Transition history kept for this process session only, bounded so a flapping service cannot grow it without limit.</summary>
+/// <summary>A test fake: no composition registers it. Transition history kept for this process session only, bounded so a flapping service cannot grow it without limit.</summary>
 public sealed class SessionSleepTransitionStore(int capacity = 2000) : ISleepTransitionStore
 {
     private readonly object _gate = new();
