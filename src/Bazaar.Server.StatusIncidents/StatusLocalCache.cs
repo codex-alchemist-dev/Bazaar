@@ -13,8 +13,8 @@ namespace Bazaar.Server.StatusIncidents;
 public sealed record JournalRecord(long Seq, DateTimeOffset At, string Actor, string Kind, string Payload, string Digest);
 
 /// <summary>
-/// The module's own <c>status-cache/</c> directory (doc 77 section 7.4): the last good bundle and an append-only, hash-chained journal
-/// of authoring actions (each entry carries its own digest). If Postgres is unreachable the module still serves the cached bundle and accepts an update, which is
+/// The module's own <c>status-cache/</c> directory (doc 77 section 7.4): the last good bundle and an append-only journal
+/// of authoring actions (each entry carries its own digest and links to no other; tamper evidence across entries is the Tabula audit entry the same operation appends, doc 48 section 5.5a). If Postgres is unreachable the module still serves the cached bundle and accepts an update, which is
 /// journalled and replayed idempotently, by record hash, when the store returns. Separate from Kodo's journal spill on purpose: a status
 /// edit must be possible when Kodo is unhealthy. Writes are write-to-temp then rename.
 /// </summary>
