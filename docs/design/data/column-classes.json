@@ -74,7 +74,11 @@
       "table": "session_taint",
       "column": "sources",
       "class": "A",
-      "sealed": false
+      "sealed": true,
+      "sealedColumns": [
+        "sources_ct",
+        "sources_nonce"
+      ]
     },
     {
       "table": "ryusei_fire",

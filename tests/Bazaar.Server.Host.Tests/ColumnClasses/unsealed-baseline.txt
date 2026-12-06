@@ -17,7 +17,6 @@ mail_message.from_addr
 privacy_settings.contact
 ryusei_fire.cause
 ryusei_trigger.spec
-session_taint.sources
 task_events.payload
 tasks.title
 turn.context_manifest
