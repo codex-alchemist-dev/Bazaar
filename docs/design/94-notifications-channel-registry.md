@@ -52,6 +52,10 @@ Coordinator decision, recorded here as PROPOSED (nothing in it changes a DECIDED
 - **Degradation.** `KodoAlertChannels.Resolve` adds the push channel only when both the registry and an `IOwnerWakeTargets` are composed, and `KodoAlertRouting` then keeps `Push` in the severity table only for installs that have it. Manifest: `kodo` lists `notifications` in `SoftDependsOn`.
 - **Next steps, not built [PROPOSED].** (1) The Notifications implementation of `IOwnerWakeTargets` plus the server `device.registerPush` handler and store. (2) Email: an `IAlertChannel` that sends id, severity and rule (doc 46 16.1) to the owner's external address through the mail channel (`MailNotificationChannel`), behind the doc 22 outbound gate and never from untrusted text. (3) Webhook: via the existing `KodoWebhookEnvelopeBuilder` in Kodo's Export, with allow list and signing there. Each follows the same rule: the recipient is the owner's settings, nothing is stored in Kodo, and the channel is absent when its registrations are.
 
+## Receipt persistence [PROPOSED, 2026-12-06, owner decision for PR 1898]
+
+Bazaar keeps receipts in Postgres, in its own module `Bazaar.Server.Notifications.Postgres` (component `notifications-postgres`, depends on `notifications`). The table `notification_receipt` (migration namespace `notifications`, `0001`) is keyed by `(channel, key)` and holds a state of `in_flight` or `done`. Reserving a key is one insert, so the same-key rule survives a restart. A `done` row returns its receipt; a failed send deletes its `in_flight` row. An `in_flight` row older than ten minutes belongs to a process that died mid-send and is taken over by the next caller. `NotificationsComponent` registers no store; the host does, and a test registers its own.
+
 ## Open questions
 
 1. Wake kind vocabulary: does Bazaar keep its four values, or does the contract carry an open token only? Proposed: open token only; the values stay in Bazaar. Owner to confirm.

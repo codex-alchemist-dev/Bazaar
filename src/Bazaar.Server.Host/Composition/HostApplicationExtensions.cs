@@ -63,6 +63,7 @@ using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.GitHub.Postgres;
 using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
+using Bazaar.Server.Notifications.Postgres;
 using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
@@ -162,6 +163,7 @@ public static class HostApplicationExtensions
         services.AddBazaarPostgresGitHubAppKeys();
         // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
         services.AddApprovalsPostgres();
+        services.AddNotificationsPostgres();
         // The owner device enrolment stores and the durable publisher trust store (doc 32 section 5b, doc 48 section 1). Both are idempotent, and
         // the components of the same name call them too.
         services.AddBazaarDeviceEnrolmentPostgres();
