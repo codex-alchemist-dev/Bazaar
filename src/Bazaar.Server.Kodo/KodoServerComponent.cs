@@ -91,7 +91,7 @@ public static class KodoServiceCollectionExtensions
         services.TryAddSingleton<Cdax.Kodo.Responder.IApprovalGate>(sp =>
             sp.GetService<IOwnerApprovalEnqueuer>() is { } enqueuer && sp.GetService<IApprovalStore>() is { } store
                 ? new OwnerApprovalGate(enqueuer, store, sp.GetRequiredService<TimeProvider>())
-                : throw new InvalidOperationException("The owner approval services are not registered."));
+                : null!); // Absent approval services: resolves to null so incident mode degrades to no_incident_support instead of throwing.
         if (!string.IsNullOrWhiteSpace(options.DataDirectory))
         {
             services.TryAddSingleton<ISentinelCommandChannel>(sp => new FileSentinelCommandChannel(options.DataDirectory, sp.GetRequiredService<TimeProvider>()));
