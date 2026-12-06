@@ -144,7 +144,7 @@ public sealed class TaskService : IKanbanTaskWithdrawal
     {
         var options = await OptionsForTaskAsync(blockedId, ct).ConfigureAwait(false);
         var result = await FinishAsync(
-            await _store.AddBlockerAsync(blockedId, blockerId, actor, options.MaxBlockersPerTask, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
+            await _store.AddBlockerAsync(blockedId, blockerId, actor, options.MaxBlockersPerTask, options.MaxTasksPerProject, ct).ConfigureAwait(false), actor, ct).ConfigureAwait(false);
         await NotifyTaskChangedAsync(blockedId, ct).ConfigureAwait(false);
         return result;
     }

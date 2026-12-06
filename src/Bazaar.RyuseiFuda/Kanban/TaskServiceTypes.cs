@@ -24,6 +24,17 @@ public sealed record TaskServiceOptions
     /// <summary>kanban.pin_permission: who may pin a message into a task. Owner means only the owner, and system imports.</summary>
     public KanbanPinAccess PinPermission { get; init; } = KanbanPinAccess.AnyMember;
 
+    /// <summary>kanban.max_tasks_per_project: the largest project graph the cycle check runs on. Above it, a new edge is refused (doc 12, Limits).</summary>
+    public int MaxTasksPerProject
+    {
+        get;
+        init
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            field = value;
+        }
+    } = KanbanSettings.DefaultMaxTasksPerProject;
+
     /// <summary>kanban.max_blockers_per_task.</summary>
     public int MaxBlockersPerTask
     {
@@ -139,6 +150,9 @@ public enum EdgeStatus
     Duplicate,
     Cycle,
     TooManyBlockers,
+
+    /// <summary>The project holds more tasks than <c>kanban.max_tasks_per_project</c>, so the cycle check is not run. Nothing changed.</summary>
+    GraphTooLarge,
 }
 
 /// <summary>Result of an edge change. <see cref="CyclePath"/> is set for <see cref="EdgeStatus.Cycle"/>.</summary>

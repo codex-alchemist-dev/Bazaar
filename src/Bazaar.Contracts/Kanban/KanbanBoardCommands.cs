@@ -91,6 +91,9 @@ public static class KanbanEdgeStatuses
     /// <summary>The blocked card already has the most blockers the server allows.</summary>
     public const string TooManyBlockers = "too_many_blockers";
 
+    /// <summary>The project holds more tasks than <c>kanban.max_tasks_per_project</c> allows, so its graph is too large for the cycle check. Nothing changed.</summary>
+    public const string GraphTooLarge = "graph_too_large";
+
     /// <summary>The request was not valid (empty id, or the cards are not in <c>ProjectId</c>). Nothing changed.</summary>
     public const string Invalid = "invalid";
 }
