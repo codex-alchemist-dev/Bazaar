@@ -25,8 +25,6 @@ public sealed class ConstellationPaneView : Grid
 {
     private const double _hitRadiusPixels = 8;
     private const double _dragThresholdPixels = 4;
-    private const double _tileCoreRadiusPixels = 6;
-    private const double _labelMaxWidthPixels = 150;
     // Night-sky look from the renderer's own theme (doc 19, doc 93 Void): true black ground, star colours spread over the
     private static readonly NightSkyTheme _theme = ConstellationNodeStyles.DefaultTheme;
     private static readonly IBrush _backgroundBrush = new SolidColorBrush(ToColor(_theme.Background.R, _theme.Background.G, _theme.Background.B));
@@ -271,6 +269,7 @@ public sealed class ConstellationPaneView : Grid
 
         _gpuLoop = loop;
         loop.SetScene(_pane.Scene);
+        loop.SetCamera(_pane.Camera);
         if (_pane.Scene is { } scene)
         {
             // Link lines for the scene's edges, drawn by the Vulkan overlay pass under the nodes.
@@ -278,6 +277,7 @@ public sealed class ConstellationPaneView : Grid
         }
 
         _gpuLoop = loop;
+        FitToTiles();
         SubmitTilesToGpu();
         ActiveBackend = ConstellationBackend.Vulkan;
         BackendReason = choice.Reason;
@@ -328,7 +328,7 @@ public sealed class ConstellationPaneView : Grid
         if (applied)
         {
             _canvas.InvalidateVisual();
-            _gpuLoop?.Submit(frame);
+            _gpuLoop?.Submit(ScaleForGpu(frame));
         }
 
         return applied;
@@ -353,42 +353,54 @@ public sealed class ConstellationPaneView : Grid
     private long _fittedVersion = -1;
     private int _fittedCount = -1;
 
-    // Frames the tile nodes in the pane once per graph and node count, until the person pans or zooms: the layout's world units are
-    // arbitrary, so without this the stars sit bunched in a corner at the default zoom.
+    // Frames the graph once per graph, node count and surface size, until the person pans or zooms. The camera works in layout units
+    // scaled by _gpuScale: the graph is framed at zoom 1, its extent filling the pane, so small layouts stay readable at any size.
     private void FitToTiles()
     {
         var nodes = _pane.TileNodes;
-        // The canvas is one column of this grid (the node list is the other), so the layout is spread over the canvas, not the whole pane.
-        double canvasWidth = _canvas.Bounds.Width;
-        double canvasHeight = _canvas.Bounds.Height;
-        if (_userMoved || nodes.Count == 0 || canvasWidth < 1 || canvasHeight < 1) return;
+        double scale = RenderScale();
+        double width = Bounds.Width * scale;
+        double height = Bounds.Height * scale;
+        if (_userMoved || nodes.Count == 0 || width < 1 || height < 1) return;
         long version = _pane.GraphVersion ?? -1;
-        if (version == _fittedVersion && nodes.Count == _fittedCount && Math.Abs(canvasWidth - _fittedWidth) < 1 && Math.Abs(canvasHeight - _fittedHeight) < 1) return;
+        if (version == _fittedVersion && nodes.Count == _fittedCount && Math.Abs(width - _fittedWidth) < 1 && Math.Abs(height - _fittedHeight) < 1) return;
 
         _fittedVersion = version;
         _fittedCount = nodes.Count;
-        _fittedWidth = canvasWidth;
-        _fittedHeight = canvasHeight;
+        _fittedWidth = width;
+        _fittedHeight = height;
 
-        // Room around the stars: the star and a margin on the left, the star, its title and a margin on the right, a margin above and below.
-        double left = _tileCoreRadiusPixels + 18;
-        double right = canvasWidth - (_tileCoreRadiusPixels + 8 + _labelMaxWidthPixels + 12);
-        double top = 32;
-        double bottom = canvasHeight - 32;
-        if (right <= left) right = left + 1;
-        if (bottom <= top) bottom = top + 1;
-        _display = ConstellationSpread.Place(nodes.Select(n => (n.Id, n.X, n.Y)).ToList(), left, top, right, bottom, _minNodeSpacingPixels);
+        float minX = nodes.Min(n => n.X), maxX = nodes.Max(n => n.X);
+        float minY = nodes.Min(n => n.Y), maxY = nodes.Max(n => n.Y);
+        float centreX = (minX + maxX) / 2, centreY = (minY + maxY) / 2;
+        double extent = Math.Max(Math.Max(maxX - centreX, centreX - minX), Math.Max(maxY - centreY, centreY - minY));
+        _gpuScale = GpuViewMath.FitScale(extent, width, height);
 
-        // The display positions are canvas pixels, so the camera is the identity: zoom 1 centred on the canvas centre.
-        _pane.Camera.CenterOn((float)(canvasWidth / 2), (float)(canvasHeight / 2));
-        _pane.Camera.ZoomAt((float)(canvasWidth / 2), (float)(canvasHeight / 2), (int)canvasWidth, (int)canvasHeight, 1f / _pane.Camera.Zoom);
+        var camera = _pane.Camera;
+        camera.CenterOn((float)(centreX * _gpuScale), (float)(centreY * _gpuScale));
+        camera.ZoomAt((float)(width / 2), (float)(height / 2), (int)width, (int)height, 1f / camera.Zoom);
+        SubmitTilesToGpu();
         RequestVisibleTiles();
     }
 
-    // The layout's positions are in the server's own small units and bunch where the graph has hubs. The view spreads them over the
-    // canvas (display only: the server layout is unchanged) with a minimum spacing between stars, so titles and links stay readable.
-    private Dictionary<string, (float X, float Y)>? _display;
-    private const double _minNodeSpacingPixels = 72;
+    // The GPU path draws the layout positions, scaled by _gpuScale, and hit-tests against them through the same camera.
+    private double _gpuScale = 1;
+
+    private double RenderScale() => TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+
+    private void CameraMoved() => _gpuLoop?.CameraChanged();
+
+    private RenderFrame ScaleForGpu(RenderFrame frame)
+    {
+        var source = frame.Positions.Span;
+        var scaled = new float[source.Length];
+        for (int index = 0; index < source.Length; index++)
+        {
+            scaled[index] = (float)(source[index] * _gpuScale);
+        }
+
+        return new RenderFrame(frame.Epoch, frame.Sequence, frame.Dimensions, scaled);
+    }
 
     private double _fittedWidth;
     private double _fittedHeight;
@@ -421,9 +433,8 @@ public sealed class ConstellationPaneView : Grid
                 continue;
             }
 
-            (float x, float y) = _display is not null && _display.TryGetValue(node.Id, out var shown) ? shown : (node.X, node.Y);
-            positions[index * 2] = x;
-            positions[(index * 2) + 1] = y;
+            positions[index * 2] = (float)(node.X * _gpuScale);
+            positions[(index * 2) + 1] = (float)(node.Y * _gpuScale);
         }
 
         _gpuLoop.Submit(new RenderFrame(_pane.GraphVersion ?? 0, ++_gpuSequence, 2, positions));
@@ -449,9 +460,13 @@ public sealed class ConstellationPaneView : Grid
 
         try
         {
-            // Once the stars are spread the camera shows display pixels, not layout units, so the request asks for the whole layout (the
-            // server still caps the node count); before that the camera box and the layout share units.
-            var box = _display is null ? _pane.VisibleBox((int)_canvas.Bounds.Width, (int)_canvas.Bounds.Height) : new ConstellationBox(-1e5f, -1e5f, 1e5f, 1e5f);
+            // The camera is in scaled layout units; the server asks in layout units, so the box is divided by the same scale.
+            double scale = RenderScale();
+            int width = (int)(_canvas.Bounds.Width * scale);
+            int height = (int)(_canvas.Bounds.Height * scale);
+            var (x0, y0) = _pane.Camera.ScreenToWorld(0, 0, width, height);
+            var (x1, y1) = _pane.Camera.ScreenToWorld(width, height, width, height);
+            var box = new ConstellationBox((float)(x0 / _gpuScale), (float)(y0 / _gpuScale), (float)(x1 / _gpuScale), (float)(y1 / _gpuScale));
             await _pane.SetViewportAsync(box);
         }
         catch (OperationCanceledException)
@@ -510,8 +525,10 @@ public sealed class ConstellationPaneView : Grid
             if (_owner._dragging)
             {
                 _owner._userMoved = true;
-                _owner._pane.Camera.PanPixels((float)(point.X - _owner._lastPointer.X), (float)(point.Y - _owner._lastPointer.Y));
+                double scale = _owner.RenderScale();
+                _owner._pane.Camera.PanPixels((float)((point.X - _owner._lastPointer.X) * scale), (float)((point.Y - _owner._lastPointer.Y) * scale));
                 _owner._lastPointer = point;
+                _owner.CameraMoved();
                 InvalidateVisual();
             }
         }
@@ -540,8 +557,10 @@ public sealed class ConstellationPaneView : Grid
             base.OnPointerWheelChanged(e);
             var point = e.GetPosition(this);
             _owner._userMoved = true;
-            _owner._pane.Camera.ZoomAt((float)point.X, (float)point.Y, (int)Bounds.Width, (int)Bounds.Height,
+            double scale = _owner.RenderScale();
+            _owner._pane.Camera.ZoomAt((float)(point.X * scale), (float)(point.Y * scale), (int)(Bounds.Width * scale), (int)(Bounds.Height * scale),
                 e.Delta.Y > 0 ? 1.1f : 1f / 1.1f);
+            _owner.CameraMoved();
             InvalidateVisual();
             _owner.RequestVisibleTiles();
         }
@@ -560,11 +579,13 @@ public sealed class ConstellationPaneView : Grid
         private void FocusAt(Point screenPoint)
         {
             var pane = _owner._pane;
-            int width = (int)Bounds.Width;
-            int height = (int)Bounds.Height;
-            var (wx, wy) = pane.Camera.ScreenToWorld((float)screenPoint.X, (float)screenPoint.Y, width, height);
-            float radiusWorld = (float)(_hitRadiusPixels / pane.Camera.Zoom);
-            int hit = pane.Grid.NearestNode(wx, wy, radiusWorld);
+            double scale = _owner.RenderScale();
+            int width = (int)(Bounds.Width * scale);
+            int height = (int)(Bounds.Height * scale);
+            var (wx, wy) = pane.Camera.ScreenToWorld((float)(screenPoint.X * scale), (float)(screenPoint.Y * scale), width, height);
+            var (lx, ly) = GpuViewMath.ToLayout(wx, wy, _owner._gpuScale);
+            float radiusLayout = (float)(_hitRadiusPixels * scale / pane.Camera.Zoom / _owner._gpuScale);
+            int hit = pane.Grid.NearestNode(lx, ly, radiusLayout);
             if (hit >= 0 && hit < pane.Nodes.Count)
             {
                 pane.Command(new ConstellationCommand(ConstellationCommandKind.Focus, pane.Nodes[hit].Id));
