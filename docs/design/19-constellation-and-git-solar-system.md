@@ -154,6 +154,19 @@ Implements work package 11's client half. Where docs 19, 41 and 52 leave a gap t
 - **Settings.** Reuses `constellation.git_layout` and `constellation.orbit_radius`; the client adds none. The server applies them.
 - **Testing.** Scene builder and view model: plain xUnit, fixtures only. The pane view: `Avalonia.Headless`.
 
+## Overlay primitives on the Vulkan renderer [PROPOSED, 2026-12-06; owner name pending]
+
+The Git Solar System lost its Skia-era visuals when the Skia drawing was deleted (owner 2026-12-06: Vulkan only, no Skia). This section brings back the orbit rings, the edges and comets, the selection ring and the stale tint on Vulkan. The renderer side is in `external/Constellation.Renderer/docs/design/constellation-render-core.md` (proposed companion section; its submodule change is a separate PR and is not bumped here).
+
+- **Primitives.** Line, dashed line, ring, arrowhead and tint. Widths and dash lengths are screen pixels, converted to world units from the live view. Geometry is built on the CPU as triangles (`OverlayCanvas`, `Bazaar.Client.Constellation.Rendering`), so planning and packing are unit-testable without a GPU.
+- **Vertex.** 32 bytes: x, y, a space flag (0 world, 1 clip), padding, then RGBA. A tint is in clip space, so it covers the whole surface.
+- **Contract.** `OverlayBuilder(positions, dimensions, canvas)` and `IConstellationOverlayTarget.SetOverlay(builder)`; `VulkanConstellationRenderer` implements the target, and `ConstellationRenderLoop.SetOverlay` forwards to it. The builder runs in each draw on the eased positions, so the overlay tracks the animation. Passing null removes the overlay.
+- **Pass.** `OverlayPass` draws after the sections and before the nodes, with no depth test or write, so nodes always land on top. Its upload follows the section rule: bytes are stored and uploaded after the frame fence.
+- **Git Solar mapping (`GitSolarOverlayPlanner`).** One orbit ring per branch with commits, about the default-branch core (`GitSolarGeometry.CoreCentre` and `RingRadius`); parent edges 1 px; comet edges 2.5 px with 4/3 px dashes and a 10 px arrowhead at the merge commit, stopped at the node radius; a 2 px white selection ring at the node radius plus 3 px; a grey tint over everything while stale.
+- **Not included.** Cluster colouring of nodes on the GPU (the existing node style path is unchanged), node labels and icons.
+- **Verified.** On an Intel Arc B580 with the offscreen renderer: the overlay appears, the comet arrowhead lands on the merge commit, rings are concentric about the core, and the stale tint dims the surface. Screenshots are in the PR.
+- **Open for the owner.** Name for this section; whether the overlay becomes a general renderer feature for other views, or stays Git Solar only.
+
 ## Testing
 - **Layout engine:** xUnit v3, no Avalonia. Fixed seed. Invariants: no NaN, settling, hop ordering, determinism. Barnes-Hut matches brute force within tolerance at 1k nodes.
 - **Clustering:** two cliques joined by one edge yield two communities.
