@@ -140,6 +140,9 @@ public static class PaneKinds
     /// <summary>Re-import: the three-way conflict review of one session (docs/design/76 section 7, PROPOSED).</summary>
     public const string Reimport = "bazaar.reimport";
 
+    /// <summary>Issue Filer holds: the redacted drafts waiting for approval or rejection (docs/design/70 section 12, PROPOSED).</summary>
+    public const string IssueFilerHolds = "bazaar.issue-filer.holds";
+
     /// <summary>Hardware: this device's probed facts and tiers (docs/design/74 section 5.6, PROPOSED).</summary>
     public const string Hardware = "bazaar.hardware";
 
