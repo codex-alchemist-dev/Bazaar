@@ -46,6 +46,27 @@ public class GitSolarGpuTests
     }
 
     [AvaloniaFact]
+    public void Once_attached_the_renderer_is_ticked_so_the_surface_is_drawn()
+    {
+        var renderer = new FakeRenderer(["Test GPU"]);
+        var host = new FakeHost();
+        using var pane = new GitSolarPaneViewModel(GitSolarFixtures.Descriptor(), new FakeGitSolarSource());
+        var view = new GitSolarPaneView(pane, new ConstellationGpuOptions(() => renderer, () => host));
+        var window = new Window { Content = view, Width = 800, Height = 700 };
+        window.Show();
+
+        host.Raise();
+        for (int i = 0; i < 50 && renderer.Draws == 0; i++)
+        {
+            Thread.Sleep(20);
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert.True(renderer.Draws > 0, "The Vulkan surface was attached but never drawn.");
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void No_device_is_an_error_not_a_fallback()
     {
         var renderer = new FakeRenderer([]);
@@ -85,6 +106,7 @@ public class GitSolarGpuTests
     {
         public bool Attached { get; private set; }
         public bool Disposed { get; private set; }
+        public int Draws { get; private set; }
 
         public RendererCapabilities Capabilities => new("vulkan", "1.3", devices, []);
 
@@ -108,9 +130,7 @@ public class GitSolarGpuTests
         {
         }
 
-        public void Draw(double nowSeconds)
-        {
-        }
+        public void Draw(double nowSeconds) => Draws++;
 
         public void Dispose() => Disposed = true;
     }

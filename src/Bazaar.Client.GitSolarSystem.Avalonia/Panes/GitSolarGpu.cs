@@ -3,6 +3,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using Bazaar.Client.Constellation;
 using Bazaar.Constellation.Rendering;
 using Cdax.Constellation.Renderer.Core;
@@ -20,6 +21,7 @@ public sealed class GitSolarGpu : Grid
     private readonly ConstellationGpuOptions? _options;
     private readonly TextBlock _error;
     private NativeControlHost? _host;
+    private DispatcherTimer? _timer;
     private ConstellationRenderLoop? _loop;
     private GitSolarScene? _scene;
     private RenderFrame? _frame;
@@ -96,6 +98,7 @@ public sealed class GitSolarGpu : Grid
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        _timer?.Stop();
         _loop?.Dispose();
         _loop = null;
         if (_host is not null)
@@ -170,6 +173,8 @@ public sealed class GitSolarGpu : Grid
         }
 
         _loop = loop;
+        _timer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => _loop?.Tick());
+        _timer.Start();
         ActiveBackend = ConstellationBackend.Vulkan;
         BackendReason = choice.Reason;
         _error.IsVisible = false;
@@ -184,6 +189,18 @@ public sealed class GitSolarGpu : Grid
         }
 
         ApplyOverlay();
+
+        // The native window can be created after the last arrange, so the swapchain would stay at its first (empty) size: size it from the current bounds once layout has run.
+        Dispatcher.UIThread.Post(ResizeToBounds, DispatcherPriority.Loaded);
+    }
+
+    private void ResizeToBounds()
+    {
+        double scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
+        if (_loop is not null && Bounds.Width > 0 && Bounds.Height > 0)
+        {
+            _loop.Resize((int)(Bounds.Width * scale), (int)(Bounds.Height * scale));
+        }
     }
 
     /// <summary>Hands the loop a planner for the scene, selection and stale state; removes the overlay when there is no scene.</summary>

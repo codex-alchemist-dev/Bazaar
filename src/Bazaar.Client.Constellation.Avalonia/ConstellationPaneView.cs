@@ -176,6 +176,26 @@ public sealed class ConstellationPaneView : Grid
     /// <summary>True while the pane shows its no-data placeholder instead of a graph.</summary>
     public bool ShowsPlaceholder => _placeholder.IsVisible;
 
+    /// <summary>The share of the window height the pane takes when its parent measures it with no height limit.</summary>
+    private const double _unboundedHeightShare = 0.85;
+
+    /// <summary>
+    /// A pane stacked in a scroll viewer is measured with unlimited height. The node list would then grow to all its rows and the
+    /// canvas, and so the Vulkan surface, to thousands of pixels, with the graph fitted far below the visible part. Measure against the
+    /// window height instead, so the list scrolls inside the pane and the surface matches what is shown.
+    /// </summary>
+    protected override Size MeasureOverride(Size constraint)
+    {
+        if (double.IsInfinity(constraint.Height))
+        {
+            double window = TopLevel.GetTopLevel(this)?.ClientSize.Height ?? 0;
+            double bounded = Math.Max(MinHeight, window * _unboundedHeightShare);
+            constraint = constraint.WithHeight(bounded);
+        }
+
+        return base.MeasureOverride(constraint);
+    }
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
