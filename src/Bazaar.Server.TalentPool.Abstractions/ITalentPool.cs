@@ -27,7 +27,7 @@ public interface ITalentPool
     Task<string> InstantiateAsync(string templateId, int version, string actorId, CancellationToken ct);
 }
 
-/// <summary>Store port for template versions. The host provides a durable one; <c>InMemoryTalentTemplateStore</c> serves tests and dev.</summary>
+/// <summary>Store port for template versions. The Postgres provider supplies the durable one; with no database an unavailable stand-in refuses writes. <c>InMemoryTalentTemplateStore</c> is a test fake.</summary>
 public interface ITalentTemplateStore
 {
     /// <summary>Appends a version. Fails if that id and version exist.</summary>

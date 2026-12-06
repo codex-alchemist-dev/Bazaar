@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Bazaar.Degradation;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -47,7 +48,16 @@ public static class WalkthroughEndpoints
         if (person is null) return refusal!;
         var store = http.RequestServices.GetService<IWalkthroughPrefsStore>();
         if (store is null) return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
-        var prefs = await store.GetAsync(person, http.RequestAborted);
+        WalkthroughPrefs? prefs;
+        try
+        {
+            prefs = await store.GetAsync(person, http.RequestAborted);
+        }
+        catch (PartUnavailableException)
+        {
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
+
         if (prefs is null) return Error(StatusCodes.Status404NotFound, "not_found");
         return Results.Text(JsonSerializer.Serialize(new PrefsBody(prefs.Dismissed, prefs.Finished, prefs.Current, [.. prefs.Completed]), WalkthroughServerJson.Default.PrefsBody), "application/json");
     }
@@ -79,7 +89,15 @@ public static class WalkthroughEndpoints
             return Error(StatusCodes.Status400BadRequest, "invalid_body");
         }
 
-        await store.SetAsync(person, new WalkthroughPrefs(body.Dismissed, body.Finished, body.Current, [.. body.Completed.Distinct(StringComparer.Ordinal)]), http.RequestAborted);
+        try
+        {
+            await store.SetAsync(person, new WalkthroughPrefs(body.Dismissed, body.Finished, body.Current, [.. body.Completed.Distinct(StringComparer.Ordinal)]), http.RequestAborted);
+        }
+        catch (PartUnavailableException)
+        {
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
+
         return Results.NoContent();
     }
 

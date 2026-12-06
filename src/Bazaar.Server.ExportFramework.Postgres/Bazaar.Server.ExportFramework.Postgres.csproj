@@ -12,6 +12,7 @@
   <ItemGroup>
     <!-- The export_run migration ships with Bazaar.Server.ExportFramework (doc 76 section 5.4); this provider only reads and writes the table. -->
     <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.ExportFramework\Bazaar.Server.ExportFramework.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ExportFramework.Abstractions\Bazaar.Server.ExportFramework.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />

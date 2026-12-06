@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using System.Text;
 using System.Text.Json;
 using Bazaar.Server.ExportFramework.Testing;
@@ -22,7 +23,7 @@ public sealed class ExportFrameworkModuleTests
         Assert.Equal(ComponentKind.Feature, manifest.Kind);
         Assert.False(manifest.EnabledByDefault);
         Assert.Equal(["audit"], manifest.DependsOn);
-        Assert.Equal(["portability", "reimport", "narrative", "kodo"], manifest.Soft);
+        Assert.Equal(["portability", "reimport", "narrative", "kodo", "degradation"], manifest.Soft);
         Assert.Equal("export_framework", manifest.MigrationNamespace);
         Assert.Equal(ExportFrameworkComponent.MigrationProvider, manifest.MigrationNamespace);
         Assert.False(string.IsNullOrWhiteSpace(manifest.Description));
@@ -210,6 +211,7 @@ public sealed class ExportFrameworkModuleTests
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:ExportFramework:StoragePath"] = directory })
             .Build();
         var services = new ServiceCollection();
+        services.AddSingleton<IExportRunStore, ProcessExportRunStore>();
         if (withAudit)
         {
             services.AddSingleton<IAuditLog>(new ListAuditLog());
@@ -249,11 +251,46 @@ public sealed class ExportFrameworkModuleTests
     }
 
     [Fact]
+    public async Task With_no_database_the_run_store_refuses_and_the_registry_refuses_the_run()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "bazaar-export-nodb-" + Guid.NewGuid().ToString("N"));
+        var parts = new RecordingParts();
+        var services = new ServiceCollection();
+        services.AddSingleton<IDegradedParts>(parts);
+        services.AddSingleton<IAuditLog>(new ListAuditLog());
+        services.AddSingleton<IExportAccessPolicy>(new FixedAccessPolicy(true));
+        services.AddSingleton<IExportProvider>(ScriptedProvider.Text("p"));
+        new ExportFrameworkComponent().AddServices(services, new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Bazaar:ExportFramework:StoragePath"] = directory }).Build());
+        await using var provider = services.BuildServiceProvider();
+        try
+        {
+            var store = Assert.IsType<UnavailableExportRunStore>(provider.GetRequiredService<IExportRunStore>());
+            Assert.Empty(await store.ListFinishedBeforeAsync(DateTimeOffset.UtcNow, TestContext.Current.CancellationToken));
+            Assert.Contains("database", Assert.Single(parts.Snapshot()).Reason);
+
+            var result = await provider.GetRequiredService<IExportRegistry>().RunAsync(
+                new ExportRequest("p", Principal.User("owner"), ExportScope.Instance, new Dictionary<string, string>(), false), CancellationToken.None);
+
+            Assert.False(result.Ok);
+            Assert.Equal(ExportErrorCodes.AuditUnavailable, result.ErrorCode);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task With_an_access_policy_registered_the_same_wiring_exports()
     {
         var directory = Path.Combine(Path.GetTempPath(), "bazaar-export-compose-" + Guid.NewGuid().ToString("N"));
         var services = new ServiceCollection();
         services.AddSingleton<IAuditLog>(new ListAuditLog());
+        services.AddSingleton<IExportRunStore, ProcessExportRunStore>();
         services.AddSingleton<IExportAccessPolicy>(new FixedAccessPolicy(true));
         services.AddSingleton<IExportProvider>(ScriptedProvider.Text("p"));
         new ExportFrameworkComponent().AddServices(services, new ConfigurationBuilder()
@@ -358,5 +395,14 @@ public sealed class ExportFrameworkModuleTests
         public ExportScopeKinds SupportedScopes => ExportScopeKinds.All;
 
         public IAsyncEnumerable<ExportChunk> GenerateAsync(ExportContext ctx, CancellationToken ct) => ScriptedProvider.One(new ExportChunk("a", "text/plain", new byte[1]));
+    }
+
+    private sealed class RecordingParts : IDegradedParts
+    {
+        private readonly List<DegradedPart> _parts = [];
+
+        public void Report(string moduleId, string part, IReadOnlyList<string> missing) => _parts.Add(new DegradedPart(moduleId, part, missing));
+
+        public IReadOnlyList<DegradedPart> Snapshot() => _parts;
     }
 }

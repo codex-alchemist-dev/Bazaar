@@ -114,6 +114,8 @@ Keys owned by doc 08, not repeated here: `hive.allowed_kinds` (default: procedur
 - Talent: a template whose model is outside the whitelist is refused at instantiation.
 - Clients read cached views only, over the 02 WebSocket and HTTP surface. All computation runs on the server.
 
+**Talent Pool without a database [PROPOSED] (owner decision 2026-12-06, decision card "Remove fallbacks", recorded in #2377; this section pending the owner's confirmation).** With no `NpgsqlDataSource`, `ITalentTemplateStore` is `UnavailableTalentTemplateStore`: the library is empty and submitting a version throws `PartUnavailableException`; the part `talent-pool:template-store` reports degraded to health naming the missing database, and the host still starts. `InMemoryTalentTemplateStore` remains only as a test fake.
+
 ## Testing
 No real model or display. Real Postgres (Testcontainers) for rollups, rebuilds, chains and grants; a fake gateway returns scripted prose. Key cases:
 - Rebuild from identical sources yields identical fact IDs and rollups.

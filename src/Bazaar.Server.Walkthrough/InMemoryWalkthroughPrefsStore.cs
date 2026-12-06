@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 
 namespace Bazaar.Server.Walkthrough;
 
-/// <summary>Keeps preferences in memory. For tests and a host with no durable preference store yet; a restart forgets them.</summary>
+/// <summary>Keeps preferences in memory. A test fake only: no composition registers it, and a restart forgets it.</summary>
 public sealed class InMemoryWalkthroughPrefsStore : IWalkthroughPrefsStore
 {
     private readonly ConcurrentDictionary<string, WalkthroughPrefs> _items = new(StringComparer.Ordinal);
