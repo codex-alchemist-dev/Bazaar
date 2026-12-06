@@ -31,7 +31,7 @@ public class KodoControlClientTests
         new(status) { Content = new StringContent($"{{\"code\":\"{code}\",\"message\":\"{message}\"}}", Encoding.UTF8, "application/json") };
 
     [Fact]
-    public async Task A_202_is_accepted_and_the_request_is_a_post_to_the_wire_name_with_a_fresh_key_each_time()
+    public async Task A_202_is_accepted_and_the_request_is_a_post_to_the_wire_name_with_a_fresh_key_each_time_once_the_first_is_accepted()
     {
         var handler = new Handler(_ => Reply(HttpStatusCode.Accepted, "accepted", "Queued"));
         var client = Client(handler);
@@ -48,6 +48,24 @@ public class KodoControlClientTests
         });
         var keys = handler.Requests.Select(r => r.Headers.GetValues("Idempotency-Key").Single()).ToList();
         Assert.NotEqual(keys[0], keys[1]);
+    }
+
+    [Fact]
+    public async Task A_control_the_server_did_not_accept_resends_the_same_key_so_a_pending_approval_can_be_consumed()
+    {
+        int calls = 0;
+        var handler = new Handler(_ => ++calls == 1
+            ? Reply(HttpStatusCode.Conflict, "approval_pending", "Waiting for the owner")
+            : Reply(HttpStatusCode.Accepted, "accepted", "Queued"));
+        var client = Client(handler);
+
+        await client.SendAsync(KodoControl.Restart, TestContext.Current.CancellationToken);
+        await client.SendAsync(KodoControl.Restart, TestContext.Current.CancellationToken);
+        await client.SendAsync(KodoControl.Restart, TestContext.Current.CancellationToken);
+
+        var keys = handler.Requests.Select(r => r.Headers.GetValues("Idempotency-Key").Single()).ToList();
+        Assert.Equal(keys[0], keys[1]);
+        Assert.NotEqual(keys[1], keys[2]);
     }
 
     [Theory]

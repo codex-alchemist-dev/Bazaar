@@ -87,6 +87,14 @@ public static class KodoControlEndpoints
                 return Error(http, StatusCodes.Status409Conflict, "control_not_offered", offered?.DisabledReason ?? "The server does not offer this control right now.");
             }
 
+            // A control never runs unrecorded: with no audit log the request is refused, and the request is on the log before the handler runs.
+            if (http.RequestServices.GetService<IAuditLog>() is null)
+            {
+                return Error(http, StatusCodes.Status503ServiceUnavailable, "audit_unavailable", "Kodo controls need the audit log, which is not available on this server.");
+            }
+
+            await AuditAsync(http, caller, control, key, "requested", "requested", ct).ConfigureAwait(false);
+
             KodoControlOutcome outcome;
             try
             {
