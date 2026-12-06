@@ -1,5 +1,8 @@
 using Bazaar.Server.ExportFramework;
 using Bazaar.Server.HardwareProbe;
+using Bazaar.Server.Hive;
+using Bazaar.Server.Hive.Abstractions;
+using Bazaar.Server.Hive.Approvals;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Narrative;
 using Bazaar.Server.SleepWake;
@@ -121,5 +124,22 @@ public sealed class DefaultOnProviderCompositionTests
         Assert.True(IsDurable(sp.GetRequiredService<INarrativeStore>()), "INarrativeStore");
         Assert.True(IsDurable(sp.GetRequiredService<IHardwareProfileStore>()), "IHardwareProfileStore");
         Assert.Contains(sp.GetServices<IWatchdogEventSink>(), IsDurable);
+    }
+
+    [Fact]
+    public async Task A_default_install_composes_hive_with_durable_ledgers_and_never_process_memory()
+    {
+        // Hive and hive-approvals are default-on; the host registers their Postgres stores unconditionally (there is no separate provider
+        // component to switch off), so the in-memory fallbacks named in the process baseline serve only a host with no database.
+        var manifests = HostComponents.All.Select(c => c.Manifest).ToDictionary(m => m.Id);
+        Assert.True(manifests["hive"].EnabledByDefault);
+        Assert.True(manifests["hive-approvals"].EnabledByDefault);
+
+        await using var sp = Build(neutralsOn: false);
+
+        Assert.IsNotType<InMemoryHiveCopyLedger>(sp.GetRequiredService<IHiveCopyLedger>());
+        Assert.True(IsDurable(sp.GetRequiredService<IHiveCopyLedger>()), "IHiveCopyLedger");
+        Assert.IsNotType<InMemoryHiveGrantStore>(sp.GetRequiredService<IHiveGrantStore>());
+        Assert.IsNotType<InMemoryHiveGrantChangeLedger>(sp.GetRequiredService<IHiveGrantChangeLedger>());
     }
 }
