@@ -114,4 +114,28 @@ public class GcMessageEditorUseSourceTests
                 ReadOnlyMemory<byte>.Empty,
                 FirstSeq: 5));
     }
+
+    [Fact]
+    public async Task Two_edits_planned_against_the_same_version_do_not_surface_a_raw_failure()
+    {
+        // Both edits plan version 2. The writer refuses the second one on the message-version key; the editor must answer with a refusal.
+        var editor = new GcMessageEditor(
+            new ConflictingWriter(),
+            new PlaintextGcBodyCodec(),
+            new FixedSource(),
+            new InMemorySettingStore(BuiltInSettingRegistries.WithContributions([new GcSettingContribution()]), new InMemorySettingAuditSink()));
+
+        var outcome = await editor.EditAsync(new GcMessageEdit(_gc, _message, _author, Bazaar.Contracts.Gc.PrincipalKind.Human, "new text", "req-3"), CancellationToken.None);
+
+        var refused = Assert.IsType<GcMessageEditRefused>(outcome);
+        Assert.Contains("edited at the same time", refused.Reason);
+    }
+
+    private sealed class ConflictingWriter : IGcLogWriter
+    {
+        public Task<IReadOnlyList<AppendResult>> AppendManyAsync(IReadOnlyList<AppendRequest> requests, CancellationToken ct) =>
+            throw new GcMessageVersionConflictException(_gc, _message);
+
+        public Task<AppendResult> AppendAsync(AppendRequest request, CancellationToken ct) => throw new NotSupportedException();
+    }
 }
