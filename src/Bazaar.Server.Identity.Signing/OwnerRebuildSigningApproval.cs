@@ -14,7 +14,7 @@ namespace Bazaar.Server.Identity.Signing;
 public sealed class OwnerRebuildSigningApproval(IOwnerApprovalEnqueuer enqueuer, IApprovalStore approvals, TimeProvider time) : IRebuildSigningApproval
 {
     /// <summary>The tool name the approval is filed under.</summary>
-    public const string Tool = "module-rebuild.sign";
+    public const string Tool = "module_rebuild.sign";
 
     private const int _maxAttempts = 50;
 

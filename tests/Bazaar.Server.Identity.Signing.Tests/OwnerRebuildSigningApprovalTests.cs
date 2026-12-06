@@ -1,5 +1,6 @@
 using Bazaar.ModuleRebuild;
 using Bazaar.Server.Identity.Signing;
+using Bazaar.Server.Security;
 using Bazaar.Server.Security.Approvals;
 using Microsoft.Extensions.Time.Testing;
 
@@ -128,5 +129,19 @@ public sealed class OwnerRebuildSigningApprovalTests
     {
         public Task<Guid> EnqueueAsync(OwnerApprovalEnqueueRequest request, CancellationToken ct = default) =>
             throw new OwnerApprovalRateLimitedException(request.AgentId);
+    }
+
+    [Fact]
+    public async Task The_real_enqueuer_accepts_the_tool_name_and_action_key_and_files_the_row()
+    {
+        var store = new InMemoryApprovalStore();
+        var enqueuer = new OwnerApprovalEnqueuer(store, new Bazaar.Server.Security.Policy.InMemoryRateBucketStore(), null, _time);
+        var approval = new OwnerRebuildSigningApproval(enqueuer, store, _time);
+
+        Assert.Equal(RebuildApproval.Pending, await approval.RequestAsync(_job, Ct));
+
+        var pending = await store.ListPendingAsync(_time.GetUtcNow(), 10, Ct);
+        var row = Assert.Single(pending);
+        Assert.Equal(OwnerRebuildSigningApproval.Tool, row.Tool);
     }
 }
