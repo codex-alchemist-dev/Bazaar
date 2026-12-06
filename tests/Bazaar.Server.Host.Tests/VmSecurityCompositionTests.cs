@@ -95,7 +95,7 @@ public sealed class VmSecurityCompositionTests : IDisposable
 
         Assert.IsType<EgressPolicyService>(sp.GetRequiredService<IEgressPolicy>());
         Assert.IsType<EgressApprovalGate>(sp.GetRequiredService<IEgressApprovalGate>());
-        Assert.IsType<InMemoryEgressAllowlistStore>(sp.GetRequiredService<IEgressAllowlistStore>());
+        Assert.IsType<UnavailableEgressAllowlistStore>(sp.GetRequiredService<IEgressAllowlistStore>());
         Assert.IsType<NetworkAndMountContainment>(sp.GetRequiredService<IAgentContainment>());
         Assert.NotNull(sp.GetRequiredService<GuestChannelFactory>());
         Assert.NotNull(sp.GetRequiredService<IGuestConnectionListener>());

@@ -300,7 +300,7 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
     }
 
     /// <inheritdoc />
-    public async Task<KanbanWrite<EdgeResult>> AddBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, int maxBlockersPerTask, CancellationToken ct)
+    public async Task<KanbanWrite<EdgeResult>> AddBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, int maxBlockersPerTask, int maxTasksPerProject, CancellationToken ct)
     {
         var blocked = await _tasks.GetAsync(blockedId, ct).ConfigureAwait(false);
         var blocker = await _tasks.GetAsync(blockerId, ct).ConfigureAwait(false);
@@ -319,6 +319,13 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
         await LockGraphAsync(tx, blocked.ProjectId, exclusive: true, ct).ConfigureAwait(false);
         await LockRowsAsync(tx, [blockedId, blockerId], ct).ConfigureAwait(false);
 
+        // kanban.max_tasks_per_project bounds the cycle check (doc 12, Limits): a project graph above the bound gets no new edge.
+        var statesBefore = await StatesAsync(tx, blocked.ProjectId, ct).ConfigureAwait(false);
+        if (statesBefore.Count > maxTasksPerProject)
+        {
+            return KanbanWrite.Of(EdgeResult.Of(EdgeStatus.GraphTooLarge));
+        }
+
         var graphBefore = await _edges.ListForProjectAsync(blocked.ProjectId, tx, ct).ConfigureAwait(false);
         var candidate = new TaskEdge(blockerId, blockedId);
         var check = BlockerGraph.CheckNewEdge(graphBefore, candidate, maxBlockersPerTask);
@@ -333,7 +340,6 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
             }, check.CyclePath));
         }
 
-        var statesBefore = await StatesAsync(tx, blocked.ProjectId, ct).ConfigureAwait(false);
         await _edges.InsertAsync(tx, candidate, actor.Id, ct).ConfigureAwait(false);
         var graphAfter = graphBefore.Append(candidate).ToList();
         await _events.AppendAsync(tx, new NewTaskEvent(blockedId, TaskEventKinds.EdgeChanged, actor.ToText(),

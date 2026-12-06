@@ -71,6 +71,18 @@ public sealed class TaskPolicySourceTests
     }
 
     [Fact]
+    public async Task Max_tasks_per_project_is_an_install_key_read_with_the_empty_scope()
+    {
+        var store = Open();
+        await store.SetAsync(KanbanSettings.MaxTasksPerProject, 250, _owner, string.Empty, TestContext.Current.CancellationToken);
+        var policy = new SettingStoreTaskPolicySource(store);
+
+        var options = await policy.GetAsync(_projectA, TestContext.Current.CancellationToken);
+
+        Assert.Equal(250, options.MaxTasksPerProject);
+    }
+
+    [Fact]
     public async Task Fixed_source_returns_its_options_for_every_project()
     {
         var fixedOptions = new TaskServiceOptions { ReviewMinLinks = 4 };

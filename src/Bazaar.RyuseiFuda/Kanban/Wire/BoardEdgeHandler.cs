@@ -74,6 +74,7 @@ public sealed class BoardEdgeHandler(TaskService tasks) : IWireRequestHandler
         EdgeStatus.Duplicate => KanbanEdgeStatuses.Duplicate,
         EdgeStatus.Cycle => KanbanEdgeStatuses.Cycle,
         EdgeStatus.TooManyBlockers => KanbanEdgeStatuses.TooManyBlockers,
+        EdgeStatus.GraphTooLarge => KanbanEdgeStatuses.GraphTooLarge,
         _ => KanbanEdgeStatuses.Invalid,
     };
 }

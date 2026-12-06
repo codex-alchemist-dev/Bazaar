@@ -1,6 +1,7 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Security.Audit;
-using Bazaar.Server.Vms.Abstractions;
 using Bazaar.Server.VmEgress.Proxy;
+using Bazaar.Server.Vms.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -8,7 +9,7 @@ namespace Bazaar.Server.VmEgress;
 
 /// <summary>
 /// The egress module's composition (doc 16 WP9). The host calls this once. Defaults fail closed: with no enforcer registered the
-/// policy throws instead of claiming default-deny, and with no approval gate every allowlist growth is refused. The host
+/// policy throws instead of claiming default-deny, and with no durable allowlist store every destination is denied, and with no approval gate every allowlist growth is refused. The host
 /// registers <see cref="IAuditLog"/>, and replaces the store, enforcer and gate with real ones.
 /// </summary>
 public static class VmEgressModule
@@ -25,7 +26,10 @@ public static class VmEgressModule
 
         services.TryAddSingleton(options);
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IEgressAllowlistStore, InMemoryEgressAllowlistStore>();
+        // No durable store exists yet (doc 16 has no design for one), so this stand-in is the default everywhere: it denies all egress and
+        // reports a degraded part (owner, 2026-12-06). A real store registered before this call replaces it.
+        services.TryAddSingleton<IEgressAllowlistStore>(sp => new UnavailableEgressAllowlistStore(
+            DatabaseDegradation.Report(sp, VmEgressComponent.ManifestDefinition.Id, "allowlist-store", "VM egress durable store")));
         services.TryAddSingleton<IEgressEnforcer, UnavailableEgressEnforcer>();
         services.TryAddSingleton<IEgressApprovalGate, DenyAllEgressApprovalGate>();
         services.TryAddSingleton(sp => new EgressAuditor(sp.GetRequiredService<IAuditLog>(), sp.GetRequiredService<VmEgressOptions>(), sp.GetRequiredService<TimeProvider>()));

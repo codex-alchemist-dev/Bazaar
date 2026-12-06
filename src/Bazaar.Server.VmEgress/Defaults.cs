@@ -1,10 +1,12 @@
 using System.Collections.Concurrent;
+using Bazaar.Degradation;
 
 namespace Bazaar.Server.VmEgress;
 
 /// <summary>
-/// In-memory <see cref="IEgressAllowlistStore"/>. Fine for tests and a first run; the approved allowlist and the blocked flag are
-/// lost on restart, which fails open for the flag, so the host should replace it with a durable store before production use.
+/// In-memory <see cref="IEgressAllowlistStore"/>, for tests only; it is not registered by the module. The approved allowlist and the
+/// blocked flag are lost on restart, which fails open for the flag, so production uses a durable store or
+/// <see cref="UnavailableEgressAllowlistStore"/>.
 /// </summary>
 public sealed class InMemoryEgressAllowlistStore : IEgressAllowlistStore
 {
@@ -66,6 +68,38 @@ public sealed class InMemoryEgressAllowlistStore : IEgressAllowlistStore
             return Task.FromResult(false);
         }
     }
+}
+
+/// <summary>
+/// <see cref="IEgressAllowlistStore"/> for a host with no durable store (owner, 2026-12-06: with no database, VmEgress denies all
+/// egress; doc 16). No rules are ever approved (<see cref="GetAsync"/> answers null), the kill-switch flag always reads as set, and
+/// every write is refused with <see cref="PartUnavailableException"/>, so every destination is denied and nothing can widen the list.
+/// Reading never throws. <see cref="BlockAsync"/> succeeds without storing anything because the flag already reads as set, so the
+/// kill switch is never reported as failed.
+/// </summary>
+public sealed class UnavailableEgressAllowlistStore(DegradedPart part) : IEgressAllowlistStore
+{
+    /// <summary>The degraded part, for health.</summary>
+    public DegradedPart Part { get; } = part ?? throw new ArgumentNullException(nameof(part));
+
+    /// <inheritdoc />
+    public Task<EgressRules?> GetAsync(string agentId, CancellationToken ct = default) => Task.FromResult<EgressRules?>(null);
+
+    /// <inheritdoc />
+    public Task SaveAsync(string agentId, EgressRules rules, CancellationToken ct = default) =>
+        Task.FromException(new PartUnavailableException(Part));
+
+    /// <inheritdoc />
+    public Task<bool> IsBlockedAsync(string agentId, CancellationToken ct = default) => Task.FromResult(true);
+
+    /// <inheritdoc />
+    public Task<long> GetBlockEpochAsync(string agentId, CancellationToken ct = default) => Task.FromResult(1L);
+
+    /// <inheritdoc />
+    public Task<long> BlockAsync(string agentId, CancellationToken ct = default) => Task.FromResult(1L);
+
+    /// <inheritdoc />
+    public Task<bool> TryReleaseBlockAsync(string agentId, long expectedEpoch, CancellationToken ct = default) => Task.FromResult(false);
 }
 
 /// <summary>
