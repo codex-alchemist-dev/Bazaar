@@ -18,9 +18,9 @@ public sealed class SleepWakePostgresComponent : ICdaxModule
         Id: "sleep-wake-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["sleep-wake"],
+        DependsOn: [],
+        SoftDependsOn: ["sleep-wake"],
         Provides: ["sleep-wake:store:postgres"],
-        EnabledByDefault: false,
         Description: "Postgres provider for sleep/wake: keeps wake schedules and the sleep and wake transition history in PostgreSQL so they survive a restart.",
         Tags: ["health", "sleep", "data", "provider"]);
 
