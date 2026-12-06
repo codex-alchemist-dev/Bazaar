@@ -47,16 +47,9 @@
             <chat:ChatAvatar Grid.Column="0" Margin="0,0,10,0" Initials="{Binding Initials}" Hue="{Binding AvatarHue}" />
             <StackPanel Grid.Column="1" Spacing="2">
               <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="2">
-                <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                         IsVisible="{Binding HasPresence}"
-                         ToolTip.Tip="{Binding Presence}"
-                         Fill="{DynamicResource Bazaar.brush.color.accent.default}" />
+                <chat:ChatPresenceDot IsVisible="{Binding HasPresence}" Label="{Binding Presence}" Hue="{Binding PresenceHue}" />
                 <TextBlock Text="{Binding Author}" FontWeight="SemiBold" />
-                <Border CornerRadius="4" Padding="6,0" VerticalAlignment="Center" IsVisible="{Binding HasRole}"
-                        Background="{DynamicResource Bazaar.brush.color.badge.owner.background}">
-                  <TextBlock Text="{Binding Role}" FontSize="11"
-                             Foreground="{DynamicResource Bazaar.brush.color.badge.owner.text}" />
-                </Border>
+                <chat:ChatRoleBadge IsVisible="{Binding HasRole}" Text="{Binding Role}" Kind="{Binding RoleKind}" />
                 <Border CornerRadius="4" Padding="6,0" VerticalAlignment="Center" IsVisible="{Binding HasModel}"
                         Background="{DynamicResource Bazaar.brush.color.badge.agent.background}">
                   <TextBlock Text="{Binding Model}" FontSize="11"

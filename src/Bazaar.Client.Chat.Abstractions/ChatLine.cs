@@ -28,6 +28,34 @@ public sealed record ChatLine(long N, Guid AuthorId, string Author, string Time,
     /// <summary>The author's presence label (one of the fixed docs/design/23 labels, such as <c>working</c>); null while unknown.</summary>
     public string? Presence { get; init; }
 
+    /// <summary>
+    /// Which badge colour pair the role takes: <c>owner</c> and <c>human</c> for those principals, otherwise <c>agent</c> (an agent's
+    /// role is free text, docs/design/24, so it cannot have a colour of its own). Maps to the <c>color.badge.*</c> tokens.
+    /// </summary>
+    public string RoleKind => Role?.Trim().ToLowerInvariant() switch
+    {
+        "owner" => "owner",
+        "human" => "human",
+        _ => "agent",
+    };
+
+    /// <summary>
+    /// The hue token index (<c>color.hue.0</c> to <c>color.hue.11</c>, docs/design/93 "hue family" for presence) for the presence label,
+    /// one fixed slot per docs/design/23 label; -1 for a label outside that list, which then takes the accent colour.
+    /// </summary>
+    public int PresenceHue => Presence?.Trim().ToLowerInvariant() switch
+    {
+        "working" => 1,
+        "reviewing" => 3,
+        "thinking" => 2,
+        "in meeting" => 5,
+        "researching" => 4,
+        "sleeping" => 7,
+        "on vacation" => 6,
+        "helping another project" => 8,
+        _ => -1,
+    };
+
     public bool HasRole => !string.IsNullOrWhiteSpace(Role);
 
     public bool HasModel => !string.IsNullOrWhiteSpace(Model);
