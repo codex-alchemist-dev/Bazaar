@@ -121,6 +121,25 @@ public sealed class GitHubAdapterTests
     }
 
     [Fact]
+    public async Task An_unavailable_rate_state_does_not_fail_a_successful_call()
+    {
+        var http = new ScriptedHttpHandler();
+        var part = new Bazaar.Degradation.DegradedPart("github", "rate-state", ["a database"]);
+        var adapter = new GitHubAdapter(
+            new HttpClient(http), new StubTokenProvider(_token), new UnavailableGitHubRateState(part),
+            new GitHubAdapterOptions { BaseAddress = new Uri("https://api.test/") }, new CapturingLogger<GitHubAdapter>(), new RecordingTimeProvider());
+        http.Route(HttpMethod.Get, _searchPath, Reply.Json(HttpStatusCode.OK, "[]"));
+        http.Route(HttpMethod.Post, _pullsPath, Reply.Json(HttpStatusCode.Created, PullJson(42, _headSha)));
+
+        var pr = await adapter.OpenDraftPrAsync(_openRequest, CancellationToken.None);
+
+        Assert.Equal(42, pr.Pr.Number);
+        Assert.Null(await new UnavailableGitHubRateState(part).GetAsync(_installation, CancellationToken.None));
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(
+            () => new UnavailableGitHubRateState(part).SetAsync(_installation, new GitHubRateSnapshot(5000, 1, DateTimeOffset.UnixEpoch), CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Open_creates_a_draft_pr_when_no_open_pr_has_the_head()
     {
         var h = Build();

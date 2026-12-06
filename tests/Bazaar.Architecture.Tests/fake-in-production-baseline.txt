@@ -9,9 +9,6 @@ src/Bazaar.Server.Community/CommunityComponent.cs:InMemoryCommunityFreezeStore
 src/Bazaar.Server.CompanyMemory/CompanyMemoryComponent.cs:NullCompanyKnowledgeAudit
 src/Bazaar.Server.Components.Backup/BackupComponent.cs:InMemoryBackupRunLog
 src/Bazaar.Server.Diagnostics.Adapters/DiagnosticsModule.cs:InMemoryPendingAttachmentStore
-src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubDeliveryStore
-src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubRateState
-src/Bazaar.Server.Host/Composition/CodingHarnessHostExtensions.cs:InMemoryGitHubRateState
 # intentionally process-local fallback (DECISIONS-LOG round 37, doc 15): CacheRateLimiter falls back to the in-process limiter on a cache timeout, error or missing counter; never fail open, never throw. Whether the strictest limits should fail closed instead is OPEN (owner question).
 src/Bazaar.Server.RateLimits/RateLimitServiceCollectionExtensions.cs:InMemoryRateLimiter
 src/Bazaar.Server.Security/AgentSafetyServiceCollectionExtensions.cs:InMemoryContainmentStateStore

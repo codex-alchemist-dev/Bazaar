@@ -185,7 +185,8 @@ public sealed class GitHubEventsParserAndServiceTests
 
         Assert.NotNull(hosted.DisabledReason);
         Assert.IsType<UnwiredGitHubEventSink>(provider.GetRequiredService<IGitHubEventSink>());
-        Assert.IsType<InMemoryGitHubDeliveryStore>(provider.GetRequiredService<IGitHubDeliveryStore>());
+        Assert.IsType<UnavailableGitHubDeliveryStore>(provider.GetRequiredService<IGitHubDeliveryStore>());
+        Assert.IsType<UnavailableGitHubRateState>(provider.GetRequiredService<IGitHubRateState>());
     }
 
     [Fact]
