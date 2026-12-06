@@ -76,7 +76,7 @@ public class HealthCollectJobHandlerTests
     }
 
     [Fact]
-    public void Component_registers_the_job_the_handler_and_the_in_memory_store_without_a_database()
+    public void Component_registers_the_job_the_handler_and_the_unavailable_store_without_a_database()
     {
         var services = new ServiceCollection().AddBazaarHealth();
         using var sp = services.BuildServiceProvider();
@@ -84,6 +84,6 @@ public class HealthCollectJobHandlerTests
         Assert.Contains(sp.GetServices<IJobHandler>(), h => h.Kind == HealthCollectJobHandler.JobKind);
         var job = Assert.Single(sp.GetServices<RecurringJob>(), j => j.Kind == HealthCollectJobHandler.JobKind);
         Assert.Equal(TimeSpan.FromHours(1), job.Interval);
-        Assert.IsType<InMemoryMetricStore>(sp.GetRequiredService<IMetricStore>());
+        Assert.IsType<UnavailableMetricStore>(sp.GetRequiredService<IMetricStore>());
     }
 }
