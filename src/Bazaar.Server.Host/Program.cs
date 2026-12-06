@@ -199,7 +199,8 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Mail.Built
     app.MapBazaarMailCredentialRoutes(HttpCallerGuard.Guarded);
 }
 
-app.MapBazaarMailDeliveryRequeueRoutes(HttpCallerGuard.Guarded);
+// Mail re-queue routes (doc 22): mapped only while the mail-delivery-http component is enabled, so otherwise they answer 404.
+app.MapBazaarMailDeliveryRequeueRoutesWhenEnabled(app.Configuration, HttpCallerGuard.Guarded);
 app.MapBazaarDeviceEnrolmentRoutes();
 app.MapCommunityLog();
 app.MapBazaarTalentToolGrants(route => route.RequireBazaarAuth());
