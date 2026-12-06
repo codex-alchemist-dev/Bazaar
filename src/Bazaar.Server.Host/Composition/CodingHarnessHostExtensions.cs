@@ -105,7 +105,7 @@ public static class CodingHarnessHostExtensions
         // The fetch and push credential seam (doc 52): a short-lived token narrowed to the one repository being fetched or pushed.
         services.AddBazaarGitHubCredentialSource();
         // No database: the Unavailable stand-in (no rate window kept). AddBazaarGitHubPostgres replaces it; the GitHub module may be off.
-        services.TryAddSingleton<IGitHubRateState>(sp => new UnavailableGitHubRateState(Bazaar.Server.GitHub.GitHubDegradation.Report(sp, "rate-state")));
+        services.TryAddSingleton<IGitHubRateState>(sp => new Bazaar.Server.GitHub.UnavailableGitHubRateState(Bazaar.Server.GitHub.GitHubDegradation.Report(sp, "rate-state")));
         // The adapter's options come from the same section the GitHub module reads (Bazaar:GitHub:Adapter), so the API base address
         // (GitHub Enterprise Server, or a test double) is one setting. The adapter refuses a base address that is not https.
         services.TryAddSingleton(configuration?.GetSection("Bazaar:GitHub:Adapter").Get<GitHubAdapterOptions>() ?? new GitHubAdapterOptions());
