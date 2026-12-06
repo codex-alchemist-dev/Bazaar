@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Bazaar.Client.Constellation;
+using Bazaar.Constellation.Rendering;
 using Cdax.Constellation.Renderer.Core;
 
 namespace Bazaar.Client.GitSolarSystem.Panes;
@@ -22,6 +23,8 @@ public sealed class GitSolarGpu : Grid
     private ConstellationRenderLoop? _loop;
     private GitSolarScene? _scene;
     private RenderFrame? _frame;
+    private string? _selectedSha;
+    private bool _stale;
 
     public GitSolarGpu(Control input, ConstellationGpuOptions? options)
     {
@@ -53,6 +56,11 @@ public sealed class GitSolarGpu : Grid
         bool newScene = !ReferenceEquals(scene, _scene);
         _scene = scene;
         _frame = frame;
+        if (newScene)
+        {
+            ApplyOverlay();
+        }
+
         if (_loop is null)
         {
             return;
@@ -67,6 +75,17 @@ public sealed class GitSolarGpu : Grid
         {
             _loop.Submit(frame);
         }
+    }
+
+    /// <summary>
+    /// Sets the selected commit and the stale tint, which the overlay draws (rings and edges follow the scene). The overlay is
+    /// rebuilt at once, and the next frame shows it.
+    /// </summary>
+    public void SetSelection(string? selectedSha, bool stale)
+    {
+        _selectedSha = selectedSha;
+        _stale = stale;
+        ApplyOverlay();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -163,6 +182,25 @@ public sealed class GitSolarGpu : Grid
         {
             loop.Submit(_frame);
         }
+
+        ApplyOverlay();
+    }
+
+    /// <summary>Hands the loop a planner for the scene, selection and stale state; removes the overlay when there is no scene.</summary>
+    private void ApplyOverlay()
+    {
+        if (_loop is null)
+        {
+            return;
+        }
+
+        OverlayBuilder? builder = null;
+        if (_scene is not null)
+        {
+            builder = new GitSolarOverlayPlanner(_scene, _selectedSha, _stale).Plan;
+        }
+
+        _ = _loop.SetOverlay(builder);
     }
 
     private void Drop(string reason)

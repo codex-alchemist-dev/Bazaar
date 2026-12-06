@@ -1,6 +1,5 @@
 using Bazaar.Install.Abstractions;
 using Bazaar.Install.Trust;
-using Bazaar.InstalledModules;
 using Bazaar.ModulePermissions;
 using Bazaar.ModulePermissions.Audit;
 using Bazaar.Server.ModuleHost;
@@ -12,17 +11,6 @@ namespace Bazaar.Server.Host.Composition;
 
 public static class ModuleHostCompositionExtensions
 {
-    /// <summary>
-    /// Adds the owner's install set (a file beside the data directory, BAZAAR-COMPONENTS section 3) as <c>Cdax:Modules:&lt;id&gt;:Enabled</c>
-    /// configuration, before the service graph is built, so it works with the database down. The file logic lives in
-    /// <c>Bazaar.InstalledModules</c>; the host only calls this one seam.
-    /// </summary>
-    public static IConfigurationBuilder AddBazaarModuleInstallSet(this ConfigurationManager configuration)
-    {
-        ArgumentNullException.ThrowIfNull(configuration);
-        return ((IConfigurationBuilder)configuration).AddInstalledModules(new InstalledModulesFile(InstalledModulesFile.Locate(configuration)));
-    }
-
     /// <summary>
     /// Wires the module host (doc 48 section 1): the permission gate with its audited denial sink, the package signature verifier,
     /// and the activation host with its health poller. The install store comes from <c>AddBazaarModuleManagerPostgres</c>, which
@@ -46,7 +34,6 @@ public static class ModuleHostCompositionExtensions
         services.TryAddSingleton<ITrustedKeyStore, EmptyTrustedKeyStore>();
         services.TryAddSingleton<IModuleSignatureVerifier, EcdsaModuleSignatureVerifier>();
         services.TryAddSingleton<IOwnerApprovalVerifier, DenyAllOwnerApprovalVerifier>();
-        Bazaar.InstalledModules.ShippedModules.AddShippedModules(services, manifests);
         return services.AddBazaarModuleHost(manifests);
     }
 }

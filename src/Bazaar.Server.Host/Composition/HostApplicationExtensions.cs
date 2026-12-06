@@ -173,7 +173,6 @@ public static class HostApplicationExtensions
         services.AddBazaarColumnSealPostgres(configuration);
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
-        services.AddBazaarIssueFilerPostgres();
         services.TryAddSingleton<Bazaar.Server.IssueFiler.Sinks.GitHub.IIssueGitHubTokenSource, IssueFilerGitHubTokenSource>();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
@@ -194,13 +193,6 @@ public static class HostApplicationExtensions
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
-        Bazaar.Server.Kodo.Incidents.Postgres.KodoIncidentsPostgresServiceCollectionExtensions.AddBazaarKodoIncidentsPostgres(services);
-        new Bazaar.Server.Kodo.Incidents.KodoIncidentsComponent().AddServices(services, configuration);
-        new Bazaar.Server.Agents.IncidentFreeze.AgentsIncidentFreezeComponent().AddServices(services, configuration);
-        new Bazaar.Server.Jobs.IncidentFreeze.JobsIncidentFreezeComponent().AddServices(services, configuration);
-        new Bazaar.Server.Mail.IncidentFreeze.MailIncidentFreezeComponent().AddServices(services, configuration);
-        new Bazaar.Server.Settings.IncidentFreeze.SettingsIncidentFreezeComponent().AddServices(services, configuration);
-        new Bazaar.Server.InstalledModules.IncidentFreeze.InstalledModulesIncidentFreezeComponent().AddServices(services, configuration);
         services.AddBazaarSkimmerPostgres();
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
@@ -230,7 +222,6 @@ public static class HostApplicationExtensions
         }
         services.AddBazaarCalendarPostgres();
         services.AddBazaarInterruptsPostgres();
-        services.AddBazaarAlertsPostgres();
         services.AddBazaarMentionsPostgres();
         services.AddBazaarAuditReaderPostgres();
         // The audit sinks' cursor store and chain reader (doc 40). No sink is enabled by default, so nothing dispatches from them yet.
@@ -355,8 +346,17 @@ public static class HostApplicationExtensions
         services.AddBazaarMailCloudflare();
         services.AddBazaarMailScamBait();
         // The built-in SMTP server (doc 22 WP9): listeners start only when mail.backend is builtin_server, with a TLS certificate.
-        services.AddBazaarMailBuiltIn();
-        services.AddBazaarMailBuiltInPostgres();
+        // Both ride their components' Enabled values: a disabled component leaves no listener host and no mailbox store behind.
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Mail.BuiltIn.MailBuiltInComponent.ManifestDefinition))
+        {
+            services.AddBazaarMailBuiltIn();
+        }
+
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Mail.BuiltIn.MailBuiltInPostgresComponent.ManifestDefinition))
+        {
+            services.AddBazaarMailBuiltInPostgres();
+        }
+
         // The Identity-side mailbox app credentials (doc 22 WP9, "Mailbox auth port"): replace the deny-all submission login. Without this
         // component the built-in server still loads and receives; every submission login is refused.
         if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent.ManifestDefinition))

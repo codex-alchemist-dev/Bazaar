@@ -68,11 +68,11 @@ public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, 
             : new HttpClientHandler();
     }
 
-    /// <summary>Refuses every request with the reason, before any connection is made.</summary>
+    /// <summary>Refuses every request with the reason, before any connection is made. The refusal is a transport failure, so callers that map transport failures (such as the tile source) treat it as no data.</summary>
     private sealed class RefusingHandler(string reason) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromException<HttpResponseMessage>(new InvalidOperationException(reason));
+            Task.FromException<HttpResponseMessage>(new HttpRequestException(reason));
     }
 }
 

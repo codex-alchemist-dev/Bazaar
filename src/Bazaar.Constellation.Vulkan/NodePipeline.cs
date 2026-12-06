@@ -47,6 +47,7 @@ internal sealed unsafe class NodePipeline : IDisposable
     private void* _styleMapped;
     private int _styleCount;
     private SectionPass? _sections;
+    private OverlayPass? _overlay;
     private readonly VkQueue _queue;
     private readonly VkCommandPool _commandPool;
     private readonly bool _iconsEnabled;
@@ -85,6 +86,7 @@ internal sealed unsafe class NodePipeline : IDisposable
         CreateDescriptors();
         CreatePipeline();
         _sections = new SectionPass(instanceApi, deviceApi, physicalDevice, _renderPass, reversedZ);
+        _overlay = new OverlayPass(instanceApi, deviceApi, physicalDevice, _renderPass, reversedZ);
         CreateCornerBuffer();
         ResizeStyleBuffer(NodeStylePacking.StyleStride);
         CreateAtlasTexture(atlas);
@@ -118,6 +120,16 @@ internal sealed unsafe class NodePipeline : IDisposable
 
     /// <summary>Number of section rectangles that will be drawn behind the nodes.</summary>
     public int SectionCount => _sections?.Count ?? 0;
+
+    /// <summary>Number of overlay vertices that will be drawn over the sections and under the nodes.</summary>
+    public int OverlayVertexCount => _overlay?.VertexCount ?? 0;
+
+    /// <summary>Replaces the overlay vertices with bytes from <see cref="OverlayCanvas.Bytes"/>. Call only when no frame reading them is in flight.</summary>
+    public void UploadOverlay(ReadOnlySpan<byte> overlayBytes)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        _overlay!.Upload(overlayBytes);
+    }
 
     /// <summary>Replaces the section rectangles with bytes from <see cref="SectionPacking"/>. Call only when no frame reading them is in flight.</summary>
     public void UploadSections(ReadOnlySpan<byte> sectionBytes)
@@ -198,6 +210,9 @@ internal sealed unsafe class NodePipeline : IDisposable
         // Sections go first so the nodes (and their edges) always draw on top of the backdrop.
         _sections!.Record(commandBuffer, extent, view);
 
+        // Overlay (rings, edges, comets, selection, tint) sits above the sections and under the nodes.
+        _overlay!.Record(commandBuffer, extent, view);
+
         if (instanceCount > 0 && _styleCount > 0)
         {
             var viewport = new VkViewport
@@ -241,6 +256,8 @@ internal sealed unsafe class NodePipeline : IDisposable
         _disposed = true;
         _sections?.Dispose();
         _sections = null;
+        _overlay?.Dispose();
+        _overlay = null;
         if (_instanceMapped is not null)
         {
             _deviceApi.vkUnmapMemory(_instanceMemory);

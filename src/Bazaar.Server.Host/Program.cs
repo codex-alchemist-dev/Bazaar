@@ -1,6 +1,5 @@
 using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
-using Bazaar.InstalledModules;
 using Bazaar.UpdateFeed;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
@@ -87,8 +86,9 @@ if (args.Length > 0 && args[0].Equals("memory-graph", StringComparison.OrdinalIg
 var builder = WebApplication.CreateBuilder(args);
 LegacyModuleSettings.Apply(builder.Configuration);
 
-// BAZAAR-COMPONENTS section 3 (PROPOSED): the owner's install set becomes Cdax:Modules:<id>:Enabled before the service graph is built.
-builder.Configuration.AddBazaarModuleInstallSet();
+// BAZAAR-COMPONENTS section 3.1 (PROPOSED): the host bootstrap port. Components that must act before the service graph is built
+// (the owner's install set becomes Cdax:Modules:<id>:Enabled) do it here, so the host names no feature type.
+builder.RunHostBootstrap(HostComponents.All);
 
 // Doc 63 sections 3 and 5: the host never creates a key, a volume or a cluster at start; it only mounts and verifies.
 // Creation is setup: `storage init` or `storage bootstrap --setup-plan <file>`, run before the host.
@@ -192,7 +192,13 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.StatusInci
 }
 
 app.MapBazaarSettingsRoutes(HttpCallerGuard.Guarded);
-app.MapBazaarMailCredentialRoutes(HttpCallerGuard.Guarded);
+// Mailbox credential routes (doc 22 WP9): mapped only when the Identity module and its HTTP adapter are on, so otherwise they answer 404.
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent.ManifestDefinition)
+    && CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Mail.BuiltIn.Identity.Http.MailCredentialHttpComponent.ManifestDefinition))
+{
+    app.MapBazaarMailCredentialRoutes(HttpCallerGuard.Guarded);
+}
+
 app.MapBazaarMailDeliveryRequeueRoutes(HttpCallerGuard.Guarded);
 app.MapBazaarDeviceEnrolmentRoutes();
 app.MapCommunityLog();

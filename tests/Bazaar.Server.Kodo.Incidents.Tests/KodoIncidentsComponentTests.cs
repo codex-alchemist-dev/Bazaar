@@ -54,13 +54,27 @@ public class KodoIncidentsComponentTests
     }
 
     [Fact]
-    public void Without_a_store_the_controller_cannot_be_built_so_the_exit_stays_unsupported()
+    public void Without_a_store_the_controller_resolves_to_null_so_the_exit_answers_no_incident_support()
     {
         ServiceCollection services = new();
         services.AddSingleton(typeof(ILogger<>), typeof(Microsoft.Extensions.Logging.Abstractions.NullLogger<>));
         new KodoIncidentsComponent().AddServices(services, Config());
         using ServiceProvider provider = services.BuildServiceProvider();
-        Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<IncidentController>());
+        Assert.Null(provider.GetService<IncidentController>());
+        Assert.Contains(KodoIncidentsComponent.ManifestDefinition.SoftDependsOn!, d => d == "kodo-incidents-postgres");
+    }
+
+    [Fact]
+    public void A_gate_registered_as_null_degrades_the_controller_instead_of_throwing()
+    {
+        ServiceCollection services = new();
+        services.AddSingleton(typeof(ILogger<>), typeof(Microsoft.Extensions.Logging.Abstractions.NullLogger<>));
+        services.AddSingleton<IIncidentStore, NullStore>();
+        services.AddSingleton<IIncidentJournal, NullJournal>();
+        services.AddSingleton<IApprovalGate>(_ => null!);
+        new KodoIncidentsComponent().AddServices(services, Config());
+        using ServiceProvider provider = services.BuildServiceProvider();
+        Assert.Null(provider.GetService<IncidentController>());
     }
 
     [Fact]
