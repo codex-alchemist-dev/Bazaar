@@ -134,36 +134,4 @@ public class ChatViewHeadlessTests
         Assert.Equal(bare.AvatarHue, new ChatLine(3, id, "Other", "10:01", "y", false, false).AvatarHue);
         Assert.InRange(bare.AvatarHue, 0, ChatLine.HueCount - 1);
     }
-
-    [AvaloniaFact]
-    public void Rail_is_hidden_without_a_model_and_selection_follows_the_list()
-    {
-        var (window, view, _) = Show();
-        Assert.False(window.GetVisualDescendants().OfType<GcRailView>().Single().IsVisible);
-
-        var rail = new GcRailViewModel();
-        var a = new GcRailItem(Guid.NewGuid(), "General", 3);
-        var b = new GcRailItem(Guid.NewGuid(), "Build Room");
-        rail.Items.Add(a);
-        rail.Items.Add(b);
-        int raised = 0;
-        rail.SelectedChanged += (_, _) => raised++;
-        view.Rail = rail;
-        window.UpdateLayout();
-        global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-
-        Assert.True(window.GetVisualDescendants().OfType<GcRailView>().Single().IsVisible);
-        var list = window.GetVisualDescendants().OfType<GcRailView>().Single().GetVisualDescendants().OfType<ListBox>().Single();
-        Assert.Equal(2, list.ItemCount);
-        Assert.True(IsShown(window, "3"));
-
-        list.SelectedItem = b;
-        Assert.Same(b, rail.Selected);
-        rail.Select(a.Id);
-        Assert.Same(a, list.SelectedItem);
-        Assert.Equal(2, raised);
-
-        view.Rail = null;
-        Assert.False(window.GetVisualDescendants().OfType<GcRailView>().Single().IsVisible);
-    }
 }

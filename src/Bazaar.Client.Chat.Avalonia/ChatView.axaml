@@ -6,7 +6,6 @@
              x:Class="Bazaar.Client.Chat.ChatView"
              x:DataType="chat:ChatViewModel">
   <DockPanel Margin="16">
-    <chat:GcRailView x:Name="RailView" DockPanel.Dock="Left" Width="220" Margin="0,0,12,0" IsVisible="False" />
     <TextBlock DockPanel.Dock="Top"
                Text="{Binding Status}"
                Opacity="0.7"
