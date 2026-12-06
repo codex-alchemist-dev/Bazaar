@@ -38,7 +38,8 @@ public sealed class AlertsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddModuleHealth(Manifest);
+        // Without the store provider the module degrades: publishing is a no-op and health reports the store as not wired (doc 96 section 9).
+        services.AddModuleHealth(Manifest, ModuleProbe.Of("store", sp => sp.GetService<IAlertStore>() is null ? ProbeOutcome.NotWired : ProbeOutcome.Ok));
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, AlertSettingContribution>());
@@ -85,7 +86,7 @@ public sealed class AlertsComponent : ICdaxModule
 
         // Reminders run on the Jobs module's recurring job; without Jobs an in-process timer takes over.
         services.AddSingleton(new RecurringJob(AlertSweepJobHandler.JobKind, TimeSpan.FromMinutes(1)));
-        services.AddSingleton<IJobHandler>(sp => new AlertSweepJobHandler(sp.GetRequiredService<AlertReminderSweep>()));
+        services.AddSingleton<IJobHandler>(sp => new AlertSweepJobHandler(sp.GetService<IAlertStore>() is null ? null : sp.GetRequiredService<AlertReminderSweep>()));
         services.AddHostedService<AlertSweepFallbackService>();
 
         // GC lines: one append-only system event per change and one folded line per GC per pass. Without the GC module there are none.
