@@ -102,6 +102,43 @@ public sealed class ConstellationRenderLoop : IDisposable
     }
 
     /// <summary>
+    /// Sets the camera a camera-capable renderer draws with. The loop does not copy it: the caller keeps changing the same
+    /// instance and calls <see cref="CameraChanged"/>. Null hands the view back to the renderer. Returns false, and changes
+    /// nothing, when the renderer has no camera support.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The loop has been disposed.</exception>
+    public bool SetCamera(Camera2D? camera)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_renderer is not IConstellationCameraTarget target)
+        {
+            return false;
+        }
+
+        target.SetCamera(camera);
+        return true;
+    }
+
+    /// <summary>
+    /// Tells a camera-capable renderer that the camera it was given has changed, so the next draw shows the change.
+    /// Returns false when the renderer has no camera support.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The loop has been disposed.</exception>
+    public bool CameraChanged()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_renderer is not IConstellationCameraTarget target)
+        {
+            return false;
+        }
+
+        target.CameraChanged();
+        return true;
+    }
+
+    /// <summary>
     /// Offers a layout frame to the renderer, timed with the loop clock.
     /// </summary>
     /// <param name="frame">The layout frame.</param>
