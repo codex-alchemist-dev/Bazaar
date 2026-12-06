@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -388,7 +389,71 @@ public sealed class ConstellationPaneView : Grid
 
     private double RenderScale() => TopLevel.GetTopLevel(this)?.RenderScaling ?? 1.0;
 
-    private void CameraMoved() => _gpuLoop?.CameraChanged();
+    private void CameraMoved()
+    {
+        _gpuLoop?.CameraChanged();
+        _canvas.InvalidateVisual();
+    }
+
+    private const double _titleEmSize = 12;
+    private const double _starRadiusPixels = 5;
+    private static readonly IBrush _titleBrush = new SolidColorBrush(Color.FromRgb(220, 226, 240));
+
+    /// <summary>
+    /// Draws star titles over the GPU surface. Titles are chosen nearest the centre (at most <see cref="ConstellationLabels.MaxTitlesPerFrame"/>),
+    /// cut to <see cref="ConstellationLabels.MaxTitleWidthPixels"/> with an ellipsis, and placed by <see cref="ConstellationSpread.PlaceLabels"/>
+    /// so a title does not sit on a link, a star or another title. Positions are the camera's projection, in device-independent pixels.
+    /// </summary>
+    private void DrawTitles(DrawingContext context, Size size)
+    {
+        if (_gpuLoop is null || _pane.TileNodes.Count == 0 || size.Width < 1 || size.Height < 1) return;
+
+        double scale = RenderScale();
+        int widthDevice = (int)(size.Width * scale);
+        int heightDevice = (int)(size.Height * scale);
+        var onScreen = new List<(string Id, double X, double Y)>();
+        foreach (var node in _pane.TileNodes)
+        {
+            var (x, y) = _pane.Camera.WorldToScreen((float)(node.X * _gpuScale), (float)(node.Y * _gpuScale), widthDevice, heightDevice);
+            double sx = x / scale;
+            double sy = y / scale;
+            if (sx < -20 || sy < -20 || sx > size.Width + 20 || sy > size.Height + 20) continue;
+            onScreen.Add((node.Id, sx, sy));
+        }
+
+        var chosen = ConstellationLabels.NearestToCentre(onScreen, size.Width / 2, size.Height / 2, ConstellationLabels.MaxTitlesPerFrame);
+        var titles = new Dictionary<string, FormattedText>(StringComparer.Ordinal);
+        var stars = new List<(string Id, double X, double Y, double LabelWidth, double LabelHeight)>();
+        var position = onScreen.ToDictionary(star => star.Id, star => (star.X, star.Y), StringComparer.Ordinal);
+        foreach (string id in chosen)
+        {
+            string text = _pane.TryGetNode(id, out var node) && !string.IsNullOrEmpty(node.Label) ? node.Label : id;
+            var title = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, _titleEmSize, _titleBrush)
+            {
+                MaxTextWidth = ConstellationLabels.MaxTitleWidthPixels,
+                Trimming = TextTrimming.CharacterEllipsis,
+            };
+            titles[id] = title;
+            var (sx, sy) = position[id];
+            stars.Add((id, sx, sy, title.Width, title.Height));
+        }
+
+        var links = new List<(string From, string To)>();
+        var pairs = _pane.Scene.EdgePairs.Span;
+        for (int index = 0; index + 1 < pairs.Length; index += 2)
+        {
+            if (pairs[index] < 0 || pairs[index + 1] < 0 || pairs[index] >= _pane.Nodes.Count || pairs[index + 1] >= _pane.Nodes.Count) continue;
+            string from = _pane.Nodes[pairs[index]].Id;
+            string to = _pane.Nodes[pairs[index + 1]].Id;
+            if (titles.ContainsKey(from) && titles.ContainsKey(to)) links.Add((from, to));
+        }
+
+        var placed = ConstellationSpread.PlaceLabels(stars, links, _starRadiusPixels, size.Width, size.Height);
+        foreach (var (id, box) in placed)
+        {
+            context.DrawText(titles[id], new Point(box.X, box.Y));
+        }
+    }
 
     private RenderFrame ScaleForGpu(RenderFrame frame)
     {
@@ -497,6 +562,12 @@ public sealed class ConstellationPaneView : Grid
         private readonly ConstellationPaneView _owner;
 
         public ConstellationCanvas(ConstellationPaneView owner) => _owner = owner;
+
+        public override void Render(DrawingContext context)
+        {
+            base.Render(context);
+            _owner.DrawTitles(context, Bounds.Size);
+        }
 
         protected override void OnPointerPressed(PointerPressedEventArgs e)
         {

@@ -141,9 +141,18 @@ app.MapCouncilEscalations((http, run) => HttpCallerGuard.Guarded(http, (h, princ
 app.MapBazaarAuthWhoAmI();
 app.MapBazaarGitHubRoutes(HttpCallerGuard.Guarded);
 // Neutral git module routes (doc 52, Wire and routes): the guarded reads and the owner-signed merge, the only merge path.
-app.MapBazaarGitReads(GitRouteGuard.Guard);
-app.MapBazaarGitMerge(GitRouteGuard.Guard);
-app.MapBazaarCompanyReadRoutes();
+// Mapped only while the Git module is enabled, so switching it off removes the routes too.
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Git.GitServerComponent.ManifestDefinition.Id))
+{
+    app.MapBazaarGitReads(route => route.RequireBazaarAuth());
+    app.MapBazaarGitMerge(route => route.RequireBazaarAuth());
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Company.Http.CompanyHttpComponent.ManifestDefinition.Id))
+{
+    app.MapBazaarCompanyReadRoutes();
+}
+
 app.MapBazaarApprovalRoutes(HttpCallerGuard.Guarded);
 // Alerts (doc 96, WP-A6): mapped only when the Alert module and its HTTP adapter are on, so a server without them answers 404 and clients leave the pane out.
 if (CdaxModuleRegistration.IsEnabled(app.Configuration, AlertsComponent.ManifestDefinition.Id)

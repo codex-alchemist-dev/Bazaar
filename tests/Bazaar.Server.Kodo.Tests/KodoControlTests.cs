@@ -51,13 +51,16 @@ public sealed class KodoControlTests
     private static KodoStatusSnapshotDto Snapshot(params KodoControlDto[] controls) =>
         new(KodoStatusSnapshotDto.CurrentSchemaVersion, 1, new KodoStatusDto("healthy", null, 90, DateTimeOffset.UnixEpoch, controls), null, []);
 
-    private static async Task<WebApplication> Start(IKodoStatusSource source, IKodoControlHandler handler, Log log, bool callerSet = true)
+    private static async Task<WebApplication> Start(IKodoStatusSource source, IKodoControlHandler handler, Log? log, bool callerSet = true)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         builder.Services.AddSingleton(source);
         builder.Services.AddSingleton(handler);
-        builder.Services.AddSingleton<IAuditLog>(log);
+        if (log is not null)
+        {
+            builder.Services.AddSingleton<IAuditLog>(log);
+        }
         var app = builder.Build();
         app.MapKodoControlsForTest(callerSet);
         await app.StartAsync(_ct);
@@ -96,8 +99,20 @@ public sealed class KodoControlTests
         Assert.Equal("restart", seen.Control);
         Assert.Equal("key-12345678", seen.IdempotencyKey);
         Assert.Equal("owner", seen.Caller.Kind);
-        AuditEntry entry = Assert.Single(log.Entries);
-        Assert.Equal("kodo.control.accepted", entry.Kind);
+        Assert.Equal(["kodo.control.requested", "kodo.control.accepted"], log.Entries.Select(e => e.Kind));
+    }
+
+    [Fact]
+    public async Task With_no_audit_log_the_control_is_refused_and_never_reaches_the_responder()
+    {
+        var handler = new Handler(KodoControlOutcome.Accept("queued"));
+        await using var app = await Start(new Source(Snapshot(new KodoControlDto("restart", true, null))), handler, log: null);
+
+        using var response = await Post(app, "restart");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("audit_unavailable", await Code(response));
+        Assert.Empty(handler.Seen);
     }
 
     [Fact]

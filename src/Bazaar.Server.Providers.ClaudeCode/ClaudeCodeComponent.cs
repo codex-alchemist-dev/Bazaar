@@ -23,7 +23,7 @@ public sealed class ClaudeCodeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        SoftDependsOn: ["secrets"],
+        SoftDependsOn: ["secrets", "degradation"],
         Provides: ["gateway:provider:claude-code", "gateway:adapter:" + ClaudeCodeAdapter.WireName],
         Description: "Runs Claude requests through the unmodified Claude Code CLI on the operator's own login. Off unless enabled in settings.",
         Tags: ["ai-gateway", "provider"]);
@@ -38,7 +38,7 @@ public sealed class ClaudeCodeComponent : ICdaxModule
 
         // Guided setup is how an operator turns the provider on, so it is available while the provider is off.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, ClaudeCodeSettingContribution>());
-        services.TryAddSingleton<IClaudeCodeAcknowledgementStore, InMemoryClaudeCodeAcknowledgementStore>();
+        services.TryAddSingleton<IClaudeCodeAcknowledgementStore>(sp => new UnavailableClaudeCodeAcknowledgementStore(ClaudeCodeDegradation.Report(sp, "acknowledgement-store")));
         services.AddSingleton(sp => new ClaudeCodeGuidedSetup(
             sp.GetRequiredService<IClaudeCodeAcknowledgementStore>(),
             sp.GetService<TimeProvider>() ?? TimeProvider.System));

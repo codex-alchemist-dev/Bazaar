@@ -7,7 +7,7 @@ namespace Bazaar.Server.ReaderSessions;
 public static class ReaderSessionsServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the runner, the validator, the schema registry and the in-memory scratch store (all TryAdd). The schema registry is
+    /// Registers the runner, the validator, the schema registry and the fail-closed scratch store default (no in-memory fallback, owner 2026-12-06; the Postgres provider replaces it) (all TryAdd). The schema registry is
     /// built from every <see cref="HandoverSchema"/> registered in the container, so a feature contributes its schema with
     /// <c>services.AddSingleton(schema)</c>. The runner needs an <c>IModelGateway</c> in the container.
     /// </summary>
@@ -15,7 +15,7 @@ public static class ReaderSessionsServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(new ReaderSessionOptions());
-        services.TryAddSingleton<IReaderScratchStore, InMemoryReaderScratchStore>();
+        services.TryAddSingleton<IReaderScratchStore>(sp => new UnavailableReaderScratchStore(ReaderSessionsDegradation.Report(sp, "scratch-store")));
         services.TryAddSingleton<IHandoverSchemaRegistry>(sp =>
         {
             var builder = new HandoverSchemaRegistry.Builder();

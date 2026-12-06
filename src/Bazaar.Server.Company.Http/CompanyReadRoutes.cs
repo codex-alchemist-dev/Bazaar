@@ -3,6 +3,7 @@ using Bazaar.Server.Calendar;
 using Bazaar.Server.Health;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Interrupts;
+using Bazaar.Server.Observatory;
 using Bazaar.Server.Org;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
@@ -28,6 +29,8 @@ public static class CompanyReadRoutes
     {
         routes.MapCompanyOrg(HttpCallerGuard.GuardAsync);
         routes.MapCompanyCalendar(GuardCalendarAsync);
+        // The dashboard card and the GC cost chip (doc 23, Client views). Agent activity is visible to every surface caller in v1.
+        routes.MapCompanyObservatory(HttpCallerGuard.GuardAsync);
         routes.MapBazaarProjectHealth(HttpCallerGuard.GuardAsync);
         // Pushing raw reports changes the numbers the panel shows, so only the company owner's token may do it.
         routes.MapBazaarProjectHealthReports(GuardOwnerAsync);

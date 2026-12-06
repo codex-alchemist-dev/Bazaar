@@ -163,6 +163,39 @@ public sealed class HiveComponentTests
     }
 
     [Fact]
+    public void Batch_runs_nightly_by_default_and_the_interval_binds_from_the_hive_section()
+    {
+        using var defaults = Build(Config());
+        Assert.Equal(TimeSpan.FromHours(24), defaults.GetRequiredService<HiveBatchOptions>().Interval);
+
+        using var custom = Build(Config(("Bazaar:Hive:BatchInterval", "06:00:00")));
+        Assert.Equal(TimeSpan.FromHours(6), custom.GetRequiredService<HiveBatchOptions>().Interval);
+    }
+
+    [Theory]
+    [InlineData("00:00:30")]
+    [InlineData("8.00:00:00")]
+    [InlineData("often")]
+    public void A_batch_interval_outside_the_range_fails_at_start(string value)
+    {
+        Assert.Throws<InvalidOperationException>(() => new HiveComponent().AddServices(new ServiceCollection(), Config(("Bazaar:Hive:BatchInterval", value))));
+    }
+
+    [Fact]
+    public void The_batch_runner_resolves_once_the_copy_service_can_and_the_candidate_seam_is_empty()
+    {
+        var vault = new NullVault();
+        using var provider = Build(Config(), s =>
+        {
+            s.AddSingleton<IMemoryBatchSink>(vault);
+            s.AddSingleton<IHiveNoteReader>(vault);
+        });
+
+        Assert.NotNull(provider.GetRequiredService<HiveBatchRunner>());
+        Assert.IsType<NoHiveCandidateSource>(provider.GetRequiredService<IHiveCandidateSource>());
+    }
+
+    [Fact]
     public void Options_default_to_the_protective_values()
     {
         using var provider = Build(Config());
