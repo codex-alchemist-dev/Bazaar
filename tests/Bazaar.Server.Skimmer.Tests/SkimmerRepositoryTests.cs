@@ -64,6 +64,20 @@ public sealed class SkimmerRepositoryTests(SkimmerDb db) : IClassFixture<Skimmer
     }
 
     [Fact]
+    public async Task A_scorer_failed_decision_is_stored_apart_from_a_default_defer()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+        var repo = new WakeDecisionRepository(db.DataSource);
+        var agentId = await db.CreateAgentAsync();
+        var (gcId, seq) = await db.CreateGcEventAsync();
+        var failed = new NewWakeDecision(Guid.CreateVersion7(), gcId, seq, agentId, "scorer_failed", "defer", true, null, null, null, "score-1");
+
+        Assert.True(await repo.InsertAsync(failed, ct: Ct));
+
+        Assert.Equal("scorer_failed", (await repo.GetAsync(failed.Id, ct: Ct))!.Path);
+    }
+
+    [Fact]
     public async Task Rules_decision_stores_null_score_category_and_model()
     {
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");

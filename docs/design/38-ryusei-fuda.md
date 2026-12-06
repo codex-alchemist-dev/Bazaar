@@ -227,6 +227,8 @@ Layer 2 adds these wake kinds: `ryusei_timer`, `ryusei_interval`, `ryusei_watche
 | `ryusei.poll_seconds` | int | 60 (floor 10) | install | operator | No |
 | `ryusei.debounce_seconds` | int | 30 | install | operator | No |
 
+[PROPOSED, owner's name pending] `ryusei.poll_seconds` and `ryusei.debounce_seconds` are the defaults a watcher spec gets when it leaves `pollSeconds` or `debounceSeconds` out. A value the spec sets always wins. The floor of 1 second suggested by the coordinator is not adopted here: the table above keeps the doc's floor of 10 for poll until the owner decides.
+
 Settings may tighten a floor. They cannot remove the single-flight rule, the audit of fires, or the rule that a trigger has no authority of its own.
 
 ## Migration and rename plan

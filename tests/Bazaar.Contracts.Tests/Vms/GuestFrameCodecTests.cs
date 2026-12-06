@@ -374,6 +374,21 @@ public class GuestFrameCodecTests
         await Assert.ThrowsAsync<GuestFrameException>(() => GuestFrameCodec.ReadAsync(new MemoryStream(frame), _ct));
     }
 
+    [Theory]
+    [InlineData("exec", "{\"id\":\"e1\",\"argv\":null,\"cwd\":\"/w\",\"envAllowlist\":[],\"timeoutSec\":5}")]
+    [InlineData("exec", "{\"id\":\"e1\",\"cwd\":\"/w\",\"envAllowlist\":[],\"timeoutSec\":5}")]
+    [InlineData("exec", "{\"id\":null,\"argv\":[\"a\"],\"cwd\":\"/w\",\"envAllowlist\":[],\"timeoutSec\":5}")]
+    [InlineData("hello", "{\"agentVersion\":\"1\",\"vmId\":\"v\"}")]
+    [InlineData("cancel", "{}")]
+    public async Task Rejects_body_with_a_missing_or_null_required_field(string tag, string json)
+    {
+        var frame = Raw(1, tag, json);
+
+        var ex = await Assert.ThrowsAsync<GuestFrameException>(() => GuestFrameCodec.ReadAsync(new MemoryStream(frame), _ct));
+
+        Assert.Contains($"'{tag}'", ex.Message);
+    }
+
     [Fact]
     public async Task Rejects_null_body()
     {

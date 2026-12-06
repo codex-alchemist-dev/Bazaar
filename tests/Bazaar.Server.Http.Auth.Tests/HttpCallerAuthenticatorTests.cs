@@ -27,6 +27,7 @@ public sealed class HttpCallerAuthenticatorTests
             {
                 "owner" => AuthResult.Success(_owner),
                 "human" => AuthResult.Success(_human),
+                "bound" => AuthResult.Success(_human, deviceId: "dev-1"),
                 "expired" => AuthResult.Success(_human, expiresAt: _now.AddSeconds(-1)),
                 "fresh" => AuthResult.Success(_human, expiresAt: _now.AddMinutes(5)),
                 _ => AuthResult.Fail("unknown"),
@@ -117,6 +118,21 @@ public sealed class HttpCallerAuthenticatorTests
         Assert.Equal(StatusCodes.Status401Unauthorized, Status(expiredFailure, expired));
         Assert.Equal(_human, freshPrincipal);
         Assert.Null(freshFailure);
+    }
+
+    [Fact]
+    public async Task The_device_the_credential_is_bound_to_is_left_on_the_request_and_an_unbound_one_leaves_none()
+    {
+        using var services = Services();
+        var bound = Request(services, "bound");
+        var unbound = Request(services, "human");
+        unbound.Items[HttpCallerItems.DeviceIdKey] = "stale";
+
+        await HttpCallerGuard.AuthenticateAsync(bound);
+        await HttpCallerGuard.AuthenticateAsync(unbound);
+
+        Assert.Equal("dev-1", HttpCallerItems.BoundDeviceId(bound));
+        Assert.Null(HttpCallerItems.BoundDeviceId(unbound));
     }
 
     [Fact]

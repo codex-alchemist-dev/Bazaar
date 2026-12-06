@@ -38,10 +38,11 @@ public sealed class ReimportComponentTests
     public void The_sql_migrations_ship_embedded_in_the_reimport_namespace()
     {
         var names = typeof(ReimportComponent).Assembly.GetManifestResourceNames().Where(n => n.EndsWith(".sql", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToList();
-        Assert.Equal(3, names.Count);
+        Assert.Equal(4, names.Count);
         Assert.All(names, n => Assert.Contains("reimport", n, StringComparison.Ordinal));
         Assert.Contains(names, n => n.EndsWith("0001_snapshot.sql", StringComparison.Ordinal));
         Assert.Contains(names, n => n.EndsWith("0002_session.sql", StringComparison.Ordinal));
+        Assert.Contains(names, n => n.EndsWith("0004_session_error.sql", StringComparison.Ordinal));
     }
 
     [Fact]

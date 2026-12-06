@@ -158,7 +158,7 @@ public sealed class ThinkingGcTests(GcDb db) : IClassFixture<GcDb>
         GcTestSkip.WithoutDatabase();
         var agent = Guid.CreateVersion7();
         var working = await WorkingGcAsync(agent);
-        var text = new string('a', GcLimits.MaxTextLength) + new string('b', 10);
+        var text = new string('a', GcLimits.MaxChunkChars) + new string('b', 10);
 
         await Recorder().RecordAsync(new ThinkingEntry(agent, Guid.CreateVersion7(), working.ToString("D"), 1, ThinkingEntryKind.Reasoning, text), Ct);
 

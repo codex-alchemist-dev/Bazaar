@@ -28,6 +28,7 @@ public sealed class UsageAccumulator
     private bool _done;
     private string? _servedModel;
     private int _recorded;
+    private bool _untrustedUsage;
 
     /// <param name="agentId">The agent that made the call.</param>
     /// <param name="turnId">The turn the call belongs to, when there is one.</param>
@@ -85,6 +86,15 @@ public sealed class UsageAccumulator
                 break;
 
             case ModelEvent.UsageReported usage:
+                // A report with any negative count is not trusted: a provider bug or a hostile upstream must not make a
+                // row negative or cancel out other tokens. The call is then estimated from its characters instead.
+                if (HasNegativeCount(usage.Usage))
+                {
+                    _usage = null;
+                    _untrustedUsage = true;
+                    break;
+                }
+                _untrustedUsage = false;
                 _usage = usage.Usage;
                 break;
 
@@ -114,7 +124,7 @@ public sealed class UsageAccumulator
             : _done ? UsageStatus.Success
             : UsageStatus.Aborted;
 
-        var estimated = _usage is null || status == UsageStatus.Aborted;
+        var estimated = _usage is null || status == UsageStatus.Aborted || _untrustedUsage;
         var tokens = _usage ?? EstimateTokens();
 
         var priced = prices is not null && prices.Lookup(_providerId, _modelId, _startedAt) is not null;
@@ -145,6 +155,9 @@ public sealed class UsageAccumulator
 
     /// <summary>Gives the claim back after a failed append, so the row can be recorded again.</summary>
     internal void ReleaseRecording() => Interlocked.Exchange(ref _recorded, 0);
+
+    private static bool HasNegativeCount(GatewayTokenUsage usage) =>
+        usage.Input < 0 || usage.CacheWrite5m < 0 || usage.CacheWrite1h < 0 || usage.CacheRead < 0 || usage.Output < 0 || usage.Thinking < 0;
 
     private GatewayTokenUsage EstimateTokens() => new(
         _estimatedInputTokens,

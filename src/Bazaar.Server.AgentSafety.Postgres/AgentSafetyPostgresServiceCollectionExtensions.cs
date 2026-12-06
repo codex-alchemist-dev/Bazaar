@@ -7,8 +7,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Bazaar.Server.AgentSafety.Postgres;
 
 /// <summary>
-/// Registers the durable agent safety stores (the release nonce store and the auto-containment record store). Call it before
-/// <c>AddBazaarAgentSafetyModule</c>; the module's in-memory defaults are TryAdds, so these registrations win.
+/// Registers the durable agent safety stores (the release nonce store and the auto-containment record store). They replace the in-memory
+/// defaults (TryAdd in the security and agent-safety modules), so the durable stores win whichever component runs first.
 /// </summary>
 public static class AgentSafetyPostgresServiceCollectionExtensions
 {
@@ -17,8 +17,8 @@ public static class AgentSafetyPostgresServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddSingleton<INonceStore, PostgresNonceStore>();
-        services.TryAddSingleton<IContainmentRecordStore, PostgresContainmentRecordStore>();
+        services.Replace(ServiceDescriptor.Singleton<INonceStore, PostgresNonceStore>());
+        services.Replace(ServiceDescriptor.Singleton<IContainmentRecordStore, PostgresContainmentRecordStore>());
         return services;
     }
 }

@@ -67,6 +67,19 @@ public sealed class InstalledModulesFile(string path) : IInstalledModulesStore
         }
     }
 
+    /// <summary>The file text for <paramref name="choices"/> at <paramref name="revision"/>, as <see cref="TryWrite"/> would write it.</summary>
+    public static string Render(long revision, IReadOnlyDictionary<string, bool> choices)
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        var modules = new JsonObject();
+        foreach (var (id, enabled) in choices.OrderBy(kv => kv.Key, StringComparer.Ordinal))
+        {
+            modules[id] = enabled;
+        }
+
+        return new JsonObject { ["revision"] = revision, ["modules"] = modules }.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+    }
+
     private InstalledModulesState ReadLocked()
     {
         if (!File.Exists(path))

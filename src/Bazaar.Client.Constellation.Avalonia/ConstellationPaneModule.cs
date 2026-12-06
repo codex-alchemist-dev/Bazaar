@@ -49,7 +49,7 @@ public sealed class ConstellationPaneModule : IPaneModule, IClientModule
         var tiles = context.Get<IConstellationTileSource>();
         registry.Register(PaneKinds.Constellation, descriptor =>
             new ConstellationPaneViewModel(descriptor, tiles, ConstellationPaneViewModel.DefaultNodeCap));
-        // The head hands over the GPU path (doc 19: Vulkan on every client) when it can host a native surface; without it the Skia path draws.
+        // The head hands over the GPU path (doc 19: Vulkan on every client) when it can host a native surface; without it the pane shows an error (no fallback, owner 2026-12-06).
         var gpu = context.Get<ConstellationGpuOptions>();
         registry.RegisterView<ConstellationPaneViewModel>(pane => new ConstellationPaneView(pane, gpu));
     }

@@ -31,7 +31,10 @@ public static class GcLogServiceCollectionExtensions
         services.AddGcAgentPostSink();
         // The GC's part of the Constellation graph (doc 19): gc nodes and parent edges, members and owner only.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IConstellationGraphContributor, GcGraphContributor>());
+        // Screenshot nodes and mentions edges from entry_ref (doc 19, Screenshot and mention relations, PROPOSED).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IConstellationGraphContributor, GcReferenceGraphContributor>());
         services.TryAddSingleton<GcCatchUpReader>();
+        services.TryAddSingleton<IGcCatchUpProvider>(sp => sp.GetRequiredService<GcCatchUpReader>());
         services.TryAddSingleton<GcCreateService>();
         services.TryAddSingleton<IGcProvisioner>(sp => sp.GetRequiredService<GcCreateService>());
         services.TryAddSingleton<IGcEnsurer>(sp => sp.GetRequiredService<GcCreateService>());
