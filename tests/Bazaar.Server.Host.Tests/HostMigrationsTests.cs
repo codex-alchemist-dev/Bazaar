@@ -17,6 +17,18 @@ public sealed class HostMigrationsTests
     }
 
     [Theory]
+    [InlineData("issue_filer")]
+    [InlineData("reimport")]
+    [InlineData("archive_sync")]
+    public void Module_namespaces_added_with_docs_70_and_76_are_in_the_host_source(string migrationNamespace)
+    {
+        var source = HostMigrations.Source();
+
+        Assert.Contains(migrationNamespace, source.Namespaces());
+        Assert.NotEmpty(source.Load(migrationNamespace));
+    }
+
+    [Theory]
     [InlineData("hardware_probe", 2)]
     [InlineData("resource_ledger", 3)]
     [InlineData("resource_ledger_postgres", 1)]

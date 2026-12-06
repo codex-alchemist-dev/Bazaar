@@ -16,7 +16,7 @@ namespace Bazaar.Constellation.Vulkan;
 /// <see cref="NextFrameDelay"/> (or until input) between draws.
 /// The backend never claims a surface it did not bind, and reports why when it cannot draw.
 /// </summary>
-public sealed class VulkanConstellationRenderer : IConstellationRenderer
+public sealed class VulkanConstellationRenderer : IConstellationRenderer, IConstellationOverlayTarget
 {
     /// <summary>Background colour cleared each frame until node drawing lands (RGBA, linear).</summary>
     private static readonly (float R, float G, float B, float A) _background = ConstellationNodeStyles.DefaultTheme.Background;
@@ -40,6 +40,8 @@ public sealed class VulkanConstellationRenderer : IConstellationRenderer
     private readonly FramePacer _pacer;
     private readonly Func<TimeSpan> _clock;
     private byte[] _sectionBytes = [];
+    private OverlayBuilder? _overlayBuilder;
+    private readonly OverlayCanvas _overlay = new();
     private bool _disposed;
 
     public VulkanConstellationRenderer(
@@ -262,13 +264,41 @@ public sealed class VulkanConstellationRenderer : IConstellationRenderer
         ReadOnlySpan<float> positions = SamplePositions(nowSeconds);
         if (positions.IsEmpty || _palette is null)
         {
+            _swapchain.SetOverlay(ReadOnlySpan<byte>.Empty);
             _ = _swapchain.Present(_background, ReadOnlySpan<byte>.Empty, 0, NodeView.Identity);
             return;
         }
 
         _instances.Fill(positions, _dimensions, _palette);
         NodeView view = FitView(positions, _dimensions);
+        _swapchain.SetOverlay(BuildOverlay(positions, view));
         _ = _swapchain.Present(_background, _instances.Bytes, _instances.InstanceCount, view);
+    }
+
+    /// <summary>
+    /// Sets the builder that fills the overlay primitives (rings, edges, selection, tint) from the sampled positions at each
+    /// draw. Null removes the overlay. Wakes the pacer so the overlay appears or changes at once.
+    /// </summary>
+    public void SetOverlay(OverlayBuilder? builder)
+    {
+        ThrowIfDisposed();
+        _overlayBuilder = builder;
+        _pacer.Wake();
+    }
+
+    /// <summary>Runs the overlay builder over the positions and returns the packed vertices; empty when no builder is set.</summary>
+    private ReadOnlySpan<byte> BuildOverlay(ReadOnlySpan<float> positions, NodeView view)
+    {
+        if (_overlayBuilder is null)
+        {
+            return ReadOnlySpan<byte>.Empty;
+        }
+
+        // World units per pixel follow from the fit: clip spans two units over the height, and the view scales y by ScaleY.
+        _overlay.WorldPerPixel = _heightPixels > 0 && view.ScaleY > 0f ? 2f / (view.ScaleY * _heightPixels) : 1f;
+        _overlay.Clear();
+        _overlayBuilder(positions, _dimensions, _overlay);
+        return _overlay.Bytes;
     }
 
     /// <summary>Asks the pacer whether to draw; false at a standstill. When true, pacing restarts from this frame and the count rises.</summary>

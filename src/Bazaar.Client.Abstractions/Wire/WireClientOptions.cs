@@ -35,6 +35,9 @@ public sealed class WireClientOptions
     /// <summary>Longest reconnect delay (<c>wire.reconnect_backoff_max_s</c>).</summary>
     public TimeSpan BackoffMax { get; init; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>How long a new connection may take to answer hello with welcome before it is dropped and retried.</summary>
+    public TimeSpan HandshakeTimeout { get; init; } = TimeSpan.FromSeconds(15);
+
     /// <summary>
     /// Called with every <see cref="Welcome"/> the server sends, on each (re)connect, before the client acts on it (so also
     /// when the welcome demands an upgrade). A throwing callback is ignored; it never breaks the connection.

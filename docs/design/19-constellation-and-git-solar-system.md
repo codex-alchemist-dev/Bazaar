@@ -58,7 +58,12 @@ Decisions are Vault documents of `type = decision` (18, C24), not a separate nod
 
 Objectives and phases are Vault documents of `type = plan` with front matter `kind` [PROPOSED, doc 38]: the `vault_docs` type CHECK (0009_vault.sql) has no `objective` or `phase` value.
 
-Edge kinds: `links_to` (wiki-link, from `vault_links`), `backlink` (derived), `decides` (decision record to the node it decides; `decidedIn` GC message reference), `implements` (PR to task), `mentions` (from `gc_mention`), `derived_from`, `supersedes`, `contradicts` (front-matter relations, 08), `parent` (GC nesting, including Thinking GCs), `merges` (git), `depends_on` (objective to objective, from front matter) [PROPOSED, doc 38].
+Edge kinds: `links_to` (wiki-link, from `vault_links`), `backlink` (derived), `decides` (decision record to the node it decides; `decidedIn` GC message reference), `implements` (PR to task), `mentions` (see Screenshot and mention relations), `derived_from`, `supersedes`, `contradicts` (front-matter relations, 08), `parent` (GC nesting, including Thinking GCs), `merges` (git), `depends_on` (objective to objective, from front matter) [PROPOSED, doc 38].
+
+**Screenshot and mention relations** [PROPOSED, owner chose this route 2026-12-06; owner acceptance pending]. Both come from `entry_ref` (doc 01), because `gc_mention` points at principals and the graph has no principal node kind.
+- A `screenshot` node is a `blob` entry reference whose frozen snapshot carries `mediaType` starting with `image/`. The node id is the blob's content hash (`ref_id`), so one image posted in several GCs is one node. The edge is a `parent` edge from the screenshot to each GC it is attached to; no new edge kind is added.
+- A `mentions` edge runs from a `gc` node to the `pr`, `task`, `vault_doc` or `gc` node that one of its messages references through `entry_ref`. The `decision` reference kind is excluded (decisions are Vault documents, see above). `gc_mention` rows (people and agents) produce no edge until a principal node kind is decided.
+- Visibility follows the GC: a screenshot or mention edge is visible only to a viewer who can see the GC, and the merge drops an edge whose other end the viewer cannot see. The node label is the short hash prefix; no snapshot text beyond `mediaType` is read.
 
 ```csharp
 public sealed record GraphSnapshot(long GraphVersion, IReadOnlyList<GraphNode> Nodes, IReadOnlyList<GraphEdge> Edges);
@@ -154,6 +159,19 @@ Implements work package 11's client half. Where docs 19, 41 and 52 leave a gap t
 - **Settings.** Reuses `constellation.git_layout` and `constellation.orbit_radius`; the client adds none. The server applies them.
 - **Testing.** Scene builder and view model: plain xUnit, fixtures only. The pane view: `Avalonia.Headless`.
 
+## Overlay primitives on the Vulkan renderer [PROPOSED, 2026-12-06; owner name pending]
+
+The Git Solar System lost its Skia-era visuals when the Skia drawing was deleted (owner 2026-12-06: Vulkan only, no Skia). This section brings back the orbit rings, the edges and comets, the selection ring and the stale tint on Vulkan. The renderer side is in `external/Constellation.Renderer/docs/design/constellation-render-core.md` (proposed companion section; its submodule change is a separate PR and is not bumped here).
+
+- **Primitives.** Line, dashed line, ring, arrowhead and tint. Widths and dash lengths are screen pixels, converted to world units from the live view. Geometry is built on the CPU as triangles (`OverlayCanvas`, `Bazaar.Client.Constellation.Rendering`), so planning and packing are unit-testable without a GPU.
+- **Vertex.** 32 bytes: x, y, a space flag (0 world, 1 clip), padding, then RGBA. A tint is in clip space, so it covers the whole surface.
+- **Contract.** `OverlayBuilder(positions, dimensions, canvas)` and `IConstellationOverlayTarget.SetOverlay(builder)`; `VulkanConstellationRenderer` implements the target, and `ConstellationRenderLoop.SetOverlay` forwards to it. The builder runs in each draw on the eased positions, so the overlay tracks the animation. Passing null removes the overlay.
+- **Pass.** `OverlayPass` draws after the sections and before the nodes, with no depth test or write, so nodes always land on top. Its upload follows the section rule: bytes are stored and uploaded after the frame fence.
+- **Git Solar mapping (`GitSolarOverlayPlanner`).** One orbit ring per branch with commits, about the default-branch core (`GitSolarGeometry.CoreCentre` and `RingRadius`); parent edges 1 px; comet edges 2.5 px with 4/3 px dashes and a 10 px arrowhead at the merge commit, stopped at the node radius; a 2 px white selection ring at the node radius plus 3 px; a grey tint over everything while stale.
+- **Not included.** Cluster colouring of nodes on the GPU (the existing node style path is unchanged), node labels and icons.
+- **Verified.** On an Intel Arc B580 with the offscreen renderer: the overlay appears, the comet arrowhead lands on the merge commit, rings are concentric about the core, and the stale tint dims the surface. Screenshots are in the PR.
+- **Open for the owner.** Name for this section; whether the overlay becomes a general renderer feature for other views, or stays Git Solar only.
+
 ## Testing
 - **Layout engine:** xUnit v3, no Avalonia. Fixed seed. Invariants: no NaN, settling, hop ordering, determinism. Barnes-Hut matches brute force within tolerance at 1k nodes.
 - **Clustering:** two cliques joined by one edge yield two communities.
@@ -196,7 +214,7 @@ ANSWERED: DM nodes appear to members, and the owner sees all DMs, per the decide
 
 5. **SQL layout of the Vault, Soul version and embedding tables [OPEN, owner].** `common/0009_vault.sql` (Vault index), `common/0014_soul_versions.sql`, the embedding tables in `common/0008` and `gc/0001_soul_binding.sql` still live in `Bazaar.Server.Sql`. `common/` is a frozen migration namespace, so moving them into the Vault, Souls and Embeddings Postgres modules needs a migration-history relocation (history is keyed by namespace and version), and `gc/0001` shares a number space with the GC module. Only the `souls/` namespace moved (#2197). Not decided; the owner chooses the relocation method.
 6. **Git graph visibility [PROPOSED, reversible].** Git nodes (`commit`, `branch`, `merges`) are visible to the owner only, because no repository-to-project access rule exists. Open: which viewers see which repositories.
-7. **Screenshot and `mentions` contributors [OPEN].** No GC attachment store is defined, so there is nothing for a `screenshot` contributor to read; `gc_mention` points at principals, not graph nodes, so the `mentions` edge needs a node definition first.
+7. **Screenshot and `mentions` contributors [PROPOSED, owner chose this route 2026-12-06].** Both read `entry_ref` as set out under Screenshot and mention relations. Still open: the `mediaType` snapshot key is not yet written by any attachment path, so screenshot nodes appear only once the upload path records it; `gc_mention` (principals) stays out of the graph.
 
 MOVED TO SETTINGS: constellation.node_cap, constellation.ring_depth, constellation.git_layout, constellation.orbit_radius, constellation.screenshot_sources (DECISIONS-LOG round 13)
 
