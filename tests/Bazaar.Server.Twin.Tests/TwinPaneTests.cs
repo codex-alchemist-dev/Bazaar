@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using Bazaar.Client.Twin.Panes;
-using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Twin.Prose;
+using Bazaar.Server.Vault.Access;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;

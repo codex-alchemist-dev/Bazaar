@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +15,9 @@ public sealed class MailGenericComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["mail:provider:generic"]);
+        Provides: ["mail:provider:generic"],
+        Description: "Generic IMAP and SMTP mail provider for any operator-configured mail domain.",
+        Tags: ["mail", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -23,6 +26,7 @@ public sealed class MailGenericComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

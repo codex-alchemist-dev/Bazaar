@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Skimmer.Shadow;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -18,15 +19,19 @@ public sealed class GcSkimmerComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: ["skimmer", "gc"],
         Provides: ["skimmer:gc-source"],
-        EnabledByDefault: false);
+        EnabledByDefault: false,
+        Description: "GC side of the Skimmer Bouncer: reads new messages and records shadow decisions, and queues nothing yet. Off by default until enabled.",
+        Tags: ["chat", "safety", "optional"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection("Bazaar:Skimmer");
         var depth = int.TryParse(section["QueueDepthLimit"], out var d) && d >= 1 ? d : 200;
         var batch = int.TryParse(section["BatchSize"], out var b) && b >= 1 ? b : 50;
-        services.AddSingleton(sp => new GcShadowConsumerOptions(sp.GetRequiredService<ShadowSettings>(), depth, batch));
+        var pending = int.TryParse(section["MaxPendingGcs"], out var p) && p >= 1 ? p : 4096;
+        services.AddSingleton(sp => new GcShadowConsumerOptions(sp.GetRequiredService<ShadowSettings>(), depth, batch, pending));
     }
 }

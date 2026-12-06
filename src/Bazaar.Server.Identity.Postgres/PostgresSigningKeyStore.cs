@@ -8,7 +8,7 @@ namespace Bazaar.Server.Identity.Postgres;
 /// transaction; the partial unique index allows only one live row per scope, so a concurrent second insert fails rather than
 /// leaving two live keys.
 /// </summary>
-public sealed class PostgresSigningKeyStore(NpgsqlDataSource dataSource) : ISigningKeyStore
+public sealed class PostgresSigningKeyStore(NpgsqlDataSource dataSource) : ISigningKeyStore, ILegacySigningKeyMarker
 {
     private const string _columns = "dek_id, scope, wrapped_dek, kek_id, created_at, retired_at";
     private const string _getLive = "SELECT " + _columns + " FROM soul_dek WHERE scope = $1 AND retired_at IS NULL";
@@ -101,6 +101,15 @@ public sealed class PostgresSigningKeyStore(NpgsqlDataSource dataSource) : ISign
         await using var cmd = dataSource.CreateCommand(_clearRetired);
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = scope });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = retiredOnOrBefore });
+        await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Records that a legacy row was copied into the secret store and read back (step one of the unification, doc 14). The row is otherwise untouched.</summary>
+    public async ValueTask MarkCopiedAsync(Guid dekId, DateTimeOffset copiedAt, CancellationToken cancellationToken = default)
+    {
+        await using var cmd = dataSource.CreateCommand("UPDATE soul_dek SET copied_at = $2 WHERE dek_id = $1");
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = dekId });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = copiedAt });
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 

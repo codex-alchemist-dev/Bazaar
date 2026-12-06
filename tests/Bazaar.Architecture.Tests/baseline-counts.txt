@@ -2,7 +2,7 @@
 # Ratchet: a baseline may not grow past its count, and a PR that removes entries must lower its count here,
 # so baselines only shrink and the record stays honest. Do not raise a count to admit new entries.
 abstractions-implementation-baseline 0
-architecture-baseline 7
+architecture-baseline 6
 client-avalonia-baseline 0
 core-reference-baseline 1
 feature-abstractions-baseline 0
@@ -11,10 +11,16 @@ module-manifest-baseline 0
 module-server-reference-baseline 0
 npgsql-feature-baseline 0
 windows-api-scope-baseline 2
-host-os-check-baseline 5
-host-npgsql-baseline 23
-host-feature-files-baseline 71
-settings-doc-baseline 735
-unloaded-modules-baseline 40
-single-owner-seam-baseline 4
-fake-in-production-baseline 55
+host-os-check-baseline 4
+host-npgsql-baseline 14
+fake-in-production-baseline 46
+host-feature-files-baseline 20
+settings-doc-baseline 712
+unloaded-modules-baseline 28
+single-owner-seam-baseline 3
+fake-in-production-baseline 46
+duplicate-provides-baseline 1
+manifest-metadata-baseline 0
+library-target-frameworks-baseline 0
+distribution-coverage-baseline 49
+concept-owners-baseline 14

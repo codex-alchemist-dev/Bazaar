@@ -19,7 +19,9 @@ public sealed class FcmNotificationsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["notifications"],
-        Provides: ["push:fcm"]);
+        Provides: ["push:fcm"],
+        Description: "Firebase Cloud Messaging push provider for content-free Android wake-ups.",
+        Tags: ["notifications", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

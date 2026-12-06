@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,13 +18,16 @@ public sealed class BiometricComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:biometric"]);
+        Provides: ["feature:biometric"],
+        Description: "Biometric assertion verifier for the owner-signed gate. Registers nothing until the relying-party id is set, so consumers fail closed.",
+        Tags: ["auth", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         if (configuration[BiometricNames.RelyingPartyIdKey]?.Trim().ToLowerInvariant() is not { Length: > 0 } rpId)
         {

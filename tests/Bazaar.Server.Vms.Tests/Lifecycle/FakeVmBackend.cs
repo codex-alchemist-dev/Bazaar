@@ -44,7 +44,15 @@ internal sealed class FakeVmBackend : IVmBackend
             return _calls.Count(c => c.Operation == operation);
     }
 
-    public Task<VmHandle> CreateChildAsync(ImageVersionId parent, VmSpec spec, CancellationToken ct) => CreateChildCoreAsync(ct);
+    /// <summary>The spec of every create call, in order.</summary>
+    public List<VmSpec> Specs { get; } = [];
+
+    public Task<VmHandle> CreateChildAsync(ImageVersionId parent, VmSpec spec, CancellationToken ct)
+    {
+        lock (_gate)
+            Specs.Add(spec);
+        return CreateChildCoreAsync(ct);
+    }
 
     private async Task<VmHandle> CreateChildCoreAsync(CancellationToken ct)
     {
@@ -71,6 +79,16 @@ internal sealed class FakeVmBackend : IVmBackend
     public Task RestoreAsync(VmHandle vm, CheckpointId id, CancellationToken ct) => InvokeAsync("Restore", vm.BackendRef, ct);
 
     public Task RetireAsync(VmHandle vm, CancellationToken ct) => InvokeAsync("Retire", vm.BackendRef, ct);
+
+    /// <summary>The image versions whose parent disk was deleted, in order.</summary>
+    public List<(ImageVersionId Parent, string? Backend)> DeletedParents { get; } = [];
+
+    public Task DeleteParentImageAsync(ImageVersionId parent, string? backend, CancellationToken ct)
+    {
+        lock (_gate)
+            DeletedParents.Add((parent, backend));
+        return InvokeAsync("DeleteParent", parent.Value.ToString("N"), ct);
+    }
 
     public async Task<VmState> GetStateAsync(VmHandle vm, CancellationToken ct)
     {

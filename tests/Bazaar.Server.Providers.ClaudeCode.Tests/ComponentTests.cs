@@ -19,7 +19,7 @@ public sealed class ComponentTests
     {
         using var sp = Build([]);
         Assert.Empty(sp.GetServices<ModelAdapterRegistration>());
-        Assert.Empty(sp.GetServices<Bazaar.Server.Modules.Health.IModuleHealthContract>());
+        Assert.Empty(sp.GetServices<Cdax.Kodo.Modules.IModuleHealth>());
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public sealed class ComponentTests
         var reg = Assert.Single(sp.GetServices<ModelAdapterRegistration>());
         Assert.Equal("claude_code_cli", reg.WireName);
         Assert.NotNull(sp.GetRequiredService<IClaudeCodeLaneState>());
-        Assert.Equal(ClaudeCodeHealth.Id, Assert.Single(sp.GetServices<Bazaar.Server.Modules.Health.IModuleHealthContract>()).ModuleId);
+        Assert.Equal(ClaudeCodeHealth.Id, Assert.Single(sp.GetServices<Cdax.Kodo.Modules.IModuleHealth>()).ModuleId);
     }
 
     [Fact]

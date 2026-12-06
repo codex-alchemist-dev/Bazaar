@@ -22,7 +22,9 @@ public sealed class NotificationsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["notifications:registry"]);
+        Provides: ["notifications:registry"],
+        Description: "Push notification registry: the feature that routes wake-ups to the channels each device accepts.",
+        Tags: ["notifications", "feature"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 

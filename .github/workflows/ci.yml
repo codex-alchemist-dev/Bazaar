@@ -624,17 +624,13 @@ jobs:
 
 # CodeQL analysis trigger (no functional change).
 
-  # PostgreSQL 19 RC leg (#491 step 1). Its own job so the required check names above do not change.
-  # Not required until PostgreSQL 19 is GA; then drop continue-on-error and add it to branch protection.
+  # PostgreSQL 19 leg (#491). PostgreSQL 19.0 is GA (2026-11-19), so this is a required leg next to 18 (the
+  # previous major). Its own job so the required check names above do not change; add it to branch protection.
   build-test-pg19:
-    name: Build and test (Linux, PostgreSQL 19 RC)
+    name: Build and test (Linux, PostgreSQL 19)
     runs-on: ${{ fromJSON(needs.changes.outputs.linuxpg) }}
     needs: changes
     timeout-minutes: 45
-    continue-on-error: true
-    # Not required, so it runs only on main and by hand, not on every PR or branch push. This frees the
-    # three bazaar-linux-pg runners for the required checks. PostgreSQL 18 still runs on every PR.
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     permissions:
       contents: read
     env:
@@ -675,17 +671,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
-      # PostgreSQL 19 RC with pgvector from PGDG, built from the same Dockerfile as the Compose image.
-      # The RC base tag is set here; bump to the GA tag on 2026-11-19 or later.
-      - name: Build and start PostgreSQL 19 RC with pgvector
+      # The official pgvector image for PostgreSQL 19 (published 2026-11-20). The packaging Dockerfile still builds
+      # 18 and 19 for the Compose image; CI uses the upstream image so the leg tests what operators pull.
+      - name: Start PostgreSQL 19 with pgvector
         if: needs.changes.outputs.code == 'true'
         run: |
           set -euo pipefail
           PG_NAME=bazaar-pg-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index || github.job }}
-          docker build -t bazaar-pg19:ci --build-arg PG_MAJOR=19 --build-arg PG_BASE=postgres:19rc1-bookworm packaging/postgres
           docker run -d --name "$PG_NAME" -e POSTGRES_PASSWORD=bazaar -p 127.0.0.1::5432 \
+            --tmpfs /var/lib/postgresql:rw,size=4g \
             --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30 \
-            bazaar-pg19:ci -c max_locks_per_transaction=512 -c max_connections=500 -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+            pgvector/pgvector:pg19 -c max_locks_per_transaction=512 -c max_connections=500 -c fsync=off -c synchronous_commit=off -c full_page_writes=off
           for _ in $(seq 1 60); do
             [ "$(docker inspect -f '{{.State.Health.Status}}' "$PG_NAME")" = healthy ] && break
             sleep 1
@@ -695,8 +691,108 @@ jobs:
           echo "BAZAAR_TEST_PG=Host=127.0.0.1;Port=${PG_PORT};Username=postgres;Password=bazaar" >> "$GITHUB_ENV"
           echo "PG_NAME=$PG_NAME" >> "$GITHUB_ENV"
 
-      - name: Build and test (Linux, PostgreSQL 19 RC)
+      - name: Build and test (Linux, PostgreSQL 19)
         if: needs.changes.outputs.code == 'true'
+        run: ./build.sh
+
+      - name: Remove the PostgreSQL container
+        if: needs.changes.outputs.code == 'true' && (always() && env.PG_NAME != '')
+        run: docker rm -f "$PG_NAME" >/dev/null 2>&1 || true
+
+      - name: Upload test results on failure
+        if: needs.changes.outputs.code == 'true' && (failure())
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-pg19
+          path: |
+            **/TestResults/**
+            **/*.trx
+          if-no-files-found: ignore
+
+  # PostgreSQL 20 advisory leg (day-zero rule, CLAUDE.md): the next major's devel/beta image, so support is ready the day
+  # it goes stable. Never required. It skips cleanly (green, no tests) while no pgvector image exists for 20: the first
+  # step probes the registry and every later step is gated on the result. Set BAZAAR_PG20_IMAGE to try another tag.
+  build-test-pg20:
+    name: Build and test (Linux, PostgreSQL 20 advisory)
+    runs-on: ${{ fromJSON(needs.changes.outputs.linuxpg) }}
+    needs: changes
+    timeout-minutes: 45
+    continue-on-error: true
+    permissions:
+      contents: read
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+    steps:
+      - name: Check out
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Set up .NET SDK from global.json
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # hashFiles() walks the whole workspace and timed out (120 s) on the loaded PC runners. Hash only the tracked
+      # files that matter, listed by git.
+      - name: Compute NuGet cache key
+        if: needs.changes.outputs.code == 'true'
+        id: nugetkey
+        shell: bash
+        run: |
+          set -euo pipefail
+          hash="$(git ls-files -- 'global.json' '*Directory.Packages.props' '*.csproj' '*packages.lock.json' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)"
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
+      - name: Cache NuGet packages
+        if: needs.changes.outputs.code == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ steps.nugetkey.outputs.hash }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
+
+      - name: Look for a PostgreSQL 20 pgvector image
+        if: needs.changes.outputs.code == 'true'
+        id: pg20
+        run: |
+          set -euo pipefail
+          for image in "${BAZAAR_PG20_IMAGE:-}" pgvector/pgvector:pg20 pgvector/pgvector:pg20beta1; do
+            [ -n "$image" ] || continue
+            if docker manifest inspect "$image" >/dev/null 2>&1; then
+              echo "image=$image" >> "$GITHUB_OUTPUT"
+              echo "PostgreSQL 20 image found: $image" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "No PostgreSQL 20 pgvector image published yet. Skipping (advisory leg)." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Start PostgreSQL 20 with pgvector
+        if: needs.changes.outputs.code == 'true' && steps.pg20.outputs.image != ''
+        run: |
+          set -euo pipefail
+          PG_NAME=bazaar-pg-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index || github.job }}
+          docker run -d --name "$PG_NAME" -e POSTGRES_PASSWORD=bazaar -p 127.0.0.1::5432 \
+            --tmpfs /var/lib/postgresql:rw,size=4g \
+            --health-cmd "pg_isready -U postgres" --health-interval 2s --health-retries 30 \
+            ${{ steps.pg20.outputs.image }} -c max_locks_per_transaction=512 -c max_connections=500 -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+          for _ in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' "$PG_NAME")" = healthy ] && break
+            sleep 1
+          done
+          [ "$(docker inspect -f '{{.State.Health.Status}}' "$PG_NAME")" = healthy ]
+          PG_PORT="$(docker port "$PG_NAME" 5432/tcp | head -n1 | sed 's/.*://')"
+          echo "BAZAAR_TEST_PG=Host=127.0.0.1;Port=${PG_PORT};Username=postgres;Password=bazaar" >> "$GITHUB_ENV"
+          echo "PG_NAME=$PG_NAME" >> "$GITHUB_ENV"
+
+      - name: Build and test (Linux, PostgreSQL 20 advisory)
+        if: needs.changes.outputs.code == 'true' && steps.pg20.outputs.image != ''
         run: ./build.sh
 
       - name: Remove the PostgreSQL container

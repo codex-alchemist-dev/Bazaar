@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -11,9 +12,9 @@ namespace Bazaar.Server.WhatIf;
 /// namespace, embedded in the <c>Bazaar.Server.WhatIf.Postgres</c> project (<c>Sql/components/what_if</c>) and read by the host's component migration source.
 /// </summary>
 /// <remarks>
-/// The sandbox runner (docs 16, 17), the fork source (Time Machine) and the report sink are host-supplied seams and have no default
-/// here: a host that has not bound them cannot resolve the engine, which is the safe failure. <see cref="WhatIfRegistration.AddBazaarWhatIfFakes"/>
-/// binds the deterministic fakes for tests and development.
+/// The sandbox runner and its VM host, push gate and quota, the fork source (Time Machine) and the report sink have no production
+/// binding yet. Each one fails closed at resolve time with an <see cref="InvalidOperationException"/> that names the port, so the
+/// engine cannot be built, and no run can start, until a host binds real ports. Test projects bind deterministic fakes themselves.
 /// </remarks>
 public sealed class WhatIfComponent : ICdaxModule
 {
@@ -25,13 +26,16 @@ public sealed class WhatIfComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:what-if"]);
+        Provides: ["feature:what-if"],
+        Description: "What If Engine that runs hypothetical company scenarios; its SQL is embedded here.",
+        Tags: ["company", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarWhatIf(configuration);
     }
@@ -39,7 +43,10 @@ public sealed class WhatIfComponent : ICdaxModule
 
 public static class WhatIfRegistration
 {
-    /// <summary>Registers settings (validated, default 0), the in-memory store unless one is bound, and the engine.</summary>
+    /// <summary>
+    /// Registers settings (validated, default 0), the engine, and a fail-closed default for every port that has no production binding.
+    /// <c>WhatIfPostgresComponent</c> replaces the run store; <see cref="WhatIfVmRunnerRegistration.AddBazaarWhatIfVmRunner"/> replaces the runner.
+    /// </summary>
     public static IServiceCollection AddBazaarWhatIf(this IServiceCollection services, IConfiguration? configuration = null)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -51,7 +58,13 @@ public static class WhatIfRegistration
         }
 
         services.TryAddSingleton(new WhatIfSettings(weight));
-        services.TryAddSingleton<IWhatIfRunStore, InMemoryWhatIfRunStore>();
+        services.TryAddSingleton<IWhatIfRunStore>(_ => throw Unbound(nameof(IWhatIfRunStore)));
+        services.TryAddSingleton<ISandboxRunner>(_ => throw Unbound(nameof(ISandboxRunner)));
+        services.TryAddSingleton<ISandboxVmHost>(_ => throw Unbound(nameof(ISandboxVmHost)));
+        services.TryAddSingleton<ISandboxPushGate>(_ => throw Unbound(nameof(ISandboxPushGate)));
+        services.TryAddSingleton<ISandboxQuota>(_ => throw Unbound(nameof(ISandboxQuota)));
+        services.TryAddSingleton<IWhatIfForkSource>(_ => throw Unbound(nameof(IWhatIfForkSource)));
+        services.TryAddSingleton<IWhatIfReportSink>(_ => throw Unbound(nameof(IWhatIfReportSink)));
         services.TryAddSingleton(sp => new WhatIfEngine(
             sp.GetRequiredService<ISandboxRunner>(),
             sp.GetRequiredService<IWhatIfRunStore>(),
@@ -62,13 +75,7 @@ public static class WhatIfRegistration
         return services;
     }
 
-    /// <summary>Binds the deterministic fake runner, fork source and report sink (tests and development only).</summary>
-    public static IServiceCollection AddBazaarWhatIfFakes(this IServiceCollection services)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton<ISandboxRunner, FakeSandboxRunner>();
-        services.TryAddSingleton<IWhatIfForkSource, FakeWhatIfForkSource>();
-        services.TryAddSingleton<IWhatIfReportSink, InMemoryWhatIfReportSink>();
-        return services;
-    }
+    private static InvalidOperationException Unbound(string port) => new(
+        $"What If port {port} has no production binding yet (docs/design/26-fun-systems.md section 3; docs/FEATURES.md). " +
+        "The What If Engine cannot run until the host binds it.");
 }

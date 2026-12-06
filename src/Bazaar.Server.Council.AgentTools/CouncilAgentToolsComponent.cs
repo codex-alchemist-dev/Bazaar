@@ -2,6 +2,7 @@ using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Council.Service;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -23,13 +24,16 @@ public sealed class CouncilAgentToolsComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["council"],
         Provides: ["feature:council-agent-tools"],
-        SoftDependsOn: ["agent-turns"]);
+        SoftDependsOn: ["agent-turns"],
+        Description: "Gives agents the council.cast_ballot tool and sends vote requests to their inboxes when a Council vote opens.",
+        Tags: ["agents", "approvals"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(sp => new CouncilCastBallotTool(

@@ -28,7 +28,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Bazaar Kernel | The component runtime: discovery, graph validation, ordering and lifecycle. | Partial (`Components/ComponentGraph.cs`, `IBazaarComponent.cs`) | `docs/design/BAZAAR-COMPONENTS.md` §9 |
 | Bazaar.Server | The headless, OS-agnostic .NET 11 server that does all the compute. | Shipped | `docs/deep-dives/Bazaar.Server.md`, `src/Bazaar.Server` |
 | Bazaar.Server.Host | The host executable: service host, options, status listener. | Shipped | `src/Bazaar.Server.Host` |
-| Bazaar SDK (`Bazaar.Sdk`) | One shared API every subsystem uses. AGPL-3.0 (owner card, 2026-11-13). | Partial (project exists) | `src/Bazaar.Sdk`, `Bazaar.Server.md` |
+| Bazaar SDK (`Bazaar.Sdk`) | Thin typed .NET client over the wire contracts (doc 95, PROPOSED). AGPL-3.0 (owner card, 2026-11-13). | Built (thin client) | `src/Bazaar.Sdk`, `Bazaar.Server.md` |
 | Bazaar.Contracts | Shared wire and contract types for client and server. AGPL-3.0 (owner card, 2026-11-13). | Shipped | `src/Bazaar.Contracts` |
 | Company Constitution | The `/company` docs: culture, principles, mission and decision records that every Soul onboards with. | Partial (`src/Bazaar.Server.Constitution` and its setup seed step, composed by the Host). No text drafted yet. | `docs/design/24` §1 |
 | Org Chart | Relationship structure for the company, not a rigid hierarchy. | Partial (`src/Bazaar.Server.Org`, `Bazaar.Server.Org.Postgres`, composed by the Host) | `docs/design/24` §2 |
@@ -68,7 +68,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Genetic Memory Transfer | Temporary subagents pass candidate lessons back before they end. Candidates need review before entering a Soul. | Partial (`src/Bazaar.Server.GeneticMemory` with Postgres store; host route in `src/Bazaar.Server.Host`). |  `docs/design/07`, `docs/design/25` |
 | Council | Whole-team voting and debate. Votes are independent first, then revealed together. Ties go to the owner. | Partial (`src/Bazaar.Server/Council`: lifecycle, tally, eligibility, pilot) | `docs/design/10` |
 | Reputation | Scores that combine peer review with hard outcomes (CI, reverts, owner accept or reject). | Partial (`src/Bazaar.Server/Reputation`; weights OPEN) | `docs/design/11` |
-| Psych Ward (The Asylum) | The recovery workflow for stuck or spiralling agents. Loop-guard trips go there, including RyuseiFuda event-fire guard trips (#469). | Partial (`src/Bazaar.Server.Components.Fun`; workflow semi-serious and PROPOSED) | `docs/design/26` §1, `docs/design/06` |
+| Psych Ward (The Asylum) | The recovery workflow for stuck or spiralling agents. Loop-guard trips go there, including RyuseiFuda event-fire guard trips (#469). Trips reach the real ward; with no ward, GC writer or principal directory bound, the ward says "unavailable" at the point of use (log or refusal) instead of silently doing nothing. | Partial (`src/Bazaar.Server.Components.Fun`; workflow semi-serious and PROPOSED) | `docs/design/26` §1, `docs/design/06` |
 | Vent post | A mandatory, public reflective post after a failure. | Partial (`Fun/Vent`) | `docs/design/26` §2 |
 | Loop guards | Server-side counters that stop agents looping, tripping into the Psych Ward. | Partial (`src/Bazaar.Server/Agents/LoopGuard`; RyuseiFuda chain-depth and single-flight guards, #467) | `docs/design/06`, `docs/design/09` |
 | Agent runtime and turn loop | The wake model, turn path and agent tools. Turn adapter claims named inbox items and offers tools (#379); agent post sink over the GC log (#382). | Partial | `docs/design/06`, `src/Bazaar.Server/Agents` |
@@ -106,10 +106,22 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 
 | Name | What it is | Status | Owning doc or code |
 |---|---|---|---|
-| What If Engine | Alternate-timeline sandboxes for comparing decisions. | Partial (`src/Bazaar.Server.WhatIf` with Postgres store; not composed by the Host; needs Hyper-V sandbox VM) | `docs/design/26` §3 |
+| What If Engine | Alternate-timeline sandboxes for comparing decisions. | Partial (component and Postgres run store composed; ports below fail closed) | `docs/design/26` §3 |
 | Time Machine (Historical Replay) | Replay or fork a project's full history. | Partial (`src/Bazaar.Server.TimeMachine` with Postgres store, composed by the Host; replay adapters in `src/Bazaar.Server.Host/Wire/ReplayWireAdapters.cs`) | `docs/design/26` §4 |
 | I'm Feeling Lucky | A chaotic all-hands brainstorm mode. | Partial (`Fun/Lucky`). Run override blocked on an owner question. | `docs/design/26` §6 |
-| Playtest Mode | AI personas play games and give UX feedback. More plausible human-assisted on the Windows client. | Partial (`src/Bazaar.Server.Playtest` with Postgres store; not composed by the Host) | `docs/design/26` §7 |
+| Playtest Mode | AI personas play games and give UX feedback. More plausible human-assisted on the Windows client. | Partial (component and Postgres run store composed; ports below fail closed) | `docs/design/26` §7 |
+
+**Fail-closed ports (What If and Playtest).** The host composes both features, and each port below resolves to an `InvalidOperationException` that names it until a host binds a real implementation. Nothing is faked in production; test projects bind their own fakes.
+
+| Module | Port | State |
+|---|---|---|
+| What If | `IWhatIfRunStore` | Real: Postgres store (`what-if-postgres`). |
+| What If | `ISandboxRunner` | Fail closed. The real runner is `VmSandboxRunner`, bound only by `AddBazaarWhatIfVmRunner`. No existing DevSandbox runner fits: `Bazaar.Server.DevSandbox` verifies a module under test and returns a verdict, not a branch measurement. |
+| What If | `ISandboxVmHost`, `ISandboxPushGate`, `ISandboxQuota` | Fail closed. No host VM adapter, push gate or quota ledger exists yet (docs 16, 17, 09). |
+| What If | `IWhatIfForkSource` | Fail closed. Time Machine has no fork operation bound to What If yet. |
+| What If | `IWhatIfReportSink` | Fail closed. A GC system-entry writer for the report is not wired yet. |
+| Playtest | `IPlaytestRunStore` | Real: Postgres store (`playtest-postgres`). |
+| Playtest | `IEngineHeadlessHost`, `IProjectHasher`, `IPlaytestNoteWriter` | Fail closed. The headless Godot host, project hasher and reader-session note writer are separate work packages. |
 
 ## 6. Clients
 
@@ -119,7 +131,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Command palette (Ex) | Fuzzy palette opened by a mnemonic. No Ctrl chords. Client-wide mnemonic navigation is `Bazaar.Ex` (#511); the palette filters mnemonic rows (#553). | Partial (`src/Bazaar.Ex`); the remap screen (`MnemonicRemapScreen`) is in place, opening it from a mnemonic and the full palette UI are open | `docs/design/27`, CLAUDE.md |
 | Theme | One theme file drives Avalonia and Monaco. | Partial (theme model merged) | `docs/design/27` |
 | Discord-style GC view | GC messages with avatar, role badge, model badge, cost chip, presence, timestamp, profile cards. | Partial (`Bazaar.Client.Components.Chat`) | CLAUDE.md, `docs/design/27` |
-| Start screen dashboard | What changed while away: unread GCs and mentions, PRs and decisions awaiting you, agents and board, build health and usage. | Planned | CLAUDE.md |
+| Start screen dashboard | What changed while away: unread GCs and mentions, PRs and decisions awaiting you, agents and board, build health and usage. | Partial (server: `src/Bazaar.Server.Dashboard` route `GET /dashboard/since-last-seen`, pluggable sections, unread and mentions section in `src/Bazaar.Server.Dashboard.Gc`; awaiting you, agents and Kanban, build health and usage sections not built) | CLAUDE.md, `docs/design/02`, `docs/design/28` |
 | Bazaar.Windows | The Windows desktop head. Runs Roblox Studio for the owner. Avalonia. | Partial (`src/Bazaar.Client.Windows`; `--panes` window headless tests merged) | `docs/deep-dives/Bazaar.Windows.md`, `docs/design/28` |
 | Calcinato | The built-in terminal and CLI of the Bazaar client. It also runs standalone as a replacement for the default system terminal app. Written as CaLcInato for the alternative styling. | Planned (name final; modules `Bazaar.Client.Calcinato`, `.Abstractions`, `.Pty` and `Bazaar.Server.Terminal`, `.Abstractions`, `.Vms` (the VM backend over the guest channel; not yet composed by the host) in progress) | `docs/design/55` (design), `docs/design/28` (local terminal), `docs/design/27` |
 | Athanor | The built-in IDE and text editor of the Bazaar client. It also runs standalone as a replacement for the default system text editor. | Planned (name final; module split PROPOSED in doc 57) | `docs/design/57`, `docs/design/28` (editor host), `docs/design/27` |
@@ -147,7 +159,7 @@ Code status is judged from the source tree and merged PR titles at `origin/main`
 | Erasure | Per-person erasure mechanics. | Partial (`Bazaar.Erasure`); mechanics OPEN | `docs/design/14`, CLAUDE.md |
 | Tls | TLS termination and key pinning. | Partial (`Components/Tls`) | project memory, `docs/design/32` |
 | Rate limits | Server rate limiting. Conduit auth lockout uses exponential backoff with shipped floors (#545). | Partial (`Components/RateLimits`) | `docs/design/32` |
-| Status listener | Read-only server status page and listener. | Partial (`Bazaar.Server.Host`) | `docs/design/03` |
+| Status listener | Read-only server status page and listener. | Partial (`Bazaar.Server.Status.Http`, mapped by `Bazaar.Server.Host`) | `docs/design/03` |
 
 ## 8. Models and gateway
 
@@ -237,6 +249,7 @@ These merged after the 2026-11-09 baseline. Each row names the PRs that landed i
 | Telemetry and crash reporting | Wave 1 (error codes, redaction, fingerprints, #519) and wave 2 (crash DTOs, capture core, consent model, #550). | Partial (waves 1 and 2 merged as contracts and capture core; server-side GitHub filing and LLM diagnosis are Planned, not in code) | `docs/design/43` |
 | Portability | Importer and exporter module core (#540). | Partial (core merged; Milanote, Miro, Trello and Obsidian importer code exists in `src/Bazaar.Server.Portability`, checked 2026-11-30) | `src/Bazaar.Server.Portability`, `src/Bazaar.Client.Portability`, `src/Bazaar.Client.Portability.Avalonia`, `docs/design/44` |
 | Diagnostics | Diagnostics module and tests. | Partial | `src/Bazaar.Diagnostics` |
+| Program logs (Annales) | Day-rotated UTC program log files under `<Bazaar:Host:DataRoot>/logs`, written from `ILogger` through a bounded buffer that drops and counts new entries when full. The Host composes it as component `program-logs`; with no data root it is off and says so once on standard error. The file sink is the only part built. Not built, all PROPOSED in doc 81 section 6: verbosity leases and per-module runtime tiers, the `Attention` level, the `_emergency` lane and the reserved error queue, the start-up location guard and `.gitignore` self-ignore, retention and trace-file sweeps, the live tail (`logs.tail`), the OpenTelemetry sink, per-Principal scopes, the client log pane and the Kodo breaker around the sink (a failed write is counted and written to standard error only). | Partial (the file sink and host composition merged; the rest is PROPOSED) | `docs/design/81` section 6, `src/Bazaar.Server.ProgramLogs`, `external/Module.Annales` |
 | Token budgets and kill switch | See sections 3 and 9 for the safety rows (#545, #566). | Partial | `src/Bazaar.Server/Security` |
 | Linux and Windows heads | Linux display backend chosen from the session environment (#534), headless smoke tests (#541), and a single-instance forwarder for the warm process (#458). | Partial | `src/Bazaar.Client.Linux`, `src/Bazaar.Client.Windows` |
 | Android device posture | Posture source contract with a fake and shell binder (#536); the Android head builds on every PR (#513). | Partial | `src/Bazaar.Client.Android` |

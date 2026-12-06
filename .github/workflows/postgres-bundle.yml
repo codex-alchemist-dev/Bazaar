@@ -188,8 +188,8 @@ jobs:
         if: always()
         run: docker rm -f bazaar-pg || true
 
-  # Upgrade test, PostgreSQL 18 to 19 RC (#491 step 5). Dump and restore on the same data with a checksum.
-  # Non-required until PostgreSQL 19 is GA.
+  # Upgrade test, PostgreSQL 18 to 19 (#491 step 5). Dump and restore on the same data with a checksum.
+  # 19.0 is GA (2026-11-19); the pgvector image for it exists, so no local build is needed.
   pg-upgrade:
     name: Upgrade 18 to 19 RC, dump and restore
     runs-on: ubuntu-latest
@@ -204,11 +204,8 @@ jobs:
           submodules: true
           persist-credentials: false
 
-      - name: Build the PostgreSQL 19 RC image
-        run: docker build -t bazaar-pg19:ci --build-arg PG_MAJOR=19 --build-arg PG_BASE=postgres:19rc1-bookworm packaging/postgres
-
       - name: Dump on 18, restore on 19, compare checksums
-        run: bash scripts/ci/pg-upgrade-dump-restore.sh pgvector/pgvector:pg18 bazaar-pg19:ci
+        run: bash scripts/ci/pg-upgrade-dump-restore.sh pgvector/pgvector:pg18 pgvector/pgvector:pg19
 
   # pgvector 0.8.7 archive hash (#487). Downloads the tag archive on two different runner OSes and fails if the
   # SHA-256 differs, so a pin only goes into versions.txt when both agree. Also prints the tag's commit SHA so

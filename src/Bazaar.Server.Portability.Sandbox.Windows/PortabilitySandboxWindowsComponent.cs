@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -16,7 +17,9 @@ public sealed class PortabilitySandboxWindowsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["portability-sandbox"],
-        Provides: ["portability-sandbox:windows-confinement"]);
+        Provides: ["portability-sandbox:windows-confinement"],
+        Description: "Windows job-object confinement for the import parser sandbox; registers nothing on other systems, so the runner fails closed.",
+        Tags: ["portability", "safety", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -25,6 +28,7 @@ public sealed class PortabilitySandboxWindowsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The guard lives here, not in the Host. On another OS nothing is registered and the sandbox runner refuses to build.

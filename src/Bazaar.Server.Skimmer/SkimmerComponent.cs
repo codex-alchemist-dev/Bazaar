@@ -1,4 +1,5 @@
 using Bazaar.Server.Gateway;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Skimmer.Data;
 using Bazaar.Server.Skimmer.Rules;
 using Bazaar.Server.Skimmer.Scoring;
@@ -31,13 +32,17 @@ public sealed class SkimmerComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["gateway"],
         Provides: ["skimmer:shadow-gate"],
-        EnabledByDefault: false);
+        EnabledByDefault: false,
+        Description: "Skimmer Bouncer in shadow mode: scores incoming chat messages and logs what it would defer, without acting on them.",
+        Tags: ["chat", "safety", "optional"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection("Bazaar:Skimmer");
         var model = section["ScorerModel"] is { Length: > 0 } m ? m : "anthropic-direct:claude-haiku-5-5";
         var mode = Enum.TryParse<SkimmerMode>(section["Mode"], ignoreCase: true, out var parsed) ? parsed : SkimmerMode.Shadow;
@@ -54,6 +59,15 @@ public sealed class SkimmerComponent : ICdaxModule
             sp.GetRequiredService<IShadowMessageSource>(),
             sp.GetRequiredService<IShadowDecisionStore>(),
             model));
+
+        // Measurement (doc 13): the flag and owner-review writers and the promotion-gate report. Each resolves its provider when asked,
+        // so with no label store or label reader registered the shadow gate itself still runs (the report is just unavailable).
+        services.TryAddSingleton(sp => new Bazaar.Server.Skimmer.Labels.GateFlagService(
+            sp.GetRequiredService<IGateLabelStore>(), sp.GetRequiredService<IWakeDecisionReader>()));
+        services.TryAddSingleton(sp => new Bazaar.Server.Skimmer.Labels.OwnerReviewService(
+            sp.GetRequiredService<IGateLabelStore>(), sp.GetRequiredService<IWakeDecisionReader>()));
+        services.TryAddSingleton(sp => new ShadowMetricsReport(
+            sp.GetRequiredService<IShadowLabelSource>(), sp.GetRequiredService<ISettingStore>()));
         services.AddHostedService(sp => new GatekeeperPolicySeeder(sp.GetRequiredService<IGatekeeperPolicySeed>(), model));
     }
 }

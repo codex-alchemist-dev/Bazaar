@@ -17,7 +17,6 @@ using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Gateway.Secrets;
 using Bazaar.Server.Gateway.Selection;
 using Bazaar.Server.Gateway.Usage;
-using Bazaar.Server.Host.Components.FreeLlmApi;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Providers.ClaudeCode;
 using Bazaar.Server.Secrets;
@@ -83,7 +82,6 @@ public static class GatewayCompositionExtensions
         services.AddBazaarAgentGrantRepair();
 
         services.TryAddSingleton(new BreakerOptions());
-        services.TryAddSingleton<HttpClient>(_ => new HttpClient());
         services.TryAddSingleton<ICatalogueSchedule>(sp =>
             sp.GetService<ISettingStore>() is { } store ? new SettingCatalogueSchedule(store) : new NoCatalogueSchedule());
         services.TryAddSingleton<HealthTracker>(sp =>
@@ -170,7 +168,12 @@ public static class GatewayCompositionExtensions
             events: ComposeQuotaEvents(sp),
 
             embeddingProfile: sp.GetRequiredService<IEmbeddingProfile>(),
-            embeddingRoute: sp.GetService<IEmbeddingRouteSource>())));
+            embeddingRoute: sp.GetService<IEmbeddingRouteSource>(),
+            streamLimits: async ct => sp.GetService<ISettingStore>() is { } store
+                ? new GatewayStreamLimits(
+                    TimeSpan.FromSeconds(await store.GetAsync(GatewaySettings.FirstEventTimeoutSeconds, cancellationToken: ct).ConfigureAwait(false)),
+                    TimeSpan.FromSeconds(await store.GetAsync(GatewaySettings.IdleTimeoutSeconds, cancellationToken: ct).ConfigureAwait(false)))
+                : GatewayStreamLimits.Default)));
         return services;
     }
 
@@ -181,7 +184,7 @@ public static class GatewayCompositionExtensions
     private static IGatewayEventSink? ComposeQuotaEvents(IServiceProvider sp) =>
         CompositeGatewayEventSink.Compose(
             [
-                sp.GetService<IGatewayEventSink>(),
+                .. sp.GetServices<IGatewayEventSink>(),
                 sp.GetService<Bazaar.Server.Presence.Sources.QuotaPresenceSource>() is { } quota ? new QuotaPresenceGatewayEventSink(quota) : null,
             ],
             ex =>
@@ -224,7 +227,9 @@ public static class GatewayCompositionExtensions
             FreeLlmApiWiring.CreateProviderSecretSource(
                 FreeLlmApiOptionsOf(sp),
                 sp.GetRequiredService<ISecretResolver>(),
-                new GatewaySecretSource(sp.GetRequiredService<ISecretResolver>())));
+                new GatewaySecretSource(sp.GetRequiredService<ISecretResolver>()),
+                sp.GetService<IProviderKeyReferences>()),
+            sp.GetService<IProviderKeyReferences>());
 
     /// <summary>Builds the registry from every adapter the enabled components registered. Two registrations for one name fail the start.</summary>
     private static DictionaryAdapterRegistry CreateAdapterRegistry(IServiceProvider sp)

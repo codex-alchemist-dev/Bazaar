@@ -74,6 +74,7 @@ public static class VmTransportRegistration
         services.TryAddSingleton<IGuestChannelDirectory>(sp => new GuestChannelDirectory(
             sp.GetRequiredService<GuestChannelRegistry>(), sp.GetRequiredService<IAgentVmLookup>()));
         services.TryAddSingleton<GuestChannelRegistrar>();
+        services.TryAddSingleton<IGuestPeerIdResolver, BackendKeyedPeerIdResolver>();
 
         return services;
     }

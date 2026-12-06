@@ -16,6 +16,7 @@
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.1.6" />
     <PackageVersion Include="Avalonia.AvaloniaEdit" Version="12.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.Systemd" Version="11.0.0" />
     <!-- Host options (doc 03 WP1) and bootstrap secrets (WP3): library-side Options, DI, logging and hosted-service abstractions. -->
@@ -31,6 +32,8 @@
     <PackageVersion Include="Velopack" Version="1.2.161" />
     <!-- Server TUI (doc 58 WP1): Terminal.Gui v2, MIT. Pinned after the spike restored and built it on the net11.0 SDK; only Bazaar.Client.Tui.TerminalGui references it (the shell sits behind IPromptWidgets). -->
     <PackageVersion Include="Terminal.Gui" Version="2.6.0" />
+    <!-- Mail DNS checker (doc 22): DnsClient 1.8.0, Apache-2.0, stable. Only Bazaar.Server.MailDns references it, behind IDnsResolver. -->
+    <PackageVersion Include="DnsClient" Version="1.8.0" />
     <!-- Vault Markdown (doc 18, VLT1): Markdig pipeline and YAML front matter reader. -->
     <PackageVersion Include="Markdig" Version="1.6.0" />
     <PackageVersion Include="YamlDotNet" Version="18.1.0" />
@@ -41,11 +44,12 @@
     <!-- Wave 0 pins (docs/implementation-plan.md): data layer, test support, AI abstractions. -->
     <PackageVersion Include="MimeKit" Version="5.0.0" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
-    <PackageVersion Include="Fido2" Version="4.3.3" />
+    <!-- Built-in mail server (doc 22 WP9): SmtpServer 11.1.0 (cosullivan, MIT, netstandard2.1). Only Bazaar.Server.Mail.BuiltIn references it, behind its own listener seam. -->
+    <PackageVersion Include="SmtpServer" Version="11.1.0" />
     <PackageVersion Include="Npgsql" Version="10.0.3" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.16.0" />
-    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.0" />
     <!-- Constellation Vulkan backend (doc 19, WP7; owner direction 2026-10-30). Published 2026-09-29. -->
     <PackageVersion Include="Vortice.Vulkan" Version="3.3.0" />

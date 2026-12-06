@@ -25,7 +25,7 @@ public sealed class HttpTalentLibraryClient(HttpClient http, Func<string?> crede
     public static HttpTalentLibraryClient Create(ServerEndpoint endpoint, HttpMessageHandler? handler = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        var client = handler is null ? endpoint.CreateHttpClient() : new HttpClient(handler) { BaseAddress = endpoint.BaseAddress };
+        var client = endpoint.CreateHttpClient(handler);
         return new HttpTalentLibraryClient(client, () => endpoint.Credential);
     }
 

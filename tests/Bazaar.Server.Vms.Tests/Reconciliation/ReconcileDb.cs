@@ -1,6 +1,5 @@
-using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
+using Bazaar.Server.Security.Audit;
+using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Vms.Reconciliation;
@@ -10,15 +9,13 @@ using Npgsql;
 namespace Bazaar.Server.Vms.Tests.Reconciliation;
 
 /// <summary>
-/// A fresh cloned database with the <c>vms</c> component migrations and the <c>audit_log</c> table from common migration 0004.
-/// Each test class instance gets its own database, so a reconcile run sees only the rows that test inserted.
-/// This project cannot reference Bazaar.Server, so the audit DDL is repeated here; keep it in step with 0004.
+/// A fresh cloned database with the <c>vms</c> component migrations and the <c>audit_log</c> table from common migration 0004
+/// and audit migration 0003. Each test class instance gets its own database, so a reconcile run sees only the rows that test inserted.
+/// This project cannot reference Bazaar.Server, so the audit DDL is repeated here; keep it in step with 0004 and 0003.
 /// </summary>
 public class ReconcileDb : PgFixture, IAsyncLifetime
 {
     public static readonly DateTimeOffset Epoch = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
-
-    private static readonly byte[] _genesisHash = new byte[SHA256.HashSizeInBytes];
 
     private const string _auditDdl = """
         CREATE TABLE audit_log (
@@ -30,6 +27,9 @@ public class ReconcileDb : PgFixture, IAsyncLifetime
             prev_hash bytea       NOT NULL CHECK (octet_length(prev_hash) = 32),
             hash      bytea       NOT NULL CHECK (octet_length(hash) = 32)
         );
+
+        ALTER TABLE audit_log ADD COLUMN on_behalf_of text;
+        ALTER TABLE audit_log ADD COLUMN hash_format smallint NOT NULL DEFAULT 1 CHECK (hash_format IN (1, 2));
 
         REVOKE ALL ON audit_log FROM PUBLIC;
         REVOKE ALL ON audit_log FROM bazaar_app;
@@ -54,8 +54,8 @@ public class ReconcileDb : PgFixture, IAsyncLifetime
     /// <summary>The repository under test, bound to this database.</summary>
     public EnvironmentRepository Repository => new(DataSource);
 
-    /// <summary>The Postgres audit writer under test, bound to this database.</summary>
-    public PgAuditWriter AuditWriter => new(DataSource);
+    /// <summary>The VM audit writer under test, over the shared Postgres audit log bound to this database.</summary>
+    public PgAuditWriter AuditWriter => new(new PostgresAuditLog(DataSource));
 
     public override async ValueTask InitializeAsync()
     {
@@ -94,7 +94,7 @@ public class ReconcileDb : PgFixture, IAsyncLifetime
     public async Task<IReadOnlyList<AuditRow>> ReadAuditAsync()
     {
         await using var cmd = DataSource.CreateCommand(
-            "SELECT seq, ts, actor, kind, payload::text, prev_hash, hash FROM audit_log ORDER BY seq");
+            "SELECT seq, ts, actor, kind, payload::text, prev_hash, hash, on_behalf_of, hash_format FROM audit_log ORDER BY seq");
         await using var reader = await cmd.ExecuteReaderAsync(TestContext.Current.CancellationToken);
         var rows = new List<AuditRow>();
         while (await reader.ReadAsync(TestContext.Current.CancellationToken))
@@ -105,7 +105,9 @@ public class ReconcileDb : PgFixture, IAsyncLifetime
                 reader.GetString(3),
                 reader.GetString(4),
                 reader.GetFieldValue<byte[]>(5),
-                reader.GetFieldValue<byte[]>(6)));
+                reader.GetFieldValue<byte[]>(6),
+                reader.IsDBNull(7) ? null : reader.GetString(7),
+                reader.GetInt16(8)));
         return rows;
     }
 
@@ -113,43 +115,13 @@ public class ReconcileDb : PgFixture, IAsyncLifetime
     public async Task<VmState> StateOfAsync(Guid vmId) =>
         (await Repository.GetVmAsync(vmId, TestContext.Current.CancellationToken))!.State;
 
-    /// <summary>Recomputes a row's hash with the <c>AuditChain</c> algorithm and checks that the chain links hold.</summary>
+    /// <summary>Checks the rows with the production verifier (<c>AuditChain.Verify</c>): every hash recomputes and the links hold from genesis.</summary>
     public static bool ChainIsValid(IReadOnlyList<AuditRow> rows)
     {
-        var prev = _genesisHash;
-        for (var i = 0; i < rows.Count; i++)
-        {
-            var row = rows[i];
-            if (row.Seq != i + 1 || !row.PrevHash.AsSpan().SequenceEqual(prev))
-                return false;
-            if (!row.Hash.AsSpan().SequenceEqual(RecomputeHash(row)))
-                return false;
-            prev = row.Hash;
-        }
-        return true;
-    }
-
-    private static byte[] RecomputeHash(AuditRow row)
-    {
-        using var stream = new MemoryStream();
-        Span<byte> number = stackalloc byte[8];
-        System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(number, row.Seq);
-        stream.Write(number);
-        System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(number, row.Ts.UtcTicks);
-        stream.Write(number);
-        WriteField(stream, Encoding.UTF8.GetBytes(row.Actor));
-        WriteField(stream, Encoding.UTF8.GetBytes(row.Kind));
-        WriteField(stream, Encoding.UTF8.GetBytes(row.Payload));
-        WriteField(stream, row.PrevHash);
-        return SHA256.HashData(stream.ToArray());
-    }
-
-    private static void WriteField(MemoryStream stream, byte[] value)
-    {
-        Span<byte> length = stackalloc byte[4];
-        System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(length, value.Length);
-        stream.Write(length);
-        stream.Write(value);
+        var records = rows
+            .Select(r => new Bazaar.Server.Security.Audit.AuditRecord(r.Seq, r.Ts, r.Actor, r.Kind, r.Payload, r.PrevHash, r.Hash, r.OnBehalfOf, r.HashFormat))
+            .ToList();
+        return AuditChain.Verify(records).IsValid;
     }
 
     private async Task ApplyComponentMigrationsAsync()
@@ -182,4 +154,13 @@ public class ReconcileDb : PgFixture, IAsyncLifetime
 }
 
 /// <summary>One row of <c>audit_log</c>, as read back.</summary>
-public sealed record AuditRow(long Seq, DateTimeOffset Ts, string Actor, string Kind, string Payload, byte[] PrevHash, byte[] Hash);
+public sealed record AuditRow(
+    long Seq,
+    DateTimeOffset Ts,
+    string Actor,
+    string Kind,
+    string Payload,
+    byte[] PrevHash,
+    byte[] Hash,
+    string? OnBehalfOf = null,
+    int HashFormat = AuditHashFormat.Tabula);
