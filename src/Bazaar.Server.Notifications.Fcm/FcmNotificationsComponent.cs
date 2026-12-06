@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Notifications;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -27,6 +28,7 @@ public sealed class FcmNotificationsComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var options = new FcmOptions(configuration[FcmOptions.ProjectIdSetting], configuration[FcmOptions.ServiceAccountFileSetting]);
 
         // Not configured: nothing is registered, so the channel is skipped and FcmOptions.Validate never runs.

@@ -7,9 +7,6 @@ Bazaar.Server.CodingBench
 Bazaar.Server.DevSandbox.Linux.Helper
 Bazaar.Server.DevSandbox.Vm
 Bazaar.Server.Embeddings.Fake
-Bazaar.Server.Notifications
-Bazaar.Server.Notifications.Fcm
-Bazaar.Server.Notifications.UnifiedPush
 Bazaar.Server.OpsPorts
 Bazaar.Server.OpsPorts.Postgres
 Bazaar.Server.OutcomeLedger.GitHub

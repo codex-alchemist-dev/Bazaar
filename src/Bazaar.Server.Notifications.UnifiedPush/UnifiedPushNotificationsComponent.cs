@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Notifications;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,6 +29,9 @@ public sealed class UnifiedPushNotificationsComponent : ICdaxModule
 
     public ComponentManifest Manifest => ManifestDefinition;
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) =>
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IChannel>(_ => new UnifiedPushWakeChannel(new ChannelId(NotificationChannelIds.PushUnifiedPush), new UnifiedPushOptions()));
+    }
 }
