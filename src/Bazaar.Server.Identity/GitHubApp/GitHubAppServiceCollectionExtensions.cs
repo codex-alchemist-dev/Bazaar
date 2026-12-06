@@ -1,3 +1,4 @@
+using Bazaar.Server.Identity.Leases;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -24,6 +25,10 @@ public static class GitHubAppServiceCollectionExtensions
             sp.GetRequiredService<IGitHubLeaseScope>(),
             sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(sp => new HostPushTokenProvider(sp.GetRequiredService<GitHubAppTokenMinter>()));
+        services.TryAddSingleton<IGitHubLeaseScope>(sp => new LeaseGitHubRepositoryScope(
+            sp.GetRequiredService<ICredentialLeaseStore>(),
+            sp.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<IGitHubAppTokenPort>(sp => new GitHubAppTokenPort(sp.GetRequiredService<GitHubAppTokenMinter>()));
         return services;
     }
 }

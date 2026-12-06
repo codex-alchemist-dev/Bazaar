@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
@@ -8,7 +8,9 @@
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\Bazaar.Degradation.Abstractions\Bazaar.Degradation.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.PrivacyAudit\Bazaar.Server.PrivacyAudit.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WebAdmin.Abstractions\Bazaar.Server.WebAdmin.Abstractions.csproj" />

@@ -1,15 +1,19 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Turns.Start;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gc.Create;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
+using Bazaar.Server.Modules.Health;
+using Bazaar.Server.PsychWard.Abstractions;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Jobs;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -33,15 +37,21 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         Id: "ryusei",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        // gc: the event listener resolves IGcWakeSource, and attach pings use the GC log. audit: RyuseiTriggerService resolves
-        // ITransactionalAuditLog. Both were used without being declared (doc 40, section 3).
-        DependsOn: ["kanban", "gc", "audit"],
-        Provides: ["feature:ryusei-schedule"]);
+        // audit stays hard: every trigger change must be audited, so the scheduler fails closed without it (doc 38, doc 15). gc is soft:
+        // the event listener resolves IGcWakeSource and attach pings use the GC log. Without gc the schedule, the tick and the owner
+        // pause and resume still run, event and attach triggers are idle, and health shows ryusei:event-listener as degraded
+        // (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+        DependsOn: ["kanban", "audit"],
+        SoftDependsOn: ["gc", "psych-ward"],
+        Provides: ["feature:ryusei-schedule"],
+        Description: "RyuseiFuda scheduling layer (Orrery). Plans work on a timed schedule and runs its scheduled tick job.",
+        Tags: ["company", "work-life"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     /// <summary>
-    /// The caps the scheduler reads, bound from <see cref="SectionName"/>. The wake cap is shared with the runtime (doc 06,
+    /// The caps from the <see cref="SectionName"/> configuration, used when no settings store is registered. With a store, the
+    /// <c>ryusei.*</c> settings replace them (<see cref="RyuseiSettings"/>). The wake cap is shared with the runtime (doc 06,
     /// doc 38), so <c>runtime.guard.wakes_per_hour</c> from <see cref="LoopGuardOptions"/> is the one value used for it, whatever
     /// the <c>Bazaar:Ryusei</c> section says.
     /// </summary>
@@ -58,15 +68,22 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        var limits = ResolveLimits(configuration);
-        services.TryAddSingleton(limits);
+        services.AddModuleHealth(Manifest);
+        // The ryusei.* caps come from the settings store, read at each pass or request (doc 38, Settings), so a change applies
+        // without a restart. Without a store, the configured caps apply.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, RyuseiSettingContribution>());
+        var configured = ResolveLimits(configuration);
+        services.TryAddSingleton<IRyuseiLimitsSource>(sp => sp.GetService<ISettingStore>() is { } store
+            ? new SettingStoreRyuseiLimitsSource(store, configured.MaxAgentWakesPerHour)
+            : new FixedRyuseiLimitsSource(configured));
+        services.TryAddSingleton(configured);
 
         // The Observatory sink (doc 23, doc 38 WP-R10). The Observatory projector replaces this default when it lands.
         services.TryAddSingleton<IRyuseiObservatory>(NullRyuseiObservatory.Instance);
         services.TryAddSingleton(sp => new RyuseiTriggerService(
             sp.GetRequiredService<IRyuseiTriggerStore>(),
             sp.GetRequiredService<ITransactionalAuditLog>(),
-            sp.GetRequiredService<RyuseiLimits>(),
+            sp.GetRequiredService<IRyuseiLimitsSource>(),
             sp.GetRequiredService<IRyuseiObservatory>()));
 
         // Owner trigger list over the wire, as board chips (doc 38, Layer 2). Owner-only, like pause and resume.
@@ -87,15 +104,18 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         // The GC log takes attach pings (WP-R7). Null means no GC log is installed; attach fires then record an error.
         services.TryAddSingleton(sp => new RyuseiTickService(
             sp.GetRequiredService<IRyuseiTickStore>(),
-            sp.GetRequiredService<RyuseiLimits>(),
+            sp.GetRequiredService<IRyuseiLimitsSource>(),
             sp.GetRequiredService<TimeProvider>(),
             gcLog: sp.GetService<IGcLogWriter>(),
             gcCreate: sp.GetService<IGcEnsurer>(),
             ward: sp.GetService<IPsychWardAdmission>(),
             observatory: sp.GetRequiredService<IRyuseiObservatory>()));
 
-        // The Psych Ward hook for guard trips (doc 38, WP-R8). The default admits nobody until the Psych Ward is built (doc 26).
-        services.TryAddSingleton<IPsychWardAdmission, NoOpPsychWardAdmission>();
+        // The Psych Ward hook for guard trips (doc 38, WP-R8): the real ward through its port when it is composed, otherwise an admission that
+        // logs "unavailable" at the point of use (the trip stays recorded and the trigger paused).
+        services.TryAddSingleton<IPsychWardAdmission>(sp => sp.GetService<IPsychWardService>() is { } ward
+            ? new WardPsychWardAdmission(ward)
+            : new UnavailablePsychWardAdmission(sp.GetService<ILoggerFactory>()?.CreateLogger("Bazaar.RyuseiFuda.PsychWard")));
 
         // Chain depth of a fire-woken turn (doc 38, Chain depth): the trigger's chain_depth, read by fire id. The IRyuseiWakeDepthSource
         // is registered by the storage provider (Bazaar.RyuseiFuda.Postgres).
@@ -112,7 +132,7 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
         // Event bridge (doc 38, WP-R6): GC and kanban events match event and watcher triggers. Watchers fire on the tick above.
         services.TryAddSingleton(sp => new RyuseiEventBridge(
             sp.GetRequiredService<IRyuseiEventStore>(),
-            sp.GetRequiredService<RyuseiLimits>(),
+            sp.GetRequiredService<IRyuseiLimitsSource>(),
             sp.GetRequiredService<IRyuseiObservatory>(),
             ward: sp.GetService<IPsychWardAdmission>()));
         services.TryAddSingleton(sp => new RyuseiEventListener(
@@ -121,7 +141,10 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
             sp.GetRequiredService<IGcWakeSource>(),
             timeProvider: sp.GetRequiredService<TimeProvider>(),
             logger: sp.GetRequiredService<ILogger<RyuseiEventListener>>()));
-        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<RyuseiEventListener>());
+        services.AddHostedServiceOrIdle("ryusei", "event-listener", [typeof(IGcWakeSource)], sp => sp.GetRequiredService<RyuseiEventListener>());
+        // The door for event sources outside this module: the Vault and GitHub modules publish vault.changed and pr.* here.
+        services.TryAddSingleton<IRyuseiExternalEventSink>(sp => new RyuseiExternalEventSink(
+            sp.GetRequiredService<RyuseiEventBridge>(), sp.GetRequiredService<TimeProvider>()));
 
         // Agent tools (doc 38, WP-R9). They need the project the directory is built for, and the directory has no project
         // link in the database yet (see SqlRyuseiAgentDirectory in the storage provider, which registers the directory when
@@ -150,7 +173,8 @@ public sealed class RyuseiScheduleComponent : ICdaxModule
             services.AddSingleton(sp => new ToolRegistration(RyuseiToolContract.ScheduleToolName, new RyuseiScheduleTool(
                 sp.GetRequiredService<RyuseiTriggerService>(),
                 sp.GetRequiredService<IRyuseiAgentDirectory>(),
-                sp.GetRequiredService<TimeProvider>())));
+                sp.GetRequiredService<TimeProvider>(),
+                settings: sp.GetService<ISettingStore>())));
             services.AddSingleton(sp => new ToolRegistration(RyuseiToolContract.ListToolName, new RyuseiListTool(
                 sp.GetRequiredService<RyuseiTriggerService>(),
                 sp.GetRequiredService<IRyuseiAgentDirectory>())));

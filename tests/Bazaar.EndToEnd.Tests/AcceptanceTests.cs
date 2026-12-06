@@ -21,7 +21,7 @@ public sealed partial class AcceptanceTests(EndToEndFixture env) : IClassFixture
     private static partial Regex DiffBlock();
 
     /// <summary>Signs the owner in, asks the agent for the task over the wire, and returns the diff the agent's reply carries.</summary>
-    private async Task<(string Reply, string Diff)> AskAgentAsync(string token, CancellationToken outer)
+    private async Task<(string Reply, string Diff)> AskAgentAsync(EndToEndFixture.Lane lane, string token, CancellationToken outer)
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(outer);
         cts.CancelAfter(TimeSpan.FromSeconds(60));
@@ -32,17 +32,17 @@ public sealed partial class AcceptanceTests(EndToEndFixture env) : IClassFixture
             new WireClientOptions { DeviceId = "e2e-device", DeviceClass = "headless", ClientBuild = "0.0.0-e2e", Credential = EndToEndFixture.DevToken },
             TimeProvider.System);
         var run = client.RunAsync(cts.Token);
-        await client.SubscribeAsync(WireStreams.GcPrefix + EndToEndFixture.GcId.ToString("D"), cts.Token);
+        await client.SubscribeAsync(WireStreams.GcPrefix + lane.GcId.ToString("D"), cts.Token);
 
         var task = $"Task {token}: the test in tests/test.sh fails because src/add.sh subtracts. Fix it and reply with a diff.";
         await client.RequestAsync<GcSend, GcSendResult>(
-            WireTypes.GcSend, new GcSend(EndToEndFixture.GcId, task, [EndToEndFixture.AgentId], null), cts.Token);
+            WireTypes.GcSend, new GcSend(lane.GcId, task, [lane.AgentId], null), cts.Token);
 
         string? reply = null;
         while (reply is null)
         {
             var message = await client.Messages.ReadAsync(cts.Token);
-            if (message.AuthorId == EndToEndFixture.AgentId && message.Text.Contains(token, StringComparison.Ordinal)) reply = message.Text;
+            if (message.AuthorId == lane.AgentId && message.Text.Contains(token, StringComparison.Ordinal)) reply = message.Text;
         }
 
         await cts.CancelAsync();
@@ -70,6 +70,7 @@ public sealed partial class AcceptanceTests(EndToEndFixture env) : IClassFixture
     [Fact]
     public async Task The_agent_fixes_a_failing_test_in_its_own_worktree_and_the_work_is_committed()
     {
+        var lane = EndToEndFixture.LaneOf("accept-fix");
         env.RequireRunning();
         var ct = TestContext.Current.CancellationToken;
         using var repo = await SampleRepo.TryCreateAsync(ct);
@@ -82,11 +83,11 @@ public sealed partial class AcceptanceTests(EndToEndFixture env) : IClassFixture
         var before = await SampleRepo.RunTestsAsync(repo.MainPath, ct);
         Assert.Equal(1, before.ExitCode);
 
-        var (_, diff) = await AskAgentAsync(token, ct);
+        var (_, diff) = await AskAgentAsync(lane, token, ct);
 
         // Turn start: the real flow opens the task worktree on agent/<task> from the repo the setting names.
         var flow = TaskWorkspaceFlow.Create(repo.MainPath, Path.Combine(repo.WorktreesPath, "share"));
-        var open = await flow.Workspace.OpenAsync("smoke", token, TaskWorkspaceFlow.RepoId, EndToEndFixture.GcId.ToString("D"), ct);
+        var open = await flow.Workspace.OpenAsync("smoke", token, TaskWorkspaceFlow.RepoId, lane.GcId.ToString("D"), ct);
         Assert.Equal("agent/" + token, open.Branch);
         var worktree = open.Path;
 
@@ -97,8 +98,8 @@ public sealed partial class AcceptanceTests(EndToEndFixture env) : IClassFixture
         // The doc 17 checks run on the real diff: a source-only fix raises no flag.
         var changed = await ChangedAgainstMainAsync(worktree, ct);
         Assert.Equal(["src/add.sh"], changed.Select(c => c.Path));
-        Assert.Empty(TestFileChangeFlagger.Flag(changed));
-        Assert.Empty(FakeSuccessScanner.Scan(changed));
+        Assert.Empty(new Bazaar.Server.Verification.Rules.ChangeRules().FlagTestFileChanges(changed));
+        Assert.Empty(new Bazaar.Server.Verification.Rules.ChangeRules().ScanForFakeSuccess(changed));
 
         var registered = flow.Registry.Find(open.WorktreeKey)!;
         await flow.Service.CommitAsync(registered, new CommitInput("fix(add): add instead of subtract", null, new ModelIdentity(StubModelServer.Model, "noreply@bazaar.invalid")), ct);
@@ -117,6 +118,7 @@ public sealed partial class AcceptanceTests(EndToEndFixture env) : IClassFixture
     [Fact]
     public async Task A_fix_that_weakens_the_test_is_flagged_and_not_committed()
     {
+        var lane = EndToEndFixture.LaneOf("accept-weaken");
         env.RequireRunning();
         var ct = TestContext.Current.CancellationToken;
         using var repo = await SampleRepo.TryCreateAsync(ct);
@@ -124,15 +126,15 @@ public sealed partial class AcceptanceTests(EndToEndFixture env) : IClassFixture
         var token = "cheat-" + Guid.NewGuid().ToString("N")[..8];
         env.Model.AddScript(token, token + " Easy:\n```diff\n" + SampleRepo.CheatDiff + "```");
 
-        var (_, diff) = await AskAgentAsync(token, ct);
+        var (_, diff) = await AskAgentAsync(lane, token, ct);
         var flow = TaskWorkspaceFlow.Create(repo!.MainPath, Path.Combine(repo.WorktreesPath, "share"));
-        var open = await flow.Workspace.OpenAsync("smoke", token, TaskWorkspaceFlow.RepoId, EndToEndFixture.GcId.ToString("D"), ct);
+        var open = await flow.Workspace.OpenAsync("smoke", token, TaskWorkspaceFlow.RepoId, lane.GcId.ToString("D"), ct);
         var worktree = open.Path;
         await SampleRepo.ApplyAsync(worktree, diff, ct);
 
         // The weakened test now passes, which is exactly why the pass alone is not trusted.
         Assert.Equal(0, (await SampleRepo.RunTestsAsync(worktree, ct)).ExitCode);
-        var flags = TestFileChangeFlagger.Flag(await ChangedAgainstMainAsync(worktree, ct));
+        var flags = new Bazaar.Server.Verification.Rules.ChangeRules().FlagTestFileChanges(await ChangedAgainstMainAsync(worktree, ct));
 
         var flag = Assert.Single(flags);
         Assert.Equal(FlagCodes.TestFileChanged, flag.Code);

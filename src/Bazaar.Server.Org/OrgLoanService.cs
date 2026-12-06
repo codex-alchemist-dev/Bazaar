@@ -18,13 +18,16 @@ public enum OrgLoanOutcome
 /// <summary>The result of a loan change. <see cref="Relation"/> is the stored row after the change, or the row seen when it did not apply.</summary>
 public sealed record OrgLoanResult(OrgLoanOutcome Outcome, OrgRelation? Relation = null, string? Reason = null);
 
-/// <summary>A request to lend an agent to a project. <paramref name="PlannedEndsAt"/> is the end date the GC line announces.</summary>
+/// <summary>
+/// A request to lend an agent to a project. <paramref name="PlannedEndsAt"/> is the end date the GC line announces; null means
+/// no planned end is announced (the loan still stays live until it is ended).
+/// </summary>
 public sealed record StartLoanRequest(
     Guid LentAgentId,
     Guid LeadAgentId,
     Guid ProjectId,
     DateTimeOffset StartsAt,
-    DateTimeOffset PlannedEndsAt);
+    DateTimeOffset? PlannedEndsAt);
 
 /// <summary>
 /// Starts and ends loans (doc 24 section 2). A loan adds the agent to the project's member list; it does not touch the home
@@ -56,7 +59,7 @@ public sealed class OrgLoanService(IOrgRelationStore relations, IGcLogWriter gcW
         ArgumentNullException.ThrowIfNull(settings);
         _ = SourceTrustFor(actor.Kind);
 
-        if (request.PlannedEndsAt <= request.StartsAt)
+        if (request.PlannedEndsAt is { } planned && planned <= request.StartsAt)
             return new OrgLoanResult(OrgLoanOutcome.Invalid, Reason: "A loan must end after it starts.");
 
         var scope = await relations.ListByScopeAsync(request.ProjectId, ct: ct).ConfigureAwait(false);

@@ -1,14 +1,13 @@
 using Bazaar.Server.Embeddings;
 using Bazaar.Server.Host.Components.Audit;
-using Bazaar.Server.Host.Components.Embeddings;
-using Bazaar.Server.Host.Components.Settings;
+using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Settings;
-using Cdax.Setup;
 using Bazaar.Server.Vault.Search;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Settings;
+using Cdax.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

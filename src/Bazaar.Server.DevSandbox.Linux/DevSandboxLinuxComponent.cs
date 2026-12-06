@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -16,7 +17,9 @@ public sealed class DevSandboxLinuxComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Adapter,
         DependsOn: ["dev-sandbox"],
-        Provides: ["feature:dev-sandbox-linux"]);
+        Provides: ["feature:dev-sandbox-linux"],
+        Description: "Linux confinement provider for the developer sandbox, using unshare namespaces and prlimit limits.",
+        Tags: ["coding", "security", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -25,6 +28,7 @@ public sealed class DevSandboxLinuxComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddBazaarDevSandboxLinux();

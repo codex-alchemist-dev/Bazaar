@@ -1,0 +1,1 @@
+# Shrink-only ratchet: src projects with a ComponentManifest missing Description or valid Tags. Remove a line once the project's manifests are complete.

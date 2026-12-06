@@ -34,11 +34,13 @@ public sealed class ForgeProviderCompositionTests : IDisposable
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = Path.Combine(_root, "data"),
             ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + _dbEnv,
         });
         bindCredentials?.Invoke(builder.Services);
         builder.Services.AddBazaarHostApplication(builder.Configuration);
+        builder.Services.ReplaceKekProviderWithTestKek();
         return builder.Services.BuildServiceProvider();
     }
 

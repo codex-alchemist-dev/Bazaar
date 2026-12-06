@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <RootNamespace>Bazaar.Server.ReviewLedger.Postgres</RootNamespace>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <Nullable>enable</Nullable>
@@ -11,7 +11,11 @@
     <PackageReference Include="Npgsql" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ReviewLedger.Abstractions\Bazaar.Server.ReviewLedger.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ReviewLedger\Bazaar.Server.ReviewLedger.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
   </ItemGroup>
 </Project>

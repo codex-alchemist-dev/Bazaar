@@ -1,14 +1,14 @@
-using Bazaar.Http.RateLimiting;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Blobs;
 using Bazaar.Server.Http;
-using Bazaar.Server.Memory.Access;
 using Bazaar.Server.Tests.Vault.Data;
 using Bazaar.Server.Tests.Wire.Harness;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Postgres;
 using Bazaar.Server.Vault.Search;
@@ -86,7 +86,6 @@ public sealed class HttpVaultAccessTests(VaultDb db) : IClassFixture<VaultDb>, I
         builder.Services.AddBazaarBlobFileSystem(builder.Configuration);
         builder.Services.AddBazaarHttpRateLimiting(builder.Configuration);
         var app = builder.Build();
-        app.MapBazaarHttpSurface();
         await app.StartAsync(Ct);
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         return (app, new HttpClient { BaseAddress = new Uri(address) });

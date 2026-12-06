@@ -56,6 +56,11 @@ The set is closed in v1. Each trigger has exactly one type.
 
 **Closed predicate set (v1):** task state change (`task.transitioned`, `task.due_passed`, `task.blocked`, `task.unblocked`); PR event (`pr.merged`, `pr.closed`, `pr.review_requested`, from doc 21); new GC message in a named GC, optionally from a named author; Vault document changed by path glob (doc 18); council decision recorded (doc 10). Each predicate names the event kind it reads. Anything else is refused at creation.
 
+**Event sources outside RyuseiFuda [PROPOSED, 2026-11-30].** `vault.changed` and `pr.merged`, `pr.closed`, `pr.review_requested` need a source in the Vault and GitHub modules. RyuseiFuda exposes one door in `Bazaar.RyuseiFuda.Abstractions`: `IRyuseiExternalEventSink.PublishAsync(RyuseiExternalEvent)`, where an event is a kind (one of the four wire names), a required project id, and a Vault path or a small payload. RyuseiFuda implements it over the event bridge, so matching, guards and fires are the same as for task and GC events. A source takes the sink as an optional dependency and publishes nothing when it is absent. Triggers are scoped to their project, so an event with no project is never published.
+- **Vault.** After the writer's index observer has run, the Vault module lists the files the commit changed and publishes one `vault.changed` per document under `projects/<slug>/` (doc 93: the slug is the path segment), resolved to the project id through `IProjectStore`. Other paths belong to no project and are not published. At most 200 documents per commit (a bulk import cannot flood triggers). The notice is a hint: a failure is logged, the commit stands, and nothing replays it.
+- **GitHub.** After the inner event sink has stored a delivered event that was applied (not an older one), the GitHub module publishes `pr.merged` or `pr.closed` for a `closed` pull request and `pr.review_requested` for `review_requested`, with payload `{"pr":<number>}`. The project comes from the operator setting `Bazaar:GitHub:Ryusei:RepositoryProjects` (repository `owner/name` to project id); nothing is mapped by default, so no pull request event reaches a trigger until the operator names the project. A failure to publish is logged and never fails the delivery.
+- **Open:** a repository-to-project link is not designed yet (doc 93 has none), so the setting is the interim. Vault paths outside `projects/` (for example `company/`) reach no trigger.
+
 **Deferred:** cron expressions, free-text matching of GC messages, and CI status beyond the PR events. Each needs its own design, mainly for timezone handling and injection risk.
 
 ### Ping, attach and new-GC semantics
@@ -221,6 +226,8 @@ Layer 2 adds these wake kinds: `ryusei_timer`, `ryusei_interval`, `ryusei_watche
 | `ryusei.bypass_curfew` | bool | false | install | operator | Yes (owner) |
 | `ryusei.poll_seconds` | int | 60 (floor 10) | install | operator | No |
 | `ryusei.debounce_seconds` | int | 30 | install | operator | No |
+
+[PROPOSED, owner's name pending] `ryusei.poll_seconds` and `ryusei.debounce_seconds` are the defaults a watcher spec gets when it leaves `pollSeconds` or `debounceSeconds` out. A value the spec sets always wins. The floor of 1 second suggested by the coordinator is not adopted here: the table above keeps the doc's floor of 10 for poll until the owner decides.
 
 Settings may tighten a floor. They cannot remove the single-flight rule, the audit of fires, or the rule that a trigger has no authority of its own.
 

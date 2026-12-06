@@ -19,15 +19,17 @@ public static class AvaloniaPaneViews
     };
 
     /// <summary>Puts <paramref name="title"/> above <paramref name="body"/>.</summary>
-    public static StackPanel WithTitle(string title, Control body) => new StackPanel
+    public static Grid WithTitle(string title, Control body)
     {
-        Spacing = 8,
-        Children =
-        {
-            new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 16 },
-            body,
-        },
-    };
+        // The body takes the rest of the height, so a pane that draws (the Constellation) fills the space it is given. Where the
+        // parent measures without a height limit (a scroll viewer), the body keeps its own height, as it did in a stack.
+        var titleText = new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, FontSize = 18, Margin = new global::Avalonia.Thickness(0, 0, 0, 8) };
+        var grid = new Grid { RowDefinitions = new RowDefinitions("Auto,*") };
+        Grid.SetRow(body, 1);
+        grid.Children.Add(titleText);
+        grid.Children.Add(body);
+        return grid;
+    }
 
     private static ScrollViewer Generic(GenericPaneViewModel generic)
     {

@@ -14,26 +14,29 @@ namespace Bazaar.Server.Host.Tests;
 /// Host wiring of the memory context retrieval operation (docs/design/constellation-memory-graph.md, "Retrieval operation"): the full
 /// host graph resolves the service, the <c>memory.context</c> wire handler and the <c>memory.context.*</c> settings.
 /// </summary>
-public sealed class MemoryContextCompositionTests
+public sealed class MemoryContextCompositionTests(MigratedGraphDb db) : IClassFixture<MigratedGraphDb>
 {
     [Fact]
     public void The_full_host_graph_resolves_the_memory_context_service_its_wire_command_and_its_settings()
     {
         const string dbEnv = "BAZAAR_MEMCTX_TEST_DB";
         const string tokenEnv = "BAZAAR_MEMCTX_TEST_TOKEN";
-        Environment.SetEnvironmentVariable(dbEnv, "Host=localhost;Database=unused");
+        Assert.SkipWhen(MigratedGraphDb.Unsupported, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+        Environment.SetEnvironmentVariable(dbEnv, db.ConnectionString);
         Environment.SetEnvironmentVariable(tokenEnv, "dev-secret-for-memory-context-test");
         try
         {
             var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
             {
+                ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
                 ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-memctx-test-" + Guid.NewGuid().ToString("N")),
                 ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + dbEnv,
                 ["Bazaar:DevAuth:Enabled"] = "true",
                 ["Bazaar:DevAuth:TokenSecret"] = "env:" + tokenEnv,
             });
             builder.Services.AddBazaarHostApplication(builder.Configuration);
+            builder.Services.ReplaceKekProviderWithTestKek();
             using var host = builder.Build();
             var sp = host.Services;
 

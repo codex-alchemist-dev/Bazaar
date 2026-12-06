@@ -1,14 +1,15 @@
-using Bazaar.Contracts.Gc;
-using Bazaar.Http.RateLimiting;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Bazaar.Contracts.Gc;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;
+using Bazaar.Server.Company.Http;
 using Bazaar.Server.Gc.Read;
-using Bazaar.Server.Host.Http;
-using Bazaar.Server.Http;
+using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Interrupts;
+using Bazaar.Server.Observatory;
 using Bazaar.Server.Org;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Wire.Connection;
@@ -143,6 +144,20 @@ public sealed class CompanyReadRoutesTests
         public IAsyncEnumerable<GcEvent> ReadAsync(Guid gcId, long afterSeq, int limit, GcPrincipal viewer, CancellationToken ct) => throw new NotSupportedException();
     }
 
+    /// <summary>A fixed card and one chip for a known turn; any other turn is unknown, so the route answers 404.</summary>
+    private sealed class FixedObservatory : IObservatoryService
+    {
+        public ValueTask<UsageSummary> SummarizeAsync(DateTimeOffset start, DateTimeOffset until, CancellationToken ct) => throw new NotSupportedException();
+
+        public ValueTask<CostChip?> ChipAsync(string turnId, CancellationToken ct) =>
+            ValueTask.FromResult<CostChip?>(turnId == "known" ? new CostChip("known", 1, 42, 0.5m, false, false) : null);
+
+        public ValueTask<IReadOnlyList<LaneView>> LanesAsync(CancellationToken ct) => ValueTask.FromResult<IReadOnlyList<LaneView>>([]);
+
+        public ValueTask<ObservatoryCard> CardAsync(CancellationToken ct) =>
+            ValueTask.FromResult(new ObservatoryCard([new ObservatorySection("Usage today", [new ObservatoryItem("Calls", "1")])]));
+    }
+
     /// <summary>Serves the setting as "agent" so the test can see the host's setting wiring reach the response.</summary>
     private sealed class AgentTimezoneSettings : ISettingStore
     {
@@ -160,6 +175,7 @@ public sealed class CompanyReadRoutesTests
         builder.WebHost.UseTestServer();
         builder.Services.AddBazaarWire(builder.Configuration);
         builder.Services.AddBazaarHttpRateLimiting(builder.Configuration);
+        builder.Services.AddSingleton<Bazaar.Server.Http.Auth.IHttpCallerAuthenticator, Bazaar.Server.Http.Auth.HttpCallerAuthenticator>();
         builder.Services.AddSingleton<IAgentDirectoryReader, OneAgent>();
         builder.Services.AddBazaarCompanyReadOptions();
         builder.Services.AddSingleton<IConnectionAuthenticator, OneToken>();
@@ -169,6 +185,7 @@ public sealed class CompanyReadRoutesTests
         builder.Services.AddSingleton<IInterruptStackReader, OneFrame>();
         builder.Services.AddSingleton<IInterruptStackService>(stack ?? new CountingStack());
         builder.Services.AddSingleton<ISettingStore, AgentTimezoneSettings>();
+        builder.Services.AddSingleton<IObservatoryService, FixedObservatory>();
         var app = builder.Build();
         app.MapBazaarCompanyReadRoutes();
         await app.StartAsync(TestContext.Current.CancellationToken);
@@ -190,6 +207,8 @@ public sealed class CompanyReadRoutesTests
     [InlineData("/company/org")]
     [InlineData("/company/calendar")]
     [InlineData("/company/interrupts")]
+    [InlineData("/company/observatory")]
+    [InlineData("/company/observatory/chip")]
     public async Task Routes_answer_401_without_a_bearer_and_with_a_bad_one(string path)
     {
         var (app, client) = await StartAsync();
@@ -213,6 +232,72 @@ public sealed class CompanyReadRoutesTests
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
             Assert.Equal(0, doc.RootElement.GetProperty("edges").GetArrayLength());
+        }
+    }
+
+    [Theory]
+    [InlineData("/company/org/loans")]
+    [InlineData("/company/org/relations/reports-to")]
+    public async Task Org_write_routes_answer_401_without_a_bearer(string path)
+    {
+        var (app, client) = await StartAsync();
+        await using (app)
+        {
+            var none = await client.SendAsync(PostBody(path, null, "{}"), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, none.StatusCode);
+        }
+    }
+
+    [Theory]
+    [InlineData("good")]
+    [InlineData("alice")]
+    public async Task Org_write_routes_refuse_a_non_owner_with_403_before_reading_the_body(string token)
+    {
+        var (app, client) = await StartAsync();
+        await using (app)
+        {
+            var response = await client.SendAsync(PostBody("/company/org/relations/reports-to", token, "not json"), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Org_write_route_passes_the_owner_through_to_the_module_which_checks_the_body()
+    {
+        var (app, client) = await StartAsync();
+        await using (app)
+        {
+            var response = await client.SendAsync(PostBody("/company/org/relations/reports-to", "owner", "{}"), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task Observatory_card_answers_200_with_a_bearer()
+    {
+        var (app, client) = await StartAsync();
+        await using (app)
+        {
+            var response = await client.SendAsync(Post("/company/observatory", "good"), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal("Usage today", Assert.Single(doc.RootElement.GetProperty("sections").EnumerateArray()).GetProperty("title").GetString());
+        }
+    }
+
+    [Fact]
+    public async Task Observatory_chip_answers_200_for_a_known_turn_and_404_for_an_unknown_one()
+    {
+        var (app, client) = await StartAsync();
+        await using (app)
+        {
+            var known = await client.SendAsync(PostBody("/company/observatory/chip", "good", """{"turnId":"known"}"""), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, known.StatusCode);
+            using var doc = JsonDocument.Parse(await known.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+            Assert.Equal(0.5m, doc.RootElement.GetProperty("costUsd").GetDecimal());
+
+            var unknown = await client.SendAsync(PostBody("/company/observatory/chip", "good", """{"turnId":"nope"}"""), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
         }
     }
 

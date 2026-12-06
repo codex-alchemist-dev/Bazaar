@@ -1,3 +1,4 @@
+using Bazaar.Server.Transport.WebSocket;
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Gc.Postgres;
@@ -68,12 +69,15 @@ public static class ExitCheckServers
         builder.Services.AddSingleton(db.DataSource);
         builder.Services.AddSingleton<IConnectionAuthenticator>(auth);
         builder.Services.AddBazaarWire(builder.Configuration);
+        builder.Services.AddBazaarWebSocketTransport(builder.Configuration);
         builder.Services.AddBazaarSync(builder.Configuration);
         // GC bodies are sealed under per-person keys and fail closed without a KEK provider (docs/design/04 Question 2).
         builder.Services.AddSingleton<IKekProvider>(new ExitCheckKek());
+        // The settings component registers the registry in a real host; the GC wire only falls back to a store that needs one.
+        builder.Services.AddSingleton(Bazaar.Server.Settings.BuiltInSettingRegistries.Known);
         builder.Services.AddBazaarGcWire();
         var app = builder.Build();
-        app.UseBazaarWire();
+        app.UseBazaarWebSocketTransport();
         await app.StartAsync();
 
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();

@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -16,12 +17,15 @@ public sealed class DpapiKekComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["identity-kek"],
-        Provides: ["identity:kek:kind:dpapi"]);
+        Provides: ["identity:kek:kind:dpapi"],
+        Description: "Windows DPAPI KEK provider that seals the file key with the Windows keyring. It registers nothing on other systems.",
+        Tags: ["identity", "secrets", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IKekProviderRegistration, DpapiKekRegistration>();
         if (OperatingSystem.IsWindows())
             RegisterKeyring(services);

@@ -30,6 +30,7 @@ public sealed class KekCustodyAuditTests
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = Path.GetTempPath(),
             [KekComponent.KekProviderKey] = "file",
         });
@@ -42,7 +43,7 @@ public sealed class KekCustodyAuditTests
     }
 
     [Fact]
-    public void The_custody_audit_module_installs_the_sink_on_the_host_audit_log()
+    public void The_custody_audit_module_installs_the_spooling_sink_and_its_flusher()
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>());
         var services = new ServiceCollection();
@@ -50,7 +51,9 @@ public sealed class KekCustodyAuditTests
         new KekCustodyAuditComponent().AddServices(services, configuration);
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<AuditLogKekCustodyAuditSink>(provider.GetRequiredService<IKekCustodyAuditSink>());
+        // The sink needs no audit log, so the KEK can open before the database is up (doc 48 section 5.7); the flusher copies the spool later.
+        Assert.IsType<SpoolingKekCustodyAuditSink>(provider.GetRequiredService<IKekCustodyAuditSink>());
+        Assert.Contains(provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>(), h => h is KekCustodySpoolFlusher);
     }
 
     private sealed class CapturingAuditLog : IAuditLog

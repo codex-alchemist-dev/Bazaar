@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Threading.Channels;
 using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Wire.Abstractions;
 
 namespace Bazaar.Client.Abstractions.Wire;
 
@@ -16,7 +17,7 @@ public delegate void WireStreamSink(Envelope envelope);
 /// </summary>
 public sealed class WireClient(
     IWireTransportFactory transport,
-    IWireCodec codec,
+    IWireCodec initialCodec,
     ICursorStore cursors,
     WireClientOptions options,
     TimeProvider time) : IWireRequester
@@ -27,6 +28,9 @@ public sealed class WireClient(
     private readonly HashSet<string> _streams = [];
     private readonly Dictionary<string, Pending> _pending = [];
     private readonly Dictionary<string, WireStreamSink> _sinks = [];
+    // Doc 90 section 4.2: the codec of the current connection. A connection that names one (Mode A) sets it; otherwise it stays the floor codec until hello.
+    private readonly IWireCodec _floorCodec = initialCodec;
+    private IWireCodec codec = initialCodec;
     private IWireConnection? _connection;
     private readonly string _idPrefix = Guid.NewGuid().ToString("N");
     private int _nextId;
@@ -142,6 +146,8 @@ public sealed class WireClient(
         IWireConnection? conn;
         lock (_gate)
         {
+            // A session that has already ended for good will never answer, so a request made after that is cancelled now.
+            if (Stopped is not null) pending.Completion.TrySetCanceled(CancellationToken.None);
             _pending[id] = pending;
             conn = _connection;
         }
@@ -158,6 +164,14 @@ public sealed class WireClient(
         {
             lock (_gate) _pending.Remove(id);
         }
+    }
+
+    /// <summary>Cancels every request still waiting for an answer, so no caller waits forever on a session that has ended.</summary>
+    private void CancelPending()
+    {
+        List<Pending> waiting;
+        lock (_gate) waiting = [.. _pending.Values];
+        foreach (var p in waiting) p.Completion.TrySetCanceled(CancellationToken.None);
     }
 
     /// <summary>Connects and stays connected until cancelled or a close code ends the session for good.</summary>
@@ -194,6 +208,8 @@ public sealed class WireClient(
                 if (Terminal(terminal) is { } reason)
                 {
                     Stopped = reason;
+                    // Nothing will answer a request once the session ends for good, so every waiter is released now.
+                    CancelPending();
                     return;
                 }
 
@@ -204,6 +220,7 @@ public sealed class WireClient(
         {
         }
 
+        CancelPending();
         Stopped ??= WireClientStopReason.Cancelled;
         _messages.Writer.TryComplete();
         _resyncs.Writer.TryComplete();
@@ -225,18 +242,56 @@ public sealed class WireClient(
         return TimeSpan.FromSeconds(seconds * (0.5 + 0.5 * options.Jitter()));
     }
 
+    /// <summary>The codec a connection already runs (Mode A), or the floor codec when it names none.</summary>
+    private IWireCodec ChooseCodec(IWireConnection conn)
+    {
+        if (conn is IProfiledWireConnection profiled)
+        {
+            if (string.Equals(profiled.Codec, _floorCodec.Name, StringComparison.Ordinal)) return _floorCodec;
+            var match = options.Codecs.FirstOrDefault(c => string.Equals(c.Name, profiled.Codec, StringComparison.Ordinal));
+            return match ?? throw new WireFormatException($"The server chose codec '{profiled.Codec}', which this client does not have.");
+        }
+
+        return _floorCodec;
+    }
+
     /// <returns>The close code when the server ended the socket, or null when it dropped without one.</returns>
     private async Task<int?> RunConnectionAsync(IWireConnection conn, Action connected, CancellationToken ct)
     {
+        codec = ChooseCodec(conn);
+        // The codecs the client can decode, the one in use first (doc 02 Mode B reads this list; doc 90 section 4.2).
+        string[] offered = [codec.Name, .. options.Codecs.Select(c => c.Name).Where(n => n != codec.Name)];
+        string[]? transports = options.Transports.Count == 0 ? null : [.. options.Transports];
         await SendAsync(conn, new Envelope(options.ProtocolMajor, WireTypes.Hello, EnvelopeKind.Request, null, null, null, null, null,
-            codec.EncodePayload(new Hello(options.ProtocolMajor, options.ProtocolMajor, options.ProtocolMinor, [codec.Name],
-                options.DeviceId, options.DeviceClass, options.ClientBuild, options.Credential, null))), ct).ConfigureAwait(false);
+            codec.EncodePayload(new Hello(options.ProtocolMajor, options.ProtocolMajor, options.ProtocolMinor, offered,
+                options.DeviceId, options.DeviceClass, options.ClientBuild, options.Credential, null, transports))), ct).ConfigureAwait(false);
 
-        var first = await conn.ReceiveAsync(ct).ConfigureAwait(false);
+        // A server that never answers hello is treated as a dropped connection: the caller backs off and tries again.
+        WireReceive first;
+        using (var handshake = CancellationTokenSource.CreateLinkedTokenSource(ct))
+        {
+            handshake.CancelAfter(options.HandshakeTimeout);
+            try
+            {
+                first = await conn.ReceiveAsync(handshake.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                return null;
+            }
+        }
         if (first.IsClosed) return first.CloseCode;
         var welcomeEnv = codec.Decode(first.Frame.Span);
         if (welcomeEnv.T != WireTypes.Welcome) throw new WireFormatException("Expected welcome.");
         var welcome = codec.DecodePayload<Welcome>(welcomeEnv);
+        // Doc 90 section 4.4: a different hash means the offered lists were changed on the way; close and say so.
+        if (transports is not null && welcome.OfferHash is { } hash
+            && !string.Equals(hash, WireNegotiator.OfferHash(transports, offered), StringComparison.Ordinal))
+        {
+            return WireCloseCodes.BadFrame;
+        }
+
+        if (transport is IWireOfferSink sink) sink.OffersReceived(welcome.Offers);
         try
         {
             options.OnWelcome?.Invoke(welcome);
@@ -256,7 +311,8 @@ public sealed class WireClient(
         {
             _connection = conn;
             streams = [.. _streams];
-            resend = [.. _pending.Values];
+            // A request that was cancelled while the socket was down is not sent again.
+            resend = [.. _pending.Values.Where(p => !p.Completion.Task.IsCompleted)];
         }
 
         if (streams.Length > 0) await SendSubscribeAsync(conn, streams, ct).ConfigureAwait(false);
@@ -378,6 +434,12 @@ public sealed class WireClient(
     private void Apply(WireGcMessage m)
     {
         string stream = WireStreams.Gc(m.GcId);
+        // A message for a stream this client no longer holds (unsubscribed, or revoked) is dropped, not delivered.
+        lock (_gate)
+        {
+            if (!_streams.Contains(stream)) return;
+        }
+
         var cur = cursors.Load(stream);
         if (m.N <= cur.After && m.Ev <= cur.EditAfter) return;
         cursors.Save(new StreamCursor(stream, Math.Max(cur.After, m.N), Math.Max(cur.EditAfter, m.Ev)));

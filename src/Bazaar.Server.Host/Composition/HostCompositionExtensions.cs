@@ -2,12 +2,12 @@ using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Secrets;
 using Bazaar.Search;
 using Bazaar.Server.Agents.LoopGuard;
+using Bazaar.Server.Agents.Recovery;
+using Bazaar.Server.BackupPolicy;
 using Bazaar.Server.Components.Backup;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Gateway.Usage;
-using Bazaar.Server.Host.Recovery;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.LoopGuard;
 using Bazaar.Server.LoopGuard.Postgres;
@@ -21,11 +21,17 @@ using Bazaar.Server.Providers.Windows.Postgres;
 using Bazaar.Server.PsychWard;
 using Bazaar.Server.PsychWard.Postgres;
 using Bazaar.Server.Reputation.Postgres;
+using Bazaar.Server.ReviewLedger;
+using Bazaar.Server.ReviewLedger.Postgres;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Taint;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Souls.Postgres;
+using Bazaar.Server.Status;
+using Bazaar.Server.Status.Http;
+using Bazaar.Server.Souls.Postgres.Retirement;
 using Bazaar.Server.WebAdmin;
+using Bazaar.Server.Remote.Wire;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
@@ -41,10 +47,9 @@ public static class HostCompositionExtensions
     public static IServiceCollection AddBazaarHostRuntime(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.AddOptions<BazaarStatusOptions>().Bind(configuration.GetSection(BazaarStatusOptions.SectionName)).ValidateOnStart();
-        services.AddSingleton<IValidateOptions<BazaarStatusOptions>, BazaarStatusOptionsValidator>();
         services.AddOptions<BazaarReadinessOptions>().Bind(configuration.GetSection(BazaarReadinessOptions.SectionName));
         services.TryAddSingleton<HostState>();
+        services.TryAddSingleton<IHostStartState>(sp => sp.GetRequiredService<HostState>());
         services.TryAddSingleton<IAdminStatusSource, HostAdminStatusSource>();
         services.TryAddSingleton<HostExitCode>();
         // Managed PostgreSQL (packaging.md P5). External mode is the default and leaves the configured secret reference in charge.
@@ -68,6 +73,7 @@ public static class HostCompositionExtensions
         services.AddSingleton<IReadinessCheck, InstanceLockReadinessCheck>();
         services.AddSingleton<IReadinessCheck, ProviderReadinessCheck>();
         services.AddHostedService<StartupSequence>();
+        services.AddHostedService<InstanceLockWatchdog>();
 
         // The doc 51 status port, and its file for the resident TUI (doc 58). An explicitly empty Bazaar:Ops:StatusFile turns the file off.
         services.TryAddSingleton<IAdminStatusSource, HostAdminStatusSource>();
@@ -124,35 +130,7 @@ public static class HostCompositionExtensions
             services.AddSingleton<IServiceHostProvider>(serviceHost);
         }
 
-        // Sealed bootstrap file identity (doc 61): the OS provider reads file identity for imports, chosen here by OS.
-        if (OperatingSystem.IsWindows())
-        {
-            Bazaar.Server.SealedBootstrap.WindowsSealedBootstrapServices.AddWindowsSealedBootstrapProviders(services);
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            Bazaar.Server.SealedBootstrap.LinuxSealedBootstrapServices.AddLinuxSealedBootstrapProviders(services);
-        }
-
-        // Sealed passport folder access (doc 61): owner-only folders and the root check, chosen here by OS.
-        if (OperatingSystem.IsWindows())
-        {
-            Bazaar.Server.SealedPassport.Windows.SealedPassportWindowsServiceCollectionExtensions.AddSealedPassportWindows(services);
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            Bazaar.Server.SealedPassport.Linux.SealedPassportLinuxServiceCollectionExtensions.AddSealedPassportLinux(services);
-        }
-
-        // Sealed storage zeroer (doc 61): the OS provider registers itself with the static wipe helpers, so it is chosen here by OS.
-        if (OperatingSystem.IsWindows())
-        {
-            Bazaar.Server.SealedStorage.Windows.WindowsSealedStorageExtensions.AddSecureFileZeroer(services);
-        }
-        else if (OperatingSystem.IsLinux())
-        {
-            Bazaar.Server.SealedStorage.Linux.LinuxSealedStorageExtensions.AddSecureFileZeroer(services);
-        }
+        // The sealed storage file zeroer is registered by the sealed-storage OS provider components (doc 61), each behind its own OS guard.
 
         if (OperatingSystem.IsWindows())
         {
@@ -172,50 +150,17 @@ public static class HostCompositionExtensions
     }
 
     /// <summary>
-    /// Wire connection manager and codec, with a fail-closed authenticator until the Identity Service supplies the real one.
-    /// The socket endpoint (<c>UseBazaarWire</c>) is not mapped yet: it waits for authentication.
+    /// Wire connection manager and codec, and the connection authenticator (doc 02, doc 32 section 5). The socket route is mapped by each transport
+    /// module (<c>WireTransportEndpoints</c>). Which authenticator answers is an explicit choice, in this order: the development authenticator
+    /// only when <c>Bazaar:DevAuth:Enabled</c> registered it (<c>AddBazaarDevAuth</c> runs first); otherwise the access-token authenticator
+    /// when the remote wire part is composed (<c>AddBazaarRemoteWire</c>, from <c>AddBazaarRemoteAuth</c>); otherwise one that refuses every
+    /// credential, so nothing unauthenticated is ever accepted.
     /// </summary>
     public static IServiceCollection AddBazaarHostWire(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddBazaarWire(configuration);
-        services.TryAddSingleton<IConnectionAuthenticator, DenyAllAuthenticator>();
-        return services;
-    }
-
-    /// <summary>Taint policy, loop guard and usage accounting. In-memory stores stand in until the database repositories (GW3, GW8) are wired.</summary>
-    public static IServiceCollection AddBazaarAgentSafety(this IServiceCollection services, IConfiguration configuration)
-    {
-        ArgumentNullException.ThrowIfNull(configuration);
-        services.TryAddSingleton(TaintPolicy.Default);
-        services.TryAddSingleton(TimeProvider.System);
-        services.AddOptions<LoopGuardOptions>()
-            .BindConfiguration(LoopGuardOptions.SectionName)
-            .Validate(options =>
-            {
-                try
-                {
-                    options.Validate();
-                    return true;
-                }
-                catch (ArgumentException)
-                {
-                    return false;
-                }
-            }, "Loop guard limits are invalid.");
-        services.TryAddSingleton<ILoopGuard>(sp => new LoopGuardFacade(
-            sp.GetRequiredService<TimeProvider>(),
-            sp.GetRequiredService<IOptions<LoopGuardOptions>>().Value));
-        services.TryAddSingleton<IUsageStore, InMemoryUsageStore>();
-        services.TryAddSingleton<UsageRecorder>();
-        services.AddBazaarSoulBindingsPostgres();
-        services.AddBazaarSoulVersioningPostgres();
-        services.AddBazaarPsychWard();
-        services.AddBazaarPsychWardPostgres();
-        services.AddReputationPostgres();
-        services.AddBazaarOutcomeLedger();
-        services.AddOutcomeLedgerPostgres();
-        services.AddBazaarLoopGuardPostgres();
-        services.AddBazaarLoopTripHandling();
+        services.TryAddSingleton<IConnectionAuthenticator>(sp =>
+            sp.GetService<AccessTokenConnectionAuthenticator>() is { } production ? production : new DenyAllAuthenticator());
         return services;
     }
 
@@ -252,7 +197,8 @@ internal sealed class SettingsBackupOffsiteOptions(ISettingStore settings) : IBa
         await settings.GetAsync(BackupSettings.OffsiteRepository, cancellationToken: ct).ConfigureAwait(false),
         await settings.GetAsync(BackupSettings.OffsiteCredentialsRef, cancellationToken: ct).ConfigureAwait(false),
         await settings.GetAsync(_includeCookieProfiles, cancellationToken: ct).ConfigureAwait(false),
-        await settings.GetAsync(BackupSettings.OffsiteDirectory, cancellationToken: ct).ConfigureAwait(false));
+        await settings.GetAsync(BackupSettings.OffsiteDirectory, cancellationToken: ct).ConfigureAwait(false),
+        await settings.GetAsync(BackupPolicySettings.Target, cancellationToken: ct).ConfigureAwait(false));
 }
 
 /// <summary>

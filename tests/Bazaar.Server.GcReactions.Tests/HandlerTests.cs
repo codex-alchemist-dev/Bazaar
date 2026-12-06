@@ -38,9 +38,11 @@ public class HandlerTests
         _log.Messages.UnionWith([3L, 4L]);
     }
 
-    private GcReactHandler React() => new(_log, _access, _log, _broadcaster, _limiter, _options);
+    private Cdax.Settings.ISettingStore? _settings;
 
-    private GcReactionsHandler Reactions() => new(_access, _log);
+    private GcReactHandler React() => new(_log, _access, _log, _broadcaster, _limiter, _options, _settings);
+
+    private GcReactionsHandler Reactions() => new(_access, _log, _options);
 
     private GcTypingHandler Typing() => new(_access, _tracker, _broadcaster, _options);
 
@@ -59,6 +61,129 @@ public class HandlerTests
 
     private async Task<WireReply> ReactAsync(FakeConnection who, long target, string emoji, bool add = true, string id = "req-1") =>
         await React().HandleAsync(Context(who, WireTypes.GcReact, new GcReact(_gc, target, emoji, add), id), CancellationToken.None);
+
+    private async Task<GcReactionsReply> ReadStateAsync(long? afterN) =>
+        Decode<GcReactionsReply>(await Reactions().HandleAsync(
+            Context(Connect(_ada), WireTypes.GcReactions, new GcReactionsRequest(_gc, afterN)), CancellationToken.None));
+
+    [Fact]
+    public async Task A_small_gc_is_answered_whole_with_no_next_page()
+    {
+        _log.Seed(1, _ada, 3);
+        _log.Seed(2, _bob, 4);
+
+        var reply = await ReadStateAsync(null);
+
+        Assert.Null(reply.NextAfterN);
+        Assert.Equal([3L, 4L], reply.Items.Select(i => i.TargetN));
+    }
+
+    [Fact]
+    public async Task A_big_gc_is_paged_on_message_boundaries_and_the_pages_add_up()
+    {
+        _options.ReplyMaxRows = 3;
+        long seq = 0;
+        foreach (var target in new long[] { 3, 4, 5, 6 })
+        {
+            _log.Seed(++seq, _ada, target, "a");
+            _log.Seed(++seq, _bob, target, "b");
+        }
+
+        var first = await ReadStateAsync(null);
+        // Rows read: 3a 3b 4a (cap) + 4b (extra): message 4 is cut, so only message 3 is returned.
+        Assert.Equal(3, first.NextAfterN);
+        Assert.Equal([3L, 3L], first.Items.Select(i => i.TargetN));
+
+        var second = await ReadStateAsync(first.NextAfterN);
+        Assert.Equal(4, second.NextAfterN);
+        Assert.Equal([4L, 4L], second.Items.Select(i => i.TargetN));
+
+        var third = await ReadStateAsync(second.NextAfterN);
+        Assert.Equal(5, third.NextAfterN);
+        Assert.Equal([5L, 5L], third.Items.Select(i => i.TargetN));
+
+        var fourth = await ReadStateAsync(third.NextAfterN);
+        Assert.Null(fourth.NextAfterN);
+        Assert.Equal([6L, 6L], fourth.Items.Select(i => i.TargetN));
+    }
+
+    [Fact]
+    public async Task One_message_above_the_cap_is_returned_whole_not_as_nothing()
+    {
+        _options.ReplyMaxRows = 2;
+        for (var i = 1; i <= 4; i++)
+            _log.Seed(i, Guid.NewGuid(), 3, "a");
+        _log.Seed(5, _ada, 4, "z");
+
+        var first = await ReadStateAsync(null);
+
+        Assert.Equal(3, first.NextAfterN);
+        Assert.Equal(4, Assert.Single(first.Items).By.Count);
+        var second = await ReadStateAsync(3);
+        Assert.Null(second.NextAfterN);
+        Assert.Equal(4, Assert.Single(second.Items).TargetN);
+    }
+
+    [Fact]
+    public async Task A_read_that_ends_exactly_at_the_cap_is_complete()
+    {
+        _options.ReplyMaxRows = 2;
+        _log.Seed(1, _ada, 3, "a");
+        _log.Seed(2, _ada, 4, "a");
+
+        var reply = await ReadStateAsync(null);
+
+        Assert.Null(reply.NextAfterN);
+        Assert.Equal(2, reply.Items.Count);
+    }
+
+    [Fact]
+    public void Reply_max_rows_is_validated()
+    {
+        Assert.Equal(5000, new GcReactionsOptions().ReplyMaxRows);
+        Assert.NotEmpty(GcReactionsOptionsReader.Validate(new GcReactionsOptions { ReplyMaxRows = 5 }));
+        Assert.Empty(GcReactionsOptionsReader.Validate(new GcReactionsOptions { ReplyMaxRows = 100 }));
+    }
+
+    [Fact]
+    public async Task The_settings_registry_owns_the_reaction_limits_when_a_store_is_registered()
+    {
+        var ada = Connect(_ada);
+        _settings = new ReactionSettingsStore(enabled: false);
+
+        var off = await ReactAsync(ada, 3, "👍");
+
+        Assert.False(off.IsOk);
+        Assert.Empty(_log.Appended);
+
+        _settings = new ReactionSettingsStore(enabled: true);
+        Assert.True((await ReactAsync(ada, 3, "👍")).IsOk);
+    }
+
+    [Fact]
+    public async Task A_settings_store_that_cannot_answer_leaves_the_configured_limits()
+    {
+        _settings = new ReactionSettingsStore(enabled: false, fail: true);
+
+        Assert.True((await ReactAsync(Connect(_ada), 3, "👍")).IsOk);
+    }
+
+    private sealed class ReactionSettingsStore(bool enabled, bool fail = false) : Cdax.Settings.ISettingStore
+    {
+        public Task<T> GetAsync<T>(Cdax.Settings.SettingKey<T> key, string scopeId = "", CancellationToken cancellationToken = default)
+        {
+            if (fail)
+                throw new InvalidOperationException("down");
+            object value = key.Name == GcReactionSettings.EnabledKey.Name ? enabled : key.Default!;
+            return Task.FromResult((T)value);
+        }
+
+        public Task<Cdax.Settings.SettingWriteResult> SetAsync<T>(Cdax.Settings.SettingKey<T> key, T value, Cdax.Settings.SettingActor actor, string scopeId = "", CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<Cdax.Settings.SettingWriteResult> SetJsonAsync(string key, System.Text.Json.JsonElement value, Cdax.Settings.SettingActor actor, string scopeId = "", CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+    }
 
     [Fact]
     public async Task A_member_adds_a_reaction_as_one_event_with_the_message_as_its_target()
@@ -432,6 +557,13 @@ public class HandlerTests
             throw new NotSupportedException();
 
         public Task<bool> MessageExistsAsync(Guid gcId, long n, CancellationToken ct) => Task.FromResult(Messages.Contains(n));
+
+        public void Seed(long seq, Guid author, long target, string emoji = "x") =>
+            _rows.Add(new ReactionEventRow(seq, author, target, emoji, true));
+
+        public Task<IReadOnlyList<ReactionEventRow>> ReadPageAsync(Guid gcId, long? afterN, int maxRows, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<ReactionEventRow>>(
+                [.. _rows.Where(r => afterN is null || r.TargetN > afterN).OrderBy(r => r.TargetN).ThenBy(r => r.Seq).Take(maxRows)]);
 
         public Task<IReadOnlyList<ReactionEventRow>> ReadAsync(Guid gcId, long? targetN, long? afterN, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<ReactionEventRow>>(

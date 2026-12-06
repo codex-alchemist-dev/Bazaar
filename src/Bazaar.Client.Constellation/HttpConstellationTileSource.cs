@@ -29,7 +29,7 @@ public sealed class HttpConstellationTileSource(HttpClient http, Func<string?> c
     public static HttpConstellationTileSource Create(ServerEndpoint endpoint, HttpMessageHandler? handler = null)
     {
         ArgumentNullException.ThrowIfNull(endpoint);
-        var http = handler is null ? endpoint.CreateHttpClient() : new HttpClient(handler) { BaseAddress = endpoint.BaseAddress };
+        var http = endpoint.CreateHttpClient(handler);
         return new HttpConstellationTileSource(http, () => endpoint.Credential);
     }
 

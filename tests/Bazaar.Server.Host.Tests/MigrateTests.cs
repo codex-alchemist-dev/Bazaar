@@ -20,6 +20,7 @@ public sealed class MigrateTests(MigrateDb db) : IClassFixture<MigrateDb>
 
     private static IConfiguration Config() => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
+        ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
         ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-test-" + Guid.NewGuid().ToString("N")),
         ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + _envName,
     }).Build();
@@ -58,7 +59,7 @@ public sealed class MigrateTests(MigrateDb db) : IClassFixture<MigrateDb>
             await using var database = new DatabaseConnection(
                 Options.Create(new BazaarHostOptions { DataRoot = Path.GetTempPath(), DatabaseConnectionReference = "env:DB" }),
                 new BootstrapSecretResolver(_ => db.ConnectionString));
-            await new MigrationSchemaGate(database).EnsureCurrentAsync(TestContext.Current.CancellationToken);
+            await new MigrationSchemaGate(database, Config()).EnsureCurrentAsync(TestContext.Current.CancellationToken);
 
             // The GitHub module's component migration ran with the rest (doc 21 tables, namespace "github").
             await using var connection = new Npgsql.NpgsqlConnection(db.ConnectionString);

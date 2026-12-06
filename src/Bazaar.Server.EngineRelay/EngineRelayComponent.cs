@@ -1,5 +1,6 @@
 using Bazaar.Contracts.Engines;
 using Bazaar.Server.EngineDispatch;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Wire.Sync;
 using Cdax.Core;
@@ -23,13 +24,19 @@ public sealed class EngineRelayComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:engine-relay"]);
+        // Without the wire module there is no device connection: the target directory finds no target, the publisher refuses (every
+        // relayed call fails at once and fail closed) and the wire handlers and the stream gate are never resolved. The module still starts.
+        SoftDependsOn: ["wire"],
+        Provides: ["feature:engine-relay"],
+        Description: "Relays engine calls from Godot and Roblox adapters to the server; fails closed until grants and the GC recorder are composed.",
+        Tags: ["integration", "safety"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddBazaarEngineRelay();
@@ -74,4 +81,20 @@ internal sealed class FailingAuditLog : IAuditLog
 {
     public Task AppendAsync(AuditEntry e, CancellationToken ct = default) =>
         throw new InvalidOperationException("No audit log is composed.");
+}
+
+/// <summary>The relay target directory when the wire module is not installed: no device is ever connected, so a relayed call fails at once.</summary>
+internal sealed class NoRelayTargetDirectory : IRelayTargetDirectory
+{
+    /// <inheritdoc />
+    public ValueTask<string?> FindTargetDeviceAsync(CancellationToken ct) => ValueTask.FromResult<string?>(null);
+}
+
+/// <summary>The relay publisher when the wire module is not installed: nothing can be sent, so publishing fails.</summary>
+/// <param name="part">What is missing.</param>
+internal sealed class UnavailableRelayPublisher(Bazaar.Degradation.DegradedPart part) : IRelayPublisher
+{
+    /// <inheritdoc />
+    public ValueTask PublishAsync(string deviceId, EngineRelayRequestEvent relayEvent, CancellationToken ct) =>
+        throw new Bazaar.Degradation.PartUnavailableException(part);
 }

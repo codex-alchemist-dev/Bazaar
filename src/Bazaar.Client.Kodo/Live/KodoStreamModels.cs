@@ -14,7 +14,8 @@ public sealed record KodoSnapshotWire(
     string Underlying,
     int Score,
     string? JournalHead,
-    IReadOnlyList<KodoComponentWire> Components);
+    IReadOnlyList<KodoComponentWire> Components,
+    IReadOnlyList<KodoControlRow>? Controls = null);
 
 /// <summary>A change of the displayed state (doc 46 section 15.2).</summary>
 public sealed record KodoStateChangeWire(string Previous, string State, string Underlying);
@@ -90,5 +91,10 @@ public static class KodoStreamCodec
             s.Status.UnderlyingState ?? s.Status.State,
             s.Status.Score,
             s.JournalHead,
-            [.. s.Components.Select(c => new KodoComponentWire(c.Id, c.State, c.Cause, c.Since))]);
+            [.. s.Components.Select(c => new KodoComponentWire(c.Id, c.State, c.Cause, c.Since))],
+            [.. s.Status.Controls
+                .Select(c => KodoStatusMapper.TryParseControl(c.Control, out var control)
+                    ? new KodoControlRow(control, KodoStatusMapper.Label(control), c.Enabled, c.DisabledReason)
+                    : null)
+                .OfType<KodoControlRow>()]);
 }

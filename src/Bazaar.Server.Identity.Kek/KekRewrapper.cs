@@ -6,7 +6,10 @@ namespace Bazaar.Server.Identity.Kek;
 /// <summary>Outcome of one re-wrap pass. Succeeded means every live row now opens under the target KEK.</summary>
 public sealed record KekRewrapReport(int Scanned, int Rewrapped, int AlreadyCurrent, int Conflicts, IReadOnlyList<Guid> Failed)
 {
-    public bool Succeeded => Failed.Count == 0 && Conflicts == 0;
+    /// <summary>Keys of text-keyed rows that opened under neither KEK or failed verification (see <see cref="IKekKeyedRewrapStore"/>).</summary>
+    public IReadOnlyList<string> FailedKeys { get; init; } = [];
+
+    public bool Succeeded => Failed.Count == 0 && FailedKeys.Count == 0 && Conflicts == 0;
 }
 
 /// <summary>
@@ -40,14 +43,26 @@ public static class KekRewriter
     /// Re-wraps every live row of every store (GC person keys and Soul DEKs, for example) as one audited pass. The report totals
     /// all stores; row ids are Guids and never collide across tables in practice, and a failed id is still listed once.
     /// </summary>
-    public static async Task<KekRewrapReport> RunAsync(
+    public static Task<KekRewrapReport> RunAsync(
         IKekProvider from,
         IKekProvider to,
         IReadOnlyList<IKekRewrapStore> stores,
         IKekAuditSink audit,
         int batchSize = 200,
+        CancellationToken ct = default) =>
+        RunAsync(from, to, stores, [], audit, batchSize, ct);
+
+    /// <summary>Re-wraps the Guid-keyed stores and the text-keyed stores (the secret store's scope keys) in one pass and one audit pair.</summary>
+    public static async Task<KekRewrapReport> RunAsync(
+        IKekProvider from,
+        IKekProvider to,
+        IReadOnlyList<IKekRewrapStore> stores,
+        IReadOnlyList<IKekKeyedRewrapStore> keyedStores,
+        IKekAuditSink audit,
+        int batchSize = 200,
         CancellationToken ct = default)
     {
+        ArgumentNullException.ThrowIfNull(keyedStores);
         ArgumentNullException.ThrowIfNull(from);
         ArgumentNullException.ThrowIfNull(to);
         ArgumentNullException.ThrowIfNull(stores);
@@ -96,7 +111,42 @@ public static class KekRewriter
             }
         }
 
-        var report = new KekRewrapReport(scanned, rewrapped, current, conflicts, failed);
+        var failedKeys = new List<string>();
+        foreach (var store in keyedStores)
+        {
+            string? cursor = null;
+            while (true)
+            {
+                var batch = await store.ListLiveWrapsAsync(cursor, batchSize, ct).ConfigureAwait(false);
+                if (batch.Count == 0)
+                    break;
+
+                foreach (var row in batch)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    scanned++;
+                    cursor = row.Key;
+
+                    if (string.Equals(row.KekId, to.KekId, StringComparison.Ordinal) && await OpensUnderKeyed(to, row, ct).ConfigureAwait(false))
+                    {
+                        current++;
+                        continue;
+                    }
+
+                    switch (await MoveKeyedAsync(from, to, store, row, ct).ConfigureAwait(false))
+                    {
+                        case RowOutcome.Rewrapped: rewrapped++; break;
+                        case RowOutcome.Conflict: conflicts++; break;
+                        default: failedKeys.Add(row.Key); break;
+                    }
+                }
+
+                if (batch.Count < batchSize)
+                    break;
+            }
+        }
+
+        var report = new KekRewrapReport(scanned, rewrapped, current, conflicts, failed) { FailedKeys = failedKeys };
         await audit.RecordAsync(
             CompletedAuditKind,
             Payload(
@@ -106,7 +156,7 @@ public static class KekRewriter
                 ("rewrapped", report.Rewrapped),
                 ("already_current", report.AlreadyCurrent),
                 ("conflicts", report.Conflicts),
-                ("failed", report.Failed.Count),
+                ("failed", report.Failed.Count + report.FailedKeys.Count),
                 ("succeeded", report.Succeeded)),
             ct).ConfigureAwait(false);
         return report;
@@ -157,6 +207,62 @@ public static class KekRewriter
         {
             if (plain is not null)
                 CryptographicOperations.ZeroMemory(plain);
+        }
+    }
+
+    private static async Task<RowOutcome> MoveKeyedAsync(IKekProvider from, IKekProvider to, IKekKeyedRewrapStore store, KekKeyedWrapRecord row, CancellationToken ct)
+    {
+        byte[]? plain = null;
+        try
+        {
+            try
+            {
+                plain = await from.UnwrapAsync(from.KekId, row.Wrapped, row.AssociatedDataFor(from.KekId), ct).ConfigureAwait(false);
+            }
+            catch (KekUnwrapException)
+            {
+                return RowOutcome.Failed; // Opens under neither KEK: left alone and reported.
+            }
+
+            var aad = row.AssociatedDataFor(to.KekId);
+            var replacement = await to.WrapAsync(plain, aad, ct).ConfigureAwait(false);
+            var check = await to.UnwrapAsync(to.KekId, replacement, aad, ct).ConfigureAwait(false);
+            try
+            {
+                if (!CryptographicOperations.FixedTimeEquals(check, plain))
+                    return RowOutcome.Failed;
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(check);
+            }
+
+            return await store.ReplaceWrapAsync(row.Key, row.Wrapped, replacement, to.KekId, ct).ConfigureAwait(false)
+                ? RowOutcome.Rewrapped
+                : RowOutcome.Conflict;
+        }
+        catch (KekUnwrapException)
+        {
+            return RowOutcome.Failed;
+        }
+        finally
+        {
+            if (plain is not null)
+                CryptographicOperations.ZeroMemory(plain);
+        }
+    }
+
+    private static async Task<bool> OpensUnderKeyed(IKekProvider kek, KekKeyedWrapRecord row, CancellationToken ct)
+    {
+        try
+        {
+            var plain = await kek.UnwrapAsync(kek.KekId, row.Wrapped, row.AssociatedDataFor(kek.KekId), ct).ConfigureAwait(false);
+            CryptographicOperations.ZeroMemory(plain);
+            return true;
+        }
+        catch (KekUnwrapException)
+        {
+            return false;
         }
     }
 

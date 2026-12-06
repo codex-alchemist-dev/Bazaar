@@ -18,7 +18,7 @@ public static class VaultEndpoints
     private const int _maxQueryLength = 200;
 
     /// <summary>
-    /// Maps both routes behind the host's guard (<c>HttpSurfaceEndpoints.Guarded</c>: plaintext refusal, bearer check, rate
+    /// Maps both routes behind the host's guard (<c>HttpCallerGuard.Guarded</c>: plaintext refusal, bearer check, rate
     /// bucket), which runs the route with the signed-in principal. Services are looked up per request, so a missing one answers 503.
     /// </summary>
     public static IEndpointRouteBuilder MapBazaarVaultRoutes(
@@ -29,6 +29,24 @@ public static class VaultEndpoints
         routes.MapGet("/vault/search", Route(guard, SearchVaultAsync));
         routes.MapGet("/vault/doc", Route(guard, ReadVaultDocAsync));
         return routes;
+    }
+
+    /// <summary>
+    /// The Vault the request names, or this instance's own Vault (<c>Memory:Vault:VaultId</c>) when it names none or the empty id (doc 18:
+    /// the search route takes no vault). Clients have no other way to learn the id, so an unset one is the normal case for them.
+    /// </summary>
+    private static bool TryVaultId(HttpContext http, out Guid vaultId)
+    {
+        var asked = http.Request.Query["vault"].ToString();
+        if (asked.Length > 0 && Guid.TryParse(asked, out vaultId) && vaultId != Guid.Empty) return true;
+        if (asked.Length > 0 && !Guid.TryParse(asked, out _))
+        {
+            vaultId = Guid.Empty;
+            return false;
+        }
+
+        var configured = http.RequestServices.GetService<Microsoft.Extensions.Configuration.IConfiguration>()?["Memory:Vault:VaultId"];
+        return Guid.TryParse(configured, out vaultId) && vaultId != Guid.Empty;
     }
 
     // A RequestDelegate maps each route to the guard and the run without a lambda per route in the host.
@@ -47,11 +65,13 @@ public static class VaultEndpoints
         var services = http.RequestServices;
         var options = services.GetRequiredService<VaultHttpOptions>();
         var q = http.Request.Query;
-        if (!Guid.TryParse(q["vault"].ToString(), out var vaultId)) return Error(StatusCodes.Status400BadRequest, "bad_request");
+        if (!TryVaultId(http, out var vaultId)) return Error(StatusCodes.Status400BadRequest, "bad_request");
         var text = q["q"].ToString();
         var project = q["project"].ToString();
         var type = q["type"].ToString();
-        if (text.Length is 0 or > _maxQueryLength || project.Length > _maxQueryLength || type.Length > _maxQueryLength)
+        // Postgres text cannot hold a NUL character, so a parameter with one is refused here rather than failing in the database.
+        if (text.Length is 0 or > _maxQueryLength || project.Length > _maxQueryLength || type.Length > _maxQueryLength
+            || text.Contains('\0') || project.Contains('\0') || type.Contains('\0'))
             return Error(StatusCodes.Status400BadRequest, "bad_request");
         var limit = int.TryParse(q["limit"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var asked)
             ? Math.Clamp(asked, 1, options.SearchMaxResults)
@@ -95,7 +115,7 @@ public static class VaultEndpoints
     private static async Task<IResult> ReadVaultDocAsync(HttpContext http, PrincipalRef principal)
     {
         var q = http.Request.Query;
-        if (!Guid.TryParse(q["vault"].ToString(), out var vaultId)
+        if (!TryVaultId(http, out var vaultId)
             || !Guid.TryParse(q["doc"].ToString(), out var docId)
             || !int.TryParse(q["ordinal"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var ordinal))
             return Error(StatusCodes.Status400BadRequest, "bad_request");

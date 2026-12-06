@@ -5,16 +5,16 @@ namespace Bazaar.Contracts.Releases;
 /// <summary>Field checks shared by the release records. Every failure is an <see cref="ArgumentException"/> naming the parameter.</summary>
 internal static partial class ReleaseValidation
 {
-    [GeneratedRegex("^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(-(?<pre>[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*))?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(?<pre>[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*))?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?\\z", RegexOptions.CultureInvariant)]
     private static partial Regex SemVerPattern();
 
-    [GeneratedRegex("^(0|[1-9]\\d{0,8})\\.(0|[1-9]\\d{0,8})$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^(0|[1-9][0-9]{0,8})\\.(0|[1-9][0-9]{0,8})\\z", RegexOptions.CultureInvariant)]
     private static partial Regex ProtocolPattern();
 
     [GeneratedRegex("^[0-9A-Za-z][0-9A-Za-z._-]{0,31}$", RegexOptions.CultureInvariant)]
     private static partial Regex SchemaPattern();
 
-    [GeneratedRegex("^(alpha|beta|rc|dev)\\.(0|[1-9]\\d*)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^(alpha|beta|rc|dev)\\.(0|[1-9][0-9]*)\\z", RegexOptions.CultureInvariant)]
     private static partial Regex PreReleasePattern();
 
     public static string Known(string? value, IReadOnlyList<string> allowed, string name)
@@ -71,8 +71,7 @@ internal static partial class ReleaseValidation
         {
             ReleaseChannels.Stable or ReleaseChannels.Ltsc => pre.Length == 0,
             ReleaseChannels.Beta => tag is "beta" or "rc",
-            ReleaseChannels.Alpha => tag == "alpha",
-            ReleaseChannels.LatestCommit => tag == "dev",
+            ReleaseChannels.Nightly => tag == "dev",
             _ => false,
         };
         if (!ok)

@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Settings;
 using Cdax.Settings;
@@ -7,9 +8,9 @@ namespace Bazaar.Server.Tests.Settings;
 /// <summary>Constellation keys from doc 19: scope, defaults, bounds and value checks. Pure: no database.</summary>
 public sealed class ConstellationSettingsTests
 {
-    private static readonly SettingActor _operator = new("operator:dom", SettingRole.Operator);
-    private static readonly SettingActor _owner = new("owner:dom", SettingRole.Owner);
-    private static readonly SettingActor _agentActor = new("agent:charles", SettingRole.Agent);
+    private static readonly SettingActor _operator = new(Principal.User("operator-dom"), SettingRole.Operator);
+    private static readonly SettingActor _owner = new(Principal.User("owner-dom"), SettingRole.Owner);
+    private static readonly SettingActor _agentActor = new(Principal.User("agent-charles"), SettingRole.None);
 
     private static SettingEvaluation Eval(SettingDefinition definition, string json, SettingActor? actor = null)
     {
@@ -33,8 +34,8 @@ public sealed class ConstellationSettingsTests
         Assert.Equal(SettingScope.Install, ConstellationSettings.NodeCap.Scope);
         Assert.Equal(SettingScope.Install, ConstellationSettings.RingDepth.Scope);
         Assert.Equal(SettingScope.Install, ConstellationSettings.ScreenshotSources.Scope);
-        Assert.Equal(SettingScope.Project, ConstellationSettings.GitLayout.Scope);
-        Assert.Equal(SettingScope.Project, ConstellationSettings.OrbitRadius.Scope);
+        Assert.Equal(BazaarSettingScopes.Project, ConstellationSettings.GitLayout.Scope);
+        Assert.Equal(BazaarSettingScopes.Project, ConstellationSettings.OrbitRadius.Scope);
         Assert.Equal(SettingRole.Operator, ConstellationSettings.NodeCap.WhoMayChange);
         Assert.Equal(SettingRole.Owner | SettingRole.Operator, ConstellationSettings.GitLayout.WhoMayChange);
     }

@@ -106,3 +106,19 @@ public interface IOpsAuthorizer
 {
     Task<bool> MayUseOpsAsync(AdminIdentity identity, CancellationToken ct = default);
 }
+
+/// <summary>
+/// One open alert from the Alert module (doc 96), content-free: the tier and the kind token only, never text. The tier's name and rank
+/// come from the tier registry, so a renamed tier shows its new name. <see cref="TopRank"/> is the rank of the highest tier, so the
+/// TUI can colour by position (lowest green, highest red) without knowing how many tiers the operator configured.
+/// </summary>
+public sealed record OpsAlert(string Id, string TierKey, string TierName, int TierRank, int TopRank, string Kind, DateTimeOffset OpenedAt);
+
+/// <summary>
+/// The open alerts (doc 96 section 7, doc 58). Returns the alerts still Open (not acknowledged, not snoozed), most urgent first. A
+/// server without the Alert module has no implementation, or answers an empty list, and the TUI then shows nothing.
+/// </summary>
+public interface IOpsAlertSource
+{
+    Task<IReadOnlyList<OpsAlert>> ReadOpenAsync(int limit, CancellationToken ct = default);
+}

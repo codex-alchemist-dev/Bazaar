@@ -42,6 +42,8 @@ public sealed unsafe class VulkanSwapchain : IDisposable
     private byte[] _styleBytes = [];
     private byte[] _sectionBytes = [];
     private bool _sectionsDirty;
+    private byte[] _overlayBytes = [];
+    private bool _overlayDirty;
     private readonly bool _reversedZ;
     private ReversedZDepthTarget? _depthTarget;
     private bool _disposed;
@@ -149,6 +151,17 @@ public sealed unsafe class VulkanSwapchain : IDisposable
     }
 
     /// <summary>
+    /// Replaces the overlay vertices (bytes from <see cref="OverlayCanvas.Bytes"/>, drawn over the sections and under the nodes).
+    /// Like the sections, the bytes are uploaded at the next present, after the frame fence. Empty bytes clear the overlay.
+    /// </summary>
+    public void SetOverlay(ReadOnlySpan<byte> overlayBytes)
+    {
+        ThrowIfDisposed();
+        _overlayBytes = overlayBytes.ToArray();
+        _overlayDirty = true;
+    }
+
+    /// <summary>
     /// Acquires the next image, clears it to <paramref name="clear"/> and presents it.
     /// Returns false when the swapchain had to be rebuilt instead, so the caller can retry on the next tick.
     /// </summary>
@@ -194,6 +207,12 @@ public sealed unsafe class VulkanSwapchain : IDisposable
         {
             _pipeline.UploadSections(_sectionBytes);
             _sectionsDirty = false;
+        }
+
+        if (_overlayDirty)
+        {
+            _pipeline.UploadOverlay(_overlayBytes);
+            _overlayDirty = false;
         }
 
         RecordFrame(imageIndex, color, instanceCount, view);
@@ -574,6 +593,7 @@ public sealed unsafe class VulkanSwapchain : IDisposable
             _pipelineFormat = _format;
             _pipeline.UploadStyles(_styleBytes);
             _sectionsDirty = true;
+            _overlayDirty = true;
             _iconsDirty = _iconBytes.Length > 0;
         }
 

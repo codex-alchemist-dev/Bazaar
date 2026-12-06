@@ -19,7 +19,7 @@ public sealed record RyuseiBridgeResult(int Fired, int Armed, int Expired);
 public sealed class RyuseiEventBridge
 {
     private readonly IRyuseiEventStore _store;
-    private readonly RyuseiLimits _limits;
+    private readonly IRyuseiLimitsSource _limits;
     private readonly IRyuseiObservatory _observatory;
     private readonly IPsychWardAdmission _ward;
 
@@ -28,15 +28,15 @@ public sealed class RyuseiEventBridge
     /// <param name="ward">The Psych Ward hook for guard trips (doc 38, WP-R8). Null admits nobody, as the tick does by default.</param>
     public RyuseiEventBridge(
         IRyuseiEventStore store,
-        RyuseiLimits? limits = null,
+        IRyuseiLimitsSource? limits = null,
         IRyuseiObservatory? observatory = null,
         IPsychWardAdmission? ward = null)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;
-        _limits = limits ?? new RyuseiLimits();
+        _limits = limits ?? new FixedRyuseiLimitsSource(new RyuseiLimits());
         _observatory = observatory ?? NullRyuseiObservatory.Instance;
-        _ward = ward ?? new NoOpPsychWardAdmission();
+        _ward = ward ?? new UnavailablePsychWardAdmission();
     }
 
     /// <summary>Applies one event to every matching active event and watcher trigger. Commits once.</summary>
@@ -44,7 +44,8 @@ public sealed class RyuseiEventBridge
     {
         ArgumentNullException.ThrowIfNull(evt);
 
-        var applied = await _store.ApplyAsync(evt, now, _limits, ct).ConfigureAwait(false);
+        var limits = await _limits.GetAsync(ct).ConfigureAwait(false);
+        var applied = await _store.ApplyAsync(evt, now, limits, ct).ConfigureAwait(false);
 
         // The Psych Ward hook and the fires run after the commit, as in the tick: a trip and its pause are already durable.
         foreach (var admission in applied.Admissions)

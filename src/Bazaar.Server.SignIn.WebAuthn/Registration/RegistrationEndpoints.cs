@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Bazaar.Server.Security.Audit;
-using Bazaar.Server.SignIn.WebAuthn.Credentials;
+using Cdax.Identity.Passkeys;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -52,14 +52,15 @@ public static class RegistrationEndpoints
             ? null
             : await AuthorizeBeginAsync(ctx, options, request.BootstrapCode);
 
-        if (request is null || principal is not { } who || SanitizeLabel(request.Label) is not { } label)
+        if (request is null || principal is not { } who || SanitizeLabel(request.Label) is not { } label
+            || !await services.GetRequiredService<IRegistrationPrincipalDirectory>().IsActivePersonAsync(who.PrincipalId, ctx.RequestAborted))
         {
             await DeniedAsync(ctx, now, "begin");
             return;
         }
 
         var challenge = services.GetRequiredService<RegistrationChallengeStore>().Issue(who.PrincipalId, label, who.ViaBootstrap, now);
-        var existing = await services.GetRequiredService<IPasskeyCredentialStore>().ListCredentialIdsAsync(who.PrincipalId, ctx.RequestAborted);
+        var existing = await services.GetRequiredService<IPasskeyCredentialStore>().CredentialIdsAsync(who.PrincipalId, ctx.RequestAborted);
         var response = new BeginResponse(
             challenge.Id,
             challenge.Challenge,
@@ -95,22 +96,23 @@ public static class RegistrationEndpoints
             ? null
             : services.GetRequiredService<AttestationVerifier>().Verify(challenge.Challenge, request.Attestation);
 
-        if (challenge is null || verified is null || !await StillAuthorizedAsync(ctx, options, challenge))
+        if (challenge is null || verified is null || !await StillAuthorizedAsync(ctx, options, challenge)
+            || !await services.GetRequiredService<IRegistrationPrincipalDirectory>().IsActivePersonAsync(challenge.PrincipalId, ctx.RequestAborted))
         {
             await DeniedAsync(ctx, now, "finish");
             return;
         }
 
         var store = services.GetRequiredService<IPasskeyCredentialStore>();
-        var credential = new StoredPasskeyCredential(
-            Guid.CreateVersion7(now),
-            challenge.PrincipalId,
-            Guid.CreateVersion7(now),
-            verified.CredentialId,
-            verified.PublicKey,
-            verified.SignCount,
-            challenge.Label,
-            now);
+        var credential = new PasskeyCredential(
+            Id: Guid.CreateVersion7(now),
+            HumanId: challenge.PrincipalId,
+            CredentialId: verified.CredentialId,
+            PublicKey: verified.PublicKey,
+            SignCount: verified.SignCount,
+            DeviceId: Guid.CreateVersion7(now),
+            Label: challenge.Label,
+            CreatedAt: now);
         if (!await store.AddAsync(credential, ctx.RequestAborted))
         {
             await DeniedAsync(ctx, now, "finish");

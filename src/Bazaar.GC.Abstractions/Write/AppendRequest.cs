@@ -81,6 +81,13 @@ public sealed record AppendRequest(
     public MembershipChange? Membership { get; init; }
 
     /// <summary>
+    /// [PROPOSED] A change of the GC's archived state written together with this <c>system</c> event, or null. The writer sets or
+    /// clears <c>archived_at</c> in the same transaction as the event, and an <see cref="GcArchiveChange.Unarchive"/> is the one
+    /// write an archived GC accepts. Nothing is deleted.
+    /// </summary>
+    public GcArchiveChange? Archive { get; init; }
+
+    /// <summary>
     /// The head the caller planned against. When set and the head under the lock differs, the writer throws
     /// <see cref="GcStaleHeadException"/> and writes nothing. A repeat of an earlier key is still answered with the original.
     /// </summary>
@@ -109,6 +116,23 @@ public sealed record AppendRequest(
     /// A repeat of an earlier key returns the original event with its original stamp.
     /// </summary>
     public SoulRef? Soul { get; init; }
+
+    /// <summary>
+    /// The agent turn whose final text this message is (doc 01 "Turn link on a message", PROPOSED), set by the server from the
+    /// agent post path, never from client input. Only an agent-authored <c>message</c> event carries one. It is stored on the
+    /// message row once, at insert, so the cost chip can join usage on it; a repeat of an earlier key keeps the original row.
+    /// </summary>
+    public Guid? TurnId { get; init; }
+}
+
+/// <summary>[PROPOSED] How an event changes the archived state of its GC.</summary>
+public enum GcArchiveChange
+{
+    /// <summary>Sets <c>archived_at</c> to the event's time.</summary>
+    Archive,
+
+    /// <summary>Clears <c>archived_at</c>.</summary>
+    Unarchive,
 }
 
 /// <summary>The stored identity of an appended event.</summary>

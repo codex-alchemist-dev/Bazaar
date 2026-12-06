@@ -430,7 +430,7 @@ Note: this round is numbered 23 as the owner asked. Rounds 23 (2026-11-11) and 2
 
 | Decision | Status | Docs |
 |---|---|---|
-| Soul data, agent memory working copies, cookie and Passport profiles and host bootstrap values are encrypted on disk with authenticated encryption under the KEK, and edits from outside Bazaar are detected on read and fail closed. Owner message `cmsg_01MC1BkUhiVHzqr38uyxWzeHKwHGpbCxbmcQVzZBXGVhhR` (2026-11-19): "soul data should be encrypted in their folders and shouldn't be able to be manually edited from the outside ... as well as any data that needs security like that." | DECIDED (owner) | 61, 07, 14 |
+| Soul data, agent memory working copies, cookie and Passport profiles and host bootstrap values are encrypted on disk with authenticated encryption under the KEK, and edits from outside Bazaar are detected on read and fail closed. Owner message `cmsg_01MC1BkUhiVHzqr38uyxWzeHKwHGpbCxbmcQVzZBXGVhhR` (2026-11-19): "soul data should be encrypted in their folders and shouldn't be able to be manually edited from the outside ... as well as any data that needs security like that." | DECIDED (owner); **not yet enforced for Soul data and agent memory as of 2026-11-30** (those modules still write plaintext; the sealed ports exist, wiring in progress) | 61, 07, 14 |
 | Module `Bazaar.Server.SealedStorage` + `.Abstractions` (component id `sealed-storage`), reusing `IKekProvider`; not a new KEK, secret store or Vault. Security floor, not a setting. | DECIDED (follows the requirement) | 61, 40 |
 | Format and manifest mechanics (AES-256-GCM, path and generation in the AAD, sealed manifest, anchor) | PROPOSED | 61 |
 | Company Vault git history is sealed too; the KEK key file is sealed with an OS keyring where available (owner standing rules, relayed 2026-11-20) | DECIDED (mechanics PROPOSED) | 61 Q1, Q2 |
@@ -449,7 +449,7 @@ Note: this round is numbered 23 as the owner asked. Rounds 23 (2026-11-11) and 2
 | Unbound agent posts | Refused by default. The operator may turn the requirement off while onboarding (`gc.require_soul_binding`, configuration `Bazaar:Gc:AgentPost:RequireSoulBinding`, shipped default on). | 07 |
 | Loop-guard trip | Writes `guard_event`, one idempotent system notice and the Psych Ward hand-off (default no-op until doc 26 is built); the post is refused. | 06 |
 | Binding writers | `ISoulBindingAdmin.BindAsync` is for the hire flow, which does not exist on the server yet; `RetirementCoordinator` ends the binding first. Until a hire flow exists, an unbound agent cannot post with the default setting. | 06, 07 |
-| Not done in this change | Mention depth (needs the wake's depth on the inbox row, which doc 06 owns) and @here/@all agent broadcasts (needs the broadcast rate counter; #438 keeps them ignored). | 06, 01 |
+| Not done in this change | Mention depth (needs the wake's depth on the inbox row, which doc 06 owns). @here/@all were left out here and are now handled, see Round 46. | 06, 01 |
 
 ## Round 29 (2026-11-19): Encrypted data folder
 
@@ -587,3 +587,56 @@ See doc 06 "Wake loop default" and doc 38.
 | There is one KEK contract: `IKekProvider` in `Bazaar.Server.Identity.Kek.Abstractions`, key-id aware. `KekId` names the KEK new wraps use; `UnwrapAsync(keyId, wrapped, associatedData)` refuses a wrap made under a KEK id the provider does not hold. The duplicate `Bazaar.Secrets.Abstractions.IKekProvider` is removed, and `Bazaar.Secrets` uses the Identity contract directly | DECIDED (coordinator, 2026-11-29, per doc 40 canonical KEK) | 40, 14 |
 | Every KEK provider module (file, DPAPI, TPM, OpenBao, Linux keyring, Windows secret store, software reference) implements this one contract. `SecretsKekAdapter` is removed; no bridge remains | DECIDED | 40, 14, 61 |
 | Sealing and the secret store keep one custody path under the single host KEK, so a provider switch stays one re-wrap | DECIDED | 40, 61 |
+| The start-screen "since last seen" dashboard is its own module: `Bazaar.Server.Dashboard` (assembler and `GET /dashboard/since-last-seen`), `Bazaar.Server.Dashboard.Abstractions` (`IDashboardSectionSource`) and `Bazaar.Server.Dashboard.Gc` (unread GCs, messages and mentions from the GC catch-up read). Sections are pluggable and ordered by `client.dashboard.order`; the doc 27 default order (awaiting you first) is used where doc 28 lists unread and mentions first | PROPOSED (agent, 2026-11-30; owner to confirm the order and the route) | 02, 27, 28 |
+
+## Round 42 (2026-11-30): required data volume, owner approval verifier
+
+| Item | Decision | Docs |
+|---|---|---|
+| The data volume guard is on for every host start. No boot root means refusal, exit 78. The only exception is the development opt-out (`DOTNET_ENVIRONMENT=Development` plus `Bazaar:Host:DataVolume:DevOptOut=true`), which is audited at every start | PROPOSED (owner approval pending). It applies the DECIDED owner requirement of 2026-11-19 (hard install requirement, refuse to start); the opt-out is new | 63 sections 5, 8, 10 |
+| Stored module permission approvals are verified through `Bazaar.Install.OwnerApproval` over the owner device key registry; the publisher trust store is durable in `Bazaar.Install.Postgres` | PROPOSED (owner approval pending). It implements the DECIDED rule D9; the adapter and store layout are build detail | 42 D9, 48 section 1, 32 section 5a |
+
+## Round 43 (2026-11-30): memory lives in Constellation
+
+The round number is set at merge; other open PRs also add rounds. This entry applies DECIDED doc 19 "Agent memory governance" (owner, 2026-11-13) to the code layout. It adds no new owner ruling.
+
+| Item | Decision | Docs |
+|---|---|---|
+| Agent memory and GraphDRAG belong to the Constellation family, not a separate module. `Bazaar.Server.Memory` and `Bazaar.Server.Memory.Abstractions` are removed. Contract types are in `Bazaar.Constellation.Abstractions` (namespaces `Bazaar.Server.Constellation.Memory.*`), logic is in `Bazaar.Server.Constellation` under `Memory/`, and `IVaultAccess` and `VaultPathAccess` are in `Bazaar.Vault.Abstractions` (namespace `Bazaar.Server.Vault.Access`) | DECIDED (follows doc 19) | 19, 08 section 11, 40 |
+| There is no `memory` component id. `ConstellationComponent` (id `constellation`, also provides `feature:memory`) registers the memory vault; the `Memory:Vault:*` config keys are unchanged. Soft dependencies on `memory` become `constellation`, and `sealed-vault` depends on `constellation` | DECIDED (follows doc 19) | 08 section 11, 40 |
+| A memory note is one Vault document node in the one graph. The revision and edge tables keep append-only history and attributes keyed by `doc_id` (doc 19 requires correction and rollback to keep earlier versions); they are not a second node set | DECIDED (follows doc 19, C38) | 19, constellation-memory-graph.md |
+
+## Round 44 (2026-11-30): the secret store takes the host KEK, and old key tables fold into it
+
+All entries are PROPOSED, owner pending. They apply the DECIDED round 41 (one custody path) and the DECIDED 2026-11-16 KEK custody default; they do not change either.
+
+| Item | Proposal | Docs |
+|---|---|---|
+| The secret store has no custody setting of its own. `Bazaar:Secrets:Kek` and `Bazaar:Secrets:KekId` are removed (a stale value fails the start); the store wraps its scope keys under the one `IKekProvider` that `Bazaar:Identity:KekProvider` selects, so the Windows `dpapi` default reaches the store. `Bazaar:Secrets:Enabled` (default true) is the only switch | PROPOSED (owner pending) | 14, 40, 61 |
+| Each OS provider registers its own `IKekProviderRegistration` behind its own platform guard; the secret store composition does no OS check and, with no provider registered, fails closed when the store is first resolved | PROPOSED (owner pending) | 14 |
+| `ISecretStore` over `secret_scope_key` and `secret_record` is the one secret store. `soul_dek` is retired and `credential` loses its ciphertext columns (it stays as the registry), in three steps: copy (legacy rows untouched, marked `copied_at`), switch readers, drop in a later migration that refuses while a live row is uncopied. GitHub App keys and the signing key wraps move first | PROPOSED (owner pending) | 14 |
+| The Windows CNG KEK (`Bazaar.Secrets.Windows`, TPM where present) is not selectable: `identity.kek_provider` is the DECIDED enum `dpapi`, `file`, `tpm`, `openbao`, and a fifth value is the owner's call | OPEN (owner) | 14 |
+
+## Round 45 (2026-11-30): Identity gains an asymmetric signing key kind
+
+| Decision | Status | Docs |
+|---|---|---|
+| Identity holds named signing keys (purposes `export`, `status`, `update`) with create, rotate, sign, verify and public-key export. No method returns a private key. Keys are sealed under the one KEK, and rotation needs approval (floor on). Algorithms: ECDSA P-256 built in; Ed25519 is a contract value that needs a supplied engine, because the .NET base library has none | PROPOSED (owner pending) | 14, 44, 76, 77 |
+| Whether doc 77 `status.json.sig` may use ECDSA P-256 until an Ed25519 engine exists, and who holds the update signing key, are not decided here | OPEN (owner) | 46, 49, 77 |
+
+## Round 46 (2026-11-30): broadcast mentions (@here, @all) [PROPOSED, owner pending]
+
+| Decision | Detail | Docs |
+|---|---|---|
+| Broadcast mentions | Supersedes the "@here and @all are ignored" line of #438. The owner may always broadcast; a human co-member never; an agent only under `gc.broadcast_mentions = owner-and-agents-rate-limited` and within `gc.broadcast_mention_rate_per_hour` (default 2 [PROPOSED]) per GC and sender per hour. An allowed broadcast mentions every active member but the author (same `gc_mention` and inbox rows as individual mentions). A denied one is posted as plain text, not refused. | 01 |
+| Rate counter | In-memory sliding one-hour window per (GC, sender) in `Bazaar.Server.Mentions`, behind `IBroadcastRateCounter`; a restart resets it. A Postgres-backed count can replace it. | 01 |
+| Degradation | A missing or failing settings store, limit source or counter leaves owner-only in force. | 01 |
+| Not done | `@owner` for a non-member owner (the writer validates targets against active members) and human mention spans (the wire carries ids, no spans). Both need the owner's call on the wire contract. | 01 |
+
+## Round 47 (2026-12-06): the Constellation renderer is Vulkan only
+
+| Decision | Detail | Docs |
+|---|---|---|
+| No Skia fallback | Owner, 2026-12-06, in words: "Delete skia entirely" from the Constellation renderer, and "don't break anything in the project just for constellation.renderer". Supersedes the 2026-11-01 Skia-fallback decision (round 3 consequence line, docs 19 and 36). The Constellation and the Git Solar System draw with Vulkan only; `BAZAAR_CONSTELLATION_SKIA` and `ConstellationBackend.Skia` go away. Where no device or window attaches, the pane shows a hard error with the reason; software Vulkan is for headless CI and pixel tests only (owner follow-up, 2026-12-06). The Git Solar System draws through the same Vulkan backend (its scene is already a ConstellationScene); its Avalonia canvas is now only the input layer and draws nothing. | 19, 36, 49, 74 |
+| Avalonia.Skia stays | It is Avalonia's own renderer for chrome, Kanban, text panes, the Linux head and Avalonia.Headless. It is not part of this decision. | 27, 30, 36 |
+| Order of work | Linux (X11) and Android native surface hosts first, so no head loses its graph; then the Skia canvas, the backend selection Skia state and the env variable are deleted. | 19 |

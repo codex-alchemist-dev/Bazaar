@@ -15,7 +15,7 @@ public sealed class CalendarSettingsTests
         Assert.Contains("calendar.release_creators", names);
         Assert.Contains("calendar.display_timezone", names);
         Assert.True(BuiltInSettingRegistries.Known.TryGet("calendar.vacation_confirmer", out var confirmer));
-        Assert.True(confirmer!.Scope == SettingScope.Project && confirmer.ApprovalTier == ApprovalTier.Tier2);
+        Assert.True(confirmer!.Scope == BazaarSettingScopes.Project && confirmer.ApprovalTier == ApprovalTier.Tier2);
     }
 
     [Fact]

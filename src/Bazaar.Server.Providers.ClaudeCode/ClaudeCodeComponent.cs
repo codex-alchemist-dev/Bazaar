@@ -1,5 +1,6 @@
 using Bazaar.Server.Gateway.Adapters;
 using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 using Bazaar.Server.Secrets;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -22,18 +23,22 @@ public sealed class ClaudeCodeComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["gateway:provider:claude-code", "gateway:adapter:" + ClaudeCodeAdapter.WireName]);
+        SoftDependsOn: ["secrets", "degradation"],
+        Provides: ["gateway:provider:claude-code", "gateway:adapter:" + ClaudeCodeAdapter.WireName],
+        Description: "Runs Claude requests through the unmodified Claude Code CLI on the operator's own login. Off unless enabled in settings.",
+        Tags: ["ai-gateway", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // Guided setup is how an operator turns the provider on, so it is available while the provider is off.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, ClaudeCodeSettingContribution>());
-        services.TryAddSingleton<IClaudeCodeAcknowledgementStore, InMemoryClaudeCodeAcknowledgementStore>();
+        services.TryAddSingleton<IClaudeCodeAcknowledgementStore>(sp => new UnavailableClaudeCodeAcknowledgementStore(ClaudeCodeDegradation.Report(sp, "acknowledgement-store")));
         services.AddSingleton(sp => new ClaudeCodeGuidedSetup(
             sp.GetRequiredService<IClaudeCodeAcknowledgementStore>(),
             sp.GetService<TimeProvider>() ?? TimeProvider.System));
@@ -50,7 +55,7 @@ public sealed class ClaudeCodeComponent : ICdaxModule
         services.AddSingleton<IValidateOptions<ClaudeCodeOptions>, ClaudeCodeOptionsValidator>();
         services.AddSingleton(sp => new ClaudeCodeLaneState(sp.GetService<TimeProvider>() ?? TimeProvider.System));
         services.AddSingleton<IClaudeCodeLaneState>(sp => sp.GetRequiredService<ClaudeCodeLaneState>());
-        services.AddSingleton<IModuleHealthContract>(sp =>
+        services.AddSingleton<IModuleHealth>(sp =>
         {
             var options = sp.GetRequiredService<IOptions<ClaudeCodeOptions>>().Value;
             return new ClaudeCodeHealth(
@@ -72,7 +77,9 @@ public sealed class ClaudeCodeComponent : ICdaxModule
                     new ClaudeCodeProcessRunner(options.MaxLineChars, sp.GetService<IChildProcessContainer>()),
                     sp.GetRequiredService<ClaudeCodeLaneState>(),
                     sp.GetService<ISecretResolver>(),
-                    sp.GetService<TimeProvider>() ?? TimeProvider.System);
+                    sp.GetService<TimeProvider>() ?? TimeProvider.System,
+                    sp.GetService<IClaudeCodeHumanSource>(),
+                    sp.GetService<IProviderKeyReferences>());
             }));
     }
 }

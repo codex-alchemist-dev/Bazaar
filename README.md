@@ -70,7 +70,7 @@ Constellation is the whole knowledge workspace, and it replaces three tools at o
 - **Reverse gravity layout.** The document you are reading becomes the centre. Everything else arranges itself around it, and the clusters move as you move. You are never looking at a fixed map.
 - **Vim-style navigation.** Keys move the centre. Navigating changes the layout itself, so a node becomes the centre of its own cluster, not just a camera move.
 - **Wiki-links and Markdown.** Notes are Markdown files with `[[wiki-links]]`, in a git repo. Every link is visible as an edge, so you can see what points at what.
-- **Fast on a GPU.** The renderer uses Vulkan with GPU instancing on capable machines, and Skia through Avalonia as the fallback. Level-of-detail keeps large graphs smooth.
+- **Fast on a GPU.** The renderer uses Vulkan with GPU instancing; where no Vulkan device is available the pane shows a clear error. Level-of-detail keeps large graphs smooth.
 
 *Status: the renderer contract, the Vulkan backend with present, the 2D pane and level-of-detail are shipped. The GPU benchmark is in review and the layout clustering is in flight.*
 
@@ -342,9 +342,9 @@ Clients update in place from their own server, so you never reinstall one by han
 There are two ways a device joins your server. Company-built clients need no pairing code:
 
 - **Company clients (planned).** Each client is built for one company, and it carries its server's address and key pin. On first run it trusts that server and connects. There is no code to type and nothing to approve.
-- **Other devices.** A device that was not built for your company still pairs through the approval flow. The server shows a short code, and you approve it from a device you are already signed in on. Pairing gives that device its own key, and the server can revoke it later.
+- **Other devices.** A device that was not built for your company enrols through the server's challenge flow (`/enrol/challenge` and `/enrol/complete`). The planned short-code approval, where the server shows a code and you approve it from a device you are already signed in on, is not implemented yet. Enrolment gives that device its own key, and the server can revoke it later.
 
-*Status: the short-code approval flow is shipped in the server routes and the Android client. The desktop short-code flow is in progress. The baked address and key pin for company clients are planned. See [`docs/design/32-remote-access-auth-and-privacy.md`](docs/design/32-remote-access-auth-and-privacy.md) and [`docs/design/37-distribution-matrix-and-packaging.md`](docs/design/37-distribution-matrix-and-packaging.md).*
+*Status: the `/enrol/*` challenge flow is shipped. The short-code approval flow and `/pair/*` routes are planned, not implemented. The baked address and key pin for company clients are planned. See [`docs/design/32-remote-access-auth-and-privacy.md`](docs/design/32-remote-access-auth-and-privacy.md) and [`docs/design/37-distribution-matrix-and-packaging.md`](docs/design/37-distribution-matrix-and-packaging.md).*
 
 ---
 

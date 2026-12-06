@@ -25,14 +25,21 @@ public sealed class StorageVolumeStep(IEnumerable<IDataVolumeGuard> guards) : IS
     public int Order => StepOrder;
 
     /// <inheritdoc />
-    public IReadOnlyCollection<string> Covers => ["storage"];
+    public IReadOnlyCollection<string> Covers => ["storage", "signin"];
 
     /// <inheritdoc />
     public async Task<SetupStepResult> ApplyAsync(SetupPlan plan, SetupApplyContext context, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plan);
         var volume = plan.Storage.Volume;
-        if (string.IsNullOrWhiteSpace(volume.Provider)) return SetupStepResult.Ok;
+        if (string.IsNullOrWhiteSpace(volume.Provider))
+        {
+            // The sign-in section is written to config/volume.json by the volume bootstrap (doc 32 section 4), so a plan that changes it
+            // without naming a volume would be accepted and then ignored. Say so instead.
+            return ChangesSignIn(plan.SignIn)
+                ? new SetupStepResult(false, "signin.rpId and signin.origins are written with the data volume's host config, so they need storage.volume.provider. The loopback default needs no volume.")
+                : SetupStepResult.Ok;
+        }
 
         if (_guard is null)
             return new SetupStepResult(false, "The data volume guard is not registered in this host, so the volume the plan names cannot be verified.");
@@ -54,5 +61,12 @@ public sealed class StorageVolumeStep(IEnumerable<IDataVolumeGuard> guards) : IS
             return new SetupStepResult(false, "The mounted data volume has another instance class than storage.instanceClass names. An instance class never changes.");
 
         return SetupStepResult.Ok;
+    }
+
+    private static bool ChangesSignIn(SetupSignInSection signIn)
+    {
+        var shipped = new SetupSignInSection();
+        return !string.Equals(signIn.RpId, shipped.RpId, StringComparison.Ordinal)
+            || !signIn.Origins.SequenceEqual(shipped.Origins, StringComparer.Ordinal);
     }
 }

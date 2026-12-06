@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SealedStorage;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -22,13 +23,16 @@ public sealed class SealedBootstrapComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["sealed-storage"],
-        Provides: ["security:sealed-bootstrap"]);
+        Provides: ["security:sealed-bootstrap"],
+        Description: "Stores host bootstrap secrets in sealed storage and imports plaintext files once, verifying them before they are wiped.",
+        Tags: ["security", "secrets", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         var imports = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var child in configuration.GetSection(ImportFromSection).GetChildren())

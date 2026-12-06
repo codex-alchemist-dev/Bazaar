@@ -37,6 +37,7 @@ public sealed partial class VaultWriter : IVaultWriter, IDisposable
     private readonly SemaphoreSlim _vaultLane = new(1, 1);
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _documentQueues = new();
     private readonly IVaultCommitObserver? _observer;
+    private volatile bool _refusingWrites;
 
     /// <param name="observer">
     /// Told about every commit the writer lands (the indexer hook). Null for no hook. Runs inside the vault lane, so the
@@ -73,6 +74,7 @@ public sealed partial class VaultWriter : IVaultWriter, IDisposable
         using var documentLease = await AcquireAsync(_documentQueues.GetOrAdd(request.DocId, _ => new SemaphoreSlim(1, 1)), ct);
         using var laneLease = await AcquireAsync(_vaultLane, ct);
 
+        ThrowIfRefusingWrites();
         var oldCommit = await _git.HeadAsync(_repoPath, ct);
 
         // Frozen decisions are checked on the branch's own changes, before anything touches the main checkout.
@@ -141,6 +143,7 @@ public sealed partial class VaultWriter : IVaultWriter, IDisposable
         using var documentLease = await AcquireAsync(_documentQueues.GetOrAdd(draft.DocId, _ => new SemaphoreSlim(1, 1)), ct);
         using var laneLease = await AcquireAsync(_vaultLane, ct);
 
+        ThrowIfRefusingWrites();
         var oldCommit = await _git.HeadAsync(_repoPath, ct);
         var decisionsDirectory = Path.Combine(_repoPath, _decisionsFolder);
         if (FindDecisionNumber(decisionsDirectory, ToUlid(draft.DocId)) is { } existing)
@@ -151,15 +154,20 @@ public sealed partial class VaultWriter : IVaultWriter, IDisposable
         var number = NextDecisionNumber(decisionsDirectory);
         var relativePath = $"{_decisionsFolder}/{number:D4}-{draft.Slug}.md";
         var fullPath = Path.Combine(_repoPath, relativePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-
-        await File.WriteAllTextAsync(fullPath, RenderDecision(draft), new UTF8Encoding(false), ct);
-        await MarkSupersededAsync(decisionsDirectory, draft.Supersedes, ct);
 
         var message = new StringBuilder($"Decision {number:D4}: {draft.Title}");
         message.Append("\n\n");
         AppendTrailers(message, draft.AgentId, gcId: null, taskId: null, baseCommit: oldCommit);
-        var newCommit = await _git.CommitAsync(_repoPath, message.ToString(), _writer, ct);
+        var newCommit = await CommitWithRollbackAsync(
+            oldCommit,
+            async journal =>
+            {
+                journal.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+                await journal.WriteTextAsync(fullPath, RenderDecision(draft), ct);
+                await MarkSupersededAsync(journal, decisionsDirectory, draft.Supersedes, ct);
+            },
+            message.ToString(),
+            ct);
         await NotifyAsync(oldCommit, newCommit, ct);
 
         return new VaultEditResult(VaultEditOutcome.Merged, oldCommit, newCommit, [], number);
@@ -170,7 +178,7 @@ public sealed partial class VaultWriter : IVaultWriter, IDisposable
     /// the one edit <see cref="DecisionImmutability"/> allows on a frozen decision. Proposed and already superseded records
     /// and references with no file are left alone.
     /// </summary>
-    private static async Task MarkSupersededAsync(string decisionsDirectory, IReadOnlyList<string>? references, CancellationToken ct)
+    private static async Task MarkSupersededAsync(VaultWriteJournal journal, string decisionsDirectory, IReadOnlyList<string>? references, CancellationToken ct)
     {
         foreach (var reference in references ?? [])
         {
@@ -195,13 +203,57 @@ public sealed partial class VaultWriter : IVaultWriter, IDisposable
             var flipped = AcceptedStatusLine().Replace(text, "status: superseded${eol}", 1);
             if (!string.Equals(text, flipped, StringComparison.Ordinal))
             {
-                await File.WriteAllTextAsync(target, flipped, new UTF8Encoding(false), ct);
+                await journal.WriteTextAsync(target, flipped, ct);
             }
         }
     }
 
     [GeneratedRegex("^status: accepted(?<eol>\\r?)$", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex AcceptedStatusLine();
+
+    /// <summary>
+    /// Runs <paramref name="change"/> (the file edits of one write) and commits it. When the change or the commit fails,
+    /// every touched path is put back, so the next commit (which stages the whole checkout) has nothing of this write to
+    /// sweep in. Fail closed: if the rollback cannot complete, the writer refuses every later write until the host is
+    /// restarted and the checkout recovered. A commit that did land (HEAD moved) is never rolled back.
+    /// </summary>
+    private async Task<string> CommitWithRollbackAsync(string oldCommit, Func<VaultWriteJournal, Task> change, string message, CancellationToken ct)
+    {
+        var journal = new VaultWriteJournal();
+        try
+        {
+            await change(journal);
+            return await _git.CommitAsync(_repoPath, message, _writer, ct);
+        }
+        catch (Exception failure)
+        {
+            try
+            {
+                if (string.Equals(await _git.HeadAsync(_repoPath, CancellationToken.None), oldCommit, StringComparison.Ordinal))
+                {
+                    journal.Rollback();
+                    await _git.UnstageAsync(_repoPath, journal.RelativePaths(_repoPath), CancellationToken.None);
+                }
+            }
+            catch (Exception rollbackFailure)
+            {
+                _refusingWrites = true;
+                throw new InvalidOperationException(
+                    "A Vault write failed and its changes could not be rolled back; further writes are refused.",
+                    new AggregateException(failure, rollbackFailure));
+            }
+
+            throw;
+        }
+    }
+
+    private void ThrowIfRefusingWrites()
+    {
+        if (_refusingWrites)
+        {
+            throw new InvalidOperationException("The Vault writer refuses writes: an earlier failed write could not be rolled back.");
+        }
+    }
 
     private async Task NotifyAsync(string oldCommit, string newCommit, CancellationToken ct)
     {
@@ -377,13 +429,13 @@ public sealed partial class VaultWriter : IVaultWriter, IDisposable
         return new Lease(gate);
     }
 
-    [GeneratedRegex("^(?<number>\\d{4})-", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^(?<number>[0-9]{4})-", RegexOptions.CultureInvariant)]
     private static partial Regex DecisionPrefix();
 
-    [GeneratedRegex("^[A-Za-z0-9._/-]+$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^[A-Za-z0-9._/-]+\\z", RegexOptions.CultureInvariant)]
     private static partial Regex ReferencePattern();
 
-    [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^[a-z0-9]+(-[a-z0-9]+)*\\z", RegexOptions.CultureInvariant)]
     private static partial Regex SlugPattern();
 
     private sealed class Lease(SemaphoreSlim gate) : IDisposable

@@ -1,7 +1,9 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Install;
 
@@ -17,12 +19,18 @@ public sealed class InstallComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:install"]);
+        Provides: ["feature:install"],
+        Description: "Module install gate. Checks each module's signature, host and permissions before the module is allowed to load.",
+        Tags: ["platform", "security"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-        // Behaviour neutral: no registrations move into the component in this change.
+        services.AddModuleHealth(Manifest);
+        // The install-set module (BAZAAR-COMPONENTS section 3) audits its changes through the install gate's store when one is registered.
+        services.TryAddSingleton<Bazaar.InstalledModules.IInstalledModulesAudit>(sp =>
+            sp.GetService<Bazaar.Install.Abstractions.IModuleInstallStore>() is { } store ? new InstallStoreAudit(store) : NoAudit.Instance);
+        // Behaviour neutral otherwise: no other registrations move into the component in this change.
     }
 }

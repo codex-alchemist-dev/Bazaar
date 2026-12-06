@@ -89,10 +89,9 @@ public sealed class OrgRelationConstraintTests(OrgDb db) : IClassFixture<OrgDb>
         await InsertAsync(Relation(OrgRelationKind.ReportsTo, a, b, null));
         await InsertAsync(Relation(OrgRelationKind.ReportsTo, b, c, null));
 
-        var ex = await RejectedAsync(() => InsertAsync(Relation(OrgRelationKind.ReportsTo, c, a, null)));
+        var ex = await Assert.ThrowsAsync<OrgCycleException>(() => InsertAsync(Relation(OrgRelationKind.ReportsTo, c, a, null)));
 
-        Assert.Equal("23514", ex.SqlState);
-        Assert.Contains("cycle", ex.MessageText, StringComparison.Ordinal);
+        Assert.Equal((c, a), (ex.FromAgentId, ex.ToAgentId));
     }
 
     [Fact]
@@ -105,9 +104,7 @@ public sealed class OrgRelationConstraintTests(OrgDb db) : IClassFixture<OrgDb>
         await InsertAsync(Relation(OrgRelationKind.ReportsTo, a, b, project));
         await InsertAsync(Relation(OrgRelationKind.ReportsTo, b, c, project));
 
-        var ex = await RejectedAsync(() => InsertAsync(Relation(OrgRelationKind.ReportsTo, c, a, project)));
-
-        Assert.Equal("23514", ex.SqlState);
+        await Assert.ThrowsAsync<OrgCycleException>(() => InsertAsync(Relation(OrgRelationKind.ReportsTo, c, a, project)));
     }
 
     [Fact]
@@ -214,7 +211,7 @@ public sealed class OrgRelationConstraintTests(OrgDb db) : IClassFixture<OrgDb>
                 TrySqlStateAsync(Relation(OrgRelationKind.ReportsTo, b, a, project)));
 
             Assert.Equal(1, outcomes.Count(o => o is null));
-            Assert.Contains("23514", outcomes);
+            Assert.Contains("cycle", outcomes);
         }
     }
 
@@ -262,6 +259,10 @@ public sealed class OrgRelationConstraintTests(OrgDb db) : IClassFixture<OrgDb>
         {
             await InsertAsync(relation);
             return null;
+        }
+        catch (OrgCycleException)
+        {
+            return "cycle";
         }
         catch (PostgresException ex)
         {

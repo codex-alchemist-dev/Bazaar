@@ -179,7 +179,8 @@ public sealed class PaneStreamTerminalWireHub : ITerminalWireHub, IAsyncDisposab
         }
 
         var decoded = TerminalFrameCodec.Decode(body.Body.Span);
-        if (decoded.Frame is not { } frame || frame.TerminalId != id)
+        // A TerminalOpened may name another id: it is how the server hands a new terminal's id back on the stream the open was sent on (doc 55, section 6.2).
+        if (decoded.Frame is not { } frame || (frame.TerminalId != id && frame is not TerminalOpened))
         {
             Interlocked.Increment(ref _droppedFrames);
             return;

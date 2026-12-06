@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using Bazaar.Components.ManagedPostgres;
 using Bazaar.Components.ManagedPostgres.Secrets;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Providers.Windows.Postgres;
 using Bazaar.Server.Secrets;
 using Cdax.Core;
@@ -20,7 +21,9 @@ public sealed class ProvidersWindowsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
-        Provides: ["providers:provider:windows"]);
+        Provides: ["providers:provider:windows"],
+        Description: "Windows platform provider that resolves secrets with DPAPI and sets up the DPAPI store and access restrictor for managed PostgreSQL.",
+        Tags: ["secrets", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -29,6 +32,7 @@ public sealed class ProvidersWindowsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The DPAPI resolver is the Windows platform secret resolver (doc 03). The guard keeps a non-Windows host from registering it.

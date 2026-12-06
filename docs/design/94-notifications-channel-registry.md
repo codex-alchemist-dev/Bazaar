@@ -39,6 +39,23 @@ A wake remains content-free. The registry never accepts a body for the wake chan
 
 Notices built from external content are marked by the caller (`sourceTrust`), and the registry does not decide trust. Doc 22 and doc 15 keep the rule that a session with hard taint needs an approval before any outward send. The registry carries the mark; it does not clear it.
 
+**Outbound HTTP [PROPOSED, 2026-11-30].** The FCM and UnifiedPush wake channels build their clients with `ResilientHttpClient.Create` and the Push profile (30 s total, one retry before a response, a breaker per push host, a cap of 64), on top of their no-redirect, no-proxy and checked-connect handlers. Details: doc 05 "Outbound resilience".
+
+## Alert delivery recipient [PROPOSED, 2026-11-30, owner to confirm]
+
+Coordinator decision, recorded here as PROPOSED (nothing in it changes a DECIDED item). Resolves the gap noted in doc 96 WP-A5 Kodo ("push needs a recipient and device-token choice that doc 46 16.1 leaves open").
+
+- **Recipient.** An alert channel for Kodo alerts delivers to the **owner**, as set in the owner's notification settings (whether push alerts are on, and which devices). Not to a role, and not to an address typed into Kodo.
+- **Device tokens.** They come from the registrations the Notifications and push modules already keep: the device's `device.registerPush` registration (doc 02; the client side is `Bazaar.Client.Push.Wire`), reached through a wake channel (`IWakeChannel`: `FcmWakeChannel` or `UnifiedPushWakeChannel`). Kodo never stores a token.
+- **Port.** `IOwnerWakeTargets` (`Bazaar.Server.Kodo.Abstractions`) lists the owner's wakeable devices as (wake channel id, token) pairs. The Notifications module implements it from the owner's settings and its registrations. Until it does, no implementation exists on the server (the registration handler and store are not built), so Kodo sends no push.
+- **Push adapter [built].** `KodoPushAlertChannel` (`Bazaar.Server.Kodo`) is Kodo's `IAlertChannel` for `AlertChannelKind.Push`. It sends one content-free wake per owner device through `INotificationChannelRegistry.TryWakeAsync`, wake kind token `alert`. The FCM and UnifiedPush senders carry the kind only, so the alert id never travels on the push (doc 96 section 8); it lives in the idempotency key (`kodo-alert:<delivery id>:<token hash>`), so a retried delivery wakes nothing twice. The client then reads the alert over its authenticated connection. No devices is a quiet success (no breaker failure); one working device is a success; all failing is a failure for Kodo's channel breaker.
+- **Degradation.** `KodoAlertChannels.Resolve` adds the push channel only when both the registry and an `IOwnerWakeTargets` are composed, and `KodoAlertRouting` then keeps `Push` in the severity table only for installs that have it. Manifest: `kodo` lists `notifications` in `SoftDependsOn`.
+- **Next steps, not built [PROPOSED].** (1) The Notifications implementation of `IOwnerWakeTargets` plus the server `device.registerPush` handler and store. (2) Email: an `IAlertChannel` that sends id, severity and rule (doc 46 16.1) to the owner's external address through the mail channel (`MailNotificationChannel`), behind the doc 22 outbound gate and never from untrusted text. (3) Webhook: via the existing `KodoWebhookEnvelopeBuilder` in Kodo's Export, with allow list and signing there. Each follows the same rule: the recipient is the owner's settings, nothing is stored in Kodo, and the channel is absent when its registrations are.
+
+## Receipt persistence [PROPOSED, 2026-12-06, owner decision for PR 1898]
+
+Bazaar keeps receipts in Postgres, in its own module `Bazaar.Server.Notifications.Postgres` (component `notifications-postgres`, depends on `notifications`). The table `notification_receipt` (migration namespace `notifications`, `0001`) is keyed by `(channel, key)` and holds a state of `in_flight` or `done`. Reserving a key is one insert, so the same-key rule survives a restart. A `done` row returns its receipt; a failed send deletes its `in_flight` row. An `in_flight` row older than ten minutes belongs to a process that died mid-send and is taken over by the next caller. `NotificationsComponent` registers no store; the host does, and a test registers its own.
+
 ## Open questions
 
 1. Wake kind vocabulary: does Bazaar keep its four values, or does the contract carry an open token only? Proposed: open token only; the values stay in Bazaar. Owner to confirm.
@@ -57,3 +74,5 @@ Notices built from external content are marked by the caller (`sourceTrust`), an
 - Bazaar's mail channel is the first consumer: `src/Bazaar.Server.Notifications` adapts `IMailBackend` to `INotificationChannel`. It refuses externally sourced text until the doc 22 outbound gate is wired to it.
 - Bazaar's push code (`Bazaar.Client.Push`) keeps the selector and bare-wake handler. The FCM and UnifiedPush `IPushProvider` modules are split out as provider projects (this branch). `IWakeChannel` is the server-side sender, and no server push sender exists yet.
 - The status stays PROPOSED until the owner accepts this doc.
+
+The Alert module (doc 96 WP-A7) is a consumer of the registry: `NotificationChannelReminderSink` sends alert reminders over the registered channels a tier policy names, content-free (ids, tier and kind only; a bare wake for a wake channel), and is a no-op when no registry is composed.

@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using Bazaar.Degradation;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Bazaar.Server.Providers.ClaudeCode;
 
@@ -66,7 +68,44 @@ public interface IClaudeCodeAcknowledgementStore
     ValueTask RecordAsync(DateTimeOffset acknowledgedAt, CancellationToken cancellationToken);
 }
 
-/// <summary>Process-lifetime store. The durable one rides the admin settings (doc 51) and replaces this.</summary>
+/// <summary>Names the Claude Code part that has no durable store and reports it to health. Resolution-time, never throws.</summary>
+public static class ClaudeCodeDegradation
+{
+    /// <summary>The module id used on health entries.</summary>
+    public const string Module = "claude-code-cli";
+
+    /// <summary>What the durable acknowledgement store needs: a database-backed settings store.</summary>
+    public const string DurableStoreNeed = "a database-backed settings store (ISettingStore)";
+
+    /// <summary>Builds the degraded part for <paramref name="part"/> and reports it when a health sink is registered.</summary>
+    public static DegradedPart Report(IServiceProvider sp, string part)
+    {
+        ArgumentNullException.ThrowIfNull(sp);
+        DegradedPart degraded = new(Module, part, [DurableStoreNeed]);
+        sp.GetService<IDegradedParts>()?.Report(degraded.Module, degraded.Part, degraded.Missing);
+        return degraded;
+    }
+}
+
+/// <summary>
+/// <see cref="IClaudeCodeAcknowledgementStore"/> for a host with no durable settings store (owner, 2026-12-06: no in-memory
+/// fallback; doc 91 T6 and T10: the acceptance is stored with its timestamp). Nothing is held: the terms read as not accepted, and
+/// recording one throws <see cref="PartUnavailableException"/>, so the provider cannot be turned on.
+/// </summary>
+public sealed class UnavailableClaudeCodeAcknowledgementStore(DegradedPart part) : IClaudeCodeAcknowledgementStore
+{
+    /// <summary>The degraded part, for health.</summary>
+    public DegradedPart Part { get; } = part ?? throw new ArgumentNullException(nameof(part));
+
+    /// <inheritdoc />
+    public ValueTask<DateTimeOffset?> GetAcknowledgedAtAsync(CancellationToken cancellationToken) => ValueTask.FromResult<DateTimeOffset?>(null);
+
+    /// <inheritdoc />
+    public ValueTask RecordAsync(DateTimeOffset acknowledgedAt, CancellationToken cancellationToken) =>
+        ValueTask.FromException(new PartUnavailableException(Part));
+}
+
+/// <summary>In-memory store for tests. No host composition registers it (owner, 2026-12-06); the durable one rides the admin settings (doc 51).</summary>
 public sealed class InMemoryClaudeCodeAcknowledgementStore : IClaudeCodeAcknowledgementStore
 {
     private readonly ConcurrentQueue<DateTimeOffset> _at = new();
@@ -105,12 +144,23 @@ public sealed class ClaudeCodeGuidedSetup(IClaudeCodeAcknowledgementStore acknow
         ArgumentNullException.ThrowIfNull(request);
         var steps = new List<ClaudeCodeStepResult>();
 
-        if (request.AcceptedTerms)
+        DateTimeOffset? acknowledgedAt;
+        try
         {
-            await acknowledgements.RecordAsync(_time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+            if (request.AcceptedTerms)
+            {
+                await acknowledgements.RecordAsync(_time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+            }
+
+            acknowledgedAt = await acknowledgements.GetAcknowledgedAtAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (PartUnavailableException unavailable)
+        {
+            // No durable store (owner, 2026-12-06): the acceptance cannot be kept, so setup stops here and says why.
+            Add(steps, Fail(ClaudeCodeSetupStep.Terms, "The acceptance cannot be stored: " + unavailable.Part.Reason + "."));
+            return Stop(steps);
         }
 
-        var acknowledgedAt = await acknowledgements.GetAcknowledgedAtAsync(cancellationToken).ConfigureAwait(false);
         if (!Add(steps, acknowledgedAt is null
                 ? Fail(ClaudeCodeSetupStep.Terms, "The terms summary has not been accepted. Setup stops until it is.")
                 : Ok(ClaudeCodeSetupStep.Terms, "The terms summary is accepted.")))

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Bazaar.Degradation;
 using Bazaar.OfflineSync;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -66,7 +67,17 @@ public sealed class OfflineSyncBatchHandler(IServiceProvider services, OfflineSy
             return Error(StatusCodes.Status403Forbidden, "device_mismatch");
         }
 
-        var result = await processor.ProcessAsync(batch, http.RequestAborted).ConfigureAwait(false);
+        OfflineBatchResult result;
+        try
+        {
+            result = await processor.ProcessAsync(batch, http.RequestAborted).ConfigureAwait(false);
+        }
+        catch (PartUnavailableException)
+        {
+            // No durable store (owner, 2026-12-06): nothing merged, nothing acknowledged; the device keeps its writes queued.
+            return Error(StatusCodes.Status503ServiceUnavailable, "unavailable");
+        }
+
         return Results.Json(OfflineSyncWire.ToDto(result), OfflineSyncWireContext.Default.OfflineBatchResponseDto);
     }
 

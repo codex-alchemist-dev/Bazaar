@@ -175,6 +175,18 @@ public class HttpConstellationTileSourceTests
     }
 
     [Fact]
+    public async Task A_refused_endpoint_returns_null_without_touching_the_network()
+    {
+        // Plain http to a non-loopback host is refused by the endpoint's handler before any connection is made.
+        var endpoint = new ServerEndpoint(new Uri("http://example.invalid/"), "secret");
+        var source = HttpConstellationTileSource.Create(endpoint);
+
+        var frame = await source.GetFrameAsync(_request, TestContext.Current.CancellationToken);
+
+        Assert.Null(frame);
+    }
+
+    [Fact]
     public async Task Create_sends_to_the_endpoint_base_address_and_credential()
     {
         var handler = new FakeHandler(_ => Binary(TileBody("constellation", 7, ["a"], [1f, 2f, 0f])));

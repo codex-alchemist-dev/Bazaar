@@ -13,7 +13,7 @@ namespace Bazaar.Search.Http;
 
 /// <summary>
 /// The search route (doc 02 WP10): <c>GET /search?gc=&amp;q=&amp;limit=</c> searches one GC and answers only the hits the caller
-/// may read. The module maps the route behind the host's own guard (<c>HttpSurfaceEndpoints.Guarded</c>: plaintext refusal,
+/// may read. The module maps the route behind the host's own guard (<c>HttpCallerGuard.Guarded</c>: plaintext refusal,
 /// bearer check, rate bucket), which runs the route with the signed-in principal. Errors never carry internal detail.
 /// </summary>
 public static class SearchEndpoints
@@ -44,7 +44,8 @@ public static class SearchEndpoints
         var services = http.RequestServices;
         var options = services.GetRequiredService<IOptions<SearchHttpOptions>>().Value;
         var query = http.Request.Query["q"].ToString();
-        if (!Guid.TryParse(http.Request.Query["gc"].ToString(), out var gcId) || query.Length is 0 or > _maxQueryLength)
+        // Postgres text cannot hold a NUL character, so a query with one is refused here rather than failing in the database.
+        if (!Guid.TryParse(http.Request.Query["gc"].ToString(), out var gcId) || query.Length is 0 or > _maxQueryLength || query.Contains('\0'))
             return Error(StatusCodes.Status400BadRequest, "bad_request");
         var limit = int.TryParse(http.Request.Query["limit"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var asked)
             ? Math.Clamp(asked, 1, options.SearchMaxResults)

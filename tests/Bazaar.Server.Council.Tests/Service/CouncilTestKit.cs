@@ -24,6 +24,9 @@ internal sealed class InMemoryCouncilStore : ICouncilStore
     private readonly Dictionary<(Guid, string, BallotPhase), ReasoningCiphertext> _sealed = new();
     private readonly CouncilTestCipher _cipher = new();
 
+    /// <summary>The fake cipher the store seals ballots with; the harness hands the same one to the service.</summary>
+    public CouncilTestCipher Cipher => _cipher;
+
     public int ForcedMismatches { get; set; }
 
     public Task<CouncilVoteRecord?> FindVoteAsync(Guid voteId, CancellationToken ct) =>
@@ -271,6 +274,9 @@ internal sealed class FixedDissentShareSettings : ICouncilDissentShareSource
 /// <summary>Wires the fakes together and builds a service over them.</summary>
 internal sealed class CouncilHarness
 {
+    /// <summary>The owner's person id in tests.</summary>
+    public static readonly Guid OwnerId = Guid.Parse("0f0f0f0f-0000-4000-8000-000000000001");
+
     public Guid GcId { get; } = Guid.NewGuid();
 
     public ManualClock Clock { get; } = new();
@@ -293,8 +299,10 @@ internal sealed class CouncilHarness
 
     public List<IMembershipOutcomeSink> Sinks { get; } = new();
 
+    public List<IDecidedVoteSink> DecidedVoteSinks { get; } = new();
+
     public CouncilService CreateService() =>
-        new(Store, Events, Membership, Options, Clock, WithWriter ? Writer : null, Settings, Mirror, Sinks);
+        new(Store, Events, Membership, Options, Clock, WithWriter ? Writer : null, Settings, Mirror, Sinks, cipher: Store.Cipher, decidedVoteSinks: DecidedVoteSinks);
 
     /// <summary>Adds agent members and, optionally, the owner.</summary>
     public void AddAgents(params string[] agents)
@@ -348,3 +356,4 @@ internal static class Ballots
     public static Ballot FollowUp(string voter, string choice) =>
         new(voter, choice, "After reading the reasons I changed. The argument holds.", BallotPhase.FollowUp);
 }
+ 

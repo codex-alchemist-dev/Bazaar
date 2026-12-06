@@ -102,6 +102,40 @@ public sealed class PowerShellHyperVHost(IHyperVCommandRunner runner, string scr
     }
 
     /// <inheritdoc />
+    public Task DeleteParentDiskAsync(string parentDiskPath, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        RequireVhdxPath(parentDiskPath, nameof(parentDiskPath));
+        if (!System.Text.RegularExpressions.Regex.IsMatch(Path.GetFileName(parentDiskPath), "^[0-9a-f]{32}\\.vhdx$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
+        {
+            throw new ArgumentException("A parent disk file is named <32 hex digits>.vhdx.", nameof(parentDiskPath));
+        }
+
+        // Child disks and their per-VM folders live under the VM directory; a parent never does.
+        var vmRoot = Path.GetFullPath(vmDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (Path.GetFullPath(parentDiskPath).StartsWith(vmRoot, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("The parent disk must not be inside the VM directory.", nameof(parentDiskPath));
+        }
+
+        var file = new FileInfo(parentDiskPath);
+        if (!file.Exists)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (file.LinkTarget is not null)
+        {
+            throw new InvalidOperationException("The parent disk is a link; refusing to delete through it.");
+        }
+
+        // A golden image parent is read-only by design (doc 16), so the attribute is cleared before the delete.
+        file.Attributes = FileAttributes.Normal;
+        file.Delete();
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
     public async Task<HyperVVmState> GetStateAsync(string vmName, CancellationToken ct)
     {
         RequireVmName(vmName);
@@ -118,6 +152,50 @@ public sealed class PowerShellHyperVHost(IHyperVCommandRunner runner, string scr
             var other when other.Length > 0 => HyperVVmState.Transitioning,
             _ => throw new HyperVCommandException("Hyper-V returned no state."),
         };
+    }
+
+    /// <inheritdoc />
+    public async Task CopyFileToGuestAsync(string vmName, string hostSourcePath, string guestDestinationPath, CancellationToken ct)
+    {
+        RequireVmName(vmName);
+        RequireHostFilePath(hostSourcePath);
+        RequireGuestPath(guestDestinationPath);
+
+        await RunAsync(
+            ["-Operation", "CopyFile", "-Name", vmName, "-SourcePath", hostSourcePath, "-DestinationPath", guestDestinationPath],
+            "copy a file into the guest",
+            ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task SetGuestServiceAsync(string vmName, bool enabled, CancellationToken ct)
+    {
+        RequireVmName(vmName);
+        List<string> args = ["-Operation", "GuestService", "-Name", vmName];
+        if (enabled)
+        {
+            args.Add("-Enable");
+        }
+
+        await RunAsync(args, enabled ? "enable the guest service" : "disable the guest service", ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> GetVmIdAsync(string vmName, CancellationToken ct)
+    {
+        RequireVmName(vmName);
+        var result = await RunRawAsync(["-Operation", "VmId", "-Name", vmName], ct).ConfigureAwait(false);
+        EnsureSuccess(result, "read the VM id");
+
+        var printed = result.StandardOutput.Trim();
+        if (printed == "Missing")
+        {
+            return null;
+        }
+
+        return Guid.TryParse(printed, out var id) && id != Guid.Empty
+            ? id
+            : throw new HyperVCommandException("Hyper-V returned no VM id.");
     }
 
     /// <inheritdoc />
@@ -219,6 +297,33 @@ public sealed class PowerShellHyperVHost(IHyperVCommandRunner runner, string scr
             || path.Split('\\', '/').Contains(".."))
         {
             throw new ArgumentException("The parent disk must be a full local path to a .vhdx file.", parameter);
+        }
+    }
+
+    private static void RequireHostFilePath(string path)
+    {
+        // A plain local file: fully qualified, no wildcards, control characters, UNC or '..' segments.
+        if (string.IsNullOrEmpty(path)
+            || !Path.IsPathFullyQualified(path)
+            || path.StartsWith(@"\\", StringComparison.Ordinal)
+            || path.StartsWith("//", StringComparison.Ordinal)
+            || path.Any(c => char.IsControl(c) || c is '*' or '?' or '[' or ']' or '<' or '>' or '|' or '"')
+            || path.Split('\\', '/').Contains(".."))
+        {
+            throw new ArgumentException("The host file must be a full local path.", nameof(path));
+        }
+    }
+
+    private static void RequireGuestPath(string path)
+    {
+        // An absolute guest path: a drive path (C:\...) or a rooted POSIX path (/...), with no control characters or '..' segments.
+        if (string.IsNullOrEmpty(path)
+            || !(path.StartsWith('/') || (path.Length >= 3 && char.IsAsciiLetter(path[0]) && path[1] == ':' && path[2] == '\\'))
+            || path.Any(char.IsControl)
+            || path.Contains('"')
+            || path.Split('\\', '/').Contains(".."))
+        {
+            throw new ArgumentException("The guest path must be an absolute Windows or Linux path.", nameof(path));
         }
     }
 

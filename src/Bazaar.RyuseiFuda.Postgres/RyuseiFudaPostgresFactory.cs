@@ -23,8 +23,9 @@ public static class RyuseiFudaPostgresFactory
         IGcExistence? gcExistence = null,
         IKanbanWaitSink? waitSink = null,
         Action<Exception>? onWaitSinkFailure = null,
-        TimeProvider? time = null) =>
-        new(new PgKanbanTaskStore(dataSource), options, gcLog, gcExistence, waitSink, onWaitSinkFailure, time);
+        TimeProvider? time = null,
+        IEnumerable<IKanbanChangeObserver>? changeObservers = null) =>
+        new(new PgKanbanTaskStore(dataSource), options, gcLog, gcExistence, waitSink, onWaitSinkFailure, time, changeObservers);
 
     public static DeadlineScanHandler CreateDeadlineScanHandler(NpgsqlDataSource dataSource, DeadlineScanOptions options) =>
         new(new PgKanbanDeadlineStore(dataSource), options);
@@ -34,7 +35,7 @@ public static class RyuseiFudaPostgresFactory
         ITransactionalAuditLog audit,
         RyuseiLimits? limits = null,
         IRyuseiObservatory? observatory = null) =>
-        new(new PgRyuseiTriggerStore(dataSource, audit), audit, limits, observatory);
+        new(new PgRyuseiTriggerStore(dataSource, audit), audit, Fixed(limits), observatory);
 
     public static RyuseiTriggerListWireHandler CreateTriggerListWireHandler(NpgsqlDataSource dataSource) =>
         new(new PgRyuseiTriggerStore(dataSource));
@@ -49,7 +50,7 @@ public static class RyuseiFudaPostgresFactory
         ITransactionalAuditLog? audit = null,
         IPsychWardAdmission? ward = null,
         IRyuseiObservatory? observatory = null) =>
-        new(new PgRyuseiTickStore(dataSource, audit), limits, time, zoneOf, gcLog, gcCreate, ward, observatory);
+        new(new PgRyuseiTickStore(dataSource, audit), new FixedRyuseiLimitsSource(limits), time, zoneOf, gcLog, gcCreate, ward, observatory);
 
     public static RyuseiEventBridge CreateEventBridge(
         NpgsqlDataSource dataSource,
@@ -57,7 +58,11 @@ public static class RyuseiFudaPostgresFactory
         ITransactionalAuditLog? audit = null,
         IRyuseiObservatory? observatory = null,
         IPsychWardAdmission? ward = null) =>
-        new(new PgRyuseiEventStore(dataSource, audit), limits, observatory, ward);
+        new(new PgRyuseiEventStore(dataSource, audit), Fixed(limits), observatory, ward);
+
+    /// <summary>Wraps caps that never change. A null set means the shipped defaults, which the services apply themselves.</summary>
+    private static FixedRyuseiLimitsSource? Fixed(RyuseiLimits? limits) =>
+        limits is null ? null : new FixedRyuseiLimitsSource(limits);
 
     public static RyuseiEventListener CreateEventListener(
         NpgsqlDataSource dataSource,

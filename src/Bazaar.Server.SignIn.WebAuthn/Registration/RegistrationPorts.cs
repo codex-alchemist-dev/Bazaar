@@ -32,3 +32,18 @@ public sealed class ConsoleBootstrapCodeSink : IBootstrapCodeSink
         Console.Error.WriteLine("  " + code);
     }
 }
+
+/// <summary>
+/// Whether a principal is a real, active person. A passkey for a principal that has no person row could sign in but never get a device
+/// (the handoff then fails on the device foreign key), so registration refuses it up front. The default accepts every principal (no person
+/// store composed); the Session module replaces it with the person store check.
+/// </summary>
+public interface IRegistrationPrincipalDirectory
+{
+    Task<bool> IsActivePersonAsync(Guid principalId, CancellationToken ct = default);
+}
+
+public sealed class AnyRegistrationPrincipalDirectory : IRegistrationPrincipalDirectory
+{
+    public Task<bool> IsActivePersonAsync(Guid principalId, CancellationToken ct = default) => Task.FromResult(true);
+}
