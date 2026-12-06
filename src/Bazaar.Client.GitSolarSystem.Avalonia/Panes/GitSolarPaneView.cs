@@ -110,6 +110,7 @@ public sealed class GitSolarPaneView : UserControl
             _list.SelectedIndex = _pane.SelectedIndex;
             _canvas.Load(_pane.Scene, _pane.LatestFrame, _pane.SelectedSha, _pane.IsStale);
             _gpu.Load(_pane.Scene, _pane.LatestFrame);
+            _gpu.SetSelection(_pane.SelectedSha, _pane.IsStale);
         }
         finally
         {
