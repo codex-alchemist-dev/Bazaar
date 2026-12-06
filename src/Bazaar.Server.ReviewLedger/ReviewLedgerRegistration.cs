@@ -16,7 +16,7 @@ public static class ReviewLedgerRegistration
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new ReviewCaptureSettings());
-        services.TryAddSingleton<IReviewStore, InMemoryReviewStore>();
+        services.TryAddSingleton<IReviewStore>(sp => new UnavailableReviewStore(ReviewLedgerDegradation.Report(sp, "store")));
         services.TryAddSingleton<IReviewRecorder, ReviewRecorder>();
         return services;
     }

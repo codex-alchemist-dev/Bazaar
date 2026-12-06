@@ -16,8 +16,10 @@ namespace Bazaar.Constellation.Vulkan;
 /// <see cref="NextFrameDelay"/> (or until input) between draws.
 /// The backend never claims a surface it did not bind, and reports why when it cannot draw.
 /// </summary>
-public sealed class VulkanConstellationRenderer : IConstellationRenderer, IConstellationOverlayTarget
+public sealed class VulkanConstellationRenderer : IConstellationRenderer, IConstellationOverlayTarget, IConstellationCameraTarget
 {
+    private Camera2D? _camera;
+
     /// <summary>Background colour cleared each frame until node drawing lands (RGBA, linear).</summary>
     private static readonly (float R, float G, float B, float A) _background = ConstellationNodeStyles.DefaultTheme.Background;
 
@@ -282,12 +284,39 @@ public sealed class VulkanConstellationRenderer : IConstellationRenderer, IConst
             return;
         }
 
-        NodeView view = FitView(positions, _dimensions);
+        NodeView view = _camera is null
+            ? FitView(positions, _dimensions)
+            : ViewFromCamera(_camera, _widthPixels, _heightPixels);
         UpdateDefaultNodeRadius(WorldPerPixel(view, _heightPixels));
         _instances.Fill(positions, _dimensions, _palette!);
         _swapchain.SetOverlay(BuildOverlay(positions, view));
         _ = _swapchain.Present(_background, _instances.Bytes, _instances.InstanceCount, view);
     }
+
+    /// <inheritdoc/>
+    /// <remarks>The renderer reads the caller's instance at each draw. Null returns the view to <see cref="FitView"/>.</remarks>
+    public void SetCamera(Camera2D? camera)
+    {
+        ThrowIfDisposed();
+        _camera = camera;
+        _pacer.Wake();
+    }
+
+    /// <inheritdoc/>
+    public void CameraChanged()
+    {
+        ThrowIfDisposed();
+        _pacer.Wake();
+    }
+
+    /// <summary>
+    /// The node view for a camera at the surface size: clip = (point - centre) * 2 * zoom / size. This matches
+    /// <see cref="Camera2D.WriteProjection"/>, so the GPU shows what the camera's own projection would show.
+    /// </summary>
+    internal static NodeView ViewFromCamera(Camera2D camera, int widthPixels, int heightPixels) =>
+        new(camera.CenterX, camera.CenterY,
+            2f * camera.Zoom / Math.Max(1, widthPixels),
+            2f * camera.Zoom / Math.Max(1, heightPixels));
 
     /// <summary>
     /// Sets the builder that fills the overlay primitives (rings, edges, selection, tint) from the sampled positions at each

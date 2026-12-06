@@ -12,19 +12,9 @@ src/Bazaar.Server.Diagnostics.Adapters/DiagnosticsModule.cs:InMemoryPendingAttac
 src/Bazaar.Server.GeneticMemory/GeneticMemoryComponent.cs:InMemoryGmtLedger
 src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubDeliveryStore
 src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubRateState
-src/Bazaar.Server.Health/HealthServerComponent.cs:InMemoryHealthReportStore
-src/Bazaar.Server.Health/HealthServerComponent.cs:InMemoryMetricStore
 src/Bazaar.Server.Host/Composition/CodingHarnessHostExtensions.cs:InMemoryGitHubRateState
-src/Bazaar.Server.Identity/Leases/IdentityLeaseServiceCollectionExtensions.cs:InMemoryCredentialLeaseStore
-src/Bazaar.Server.Mirror/MirrorComponent.cs:InMemoryMirrorStore
-src/Bazaar.Server.OfflineSync/OfflineSyncModule.cs:InMemoryOfflineSyncStore
-src/Bazaar.Server.OfflineSync/OfflineSyncModule.cs:NoOpOfflineWriteScopeFactory
-src/Bazaar.Server.OfflineSync/OfflineSyncModule.cs:NullOfflineMergeAudit
-src/Bazaar.Server.OutcomeLedger/OutcomeLedgerRegistration.cs:InMemoryOutcomeLedgerStore
-src/Bazaar.Server.Providers.ClaudeCode/ClaudeCodeComponent.cs:InMemoryClaudeCodeAcknowledgementStore
+# intentionally process-local fallback (DECISIONS-LOG round 37, doc 15): CacheRateLimiter falls back to the in-process limiter on a cache timeout, error or missing counter; never fail open, never throw. Whether the strictest limits should fail closed instead is OPEN (owner question).
 src/Bazaar.Server.RateLimits/RateLimitServiceCollectionExtensions.cs:InMemoryRateLimiter
-src/Bazaar.Server.ReaderSessions/ReaderSessionsServiceCollectionExtensions.cs:InMemoryReaderScratchStore
-src/Bazaar.Server.ReviewLedger/ReviewLedgerRegistration.cs:InMemoryReviewStore
 src/Bazaar.Server.Security/AgentSafetyServiceCollectionExtensions.cs:InMemoryContainmentStateStore
 src/Bazaar.Server.Security/AgentSafetyServiceCollectionExtensions.cs:InMemoryKillSwitchStateStore
 src/Bazaar.Server.Security/AgentSafetyServiceCollectionExtensions.cs:InMemoryNonceStore

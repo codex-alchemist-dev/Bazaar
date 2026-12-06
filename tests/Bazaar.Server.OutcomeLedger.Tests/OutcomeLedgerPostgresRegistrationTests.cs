@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.OutcomeLedger;
 using Bazaar.Server.OutcomeLedger.Abstractions;
 using Bazaar.Server.OutcomeLedger.Postgres;
@@ -6,20 +7,21 @@ using Npgsql;
 
 namespace Bazaar.Server.OutcomeLedger.Tests;
 
-/// <summary>The Postgres provider picks its store at resolution time and falls back to the neutral in-memory store (no database needed).</summary>
+/// <summary>The Postgres provider picks its store at resolution time and falls back to the neutral fail-closed store (no database needed).</summary>
 public class OutcomeLedgerPostgresRegistrationTests
 {
     [Fact]
-    public void Without_a_data_source_the_neutral_in_memory_store_is_used()
+    public async Task Without_a_data_source_the_neutral_unavailable_store_is_used_and_refuses_appends()
     {
         var services = new ServiceCollection();
         services.AddBazaarOutcomeLedger();
         services.AddOutcomeLedgerPostgres();
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<InMemoryOutcomeLedgerStore>(provider.GetRequiredKeyedService<IOutcomeLedgerStore>(OutcomeLedgerStoreKeys.InMemory));
-        Assert.IsType<InMemoryOutcomeLedgerStore>(provider.GetRequiredService<IOutcomeLedgerStore>());
+        Assert.IsType<UnavailableOutcomeLedgerStore>(provider.GetRequiredKeyedService<IOutcomeLedgerStore>(OutcomeLedgerStoreKeys.Fallback));
+        var store = Assert.IsType<UnavailableOutcomeLedgerStore>(provider.GetRequiredService<IOutcomeLedgerStore>());
         Assert.IsType<OutcomeRecorder>(provider.GetRequiredService<IOutcomeRecorder>());
+        await Assert.ThrowsAsync<PartUnavailableException>(() => store.AppendAsync(null!, DateTimeOffset.UnixEpoch, TestContext.Current.CancellationToken));
     }
 
     [Fact]

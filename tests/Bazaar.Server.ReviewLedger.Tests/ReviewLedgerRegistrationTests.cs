@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.ReviewLedger;
 using Bazaar.Server.ReviewLedger.Abstractions;
 using Bazaar.Server.ReviewLedger.Postgres;
@@ -13,9 +14,10 @@ public class ReviewLedgerRegistrationTests
         new("org/r#20", reviewer, "author", "csharp", 4, true);
 
     [Fact]
-    public async Task The_default_registration_records_through_the_public_recorder()
+    public async Task The_registration_records_through_the_public_recorder_over_a_store_the_test_registers()
     {
         var services = new ServiceCollection();
+        services.AddSingleton<IReviewStore>(new InMemoryReviewStore());
         services.AddBazaarReviewLedger();
         using var provider = services.BuildServiceProvider();
         var recorder = provider.GetRequiredService<IReviewRecorder>();
@@ -27,15 +29,23 @@ public class ReviewLedgerRegistrationTests
         Assert.Equal(ReviewRefusal.TooManyReviewers, third.Refusal);
     }
 
-    [Fact]
-    public void Without_a_data_source_the_postgres_registration_fails_closed_at_resolution()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Without_a_data_source_the_store_is_unavailable_and_refuses_reviews(bool withPostgres)
     {
         var services = new ServiceCollection();
-        services.AddBazaarReviewLedgerPostgres();
+        if (withPostgres)
+        {
+            services.AddBazaarReviewLedgerPostgres();
+        }
+
         services.AddBazaarReviewLedger();
         using var provider = services.BuildServiceProvider();
 
-        Assert.ThrowsAny<InvalidOperationException>(() => provider.GetRequiredService<IReviewStore>());
+        Assert.IsType<UnavailableReviewStore>(provider.GetRequiredService<IReviewStore>());
+        await Assert.ThrowsAsync<PartUnavailableException>(() =>
+            provider.GetRequiredService<IReviewRecorder>().RecordAsync(Review("r1"), TestContext.Current.CancellationToken));
     }
 
     [Theory]
