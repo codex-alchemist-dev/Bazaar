@@ -104,6 +104,26 @@ public sealed class DrillSchedulerTests
         await scheduler.StopAsync(ct);
     }
 
+    [Fact]
+    public async Task With_an_unavailable_store_no_drill_runs()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 6, 9, 0, 0, TimeSpan.Zero));
+        var h = new DrillHarness(time);
+        var part = new Bazaar.Degradation.DegradedPart("agent-safety", "drill-results", ["a database"]);
+        var scheduler = Scheduler(h, new UnavailableDrillResultStore(part), _interval, time);
+
+        await scheduler.StartAsync(ct);
+        for (var i = 0; i < 5; i++)
+        {
+            time.Advance(_interval);
+            await Task.Delay(10, ct);
+        }
+
+        await scheduler.StopAsync(ct);
+        Assert.Empty(h.Audit.Entries);
+    }
+
     private static DrillScheduler Scheduler(
         DrillHarness h,
         IDrillResultStore store,

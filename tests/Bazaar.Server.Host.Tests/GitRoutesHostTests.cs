@@ -6,6 +6,7 @@ using Bazaar.Server.Git;
 using Bazaar.Server.Git.Merge;
 using Bazaar.Server.Git.Reads;
 using Bazaar.Server.Host.Composition;
+using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Remote;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Builder;
@@ -39,8 +40,8 @@ public sealed class GitRoutesHostTests : IAsyncLifetime
         builder.Services.AddSingleton(TimeProvider.System);
 
         _app = builder.Build();
-        _app.MapBazaarGitReads(GitRouteGuard.Guard);
-        _app.MapBazaarGitMerge(GitRouteGuard.Guard);
+        _app.MapBazaarGitReads(route => route.RequireBazaarAuth());
+        _app.MapBazaarGitMerge(route => route.RequireBazaarAuth());
         await _app.StartAsync(TestContext.Current.CancellationToken);
         _client = _app.GetTestClient();
     }

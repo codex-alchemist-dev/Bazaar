@@ -12,11 +12,14 @@ public sealed record KodoControlResult(bool Accepted, string Message);
 /// <summary>
 /// Sends a control the viewer asked for to the server (<c>POST /api/kodo/v1/controls/{control}</c>, doc 46 sections 14.5 and 15). The
 /// client never runs anything and decides nothing: the server checks the caller, that the control is offered and enabled, and hands it to
-/// the Responder, which owns approval and step-up. Each request carries a fresh idempotency key, so a resend after a dropped answer
-/// is safe. Every failure comes back as a result, never as an exception into the view.
+/// the Responder, which owns approval and step-up. A press carries a new idempotency key, and the same key is resent for that control
+/// until the server accepts it, so the owner's approval of a pending request is consumed by the next press (doc 46 section 14.6) and a
+/// resend after a dropped answer is safe. Every failure comes back as a result, never as an exception into the view.
 /// </summary>
 public sealed class KodoControlClient(Func<HttpClient> http)
 {
+    private readonly Dictionary<KodoControl, string> _pendingKeys = [];
+
     /// <summary>A client for the server in effect for this head.</summary>
     public static KodoControlClient ForCurrentServer() => new(() => ClientServer.Current.CreateHttpClient());
 
@@ -27,8 +30,13 @@ public sealed class KodoControlClient(Func<HttpClient> http)
         {
             using HttpClient client = http();
             using var request = new HttpRequestMessage(HttpMethod.Post, "api/kodo/v1/controls/" + KodoStatusMapper.WireName(control)) { Content = new StringContent(string.Empty) };
-            request.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString("N"));
+            request.Headers.Add("Idempotency-Key", KeyFor(control));
             using HttpResponseMessage response = await client.SendAsync(request, ct).ConfigureAwait(false);
+            if (response.StatusCode == HttpStatusCode.Accepted)
+            {
+                Forget(control);
+            }
+
             string body = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             string message = Message(body) ?? response.ReasonPhrase ?? response.StatusCode.ToString();
             return response.StatusCode == HttpStatusCode.Accepted
@@ -38,6 +46,28 @@ public sealed class KodoControlClient(Func<HttpClient> http)
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
         {
             return new KodoControlResult(false, "Kodo could not be reached.");
+        }
+    }
+
+    private string KeyFor(KodoControl control)
+    {
+        lock (_pendingKeys)
+        {
+            if (!_pendingKeys.TryGetValue(control, out string? key))
+            {
+                key = Guid.NewGuid().ToString("N");
+                _pendingKeys[control] = key;
+            }
+
+            return key;
+        }
+    }
+
+    private void Forget(KodoControl control)
+    {
+        lock (_pendingKeys)
+        {
+            _pendingKeys.Remove(control);
         }
     }
 

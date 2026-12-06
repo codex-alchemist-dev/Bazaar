@@ -412,17 +412,36 @@ public sealed class VulkanConstellationRenderer : IConstellationRenderer, IConst
     /// Scales the scene so the furthest node sits at 90% of the half-window, keeping world units square on screen.
     /// Positions are read as x, y (z is ignored for 3D input).
     /// </summary>
-    private NodeView FitView(ReadOnlySpan<float> positions, int dimensions)
+    private NodeView FitView(ReadOnlySpan<float> positions, int dimensions) =>
+        FitViewFor(positions, dimensions, _widthPixels, _heightPixels);
+
+    /// <summary>
+    /// Frames the nodes' bounding box at the centre of the surface, with the furthest node at 90% of the half-window, keeping
+    /// world units square on screen. Positions are read as x, y (z is ignored for 3D input). A layout that sits away from the
+    /// origin is centred, not left in one corner.
+    /// </summary>
+    internal static NodeView FitViewFor(ReadOnlySpan<float> positions, int dimensions, int widthPixels, int heightPixels)
     {
-        float extent = 1e-6f;
+        float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
         for (int index = 0; index + 1 < positions.Length; index += dimensions)
         {
-            extent = MathF.Max(extent, MathF.Max(MathF.Abs(positions[index]), MathF.Abs(positions[index + 1])));
+            minX = MathF.Min(minX, positions[index]);
+            maxX = MathF.Max(maxX, positions[index]);
+            minY = MathF.Min(minY, positions[index + 1]);
+            maxY = MathF.Max(maxY, positions[index + 1]);
         }
 
+        if (minX > maxX)
+        {
+            return NodeView.Identity;
+        }
+
+        float centreX = (minX + maxX) / 2f;
+        float centreY = (minY + maxY) / 2f;
+        float extent = MathF.Max(1e-6f, MathF.Max(MathF.Max(maxX - centreX, centreX - minX), MathF.Max(maxY - centreY, centreY - minY)));
         float scaleY = 0.9f / extent;
-        float aspect = _heightPixels > 0 && _widthPixels > 0 ? (float)_heightPixels / _widthPixels : 1f;
-        return new NodeView(0f, 0f, scaleY * aspect, scaleY);
+        float aspect = heightPixels > 0 && widthPixels > 0 ? (float)heightPixels / widthPixels : 1f;
+        return new NodeView(centreX, centreY, scaleY * aspect, scaleY);
     }
 
     public void Dispose()

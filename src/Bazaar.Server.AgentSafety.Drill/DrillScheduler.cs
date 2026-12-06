@@ -40,6 +40,12 @@ public sealed partial class DrillScheduler(
     /// <summary>Runs the drill once and stores the result. Every failure is logged here, except a host shutdown.</summary>
     private async Task RunOnceAsync(CancellationToken ct)
     {
+        if (store is UnavailableDrillResultStore)
+        {
+            // No database, so a result could not be kept: do not run a drill nobody can read (health names the missing part).
+            return;
+        }
+
         try
         {
             var result = await runner.RunAsync(target.DrillAgentId, ct).ConfigureAwait(false);
