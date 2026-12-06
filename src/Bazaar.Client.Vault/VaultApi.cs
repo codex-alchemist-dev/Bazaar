@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Bazaar.Client.Vault;
 
@@ -51,8 +52,9 @@ public sealed class VaultApi(HttpClient http, Func<string?> credential)
         if (!string.IsNullOrEmpty(type)) url += "&type=" + Uri.EscapeDataString(type);
 
         var json = await GetAsync(url, cancellationToken);
-        return JsonSerializer.Deserialize(json, VaultJsonContext.Default.VaultSearchResponseDto)
-            ?? throw new VaultApiException(HttpStatusCode.BadGateway);
+        var response = Parse(json, VaultJsonContext.Default.VaultSearchResponseDto);
+        // A 200 without a cards array is a malformed answer, not an empty result.
+        return response.Cards is null ? throw new VaultApiException(HttpStatusCode.BadGateway) : response;
     }
 
     /// <summary>Fetches one block's body. A document the caller cannot read answers <see cref="HttpStatusCode.NotFound"/>.</summary>
@@ -60,8 +62,22 @@ public sealed class VaultApi(HttpClient http, Func<string?> credential)
     {
         var url = $"vault/doc?{VaultParameter(vaultId)}doc={docId:D}&ordinal={ordinal.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         var json = await GetAsync(url, cancellationToken);
-        var body = JsonSerializer.Deserialize(json, VaultJsonContext.Default.VaultBodyDto);
-        return body?.Body ?? throw new VaultApiException(HttpStatusCode.BadGateway);
+        var body = Parse(json, VaultJsonContext.Default.VaultBodyDto);
+        return body.Body ?? throw new VaultApiException(HttpStatusCode.BadGateway);
+    }
+
+    // A 200 whose body is not the expected JSON is a bad answer from the server: it surfaces as a status (502), never as a
+    // JsonException that escapes the pane's error handling.
+    private static T Parse<T>(string json, JsonTypeInfo<T> typeInfo) where T : class
+    {
+        try
+        {
+            return JsonSerializer.Deserialize(json, typeInfo) ?? throw new VaultApiException(HttpStatusCode.BadGateway);
+        }
+        catch (JsonException)
+        {
+            throw new VaultApiException(HttpStatusCode.BadGateway);
+        }
     }
 
     private static string VaultParameter(Guid vaultId) => vaultId == Guid.Empty ? string.Empty : $"vault={vaultId:D}&";
