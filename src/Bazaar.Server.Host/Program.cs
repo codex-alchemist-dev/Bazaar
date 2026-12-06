@@ -84,16 +84,11 @@ if (args.Length > 0 && args[0].Equals("memory-graph", StringComparison.OrdinalIg
 }
 
 var builder = WebApplication.CreateBuilder(args);
-LegacyModuleSettings.Apply(builder.Configuration);
-
-// BAZAAR-COMPONENTS section 3.1 (PROPOSED): the host bootstrap port. Components that must act before the service graph is built
-// (the owner's install set becomes Cdax:Modules:<id>:Enabled) do it here, so the host names no feature type.
-builder.RunHostBootstrap(HostComponents.All);
-
-// Doc 63 sections 3 and 5: the host never creates a key, a volume or a cluster at start; it only mounts and verifies.
+// The sources the service shares with `migrate` (HostConfigurationSetup): legacy module settings, the host bootstrap port (BAZAAR-COMPONENTS
+// section 3.1, PROPOSED: the owner's install set becomes Cdax:Modules:<id>:Enabled, so the host names no feature type), and the volume and KEK
+// host configuration. Doc 63 sections 3 and 5: the host never creates a key, a volume or a cluster at start; it only mounts and verifies.
 // Creation is setup: `storage init` or `storage bootstrap --setup-plan <file>`, run before the host.
-builder.Configuration.AddVolumeHostConfig();
-builder.Configuration.AddKekHostConfig();
+builder.ApplyHostSources();
 
 // Doc 63 section 5: a doc 63 install without its KEK is refused with one line and exit code 78, before the service graph opens it.
 var preflightRefusal = StartupPreflights.Run(HostStartupPreflights.All, builder.Configuration, Console.Out);
