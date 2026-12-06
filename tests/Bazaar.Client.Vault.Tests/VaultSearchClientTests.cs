@@ -109,6 +109,33 @@ public class VaultSearchClientTests
         Assert.Contains("ordinal=2", request.RequestUri.Query);
     }
 
+    [Theory]
+    [InlineData("not json at all")]
+    [InlineData("""{"cards":[{"doc_id":"not-a-guid"}]}""")]
+    [InlineData("""{"lexical_only":true}""")]
+    [InlineData("null")]
+    public async Task A_malformed_search_answer_surfaces_as_a_bad_gateway_status(string body)
+    {
+        var (api, _) = Client(_ => Json(body));
+
+        var ex = await Assert.ThrowsAsync<VaultApiException>(() =>
+            api.SearchAsync(_vault, "auth", null, null, 5, TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.BadGateway, ex.Status);
+    }
+
+    [Theory]
+    [InlineData("not json at all")]
+    [InlineData("""{"body":42}""")]
+    [InlineData("""{}""")]
+    public async Task A_malformed_body_answer_surfaces_as_a_bad_gateway_status(string body)
+    {
+        var (api, _) = Client(_ => Json(body));
+
+        var ex = await Assert.ThrowsAsync<VaultApiException>(() =>
+            api.FetchBodyAsync(_vault, _doc, 2, TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.BadGateway, ex.Status);
+    }
+
     [Fact]
     public async Task A_refused_request_surfaces_its_status()
     {
