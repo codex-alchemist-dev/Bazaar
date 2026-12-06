@@ -451,6 +451,7 @@ Registered in doc 03's registry; changes audited; "approval" means owner approva
 | `statusincidents.sign.enabled` | bool | true | no |
 | `statusincidents.free_text` | enum `lint`, `templated_only` | `lint` | yes, if loosened |
 | `statusincidents.lint.extra_denylist` | list | empty | no |
+| `statusincidents.lint.allowed_url_hosts` | list | empty | no (as built 2026-12-06; the section 7 allow-list, plain host names, at most 100) |
 | `statusincidents.publish.approval` | enum `owner`, `capability` | `owner` | yes, to `capability` |
 | `statusincidents.kodo.suggest` | bool | true | no |
 | `statusincidents.agent.draft` | bool | false | yes, when enabled |
@@ -463,6 +464,7 @@ Registered in doc 03's registry; changes audited; "approval" means owner approva
 | `support.user.max_open` | int | 20 | no |
 | `support.agent.file.enabled` | bool | true | no |
 | `support.agent.max_open` | int | 3 | no |
+| `support.agent.cooldown_minutes` | int | 5 | no (as built 2026-12-06; minutes between two tickets from one agent, 0 turns it off) |
 | `support.agent.categories` | list | `AccessRequest`, `PlatformProblem` | yes, to widen |
 | `support.reassign.requires_owner` | bool | true | yes, to disable |
 | `support.attachments.enabled` | bool | false | yes |
