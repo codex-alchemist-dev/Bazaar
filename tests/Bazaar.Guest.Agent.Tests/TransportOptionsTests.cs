@@ -7,6 +7,16 @@ public class TransportOptionsTests
 
     private static GuestAgentOptions Parse(params string[] extra) => GuestAgentOptions.Parse([.. _required, .. extra]);
 
+    [Theory]
+    [InlineData("--heartbeat-seconds")]
+    [InlineData("--connect-timeout-seconds")]
+    public void A_seconds_option_the_timer_cannot_hold_is_refused(string option)
+    {
+        _ = Parse(option, "4294967");
+        Assert.Throws<ArgumentException>(() => Parse(option, "4294968"));
+        Assert.Throws<ArgumentException>(() => Parse(option, "2147483647"));
+    }
+
     [Fact]
     public void Stdio_is_the_default_transport()
     {

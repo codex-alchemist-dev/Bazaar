@@ -27,6 +27,7 @@ public sealed class InboxAgentSchedulerTests
         MaxAgentsPerPass = maxAgentsPerPass,
         MaxItemsPerTurn = 7,
         GuardTripBackoff = backoff ?? TimeSpan.FromMinutes(5),
+        FailedTurnBackoffJitter = 0,
     };
 
     private InboxAgentScheduler Scheduler(IDueAgentReader due, AgentSchedulerOptions? options = null, IAgentAvailabilityReader? availability = null, params IAsyncAgentWakeGate[] gates) => new(
@@ -273,6 +274,76 @@ public sealed class InboxAgentSchedulerTests
         Assert.Equal(new AgentSchedulerPass(1, 1, 0, 0, 0, 0), woken);
         Assert.Equal(2, _guard.Wakes.Count);
         Assert.Single(_runner.Requests);
+    }
+
+    [Fact]
+    public async Task Repeated_gateway_failures_double_the_wait_up_to_the_cap_and_a_final_message_resets_it()
+    {
+        var agent = Guid.CreateVersion7();
+        _runner.OnRun = (_, _) => Task.FromResult(TurnEndReason.GatewayFailed);
+        var options = Options();
+        options.FailedTurnBackoff = TimeSpan.FromSeconds(10);
+        options.FailedTurnBackoffMax = TimeSpan.FromSeconds(30);
+        var scheduler = Scheduler(new FakeDueAgentReader(agent), options);
+
+        await scheduler.RunOnceAsync(Ct);
+        Assert.Single(_runner.Requests);
+
+        _time.Advance(TimeSpan.FromSeconds(9));
+        await scheduler.RunOnceAsync(Ct);
+        Assert.Single(_runner.Requests);
+
+        _time.Advance(TimeSpan.FromSeconds(1));
+        await scheduler.RunOnceAsync(Ct);
+        Assert.Equal(2, _runner.Requests.Count);
+
+        _time.Advance(TimeSpan.FromSeconds(19));
+        await scheduler.RunOnceAsync(Ct);
+        Assert.Equal(2, _runner.Requests.Count);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        await scheduler.RunOnceAsync(Ct);
+        Assert.Equal(3, _runner.Requests.Count);
+
+        _time.Advance(TimeSpan.FromSeconds(29));
+        await scheduler.RunOnceAsync(Ct);
+        Assert.Equal(3, _runner.Requests.Count);
+        _runner.OnRun = (_, _) => Task.FromResult(TurnEndReason.FinalMessage);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        await scheduler.RunOnceAsync(Ct);
+        Assert.Equal(4, _runner.Requests.Count);
+
+        await scheduler.RunOnceAsync(Ct);
+        Assert.Equal(5, _runner.Requests.Count);
+    }
+
+    [Fact]
+    public async Task A_zero_failed_turn_backoff_wakes_again_on_the_next_pass()
+    {
+        var agent = Guid.CreateVersion7();
+        _runner.OnRun = (_, _) => Task.FromResult(TurnEndReason.GatewayFailed);
+        var options = Options();
+        options.FailedTurnBackoff = TimeSpan.Zero;
+        var scheduler = Scheduler(new FakeDueAgentReader(agent), options);
+
+        await scheduler.RunOnceAsync(Ct);
+        await scheduler.RunOnceAsync(Ct);
+
+        Assert.Equal(2, _runner.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Backoff_for_one_agent_does_not_hold_another()
+    {
+        var failing = Guid.CreateVersion7();
+        var healthy = Guid.CreateVersion7();
+        _runner.OnRun = (r, _) => Task.FromResult(r.AgentId == failing ? TurnEndReason.GatewayFailed : TurnEndReason.FinalMessage);
+        var scheduler = Scheduler(new FakeDueAgentReader(failing, healthy));
+
+        await scheduler.RunOnceAsync(Ct);
+        await scheduler.RunOnceAsync(Ct);
+
+        Assert.Single(_runner.Requests, r => r.AgentId == failing);
+        Assert.Equal(2, _runner.Requests.Count(r => r.AgentId == healthy));
     }
 
     [Fact]

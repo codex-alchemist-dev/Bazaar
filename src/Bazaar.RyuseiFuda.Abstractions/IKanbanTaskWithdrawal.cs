@@ -15,7 +15,7 @@ public enum TaskWithdrawalStatus
     /// <summary>The actor may not withdraw this task: an agent, or a non-owner for a Done task. Nothing changed.</summary>
     NotAuthorised,
 
-    /// <summary>No reason was given. Nothing changed.</summary>
+    /// <summary>No reason was given, or it holds a NUL character. Nothing changed.</summary>
     MissingReason,
 }
 
