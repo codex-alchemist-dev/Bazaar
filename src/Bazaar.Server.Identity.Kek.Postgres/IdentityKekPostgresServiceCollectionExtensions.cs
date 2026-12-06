@@ -16,8 +16,9 @@ public static class IdentityKekPostgresServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton<ISoulDekStore>(sp => new PostgresSoulDekStore(sp.GetRequiredService<NpgsqlDataSource>()));
         // The custody check at start (doc 03 startup step 4a) walks these two tables.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IKekRewrapStore>(sp => new PostgresKekRewrapStore(sp.GetRequiredService<NpgsqlDataSource>())));
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IKekRewrapStore>(sp => new PostgresSoulDekRewrapStore(sp.GetRequiredService<NpgsqlDataSource>())));
+        // Registered by concrete type: factory descriptors have no ImplementationType, so TryAddEnumerable treats two of them as indistinguishable and throws at start.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IKekRewrapStore, PostgresKekRewrapStore>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IKekRewrapStore, PostgresSoulDekRewrapStore>());
         return services;
     }
 }
