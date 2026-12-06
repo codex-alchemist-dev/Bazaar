@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using System.Text.Json;
 using Bazaar.Contracts.HardwareProbe;
 using Cdax.Core;
@@ -22,7 +23,7 @@ public sealed class ManifestSettingsMapperTests
         Assert.Equal(ComponentKind.Feature, m.Kind);
         Assert.True(m.EnabledByDefault); // owner, 2026-12-06: on by default
         Assert.Empty(m.DependsOn);
-        Assert.Equal(["kodo", "audit"], m.Soft);
+        Assert.Equal(["kodo", "audit", "degradation"], m.Soft);
         Assert.Equal("hardware_probe", m.MigrationNamespace);
         Assert.False(string.IsNullOrWhiteSpace(m.Description));
         Assert.NotEmpty(m.TagList);
@@ -51,9 +52,29 @@ public sealed class ManifestSettingsMapperTests
     }
 
     [Fact]
+    public async Task With_no_database_the_profile_store_refuses_a_save_reads_nothing_and_reports_the_missing_database()
+    {
+        var parts = new RecordingParts();
+        var services = new ServiceCollection();
+        services.AddSingleton<IDegradedParts>(parts);
+        new HardwareProbeComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var provider = services.BuildServiceProvider();
+        var ct = TestContext.Current.CancellationToken;
+
+        var store = Assert.IsType<UnavailableHardwareProfileStore>(provider.GetRequiredService<IHardwareProfileStore>());
+        Assert.Null(await store.LatestAsync("server", ct));
+        Assert.Empty(await store.OpenDriftAsync(ct));
+        Assert.Empty(await store.OverridesAsync("server", ct));
+        await Assert.ThrowsAsync<PartUnavailableException>(() => store.SetOverrideAsync("server", HardwareAxis.Compute, null, ct));
+        Assert.Equal("hardware-probe:profile-store", store.Part.Name);
+        Assert.Contains("database", Assert.Single(parts.Snapshot()).Reason);
+    }
+
+    [Fact]
     public async Task Health_is_not_wired_until_a_profile_exists_then_passes()
     {
         var services = new ServiceCollection();
+        services.AddSingleton<IHardwareProfileStore, ProcessLocalHardwareProfileStore>();
         new HardwareProbeComponent().AddServices(services, new ConfigurationBuilder().Build());
         services.AddSingleton<IHardwareFacetProvider>(new FakeProvider("p", Result(C(FacetKind.Cpu, HardwareFacts.CpuKey, HardwareFacts.LogicalThreads, "8", "p", ClaimConfidence.Reported))));
         await using var provider = services.BuildServiceProvider();
@@ -136,5 +157,14 @@ public sealed class ManifestSettingsMapperTests
     public void An_unknown_device_class_is_refused()
     {
         Assert.Null(HardwareDtoMapper.FromDto(new HardwareProfileDto("d", 1, DateTimeOffset.UnixEpoch, "toaster", "os_probe", [], [])));
+    }
+
+    private sealed class RecordingParts : IDegradedParts
+    {
+        private readonly List<DegradedPart> _parts = [];
+
+        public void Report(string moduleId, string part, IReadOnlyList<string> missing) => _parts.Add(new DegradedPart(moduleId, part, missing));
+
+        public IReadOnlyList<DegradedPart> Snapshot() => _parts;
     }
 }

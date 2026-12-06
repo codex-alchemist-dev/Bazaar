@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Cdax.Core;
@@ -25,7 +26,7 @@ public sealed class ExportFrameworkComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["audit"],
-        SoftDependsOn: ["portability", "reimport", "narrative", "kodo"],
+        SoftDependsOn: ["portability", "reimport", "narrative", "kodo", "degradation"],
         Provides: ["feature:export-framework"],
         EnabledByDefault: false,
         // Identity (export key), the access policy and the data source are used when present; without them signing and every export fail closed.
@@ -43,7 +44,10 @@ public sealed class ExportFrameworkComponent : ICdaxModule
 
         var options = ExportFrameworkOptions.FromConfiguration(configuration);
         services.TryAddSingleton(options);
-        services.TryAddSingleton<IExportRunStore, ProcessExportRunStore>();
+        // No database, no run records: the stand-in refuses a run before the provider is called, and health names the missing database
+        // until the Postgres provider replaces it (owner, 2026-12-06). ProcessExportRunStore is a test fake only.
+        services.TryAddSingleton<IExportRunStore>(sp => new UnavailableExportRunStore(
+            DatabaseDegradation.Report(sp, ManifestDefinition.Id, "run-store", "Export Framework Postgres")));
         services.TryAddSingleton<IExportFileStore>(_ => new DirectoryExportFileStore(StorageRoot(options)));
         services.TryAddSingleton(sp => new ExportRegistry(
             sp.GetServices<IExportProvider>(),

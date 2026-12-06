@@ -249,6 +249,9 @@ Settings may raise headroom or lower capacity freely (tightening) but may not se
 
 Namespace `resource-ledger`, folder `src/Bazaar.Server.ResourceLedger/Data/Sql/resource-ledger/`, numbering local (BAZAAR-COMPONENTS.md section 5). No foreign keys into another component's tables; `holder` is text in `kind:id` form.
 
+**No database, no memory fallback [PROPOSED] (owner decision 2026-12-06, decision card "Remove fallbacks", recorded in #2377; this section pending the owner's confirmation).** The hardware profile store follows it too: with no database `IHardwareProfileStore` is `UnavailableHardwareProfileStore`: reads are empty, a save, drift event or override throws `PartUnavailableException` and the probe routes answer 503. Each stand-in reports a degraded part to health naming the missing database (BAZAAR-COMPONENTS.md section 4.3), the host still starts, and the in-memory class remains only as a test fake that tests register themselves.
+
+
 ```sql
 -- 0001_pools_and_leases.sql
 create table resource_pool (

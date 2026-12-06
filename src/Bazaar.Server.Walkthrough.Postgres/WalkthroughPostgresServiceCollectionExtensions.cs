@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
@@ -8,9 +9,9 @@ namespace Bazaar.Server.Walkthrough.Postgres;
 public static class WalkthroughPostgresServiceCollectionExtensions
 {
     /// <summary>
-    /// Replaces the walkthrough's in-memory <see cref="IWalkthroughPrefsStore"/> with <see cref="PostgresWalkthroughPrefsStore"/> when an
+    /// Replaces the walkthrough's refusing <see cref="IWalkthroughPrefsStore"/> with <see cref="PostgresWalkthroughPrefsStore"/> when an
     /// <c>NpgsqlDataSource</c> is in the container, checked at resolution time so the call order does not matter. Without a data source the
-    /// in-memory store stays (a restart forgets it), as the walkthrough component always did.
+    /// refusing stand-in is registered and health names the missing database (owner, 2026-12-06).
     /// </summary>
     public static IServiceCollection AddBazaarWalkthroughPostgres(this IServiceCollection services)
     {
@@ -18,7 +19,7 @@ public static class WalkthroughPostgresServiceCollectionExtensions
         services.Replace(ServiceDescriptor.Singleton<IWalkthroughPrefsStore>(sp =>
             sp.GetService<NpgsqlDataSource>() is { } dataSource
                 ? new PostgresWalkthroughPrefsStore(dataSource)
-                : new InMemoryWalkthroughPrefsStore()));
+                : new UnavailableWalkthroughPrefsStore(DatabaseDegradation.Report(sp, WalkthroughComponent.ManifestDefinition.Id, "prefs-store", "Walkthrough Postgres"))));
         return services;
     }
 

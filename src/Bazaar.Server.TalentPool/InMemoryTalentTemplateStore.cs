@@ -1,6 +1,6 @@
 namespace Bazaar.Server.TalentPool;
 
-/// <summary>In-memory template store for tests and development. Append only.</summary>
+/// <summary>In-memory template store, a test fake only: no composition registers it. Append only.</summary>
 public sealed class InMemoryTalentTemplateStore : ITalentTemplateStore
 {
     private readonly Dictionary<string, List<TalentTemplate>> _byId = new(StringComparer.Ordinal);

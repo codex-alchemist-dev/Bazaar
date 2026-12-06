@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -15,7 +16,10 @@ public static class TalentPoolRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<ITalentTemplateStore, InMemoryTalentTemplateStore>();
+        // No database, no template library: the stand-in lists nothing and refuses a new version, and health names the missing
+        // database until the Postgres provider replaces it (owner, 2026-12-06). InMemoryTalentTemplateStore is a test fake only.
+        services.TryAddSingleton<ITalentTemplateStore>(sp => new UnavailableTalentTemplateStore(
+            DatabaseDegradation.Report(sp, TalentPoolDegradation.Module, "template-store", "Talent Pool Postgres")));
         services.TryAddSingleton<ITalentPool, TalentPoolService>();
         return services;
     }
