@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.AccountApproval.Abstractions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -107,10 +108,13 @@ public class AccountApprovalStoreFailureTests
     }
 
     [Fact]
-    public void The_component_registers_the_in_memory_store_by_default_and_a_registered_store_wins()
+    public async Task With_no_database_the_default_store_refuses_writes_finds_nothing_and_a_registered_store_wins()
     {
+        var ct = TestContext.Current.CancellationToken;
         var configuration = new ConfigurationBuilder().Build();
+        var parts = new ReportedParts();
         var byDefault = new ServiceCollection();
+        byDefault.AddSingleton<IDegradedParts>(parts);
         new AccountApprovalComponent().AddServices(byDefault, configuration);
         var mine = new InMemoryAccountApprovalStore();
         var custom = new ServiceCollection();
@@ -119,7 +123,21 @@ public class AccountApprovalStoreFailureTests
 
         using var defaultProvider = byDefault.BuildServiceProvider();
         using var customProvider = custom.BuildServiceProvider();
-        Assert.IsType<InMemoryAccountApprovalStore>(defaultProvider.GetRequiredService<IAccountApprovalStore>());
+        var store = Assert.IsType<UnavailableAccountApprovalStore>(defaultProvider.GetRequiredService<IAccountApprovalStore>());
         Assert.Same(mine, customProvider.GetRequiredService<IAccountApprovalStore>());
+
+        Assert.Null(await store.GetAsync("req-1", ct));
+        await Assert.ThrowsAsync<PartUnavailableException>(() => store.TryCreateAsync(Fixtures.Request("req-1"), new Pending("req-1", 2, 2), ct));
+        await Assert.ThrowsAsync<PartUnavailableException>(() => store.TryDecideAsync("req-1", new Pending("req-1", 2, 2), ct));
+        Assert.Contains(parts.Reported, p => p.Name == "account-approval:approval-store");
+    }
+
+    private sealed class ReportedParts : IDegradedParts
+    {
+        public List<DegradedPart> Reported { get; } = [];
+
+        public void Report(string moduleId, string part, IReadOnlyList<string> missing) => Reported.Add(new(moduleId, part, missing));
+
+        public IReadOnlyList<DegradedPart> Snapshot() => Reported;
     }
 }

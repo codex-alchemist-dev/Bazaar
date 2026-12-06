@@ -157,7 +157,7 @@ public sealed class OfflineSyncBatchHandlerTests
     {
         var manifest = OfflineSyncComponent.ManifestDefinition;
         Assert.Equal("offline-sync", manifest.Id);
-        Assert.Equal(["gc", "kanban", "vault", "audit"], manifest.Soft);
+        Assert.Equal(["gc", "kanban", "vault", "audit", "degradation"], manifest.Soft);
         Assert.Empty(manifest.DependsOn);
 
         var services = new ServiceCollection();
