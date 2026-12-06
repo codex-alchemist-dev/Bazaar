@@ -185,7 +185,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             .With<IAgentPresenceView>(_presence)
             .WithSoulProfiles(ClientServer.Current)
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => log($"Bazaar: view action failed: {ex.Message}")));
-        context = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(_gcList);
+        context = context.With<IChatViewFactory>(ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current)).With(_gcList);
         if (_gcChats.Current is { } running)
         {
             context = context.With<IChatViewModel>(running.Model);

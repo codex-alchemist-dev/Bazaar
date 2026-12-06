@@ -435,7 +435,7 @@ internal static class Program
     /// <summary>Adds the GC list and the chat the head runs to the pane services, so the GC pane shows them (docs/design/28, GC pane).</summary>
     private static PaneModuleContext WithGcList(PaneModuleContext context, GcListViewModel list, IChatViewModel? chat)
     {
-        var withList = context.With<IChatViewFactory>(ChatViewFactory.Instance).With(list);
+        var withList = context.With<IChatViewFactory>(ProfileCardChatViewFactory.ForEndpoint(ChatViewFactory.Instance, ClientServer.Current)).With(list);
         return chat is null ? withList : withList.With<IChatViewModel>(chat);
     }
 
