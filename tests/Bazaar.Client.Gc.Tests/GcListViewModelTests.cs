@@ -108,4 +108,30 @@ public sealed class GcListViewModelTests
         Assert.Equal(string.Empty, running.Status);
         Assert.Equal(GcListViewModel.StatusSignedOut, idle.Status);
     }
+
+    [Fact]
+    public void OpenInitial_opens_the_default_chat_else_the_first_only_when_none_runs()
+    {
+        var a = Guid.Parse("0196a6f0-0000-7000-8000-000000000501");
+        var b = Guid.Parse("0196a6f0-0000-7000-8000-000000000502");
+        var ts = DateTimeOffset.Parse("2026-11-18T12:00:00+00:00", System.Globalization.CultureInfo.InvariantCulture);
+        var items = new[] { new GcListItem(a, "a", "a", 2, 1, ts), new GcListItem(b, "b", "b", 2, 1, ts) };
+        var opened = new List<Guid>();
+        var list = new GcListViewModel(g => { opened.Add(g); return new FakeChatViewModel(); }, _ => null);
+
+        Assert.False(list.OpenInitial());
+        list.Apply(new GcListReply(items, false, b));
+        Assert.True(list.OpenInitial());
+        Assert.Equal([b], opened);
+        Assert.False(list.OpenInitial());
+
+        var first = new GcListViewModel(g => { opened.Add(g); return new FakeChatViewModel(); }, _ => null);
+        first.Apply(new GcListReply(items, false, null));
+        Assert.True(first.OpenInitial());
+        Assert.Equal(a, opened[^1]);
+
+        var running = new GcListViewModel(_ => null, _ => null, new FakeChatViewModel());
+        running.Apply(new GcListReply(items, false, null));
+        Assert.False(running.OpenInitial());
+    }
 }

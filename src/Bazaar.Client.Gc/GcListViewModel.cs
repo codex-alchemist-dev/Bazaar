@@ -135,6 +135,17 @@ public sealed class GcListViewModel : INotifyPropertyChanged
     }
 
     /// <summary>
+    /// Opens the server's default group chat, else the first listed one, when no chat is running yet, so a head does not start on an empty
+    /// pane. Does nothing when a chat is running or the list is empty. Returns whether a chat was opened. Call on the UI thread.
+    /// </summary>
+    public bool OpenInitial()
+    {
+        if (_currentChat is not null || Items.Count == 0) return false;
+        var target = DefaultGcId is { } preferred && Items.Any(i => i.GcId == preferred) ? preferred : Items[0].GcId;
+        return Choose(target);
+    }
+
+    /// <summary>
     /// Fetches the list with <paramref name="fetch"/> off the UI thread, then applies it through <paramref name="dispatch"/>. A failure
     /// shows <see cref="StatusFailed"/>. Never throws.
     /// </summary>
