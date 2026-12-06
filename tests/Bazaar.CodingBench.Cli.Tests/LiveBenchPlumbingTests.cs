@@ -139,4 +139,43 @@ public sealed class LiveBenchPlumbingTests
 
         Assert.Equal(1, result.Outcome.EditsMalformed);
     }
+
+    /// <summary>A model that answers with fixed replies, text or tool calls.</summary>
+    private sealed class Replies(params BenchChatReply[] replies) : IBenchChatClient
+    {
+        private int _next;
+
+        public Task<BenchChatReply> CompleteAsync(string model, JsonArray messages, JsonArray tools, int seed, CancellationToken ct) =>
+            Task.FromResult(_next < replies.Length ? replies[_next++] : new BenchChatReply("done", [], 1, 1));
+    }
+
+    [Fact]
+    public async Task A_tool_call_written_as_text_is_recovered_and_runs()
+    {
+        var fenced = "```json\n" + Json(new { name = "edit", arguments = new { path = "stats.py", search = "items[len(items) - n + 1:]", replace = "items[len(items) - n:]" } }) + "\n```";
+        var chat = new Replies(
+            new BenchChatReply(fenced, [], 5, 5),
+            new BenchChatReply("<tool_call>" + Json(new { name = "finish", arguments = new { status = "done", message = "ok" } }) + "</tool_call>", [], 5, 5));
+
+        var result = await RunAsync("t01-fix-failing-test", BenchEditFormat.SearchReplace, chat);
+
+        Assert.True(result.VerifierPassed);
+        Assert.True(result.Correct);
+        Assert.Equal(1, result.Outcome.EditsAttempted);
+        Assert.Equal("local+text-tool-calls", result.Outcome.CostSource);
+    }
+
+    [Fact]
+    public async Task A_model_that_only_talks_is_nudged_twice_before_it_counts_as_stopped()
+    {
+        var chat = new Replies(
+            new BenchChatReply("I fixed it.", [], 1, 1),
+            new BenchChatReply("Really, it is fixed.", [], 1, 1),
+            new BenchChatReply("Yes.", [], 1, 1));
+
+        var result = await RunAsync("t01-fix-failing-test", BenchEditFormat.WholeFile, chat);
+
+        Assert.Equal(3, result.Outcome.Turns);
+        Assert.True(result.FakeSuccess);
+    }
 }
