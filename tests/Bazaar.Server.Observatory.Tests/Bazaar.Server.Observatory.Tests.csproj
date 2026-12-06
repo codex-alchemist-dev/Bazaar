@@ -13,6 +13,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs.Abstractions\Module.Jobs.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Alerts.Abstractions\Bazaar.Server.Alerts.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Observatory.Abstractions\Bazaar.Server.Observatory.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Observatory\Bazaar.Server.Observatory.csproj" />
   </ItemGroup>

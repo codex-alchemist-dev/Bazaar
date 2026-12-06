@@ -1,3 +1,7 @@
+using Bazaar.Degradation;
+using Bazaar.Server.AgentSafety.Containment;
+using Bazaar.Server.Security.Audit;
+using Bazaar.Server.Security.KillSwitch;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -9,7 +13,7 @@ namespace Bazaar.Server.AgentSafety.AutoContainment;
 public static class AutoContainmentServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the auto-containment service, its undo, an in-memory record store and a null notice sink (all TryAdd, so durable
+    /// Registers the auto-containment service, its undo, an Unavailable record store (no database) and a null notice sink (all TryAdd, so durable
     /// or real ones registered first win), and validates <see cref="AutoContainmentOptions"/> on start. The caller registers
     /// <c>IAnomalyAlertSource</c>, <c>KillSwitchEngine</c> (or its own <see cref="IAgentStop"/>), <c>IContainmentStateStore</c>,
     /// <c>IAuditLog</c> and <c>TimeProvider</c>.
@@ -21,14 +25,31 @@ public static class AutoContainmentServiceCollectionExtensions
         services.AddOptions<AutoContainmentOptions>().ValidateOnStart();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IValidateOptions<AutoContainmentOptions>, AutoContainmentOptionsValidator>());
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IContainmentRecordStore, InMemoryContainmentRecordStore>();
+        // No database: the Unavailable stand-in (no record is kept; containment still engages). AddBazaarAgentSafetyPostgres replaces it.
+        services.TryAddSingleton<IContainmentRecordStore>(sp => new UnavailableContainmentRecordStore(AgentSafetyDegradation.Report(sp, "containment-records")));
         services.TryAddSingleton<INoticeSink, NullNoticeSink>();
-        services.TryAddSingleton<IAgentStop, KillSwitchAgentStop>();
-        services.TryAddSingleton<IAutoContainmentUndo, AutoContainmentUndo>();
+        // Without the kill switch engine no stop can be engaged and no release is accepted. Without the audit log nothing is undone.
+        services.TryAddSingletonOrUnavailable<IAgentStop>(
+            "agent-safety",
+            "agent-stop",
+            [typeof(KillSwitchEngine)],
+            sp => new KillSwitchAgentStop(sp.GetRequiredService<KillSwitchEngine>()),
+            part => new UnavailableAgentStop(part));
+        services.TryAddSingletonOrUnavailable<IAutoContainmentUndo>(
+            "agent-safety",
+            "auto-containment-undo",
+            [typeof(IAuditLog)],
+            sp => ActivatorUtilities.CreateInstance<AutoContainmentUndo>(sp),
+            _ => new UnavailableAutoContainmentUndo());
         if (!services.Any(d => d.ServiceType == typeof(AutoContainmentService)))
         {
             services.AddSingleton<AutoContainmentService>();
-            services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<AutoContainmentService>());
+            // The sweeper idles without the audit log and the contained-agent store: detection-driven stops are off, the manual kill switch is not.
+            services.AddHostedServiceOrIdle(
+                "agent-safety",
+                "auto-containment",
+                [typeof(IAuditLog), typeof(IContainmentStateStore)],
+                sp => sp.GetRequiredService<AutoContainmentService>());
         }
         return services;
     }

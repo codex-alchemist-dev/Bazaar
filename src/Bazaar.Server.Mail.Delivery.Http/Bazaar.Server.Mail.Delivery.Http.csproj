@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <RootNamespace>Bazaar.Server.Mail.Delivery.Http</RootNamespace>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The re-queue port, the sweeper's attempt cap (settings), the audit seam, the principal type of the host guard and the module health contract. -->
+    <ProjectReference Include="..\Bazaar.Server.Mail.Delivery\Bazaar.Server.Mail.Delivery.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Mail.Delivery.Abstractions\Bazaar.Server.Mail.Delivery.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Identity.Abstractions\Bazaar.Server.Identity.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Remote.Abstractions\Bazaar.Server.Remote.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Module.Settings\src\Cdax.Settings\Cdax.Settings.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+  </ItemGroup>
+</Project>

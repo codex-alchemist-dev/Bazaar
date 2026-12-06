@@ -1,0 +1,18 @@
+# Shrink-only ratchet: server modules that no named host loads and that are not in optional-modules.txt. Remove a line once a host loads the module.
+Bazaar.Server.AgentSafety.Drill
+Bazaar.Server.AgentSafety.Drill.Postgres
+Bazaar.Server.AuditAnomaly
+Bazaar.Server.Browser
+Bazaar.Server.CodingBench
+Bazaar.Server.DevSandbox.Linux.Helper
+Bazaar.Server.DevSandbox.Vm
+Bazaar.Server.Embeddings.Fake
+Bazaar.Server.OpsPorts
+Bazaar.Server.OpsPorts.Postgres
+Bazaar.Server.OutcomeLedger.GitHub
+Bazaar.Server.Portability.Verifier
+Bazaar.Server.Portability.Withdrawal
+Bazaar.Server.SchemaIdentity
+Bazaar.Server.SchemaIdentity.Postgres
+Bazaar.Server.VmBench
+Bazaar.Server.VmBench.Display

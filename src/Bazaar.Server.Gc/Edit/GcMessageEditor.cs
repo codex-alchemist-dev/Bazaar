@@ -17,7 +17,8 @@ public sealed class GcMessageEditor(
     IGcBodyCodec bodies,
     IGcEditSource source,
     ISettingStore settings,
-    TimeProvider? timeProvider = null) : IGcMessageEditor
+    TimeProvider? timeProvider = null,
+    IEnumerable<IGcMessageUseSource>? useSources = null) : IGcMessageEditor
 {
     /// <summary>
     /// A single edit: plans it and appends its rows in one transaction. Used by the manual edit handler.
@@ -42,6 +43,10 @@ public sealed class GcMessageEditor(
         catch (GcArchivedException)
         {
             return new GcMessageEditRefused("The GC is archived.");
+        }
+        catch (GcMessageVersionConflictException)
+        {
+            return new GcMessageEditRefused("The message was edited at the same time. Reload it and try again.");
         }
     }
 
@@ -82,6 +87,24 @@ public sealed class GcMessageEditor(
         var editWindowHours = await settings.GetAsync(GcSettings.EditWindowHoursKey, cancellationToken: ct).ConfigureAwait(false);
         var editWindow = editWindowHours == 0 ? (TimeSpan?)null : TimeSpan.FromHours(editWindowHours);
 
+        // Software that already acted on the message (an agent wake, a trigger) is asked through the use sources; a source that
+        // fails counts as "no" so an edit is never blocked by another module (the note is a courtesy, the edit is the record).
+        var actedOn = false;
+        foreach (var useSource in useSources ?? [])
+        {
+            try
+            {
+                if (await useSource.WasActedOnAsync(request.GcId, request.MessageId, snapshot.FirstSeq, ct).ConfigureAwait(false))
+                {
+                    actedOn = true;
+                    break;
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+            }
+        }
+
         var now = (timeProvider ?? TimeProvider.System).GetUtcNow();
         var plan = MessageEditPlanner.Plan(
             snapshot.Gc,
@@ -95,9 +118,9 @@ public sealed class GcMessageEditor(
             request.Text,
             now,
             editWindow,
-            MessageEditPlanner.DefaultMaxBodyBytes,
+            await GcSettings.MessageMaxBytesAsync(settings, ct).ConfigureAwait(false),
             request.EditorKind == PrincipalKind.Agent ? SourceTrust.Agent : request.EditorKind == PrincipalKind.Owner ? SourceTrust.Owner : SourceTrust.MemberHuman,
-            messageWasActedOn: false);
+            messageWasActedOn: actedOn);
 
         if (plan is MessageEditRefused refused)
             return (new GcMessageEditRefused(RefusalText(refused.Reason)), [], 0);

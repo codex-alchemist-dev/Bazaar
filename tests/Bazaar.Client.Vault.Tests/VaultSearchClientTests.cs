@@ -49,6 +49,18 @@ public class VaultSearchClientTests
     }
 
     [Fact]
+    public async Task An_empty_vault_id_is_sent_without_a_vault_so_the_server_uses_its_own()
+    {
+        var (api, handler) = Client(_ => Json(_searchJson));
+
+        await api.SearchAsync(Guid.Empty, "auth", null, null, 5, TestContext.Current.CancellationToken);
+
+        var query = Assert.Single(handler.Requests).RequestUri!.Query;
+        Assert.DoesNotContain("vault=", query);
+        Assert.Contains("q=auth", query);
+    }
+
+    [Fact]
     public async Task Search_sends_the_bearer_token_and_parses_snake_case_cards()
     {
         var (api, handler) = Client(_ => Json(_searchJson));
@@ -95,6 +107,33 @@ public class VaultSearchClientTests
         Assert.Equal("/vault/doc", request.RequestUri!.AbsolutePath);
         Assert.Contains($"doc={_doc:D}", request.RequestUri.Query);
         Assert.Contains("ordinal=2", request.RequestUri.Query);
+    }
+
+    [Theory]
+    [InlineData("not json at all")]
+    [InlineData("""{"cards":[{"doc_id":"not-a-guid"}]}""")]
+    [InlineData("""{"lexical_only":true}""")]
+    [InlineData("null")]
+    public async Task A_malformed_search_answer_surfaces_as_a_bad_gateway_status(string body)
+    {
+        var (api, _) = Client(_ => Json(body));
+
+        var ex = await Assert.ThrowsAsync<VaultApiException>(() =>
+            api.SearchAsync(_vault, "auth", null, null, 5, TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.BadGateway, ex.Status);
+    }
+
+    [Theory]
+    [InlineData("not json at all")]
+    [InlineData("""{"body":42}""")]
+    [InlineData("""{}""")]
+    public async Task A_malformed_body_answer_surfaces_as_a_bad_gateway_status(string body)
+    {
+        var (api, _) = Client(_ => Json(body));
+
+        var ex = await Assert.ThrowsAsync<VaultApiException>(() =>
+            api.FetchBodyAsync(_vault, _doc, 2, TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.BadGateway, ex.Status);
     }
 
     [Fact]

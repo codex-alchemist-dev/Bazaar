@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -14,7 +15,9 @@ public sealed class ManagedPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:managed-postgres"]);
+        Provides: ["feature:managed-postgres"],
+        Description: "Declares the managed PostgreSQL component. The host composes its services and this manifest registers nothing.",
+        Tags: ["data", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -23,6 +26,7 @@ public sealed class ManagedPostgresComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
     }
 }

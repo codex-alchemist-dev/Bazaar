@@ -103,7 +103,7 @@ public sealed class AccessTokenSigner : IAccessTokenSigner, IDisposable
         }
 
         if (claims is null || claims.Exp <= _time.GetUtcNow().ToUnixTimeSeconds()) return null;
-        return new AccessTokenClaims(claims.Sub, claims.Hum);
+        return new AccessTokenClaims(claims.Sub, claims.Hum, DateTimeOffset.FromUnixTimeSeconds(claims.Exp));
     }
 
     /// <inheritdoc />

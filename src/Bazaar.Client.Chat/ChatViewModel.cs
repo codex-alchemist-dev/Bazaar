@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Client.Chat.Abstractions;
+using Bazaar.Client.Presence.Abstractions;
 
 namespace Bazaar.Client.Chat;
 
@@ -19,6 +20,7 @@ public sealed class ChatViewModel : IChatViewModel
     private string? _error;
     private readonly IChatReactionSource? _reactions;
     private readonly IChatTypingSource? _typing;
+    private readonly IAgentPresenceView? _presence;
     private readonly Dictionary<long, ReactionList> _reactionLists = [];
     private string _typingLabel = string.Empty;
 
@@ -26,15 +28,18 @@ public sealed class ChatViewModel : IChatViewModel
     /// <param name="dispatch">Runs an action on the UI thread. Defaults to running it inline.</param>
     /// <param name="reactions">Where reaction chips come from, or null for none.</param>
     /// <param name="typing">Who is typing, or null for nobody.</param>
-    public ChatViewModel(GcChatSession session, Action<Action>? dispatch = null, IChatReactionSource? reactions = null, IChatTypingSource? typing = null)
+    /// <param name="presence">What the client knows of each agent's presence, or null for none; it fills the presence dot on a message.</param>
+    public ChatViewModel(GcChatSession session, Action<Action>? dispatch = null, IChatReactionSource? reactions = null, IChatTypingSource? typing = null, IAgentPresenceView? presence = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _dispatch = dispatch ?? (action => action());
         _reactions = reactions;
         _typing = typing;
+        _presence = presence;
         _session.Changed += OnSessionChanged;
         if (_reactions is not null) _reactions.Changed += OnReactionsChanged;
         if (_typing is not null) _typing.Changed += OnTypingChanged;
+        if (_presence is not null) _presence.Changed += OnPresenceChanged;
         UpdateTyping();
         Refresh();
     }
@@ -112,6 +117,7 @@ public sealed class ChatViewModel : IChatViewModel
     {
         var lines = _session.Timeline.Lines();
         if (_reactions is not null) lines = [.. lines.Select(l => l with { Reactions = ListFor(l.N) })];
+        if (_presence is not null) lines = [.. lines.Select(l => l with { Presence = PresenceLabel(l.AuthorId) })];
         Merge(lines);
         Status = _session.Status;
     }
@@ -162,6 +168,12 @@ public sealed class ChatViewModel : IChatViewModel
             if (_reactionLists.TryGetValue(n, out ReactionList? list)) list.SyncTo(_reactions!.Reactions(n));
         });
 
+    // Only agents have a presence row; a human author has none, so the dot stays hidden for them. "unknown" says nothing, so it hides too.
+    private string? PresenceLabel(Guid authorId) =>
+        _presence?.TryGetRow(authorId) is { Presence: { Length: > 0 } label } && label != "unknown" ? label : null;
+
+    private void OnPresenceChanged(Guid agentId) => _dispatch(Refresh);
+
     private void OnTypingChanged(object? sender, EventArgs e) => _dispatch(UpdateTyping);
 
     private void UpdateTyping()
@@ -182,6 +194,7 @@ public sealed class ChatViewModel : IChatViewModel
         _session.Changed -= OnSessionChanged;
         if (_reactions is not null) _reactions.Changed -= OnReactionsChanged;
         if (_typing is not null) _typing.Changed -= OnTypingChanged;
+        if (_presence is not null) _presence.Changed -= OnPresenceChanged;
     }
 
     private void OnSessionChanged(object? sender, EventArgs e) => _dispatch(Refresh);

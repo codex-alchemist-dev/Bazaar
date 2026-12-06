@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>gRPC wire transport, client half (doc 90 section 9). Grpc.Net.Client over HTTP/2, and HTTP/3 where the platform has it.</Description>
   </PropertyGroup>
   <ItemGroup>

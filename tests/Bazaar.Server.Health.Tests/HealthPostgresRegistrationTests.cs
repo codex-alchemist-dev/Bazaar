@@ -1,5 +1,6 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Health.Postgres;
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -12,13 +13,33 @@ public class HealthPostgresRegistrationTests
         NpgsqlDataSource.Create("Host=localhost;Database=unused;Username=unused;Password=unused");
 
     [Fact]
-    public void Without_a_data_source_the_stores_stay_in_memory()
+    public async Task Without_a_data_source_the_stores_are_unavailable_and_health_names_the_gap()
     {
+        var parts = new RecordingParts();
         var services = new ServiceCollection().AddBazaarHealth().AddBazaarHealthPostgres();
+        services.AddSingleton<IDegradedParts>(parts);
         using var sp = services.BuildServiceProvider();
 
-        Assert.IsType<InMemoryMetricStore>(sp.GetRequiredService<IMetricStore>());
-        Assert.IsType<InMemoryHealthReportStore>(sp.GetRequiredService<IHealthReportStore>());
+        var metrics = Assert.IsType<UnavailableMetricStore>(sp.GetRequiredService<IMetricStore>());
+        var reports = Assert.IsType<UnavailableHealthReportStore>(sp.GetRequiredService<IHealthReportStore>());
+        var day = new DateOnly(2026, 12, 6);
+
+        Assert.Empty(await metrics.QueryAsync("p", "m", day, day, TestContext.Current.CancellationToken));
+        Assert.Empty(await reports.ListAsync("p", day, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<PartUnavailableException>(() => metrics.UpsertAsync([], TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<PartUnavailableException>(() =>
+            reports.PutAsync(new HealthReport("p", "coverage", "t", day, "s", "{}"), TestContext.Current.CancellationToken));
+        Assert.Contains("health:metric-store", parts.Names);
+        Assert.Contains("health:report-store", parts.Names);
+    }
+
+    private sealed class RecordingParts : IDegradedParts
+    {
+        public List<string> Names { get; } = [];
+
+        public void Report(string module, string part, IReadOnlyList<string> missing) => Names.Add(module + ":" + part);
+
+        public IReadOnlyList<DegradedPart> Snapshot() => [];
     }
 
     [Fact]

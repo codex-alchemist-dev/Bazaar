@@ -8,7 +8,7 @@ namespace Bazaar.Server.OutcomeLedger;
 public static class OutcomeLedgerRegistration
 {
     /// <summary>
-    /// Registers the recorder. The store defaults to in-memory; a database provider replaces it (the Postgres provider is
+    /// Registers the recorder. The store defaults to a fail-closed Unavailable stand-in (no in-memory fallback, owner 2026-12-06); a database provider replaces it (the Postgres provider is
     /// <c>AddOutcomeLedgerPostgres</c> in Bazaar.Server.OutcomeLedger.Postgres). Register <see cref="IOutcomeListener"/>s
     /// (for example the ward watcher adapter) before resolving it.
     /// </summary>
@@ -17,8 +17,10 @@ public static class OutcomeLedgerRegistration
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(new OutcomeWeights());
-        services.TryAddKeyedSingleton<IOutcomeLedgerStore, InMemoryOutcomeLedgerStore>(OutcomeLedgerStoreKeys.InMemory);
-        services.TryAddSingleton<IOutcomeLedgerStore>(sp => sp.GetRequiredKeyedService<IOutcomeLedgerStore>(OutcomeLedgerStoreKeys.InMemory));
+        services.TryAddKeyedSingleton<IOutcomeLedgerStore>(
+            OutcomeLedgerStoreKeys.Fallback,
+            (sp, _) => new UnavailableOutcomeLedgerStore(OutcomeLedgerDegradation.Report(sp, "store")));
+        services.TryAddSingleton<IOutcomeLedgerStore>(sp => sp.GetRequiredKeyedService<IOutcomeLedgerStore>(OutcomeLedgerStoreKeys.Fallback));
         services.TryAddSingleton<IOutcomeRecorder>(sp => new OutcomeRecorder(
             sp.GetRequiredService<IOutcomeLedgerStore>(),
             sp.GetRequiredService<OutcomeWeights>(),

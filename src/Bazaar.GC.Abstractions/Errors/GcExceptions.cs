@@ -6,6 +6,17 @@ public sealed class GcNotFoundException(Guid gcId) : Exception($"Group chat {gcI
     public Guid GcId { get; } = gcId;
 }
 
+/// <summary>
+/// Two edits of the same message planned against the same version. The later write hit the message-version key, so it wrote nothing
+/// and the caller should reload the message and try again.
+/// </summary>
+public sealed class GcMessageVersionConflictException(Guid gcId, Guid messageId) : Exception($"Message {messageId} in GC {gcId} was edited at the same time.")
+{
+    public Guid GcId { get; } = gcId;
+
+    public Guid MessageId { get; } = messageId;
+}
+
 /// <summary>The group chat is archived, and archived GCs take no appends (docs/design/01, archive).</summary>
 public sealed class GcArchivedException(Guid gcId) : Exception($"Group chat {gcId} is archived.")
 {

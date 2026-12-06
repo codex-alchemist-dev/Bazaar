@@ -17,14 +17,35 @@ public sealed class HttpsSenderBackend(
     IMailCredentialSource credentials,
     ISendLedger ledger,
     IOutboundMimeEncoder encoder,
-    string footer) : IMailBackend
+    string footer,
+    TimeSpan? sendTimeout = null) : IMailBackend
 {
+    private readonly TimeSpan _sendTimeout = sendTimeout is { } t && t > TimeSpan.Zero ? t : TimeSpan.FromSeconds(60);
+
     private sealed record ApiSendBody(
         [property: JsonPropertyName("from")] string From,
         [property: JsonPropertyName("to")] IReadOnlyList<string> To,
         [property: JsonPropertyName("subject")] string Subject,
         [property: JsonPropertyName("text")] string Text,
         [property: JsonPropertyName("message_id")] string MessageId);
+
+    private static List<string> ParseRecipients(IReadOnlyList<string> to)
+    {
+        var parsed = new List<string>(to.Count);
+        foreach (var raw in to)
+        {
+            try
+            {
+                parsed.Add(new System.Net.Mail.MailAddress(raw).Address);
+            }
+            catch (FormatException)
+            {
+                throw new InvalidOperationException("A recipient is not a valid address.");
+            }
+        }
+
+        return parsed;
+    }
 
     private sealed record ApiSendReply([property: JsonPropertyName("id")] string? Id);
 
@@ -35,14 +56,24 @@ public sealed class HttpsSenderBackend(
     public async Task<SendReceipt> SendAsync(OutboundMail mail, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(mail);
-        if (ledger.Find(mail.Key) is { } prior) return prior;
         if (!string.Equals(mail.From.Domain, domain, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException("Sender domain does not match this back end.");
         }
 
+        return await ledger.SendOnceAsync(mail.Key, token => SendCoreAsync(mail, token), ct);
+    }
+
+    private async Task<SendReceipt> SendCoreAsync(OutboundMail mail, CancellationToken ct)
+    {
+        // One overall deadline covers the login lookup and the request, so a stalled API cannot hold the send forever.
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(_sendTimeout);
+        ct = deadline.Token;
+
         var encoded = encoder.Encode(mail, footer);
-        var body = new ApiSendBody(mail.From.Address, mail.To, mail.Subject, encoded.TextBody, encoded.MessageId);
+        // The API gets the addresses parsed from each recipient, never the raw strings: a display name can carry another address.
+        var body = new ApiSendBody(mail.From.Address, ParseRecipients(mail.To), mail.Subject, encoded.TextBody, encoded.MessageId);
 
         var login = await credentials.GetAsync(mail.From, ct);
         using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(apiBase, "emails"))
@@ -56,7 +87,7 @@ public sealed class HttpsSenderBackend(
         response.EnsureSuccessStatusCode();
         var reply = await response.Content.ReadFromJsonAsync<ApiSendReply>(cancellationToken: ct);
 
-        return ledger.Record(new SendReceipt(mail.Key, reply?.Id ?? encoded.MessageId, AlreadySent: false));
+        return new SendReceipt(mail.Key, reply?.Id ?? encoded.MessageId, AlreadySent: false);
     }
 
     public async Task<BackendHealth> ProbeAsync(CancellationToken ct)

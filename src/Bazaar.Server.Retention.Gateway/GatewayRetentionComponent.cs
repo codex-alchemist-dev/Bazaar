@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Retention;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -22,12 +23,15 @@ public sealed class GatewayRetentionComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["retention"],
-        Provides: ["retention:store:gateway_usage"]);
+        Provides: ["retention:store:gateway_usage"],
+        Description: "Retention for gateway usage records: contributes the usage data category to retention, with keep as the default.",
+        Tags: ["ai-gateway", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.AddSingleton<IDataInventoryContributor, GatewayInventory>();
     }
 

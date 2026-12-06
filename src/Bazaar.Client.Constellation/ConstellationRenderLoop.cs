@@ -55,6 +55,21 @@ public sealed class ConstellationRenderLoop : IDisposable
     }
 
     /// <summary>
+    /// Binds the renderer to any native surface (Win32, Xlib, Wayland or Android). Sets <see cref="IsAttached"/> from the result.
+    /// </summary>
+    /// <param name="surface">The native window and its size in pixels.</param>
+    /// <returns>The attach outcome, including the reason when the renderer cannot draw.</returns>
+    /// <exception cref="ObjectDisposedException">The loop has been disposed.</exception>
+    public RenderAttachResult Attach(RenderSurface surface)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        RenderAttachResult result = _renderer.Attach(surface);
+        IsAttached = result.Attached;
+        return result;
+    }
+
+    /// <summary>
     /// Replaces the topology shown by the renderer.
     /// </summary>
     /// <param name="scene">The new scene.</param>
@@ -66,6 +81,61 @@ public sealed class ConstellationRenderLoop : IDisposable
         ArgumentNullException.ThrowIfNull(scene);
 
         _renderer.SetScene(scene, ConstellationNodeStyles.Palette[0]);
+    }
+
+    /// <summary>
+    /// Sets the overlay builder on a renderer that draws overlay primitives (rings, edges, selection, tint). Passing null
+    /// removes the overlay. Returns false, and changes nothing, when the renderer has no overlay support.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The loop has been disposed.</exception>
+    public bool SetOverlay(OverlayBuilder? builder)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_renderer is not IConstellationOverlayTarget target)
+        {
+            return false;
+        }
+
+        target.SetOverlay(builder);
+        return true;
+    }
+
+    /// <summary>
+    /// Sets the camera a camera-capable renderer draws with. The loop does not copy it: the caller keeps changing the same
+    /// instance and calls <see cref="CameraChanged"/>. Null hands the view back to the renderer. Returns false, and changes
+    /// nothing, when the renderer has no camera support.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The loop has been disposed.</exception>
+    public bool SetCamera(Camera2D? camera)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_renderer is not IConstellationCameraTarget target)
+        {
+            return false;
+        }
+
+        target.SetCamera(camera);
+        return true;
+    }
+
+    /// <summary>
+    /// Tells a camera-capable renderer that the camera it was given has changed, so the next draw shows the change.
+    /// Returns false when the renderer has no camera support.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">The loop has been disposed.</exception>
+    public bool CameraChanged()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_renderer is not IConstellationCameraTarget target)
+        {
+            return false;
+        }
+
+        target.CameraChanged();
+        return true;
     }
 
     /// <summary>

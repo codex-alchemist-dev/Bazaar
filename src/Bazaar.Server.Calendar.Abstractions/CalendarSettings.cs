@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Calendar;
@@ -16,11 +17,11 @@ public enum DisplayTimezone
 public static class CalendarSettings
 {
     public static readonly SettingKey<VacationConfirmer> VacationConfirmerKey = new(
-        "calendar.vacation_confirmer", VacationConfirmer.Owner, SettingScope.Project, SettingRole.Owner,
+        "calendar.vacation_confirmer", VacationConfirmer.Owner, BazaarSettingScopes.Project, SettingRole.Owner,
         "Who confirms a vacation request: the owner, or the project lead.", ApprovalTier.Tier2);
 
     public static readonly SettingKey<ReleaseCreators> ReleaseCreatorsKey = new(
-        "calendar.release_creators", ReleaseCreators.OwnerOrProjectLead, SettingScope.Project, SettingRole.Owner,
+        "calendar.release_creators", ReleaseCreators.OwnerOrProjectLead, BazaarSettingScopes.Project, SettingRole.Owner,
         "Who may create release and milestone events: the owner, or the owner or project lead.");
 
     public static readonly SettingKey<DisplayTimezone> DisplayTimezoneKey = new(

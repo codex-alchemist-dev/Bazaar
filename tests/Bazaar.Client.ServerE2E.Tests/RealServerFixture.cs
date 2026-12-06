@@ -76,6 +76,8 @@ public sealed class RealServerFixture : PgFixture, IAsyncLifetime
             [_tokenEnv] = Token,
             [_keyEnv] = "freellmapi-e2e-key",
             ["Bazaar__Host__DataRoot"] = _dataRoot,
+            ["DOTNET_ENVIRONMENT"] = "Development",
+            ["Bazaar__Host__DataVolume__DevOptOut"] = "true",
             ["Bazaar__Host__DatabaseConnectionReference"] = "env:" + _dbEnv,
             ["Bazaar__Host__Status__Port"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["signin__enabled"] = "true",
@@ -86,9 +88,7 @@ public sealed class RealServerFixture : PgFixture, IAsyncLifetime
             ["Bazaar__Gateway__FreeLlmApi__BaseUrl"] = _upstream.BaseUrl.ToString(),
             ["Bazaar__Gateway__FreeLlmApi__ApiKey"] = "env:" + _keyEnv,
             ["Bazaar__Gateway__FreeLlmApi__DefaultModel"] = "fake/e2e-model",
-            ["Bazaar__AgentResponder__Agents__0__AgentId"] = AgentId.ToString("D"),
-            ["Bazaar__AgentResponder__Agents__0__Name"] = "E2E Agent",
-            ["Bazaar__AgentResponder__Agents__0__SystemPrompt"] = "You are the end-to-end test agent.",
+            ["Bazaar__DevAgents__Agents__0__AgentId"] = AgentId.ToString("D"),
         };
 
         var migrate = StartHost(environment, "migrate");

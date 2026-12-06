@@ -164,30 +164,37 @@ public static class HostSettings
 public static class BuiltInSettingRegistries
 {
     /// <summary>Every <c>host.*</c> key from doc 03.</summary>
-    public static SettingRegistry Host { get; } = new(HostSettings.All);
+    public static SettingRegistry Host { get; } = new(HostSettings.All, BazaarSettingScopes.Catalogue);
 
     /// <summary>
     /// Every built-in setting: the host keys, the calendar keys (doc 24), the knowledge keys (doc 25), the
-    /// constellation keys (doc 19) and the doc 15 security keys. Module keys (the module manager's, doc 42 and doc 49, and the
+    /// constellation keys (doc 19), the doc 15 security keys and the doc 07 soul keys. Module keys (the module manager's, doc 42 and doc 49, and the
     /// gateway's, doc 05) arrive as contributions through <see cref="WithContributions"/>, so the host composes them.
     /// </summary>
-    public static SettingRegistry Known { get; } = new(BuiltInSettings);
+    public static SettingRegistry Known { get; } = new(BuiltInSettings, BazaarSettingScopes.Catalogue);
 
     private static IEnumerable<SettingDefinition> BuiltInSettings =>
         HostSettings.All
             .Concat(Calendar.CalendarSettings.All)
-            .Concat(Knowledge.KnowledgeSettings.All)
+            .Concat(Bazaar.Server.Hive.Abstractions.HiveReviewWindowSettings.All)
+            .Concat(Bazaar.Server.Analytics.AnalyticsSettings.All)
+            .Concat(Bazaar.Server.Health.HealthSettings.All)
+            .Concat(Bazaar.Archive.Book.ArchiveBookSettings.All)
+            .Concat(Bazaar.Server.Council.CouncilSharedSettings.All)
+            .Concat(Bazaar.Server.GeneticMemory.Abstractions.GmtSettings.All)
             .Concat(ConstellationSettings.All)
             .Concat(SecuritySettings.All)
-            .Concat(SecuritySettings.IdentityKeys);
+            .Concat(BrowserSettings.All)
+            .Concat(SecuritySettings.IdentityKeys)
+            .Concat(SoulSettings.All);
 
     /// <summary>
     /// The built-in keys plus every module contribution. A contributed name that repeats a built-in or another
     /// contribution is rejected, as a duplicate in the constructor. The host builds its registry this way.
     /// </summary>
     public static SettingRegistry WithContributions(IEnumerable<ISettingContribution> contributions) =>
-        SettingRegistry.Combine(BuiltInSettings, contributions);
+        SettingRegistry.Combine(BuiltInSettings, contributions, BazaarSettingScopes.Catalogue);
 
     /// <summary>Every <c>constellation.*</c> key from doc 19. Kept apart from <see cref="Host"/>, which holds only <c>host.*</c>.</summary>
-    public static SettingRegistry Constellation { get; } = new(ConstellationSettings.All);
+    public static SettingRegistry Constellation { get; } = new(ConstellationSettings.All, BazaarSettingScopes.Catalogue);
 }

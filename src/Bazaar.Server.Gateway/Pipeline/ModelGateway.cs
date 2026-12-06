@@ -50,6 +50,10 @@ public sealed class ModelGateway : IModelGateway
     private readonly HealthTracker _health;
     private readonly UsageRecorder _recorder;
     private readonly PriceTable? _prices;
+    private readonly Func<PriceTable?>? _priceSource;
+
+    /// <summary>The table in force. A source, when given, is asked at use, never at construction, because reading the table may open the database.</summary>
+    private PriceTable? Prices => _prices ?? _priceSource?.Invoke();
     private readonly IQuotaTracker _quota;
     private readonly IGatewayEventSink _events;
     private readonly IRouteSuspender _suspender;
@@ -60,9 +64,11 @@ public sealed class ModelGateway : IModelGateway
     private readonly IEndpointStatsTracker? _selectionStats;
     private readonly IEmbeddingProfile _embeddingProfile;
     private readonly IEmbeddingRouteSource? _embeddingRoute;
+    private readonly Func<CancellationToken, ValueTask<GatewayStreamLimits>>? _limits;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, bool> _lastPublishedAvailable = [];
 
+    /// <param name="streamLimits">The first-event and idle limits of one attempt (doc 05 "Outbound resilience"), read at the start of each attempt. Without it the shipped defaults apply, so no adapter, HTTP or not, can hold a call forever.</param>
     /// <param name="onInternalError">Told about a usage write or event publish that threw; the caller's stream is not affected.</param>
     /// <param name="scrubber">Replaces every resolved key in failure and warning text. A private scrubber is used when none is given.</param>
     /// <param name="embeddingProfile">The install embedding profile whose dimension every embedding is checked against. No check when none is given.</param>
@@ -84,7 +90,9 @@ public sealed class ModelGateway : IModelGateway
         ICandidateRanker? ranker = null,
         IEndpointStatsTracker? selectionStats = null,
         IEmbeddingProfile? embeddingProfile = null,
-        IEmbeddingRouteSource? embeddingRoute = null)
+        IEmbeddingRouteSource? embeddingRoute = null,
+        Func<CancellationToken, ValueTask<GatewayStreamLimits>>? streamLimits = null,
+        Func<PriceTable?>? priceSource = null)
     {
         _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
         _directory = directory ?? throw new ArgumentNullException(nameof(directory));
@@ -93,6 +101,7 @@ public sealed class ModelGateway : IModelGateway
         _health = health ?? throw new ArgumentNullException(nameof(health));
         _recorder = recorder ?? throw new ArgumentNullException(nameof(recorder));
         _prices = prices;
+        _priceSource = priceSource;
         _quota = quota ?? NullQuotaTracker.Instance;
         _events = events ?? NullGatewayEventSink.Instance;
         _suspender = suspender ?? NullRouteSuspender.Instance;
@@ -103,6 +112,7 @@ public sealed class ModelGateway : IModelGateway
         _selectionStats = selectionStats;
         _embeddingProfile = embeddingProfile ?? NullEmbeddingProfile.Instance;
         _embeddingRoute = embeddingRoute;
+        _limits = streamLimits;
     }
 
     /// <summary>Streams the call's events. Failure and warning text is scrubbed of every resolved key before it is yielded.</summary>
@@ -166,12 +176,23 @@ public sealed class ModelGateway : IModelGateway
             ModelEvent.UsageReported? heldUsage = null;
             ModelEvent.Failure? retryable = null;
             IAsyncEnumerator<ModelEvent>? stream = null;
+            var limits = await ReadLimitsAsync(cancellationToken).ConfigureAwait(false);
+            using var silence = new CancellationTokenSource();
+            using var attemptCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, silence.Token);
+            var anyEvent = false;
             try
             {
-                stream = Open(ready.Adapter, ready.Endpoint, request, cancellationToken);
+                stream = Open(ready.Adapter, ready.Endpoint, request, attemptCts.Token);
                 while (true)
                 {
-                    var next = await ReadNextAsync(stream, cancellationToken).ConfigureAwait(false);
+                    var limit = anyEvent ? limits.Idle : limits.FirstEvent;
+                    ModelEvent? next;
+                    using (_time.CreateTimer(static s => ((CancellationTokenSource)s!).Cancel(), silence, limit, Timeout.InfiniteTimeSpan))
+                    {
+                        next = await ReadNextAsync(stream, silence, limit, cancellationToken).ConfigureAwait(false);
+                    }
+
+                    anyEvent = true;
                     // Scrubbed here, so the quota tracker, health and usage see the same text the caller does.
                     var e = _scrubber.ScrubEvent(next ?? new ModelEvent.Failure("stream_dropped", "The stream ended without a final event."));
                     acc.Observe(e);
@@ -353,7 +374,7 @@ public sealed class ModelGateway : IModelGateway
 
     /// <summary>The dated price in force, as a ranking hint only (money budgets are rejected). Null when no table or no entry.</summary>
     private EndpointPrice? PriceOf(ModelRef model) =>
-        _prices?.Lookup(model.ProviderId, model.ModelId, _time.GetUtcNow()) is { } p
+        Prices?.Lookup(model.ProviderId, model.ModelId, _time.GetUtcNow()) is { } p
             ? new EndpointPrice((double)p.InputPerMillion, (double)p.OutputPerMillion, (double)(p.CacheReadPerMillion ?? 0))
             : null;
 
@@ -820,7 +841,25 @@ public sealed class ModelGateway : IModelGateway
         }
     }
 
-    private static async ValueTask<ModelEvent?> ReadNextAsync(IAsyncEnumerator<ModelEvent> stream, CancellationToken ct)
+    private async ValueTask<GatewayStreamLimits> ReadLimitsAsync(CancellationToken ct)
+    {
+        if (_limits is null)
+        {
+            return GatewayStreamLimits.Default;
+        }
+
+        try
+        {
+            return (await _limits(ct).ConfigureAwait(false)).Clamped();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+        {
+            return GatewayStreamLimits.Default; // A settings failure must not remove the guard.
+        }
+    }
+
+    private static async ValueTask<ModelEvent?> ReadNextAsync(
+        IAsyncEnumerator<ModelEvent> stream, CancellationTokenSource silence, TimeSpan limit, CancellationToken ct)
     {
         try
         {
@@ -829,6 +868,10 @@ public sealed class ModelGateway : IModelGateway
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             throw;
+        }
+        catch (OperationCanceledException) when (silence.IsCancellationRequested)
+        {
+            return new ModelEvent.Failure("timeout", $"The upstream sent nothing for {limit.TotalSeconds:0.#} s.");
         }
         catch (Exception ex)
         {
@@ -954,7 +997,7 @@ public sealed class ModelGateway : IModelGateway
         try
         {
             // Not tied to the caller's token, so a cancelled call still records as Aborted.
-            await _recorder.RecordAsync(acc, _prices, CancellationToken.None).ConfigureAwait(false);
+            await _recorder.RecordAsync(acc, Prices, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

@@ -1,10 +1,15 @@
 using Bazaar.Server.CodingGit;
+using Bazaar.Server.CodingGit.GitHub;
 using Bazaar.Server.CodingPermissions;
+using Bazaar.Server.CodingPermissions.Git;
+using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
-using Bazaar.Server.Host.Coding;
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Subagents;
+using Bazaar.Server.WebAdmin;
+using Cdax.Status;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -45,7 +50,7 @@ public sealed class CodingHarnessWiringTests
         services.AddBazaarCodingHarness(CodingHarnessTestFakes.Config(true));
         using var provider = services.BuildServiceProvider();
 
-        CodingHarnessPorts.VerifyBound(services);
+        Assert.Empty(CodingHarnessPorts.Unbound(services));
         foreach (var hosted in provider.GetServices<IHostedService>())
         {
             await hosted.StartAsync(CancellationToken.None);
@@ -57,22 +62,56 @@ public sealed class CodingHarnessWiringTests
     }
 
     [Fact]
-    public async Task Harness_on_with_a_missing_port_fails_closed_naming_that_port()
+    public async Task Harness_on_with_a_missing_port_degrades_naming_that_port_and_the_host_still_starts()
     {
         foreach (var port in CodingHarnessPorts.Required)
         {
-            if (port == typeof(ICodingRepoDirectory) || port == typeof(IWorkShareLayout) || port == typeof(ISubagentWorktreeAllocator) || port == typeof(IRuntimeSubagentParentDirectory) || port == typeof(IAgentGitIdentity) || port == typeof(IAgentStateReader) || port == typeof(IPushSessionRecords) || port == typeof(IWorktreeFilesSource) || port == typeof(ICodingToolHostContext)) { continue; } // bound by the harness itself
-            var services = HostPolicyBase().AddFakes(except: port);
+            var services = HostPolicyBase().AddFakes();
             services.AddBazaarCodingHarness(CodingHarnessTestFakes.Config(true));
+            // Some ports are bound by the harness itself; remove every registration of this one to leave exactly it unbound.
+            foreach (var descriptor in services.Where(d => d.ServiceType == port).ToList())
+            {
+                services.Remove(descriptor);
+            }
 
-            var error = Assert.Throws<InvalidOperationException>(() => CodingHarnessPorts.VerifyBound(services));
-            Assert.Contains(port.Name, error.Message);
+            Assert.Equal([port.Name], CodingHarnessPorts.Unbound(services));
 
             using var provider = services.BuildServiceProvider();
-            var hosted = provider.GetServices<IHostedService>().Single();
-            var started = await Assert.ThrowsAsync<InvalidOperationException>(() => hosted.StartAsync(CancellationToken.None));
-            Assert.Contains(port.Name, started.Message);
+            var availability = provider.GetRequiredService<CodingHarnessAvailability>();
+            Assert.False(availability.Active);
+
+            foreach (var hosted in provider.GetServices<IHostedService>())
+            {
+                await hosted.StartAsync(CancellationToken.None); // never throws: degrade, not fail
+            }
+
+            Assert.True(availability.Checked);
+            Assert.False(availability.Active);
+            Assert.Equal([port.Name], availability.Unbound);
+
+            var health = Assert.Single(await Assert.Single(provider.GetServices<IAdminHealthSource>()).GetAsync(CancellationToken.None));
+            Assert.Equal("coding-harness", health.Name);
+            Assert.Equal(HealthState.Degraded, health.State);
+            Assert.Contains(port.Name, health.Detail);
+            Assert.Contains("Coding:Harness:Enabled", health.Detail);
         }
+    }
+
+    [Fact]
+    public async Task Harness_on_with_every_port_bound_reports_healthy()
+    {
+        var services = HostPolicyBase().AddFakes();
+        services.AddBazaarCodingHarness(CodingHarnessTestFakes.Config(true));
+        using var provider = services.BuildServiceProvider();
+        foreach (var hosted in provider.GetServices<IHostedService>())
+        {
+            await hosted.StartAsync(CancellationToken.None);
+        }
+
+        Assert.True(provider.GetRequiredService<CodingHarnessAvailability>().Active);
+        var health = Assert.Single(await Assert.Single(provider.GetServices<IAdminHealthSource>()).GetAsync(CancellationToken.None));
+        Assert.Equal(HealthState.Healthy, health.State);
+        Assert.Null(health.Detail);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using BreakerState = Cdax.Kodo.Probes.BreakerState;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Data;
 using Bazaar.Server.Gateway.Fakes;
@@ -208,6 +209,58 @@ public class ModelGatewayTests
         Assert.Equal("rate_limited", OnlyFailure(events).Code);
         Assert.Empty(h.Adapter("c").Provider.Calls);
         Assert.Equal(1, h.Adapter("c").Provider.RemainingScripts);
+    }
+
+    private static async Task<List<ModelEvent>> CollectWhileAdvancingAsync(GatewayHarness h, IAsyncEnumerable<ModelEvent> stream)
+    {
+        var task = GatewayHarness.CollectAsync(stream, _ct);
+        for (var i = 0; i < 4000 && !task.IsCompleted; i++)
+        {
+            await Task.Delay(1, _ct);
+            h.Clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        return await task;
+    }
+
+    [Fact]
+    public async Task A_stalled_adapter_is_abandoned_for_the_next_candidate_after_the_first_event_limit()
+    {
+        var h = new GatewayHarness();
+        h.World.AddRoute("r", ["a:m", "b:m"]);
+        h.Adapter("a").Provider.EnqueueCall(new ScriptStep.TimedOut(TimeSpan.FromHours(5)));
+        h.Adapter("b").Provider.EnqueueCall(GatewayHarness.Reply());
+        var limits = new GatewayStreamLimits(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+
+        var events = await CollectWhileAdvancingAsync(h, h.Gateway(limits: limits).CallAsync(GatewayHarness.Request(), _ct));
+
+        Assert.IsType<ModelEvent.Done>(events[^1]);
+        Assert.Single(h.Adapter("b").Provider.Calls);
+    }
+
+    [Fact]
+    public async Task A_stall_after_content_is_forwarded_as_a_timeout_failure_without_fallback()
+    {
+        var h = new GatewayHarness();
+        h.World.AddRoute("r", ["a:m", "b:m"]);
+        h.Adapter("a").Provider.EnqueueCall(new ScriptStep.Emit(new ModelEvent.TextDelta("part")), new ScriptStep.TimedOut(TimeSpan.FromHours(5)));
+        h.Adapter("b").Provider.EnqueueCall(GatewayHarness.Reply());
+        var limits = new GatewayStreamLimits(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
+
+        var events = await CollectWhileAdvancingAsync(h, h.Gateway(limits: limits).CallAsync(GatewayHarness.Request(), _ct));
+
+        Assert.IsType<ModelEvent.TextDelta>(events[0]);
+        Assert.Equal("timeout", Assert.IsType<ModelEvent.Failure>(events[^1]).Code);
+        Assert.Empty(h.Adapter("b").Provider.Calls);
+    }
+
+    [Fact]
+    public void Stream_limits_are_clamped_and_a_zero_value_counts_as_the_default()
+    {
+        var c = new GatewayStreamLimits(TimeSpan.Zero, TimeSpan.FromDays(2)).Clamped();
+
+        Assert.Equal(GatewayStreamLimits.Default.FirstEvent, c.FirstEvent);
+        Assert.Equal(TimeSpan.FromHours(1), c.Idle);
     }
 
     [Fact]

@@ -1,16 +1,7 @@
 using Bazaar.Server.Providers;
+using Bazaar.Server.Status;
 
 namespace Bazaar.Server.Host.Startup;
-
-public sealed record ReadinessResult(string Name, bool Ok, string? Detail = null);
-
-/// <summary>One condition behind <c>/health/ready</c> (doc 03). Checks must be quick and never include secret values in <see cref="ReadinessResult.Detail"/>.</summary>
-public interface IReadinessCheck
-{
-    string Name { get; }
-
-    Task<ReadinessResult> CheckAsync(CancellationToken ct);
-}
 
 public sealed class DatabaseReadinessCheck(DatabaseConnection database) : IReadinessCheck
 {
@@ -36,8 +27,12 @@ public sealed class InstanceLockReadinessCheck(IInstanceLock instanceLock) : IRe
 {
     public string Name => "instance_lock";
 
-    public Task<ReadinessResult> CheckAsync(CancellationToken ct) =>
-        Task.FromResult(new ReadinessResult(Name, instanceLock.IsHeld, instanceLock.IsHeld ? null : "not held"));
+    public async Task<ReadinessResult> CheckAsync(CancellationToken ct)
+    {
+        // Verifies the session, not the connection object: a Postgres restart leaves the object "open" with the lock gone.
+        var status = await instanceLock.VerifyAsync(ct);
+        return status == InstanceLockStatus.Held ? new ReadinessResult(Name, true) : new ReadinessResult(Name, false, "not held");
+    }
 }
 
 /// <summary>Ready only when every required provider role has at least one usable provider (a readiness requirement, not a selection). The role list is empty until the settings registry (ST1) supplies <c>host.readiness.required_roles</c>.</summary>

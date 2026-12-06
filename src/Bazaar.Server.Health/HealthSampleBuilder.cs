@@ -1,5 +1,5 @@
 using System.Xml;
-using Bazaar.Server.Knowledge.Metrics;
+using Bazaar.Server.Health.Metrics;
 
 namespace Bazaar.Server.Health;
 

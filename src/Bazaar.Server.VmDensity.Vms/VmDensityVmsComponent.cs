@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmDensity.Abstractions;
 using Bazaar.Server.Vms.Abstractions;
 using Cdax.Core;
@@ -27,7 +28,9 @@ public sealed class VmDensityVmsComponent : ICdaxModule
         Kind: ComponentKind.Adapter,
         DependsOn: ["vm-density"],
         Provides: ["vm-density:vm-ports"],
-        SoftDependsOn: ["vms"]);
+        SoftDependsOn: ["vms"],
+        Description: "Connects the VM density governor to the VM module, giving it the VM directory and start and stop control.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -36,6 +39,7 @@ public sealed class VmDensityVmsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddSingleton(VmDensityVmsOptions.Bind(configuration));

@@ -1,11 +1,13 @@
 using Bazaar.Contracts.Wire;
+using Bazaar.Degradation;
+using Bazaar.Server.Constellation.Memory.Tools;
+using Bazaar.Server.Constellation.Memory.Trust;
+using Bazaar.Server.Constellation.Memory.Write;
 using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Hive.Settings;
-using Bazaar.Server.Memory.Access;
-using Bazaar.Server.Memory.Tools;
-using Bazaar.Server.Memory.Trust;
-using Bazaar.Server.Memory.Write;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -23,8 +25,8 @@ namespace Bazaar.Server.Hive;
 /// </summary>
 /// <remarks>
 /// Memory and Vault are soft dependencies: <see cref="HiveCopyService"/> writes through <see cref="IMemoryBatchSink"/> and reads
-/// through <see cref="IHiveNoteReader"/>, which those components provide. Without them the grant store, ledger and policy still
-/// resolve, and resolving the copy service fails with a message naming the missing service. The stores here are in-memory; the
+/// through <see cref="IHiveNoteReader"/>, which those components provide. Without Constellation the grant store, ledger and policy
+/// still resolve, and every copy is refused as unavailable instead of failing (docs/design/BAZAAR-COMPONENTS.md section 4.3). The stores here are in-memory; the
 /// Postgres provider (Bazaar.Server.Hive.Postgres, <c>AddBazaarHivePostgres</c>) replaces them when the host composes it.
 /// </remarks>
 public sealed class HiveComponent : ICdaxModule
@@ -41,30 +43,33 @@ public sealed class HiveComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:hive"],
-        SoftDependsOn: ["memory", "vault"]);
+        SoftDependsOn: ["constellation", "vault", "degradation"],
+        Description: "Hive Mind: copies procedural and failure lessons between projects under owner grants, with the grants stored in Postgres.",
+        Tags: ["memory", "company"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(ReadOptions(configuration.GetSection(SectionName)));
 
-        // The grant matrix and allowed kinds are install settings (doc 08 settings table). Settings win; the in-memory store serves
-        // only a host with no settings store, and the Postgres provider replaces it when composed. In-memory fallbacks are singletons
-        // too, so a host without a database keeps its grants between calls.
+        // The grant matrix and allowed kinds are install settings (doc 08 settings table). Settings win; with no settings store the
+        // Postgres provider replaces this default when composed. A host with neither gets fail-closed stand-ins (nothing transfers,
+        // health names the missing database), never an in-memory store (owner, 2026-12-06).
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, HiveSettingContribution>());
         services.TryAddSingleton<IHiveGrantStore>(sp =>
             sp.GetService<ISettingStore>() is { } settings
                 ? new SettingsHiveGrantStore(settings)
-                : new InMemoryHiveGrantStore());
+                : new UnavailableHiveGrantStore(HiveDegradation.Report(sp, "grant-store")));
         services.TryAddSingleton<IHiveKindSource>(sp =>
             sp.GetService<ISettingStore>() is { } settings
                 ? new SettingsHiveKindSource(settings)
                 : new OptionsHiveKindSource(sp.GetRequiredService<HiveCopyOptions>()));
-        services.TryAddSingleton<IHiveCopyLedger>(_ => new InMemoryHiveCopyLedger());
+        services.TryAddSingleton<IHiveCopyLedger>(sp => new UnavailableHiveCopyLedger(HiveDegradation.Report(sp, "copy-ledger")));
 
         // Reads Hive copies for reuse and deprecation. Needs the memory component's IMemoryVault; without it the copy service
         // fails to resolve with a message naming IHiveNoteReader. Maintenance reads hive/** without any membership, so an empty
@@ -91,10 +96,44 @@ public sealed class HiveComponent : ICdaxModule
             sp.GetRequiredService<IHiveGrantStore>(),
             sp.GetRequiredService<IHiveCopyLedger>(),
             sp.GetRequiredService<IHiveNoteReader>(),
-            sp.GetRequiredService<IMemoryBatchSink>(),
+            sp.GetOptional<IMemoryBatchSink>("hive", "copy") ?? new UnavailableMemoryBatchSink(),
             sp.GetRequiredService<HiveCopyOptions>(),
             sp.GetService<TimeProvider>(),
             sp.GetRequiredService<IHiveKindSource>()));
+
+        // Nightly batch (doc 25, Hive Mind): submits new eligible lessons, then runs the release sweep. The candidate source is the seam
+        // for the lesson enumerator; the shipped one returns none, so the job only releases. Resolved on each pass, like the copy service.
+        services.TryAddSingleton(ReadBatchOptions(configuration.GetSection(SectionName)));
+        services.TryAddSingleton<IHiveCandidateSource>(_ => new NoHiveCandidateSource());
+        services.TryAddSingleton(sp => new HiveBatchRunner(
+            sp.GetRequiredService<HiveCopyService>(),
+            sp.GetRequiredService<IHiveCandidateSource>()));
+        services.AddHostedService(sp => new HiveBatchService(
+            () => sp.GetRequiredService<HiveBatchRunner>(),
+            sp.GetRequiredService<HiveBatchOptions>(),
+            sp.GetService<TimeProvider>(),
+            sp.GetService<Microsoft.Extensions.Logging.ILogger<HiveBatchService>>()));
+    }
+
+    /// <summary>
+    /// Reads the batch schedule. <c>Bazaar:Hive:BatchInterval</c> is a time span from 00:01:00 to 7 days; absent means nightly (24 hours).
+    /// A value that does not parse, or falls outside that range, fails at start.
+    /// </summary>
+    internal static HiveBatchOptions ReadBatchOptions(IConfigurationSection section)
+    {
+        if (section["BatchInterval"] is not { Length: > 0 } text)
+        {
+            return HiveBatchOptions.Default;
+        }
+
+        if (!TimeSpan.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out var interval)
+            || interval < HiveBatchOptions.MinInterval
+            || interval > HiveBatchOptions.MaxInterval)
+        {
+            throw new InvalidOperationException($"{SectionName}:BatchInterval must be a time span from 00:01:00 to 7.00:00:00.");
+        }
+
+        return new HiveBatchOptions(interval);
     }
 
     /// <summary>
@@ -157,4 +196,11 @@ public sealed class HiveComponent : ICdaxModule
 
         return options;
     }
+}
+
+/// <summary>Stands in for the memory writer when Constellation is not installed: every commit is refused, so a copy answers "unavailable".</summary>
+internal sealed class UnavailableMemoryBatchSink : IMemoryBatchSink
+{
+    public Task<MemoryCommitResult> CommitAsync(MemoryBatch batch, CancellationToken ct) =>
+        Task.FromResult(MemoryCommitResult.Failure("memory is unavailable: the constellation module is not installed"));
 }

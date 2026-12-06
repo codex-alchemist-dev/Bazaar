@@ -1,3 +1,4 @@
+using Bazaar.Setup.Naming;
 using System.Collections.Concurrent;
 using Cdax.Setup;
 
@@ -31,7 +32,7 @@ public sealed class FirstRunSeedStep(
     public int Order => StepOrder;
 
     /// <inheritdoc />
-    public IReadOnlyCollection<string> Covers => ["firstRun"];
+    public IReadOnlyCollection<string> Covers => ["extensions.firstRun"];
 
     /// <inheritdoc />
     public async Task<SetupStepResult> ApplyAsync(SetupPlan plan, SetupApplyContext context, CancellationToken cancellationToken)
@@ -39,7 +40,7 @@ public sealed class FirstRunSeedStep(
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(context);
 
-        var section = plan.FirstRun;
+        var section = BazaarPlanSections.FirstRun(plan);
         if (!section.SeedGeneralGc && !section.SeedDefaultAgent) return SetupStepResult.Ok;
 
         if (await owner.GetOwnerPrincipalIdAsync(cancellationToken) is not { } ownerId)

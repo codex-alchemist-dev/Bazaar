@@ -50,6 +50,29 @@ Before `codeql.yml` can run, the repository owner must:
 Until this switch is made, the `Analyze (csharp)` and `Analyze (actions)`
 checks will not report on pull requests.
 
+## Target frameworks (day-zero rule)
+
+CLAUDE.md, day-zero rule (owner, 2026-11-29): "Code and test against the current LTS, the current stable and the current
+beta/test branch at the same time, so we have day zero support when the beta becomes stable." Owner, 2026-11-30: "It's dotnet 11
+and dotnet 12 now that 11 is the stable." So for .NET the targets are .NET 11 (current stable) and the .NET 12 preview, with the
+preview advisory where no SDK exists yet. .NET 10 is no longer a target.
+
+Docs section this implements: docs/ci.md, "Target frameworks".
+
+- Every library project under `src/` sets `<TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>`. The property
+  lives in `Directory.Build.props`: `net11.0`, plus `net12.0` when `-p:IncludeNet12=true`. Windows-only libraries use
+  `$(BazaarWindowsLibraryTargetFrameworks)` (or `$(BazaarWinRtLibraryTargetFrameworks)` with the Windows SDK version). This is the
+  same pattern the Cdax module repos use with `$(CdaxTargetFrameworks)`.
+- Executables, hosts and heads (`OutputType` Exe or WinExe, `Sdk.Web`) and test projects stay on net11.0.
+- No .NET 12 SDK is published yet (release index, 2026-11-30), so `IncludeNet12` cannot build today. The advisory lane below skips
+  until a preview exists, and then builds the net12.0 leg.
+- API that changes between releases gets a supported path (a different API or a small polyfill type). No `#if` forks for dead
+  runtimes. A runtime-conditional code path is a last resort, isolated and commented with why.
+- Arch test `LibraryTargetFrameworkTests` asserts the rule. Named exceptions (with reasons) live in the test. Projects not
+  converted are listed in `tests/Bazaar.Architecture.Tests/library-target-frameworks-baseline.txt`, which only shrinks (empty now).
+- Lane: `day-zero-lanes.yml` (weekly, on demand, non-required) builds the net12.0 leg on the newest preview SDK, skipped when no
+  preview exists. CI stays off on purpose, so the real gate is a local full `Bazaar.slnx` Release build and the arch tests.
+
 ## Canary (not required)
 
 `canary.yml` builds and tests against the newest .NET 11 preview SDK, on

@@ -78,6 +78,8 @@ Losing the KEK means rotating every credential and losing unwrap for encrypted p
 4. Soul folders and database come from one backup run. If the consistency marker does not match, the agent starts quarantined.
 5. A restored instance runs `migrate` only deliberately. Startup checks the schema version and refuses to run on a mismatch (`04`).
 
+**Restore routes [PROPOSED, pending owner].** The owner starts a restore through three HTTP routes: `POST /restore/start`, `GET /restore/{restoreId}` and `POST /restore/{restoreId}/confirm-writes`. Only a principal of kind `owner` may call them. The bundle is named by file name only and resolved inside the operator's restore inbox directory (`Bazaar:Backup:Restore:InboxDirectory`); with no inbox, no wizard factory or no recovery-case source configured, the routes answer 503 `restore_unavailable`. One restore runs at a time per server (409 `restore_in_progress`). The passphrase travels only in the start body and is never logged or echoed. Answers carry fixed codes and step names only, never wizard text or paths. The restore rules above and doc 48 sections 6 and 7 are enforced by the wizard itself; the routes pass the owner's overwrite and write confirmations through unchanged.
+
 **Encrypted data volume (doc 63).** The data root is an encrypted volume. Its container file is not a backup unit. Base backups, WAL archive and dumps are staged inside the volume and leave it only as encrypted bundles; the volume descriptor (ciphertext) is added to the recovery bundle.
 
 **Erasure and backups.** Each subject's data key (DEK) is wrapped by the KEK and kept in a separate key table (`14`, `04`). Erasure destroys the wrapped DEK, purges embeddings and writes a tombstone (`08` §9, `14`). Backup retention equals the erasure window (DECIDED, round 2, C01). The window is `erasure.backup_window_days` (doc 04; placeholder 35 days; needs counsel; a shorter window is the more protective choice). Erasure is complete when the last backup set holding that DEK has expired; until then the gap is documented. Per-person encryption covers database personal fields only. Vault files and git history are not yet covered (Q6). Offsite retention settings below are capped so that the newest offsite snapshot stays inside the window (Conflict 8).
@@ -156,6 +158,8 @@ Status: [PROPOSED] (agent decision, 2026-11-18, implementation detail under the 
 3. **Setting wiring.** [PROPOSED] The flag is read at upload time, never at startup: each offsite upload asks `IBackupOffsiteOptions` (see "Offsite composition [PROPOSED]") for the current `security.backup.include_cookie_profiles` and builds its `BackupFileFilter` from that value. An operator change therefore applies to the next upload with no restart, and an upload already running keeps the value it started with. The `includeCookieProfiles` constructor parameter on `ResticBackupTarget` stays (default `false`) and is what the composition fills in.
 4. **Restore.** Restores are owner-only (see above). With the setting `false`, the restored host has no cookie or browser profile files, and agents that need an account profile request a new login.
 
+**Child processes are bounded.** `SystemProcessRunner` runs every backup tool (pg_basebackup, pg_verifybackup, pg_archivecleanup, restic) under a time limit (`Bazaar:Backup:Process:TimeoutSeconds`, default 6 hours) and keeps at most `Bazaar:Backup:Process:OutputMaxKib` (default 1024) of each output stream, cutting it with a marker while still draining the pipe. At the limit, or when the caller cancels, the whole process tree is killed. A timeout returns a typed result (`ProcessResult.TimedOut`, exit code -1) and callers fail with `ProcessFailedException.TimedOut`.
+
 Tests: both values of the flag are covered in `tests/Bazaar.Server.Components.Backup.Tests` (predicate, file selection and restic arguments).
 
 ### Offsite composition [PROPOSED]
@@ -221,6 +225,12 @@ Status: [PROPOSED] (agent decision, 2026-11-18, implementation detail under the 
 6. **Third-party copies of personal data.** Offsite stores hold encrypted Passport data and private Vault memory. Processor terms and cross-border transfer need counsel for multi-person installs (`Bazaar.Server.md` §17).
 7. **Second Soul mount** (`16` Q2). C02 keeps it as an explicit exception; snapshot scope depends on the answer.
 8. **Offsite retention vs erasure window** (new, from the owner's recommended restic default of 14 daily and 8 weekly, about 56 days). That exceeds the 35-day placeholder in `04`. This pass caps the default at 4 weekly; counsel must confirm the window before any longer setting is allowed.
+
+### PostgreSQL major upgrade, 18 to 19 [PROPOSED]
+
+Status: PROPOSED, owner name pending. PostgreSQL 19.0 is GA (2026-11-19); 18 and 19 are both supported and both tested in CI (doc 04, doc 42 "PG 18 and PG 19 are two versions of one module"). New installs default to 19 where the platform bundle exists (Compose on Linux today; the Windows bundle follows once EDB publishes a 19 zip, watched by `pg19-edb-watch.yml`). Otherwise the operator sets the major.
+
+Upgrading an existing install is never silent. Order: (1) take a full backup and run the restore drill from this doc; (2) stop the server; (3) either dump and restore into a new 19 data directory (`pg_dump` on 18, `pg_restore` on 19; this is the path `bazaar db upgrade` and `scripts/ci/pg-upgrade-dump-restore.sh` test), or run `pg_upgrade` with both binary sets (faster for large databases; reindex pgvector HNSW indexes if the tool asks); (4) start the server on 19 and run the migrations (a no-op on an already migrated schema); (5) keep the 18 data directory until the first backup on 19 verifies. Rollback is the untouched 18 directory. Open: whether `bazaar db upgrade` should wrap `pg_upgrade` too, and the shipped default for the Windows bundle.
 
 ## Questions for the owner
 1. KEK portability (Conflict 1). The sealed export is a second copy of the master key, so this is a key-custody call. Recommended: passphrase-sealed export for migration only; DPAPI stays the everyday provider.

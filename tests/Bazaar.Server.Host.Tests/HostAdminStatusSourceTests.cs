@@ -12,9 +12,16 @@ public class HostAdminStatusSourceTests
 {
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
+        private readonly DateTimeOffset _start = now;
+
         public DateTimeOffset Now { get; set; } = now;
 
         public override DateTimeOffset GetUtcNow() => Now;
+
+        // HostState measures uptime on the monotonic timestamp (chaos A1, #2314), so the fake advances the timestamp with the wall clock.
+        public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+        public override long GetTimestamp() => (Now - _start).Ticks;
     }
 
     [Fact]

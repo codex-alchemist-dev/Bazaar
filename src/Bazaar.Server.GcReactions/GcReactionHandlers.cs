@@ -39,7 +39,8 @@ public sealed class GcReactHandler(
     IGcReactionStore store,
     GcLiveBroadcaster broadcaster,
     SlidingRateLimiter limiter,
-    GcReactionsOptions options) : IWireRequestHandler
+    GcReactionsOptions options,
+    Cdax.Settings.ISettingStore? settings = null) : IWireRequestHandler
 {
     /// <inheritdoc />
     public string Type => WireTypes.GcReact;
@@ -47,7 +48,8 @@ public sealed class GcReactHandler(
     /// <inheritdoc />
     public async ValueTask<WireReply> HandleAsync(WireRequestContext context, CancellationToken cancellationToken)
     {
-        var limits = options;
+        // The settings registry owns these limits (gc.reaction_*); the configuration section is the fallback with no store.
+        var limits = await GcReactionSettings.EffectiveAsync(settings, options, cancellationToken).ConfigureAwait(false);
         var request = context.Payload<GcReact>();
         var principal = context.Connection.Principal;
         var clientMsgId = context.Request.Id;
@@ -136,7 +138,7 @@ public sealed class GcReactHandler(
 }
 
 /// <summary><c>gc.reactions</c>: the folded reaction state of a GC, for a client that opens a GC or reconnects.</summary>
-public sealed class GcReactionsHandler(IGcReadAccess access, IGcReactionStore store) : IWireRequestHandler
+public sealed class GcReactionsHandler(IGcReadAccess access, IGcReactionStore store, GcReactionsOptions? options = null) : IWireRequestHandler
 {
     /// <inheritdoc />
     public string Type => WireTypes.GcReactions;
@@ -150,12 +152,20 @@ public sealed class GcReactionsHandler(IGcReadAccess access, IGcReactionStore st
         if (!grant.Allowed)
             return WireReply.Fail(WireErrorCodes.NotFound);
 
-        var rows = await store.ReadAsync(request.GcId, null, request.AfterN, cancellationToken).ConfigureAwait(false);
+        // [PROPOSED] Bounded read: at most ReplyMaxRows events, cut on a message boundary; NextAfterN says where to continue.
+        var cap = (options ?? new GcReactionsOptions()).ReplyMaxRows;
+        var page = await store.ReadPageAsync(request.GcId, request.AfterN, cap + 1, cancellationToken).ConfigureAwait(false);
+        var (rows, next) = ReactionPaging.Trim(page, cap);
+        if (rows.Count == 0 && next is { } lone)
+        {
+            // One message alone is above the cap: return it whole rather than nothing.
+            rows = await store.ReadAsync(request.GcId, lone, null, cancellationToken).ConfigureAwait(false);
+        }
 
         // A member who left keeps what they saw, not later events (docs/design/01): reactions after their last seq stay hidden.
         if (grant.ThroughSeq is { } through)
             rows = [.. rows.Where(r => r.Seq <= through)];
-        return WireReply.Ok(context.Connection.Codec, new GcReactionsReply(ReactionFold.Fold(rows)));
+        return WireReply.Ok(context.Connection.Codec, new GcReactionsReply(ReactionFold.Fold(rows), next));
     }
 }
 

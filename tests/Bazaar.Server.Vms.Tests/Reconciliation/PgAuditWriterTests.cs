@@ -31,7 +31,7 @@ public sealed class PgAuditWriterTests : ReconcileDb
         Assert.Equal("Stopped", payload.RootElement.GetProperty("detail").GetProperty("recorded").GetString());
         Assert.Equal("Running", payload.RootElement.GetProperty("detail").GetProperty("actual").GetString());
         Assert.Equal(32, row.Hash.Length);
-        Assert.Equal(new byte[32], row.PrevHash);
+        Assert.Equal(Bazaar.Server.Security.Audit.AuditChain.GenesisHash, row.PrevHash);
     }
 
     [Fact]

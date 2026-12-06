@@ -66,7 +66,7 @@ internal sealed class InMemorySettingStore(SettingRegistry registry, ISettingAud
                 definition.Name,
                 definition.Scope,
                 scopeId,
-                actor.Id,
+                actor.Action,
                 evaluation.Outcome,
                 OldValueJson: stored ?? definition.DefaultValueJson,
                 NewValueJson: evaluation.ValueJson,

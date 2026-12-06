@@ -1,7 +1,9 @@
 using Bazaar.Contracts;
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Host.Status;
 using Bazaar.Server.Providers;
+using Bazaar.Server.Status;
+using Bazaar.Server.Status.Http;
 using Bazaar.Server.WebAdmin;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -28,9 +30,12 @@ public sealed class AdminStatusTests : IDisposable
         var view = await source.GetAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(ProductVersion.Informational, view.Version);
-        Assert.Equal(ProductVersion.CurrentCodename, view.Codename);
+        // The live port shows the codename from 1.0 on; before that it reports none.
+        var codename = ProductVersion.Major(ProductVersion.Informational) >= 1 ? ProductVersion.CurrentCodename : null;
+        Assert.Equal(codename, view.Codename);
         Assert.Equal(state.StartedAt, view.StartedAt);
-        Assert.Empty(view.ProviderLines);
+        Assert.Contains(view.ProviderLines, line => line.StartsWith("os: ", StringComparison.Ordinal));
+        Assert.Contains(view.ProviderLines, line => line.StartsWith("runtime: ", StringComparison.Ordinal));
     }
 
     [Fact]

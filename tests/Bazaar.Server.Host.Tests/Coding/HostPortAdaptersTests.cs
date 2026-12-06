@@ -1,7 +1,11 @@
 using Bazaar.Contracts.Coding;
 using Bazaar.Server.CodingGit;
+using Bazaar.Server.CodingGit.GitHub;
 using Bazaar.Server.CodingPermissions;
-using Bazaar.Server.Host.Coding;
+using Bazaar.Server.CodingPermissions.Git;
+using Bazaar.Server.CodingRunner;
+using Bazaar.Server.CodingStore;
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Security.KillSwitch;
 using Bazaar.Server.Subagents;
 using Microsoft.Extensions.DependencyInjection;
@@ -173,14 +177,32 @@ public sealed class HostPortAdaptersTests
         services.AddSingleton(new KillSwitchEngine(new InMemoryKillSwitchAuditSink(), new NoopContainment()));
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<InProcessToolCallTrace>(provider.GetRequiredService<IToolCallTrace>());
-        Assert.IsType<InProcessSubagentTrace>(provider.GetRequiredService<ISubagentTrace>());
+        Assert.IsType<UnavailableToolCallTrace>(provider.GetRequiredService<IToolCallTrace>());
+        Assert.IsType<UnavailableSubagentTrace>(provider.GetRequiredService<ISubagentTrace>());
         Assert.IsType<KillSwitchAgentFreeze>(provider.GetRequiredService<IAgentFreeze>());
 
         // No Server source exists for these, so they must not resolve.
         Assert.IsType<ConfiguredAgentGitIdentity>(provider.GetRequiredService<IAgentGitIdentity>());
         Assert.NotNull(provider.GetRequiredService<IWorkShareLayout>());
         Assert.IsType<RunningTurnParentDirectory>(provider.GetRequiredService<IRuntimeSubagentParentDirectory>());
-        Assert.Throws<InvalidOperationException>(provider.GetRequiredService<IPushGate>);
+        // The push gate has a source now (the permission gate); without an approval service it files nothing and the push stays at "needs approval".
+        Assert.IsType<ApprovalFilingPushGate>(provider.GetRequiredService<IPushGate>());
+    }
+
+    /// <summary>A port the host must supply is either not registered (resolving throws) or an "Unavailable" stand-in that refuses every use (module degradation, doc 40).</summary>
+    private static void AssertFailsClosed<T>(IServiceProvider provider)
+        where T : class
+    {
+        T? resolved;
+        try
+        {
+            resolved = provider.GetRequiredService<T>();
+        }
+        catch (InvalidOperationException)
+        {
+            return;
+        }
+
+        Assert.StartsWith("Unavailable", resolved.GetType().Name, StringComparison.Ordinal);
     }
 }

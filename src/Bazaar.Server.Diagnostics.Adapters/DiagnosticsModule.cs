@@ -1,6 +1,7 @@
 using Bazaar.Contracts.Telemetry;
 using Bazaar.Diagnostics.Ingestion;
 using Bazaar.Erasure.Abstractions;
+using Bazaar.Resilience;
 using Bazaar.Server.Security.Audit;
 using Cdax.Telemetry.Redaction;
 using Microsoft.Extensions.Configuration;
@@ -52,6 +53,16 @@ public sealed class NoSymbolsSymbolicator : ISymbolicator
 /// <summary>Composition of the crash diagnostics module. The host calls it once.</summary>
 public static class DiagnosticsModule
 {
+    /// <summary>The resilience client name of the crash issue filer (doc 05 "Outbound resilience").</summary>
+    public const string CrashFilerClientName = "crash-filer";
+
+    private static HttpClient CreateGitHubClient(IServiceProvider sp)
+    {
+        var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient(CrashFilerClientName);
+        client.BaseAddress = new Uri("https://api.github.com/");
+        return client;
+    }
+
     /// <summary>The configuration section the crash options are read from, until doc 03's settings registry hook exists.</summary>
     public const string ConfigurationSection = "Diagnostics:Crash";
 
@@ -83,10 +94,13 @@ public static class DiagnosticsModule
 
         services.TryAddSingleton<ICrashPayloadSealer, PersonKeyCrashSealer>();
         services.TryAddSingleton<CrashIntakeFactory>();
+        services.AddBazaarHttpClient(CrashFilerClientName, HttpResilienceProfile.Api());
         services.TryAddSingleton<ICrashIssueFiler>(sp =>
-            sp.GetService<ICrashGitHubTokenSource>() is { } tokens
+            sp.GetService<IExternalCrashIssueFiler>() is { Active: true } external
+                ? external
+                : sp.GetService<ICrashGitHubTokenSource>() is { } tokens
                 ? new GitHubCrashIssueFiler(
-                    new HttpClient { BaseAddress = new Uri("https://api.github.com/") }, tokens, sp.GetRequiredService<CrashFilingOptions>())
+                    CreateGitHubClient(sp), tokens, sp.GetRequiredService<CrashFilingOptions>())
                 : new UnavailableCrashIssueFiler());
         services.TryAddSingleton<CrashActionDispatcher>();
         services.TryAddSingleton(new CrashDiagnosisOptions(

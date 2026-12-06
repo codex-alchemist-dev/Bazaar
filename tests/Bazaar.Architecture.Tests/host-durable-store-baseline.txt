@@ -1,8 +1,2 @@
 # Hosts that reference a feature without composing its .Postgres store. Only shrinks. Doc 04, Database module.
 Bazaar.Admin -> Bazaar.Server.Setup
-Bazaar.Client.Tui.Host -> Bazaar.Roles
-Bazaar.Client.Tui.Host -> Bazaar.Server.Setup
-Bazaar.Server.Host -> Bazaar.Server.Analytics
-Bazaar.Server.Host -> Bazaar.Server.Company
-Bazaar.Server.Host -> Bazaar.Server.Observatory
-Bazaar.Server.Host -> Bazaar.Server.OfflineSync

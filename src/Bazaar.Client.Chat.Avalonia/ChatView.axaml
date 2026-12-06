@@ -38,14 +38,34 @@
              AutomationProperties.Name="Chat messages"
              ItemsSource="{Binding Lines}"
              Background="Transparent"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              BorderThickness="0">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="chatabs:ChatLine">
-          <StackPanel Margin="0,4" Spacing="2">
-            <TextBlock Text="{Binding Header}" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-            <chat:ReactionStrip Reactions="{Binding Reactions}" />
-          </StackPanel>
+          <Grid ColumnDefinitions="Auto,*" Margin="0,4">
+            <chat:ChatAvatar Grid.Column="0" Margin="0,0,10,0" Initials="{Binding Initials}" Hue="{Binding AvatarHue}" />
+            <StackPanel Grid.Column="1" Spacing="2">
+              <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="2">
+                <chat:ChatPresenceDot IsVisible="{Binding HasPresence}" Label="{Binding Presence}" Hue="{Binding PresenceHue}" />
+                <TextBlock Text="{Binding Author}" FontWeight="SemiBold" />
+                <chat:ChatRoleBadge IsVisible="{Binding HasRole}" Text="{Binding Role}" Kind="{Binding RoleKind}" />
+                <Border CornerRadius="4" Padding="6,0" VerticalAlignment="Center" IsVisible="{Binding HasModel}"
+                        Background="{DynamicResource Bazaar.brush.color.badge.agent.background}">
+                  <TextBlock Text="{Binding Model}" FontSize="11"
+                             Foreground="{DynamicResource Bazaar.brush.color.badge.agent.text}" />
+                </Border>
+                <Border CornerRadius="4" Padding="6,0" VerticalAlignment="Center" IsVisible="{Binding HasCost}"
+                        Background="{DynamicResource Bazaar.brush.color.badge.system.background}">
+                  <TextBlock Text="{Binding Cost}" FontSize="11"
+                             Foreground="{DynamicResource Bazaar.brush.color.badge.system.text}" />
+                </Border>
+                <TextBlock Text="{Binding TimeLabel}" FontSize="11" Opacity="0.6" VerticalAlignment="Center" />
+                <TextBlock Text="(edited)" FontSize="11" Opacity="0.6" VerticalAlignment="Center" IsVisible="{Binding Edited}" />
+              </WrapPanel>
+              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+              <chat:ReactionStrip Reactions="{Binding Reactions}" />
+            </StackPanel>
+          </Grid>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>

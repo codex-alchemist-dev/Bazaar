@@ -1,19 +1,26 @@
+
+
 namespace Bazaar.Server.CodingEdit;
 
 /// <summary>
-/// Search/replace edit (doc 17): replaces the one occurrence of an exact search string. Zero occurrences and more than one are refused.
-/// Occurrences are counted with overlaps, so an ambiguous search is never resolved by position.
+/// Search/replace edit (doc 17): replaces the one occurrence of a search string. Zero occurrences and more than one are refused,
+/// and a refusal tells the model what to fix (the line numbers of every match, or the closest line). A model's usual slips are
+/// forgiven when the result is still unambiguous: line endings (a CRLF file edited with an LF search), trailing whitespace, and
+/// indentation (the replacement is re-indented to the file). <c>ReplaceAll</c> replaces every exact occurrence for a rename.
 /// </summary>
 /// <remarks>
-/// A repeated edit is refused as <see cref="EditRejectReason.NoMatch"/> once the search text is gone, so it never applies twice.
+/// The matcher is a ladder: exact first, then line-ending-normalised, then line-trimmed. A fallback applies only when it finds
+/// exactly one match, so an ambiguous search is never resolved by position. A repeated edit is refused as
+/// <see cref="EditRejectReason.NoMatch"/> once the search text is gone, so it never applies twice.
 /// </remarks>
-public sealed class SearchReplaceEditTool(IWorktreeFiles files) : IEditTool
+public sealed class SearchReplaceEditTool : IEditTool
 {
+
     /// <inheritdoc />
     public EditFormat Format => EditFormat.SearchReplace;
 
     /// <inheritdoc />
-    public async Task<EditResult> ApplyAsync(EditRequest request, CancellationToken ct)
+    public async Task<EditResult> ApplyAsync(EditRequest request, IWorktreeFiles files, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (request is not SearchReplaceEditRequest edit)
@@ -32,6 +39,11 @@ public sealed class SearchReplaceEditTool(IWorktreeFiles files) : IEditTool
             return EditResult.Refused(EditRejectReason.Malformed, jail.Path, "the search text is empty or the replacement is missing");
         }
 
+        if (string.Equals(edit.Search, edit.Replace, StringComparison.Ordinal))
+        {
+            return EditResult.Refused(EditRejectReason.Malformed, jail.Path, "the search and replacement text are identical, so nothing would change");
+        }
+
         var before = await files.ReadAsync(jail.Path, ct);
         if (before is null)
         {
@@ -43,18 +55,9 @@ public sealed class SearchReplaceEditTool(IWorktreeFiles files) : IEditTool
             return EditResult.Refused(EditRejectReason.NotText, jail.Path, "the file is not valid UTF-8");
         }
 
-        var first = text.IndexOf(edit.Search, StringComparison.Ordinal);
-        if (first < 0)
-        {
-            return EditResult.Refused(EditRejectReason.NoMatch, jail.Path, "the search text does not occur");
-        }
-
-        if (text.IndexOf(edit.Search, first + 1, StringComparison.Ordinal) >= 0)
-        {
-            return EditResult.Refused(EditRejectReason.AmbiguousMatch, jail.Path, "the search text occurs more than once");
-        }
-
-        var after = string.Concat(text.AsSpan(0, first), edit.Replace, text.AsSpan(first + edit.Search.Length));
-        return await CommittedWrite.CommitAsync(files, jail.Path, before, after, ct);
+        var outcome = TextReplacer.Replace(text, edit.Search, edit.Replace, edit.ReplaceAll);
+        return outcome.NewText is null
+            ? EditResult.Refused(outcome.Reason!.Value, jail.Path, outcome.Detail)
+            : await CommittedWrite.CommitAsync(files, jail.Path, before, outcome.NewText, ct);
     }
 }

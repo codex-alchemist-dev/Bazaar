@@ -19,7 +19,6 @@ public sealed class ObservatoryCompositionTests
         services.AddSingleton(dataSource);
         new ObservatoryComponent().AddServices(services, configuration);
         new ObservatoryPostgresComponent().AddServices(services, configuration);
-        new ObservatoryBridgeComponent().AddServices(services, configuration);
         using var provider = services.BuildServiceProvider(validateScopes: true);
 
         Assert.NotNull(provider.GetRequiredService<IObservatoryService>());

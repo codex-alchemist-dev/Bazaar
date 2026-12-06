@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmDensity.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -22,7 +23,9 @@ public sealed class VmDensityComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["vm-density:governor"],
-        SoftDependsOn: ["vms"]);
+        SoftDependsOn: ["vms"],
+        Description: "VM density governor that admits or delays agent VM starts based on host memory; an optimisation, not a security control.",
+        Tags: ["vm", "infrastructure"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -31,6 +34,7 @@ public sealed class VmDensityComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddOptions<VmDensityOptions>().Bind(configuration.GetSection(VmDensityOptions.SectionName));

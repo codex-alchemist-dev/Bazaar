@@ -14,10 +14,10 @@ public class LinuxUpdaterTests
     [InlineData(ReleaseChannels.Stable, "0.2.0")]
     [InlineData(ReleaseChannels.Beta, "0.2.0-beta.1")]
     [InlineData(ReleaseChannels.Beta, "0.2.0-rc.1")]
-    [InlineData(ReleaseChannels.Alpha, "0.2.0-alpha.1")]
+    [InlineData(ReleaseChannels.Nightly, "0.2.0-dev.1")]
     public async Task Each_channel_accepts_a_release_of_its_own_channel(string channel, string version)
     {
-        var rig = new Rig(channel: channel);
+        var rig = new Rig(channel: channel, owner: channel == ReleaseChannels.Nightly);
         rig.Publish(version, channel: channel);
 
         var result = await rig.Updater.CheckAsync(_ct);
@@ -29,11 +29,11 @@ public class LinuxUpdaterTests
     [Theory]
     [InlineData(ReleaseChannels.Stable, ReleaseChannels.Beta, "0.2.0-beta.1")]
     [InlineData(ReleaseChannels.Beta, ReleaseChannels.Stable, "0.2.0")]
-    [InlineData(ReleaseChannels.Alpha, ReleaseChannels.Beta, "0.2.0-beta.1")]
+    [InlineData(ReleaseChannels.Nightly, ReleaseChannels.Beta, "0.2.0-beta.1")]
     [InlineData(ReleaseChannels.Ltsc, ReleaseChannels.Stable, "0.2.0")]
     public async Task A_release_of_another_channel_is_refused(string configured, string offered, string version)
     {
-        var rig = new Rig(channel: configured);
+        var rig = new Rig(channel: configured, owner: configured == ReleaseChannels.Nightly);
         rig.Publish(version, channel: offered);
 
         var result = await rig.Updater.CheckAsync(_ct);
@@ -44,8 +44,8 @@ public class LinuxUpdaterTests
     [Fact]
     public async Task Latest_commit_is_refused_for_a_non_owner_install_without_reading_the_feed()
     {
-        var rig = new Rig(channel: ReleaseChannels.LatestCommit, owner: false);
-        rig.Publish("0.2.0-dev.7", channel: ReleaseChannels.LatestCommit);
+        var rig = new Rig(channel: ReleaseChannels.Nightly, owner: false);
+        rig.Publish("0.2.0-dev.7", channel: ReleaseChannels.Nightly);
 
         var result = await rig.Updater.ApplyAsync(_ct);
 
@@ -57,8 +57,8 @@ public class LinuxUpdaterTests
     [Fact]
     public async Task Latest_commit_is_offered_on_the_owner_install()
     {
-        var rig = new Rig(channel: ReleaseChannels.LatestCommit, owner: true);
-        rig.Publish("0.2.0-dev.7", channel: ReleaseChannels.LatestCommit);
+        var rig = new Rig(channel: ReleaseChannels.Nightly, owner: true);
+        rig.Publish("0.2.0-dev.7", channel: ReleaseChannels.Nightly);
 
         var result = await rig.Updater.CheckAsync(_ct);
 

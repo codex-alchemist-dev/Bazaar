@@ -59,7 +59,7 @@ These drafts turn the decisions in `CLAUDE.md` and `docs/deep-dives/` into build
 | # | Doc | Purpose | Qs | Key dependencies |
 |---|---|---|---|---|
 | 18 | [18-vault.md](18-vault.md) | Markdown Vault in a private git repo: links, writer, indexer, search, decisions | 12 | 01, 04, 05, 21 |
-| 19 | [19-constellation-and-git-solar-system.md](19-constellation-and-git-solar-system.md) | Graph view and git visualisation: server layout, client Skia renderer, budgets | 10 | 04, 12, 18, 21, 27 |
+| 19 | [19-constellation-and-git-solar-system.md](19-constellation-and-git-solar-system.md) | Graph view and git visualisation: server layout, client Vulkan renderer, budgets | 10 | 04, 12, 18, 21, 27 |
 | 25 | [25-company-systems-knowledge.md](25-company-systems-knowledge.md) | Health and Analytics, Digital Twin, Archive, Company Memory, Hive Mind, Talent Pool, Genetic Memory Transfer | 15 | 07, 08, 11, 18, 21, 23 |
 
 ### Clients and packaging
@@ -147,6 +147,8 @@ Rows for the docs added on 2026-11-13. Docs 42 to 48 are DRAFT or DECIDED as the
 | 49 | Pending (not in this PR) | Release channels, update policies, community and security programme, module API stability, accessibility and SBOM | - | 37, 42, 46, 47 |
 | 93 | [93-client-visual-system-and-motion.md](93-client-visual-system-and-motion.md) | Client visual system: three themes, vivid hue family, acrylic materials, Fluid motion, phone gestures, foldable unfold | 7 | 27, 29, 41 |
 | 94 | [94-notifications-channel-registry.md](94-notifications-channel-registry.md) | Notifications channel registry: one contract for push wakes, email and approval cards; extraction to Module.Notifications (PROPOSED) | 1 | 22, 85 |
+| 95 | [95-bazaar-sdk.md](95-bazaar-sdk.md) | Bazaar SDK: a thin typed .NET client over the wire contracts (PROPOSED) | 1 | 02, 90 |
+| 96 | [96-alert-module.md](96-alert-module.md) | Alert module: named tiers (green, yellow, red), one alert life cycle, reminders in the right GCs (PROPOSED) | 1 | 46, 94, 24 |
 | 91 | [91-claude-code-cli-provider.md](91-claude-code-cli-provider.md) | Claude Code CLI provider: runs the unmodified `claude` program per model step on the operator's own login or API key; terms finding, guard rails, process lifecycle, streaming, tool bridging, rate limits (PROPOSED) | 3 | 05, 06, 14, 15, 46 |
 | 92 | [92-endpoint-selection.md](92-endpoint-selection.md) | Endpoint selection: ranks an agent's allowed endpoints per call (filters, tiers, latency, reliability, quota, cost, affinity) and walks the ranking as the fallback chain; pure library, same-family rule kept (PROPOSED) | 1 | 05, 06, 45, 91 |
 | 50 | [50-windows-sandbox-provider.md](50-windows-sandbox-provider.md) | Windows Sandbox VM provider behind IVmBackend (capability report, single-instance limit, no save or checkpoint) and typed host-compatibility metadata for modules | 8 | 16, 03, 41, 42, 49 |
@@ -175,3 +177,4 @@ Rows for the docs added on 2026-11-13. Docs 42 to 48 are DRAFT or DECIDED as the
 | 60 | [60-legal-team.md](60-legal-team.md) | Legal team (PROPOSED): terms review before site votes and sign-ups, accepted-terms ledger, legal Souls, limits | 07, 10, 14, 15, 36, 59 |
 | 63 | [63-encrypted-data-folder.md](63-encrypted-data-folder.md) | Encrypted data folder: the data root and PostgreSQL live in a Bazaar-keyed encrypted volume (BitLocker VHDX, LUKS2), fail-closed start guard, default column sealing | 4 | 03, 04, 14, 33, 42, 45, 46, 48, 61 |
 | 64 | [64-gpu-graph-retrieval.md](64-gpu-graph-retrieval.md) | GraphDRAG retrieval over Constellation nodes: RAG plus DAG graph reasoning, multi-core CPU engine, optional GPU provider (PROPOSED) | 08, 18, 19, constellation-memory-graph |
+| -- | [code-project-graph.md](code-project-graph.md) | Whole-project file graph with reference edges and agent blast-radius query, its own scope and pane (PROPOSED) | 4 | 19, 64, graph-index |
