@@ -44,6 +44,10 @@ public sealed class GcMessageEditor(
         {
             return new GcMessageEditRefused("The GC is archived.");
         }
+        catch (GcMessageVersionConflictException)
+        {
+            return new GcMessageEditRefused("The message was edited at the same time. Reload it and try again.");
+        }
     }
 
     /// <inheritdoc />

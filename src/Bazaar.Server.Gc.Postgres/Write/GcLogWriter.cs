@@ -124,7 +124,16 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
         if (fresh.Count > 0)
         {
             var now = TruncateToMicroseconds(_time.GetUtcNow());
-            await WriteAsync(conn, tx, gcId, requests, fresh, now, results, ct).ConfigureAwait(false);
+            try
+            {
+                await WriteAsync(conn, tx, gcId, requests, fresh, now, results, ct).ConfigureAwait(false);
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation && ex.ConstraintName == "gc_message_version_pkey")
+            {
+                // Two edits planned against the same version: the second loses the key, and the transaction rolls back.
+                var messageId = requests.FirstOrDefault(r => r.MessageId is not null)?.MessageId ?? Guid.Empty;
+                throw new GcMessageVersionConflictException(gcId, messageId);
+            }
         }
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
