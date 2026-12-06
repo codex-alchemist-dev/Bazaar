@@ -278,6 +278,7 @@ Decisions (the most robust option; the owner may overrule):
 
 
 ## Tool ergonomics for models [PROPOSED, 2026-11-30]
+Built in #2171 while still PROPOSED (as-built note only; the status is unchanged).
 Added from the harness test and gap report (`/mnt/project-files/reports/coding-harness/gap-report-2026-11-30.md`), compared with the public tool docs of OpenCode and Claude Code. Pending the owner's confirmation. A bench of 8 model slips (`ModelMistakeBenchTests`) tests the edit tool only; it is not a model pass rate.
 - **Every handler is offered.** A tool with a handler but no model-facing offer is a defect. `read` and `list` are offered with the base tools; `shell` and `run_checks` are offered when the guest handlers are registered (`CodingToolDispatchExtensions.GuestOffers`).
 - **Search/replace tolerance.** Exact match first. Then, only when the result is unique: line endings normalised (a CRLF file keeps CRLF), trailing whitespace ignored, indentation ignored with the replacement re-indented to the file. More than one match is refused with the line numbers; no match is refused with the closest line. `replace_all` (default false) replaces every exact occurrence. A search equal to its replacement is refused as a no-op.

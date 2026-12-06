@@ -9,14 +9,14 @@ namespace Bazaar.Server.CompanyMemory.Tests;
 public sealed class CompanyMemoryPostgresServiceCollectionTests
 {
     [Fact]
-    public void Without_a_data_source_the_in_memory_index_stays()
+    public void Without_a_data_source_the_unconfigured_index_stays()
     {
         var services = new ServiceCollection();
         new CompanyMemoryComponent().AddServices(services, new ConfigurationBuilder().Build());
         services.AddBazaarCompanyMemoryPostgres();
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<InMemoryDecisionLinkIndex>(provider.GetRequiredService<IDecisionLinkIndex>());
+        Assert.IsType<UnconfiguredDecisionLinkIndex>(provider.GetRequiredService<IDecisionLinkIndex>());
     }
 
     [Fact]

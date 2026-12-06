@@ -18,9 +18,9 @@ public sealed class HardwareProbePostgresComponent : ICdaxModule
         Id: "hardware-probe-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["hardware-probe"],
+        DependsOn: [],
+        SoftDependsOn: ["hardware-probe"],
         Provides: ["hardware-probe:store:postgres"],
-        EnabledByDefault: false,
         Description: "Postgres provider for the hardware probe: stores profiles, drift events and tier overrides in PostgreSQL so drift is seen across restarts.",
         Tags: ["hardware", "data", "provider"]);
 
