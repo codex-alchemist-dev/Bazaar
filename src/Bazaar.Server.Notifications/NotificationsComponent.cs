@@ -14,7 +14,7 @@ namespace Bazaar.Server.Notifications;
 /// an <see cref="IChannel"/> service; a provider that is not configured registers none, so it is skipped.
 /// </summary>
 /// <remarks>
-/// The receipt store is process-local for now. Doc 94 leaves receipt persistence to Bazaar, and no decision names a store yet.
+/// The receipt store is not registered here: the host registers a durable one (Bazaar.Server.Notifications.Postgres), and a test registers its own before the registry is resolved.
 /// </remarks>
 public sealed class NotificationsComponent : ICdaxModule
 {
@@ -32,7 +32,6 @@ public sealed class NotificationsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddModuleHealth(Manifest);
-        services.TryAddSingleton<IReceiptStore, InMemoryReceiptStore>();
         services.TryAddSingleton<INotificationChannelRegistry>(CreateRegistry);
     }
 

@@ -276,6 +276,7 @@
     // Push notifications (docs/design/94, PROPOSED). The registry is the feature; each provider offers its channel only when configured.
     { "type": "Bazaar.Server.Notifications.NotificationsComponent", "assembly": "Bazaar.Server.Notifications" },
     { "type": "Bazaar.Server.Notifications.Fcm.FcmNotificationsComponent", "assembly": "Bazaar.Server.Notifications.Fcm" },
+    { "type": "Bazaar.Server.Notifications.Postgres.NotificationsPostgresComponent", "assembly": "Bazaar.Server.Notifications.Postgres" },
     { "type": "Bazaar.Server.Notifications.UnifiedPush.UnifiedPushNotificationsComponent", "assembly": "Bazaar.Server.Notifications.UnifiedPush" },
     { "type": "Bazaar.Server.Gateway.SystemPolicy.SystemPolicyComponent", "assembly": "Bazaar.Server.Gateway.SystemPolicy" },
     { "type": "Bazaar.Server.Gateway.DefaultRoutes.DefaultRoutesComponent", "assembly": "Bazaar.Server.Gateway.DefaultRoutes" },

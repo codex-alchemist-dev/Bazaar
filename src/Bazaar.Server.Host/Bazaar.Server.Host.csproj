@@ -283,6 +283,7 @@
     <ProjectReference Include="..\Bazaar.Roles\Bazaar.Roles.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Notifications\Bazaar.Server.Notifications.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Notifications.Fcm\Bazaar.Server.Notifications.Fcm.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Notifications.Postgres\Bazaar.Server.Notifications.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Notifications.UnifiedPush\Bazaar.Server.Notifications.UnifiedPush.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Garnet\Bazaar.Server.Garnet.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Valkey\Bazaar.Server.Valkey.csproj" />

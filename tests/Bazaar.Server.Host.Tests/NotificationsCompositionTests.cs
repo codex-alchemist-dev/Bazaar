@@ -6,6 +6,7 @@ using Cdax.Core;
 using Cdax.Notifications;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Host.Tests;
 
@@ -52,6 +53,8 @@ public sealed class NotificationsCompositionTests : IDisposable
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
         builder.Configuration.AddInMemoryCollection(settings);
         builder.Services.AddBazaarHostApplication(builder.Configuration);
+        // The host registers the Postgres receipt store; these tests have no database, so they swap in the in-memory one.
+        builder.Services.Replace(ServiceDescriptor.Singleton<IReceiptStore, InMemoryReceiptStore>());
         foreach (var channel in extraChannels)
         {
             builder.Services.AddSingleton<IChannel>(channel);
