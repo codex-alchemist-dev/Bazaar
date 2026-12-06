@@ -2,9 +2,6 @@
 src/Bazaar.Archive/ArchiveComponent.cs:InMemoryArchiveSearchIndex
 src/Bazaar.Client.LocalInference/LocalInferenceServiceCollectionExtensions.cs:InMemoryLocalResultCache
 src/Bazaar.RyuseiFuda/Orrery/RyuseiScheduleComponent.cs:NullRyuseiObservatory
-src/Bazaar.Server.AccountApproval/AccountApprovalComponent.cs:InMemoryAccountApprovalStore
-src/Bazaar.Server.AgentSafety.Drill/DrillServiceCollectionExtensions.cs:InMemoryDrillResultStore
-src/Bazaar.Server.AgentSafety/AutoContainment/AutoContainmentServiceCollectionExtensions.cs:InMemoryContainmentRecordStore
 src/Bazaar.Server.AgentSafety/AutoContainment/AutoContainmentServiceCollectionExtensions.cs:NullNoticeSink
 src/Bazaar.Server.Agents/Turns/AgentTurnsComponent.cs:InMemoryRateBucketStore
 src/Bazaar.Server.BrowserPool/BrowserPoolComponent.cs:NoOpPoolAuditSink

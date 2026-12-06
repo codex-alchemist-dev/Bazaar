@@ -386,6 +386,37 @@ public sealed class AutoContainmentTests
         Assert.Single(services, d => d.ServiceType == typeof(INoticeSink));
     }
 
+    [Fact]
+    public async Task With_no_database_the_default_record_store_refuses_writes_finds_nothing_and_reports_the_missing_part()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var parts = new ReportedParts();
+        var services = new ServiceCollection();
+        services.AddSingleton<Bazaar.Degradation.IDegradedParts>(parts);
+        services.AddBazaarAutoContainment();
+        using var provider = services.BuildServiceProvider();
+
+        var store = provider.GetRequiredService<IContainmentRecordStore>();
+
+        var unavailable = Assert.IsType<UnavailableContainmentRecordStore>(store);
+        var record = new ContainmentRecord(Guid.NewGuid(), "agent-a", "rule", AnomalySeverity.High, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, ContainmentRecordState.InForce);
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(() => store.TryAddAsync(record, ct));
+        Assert.Null(await store.GetLatestAsync("agent-a", ct));
+        Assert.False(await store.TryTransitionAsync(record.Id, ContainmentRecordState.InForce, ContainmentRecordState.Released, ct));
+        Assert.Equal(0, await store.ExpireDueAsync(DateTimeOffset.UnixEpoch, ct));
+        Assert.Equal("agent-safety:containment-records", unavailable.Part.Name);
+        Assert.Contains(parts.Reported, p => p.Name == "agent-safety:containment-records");
+    }
+
+    private sealed class ReportedParts : Bazaar.Degradation.IDegradedParts
+    {
+        public List<Bazaar.Degradation.DegradedPart> Reported { get; } = [];
+
+        public void Report(string moduleId, string part, IReadOnlyList<string> missing) => Reported.Add(new(moduleId, part, missing));
+
+        public IReadOnlyList<Bazaar.Degradation.DegradedPart> Snapshot() => Reported;
+    }
+
     // ---- undo ----
 
     private sealed class UndoRig
