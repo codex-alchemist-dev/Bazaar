@@ -50,6 +50,10 @@ public sealed class ModelGateway : IModelGateway
     private readonly HealthTracker _health;
     private readonly UsageRecorder _recorder;
     private readonly PriceTable? _prices;
+    private readonly Func<PriceTable?>? _priceSource;
+
+    /// <summary>The table in force. A source, when given, is asked at use, never at construction, because reading the table may open the database.</summary>
+    private PriceTable? Prices => _prices ?? _priceSource?.Invoke();
     private readonly IQuotaTracker _quota;
     private readonly IGatewayEventSink _events;
     private readonly IRouteSuspender _suspender;
@@ -87,7 +91,8 @@ public sealed class ModelGateway : IModelGateway
         IEndpointStatsTracker? selectionStats = null,
         IEmbeddingProfile? embeddingProfile = null,
         IEmbeddingRouteSource? embeddingRoute = null,
-        Func<CancellationToken, ValueTask<GatewayStreamLimits>>? streamLimits = null)
+        Func<CancellationToken, ValueTask<GatewayStreamLimits>>? streamLimits = null,
+        Func<PriceTable?>? priceSource = null)
     {
         _resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
         _directory = directory ?? throw new ArgumentNullException(nameof(directory));
@@ -96,6 +101,7 @@ public sealed class ModelGateway : IModelGateway
         _health = health ?? throw new ArgumentNullException(nameof(health));
         _recorder = recorder ?? throw new ArgumentNullException(nameof(recorder));
         _prices = prices;
+        _priceSource = priceSource;
         _quota = quota ?? NullQuotaTracker.Instance;
         _events = events ?? NullGatewayEventSink.Instance;
         _suspender = suspender ?? NullRouteSuspender.Instance;
@@ -368,7 +374,7 @@ public sealed class ModelGateway : IModelGateway
 
     /// <summary>The dated price in force, as a ranking hint only (money budgets are rejected). Null when no table or no entry.</summary>
     private EndpointPrice? PriceOf(ModelRef model) =>
-        _prices?.Lookup(model.ProviderId, model.ModelId, _time.GetUtcNow()) is { } p
+        Prices?.Lookup(model.ProviderId, model.ModelId, _time.GetUtcNow()) is { } p
             ? new EndpointPrice((double)p.InputPerMillion, (double)p.OutputPerMillion, (double)(p.CacheReadPerMillion ?? 0))
             : null;
 
@@ -991,7 +997,7 @@ public sealed class ModelGateway : IModelGateway
         try
         {
             // Not tied to the caller's token, so a cancelled call still records as Aborted.
-            await _recorder.RecordAsync(acc, _prices, CancellationToken.None).ConfigureAwait(false);
+            await _recorder.RecordAsync(acc, Prices, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

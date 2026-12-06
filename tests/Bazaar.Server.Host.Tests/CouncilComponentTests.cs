@@ -63,6 +63,7 @@ public sealed class CouncilComponentTests
                 ["Bazaar:DevAuth:TokenSecret"] = "env:" + tokenEnv,
             });
             builder.Services.AddBazaarHostApplication(builder.Configuration);
+            builder.Services.ReplaceKekProviderWithTestKek();
             // The options provider reads council.* when the service is first used; the graph test has no database, so it reads defaults.
             builder.Services.Replace(ServiceDescriptor.Singleton<ISettingStore>(new DefaultsSettingStore()));
             using var host = builder.Build();

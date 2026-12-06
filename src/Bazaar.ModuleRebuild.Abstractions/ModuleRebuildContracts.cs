@@ -45,3 +45,26 @@ public interface IClientRebuild
     /// <summary>Rebuilds and publishes. Never throws for a failed build; it returns the outcome.</summary>
     Task<ClientRebuildResult> RebuildAsync(RebuildRequest request, CancellationToken ct = default);
 }
+
+/// <summary>The owner's answer to the signing approval for one rebuild.</summary>
+public enum RebuildApproval
+{
+    /// <summary>The owner has not decided yet, or the ask could not be filed. Nothing runs.</summary>
+    Pending,
+
+    /// <summary>The owner approved with a device-signed decision. It is spent by this answer.</summary>
+    Approved,
+
+    /// <summary>The owner denied it, or it expired. Nothing runs.</summary>
+    Denied,
+}
+
+/// <summary>
+/// The owner's approval for the signatures one rebuild makes (BAZAAR-COMPONENTS section 3, custody option A). One approval covers every
+/// signature inside one rebuild job, so the owner is asked once and not once per archive.
+/// </summary>
+public interface IRebuildSigningApproval
+{
+    /// <summary>Files or finds the approval for this rebuild's selection and answers it. Never throws for a refusal.</summary>
+    Task<RebuildApproval> RequestAsync(RebuildRequest request, CancellationToken ct = default);
+}

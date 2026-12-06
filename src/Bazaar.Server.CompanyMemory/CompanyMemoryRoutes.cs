@@ -106,6 +106,10 @@ public static class CompanyMemoryRoutes
         {
             return Results.Text(exception.Message, "text/plain", statusCode: StatusCodes.Status400BadRequest);
         }
+        catch (CompanyMemoryUnavailableException exception)
+        {
+            return Results.Text(exception.Message, "text/plain", statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
         catch (InvalidOperationException exception)
         {
             // A path or an id that belongs to another page.
@@ -158,6 +162,10 @@ public static class CompanyMemoryRoutes
         catch (ArgumentException exception)
         {
             return Results.Text(exception.Message, "text/plain", statusCode: StatusCodes.Status400BadRequest);
+        }
+        catch (CompanyMemoryUnavailableException exception)
+        {
+            return Results.Text(exception.Message, "text/plain", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
     }
 

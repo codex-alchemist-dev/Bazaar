@@ -47,6 +47,14 @@ public class DashboardTests
         [.. (await a.AssembleAsync(_viewer, null, TestContext.Current.CancellationToken)).Select(s => s.Title)];
 
     [Fact]
+    public async Task Without_a_gc_read_provider_the_unread_section_is_left_out()
+    {
+        var section = await new GcUnreadSource().ReadAsync(new DashboardViewer(Guid.NewGuid(), "human"), null, TestContext.Current.CancellationToken);
+
+        Assert.Null(section);
+    }
+
+    [Fact]
     public async Task Default_order_follows_doc_27()
     {
         var a = new DashboardAssembler([

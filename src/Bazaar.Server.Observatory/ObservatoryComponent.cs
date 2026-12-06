@@ -37,7 +37,7 @@ public sealed class ObservatoryComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(_ => ReadOptions(configuration));
-        services.TryAddSingleton<IUsageCostCalculator>(sp => new PriceTableCostCalculator(sp.GetService<PriceTable>()));
+        services.TryAddSingleton<IUsageCostCalculator>(sp => PriceTableCostCalculator.FromSource(() => sp.GetService<PriceTable>()));
         services.AddSingleton<IObservatoryService>(sp => new ObservatoryService(
             sp.GetRequiredService<IUsageReader>(),
             sp.GetRequiredService<IUsageCostCalculator>(),

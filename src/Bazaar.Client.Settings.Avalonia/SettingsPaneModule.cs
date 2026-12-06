@@ -1,4 +1,5 @@
 using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.ServerAddress;
 using Bazaar.Client.Panes.Avalonia;
 using Bazaar.Contracts.Modules;
 using Bazaar.Contracts.Panes;
@@ -53,7 +54,7 @@ public sealed class SettingsPaneModule : IPaneModule, IClientModule
         ArgumentNullException.ThrowIfNull(context);
 
         var client = context.Get<ISettingsClient>() ?? NotConnectedSettingsClient.Instance;
-        registry.Register(PaneKinds.Settings, descriptor => new SettingsPaneViewModel(descriptor, client));
+        registry.Register(PaneKinds.Settings, descriptor => new SettingsPaneViewModel(descriptor, client, context.Get<ServerAddressEditor>()));
         registry.RegisterView<SettingsPaneViewModel>(SettingsPaneView.Create);
     }
 }

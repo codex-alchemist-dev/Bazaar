@@ -17,7 +17,7 @@ public sealed class TuiInstallerHostCommandLineTests
     private static readonly string[] _wizardAnswers =
     [
         "Example Studio", "", "Owner", "", "dpapi", "dpapi:C:\\ProgramData\\Bazaar\\kek.bin", "", "",
-        "https://anchor.example.invalid/bazaar-audit", "file:/mnt/backup/bazaar", "", "", "", "", "", "", "", "",
+        "https://anchor.example.invalid/bazaar-audit", "file:/mnt/backup/bazaar", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     ];
 
     private static TerminalEnvironment KeyTerminal(params string[] arguments) => new(false, false, null, "xterm", arguments);

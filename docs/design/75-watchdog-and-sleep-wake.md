@@ -1,6 +1,6 @@
 # 75. Watchdog and Sleep/Wake: kicks, silence events and idle-service sleeping
 
-Status: PLANNED. Design intent only. Nothing here is built; no project, migration or pane exists. The owner's direction of 2026-11-19 to adopt the Resibo watchdog and the Resibo supervisor's sleep/wake feature as Bazaar modules is DECIDED (sections 2 and 4). Everything else is PROPOSED or OPEN. These two modules extend Kodo as separate modules. They do not change Kodo's decided design (doc 46).
+Status: PLANNED. Design intent. As-built note (status unchanged): `Bazaar.Server.Watchdog` (#2163, #2239) and `Bazaar.Server.SleepWake` with its systemd and activation-proxy parts (#2163, #2239) are built. Anything not listed there is not built. The owner's direction of 2026-11-19 to adopt the Resibo watchdog and the Resibo supervisor's sleep/wake feature as Bazaar modules is DECIDED (sections 2 and 4). Everything else is PROPOSED or OPEN. These two modules extend Kodo as separate modules. They do not change Kodo's decided design (doc 46).
 Depends on: 46-kodo-health-module.md (health contract, A/B slots, sentinel, probes), 03-server-host-and-providers.md (startup, instance lock, service host, settings registry), 42-deps-as-modules.md (out-of-process dependencies, host-owned process handles), 40-core-feature-modules-audit.md and BAZAAR-COMPONENTS.md (module layout, graph, `Principal`, migration namespaces), 06-agent-runtime.md (leases, wake model), 16-agent-vms-and-environments.md (VM idle save), 49-gap-decisions-operations.md (rings, pins, rollback), 15-security-taint-and-approvals.md (approval tiers, audit).
 Used by: 46 (Kodo reads both modules), 16 and 20 (sleepable VMs and engine bridges), 05 (gateway sidecars), 27 to 30 (Monitor sub-views), 34 (test strategy).
 
@@ -607,3 +607,15 @@ WP2 to WP6 (Watchdog) and WP7 to WP11 (SleepWake) are two independent tracks aft
 6. **Ouroboros is decided in CONVERGENCE but absent from `src`.** Version-pin and dynamic-start seams are abstractions only until it exists.
 7. **Kodo's catalogue is signed and changes only by update.** The proposed probe rows are therefore a Kodo change, not something these modules can add at runtime.
 8. **`Principal` is DECIDED (BAZAAR-COMPONENTS 4.2) but I found no `Principal` type in `src` yet.** Signatures here assume it lands in `Bazaar.Core` first.
+
+## Implementation notes (2026-11-30, PROPOSED, owner confirmation pending)
+
+Built in `src/` (PR #2163 and the Postgres PR): `Bazaar.Server.Watchdog`, `Bazaar.Server.SleepWake`, providers `ActivationProxy` and `Systemd`, and `.Postgres` stores for both modules. Not built: WP1 Core lifecycle hooks (kernel change, owner decision Q1), the out-of-process kick transport and token minting (deny-all validator only), the Kodo bridge and sleeping stub, version pin seams, VM and engine adapters, client sub-views. Additions beyond this doc: event kind `registered`, `Reason` on events and on `SleepStatus`, `Critical` on the service descriptor, audit kind `stop_failed`; a policy of `Never` refuses a manual `SleepNow`; `scheduled_only` refuses request, dependency and event wakes. Settings are read from configuration (`Bazaar:Watchdog`, `Bazaar:SleepWake`), not yet the live settings store.
+
+### Wire routes as built (2026-11-30, PROPOSED, owner confirmation pending)
+
+`Bazaar.Server.Watchdog.Http`: `GET /api/watchdog/v1/state` and `/versions` for the owner and human members (agents denied); `/boot` answers 503 until the WP1 boot report exists. `Bazaar.Server.SleepWake.Http` (`/api/sleepwake/v1`): `GET /state`, `POST /services/{id}/force-wake` and `/sleep-now`, each needing a reason of at most 200 characters and the capability `kodo.control.restart` at instance scope (default deny; the owner kind does not bypass). Open question 8 (role names) stays open: the capability name is a placeholder. Denied force-wake and sleep-now attempts are not audited because section 5.12 lists no kind for them; the owner may want one.
+
+### Safe defaults added (2026-11-30, PROPOSED, coordinator-approved, owner confirmation pending)
+
+Permission denials on `force-wake` and `sleep-now` (no checker bound, a checker that refuses or throws, or a non-member caller) are audited as `sleepwake.action.denied`, carrying the Principal, the service id and the action with a fixed reason code. The gate runs before the body is read, so the reason text is never recorded. Reason validation failures, unknown services and 503 are not audited. The record exists only when the SleepWake audit sink is registered, which needs an `IAuditLog`.
