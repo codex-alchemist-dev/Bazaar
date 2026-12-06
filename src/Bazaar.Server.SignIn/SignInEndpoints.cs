@@ -212,7 +212,18 @@ public static class SignInEndpoints
             return;
         }
 
-        var code = await services.GetRequiredService<IHandoffCodeStore>().IssueAsync(identity, audience, now, ctx.RequestAborted);
+        string code;
+        try
+        {
+            code = await services.GetRequiredService<IHandoffCodeStore>().IssueAsync(identity, audience, now, ctx.RequestAborted);
+        }
+        catch (Bazaar.Degradation.PartUnavailableException)
+        {
+            // No database: no code can be kept, so none is issued. The same generic failure as any refused sign-in.
+            await GenericFailureAsync(ctx);
+            return;
+        }
+
         var actor = identity.PrincipalId.ToString("D");
         if (services.GetService<IAuditLog>() is not null && !await TryAuditAsync(services, now, actor, "signin.handoff.issued", audience))
         {

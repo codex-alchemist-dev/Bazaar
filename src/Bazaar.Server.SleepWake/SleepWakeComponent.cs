@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Watchdog;
@@ -25,7 +26,7 @@ public sealed class SleepWakeComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:sleep-wake"],
-        SoftDependsOn: ["watchdog", "kodo"],
+        SoftDependsOn: ["watchdog", "kodo", "degradation"],
         EnabledByDefault: false,
         Description: "Sleep/wake: idle services stop to free memory and VRAM, and a defined trigger wakes them on demand.",
         Tags: ["health", "sleep"]);
@@ -41,8 +42,13 @@ public sealed class SleepWakeComponent : ICdaxModule
         services.TryAddSingleton(SleepWakeOptions.FromConfiguration(configuration));
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, SleepWakeSettingContribution>());
-        services.TryAddSingleton<ISleepTransitionStore, SessionSleepTransitionStore>();
-        services.TryAddSingleton<ISleepScheduleStore, SessionSleepScheduleStore>();
+        // No database, no schedule or transition history: the stand-ins refuse writes (a transition record that cannot be written is
+        // counted as a sink failure, never fatal) and read empty, and health names the missing database until the Postgres provider
+        // replaces them (owner, 2026-12-06). The Session*Store classes are test fakes only. Live sleep state stays in memory (doc 75).
+        services.TryAddSingleton<ISleepTransitionStore>(sp => new UnavailableSleepTransitionStore(
+            DatabaseDegradation.Report(sp, SleepWakeSettingNames.ModuleId, "transition-store", "Sleep/Wake Postgres")));
+        services.TryAddSingleton<ISleepScheduleStore>(sp => new UnavailableSleepScheduleStore(
+            DatabaseDegradation.Report(sp, SleepWakeSettingNames.ModuleId, "schedule-store", "Sleep/Wake Postgres")));
 
         services.TryAddSingleton(sp =>
         {

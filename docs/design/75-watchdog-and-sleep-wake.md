@@ -364,6 +364,9 @@ Bazaar mapping:
 
 Per BAZAAR-COMPONENTS section 5: `src/Bazaar.Server.Watchdog/Data/Sql/watchdog/NNNN_*.sql` and `src/Bazaar.Server.SleepWake/Data/Sql/sleep_wake/NNNN_*.sql`. Table and column names are PROPOSED. Kicks are never written; only transitions and registrations are.
 
+**No database, no memory fallback [PROPOSED] (owner decision 2026-12-06, decision card "Remove fallbacks", recorded in #2377; this section pending the owner's confirmation).** With no database `ISleepScheduleStore` is `UnavailableSleepScheduleStore` (no schedule exists; adding, updating or removing a row throws `PartUnavailableException`) and `ISleepTransitionStore` is `UnavailableSleepTransitionStore` (an append throws and the coordinator counts it as a sink failure; reads are empty). Live sleep state stays in memory as section 5.3 says. The host still starts, the stand-in reports a degraded part to health naming the missing database (BAZAAR-COMPONENTS.md section 4.3), and the in-memory class remains only as a test fake that tests register themselves.
+
+
 ```sql
 -- watchdog/0001_watchdog.sql
 CREATE TABLE watchdog_service (

@@ -175,7 +175,25 @@ public class HostingAndPresenceTests
         using var provider = services.BuildServiceProvider();
 
         Assert.NotNull(provider.GetRequiredService<ShiftScheduler>());
-        Assert.Same(provider.GetRequiredService<InMemoryAgentScheduleSource>(), provider.GetRequiredService<IAgentScheduleSource>());
+        Assert.IsType<UnavailableAgentScheduleSource>(provider.GetRequiredService<IAgentScheduleSource>());
         Assert.Contains(provider.GetServices<IHostedService>(), s => s is ShiftSchedulerHostedService);
+    }
+
+    [Fact]
+    public async Task With_no_database_the_default_stores_schedule_nothing_refuse_a_save_and_report_the_missing_database()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(new FakeTimeProvider(_sundayNight));
+        new WorkLifeSchedulerComponent().AddServices(services, Config());
+        using var provider = services.BuildServiceProvider();
+        var ct = TestContext.Current.CancellationToken;
+
+        var source = Assert.IsType<UnavailableAgentScheduleSource>(provider.GetRequiredService<IAgentScheduleSource>());
+        var store = Assert.IsType<UnavailableAvailabilityStateStore>(provider.GetRequiredService<IAvailabilityStateStore>());
+        Assert.Empty(await source.ListAsync(ct));
+        Assert.Null(await store.LoadAsync(Guid.NewGuid(), ct));
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(async () => await store.SaveAsync(Guid.NewGuid(), default!, ct));
+        Assert.Equal("work-life-scheduler:availability-store", store.Part.Name);
+        Assert.Contains("database", store.Part.Reason);
     }
 }

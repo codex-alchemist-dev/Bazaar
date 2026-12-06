@@ -75,6 +75,7 @@ public sealed class SignInHostTests
         builder.Logging.ClearProviders();
         builder.WebHost.UseUrls("http://127.0.0.1:0");
         var config = new ConfigurationBuilder().AddInMemoryCollection(settings ?? []).Build();
+        builder.Services.AddSingleton<IHandoffCodeStore, InMemoryHandoffCodeStore>();
         new SignInComponent().AddServices(builder.Services, config);
         builder.Services.AddSingleton<FakeVerifier>();
         builder.Services.AddSingleton<IPasskeyAssertionVerifier>(sp => sp.GetRequiredService<FakeVerifier>());
@@ -98,6 +99,25 @@ public sealed class SignInHostTests
         Assert.Equal(HttpStatusCode.OK, (await host.Client.GetAsync("/signin?audience=admin", TestContext.Current.CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await host.Client.GetAsync("/signin", TestContext.Current.CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await host.Client.GetAsync("/signin?audience=native", TestContext.Current.CancellationToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task With_no_database_the_handoff_store_issues_nothing_redeems_nothing_and_reports_the_missing_database()
+    {
+        var parts = new RecordingParts();
+        var services = new ServiceCollection();
+        services.AddSingleton<Bazaar.Degradation.IDegradedParts>(parts);
+        new SignInComponent().AddServices(services, new ConfigurationBuilder().Build());
+        await using var provider = services.BuildServiceProvider();
+        var ct = TestContext.Current.CancellationToken;
+
+        var store = Assert.IsType<UnavailableHandoffCodeStore>(provider.GetRequiredService<IHandoffCodeStore>());
+        var identity = new SignInIdentity(Guid.NewGuid(), Cdax.Core.PrincipalKind.User, Guid.NewGuid());
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(() => store.IssueAsync(identity, SignInAudiences.Admin, DateTimeOffset.UtcNow, ct));
+        Assert.Null(await store.RedeemAsync("any-code", SignInAudiences.Admin, DateTimeOffset.UtcNow, ct));
+        Assert.Equal("sign-in:handoff-codes", store.Part.Name);
+        Assert.Contains("database", Assert.Single(parts.Snapshot()).Reason);
+        Assert.IsType<InMemoryPasskeyChallengeStore>(provider.GetRequiredService<IPasskeyChallengeStore>());
     }
 
     [Fact]
@@ -317,7 +337,16 @@ public sealed class SignInHostTests
         Assert.Equal("sign-in", m.Id);
         Assert.Equal(Cdax.Core.ComponentKind.Feature, m.Kind);
         Assert.Empty(m.DependsOn);
-        Assert.Equal(["audit", "remote"], m.Soft);
+        Assert.Equal(["audit", "remote", "degradation"], m.Soft);
         Assert.Equal("signin", SignInRateLimitBuckets.SignIn);
+    }
+
+    private sealed class RecordingParts : Bazaar.Degradation.IDegradedParts
+    {
+        private readonly List<Bazaar.Degradation.DegradedPart> _parts = [];
+
+        public void Report(string moduleId, string part, IReadOnlyList<string> missing) => _parts.Add(new Bazaar.Degradation.DegradedPart(moduleId, part, missing));
+
+        public IReadOnlyList<Bazaar.Degradation.DegradedPart> Snapshot() => _parts;
     }
 }
