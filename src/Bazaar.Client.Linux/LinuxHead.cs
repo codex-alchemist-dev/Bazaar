@@ -26,6 +26,7 @@ using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
 using Bazaar.Client.Hive;
 using Bazaar.Client.LayoutHost;
+using Bazaar.Client.Linux.Constellation;
 using Bazaar.Client.Linux.Updates;
 using Bazaar.Client.Modules;
 using Bazaar.Client.Motion;
@@ -170,6 +171,7 @@ internal sealed class LinuxHead : IAsyncDisposable
 
         var context = new PaneModuleContext(Report: message => log($"Bazaar: {message}"))
             .With<IConstellationTileSource>(HttpConstellationTileSource.Create(ClientServer.Current))
+            .With(LinuxConstellationGpu.Create())
             .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
             .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
             .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(Bazaar.SupportBundle.ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))

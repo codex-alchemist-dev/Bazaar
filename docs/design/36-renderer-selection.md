@@ -20,7 +20,7 @@ Status: PROPOSED (2026-11-01). Split accepted under the owner's delegated author
 - **Accessibility.** Screen readers and keyboard focus use the Avalonia accessibility tree. A Vulkan-drawn canvas has none, so the Constellation needs a parallel accessible list of its visible items (`AccessibleNodeList` in `Bazaar.Client.Core` already covers part of this). Every item reachable by mouse must be reachable by keyboard and through that list.
 - **Input and hit-testing.** Pointer, touch, IME and keyboard routing go through Avalonia and are passed to the Vulkan control. Hit-testing uses the spatial grid in doc 19.
 - **Theming.** The one theme file drives Avalonia and Monaco (CLAUDE.md). The Vulkan renderer reads the same tokens, so colours and fonts come from that file.
-- **Drivers and devices.** GPU behaviour varies by driver, and CI has no GPU. With no drawn fallback, the accessible node list is the complete path on a machine without Vulkan, and it must stay complete and tested. The GPU path is verified on the owner's PC.
+- **Drivers and devices.** GPU behaviour varies by driver, and CI has no GPU. With no drawn fallback, a machine without a usable Vulkan device gets a clear error, and the error text is tested. The GPU path is verified on the owner's PC.
 - **One drawing path.** The Constellation and the Git Solar System draw through Vulkan only. Their pixel tests run on a software Vulkan device in CI where one exists, and on the PC for real frame numbers. Avalonia chrome keeps its own renderer (Avalonia.Skia is Avalonia's only backend and is not part of this decision), so Avalonia.Headless screenshots of chrome and panes are unchanged.
 
 ## Thresholds to revisit the split
