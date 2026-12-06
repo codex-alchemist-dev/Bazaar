@@ -172,6 +172,16 @@ The Git Solar System lost its Skia-era visuals when the Skia drawing was deleted
 - **Verified.** On an Intel Arc B580 with the offscreen renderer: the overlay appears, the comet arrowhead lands on the merge commit, rings are concentric about the core, and the stale tint dims the surface. Screenshots are in the PR.
 - **Open for the owner.** Name for this section; whether the overlay becomes a general renderer feature for other views, or stays Git Solar only.
 
+## Links, node size and labels on the Vulkan renderer [PROPOSED, 2026-12-06; owner name pending]
+
+The Constellation pane on the Vulkan path drew only a few tiny, faint dots: no link lines, no node labels, and nodes sized in world units that fall to a few pixels at the fitted scale. This section fixes the first two parts; labels follow in their own change.
+
+- **Link lines.** Scene edges are drawn as thin lines through the overlay pass from the previous section (`OverlayCanvas`, `IConstellationOverlayTarget`). The edge planner (`ConstellationEdgeOverlay`) reads the scene's edge pairs and the eased positions, and uses a low-alpha colour from the night-sky theme so links sit under the nodes without competing with them.
+- **Node size in pixels.** The node radius is given in screen pixels (default 5 px) and converted to world units each draw from the live view, so nodes keep a readable size whatever the layout's extent. The style table is rebuilt only when the converted radius changes.
+- **Node colour.** The default node colour is brightened against the black ground. Per-cluster hues (golden-angle spacing over cluster ids) need cluster ids on the render path, which the core `SetScene(RenderScene)` does not carry; that is a separate change, not part of this section.
+- **Not included.** Glow around cores (needs a blur or additive pass), node labels (their own section and change: a glyph atlas or SDF pass, ellipsis truncation, collision via the existing label placement), and icons.
+- **Owner decisions.** Name for this section; whether cluster ids are added to the render scene so clusters can be coloured on Vulkan.
+
 ## Testing
 - **Layout engine:** xUnit v3, no Avalonia. Fixed seed. Invariants: no NaN, settling, hop ordering, determinism. Barnes-Hut matches brute force within tolerance at 1k nodes.
 - **Clustering:** two cliques joined by one edge yield two communities.

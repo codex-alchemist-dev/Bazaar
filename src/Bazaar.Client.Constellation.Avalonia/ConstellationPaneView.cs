@@ -271,6 +271,12 @@ public sealed class ConstellationPaneView : Grid
 
         _gpuLoop = loop;
         loop.SetScene(_pane.Scene);
+        if (_pane.Scene is { } scene)
+        {
+            // Link lines for the scene's edges, drawn by the Vulkan overlay pass under the nodes.
+            _ = loop.SetOverlay(new ConstellationEdgeOverlay(scene).Plan);
+        }
+
         _gpuLoop = loop;
         SubmitTilesToGpu();
         ActiveBackend = ConstellationBackend.Vulkan;
