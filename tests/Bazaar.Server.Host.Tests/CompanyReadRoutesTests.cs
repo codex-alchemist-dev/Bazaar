@@ -1,10 +1,12 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Bazaar.Contracts.Gc;
 using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Calendar;
 using Bazaar.Server.Company.Http;
+using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Interrupts;
 using Bazaar.Server.Observatory;
@@ -96,6 +98,52 @@ public sealed class CompanyReadRoutesTests
         public ValueTask<string?> OpenTitleAsync(CalendarEventRecord record, CancellationToken ct = default) => ValueTask.FromResult<string?>(null);
     }
 
+    /// <summary>Counts calendar writes so a refused write is seen to reach nothing; an accepted one answers as applied.</summary>
+    private sealed class CountingCalendarWrites : ICalendarService
+    {
+        public int Writes;
+
+        public Task<CalendarResult> CreateAsync(CalendarDraft draft, CalendarActor actor, Guid noticeGcId, CancellationToken ct = default)
+        {
+            Writes++;
+            return Task.FromResult(new CalendarResult(CalendarOutcome.Applied, new CalendarEventRecord
+            {
+                Id = Guid.NewGuid(),
+                Kind = draft.Kind,
+                TitleKeyId = Guid.Empty,
+                TitleCiphertext = [],
+                StartsAt = draft.StartsAt,
+                EndsAt = draft.EndsAt,
+                AllDay = draft.AllDay,
+                Tz = draft.Tz,
+                AffectsAvailability = false,
+                Status = CalendarStatus.Confirmed,
+                Version = 1,
+            }));
+        }
+
+        public Task<CalendarResult> UpdateAsync(Guid id, long expectedVersion, CalendarDraft draft, CalendarActor actor, Guid noticeGcId, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task<CalendarResult> ConfirmAsync(Guid id, long expectedVersion, CalendarActor actor, Guid noticeGcId, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task<CalendarResult> CancelAsync(Guid id, long expectedVersion, CalendarActor actor, Guid noticeGcId, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task<CalendarEventRecord?> GetAsync(Guid id, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<CalendarEventRecord>> ListOverlappingAsync(DateTimeOffset from, DateTimeOffset until, Guid? agentId, CancellationToken ct = default) =>
+            Task.FromResult<IReadOnlyList<CalendarEventRecord>>([]);
+
+        public ValueTask<string?> OpenTitleAsync(CalendarEventRecord record, CancellationToken ct = default) => ValueTask.FromResult<string?>(null);
+    }
+
+    /// <summary>Knows every GC, so the write route's notice check passes in these host tests.</summary>
+    private sealed class AnyGc : IGcLogReader
+    {
+        public Task<long> GetHeadSeqAsync(Guid gcId, CancellationToken ct) => Task.FromResult(0L);
+
+        public IAsyncEnumerable<GcEvent> ReadAsync(Guid gcId, long afterSeq, int limit, GcPrincipal viewer, CancellationToken ct) => throw new NotSupportedException();
+    }
+
     /// <summary>A fixed card and one chip for a known turn; any other turn is unknown, so the route answers 404.</summary>
     private sealed class FixedObservatory : IObservatoryService
     {
@@ -121,7 +169,7 @@ public sealed class CompanyReadRoutesTests
         public Task<SettingWriteResult> SetJsonAsync(string key, JsonElement value, SettingActor actor, string scopeId = "", CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
-    private static async Task<(WebApplication App, HttpClient Client)> StartAsync(CountingStack? stack = null)
+    private static async Task<(WebApplication App, HttpClient Client)> StartAsync(CountingStack? stack = null, ICalendarService? calendar = null)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseTestServer();
@@ -132,7 +180,8 @@ public sealed class CompanyReadRoutesTests
         builder.Services.AddBazaarCompanyReadOptions();
         builder.Services.AddSingleton<IConnectionAuthenticator, OneToken>();
         builder.Services.AddSingleton<IOrgRelationReader, EmptyRelations>();
-        builder.Services.AddSingleton<ICalendarService, EmptyCalendar>();
+        builder.Services.AddSingleton<ICalendarService>(calendar ?? new EmptyCalendar());
+        builder.Services.AddSingleton<IGcLogReader, AnyGc>();
         builder.Services.AddSingleton<IInterruptStackReader, OneFrame>();
         builder.Services.AddSingleton<IInterruptStackService>(stack ?? new CountingStack());
         builder.Services.AddSingleton<ISettingStore, AgentTimezoneSettings>();
@@ -336,6 +385,54 @@ public sealed class CompanyReadRoutesTests
             var response = await client.SendAsync(PostBody("/company/interrupts/push", "owner", _pushBody), TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal(1, stack.Calls);
+        }
+    }
+
+    private static readonly string _createBody =
+        $$"""{"kind":"release","title":"v1.0 cut","startsAt":"2026-11-02T00:00:00Z","endsAt":"2026-11-03T00:00:00Z","tz":"UTC","noticeGcId":"00000000-0000-7000-8000-0000000000c3"}""";
+
+    [Theory]
+    [InlineData("/company/calendar/events")]
+    [InlineData("/company/calendar/events/00000000-0000-7000-8000-0000000000e1/update")]
+    [InlineData("/company/calendar/events/00000000-0000-7000-8000-0000000000e1/confirm")]
+    [InlineData("/company/calendar/events/00000000-0000-7000-8000-0000000000e1/cancel")]
+    public async Task Calendar_write_routes_answer_401_without_a_bearer(string path)
+    {
+        var calendar = new CountingCalendarWrites();
+        var (app, client) = await StartAsync(calendar: calendar);
+        await using (app)
+        {
+            var response = await client.SendAsync(PostBody(path, null, _createBody), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+            Assert.Equal(0, calendar.Writes);
+        }
+    }
+
+    [Theory]
+    [InlineData("good")]
+    [InlineData("alice")]
+    public async Task Calendar_create_answers_403_to_a_non_owner(string token)
+    {
+        var calendar = new CountingCalendarWrites();
+        var (app, client) = await StartAsync(calendar: calendar);
+        await using (app)
+        {
+            var response = await client.SendAsync(PostBody("/company/calendar/events", token, _createBody), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Equal(0, calendar.Writes);
+        }
+    }
+
+    [Fact]
+    public async Task Calendar_create_answers_201_to_the_owner()
+    {
+        var calendar = new CountingCalendarWrites();
+        var (app, client) = await StartAsync(calendar: calendar);
+        await using (app)
+        {
+            var response = await client.SendAsync(PostBody("/company/calendar/events", "owner", _createBody), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            Assert.Equal(1, calendar.Writes);
         }
     }
 

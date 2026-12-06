@@ -11,7 +11,7 @@ namespace Bazaar.Server.Calendar;
 /// <summary>
 /// <c>POST /company/calendar</c> (doc 24 section 5, read routes): the Calendar pane model as JSON,
 /// <c>{ displayTimezone: "viewer"|"agent", events: [{id, kind, title, startsAt, endsAt, allDay, tz, agentId|null, projectId|null,
-/// affectsAvailability, status}] }</c>. The body is <c>{}</c> for the default window (the current UTC month and the month either
+/// affectsAvailability, status, version}] }</c>. The body is <c>{}</c> for the default window (the current UTC month and the month either
 /// side), or an object with optional <c>from</c> and <c>to</c> dates (<c>yyyy-MM-dd</c>, both inclusive). A missing bound keeps the
 /// default window's bound. A bad body, a bad date, <c>from</c> after <c>to</c>, or a window over <see cref="MaxWindowDays"/> days
 /// answers 400.
@@ -136,7 +136,8 @@ public static class CalendarReadRoute
         return Results.Text(System.Text.Encoding.UTF8.GetString(stream.GetBuffer(), 0, (int)stream.Length), "application/json");
     }
 
-    private static void WriteEvent(Utf8JsonWriter json, CalendarEventRecord record, string title)
+    /// <summary>Writes one event object. The write route answers with the same shape, so a client reads both the same way.</summary>
+    internal static void WriteEvent(Utf8JsonWriter json, CalendarEventRecord record, string title)
     {
         json.WriteStartObject();
         json.WriteString("id", record.Id);
@@ -170,6 +171,7 @@ public static class CalendarReadRoute
         WriteOptionalGuid(json, "projectId", record.ProjectId);
         json.WriteBoolean("affectsAvailability", record.AffectsAvailability);
         json.WriteString("status", record.Status.ToString().ToLowerInvariant());
+        json.WriteNumber("version", record.Version);
         json.WriteEndObject();
     }
 

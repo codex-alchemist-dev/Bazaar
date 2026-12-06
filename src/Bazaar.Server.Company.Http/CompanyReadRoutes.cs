@@ -32,6 +32,8 @@ public static class CompanyReadRoutes
         // Org writes change who reports to whom and who is on loan, so only the company owner may write (doc 24 section 2).
         routes.MapCompanyOrgWrites(GuardOrgWriteAsync);
         routes.MapCompanyCalendar(GuardCalendarAsync);
+        // Owner writes: the guard runs the owner check and registers the owner as the calendar viewer, so the module can name the actor.
+        routes.MapCompanyCalendarWrites(GuardCalendarOwnerAsync);
         // The dashboard card and the GC cost chip (doc 23, Client views). Agent activity is visible to every surface caller in v1.
         routes.MapCompanyObservatory(HttpCallerGuard.GuardAsync);
         routes.MapBazaarProjectHealth(HttpCallerGuard.GuardAsync);
@@ -102,6 +104,23 @@ public static class CompanyReadRoutes
         }
 
         http.Items[_interruptViewerItem] = principal is { } p ? new InterruptViewer(p.Id, p.Kind == "owner") : InterruptViewer.Anonymous;
+        return null;
+    }
+
+    private static async ValueTask<IResult?> GuardCalendarOwnerAsync(HttpContext http)
+    {
+        var (principal, failure) = await HttpCallerGuard.AuthenticateAsync(http);
+        if (failure is not null)
+        {
+            return failure;
+        }
+
+        if (principal is not { Kind: "owner" } owner)
+        {
+            return Results.Json(new { error = "owner_only" }, statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        http.Items[_viewerItem] = new CalendarViewer(owner.Id, true);
         return null;
     }
 
