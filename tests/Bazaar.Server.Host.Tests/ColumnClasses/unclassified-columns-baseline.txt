@@ -187,7 +187,6 @@ constellation_memory_revision.scope_agent_id
 constellation_memory_revision.status
 constellation_memory_revision.trust
 constellation_memory_revision.vault_path
-constellation_memory_spool.content
 constellation_memory_spool.gc_id
 constellation_memory_spool.path
 constellation_memory_spool.task_id

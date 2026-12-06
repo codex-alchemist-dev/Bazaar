@@ -33,7 +33,7 @@ public static class MemoryGraphProjectionRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         // The durable spool of accepted memory writes, used by the agent memory tools (docs/design/08 section 3).
-        services.TryAddSingleton<IMemorySpool>(sp => new PgMemorySpool(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.TryAddSingleton<IMemorySpool>(sp => new PgMemorySpool(sp.GetRequiredService<NpgsqlDataSource>(), (Bazaar.Server.ColumnSeal.IColumnSealer)sp.GetRequiredService(typeof(Bazaar.Server.ColumnSeal.IColumnSealer))));
         services.TryAddSingleton<IMemoryGraphStore>(sp => new PgMemoryGraphStore(sp.GetRequiredService<NpgsqlDataSource>(), vaultId));
 
         // The converged graph (docs/design/constellation-memory-graph.md, "Convergence design"): nodes are Vault docs.

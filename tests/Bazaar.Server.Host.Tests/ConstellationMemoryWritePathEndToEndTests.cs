@@ -100,6 +100,8 @@ public sealed class ConstellationMemoryWritePathEndToEndTests
             {
                 Assert.Equal(ToolDispatchOutcome.Executed, (await StoreAsync(first.Services, ct)).Outcome);
                 Assert.Equal(1L, await CountAsync(db.DataSource, "SELECT count(*) FROM constellation_memory_spool", ct));
+                // The spooled content is sealed at rest (doc 63 section 9, class A): the plain column is empty and the ciphertext is present.
+                Assert.Equal(1L, await CountAsync(db.DataSource, "SELECT count(*) FROM constellation_memory_spool WHERE content IS NULL AND content_ct IS NOT NULL AND content_nonce IS NOT NULL", ct));
                 Assert.Equal(0L, await CountAsync(db.DataSource, "SELECT count(*) FROM constellation_memory_revision", ct));
             }
 
