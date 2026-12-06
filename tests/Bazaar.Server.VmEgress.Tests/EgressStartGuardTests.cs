@@ -301,6 +301,7 @@ public class EgressStartGuardTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<IAuditLog>(new CapturingAuditLog());
+        services.AddSingleton<IEgressAllowlistStore>(new InMemoryEgressAllowlistStore());
         services.AddBazaarVmEgress(b => b.ProxyAddress = "127.0.0.1");
 
         await using var provider = services.BuildServiceProvider();
@@ -312,12 +313,31 @@ public class EgressStartGuardTests
     }
 
     [Fact]
+    public async Task Default_store_with_no_database_refuses_the_start_even_with_a_working_enforcer()
+    {
+        var enforcer = new RecordingEgressEnforcer();
+        var services = new ServiceCollection();
+        services.AddSingleton<IAuditLog>(new CapturingAuditLog());
+        services.AddSingleton<IEgressEnforcer>(enforcer);
+        services.AddBazaarVmEgress(b => b.ProxyAddress = "127.0.0.1");
+
+        await using var provider = services.BuildServiceProvider();
+        var guard = provider.GetRequiredService<IVmStartGuard>();
+
+        var reason = await guard.CheckAsync(Vm(), TestContext.Current.CancellationToken);
+
+        Assert.NotNull(reason);
+        Assert.Empty(enforcer.Calls);
+    }
+
+    [Fact]
     public async Task Recording_enforcer_lets_the_start_through_with_the_bound_proxy()
     {
         var enforcer = new RecordingEgressEnforcer();
         var services = new ServiceCollection();
         services.AddSingleton<IAuditLog>(new CapturingAuditLog());
         services.AddSingleton<IEgressEnforcer>(enforcer);
+        services.AddSingleton<IEgressAllowlistStore>(new InMemoryEgressAllowlistStore());
         services.AddBazaarVmEgress(b => b.ProxyAddress = "127.0.0.1");
 
         await using var provider = services.BuildServiceProvider();

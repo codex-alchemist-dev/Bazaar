@@ -534,6 +534,7 @@ public class EgressPolicyTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog>(new CapturingAuditLog());
+        services.AddSingleton<IEgressAllowlistStore>(new InMemoryEgressAllowlistStore());
         services.AddBazaarVmEgress(b => b.DefaultAllowlist.Add("api.github.com"));
         await using var provider = services.BuildServiceProvider();
         var policy = provider.GetRequiredService<IEgressPolicy>();
