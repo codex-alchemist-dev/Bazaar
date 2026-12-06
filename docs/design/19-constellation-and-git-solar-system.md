@@ -194,6 +194,18 @@ On the Vulkan path, pan, wheel zoom and click change the pane's camera, but the 
 - **Decided (owner, 2026-12-06).** The Vulkan path drops the tile display and works only in layout units. The pane owns one camera in layout units and passes it to the renderer (`IConstellationCameraTarget`); clicks are hit-tested against the layout positions through that same camera.
 - **Scale.** Positions reach the GPU multiplied by a fit factor (`GpuViewMath.FitScale`), so the camera's zoom limits frame small layouts at a readable size; a click divides by the same factor (`GpuViewMath.ToLayout`).
 
+## Node labels on the Vulkan path [PROPOSED, 2026-12-06; owner name pending]
+
+The Vulkan path draws stars and links but no titles, so a graph reads as dots. This section adds titles. Item 3 of the renderer list asked for a glyph atlas or SDF pass; this section proposes a different route and the owner should confirm it.
+
+- **Route: Avalonia text, not a glyph atlas.** Titles are drawn with Avalonia's own text shaping in the transparent input layer above the GPU surface (`ConstellationCanvas`). The repo has no font asset, and a glyph atlas or SDF needs a new textured pipeline that cannot be checked on the live swapchain here. Moving titles into the Vulkan pass later is a renderer change; the placement below does not depend on it.
+- **Placement.** Titles are placed by `ConstellationSpread.PlaceLabels` (right, left, above, below each star; the side with no link, star or title in the way wins). Star positions and link endpoints come from the camera, in device-independent pixels, so titles track pan and zoom.
+- **Truncation.** A title is cut to 150 px with a character ellipsis (Avalonia text trimming). The box used for placement is the trimmed size.
+- **Count.** At most 200 titles per frame, the stars nearest the centre of the pane first, so a large graph stays responsive.
+- **Not included.** Titles for the Git Solar canvas (its own change), titles for stars off screen, and cluster colours.
+- **Checks on the live path (no change needed if they hold).** The overlay pass is recorded after the sections and before the nodes in `NodePipeline`, and `VulkanSwapchain.Present` uploads it after the frame fence. Arrowheads, the selection ring and the stale tint use the same pass. These were read in code; the live window was not run.
+- **Open for the owner.** Confirm the Avalonia route. If titles must be in the Vulkan pass, a glyph atlas PROPOSED section and a font asset are the next step.
+
 ## Testing
 - **Layout engine:** xUnit v3, no Avalonia. Fixed seed. Invariants: no NaN, settling, hop ordering, determinism. Barnes-Hut matches brute force within tolerance at 1k nodes.
 - **Clustering:** two cliques joined by one edge yield two communities.

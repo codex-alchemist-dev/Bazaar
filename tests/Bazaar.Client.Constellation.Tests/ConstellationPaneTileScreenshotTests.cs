@@ -51,24 +51,23 @@ public sealed class ConstellationPaneTileScreenshotTests
 
         Assert.Equal(4, pane.TileNodes.Count);
         Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        // Spread inside the canvas column (the node list takes the last 190px): inside it, with room for the title, and apart from each other.
+        // The GPU path frames the layout through the pane camera (no tile spread): every star must land inside the canvas column,
+        // with room for its title on the right. Positions reach the GPU as layout * _gpuScale, so the screen position is the camera's
+        // projection of that scaled point.
         var canvasControl = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).First(v => v.GetType().Name == "ConstellationCanvas") as Control;
         double canvasWidth = canvasControl!.Bounds.Width;
         double canvasHeight = canvasControl.Bounds.Height;
-        var display = (Dictionary<string, (float X, float Y)>)typeof(ConstellationPaneView).GetField("_display", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view)!;
-        Assert.Equal(4, display.Count);
-        Assert.True(display.Values.Min(p => p.X) > 12, "a star is at the left edge");
-        Assert.True(display.Values.Max(p => p.X) < canvasWidth - 100, "the right-most star leaves no room for its title");
-        Assert.True(display.Values.Min(p => p.Y) > 8 && display.Values.Max(p => p.Y) < canvasHeight - 8, "a star is outside the canvas vertically");
-        var all = display.Values.ToList();
-        for (int i = 0; i < all.Count; i++)
+        double gpuScale = (double)typeof(ConstellationPaneView).GetField("_gpuScale", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(view)!;
+        Assert.True(gpuScale > 0 && double.IsFinite(gpuScale), "the fit scale is not set");
+        var screen = pane.TileNodes.Select(n =>
         {
-            for (int j = i + 1; j < all.Count; j++)
-            {
-                double d = Math.Sqrt(Math.Pow(all[i].X - all[j].X, 2) + Math.Pow(all[i].Y - all[j].Y, 2));
-                Assert.True(d >= 71, $"two stars are only {d}px apart");
-            }
-        }
+            var (x, y) = pane.Camera.WorldToScreen((float)(n.X * gpuScale), (float)(n.Y * gpuScale), (int)canvasWidth, (int)canvasHeight);
+            return (X: (double)x, Y: (double)y);
+        }).ToList();
+        Assert.Equal(4, screen.Count);
+        Assert.True(screen.Min(p => p.X) > 12, "a star is at the left edge");
+        Assert.True(screen.Max(p => p.X) < canvasWidth - 100, "the right-most star leaves no room for its title");
+        Assert.True(screen.Min(p => p.Y) > 8 && screen.Max(p => p.Y) < canvasHeight - 8, "a star is outside the canvas vertically");
 
         Assert.True(view.Bounds.Height > 500, $"the pane is {view.Bounds.Height}px tall in a 700px window");
         var list = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(view).OfType<ListBox>().Single();
