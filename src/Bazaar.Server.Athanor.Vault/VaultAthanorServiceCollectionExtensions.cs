@@ -1,6 +1,7 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Athanor;
 using Bazaar.Server.Git;
-using Bazaar.Server.Memory.Access;
+using Bazaar.Server.Vault.Access;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Writes;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,8 +14,9 @@ public static class VaultAthanorServiceCollectionExtensions
 {
     /// <summary>
     /// Makes <paramref name="options"/>'s workspace id resolve to the Vault checkout and routes its saves through <see cref="IVaultWriter"/>.
-    /// Call after <c>AddBazaarAthanor</c>; needs <see cref="IGitProvider"/> and <see cref="IVaultWriter"/> (the Memory component registers both
-    /// when <c>Memory:Vault:RepoPath</c> is set). The Vault root always comes from <paramref name="options"/>; an operator entry with the same id can only make it read-only.
+    /// Call after <c>AddBazaarAthanor</c>; without the editor's stores (Athanor not loaded) it does nothing. It uses <see cref="IGitProvider"/> and
+    /// <see cref="IVaultWriter"/> (the Memory component registers both when <c>Memory:Vault:RepoPath</c> is set); when either is missing the
+    /// Vault workspace answers "unavailable" (reads and saves) and other workspaces are untouched. The Vault root always comes from <paramref name="options"/>; an operator entry with the same id can only make it read-only.
     /// </summary>
     public static IServiceCollection AddBazaarAthanorVault(this IServiceCollection services, VaultEditorOptions options)
     {
@@ -25,18 +27,23 @@ public static class VaultAthanorServiceCollectionExtensions
         var existingStore = services.LastOrDefault(d => d.ServiceType == typeof(IEditorWorkspaceStore));
         if (existingResolver is null || existingStore is null)
         {
-            throw new InvalidOperationException("Call AddBazaarAthanor before AddBazaarAthanorVault.");
+            // Athanor is a soft dependency: with no editor there is nothing to adapt, so the module stays idle.
+            return services;
         }
 
         services.AddSingleton(options);
         services.Replace(ServiceDescriptor.Singleton<IEditorWorkspaceResolver>(sp =>
             new VaultFirstWorkspaceResolver(options, (IEditorWorkspaceResolver)Build(sp, existingResolver))));
-        services.Replace(ServiceDescriptor.Singleton<IEditorWorkspaceStore>(sp => new VaultEditorWorkspaceStore(
-            (IEditorWorkspaceStore)Build(sp, existingStore),
-            sp.GetRequiredService<IGitProvider>(),
-            sp.GetRequiredService<IVaultWriter>(),
-            sp.GetRequiredService<IAthanorLimits>(),
-            options)));
+        Type[] needs = [typeof(IGitProvider), typeof(IVaultWriter), typeof(IAthanorLimits)];
+        services.AddDegradationNeed("athanor-vault", "vault-workspace", needs);
+        services.Replace(ServiceDescriptor.Singleton<IEditorWorkspaceStore>(sp => sp.Missing("athanor-vault", "vault-workspace", needs) is { } part
+            ? new UnavailableVaultEditorWorkspaceStore((IEditorWorkspaceStore)Build(sp, existingStore), options, part)
+            : new VaultEditorWorkspaceStore(
+                (IEditorWorkspaceStore)Build(sp, existingStore),
+                sp.GetRequiredService<IGitProvider>(),
+                sp.GetRequiredService<IVaultWriter>(),
+                sp.GetRequiredService<IAthanorLimits>(),
+                options)));
         var existingPolicy = services.LastOrDefault(d => d.ServiceType == typeof(IEditorPathPolicy));
         services.Replace(ServiceDescriptor.Singleton<IEditorPathPolicy>(sp => new VaultEditorPathPolicy(
             options,

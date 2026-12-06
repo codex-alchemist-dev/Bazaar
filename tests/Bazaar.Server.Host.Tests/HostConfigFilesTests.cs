@@ -38,6 +38,15 @@ public sealed class HostConfigFilesTests : IDisposable
     }
 
     [Fact]
+    public void The_custody_file_supplies_the_key_reference()
+    {
+        File.WriteAllText(HostConfigFiles.CustodyFilePath(_root), "{\"Bazaar\":{\"Host\":{\"KekReference\":\"systemd-creds:bazaar-kek\"}}}");
+        var config = Base(($"{BazaarHostOptions.SectionName}:DataRoot", _root)).AddKekHostConfig().Build();
+
+        Assert.Equal("systemd-creds:bazaar-kek", config["Bazaar:Host:KekReference"]);
+    }
+
+    [Fact]
     public void An_environment_variable_still_wins_over_the_file()
     {
         WriteKekFile("tpm");
@@ -80,12 +89,12 @@ public sealed class HostConfigFilesTests : IDisposable
     }
 
     [Fact]
-    public void Calling_twice_adds_one_source()
+    public void Calling_twice_adds_each_file_once()
     {
         var builder = Base(($"{BazaarHostOptions.SectionName}:DataRoot", _root));
 
         builder.AddKekHostConfig().AddKekHostConfig();
 
-        Assert.Equal(2, builder.Sources.Count);
+        Assert.Equal(3, builder.Sources.Count);
     }
 }

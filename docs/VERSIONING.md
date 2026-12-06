@@ -61,15 +61,14 @@ Codename art and banners (About screen, credits, server status page) are kept fo
 
 ## 4. Channels [DECIDED]
 
-Five channels, after RESIBO. The **Bazaar.Server operator picks one per install** (setting `update.channel`, doc 03 registry); clients follow the server's channel and only take builds whose wire protocol the server supports (doc 02).
+Four channels (owner decision, 2026-11-30; doc 49 section 6). Alpha and Latest-Commit are retired; Nightly replaces Latest-Commit. The **Bazaar.Server operator picks one per install** (setting `update.channel`, doc 03 registry); clients follow the server's channel and only take builds whose wire protocol the server supports (doc 02).
 
 | Channel | What it gets | Git shape |
 |---|---|---|
-| LTSC | One major, security and critical fixes only, backported | Real branch `ltsc/<codename>` forked at the major's release tag; fixes are cherry-picked |
+| LTSC | One major, security and critical fixes only, backported. Setting value `ltsc`; the old `lts` is still read as LTSC | Real branch `ltsc/<codename>` forked at the major's release tag; fixes are cherry-picked |
 | Stable | `vX.Y.Z` with no pre-release suffix | Tags on `main` |
 | Beta | `vX.Y.Z-beta.N` and `-rc.N` | Tags on `main` |
-| Nightly | CI build of `main` once a day, marked with its commit; the old `vX.Y.Z-alpha.N` tag is a deprecated alias that resolves to this channel | No tag |
-| Latest-Commit | CI build of every `main` commit, `vX.Y.Z-dev.N+sha` | No tag; owner-only, never offered to other operators |
+| Nightly | CI build of `main` once a day, `vX.Y.Z-dev.N+sha`, marked with its commit; the old `vX.Y.Z-alpha.N` tag is a deprecated alias that resolves to this channel | No tag; not a production default, no compatibility promise |
 
 Stable, Beta and Alpha are points on one linear history, so they need no branches. Only LTSC diverges. Unlike RESIBO's moving channel labels, Bazaar tags are immutable SemVer tags and the pre-release suffix decides the channel; the update feed (Velopack, doc 30) publishes each build to its channel's feed.
 

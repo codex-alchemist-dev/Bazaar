@@ -1,4 +1,5 @@
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -21,12 +22,15 @@ public sealed class KeyringKekComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: ["identity-kek"],
-        Provides: ["identity:kek:keyring:secret-service"]);
+        Provides: ["identity:kek:keyring:secret-service"],
+        Description: "Linux Secret Service KEK provider that seals the file key through secret-tool.",
+        Tags: ["identity", "secrets", "provider"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         if (!OperatingSystem.IsLinux())
             return;
         var secretToolPath = configuration[SecretToolPathKey];

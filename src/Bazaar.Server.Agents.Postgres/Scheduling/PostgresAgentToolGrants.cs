@@ -43,6 +43,30 @@ public sealed class PostgresAgentToolGrants(NpgsqlDataSource dataSource) : IAgen
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Grants the given tools to every agent that is not retired and has no grant row at all (a revoked row counts as a row, so a
+    /// revoke is never undone). Idempotent. Returns the number of rows written.
+    /// </summary>
+    public async Task<int> GrantDefaultsToUngrantedAsync(IReadOnlyList<string> tools, string grantedBy, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(tools);
+        ArgumentException.ThrowIfNullOrWhiteSpace(grantedBy);
+        if (tools.Count == 0)
+            return 0;
+        await using var command = _dataSource.CreateCommand(
+            """
+            INSERT INTO agent_tool_grant (agent_id, tool, granted_by)
+            SELECT a.agent_id, t.tool, @by
+            FROM agent AS a CROSS JOIN unnest(@tools) AS t(tool)
+            WHERE a.state <> 'retired'
+              AND NOT EXISTS (SELECT 1 FROM agent_tool_grant g WHERE g.agent_id = a.agent_id)
+            ON CONFLICT (agent_id, tool) DO NOTHING
+            """);
+        command.Parameters.AddWithValue("by", grantedBy);
+        command.Parameters.AddWithValue("tools", tools.ToArray());
+        return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>Revokes a grant. The row stays, so the history of the grant is kept.</summary>
     public async Task RevokeAsync(Guid agentId, string tool, CancellationToken cancellationToken)
     {

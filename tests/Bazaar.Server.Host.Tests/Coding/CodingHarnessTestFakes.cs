@@ -1,6 +1,9 @@
 using Bazaar.Server.CodingGit;
+using Bazaar.Server.CodingGit.GitHub;
 using Bazaar.Server.CodingPermissions;
-using Bazaar.Server.Host.Coding;
+using Bazaar.Server.CodingPermissions.Git;
+using Bazaar.Server.CodingRunner;
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Identity;
 using Bazaar.Server.Subagents;
 using Microsoft.Extensions.Configuration;
@@ -10,7 +13,7 @@ namespace Bazaar.Server.Host.Tests.Coding;
 
 /// <summary>
 /// Contract-first fakes for the ports that have no production source yet (<see cref="CodingHarnessPorts.Required"/>). They are
-/// test-only: production registers none of them, so an enabled harness with no host binding stops at start.
+/// test-only: production registers none of them, so an enabled harness with no host binding degrades at start (health warning, harness inert).
 /// </summary>
 public static class CodingHarnessTestFakes
 {

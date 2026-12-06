@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.CodeGraph.Abstractions\Bazaar.CodeGraph.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.CodeGraph\Bazaar.Server.CodeGraph.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Constellation.Abstractions\Bazaar.Constellation.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Constellation.GraphRetrieval.Cpu\Bazaar.Server.Constellation.GraphRetrieval.Cpu.csproj" />
+  </ItemGroup>
+</Project>

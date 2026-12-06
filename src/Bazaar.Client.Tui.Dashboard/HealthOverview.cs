@@ -15,8 +15,12 @@ public sealed record HealthOverview(
     string? DailySummary,
     int OkChecks,
     bool StatusUnavailable,
-    bool KodoUnavailable)
+    bool KodoUnavailable,
+    IReadOnlyList<OpsAlert>? OpenAlerts = null)
 {
+    /// <summary>The open alerts of the Alert module, most urgent first. Empty when the module is absent.</summary>
+    public IReadOnlyList<OpsAlert> Alerts => OpenAlerts ?? [];
+
     /// <summary>The serious items, as banner input for <see cref="AlertCenter"/>.</summary>
     public IEnumerable<AlertItem> SeriousItems =>
         Attention.Where(line => line.Severity == OpsSeverity.Serious).Select(line => new AlertItem(line.Key, line.Text));
@@ -33,7 +37,8 @@ public static class HealthOverviewBuilder
         AdminKodoView? kodo,
         IEnumerable<OpsEvent> events,
         DateTimeOffset now,
-        TimeZoneInfo zone)
+        TimeZoneInfo zone,
+        IEnumerable<OpsAlert>? openAlerts = null)
     {
         ArgumentNullException.ThrowIfNull(events);
         ArgumentNullException.ThrowIfNull(zone);
@@ -86,7 +91,8 @@ public static class HealthOverviewBuilder
         }
 
         var recent = events.OrderByDescending(e => e.At).ToList();
-        return new HealthOverview(serverLine, providers, kodoLine, attention, recent, DailySummary(recent, now, zone), ok, status is null, kodo is null);
+        return new HealthOverview(serverLine, providers, kodoLine, attention, recent, DailySummary(recent, now, zone), ok, status is null, kodo is null,
+            [.. (openAlerts ?? []).OrderByDescending(a => a.TierRank).ThenBy(a => a.OpenedAt)]);
     }
 
     /// <summary>"N things fixed themselves today" (owner card 2026-11-18). Null when nothing did, so a quiet day shows no line.</summary>
@@ -124,6 +130,23 @@ public static class HealthOverviewRenderer
         if (overview.DailySummary is { } summary)
         {
             lines.Add(Ansi.Green(style, TextFit.Cut(summary, width)));
+        }
+
+        // Open alerts of the Alert module come first when there are any; with none (or no module) the section is not drawn at all.
+        if (overview.Alerts.Count > 0)
+        {
+            var alertBudget = Math.Min(overview.Alerts.Count, Math.Max(2, (context.Rows - lines.Count - 4) / 3));
+            lines.Add(Heading(style, "Open alerts", width));
+            var shownAlerts = Limit(overview.Alerts, alertBudget, out var moreAlerts, count => $"+{count} more alerts");
+            foreach (var alert in shownAlerts)
+            {
+                lines.Add(AlertText(alert, style, width));
+            }
+
+            if (moreAlerts is not null)
+            {
+                lines.Add(moreAlerts);
+            }
         }
 
         // Two section headers are fixed; the rest is shared, attention first.
@@ -203,6 +226,19 @@ public static class HealthOverviewRenderer
         OpsEventKind.BackupVerified => "backup ok",
         _ => "info",
     };
+
+    /// <summary>One alert line: the tier name in brackets (always shown, so colour is only an addition) and the kind token. Never alert text.</summary>
+    internal static string AlertText(OpsAlert alert, TuiStyle style, int width)
+    {
+        var tag = "[" + TextFit.Clean(alert.TierName) + "] ";
+        var text = tag + TextFit.Cut(TextFit.Clean(alert.Kind), Math.Max(0, width - tag.Length));
+        return AlertTierSeverity.For(alert) switch
+        {
+            OpsSeverity.Serious => style.Error(style.Bold(text)),
+            OpsSeverity.Minor => style.Warning(text),
+            _ => Ansi.Green(style, text),
+        };
+    }
 
     internal static string AttentionText(AttentionLine line, TuiStyle style, int width)
     {

@@ -1,3 +1,5 @@
+using Bazaar.Server.Security.Audit;
+
 namespace Bazaar.Server.Portability;
 
 /// <summary>What the first mismatch in a replay was.</summary>
@@ -117,22 +119,23 @@ public static class AuditChainReplay
                     row?.Seq ?? expectedSeq, AuditReplayFailureKind.MalformedInput, "A row is missing a field or has a hash of the wrong length."));
             }
 
-            if (row.Seq != expectedSeq)
+            if (!AuditHashing.IsKnownHashFormat(row.HashFormat))
             {
                 return AuditReplayResult.Fail(rowsChecked, checkpointsChecked, new AuditReplayFailure(
-                    row.Seq, AuditReplayFailureKind.SequenceBroken, "A row is missing, repeated or out of order."));
+                    row.Seq, AuditReplayFailureKind.MalformedInput, "A row names a hash format this verifier does not know."));
             }
 
-            if (!AuditHashing.HashesEqual(row.PrevHash, prevHash))
+            // Sequence, link and hash checks are AuditChain's (Cdax.Tabula for format 2, the legacy verifier for format 1).
+            var link = AuditChain.VerifyFrom([row.ToRecord()], expectedSeq, prevHash);
+            if (!link.IsValid)
             {
-                return AuditReplayResult.Fail(rowsChecked, checkpointsChecked, new AuditReplayFailure(
-                    row.Seq, AuditReplayFailureKind.PrevHashMismatch, "The row does not continue the previous hash."));
-            }
-
-            if (!AuditHashing.HashesEqual(AuditHashing.ComputeRowHash(row), row.Hash))
-            {
-                return AuditReplayResult.Fail(rowsChecked, checkpointsChecked, new AuditReplayFailure(
-                    row.Seq, AuditReplayFailureKind.HashMismatch, "The row hash does not match its fields."));
+                var (kind, detail) = link.Failure switch
+                {
+                    AuditFailure.SequenceBroken => (AuditReplayFailureKind.SequenceBroken, "A row is missing, repeated or out of order."),
+                    AuditFailure.PrevHashMismatch => (AuditReplayFailureKind.PrevHashMismatch, "The row does not continue the previous hash."),
+                    _ => (AuditReplayFailureKind.HashMismatch, "The row hash does not match its fields."),
+                };
+                return AuditReplayResult.Fail(rowsChecked, checkpointsChecked, new AuditReplayFailure(row.Seq, kind, detail));
             }
 
             if (nextCheckpoint < checkpoints.Count && checkpoints[nextCheckpoint].LastSeq < row.Seq)

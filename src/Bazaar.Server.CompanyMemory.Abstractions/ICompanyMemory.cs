@@ -38,7 +38,7 @@ public interface ICompanyMemory
 public interface ICompanyDecisionStore
 {
     /// <summary>Every decision record, in any order.</summary>
-    Task<IReadOnlyList<Bazaar.Server.Knowledge.CompanyMemory.DecisionRecord>> ListAsync(CancellationToken ct);
+    Task<IReadOnlyList<Bazaar.Server.CompanyMemory.DecisionRecord>> ListAsync(CancellationToken ct);
 
     /// <summary>Writes a new decision with the next free number. Idempotent by <see cref="RecordDecisionRequest.DocId"/>.</summary>
     Task<RecordedDecision> CreateAsync(RecordDecisionRequest request, CancellationToken ct);
@@ -51,10 +51,10 @@ public interface ICompanyDecisionStore
 public interface IDecisionLinkIndex
 {
     /// <summary>Replaces every edge with <paramref name="links"/>, atomically. An empty list clears the index.</summary>
-    Task ReplaceAllAsync(IReadOnlyList<Bazaar.Server.Knowledge.CompanyMemory.DecisionLink> links, CancellationToken ct);
+    Task ReplaceAllAsync(IReadOnlyList<Bazaar.Server.CompanyMemory.DecisionLink> links, CancellationToken ct);
 
     /// <summary>The edges that start or end at <paramref name="path"/> (a Vault path), sorted by from, then to.</summary>
-    Task<IReadOnlyList<Bazaar.Server.Knowledge.CompanyMemory.DecisionLink>> LinksTouchingAsync(string path, CancellationToken ct);
+    Task<IReadOnlyList<Bazaar.Server.CompanyMemory.DecisionLink>> LinksTouchingAsync(string path, CancellationToken ct);
 }
 
 /// <summary>Where knowledge pages live. The Vault adapter writes Markdown under <c>company/memory/</c>; tests use an in-memory one.</summary>

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <RootNamespace>Bazaar.RyuseiFuda.Postgres</RootNamespace>
     <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
   </PropertyGroup>
@@ -12,5 +12,6 @@
     <ProjectReference Include="..\Bazaar.RyuseiFuda\Bazaar.RyuseiFuda.csproj" />
     <ProjectReference Include="..\Bazaar.RyuseiFuda.Abstractions\Bazaar.RyuseiFuda.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Agents.Postgres\Bazaar.Server.Agents.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Constellation.Abstractions\Bazaar.Constellation.Abstractions.csproj" />
   </ItemGroup>
 </Project>

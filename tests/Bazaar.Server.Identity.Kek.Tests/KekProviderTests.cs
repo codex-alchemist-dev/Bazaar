@@ -53,6 +53,52 @@ public sealed class KekProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task Concurrent_first_starts_agree_on_one_key_and_never_see_a_torn_file()
+    {
+        // Chaos campaign disk-clock-resources: the key file used to be created empty and then written, so a concurrent start (or a
+        // full disk) could leave or read a zero-byte file, which then failed every later start with "does not hold a 32-byte key".
+        var ct = TestContext.Current.CancellationToken;
+        var aad = Guid.CreateVersion7().ToByteArray();
+        var dek = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        using var barrier = new Barrier(16);
+
+        var wraps = await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => Task.Run(async () =>
+        {
+            barrier.SignalAndWait(ct);
+            using var kek = FileKekProvider.Open(KeyPath);
+            return (kek.KekId, Wrapped: await kek.WrapAsync(dek, aad, ct));
+        }, ct)));
+
+        using var reopened = FileKekProvider.Open(KeyPath);
+        foreach (var wrap in wraps)
+            Assert.Equal(dek, await reopened.UnwrapAsync(wrap.KekId, wrap.Wrapped, aad, ct));
+        Assert.Equal(32, new FileInfo(KeyPath).Length);
+        Assert.Empty(Directory.EnumerateFiles(Path.GetDirectoryName(KeyPath)!, "*.tmp"));
+    }
+
+    [Fact]
+    public void A_failed_create_leaves_no_key_file_behind()
+    {
+        // The key path is occupied by a directory, so publishing fails: nothing may be left as kek.bin or a temp file.
+        var dir = Path.GetDirectoryName(KeyPath)!;
+        Directory.CreateDirectory(Path.Combine(dir, "kek.bin"));
+
+        Assert.ThrowsAny<IOException>(() => FileKekProvider.Open(KeyPath));
+        Assert.Empty(Directory.EnumerateFiles(dir, "*.tmp"));
+    }
+
+    [Fact]
+    public void A_zero_byte_key_file_is_corrupt_and_is_never_replaced()
+    {
+        // A torn file must not be answered with a fresh key: wraps made under the lost key would be orphaned for good.
+        Directory.CreateDirectory(Path.GetDirectoryName(KeyPath)!);
+        File.WriteAllBytes(KeyPath, []);
+
+        Assert.Throws<InvalidDataException>(() => FileKekProvider.Open(KeyPath));
+        Assert.Equal(0, new FileInfo(KeyPath).Length);
+    }
+
+    [Fact]
     public void Key_paths_must_be_absolute()
     {
         Assert.Throws<ArgumentException>(() => FileKekProvider.Open("relative/kek.bin"));
@@ -151,6 +197,7 @@ public sealed class KekProviderTests : IDisposable
         {
             [KekComponent.KekProviderKey] = "file",
             [KekComponent.BootRootKey] = bootRoot,
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             [KekComponent.DataRootKey] = Path.Combine(_root, "data"),
         }));
         using var provider = services.BuildServiceProvider();
@@ -182,7 +229,7 @@ public sealed class KekProviderTests : IDisposable
     [Fact]
     public void OpenExisting_needs_a_boot_root()
     {
-        var configuration = new FakeConfiguration(new Dictionary<string, string?> { [KekComponent.DataRootKey] = _root });
+        var configuration = new FakeConfiguration(new Dictionary<string, string?> { ["Bazaar:Host:DataVolume:DevOptOut"] = "true", [KekComponent.DataRootKey] = _root });
 
         Assert.Throws<InvalidOperationException>(() => KekComponent.OpenExisting(configuration, KekTestRegistrations.Default));
     }
@@ -208,7 +255,7 @@ public sealed class KekProviderTests : IDisposable
     [Fact]
     public void OpenOrCreate_needs_a_boot_root()
     {
-        var configuration = new FakeConfiguration(new Dictionary<string, string?> { [KekComponent.DataRootKey] = _root });
+        var configuration = new FakeConfiguration(new Dictionary<string, string?> { ["Bazaar:Host:DataVolume:DevOptOut"] = "true", [KekComponent.DataRootKey] = _root });
 
         Assert.Throws<InvalidOperationException>(() => KekComponent.OpenOrCreate(configuration, KekTestRegistrations.Default));
     }
@@ -262,6 +309,7 @@ public sealed class KekProviderTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = _root,
             [KekComponent.KekProviderKey] = "file",
         });
@@ -282,6 +330,7 @@ public sealed class KekProviderTests : IDisposable
     {
         var configuration = new FakeConfiguration(new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = _root,
             ["Cdax:Modules:identity-kek:Enabled"] = "false",
         });

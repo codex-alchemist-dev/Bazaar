@@ -81,6 +81,9 @@ else
 SELECT format('CREATE ROLE $DB_ROLE LOGIN PASSWORD %L', :'pw')
   WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '$DB_ROLE') \gexec
 SELECT format('ALTER ROLE $DB_ROLE LOGIN PASSWORD %L', :'pw') \gexec
+-- The migrations guard CREATE ROLE with an existence check, and the app role may not create roles, so create them here.
+SELECT 'CREATE ROLE bazaar_app NOLOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'bazaar_app') \gexec
+SELECT 'CREATE ROLE bazaar_erasure NOLOGIN' WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'bazaar_erasure') \gexec
 SELECT 'CREATE DATABASE $DB_NAME OWNER $DB_ROLE'
   WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = '$DB_NAME') \gexec
 SQL
@@ -108,8 +111,11 @@ fi
 # Config keys: the host reads env vars as Bazaar:Section:Key; migrate reads command-line args.
 HOST_ARGS=(
   "--Bazaar:Host:DataRoot=$DATA_DIR/data"
+  "--Bazaar:Host:DataVolume:DevOptOut=true"
   "--Bazaar:Host:DatabaseConnectionReference=env:BAZAAR_DB"
 )
+# Doc 63 section 8: a dev run has no encrypted volume; the opt-out needs Development and is audited at every start.
+export DOTNET_ENVIRONMENT=Development
 export Bazaar__DevAuth__Enabled=true
 export Bazaar__DevAuth__TokenSecret=env:BAZAAR_DEV_TOKEN
 export Bazaar__DevAuth__PrincipalId="$DEV_OWNER_ID"
@@ -135,9 +141,8 @@ if [[ -n "${FREELLMAPI_API_KEY:-}" ]]; then
   echo "FreeLLMAPI: $FREELLMAPI_BASE_URL, model $FREELLMAPI_MODEL."
 fi
 
-# The dev agent answers mentions and DMs in the dev chat as its own member. Its model route is the responder default.
-export Bazaar__AgentResponder__Agents__0__AgentId="$DEV_AGENT_ID"
-export Bazaar__AgentResponder__Agents__0__Name="Charles"
+# The dev agent is the one the dev policy seed grants the default model route to (doc 05). It is the dev chat's member.
+export Bazaar__DevAgents__Agents__0__AgentId="$DEV_AGENT_ID"
 # FreeLLMAPI for the dev agent, only when a base URL is given. The sidecar thread supplies these. The key is read from the
 # environment by reference, never written to a file or the log.
 if [ -n "${BAZAAR_FREELLMAPI_URL:-}" ]; then
@@ -148,7 +153,26 @@ if [ -n "${BAZAAR_FREELLMAPI_URL:-}" ]; then
   export Bazaar__Gateway__FreeLlmApi__ApiKey=env:BAZAAR_FREELLMAPI_KEY
   export Bazaar__Gateway__FreeLlmApi__DefaultModel="${BAZAAR_FREELLMAPI_MODEL:-groq/llama-3.3-70b}"
 fi
-export Bazaar__AgentResponder__Agents__0__SystemPrompt="You are Charles, a dev agent in the local Bazaar chat. Reply briefly and plainly."
+
+# --- Vault (dev defaults) ---------------------------------------------------
+# With these keys the Vault, agent memory and the Constellation memory graph have somewhere to read and write. The Vault is a plain
+# git repo under the dev data folder (Markdown in git, doc 18); it is created once with an empty first commit. Set BAZAAR_DEV_VAULT=0
+# to run without one. The names and the e-mail format are placeholders; nothing here is a real identity.
+if [ "${BAZAAR_DEV_VAULT:-1}" != "0" ] && command -v git >/dev/null 2>&1; then
+  VAULT_DIR="$DATA_DIR/vault"
+  if [ ! -d "$VAULT_DIR/.git" ]; then
+    mkdir -p "$VAULT_DIR"
+    git -C "$VAULT_DIR" init -q -b main
+    git -C "$VAULT_DIR" -c user.name="Bazaar dev" -c user.email="dev@bazaar.invalid" commit -q --allow-empty -m "Dev Vault"
+  fi
+  DEV_VAULT_ID=00000000-0000-7000-8000-000000000020
+  export Memory__Vault__RepoPath="$VAULT_DIR"
+  export Memory__Vault__WriterName="Bazaar dev"
+  export Memory__Vault__WriterEmail="dev@bazaar.invalid"
+  export Memory__Vault__AuthorEmailFormat="{agent}@bazaar.invalid"
+  export Memory__Vault__VaultId="$DEV_VAULT_ID"
+  export Constellation__VaultId="$DEV_VAULT_ID"
+fi
 
 # --- Build, migrate, run ----------------------------------------------------
 dotnet build "$PROJECT" -v quiet --nologo

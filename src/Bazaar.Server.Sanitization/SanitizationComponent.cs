@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -16,7 +17,9 @@ public sealed class SanitizationComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["feature:sanitization"]);
+        Provides: ["feature:sanitization"],
+        Description: "Redacts secrets, email addresses, quoted text and vault paths from text, using fixed rules and caller-supplied terms.",
+        Tags: ["safety", "security"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -24,5 +27,6 @@ public sealed class SanitizationComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+    services.AddModuleHealth(Manifest);
     }
 }

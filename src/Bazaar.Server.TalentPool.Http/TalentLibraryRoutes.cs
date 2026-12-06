@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using Bazaar.Degradation;
 using Bazaar.Server.Council.Hiring;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -40,7 +41,7 @@ internal sealed partial class TalentRoutesJson : JsonSerializerContext;
 
 /// <summary>
 /// The Talent library routes (docs/design/25, Talent Pool: library with version diffs; routes PROPOSED). They only read: the
-/// stores are read directly, so they work before the host wires <c>ICouncilService</c>. The host passes the HTTP surface guard as
+/// stores are read directly, so they work before the host wires <c>ICouncilService</c>. Without the Talent Pool module every route answers 503. The host passes the HTTP surface guard as
 /// <c>guard</c>.
 /// <list type="bullet">
 /// <item><c>GET /talent/templates</c>: the latest version of every template with its standing.</item>
@@ -64,8 +65,13 @@ public static class TalentLibraryRoutes
 
     internal static async Task<IResult> ListAsync(HttpContext http)
     {
-        var store = http.RequestServices.GetRequiredService<ITalentTemplateStore>();
-        var hires = http.RequestServices.GetRequiredService<IHireDecisionStore>();
+        if (http.RequestServices.GetOptional<ITalentTemplateStore>(TalentPoolHttpComponent.ManifestDefinition.Id, "library") is not { } store)
+        {
+            // The Talent Pool module is not loaded: answer 503 instead of failing the request (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var hires = http.RequestServices.GetOptional<IHireDecisionStore>(TalentPoolHttpComponent.ManifestDefinition.Id, "library");
         var ct = http.RequestAborted;
         var entries = new List<LibraryEntryDto>();
         foreach (var t in await store.ListLatestAsync(ct).ConfigureAwait(false))
@@ -79,8 +85,13 @@ public static class TalentLibraryRoutes
 
     internal static async Task<IResult> VersionsAsync(string id, HttpContext http)
     {
-        var store = http.RequestServices.GetRequiredService<ITalentTemplateStore>();
-        var hires = http.RequestServices.GetRequiredService<IHireDecisionStore>();
+        if (http.RequestServices.GetOptional<ITalentTemplateStore>(TalentPoolHttpComponent.ManifestDefinition.Id, "library") is not { } store)
+        {
+            // The Talent Pool module is not loaded: answer 503 instead of failing the request (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        var hires = http.RequestServices.GetOptional<IHireDecisionStore>(TalentPoolHttpComponent.ManifestDefinition.Id, "library");
         var ct = http.RequestAborted;
         var versions = await store.ListVersionsAsync(id, ct).ConfigureAwait(false);
         if (versions.Count == 0)
@@ -99,7 +110,12 @@ public static class TalentLibraryRoutes
 
     internal static async Task<IResult> DiffAsync(string id, HttpContext http)
     {
-        var store = http.RequestServices.GetRequiredService<ITalentTemplateStore>();
+        if (http.RequestServices.GetOptional<ITalentTemplateStore>(TalentPoolHttpComponent.ManifestDefinition.Id, "library") is not { } store)
+        {
+            // The Talent Pool module is not loaded: answer 503 instead of failing the request (docs/design/BAZAAR-COMPONENTS.md section 4.3).
+            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
         var ct = http.RequestAborted;
         var query = http.Request.Query;
         var versions = await store.ListVersionsAsync(id, ct).ConfigureAwait(false);
@@ -149,7 +165,9 @@ public static class TalentLibraryRoutes
         return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out version) && version >= 1;
     }
 
-    private static async Task<string> StandingAsync(IHireDecisionStore hires, TalentTemplate t, CancellationToken ct) =>
+    // "unavailable" when the Council hiring store is not installed: the standing cannot be read, so it is not guessed.
+    private static async Task<string> StandingAsync(IHireDecisionStore? hires, TalentTemplate t, CancellationToken ct) =>
+        hires is null ? "unavailable" :
         await hires.FindAsync(t.HireKey, ct).ConfigureAwait(false) is { } state
             ? state.Status switch
             {

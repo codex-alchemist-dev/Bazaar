@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Load, soak and chaos tests for the hot paths (docs/design/34 §Load, soak and chaos). Short runs are part of the normal pass;
+       long soaks are opt-in (BAZAAR_SOAK=1, trait Category=Soak) for the nightly channel. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="xunit.v3.mtp-v2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Harness files are shared with Bazaar.Server.Tests; linked, not copied. -->
+    <Compile Include="..\Bazaar.Server.Tests\Wire\Harness\*.cs" LinkBase="Wire\Harness" />
+    <Compile Include="..\Bazaar.Server.Tests\Gc\GcDb.cs" Link="Gc\GcDb.cs" />
+    <Compile Include="..\Bazaar.Server.Tests\Gc\GcTestSupport.cs" Link="Gc\GcTestSupport.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations.Abstractions\Bazaar.Server.Data.Migrations.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Wire\Bazaar.Server.Wire.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Transport.WebSocket\Bazaar.Server.Transport.WebSocket.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Gc\Bazaar.Server.Gc.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Souls.Postgres\Bazaar.Server.Souls.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Gateway\Bazaar.Server.Gateway.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Gateway.TestKit\Bazaar.Server.Gateway.TestKit.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Mail\Bazaar.Server.Mail.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Mail.Generic\Bazaar.Server.Mail.Generic.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Mail.MimeKit\Bazaar.Server.Mail.MimeKit.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
+    <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs\Module.Jobs.csproj" />
+    <ProjectReference Include="..\..\external\Module.Jobs\src\Module.Jobs.Postgres\Module.Jobs.Postgres.csproj" />
+  </ItemGroup>
+</Project>

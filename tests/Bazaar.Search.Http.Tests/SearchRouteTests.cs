@@ -68,7 +68,7 @@ public sealed class SearchRouteTests : IAsyncLifetime
     // Six readable-or-not candidates, so the clamp decides how many come back.
     private static readonly SearchHit[] _manyHits = [.. Enumerable.Range(1, 6).Select(i => new SearchHit(i.ToString(CultureInfo.InvariantCulture), 1.0 / i)), new SearchHit("9", 0.1)];
 
-    // Stands in for HttpSurfaceEndpoints.Guarded: a bearer token names the principal, anything else is 401.
+    // Stands in for HttpCallerGuard.Guarded: a bearer token names the principal, anything else is 401.
     private static Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run)
     {
         var header = http.Request.Headers.Authorization.ToString();
@@ -173,6 +173,17 @@ public sealed class SearchRouteTests : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.BadRequest, (await _client!.SendAsync(Get("/search?gc=not-a-guid&q=x"), Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await _client.SendAsync(Get($"/search?gc={_readableGc}&q=" + new string('x', 201)), Ct)).StatusCode);
+        Assert.Null(search.Last);
+    }
+
+    [Fact]
+    public async Task A_nul_in_a_search_query_or_filter_is_a_400()
+    {
+        var search = new FixedSearch(_threeHits);
+        await StartAsync(search);
+
+        var response = await _client!.SendAsync(Get($"/search?gc={_readableGc}&q=hel%00lo"), Ct);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Null(search.Last);
     }
 

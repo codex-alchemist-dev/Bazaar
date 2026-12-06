@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.Components.Backup.Offsite;
 using Bazaar.Server.Components.Backup.Processes;
+using Bazaar.Server.Components.Backup.Restore;
 using Cdax.Backup;
 using Cdax.Backup.Retention;
 
@@ -38,7 +39,8 @@ public sealed class BaseBackupJob(
             Directory.CreateDirectory(setsRoot);
             var destination = Path.Combine(setsRoot, "set-" + runId.ToString("N"));
             var set = await engine.TakeBaseBackupAsync(destination, ct).ConfigureAwait(false);
-            await File.WriteAllTextAsync(Path.Combine(set.Path, SidecarName), JsonSerializer.Serialize(new SidecarV1(set.SetId, set.TakenAt, set.Bytes, set.StartWal)), ct).ConfigureAwait(false);
+            // Atomic, so a crash mid-write leaves either no sidecar or a whole one, never a torn file.
+            DurableFile.WriteAtomically(Path.Combine(set.Path, SidecarName), JsonSerializer.SerializeToUtf8Bytes(new SidecarV1(set.SetId, set.TakenAt, set.Bytes, set.StartWal)));
 
             var existing = DiscoverSets(setsRoot).ToList();
             var plan = RetentionPlanner.Plan(existing, baseSetsKept);
@@ -115,13 +117,24 @@ public sealed class BaseBackupJob(
             yield break;
         foreach (var dir in Directory.EnumerateDirectories(setsRoot, "set-*"))
         {
-            var sidecar = Path.Combine(dir, SidecarName);
-            if (!File.Exists(sidecar))
-                continue;
-            var v = JsonSerializer.Deserialize<SidecarV1>(File.ReadAllText(sidecar));
+            var v = TryReadSidecar(Path.Combine(dir, SidecarName));
             if (v is null)
                 continue;
             yield return new BackupSet(v.SetId, dir, v.TakenAt, v.Bytes, v.StartWal);
+        }
+    }
+
+    /// <summary>Reads one sidecar. A missing, torn, corrupt or unreadable sidecar counts as absent, so the set is ignored (never deleted) and the job carries on.</summary>
+    private static SidecarV1? TryReadSidecar(string sidecar)
+    {
+        try
+        {
+            var v = JsonSerializer.Deserialize<SidecarV1>(File.ReadAllText(sidecar));
+            return v is { SetId: not null, StartWal: not null } ? v : null;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 
@@ -132,7 +145,7 @@ public sealed class BaseBackupJob(
         var tool = Path.Combine(pgBinDirectory, OperatingSystem.IsWindows() ? "pg_archivecleanup.exe" : "pg_archivecleanup");
         var result = await processes.RunAsync(tool, [archiveDirectory, walKeepFrom], null, ct).ConfigureAwait(false);
         if (result.ExitCode != 0)
-            throw new ProcessFailedException("pg_archivecleanup", result.ExitCode, result.StandardError);
+            throw ProcessFailedException.From("pg_archivecleanup", result);
     }
 
     private BackupRun Record(Guid runId, BackupKind kind, BackupState state, DateTimeOffset started, DateTimeOffset? finished, long bytes, string? setId, string? detail)

@@ -1,13 +1,14 @@
-using System.Net.WebSockets;
+using Bazaar.Contracts.Wire;
 using Bazaar.Contracts.Wire.Codec;
 using Bazaar.Server.SchemaIdentity;
 using Bazaar.Server.Wire.Sync;
+using Bazaar.Wire.Abstractions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Bazaar.Server.Wire.Connection;
 
-/// <summary>Runs accepted WebSockets as wire connections.</summary>
+/// <summary>Runs accepted transport connections (WebSocket, gRPC, QUIC and the rest) as wire connections.</summary>
 public sealed class WireConnectionManager
 {
     private readonly IOptions<WireOptions> _options;
@@ -20,6 +21,7 @@ public sealed class WireConnectionManager
     private readonly ILoggerFactory _logs;
     private readonly SubscriptionEngine? _subscriptions;
     private readonly ISchemaIdentityProvider? _schemaIdentity;
+    private readonly IWireTransportListener[] _listeners;
 
     /// <summary>
     /// Creates the manager. Handlers are keyed by type; two handlers for one type are a startup error. With a
@@ -35,8 +37,10 @@ public sealed class WireConnectionManager
         TimeProvider time,
         ILoggerFactory logs,
         SubscriptionEngine? subscriptions = null,
-        ISchemaIdentityProvider? schemaIdentity = null)
+        ISchemaIdentityProvider? schemaIdentity = null,
+        IEnumerable<IWireTransportListener>? listeners = null)
     {
+        _listeners = listeners?.ToArray() ?? [];
         _schemaIdentity = schemaIdentity;
         _subscriptions = subscriptions;
         _options = options;
@@ -53,17 +57,33 @@ public sealed class WireConnectionManager
     /// <summary>The live connections.</summary>
     public WireConnectionRegistry Registry => _registry;
 
-    /// <summary>Serves one socket until it closes.</summary>
-    /// <param name="socket">An accepted WebSocket.</param>
-    /// <param name="headerCredential">Credential from the upgrade <c>Authorization</c> header, or null.</param>
-    /// <param name="cancellationToken">Request abort token.</param>
-    public Task RunAsync(WebSocket socket, string? headerCredential, CancellationToken cancellationToken) =>
-        RunCoreAsync(socket, headerCredential, cancellationToken);
-
-    private async Task RunCoreAsync(WebSocket socket, string? headerCredential, CancellationToken cancellationToken)
+    /// <summary>The codecs this install serves: every registered codec the operator has not switched off (<c>wire.codecs.enabled</c>, default all installed).</summary>
+    public IReadOnlyList<IWireCodec> EnabledCodecs
     {
+        get
+        {
+            var allowed = _options.Value.CodecsEnabled;
+            if (allowed.Count == 0) return _codecs;
+            var enabled = _codecs.Where(c => allowed.Contains(c.Name, StringComparer.Ordinal)).ToArray();
+            // A list that names no installed codec must not lock every client out.
+            return enabled.Length == 0 ? _codecs : enabled;
+        }
+    }
+
+    /// <summary>Every transport the installed modules offer right now, for <c>welcome</c> (doc 90 section 4.3).</summary>
+    public IReadOnlyList<WireOffer> Offers =>
+        [.. _listeners.Where(l => l.IsSupported).SelectMany(l => l.Offers).Select(o => new WireOffer(o.Transport, o.Endpoint, o.Alpn, o.Codecs))];
+
+    /// <summary>Serves one connection from any transport until it closes.</summary>
+    /// <param name="transport">An accepted connection with its profile.</param>
+    /// <param name="preauthenticated">The transport's own credential check (gRPC metadata); null when the credential still has to come from <paramref name="headerCredential"/> or <c>hello</c>.</param>
+    /// <param name="headerCredential">Credential from the WebSocket upgrade <c>Authorization</c> header, or null.</param>
+    /// <param name="cancellationToken">Request abort token.</param>
+    public async Task RunAsync(Bazaar.Wire.Abstractions.IWireConnection transport, WireAuthResult? preauthenticated, string? headerCredential, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(transport);
         using var connection = new WireConnection(
-            socket, headerCredential, _options.Value, _codecs, _authenticator, _registry, _idempotency, _handlers,
+            transport, preauthenticated, headerCredential, Offers, _options.Value, EnabledCodecs, _authenticator, _registry, _idempotency, _handlers,
             _time, _logs.CreateLogger<WireConnection>(), _subscriptions, _schemaIdentity);
         await connection.RunAsync(cancellationToken).ConfigureAwait(false);
     }

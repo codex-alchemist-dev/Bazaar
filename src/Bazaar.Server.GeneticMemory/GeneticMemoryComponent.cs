@@ -1,6 +1,7 @@
 using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.GeneticMemory.Abstractions;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -24,18 +25,21 @@ public sealed class GeneticMemoryComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:genetic-memory"],
-        SoftDependsOn: ["memory", "vault"]);
+        SoftDependsOn: ["constellation", "vault", "identity", "http-auth", "degradation"],
+        Description: "Genetic Memory Transfer: stages lessons from finished subagents as candidates for owner review, with memory as a soft dependency.",
+        Tags: ["memory", "agents"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddSingleton(ReadOptions(configuration.GetSection(SectionName)));
-        // In-memory by default. The Postgres provider (Bazaar.Server.GeneticMemory.Postgres) replaces it when a database is configured.
-        services.TryAddSingleton<IGmtLedger, InMemoryGmtLedger>();
+        // No database: the Unavailable stand-in (nothing is staged, the queue is empty). The Postgres provider (Bazaar.Server.GeneticMemory.Postgres) replaces it.
+        services.TryAddSingleton<IGmtLedger>(sp => new UnavailableGmtLedger(GeneticMemoryDegradation.Report(sp, "review-queue")));
         services.TryAddSingleton(sp => new GeneticMemoryService(
             sp.GetRequiredService<IGmtLedger>(),
             sp.GetRequiredService<IGmtLessonWriter>(),

@@ -287,3 +287,78 @@ public class PostgresModuleSelectionTests
         Assert.Equal("kernel", catalogue.Modules.Single(m => m.Id == "core").Tag);
     }
 }
+
+/// <summary>The incident freeze gates are asked before anything is read or written (no database needed: a data source that cannot connect proves it).</summary>
+public class ModuleSelectionGateTests
+{
+    private static readonly Guid _actor = Guid.NewGuid();
+
+    private static NpgsqlDataSource Unreachable() => NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Timeout=1;Command Timeout=1");
+
+    private sealed class Held(string reason) : Bazaar.InstalledModules.IInstalledModulesGate
+    {
+        public string? Refusal() => reason;
+    }
+
+    private sealed class Throws : Bazaar.InstalledModules.IInstalledModulesGate
+    {
+        public string? Refusal() => throw new InvalidOperationException("boom");
+    }
+
+    private sealed class SettingHeld(string reason) : Bazaar.Server.Settings.ISettingWriteGate
+    {
+        public ValueTask<string?> RefusalAsync(string key, string actorId, CancellationToken cancellationToken) => ValueTask.FromResult<string?>(reason);
+    }
+
+    [Fact]
+    public async Task An_installed_modules_gate_refuses_the_commit_before_any_write()
+    {
+        await using var data = Unreachable();
+        var store = new PostgresModuleSelection(data, TimeProvider.System, null, [new Held("kodo_incident_freeze")]);
+
+        var result = await store.CommitAsync(_actor, ["core"], 0, TestContext.Current.CancellationToken);
+
+        Assert.False(result.Committed);
+        Assert.Contains(result.Problems, p => p.Message == "kodo_incident_freeze");
+    }
+
+    [Fact]
+    public async Task A_setting_gate_refuses_the_commit_before_any_write()
+    {
+        await using var data = Unreachable();
+        var store = new PostgresModuleSelection(data, TimeProvider.System, null, null, [new SettingHeld("kodo_incident_freeze")]);
+
+        var result = await store.CommitAsync(_actor, ["core"], 0, TestContext.Current.CancellationToken);
+
+        Assert.False(result.Committed);
+        Assert.Contains(result.Problems, p => p.Message == "kodo_incident_freeze");
+    }
+
+    [Fact]
+    public async Task A_gate_that_throws_refuses_the_commit_and_the_rebuild()
+    {
+        await using var data = Unreachable();
+        var store = new PostgresModuleSelection(data, TimeProvider.System, null, [new Throws()]);
+
+        var commit = await store.CommitAsync(_actor, ["core"], 0, TestContext.Current.CancellationToken);
+        var rebuild = await store.StartRebuildAsync(_actor, "key-1", TestContext.Current.CancellationToken);
+
+        Assert.False(commit.Committed);
+        Assert.Contains(commit.Problems, p => p.Message == PostgresModuleSelection.GateFailedCode);
+        Assert.False(rebuild.Started);
+        Assert.Equal(PostgresModuleSelection.GateFailedCode, rebuild.Reason);
+    }
+
+    [Fact]
+    public async Task An_installed_modules_gate_refuses_a_rebuild_start_before_any_insert()
+    {
+        await using var data = Unreachable();
+        var store = new PostgresModuleSelection(data, TimeProvider.System, null, [new Held("kodo_incident_freeze")]);
+
+        var rebuild = await store.StartRebuildAsync(_actor, "key-2", TestContext.Current.CancellationToken);
+
+        Assert.False(rebuild.Started);
+        Assert.Null(rebuild.BuildId);
+        Assert.Equal("kodo_incident_freeze", rebuild.Reason);
+    }
+}

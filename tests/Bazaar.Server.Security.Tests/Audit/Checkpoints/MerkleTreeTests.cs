@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using Bazaar.Server.Security.Audit;
-using Bazaar.Server.Security.Audit.Checkpoints;
+using Cdax.Kodo.Anchoring;
 
 namespace Bazaar.Server.Security.Tests.Audit.Checkpoints;
 
@@ -11,6 +11,9 @@ public class MerkleTreeTests
     private static byte[] Leaf(int n) => SHA256.HashData(BitConverter.GetBytes(n));
 
     private static List<byte[]> Leaves(int count) => Enumerable.Range(0, count).Select(Leaf).ToList();
+
+    private static bool Verify(byte[] leaf, long index, MerkleInclusionProof proof, byte[] root) =>
+        MerkleVerifier.VerifyInclusion(leaf, proof with { LeafIndex = index }, root);
 
     private static byte[] FlipFirstByte(byte[] bytes)
     {
@@ -24,8 +27,8 @@ public class MerkleTreeTests
     {
         var tree = new MerkleTree([]);
 
-        Assert.Equal(0, tree.LeafCount);
-        Assert.Equal(SHA256.HashData(ReadOnlySpan<byte>.Empty), tree.Root);
+        Assert.Equal(0, tree.Size);
+        Assert.Equal(SHA256.HashData(ReadOnlySpan<byte>.Empty), tree.Root());
     }
 
     [Fact]
@@ -33,7 +36,7 @@ public class MerkleTreeTests
     {
         var tree = new MerkleTree([]);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => tree.GetInclusionProof(0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => tree.InclusionProof(0, tree.Size));
     }
 
     [Fact]
@@ -43,9 +46,9 @@ public class MerkleTreeTests
         var tree = new MerkleTree([leaf]);
 
         var expected = SHA256.HashData([0x00, .. leaf]);
-        Assert.Equal(expected, tree.Root);
-        Assert.Empty(tree.GetInclusionProof(0).Siblings);
-        Assert.True(MerkleTree.Verify(leaf, 0, tree.GetInclusionProof(0), tree.Root));
+        Assert.Equal(expected, tree.Root());
+        Assert.Empty(tree.InclusionProof(0, tree.Size).Path);
+        Assert.True(Verify(leaf, 0, tree.InclusionProof(0, tree.Size), tree.Root()));
     }
 
     [Fact]
@@ -57,7 +60,7 @@ public class MerkleTreeTests
 
         var leafA = SHA256.HashData([0x00, .. a]);
         var leafB = SHA256.HashData([0x00, .. b]);
-        Assert.Equal(SHA256.HashData([0x01, .. leafA, .. leafB]), tree.Root);
+        Assert.Equal(SHA256.HashData([0x01, .. leafA, .. leafB]), tree.Root());
     }
 
     [Fact]
@@ -71,7 +74,7 @@ public class MerkleTreeTests
         var leafC = SHA256.HashData([0x00, .. leaves[2]]);
         var left = SHA256.HashData([0x01, .. leafA, .. leafB]);
         // The third leaf has no sibling at level 0, so it moves up as-is.
-        Assert.Equal(SHA256.HashData([0x01, .. left, .. leafC]), tree.Root);
+        Assert.Equal(SHA256.HashData([0x01, .. left, .. leafC]), tree.Root());
     }
 
     [Theory]
@@ -87,8 +90,8 @@ public class MerkleTreeTests
 
         for (var i = 0; i < count; i++)
         {
-            var proof = tree.GetInclusionProof(i);
-            Assert.True(MerkleTree.Verify(leaves[i], i, proof, tree.Root), $"leaf {i} of {count}");
+            var proof = tree.InclusionProof(i, tree.Size);
+            Assert.True(Verify(leaves[i], i, proof, tree.Root()), $"leaf {i} of {count}");
         }
     }
 
@@ -98,13 +101,13 @@ public class MerkleTreeTests
         var leaves = Leaves(5);
         var tree = new MerkleTree(leaves);
 
-        var proof = tree.GetInclusionProof(4);
+        var proof = tree.InclusionProof(4, tree.Size);
 
         Assert.Equal(5, proof.TreeSize);
         // Leaf 4 is promoted at level 0 and again at level 1 (no right neighbour either time), so only the
         // level-2 pair adds a sibling.
-        Assert.Single(proof.Siblings);
-        Assert.True(MerkleTree.Verify(leaves[4], 4, proof, tree.Root));
+        Assert.Single(proof.Path);
+        Assert.True(Verify(leaves[4], 4, proof, tree.Root()));
     }
 
     [Fact]
@@ -115,8 +118,8 @@ public class MerkleTreeTests
 
         for (var i = 0; i < leaves.Count; i++)
         {
-            var proof = tree.GetInclusionProof(i);
-            Assert.False(MerkleTree.Verify(FlipFirstByte(leaves[i]), i, proof, tree.Root), $"leaf {i}");
+            var proof = tree.InclusionProof(i, tree.Size);
+            Assert.False(Verify(FlipFirstByte(leaves[i]), i, proof, tree.Root()), $"leaf {i}");
         }
     }
 
@@ -128,7 +131,7 @@ public class MerkleTreeTests
 
         for (var i = 0; i < leaves.Count; i++)
         {
-            var proof = tree.GetInclusionProof(i);
+            var proof = tree.InclusionProof(i, tree.Size);
             for (var other = 0; other < leaves.Count; other++)
             {
                 if (other == i)
@@ -136,12 +139,12 @@ public class MerkleTreeTests
                     continue;
                 }
 
-                Assert.False(MerkleTree.Verify(leaves[i], other, proof, tree.Root), $"leaf {i} claimed at {other}");
+                Assert.False(Verify(leaves[i], other, proof, tree.Root()), $"leaf {i} claimed at {other}");
             }
         }
 
-        Assert.False(MerkleTree.Verify(leaves[0], -1, tree.GetInclusionProof(0), tree.Root));
-        Assert.False(MerkleTree.Verify(leaves[0], 5, tree.GetInclusionProof(0), tree.Root));
+        Assert.False(Verify(leaves[0], -1, tree.InclusionProof(0, tree.Size), tree.Root()));
+        Assert.False(Verify(leaves[0], 5, tree.InclusionProof(0, tree.Size), tree.Root()));
     }
 
     [Fact]
@@ -150,9 +153,9 @@ public class MerkleTreeTests
         var leaves = Leaves(5);
         var tree = new MerkleTree(leaves);
 
-        var proof = tree.GetInclusionProof(2);
+        var proof = tree.InclusionProof(2, tree.Size);
 
-        Assert.False(MerkleTree.Verify(leaves[2], 2, proof, FlipFirstByte(tree.Root)));
+        Assert.False(Verify(leaves[2], 2, proof, FlipFirstByte(tree.Root())));
     }
 
     [Fact]
@@ -160,11 +163,11 @@ public class MerkleTreeTests
     {
         var leaves = Leaves(5);
         var tree = new MerkleTree(leaves);
-        var proof = tree.GetInclusionProof(1);
-        var siblings = proof.Siblings.ToList();
+        var proof = tree.InclusionProof(1, tree.Size);
+        var siblings = proof.Path.ToList();
         siblings[0] = FlipFirstByte(siblings[0]);
 
-        Assert.False(MerkleTree.Verify(leaves[1], 1, proof with { Siblings = siblings }, tree.Root));
+        Assert.False(Verify(leaves[1], 1, proof with { Path = siblings }, tree.Root()));
     }
 
     [Fact]
@@ -172,10 +175,10 @@ public class MerkleTreeTests
     {
         var leaves = Leaves(5);
         var tree = new MerkleTree(leaves);
-        var proof = tree.GetInclusionProof(0);
+        var proof = tree.InclusionProof(0, tree.Size);
 
-        Assert.False(MerkleTree.Verify(leaves[0], 0, proof with { Siblings = [.. proof.Siblings, Leaf(99)] }, tree.Root));
-        Assert.False(MerkleTree.Verify(leaves[0], 0, proof with { Siblings = proof.Siblings.Take(proof.Siblings.Count - 1).ToList() }, tree.Root));
+        Assert.False(Verify(leaves[0], 0, proof with { Path = [.. proof.Path, Leaf(99)] }, tree.Root()));
+        Assert.False(Verify(leaves[0], 0, proof with { Path = proof.Path.Take(proof.Path.Count - 1).ToList() }, tree.Root()));
     }
 
     [Fact]
@@ -183,10 +186,10 @@ public class MerkleTreeTests
     {
         var leaves = Leaves(2);
         var tree = new MerkleTree(leaves);
-        var proof = tree.GetInclusionProof(0);
+        var proof = tree.InclusionProof(0, tree.Size);
 
-        Assert.False(MerkleTree.Verify(new byte[31], 0, proof, tree.Root));
-        Assert.False(MerkleTree.Verify(leaves[0], 0, proof, new byte[16]));
+        Assert.False(Verify(new byte[31], 0, proof, tree.Root()));
+        Assert.False(Verify(leaves[0], 0, proof, new byte[16]));
     }
 
     [Fact]
@@ -208,10 +211,10 @@ public class MerkleTreeTests
 
         var tree = new MerkleTree(records.Select(r => r.Hash));
 
-        Assert.Equal(10, tree.LeafCount);
+        Assert.Equal(10, tree.Size);
         for (var i = 0; i < records.Count; i++)
         {
-            Assert.True(MerkleTree.Verify(records[i].Hash, i, tree.GetInclusionProof(i), tree.Root));
+            Assert.True(Verify(records[i].Hash, i, tree.InclusionProof(i, tree.Size), tree.Root()));
         }
     }
 }

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;
@@ -8,7 +9,7 @@ namespace Bazaar.Server.Tests.Settings;
 /// <summary>Doc 05 "Settings": the 13 doc 05 <c>gateway.*</c> keys plus <c>gateway.embedding.route</c> and <c>gateway.default_preset</c> (doc 45 step 9), their defaults, types and approval rules. Pure: no database.</summary>
 public sealed class GatewaySettingsTests
 {
-    private static readonly SettingActor _operator = new("operator:dom", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("operator-dom"), SettingRole.Operator);
     private static readonly SettingRegistry _registry = BuiltInSettingRegistries.WithContributions([new GatewaySettingContribution()]);
 
     private static SettingDefinition Lookup(string name)
@@ -38,7 +39,9 @@ public sealed class GatewaySettingsTests
             "gateway.gemini.order", "gateway.outbound_proxy.ui", "gateway.multi_key.ui", "gateway.free_tier.ack_mode",
             "gateway.multi_account.enabled", "gateway.catalogue.refresh_hours", "gateway.long_prompt.warn_tokens",
             "gateway.long_prompt.hard_cap_tokens", "gateway.freellmapi.warn_on_version_change", "gateway.usage.retention_days",
-            "gateway.embedding.route", "gateway.default_preset",
+            "gateway.first_event_timeout_seconds", "gateway.idle_timeout_seconds",
+            "gateway.embedding.route", "gateway.default_preset", "gateway.free_tier.training_acknowledged",
+            "gateway.delegated_route.default_whitelist",
         ];
 
         var gateway = _registry.Definitions
@@ -46,7 +49,7 @@ public sealed class GatewaySettingsTests
             .Select(d => d.Name)
             .ToList();
 
-        Assert.Equal(15, gateway.Count);
+        Assert.Equal(19, gateway.Count);
         Assert.Equal(expected.OrderBy(n => n, StringComparer.Ordinal), gateway.OrderBy(n => n, StringComparer.Ordinal));
         Assert.Equal(gateway.Count, gateway.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(GatewaySettings.All.Count, gateway.Count);

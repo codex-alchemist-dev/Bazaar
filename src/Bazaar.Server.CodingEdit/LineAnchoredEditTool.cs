@@ -4,13 +4,13 @@ namespace Bazaar.Server.CodingEdit;
 /// Line-anchored edit (doc 17): replaces a 1-based inclusive line range after the model proves the current lines with a SHA-256.
 /// A range that already holds the replacement is a no-op, so re-sending an applied edit does nothing.
 /// </summary>
-public sealed class LineAnchoredEditTool(IWorktreeFiles files) : IEditTool
+public sealed class LineAnchoredEditTool : IEditTool
 {
     /// <inheritdoc />
     public EditFormat Format => EditFormat.LineAnchored;
 
     /// <inheritdoc />
-    public async Task<EditResult> ApplyAsync(EditRequest request, CancellationToken ct)
+    public async Task<EditResult> ApplyAsync(EditRequest request, IWorktreeFiles files, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
         if (request is not LineAnchoredEditRequest edit)
@@ -29,7 +29,7 @@ public sealed class LineAnchoredEditTool(IWorktreeFiles files) : IEditTool
             return EditResult.Refused(EditRejectReason.Malformed, jail.Path, "the replacement is missing or is not valid text");
         }
 
-        if (!ContentHash.IsSha256Hex(edit.ExpectedLinesSha256))
+        if (edit.ExpectedText is null && !ContentHash.IsSha256Hex(edit.ExpectedLinesSha256))
         {
             return EditResult.Refused(EditRejectReason.Malformed, jail.Path, "the expected hash is not a SHA-256 hex digest");
         }
@@ -59,19 +59,30 @@ public sealed class LineAnchoredEditTool(IWorktreeFiles files) : IEditTool
         var start = edit.StartLine - 1;
         var count = edit.EndLine - start;
         var currentRange = string.Join('\n', lines.GetRange(start, count));
-        var anchored = string.Equals(LineText.Sha256(currentRange), edit.ExpectedLinesSha256, StringComparison.OrdinalIgnoreCase);
+        var anchored = edit.ExpectedText is { } expectedText
+            ? string.Equals(NormaliseRange(currentRange), NormaliseRange(expectedText), StringComparison.Ordinal)
+            : string.Equals(LineText.Sha256(currentRange), edit.ExpectedLinesSha256, StringComparison.OrdinalIgnoreCase);
 
         var edited = new List<string>(lines);
         edited.RemoveRange(start, count);
-        edited.InsertRange(start, LineText.ReplacementLines(edit.Replacement));
+        var replacementLines = LineText.ReplacementLines(edit.Replacement);
+        if (count > 0 && lines.GetRange(start, count).All(l => l.EndsWith('\r')))
+        {
+            // A CRLF range keeps CRLF: the replacement lines get the same ending.
+            replacementLines = replacementLines.Select(l => l.EndsWith('\r') ? l : l + "\r").ToList();
+        }
+
+        edited.InsertRange(start, replacementLines);
         var after = LineText.Join(edited, trailingNewline);
 
         // A stale anchor is accepted only when the range already holds the replacement, which makes a repeated edit a no-op.
         if (!anchored && after != text)
         {
-            return EditResult.Refused(EditRejectReason.AnchorMismatch, jail.Path, "the lines at that range changed since they were read");
+            return EditResult.Refused(EditRejectReason.AnchorMismatch, jail.Path, "the lines at that range changed since they were read; read the file again for the current line numbers");
         }
 
         return await CommittedWrite.CommitAsync(files, jail.Path, before, after, ct);
     }
+
+    private static string NormaliseRange(string text) => text.Replace("\r", "", StringComparison.Ordinal).TrimEnd('\n');
 }

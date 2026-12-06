@@ -159,4 +159,31 @@ public sealed class RyuseiScheduleTests
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             RyuseiSchedule.NextFire(spec, Utc(2026, 11, 1, 11, 0), _berlin, _floor));
     }
+
+    [Fact]
+    public void An_interval_whose_next_occurrence_passes_the_clock_limit_does_not_throw()
+    {
+        // The anchor is an hour before the last representable instant, so the occurrence after it cannot exist.
+        var anchor = DateTimeOffset.MaxValue.AddHours(-1);
+        var spec = new RyuseiIntervalTriggerSpec(TimeSpan.FromHours(1), anchor);
+
+        var result = RyuseiSchedule.NextFire(spec, DateTimeOffset.MaxValue, _berlin, _floor);
+
+        Assert.True(result.IsDue);
+        Assert.Equal(anchor, result.ScheduledFor);
+        Assert.Equal(0, result.MissedCount);
+        Assert.Equal(DateTimeOffset.MaxValue, result.NextRunAt);
+    }
+
+    [Fact]
+    public void A_whole_day_interval_near_the_clock_limit_does_not_throw()
+    {
+        var anchor = DateTimeOffset.MaxValue.AddDays(-2);
+        var spec = new RyuseiIntervalTriggerSpec(TimeSpan.FromDays(1), anchor);
+
+        var result = RyuseiSchedule.NextFire(spec, DateTimeOffset.MaxValue, _berlin, _floor);
+
+        Assert.True(result.IsDue);
+        Assert.Equal(DateTimeOffset.MaxValue, result.NextRunAt);
+    }
 }

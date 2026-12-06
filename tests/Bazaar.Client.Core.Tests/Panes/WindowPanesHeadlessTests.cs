@@ -44,7 +44,7 @@ public class WindowPanesHeadlessTests
         var stack = Assert.IsType<StackPanel>(((ScrollViewer)window.Content!).Content);
         Assert.Equal(2, stack.Children.Count);
 
-        var titles = stack.Children.Select(child => Assert.IsType<StackPanel>(child).Children.OfType<TextBlock>().First().Text).ToList();
+        var titles = stack.Children.Select(child => Assert.IsType<Grid>(child).Children.OfType<TextBlock>().First().Text).ToList();
         Assert.Equal(["RyuseiFuda · Board", "Constellation"], titles);
     }
 

@@ -48,12 +48,93 @@ public class LayoutRendererTests
     }
 
     [AvaloniaFact]
-    public void Tabs_get_one_tab_per_child_headed_by_the_pane_id()
+    public void Tabs_get_one_tab_per_child_named_for_the_pane_kind_never_its_raw_id()
     {
-        var tabs = (TabControl)new LayoutRenderer(Registry([])).Render(
-            new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("k.ok", "first"), Pane("k.ok", "second")]));
+        var tabs = new LayoutRenderer(Registry([])).Render(
+            new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("k.ok", "first"), Pane("bazaar.vault-search", "second")]));
 
-        Assert.Equal(["first", "second"], tabs.Items.OfType<TabItem>().Select(t => (string)t.Header!));
+        Assert.Equal(LayoutRenderer.TabsName, tabs.Name);
+        Assert.Equal(["Ok", "Vault"], tabs.GetLogicalDescendants().OfType<Button>().Where(b => b.Name == LayoutRenderer.TabName).Select(b => ((TextBlock)((StackPanel)b.Content!).Children[0]).Text));
+    }
+
+    [AvaloniaFact]
+    public async Task Refreshing_a_kind_rebuilds_the_live_pane_with_the_servers_newer_model()
+    {
+        var registry = new PaneRegistry();
+        registry.Register("k.live", d => new Vm(d.Kind, d.Model.GetRawText()));
+        registry.RegisterView<Vm>(vm => new TextBlock { Text = vm.Title });
+        var served = 0;
+        var refresh = new Bazaar.Client.Abstractions.Panes.PaneRefresh();
+        var view = new LayoutRenderer(
+            registry,
+            emptyModel: _ => JsonElement.Parse("""{"state":"empty"}"""),
+            liveModel: _ => Task.FromResult(JsonElement.Parse($$"""{"n":{{++served}}}""")),
+            refresh: refresh).Render(Pane("k.live"));
+
+        await WaitForAsync(view, """{"n":1}""");
+        await refresh.RefreshAsync("k.live");
+        await WaitForAsync(view, """{"n":2}""");
+
+        Assert.Contains("""{"n":2}""", Texts(view));
+    }
+
+    private static async Task WaitForAsync(Avalonia.Controls.Control view, string text)
+    {
+        for (int i = 0; i < 50 && !Texts(view).Contains(text); i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            await Task.Delay(20);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task A_pane_with_a_server_feed_opens_at_once_and_is_rebuilt_with_the_servers_model()
+    {
+        var registry = new PaneRegistry();
+        registry.Register("k.live", d => new Vm(d.Kind, d.Model.GetRawText()));
+        registry.RegisterView<Vm>(vm => new TextBlock { Text = vm.Title });
+        var gate = new TaskCompletionSource<JsonElement>();
+        var view = new LayoutRenderer(
+            registry,
+            emptyModel: _ => JsonElement.Parse("""{"state":"empty"}"""),
+            liveModel: kind => kind == "k.live" ? gate.Task : null).Render(Pane("k.live"));
+
+        Assert.Contains("""{"state":"empty"}""", Texts(view));
+
+        gate.SetResult(JsonElement.Parse("""{"state":"live"}"""));
+        for (int i = 0; i < 50 && !Texts(view).Contains("""{"state":"live"}"""); i++)
+        {
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            await Task.Delay(20);
+        }
+
+        Assert.Contains("""{"state":"live"}""", Texts(view));
+    }
+
+    [AvaloniaFact]
+    public void Many_tabs_sit_in_a_strip_that_scrolls_sideways()
+    {
+        var tabs = new LayoutRenderer(Registry([])).Render(
+            new PlacedNode(PlacedKind.Tabs, null, null, null, [.. Enumerable.Range(0, 40).Select(i => Pane("k.ok", "t" + i))]));
+
+        var scroll = tabs.GetLogicalDescendants().OfType<ScrollViewer>().First(v => v.Content is StackPanel { Orientation: Avalonia.Layout.Orientation.Horizontal });
+        Assert.Equal(Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden, scroll.HorizontalScrollBarVisibility);
+        Assert.Equal(40, tabs.GetLogicalDescendants().OfType<Button>().Count(b => b.Name == LayoutRenderer.TabName));
+    }
+
+    [AvaloniaFact]
+    public void Choosing_tabs_again_and_again_never_re_parents_a_pane()
+    {
+        var tabs = new LayoutRenderer(Registry([])).Render(
+            new PlacedNode(PlacedKind.Tabs, null, null, null, [Pane("k.ok", "first"), Pane("k.ok", "second")]));
+        var buttons = tabs.GetLogicalDescendants().OfType<Button>().Where(b => b.Name == LayoutRenderer.TabName).ToList();
+
+        foreach (var button in new[] { buttons[0], buttons[1], buttons[0], buttons[0], buttons[1] })
+        {
+            button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        }
+
+        Assert.Equal(2, buttons.Count);
     }
 
     [AvaloniaFact]

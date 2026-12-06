@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Bazaar.Server.Memory.Access;
+namespace Bazaar.Server.Vault.Access;
 
 /// <summary>
 /// A normalized, relative, forward-slash path inside the Vault (docs/design/18-vault.md). Construction rejects

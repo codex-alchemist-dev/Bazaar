@@ -1,12 +1,13 @@
 using System.Text;
-using Cdax.Kodo.Contracts;
 using Cdax.Kodo.Anchoring;
 using Cdax.Kodo.Api;
+using Cdax.Kodo.Contracts;
 using Cdax.Kodo.Evaluator;
 using Cdax.Kodo.Journal;
 using Cdax.Kodo.Probes;
 using Cdax.Kodo.Probes.Host;
 using Cdax.Kodo.Probes.Self;
+using Cdax.Kodo.Responder;
 using Cdax.Kodo.Settings;
 using Microsoft.Extensions.Logging;
 
@@ -34,6 +35,7 @@ internal sealed partial class KodoMonitor : IKodoStatusSource, IDisposable
     private readonly KodoJournalSync? _sync;
     private readonly IKodoJournalStore? _store;
     private readonly IKodoCheckpointStore? _checkpoints;
+    private readonly KodoAlertService? _alerts;
     private readonly KodoStreamWriter _stream = new();
     private readonly SemaphoreSlim _cycle = new(1, 1);
     private readonly Dictionary<string, Bulkhead> _pools = new(StringComparer.Ordinal);
@@ -46,8 +48,9 @@ internal sealed partial class KodoMonitor : IKodoStatusSource, IDisposable
     private KodoStatusSnapshotDto? _latest;
     private bool _started;
 
-    public KodoMonitor(KodoServerOptions options, IHostReadings host, IKodoStreamPublisher publisher, TimeProvider time, ILogger<KodoMonitor> logger, IKodoJournalStore? store = null, IKodoCheckpointStore? checkpoints = null)
+    public KodoMonitor(KodoServerOptions options, IHostReadings host, IKodoStreamPublisher publisher, TimeProvider time, ILogger<KodoMonitor> logger, IKodoJournalStore? store = null, IKodoCheckpointStore? checkpoints = null, KodoAlertService? alerts = null)
     {
+        _alerts = alerts;
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(host);
         _options = options;
@@ -319,6 +322,18 @@ internal sealed partial class KodoMonitor : IKodoStatusSource, IDisposable
             _journal.Append(now, "state", $"state {KodoWireNames.State(KodoState.Healthy)} -> {KodoWireNames.State(evaluation.State)}");
         }
 
+        // Doc 46 16.1: a displayed-state change and a flap raise alerts through the Responder's router (sent after the pass is stored).
+        List<KodoAlert> raised = [];
+        if (KodoAlerts.FromStateChange(_shown ?? KodoState.Healthy, evaluation.State, now) is { } stateAlert)
+        {
+            raised.Add(stateAlert);
+        }
+
+        if (KodoAlerts.FromEvaluation(evaluation, now) is { } flapAlert)
+        {
+            raised.Add(flapAlert);
+        }
+
         _shown = evaluation.State;
 
         if (_lastHeartbeat is null || now - _lastHeartbeat >= _options.HeartbeatInterval)
@@ -346,6 +361,14 @@ internal sealed partial class KodoMonitor : IKodoStatusSource, IDisposable
         foreach (KodoStreamEventDto streamEvent in events)
         {
             await PublishAsync(streamEvent, ct).ConfigureAwait(false);
+        }
+
+        if (_alerts is not null)
+        {
+            foreach (KodoAlert alert in raised)
+            {
+                await _alerts.RaiseAsync(alert, ct).ConfigureAwait(false);
+            }
         }
     }
 

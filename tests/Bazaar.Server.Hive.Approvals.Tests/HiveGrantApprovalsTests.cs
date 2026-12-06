@@ -126,4 +126,81 @@ public sealed class HiveGrantApprovalsTests
         Assert.Equal(0, await sweeper.SweepOnceAsync(Ct));
         Assert.Single((await ledger.SnapshotAsync(Ct)));
     }
+
+    private sealed class CountingLog : Microsoft.Extensions.Logging.ILogger<HiveGrantApprovalSweeper>
+    {
+        public int Warnings { get; private set; }
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel) => true;
+
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, Microsoft.Extensions.Logging.EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (logLevel >= Microsoft.Extensions.Logging.LogLevel.Warning) Warnings++;
+        }
+    }
+
+    private static ServiceProvider WithApplierThatCannotBeBuilt(Rig rig, out Func<int> builds)
+    {
+        var count = 0;
+        builds = () => count;
+        return new ServiceCollection()
+            .AddSingleton<IApprovalStore>(rig.Store)
+            .AddSingleton(rig.Service)
+            .AddSingleton<HiveGrantApplier>(_ =>
+            {
+                count++;
+                throw new InvalidOperationException("IHiveNoteReader needs IMemoryVault, which the memory component registers when Memory:Vault:RepoPath is set.");
+            })
+            .BuildServiceProvider();
+    }
+
+    [Fact]
+    public async Task Sweeper_with_an_empty_ledger_never_builds_the_applier_and_stays_quiet()
+    {
+        var rig = new Rig();
+        var log = new CountingLog();
+        var sweeper = new HiveGrantApprovalSweeper(rig.Ledger, WithApplierThatCannotBeBuilt(rig, out var builds), TimeProvider.System, log);
+
+        for (var pass = 0; pass < 3; pass++) Assert.Equal(0, await sweeper.SweepOnceAsync(Ct));
+
+        Assert.Equal(0, builds());
+        Assert.Equal(0, log.Warnings);
+    }
+
+    [Fact]
+    public async Task Sweeper_logs_once_and_degrades_when_the_applier_cannot_be_built_with_a_change_waiting()
+    {
+        var rig = new Rig();
+        await rig.Ledger.AddAsync(Guid.NewGuid(), _set, Ct);
+        var log = new CountingLog();
+        var sweeper = new HiveGrantApprovalSweeper(rig.Ledger, WithApplierThatCannotBeBuilt(rig, out _), TimeProvider.System, log);
+
+        for (var pass = 0; pass < 3; pass++) Assert.Equal(0, await sweeper.SweepOnceAsync(Ct));
+
+        Assert.Equal(1, log.Warnings);
+        Assert.Single(await rig.Ledger.SnapshotAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Without_a_database_the_ledger_is_a_stand_in_and_approvals_stay_denied()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IApprovalStore>(new InMemoryApprovalStore());
+        services.AddSingleton<IOwnerApprovalEnqueuer>(new OwnerApprovalEnqueuer(new InMemoryApprovalStore(), new InMemoryRateBucketStore()));
+        services.AddSingleton<IHiveGrantApprovals, DenyAllHiveGrantApprovals>();
+        services.AddBazaarHiveGrantApprovals();
+        await using var sp = services.BuildServiceProvider();
+
+        var ledger = Assert.IsType<UnavailableHiveGrantChangeLedger>(sp.GetRequiredService<IHiveGrantChangeLedger>());
+        Assert.IsType<DenyAllHiveGrantApprovals>(sp.GetRequiredService<IHiveGrantApprovals>());
+        Assert.Contains("NpgsqlDataSource", ledger.Part.Reason);
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(() => ledger.AddAsync(Guid.NewGuid(), _set, Ct));
+        Assert.Empty(await ledger.SnapshotAsync(Ct));
+
+        // The sweeper has nothing to sweep and does not throw.
+        var sweeper = new HiveGrantApprovalSweeper(ledger, sp, TimeProvider.System, NullLogger<HiveGrantApprovalSweeper>.Instance);
+        Assert.Equal(0, await sweeper.SweepOnceAsync(Ct));
+    }
 }

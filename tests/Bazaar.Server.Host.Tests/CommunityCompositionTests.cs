@@ -37,6 +37,7 @@ public sealed class CommunityCompositionTests
         var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
         var settings = new Dictionary<string, string?>
         {
+            ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
             ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-community-test-" + Guid.NewGuid().ToString("N")),
             ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + _dbEnv,
             ["Bazaar:DevAuth:Enabled"] = "true",
@@ -64,6 +65,7 @@ public sealed class CommunityCompositionTests
         {
             var builder = NewBuilder();
             builder.Services.AddBazaarHostApplication(builder.Configuration);
+            builder.Services.ReplaceKekProviderWithTestKek();
             using var host = builder.Build();
             var sp = host.Services;
 
@@ -103,6 +105,7 @@ public sealed class CommunityCompositionTests
             builder.Services.AddSingleton<ICommunityPolicySource>(new FixedPolicy());
             builder.Services.AddSingleton<TimeProvider>(new FixedClock(_start));
             builder.Services.AddBazaarHostApplication(builder.Configuration);
+            builder.Services.ReplaceKekProviderWithTestKek();
             using var host = builder.Build();
 
             var draft = NewDraft();

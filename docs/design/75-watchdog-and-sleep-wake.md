@@ -1,6 +1,6 @@
 # 75. Watchdog and Sleep/Wake: kicks, silence events and idle-service sleeping
 
-Status: PLANNED. Design intent only. Nothing here is built; no project, migration or pane exists. The owner's direction of 2026-11-19 to adopt the Resibo watchdog and the Resibo supervisor's sleep/wake feature as Bazaar modules is DECIDED (sections 2 and 4). Everything else is PROPOSED or OPEN. These two modules extend Kodo as separate modules. They do not change Kodo's decided design (doc 46).
+Status: PLANNED. Design intent. As-built note (status unchanged): `Bazaar.Server.Watchdog` (#2163, #2239) and `Bazaar.Server.SleepWake` with its systemd and activation-proxy parts (#2163, #2239) are built. Anything not listed there is not built. The owner's direction of 2026-11-19 to adopt the Resibo watchdog and the Resibo supervisor's sleep/wake feature as Bazaar modules is DECIDED (sections 2 and 4). Everything else is PROPOSED or OPEN. These two modules extend Kodo as separate modules. They do not change Kodo's decided design (doc 46).
 Depends on: 46-kodo-health-module.md (health contract, A/B slots, sentinel, probes), 03-server-host-and-providers.md (startup, instance lock, service host, settings registry), 42-deps-as-modules.md (out-of-process dependencies, host-owned process handles), 40-core-feature-modules-audit.md and BAZAAR-COMPONENTS.md (module layout, graph, `Principal`, migration namespaces), 06-agent-runtime.md (leases, wake model), 16-agent-vms-and-environments.md (VM idle save), 49-gap-decisions-operations.md (rings, pins, rollback), 15-security-taint-and-approvals.md (approval tiers, audit).
 Used by: 46 (Kodo reads both modules), 16 and 20 (sleepable VMs and engine bridges), 05 (gateway sidecars), 27 to 30 (Monitor sub-views), 34 (test strategy).
 
@@ -49,6 +49,8 @@ Both are needed for the same reason Kodo exists: a persistent company must notic
 | Settings sections | `Bazaar:Watchdog` | `Bazaar:SleepWake` |
 | Version | plain SemVer with commit appended, as for every module | same |
 
+**Default enablement.** DECIDED (owner, 2026-12-06): watchdog and hardware-probe on by default; export-framework, narrative and sleep-wake off until enabled. `watchdog` ships `enabledByDefault: true` (read-only and cheap; it only reports silence, it never restarts anything) and `sleep-wake` stays off, so a default install watches services but never sleeps one. `watchdog-http` stays off until enabled.
+
 Soft edges follow BAZAAR-COMPONENTS section 4.1: they never set start order and a missing target degrades only the features that name it. Neither module can depend on Kodo for correctness: Kodo reads them, they do not need Kodo.
 
 Core additions (section 5.1) land in `Bazaar.Core` as kernel lifecycle code, not as a feature module. That is a kernel change and needs the owner's confirmation (section 11, Q1).
@@ -72,7 +74,7 @@ public interface IComponentLifecycle
 }
 
 /// Kernel asks this after StartAsync. The default (none registered) is "ready once started".
-/// The module manager supplies an adapter that answers from IModuleHealthContract.ReadinessAsync.
+/// The module manager supplies an adapter that answers from IModuleHealth.ReadinessAsync.
 public interface IComponentReadiness
 {
     ValueTask<ReadinessVerdict> CheckAsync(CancellationToken ct);
@@ -306,8 +308,8 @@ Covered by 5.1. Two additions on the Watchdog side. First, after boot completes,
 
 **A sleeping module is not unhealthy.** Kodo polls `module.<id>.health` every 30 seconds (doc 46 section 9.1). If that poll reached a stopped process it would return Fail or Unknown, and a quiet install would look broken. If the poll reached an awake process and counted as activity, nothing would ever sleep. Rules, all within the existing health contract so Kodo's decided design does not change:
 
-1. **Probes are not activity.** Kodo probe traffic and `IModuleHealthContract` calls never call `IActivityReporter.Touch` and never wake. The activation endpoint distinguishes probe connections by the authenticated caller, `service:kodo`.
-2. **A sleeping stub answers.** For every `Sleeping` service SleepWake registers a stand-in `IModuleHealthContract` (doc 46 section 10, `src/Bazaar.Server.Modules.Abstractions/Health/IModuleHealthContract.cs`). It returns Liveness `Pass` and Readiness `Pass` with facts `sleep=asleep`, `policy`, `last_activity`, `next_wake`, and **only while the activation path is intact** (the provider's `ProbeAsync` reports the listener alive). If the activation path is broken, readiness is `Fail` with reason `activation_unavailable`, because a service that cannot be woken is unavailable.
+1. **Probes are not activity.** Kodo probe traffic and `IModuleHealth` calls never call `IActivityReporter.Touch` and never wake. The activation endpoint distinguishes probe connections by the authenticated caller, `service:kodo`.
+2. **A sleeping stub answers.** For every `Sleeping` service SleepWake registers a stand-in `IModuleHealth` (doc 46 section 10, `IModuleHealth` in `Cdax.Kodo.Contracts`). It returns Liveness `Pass` and Readiness `Pass` with facts `sleep=asleep`, `policy`, `last_activity`, `next_wake`, and **only while the activation path is intact** (the provider's `ProbeAsync` reports the listener alive). If the activation path is broken, readiness is `Fail` with reason `activation_unavailable`, because a service that cannot be woken is unavailable.
 3. **Self-test.** The contract tests reject a self-test that passes without running anything (doc 46 section 10.3 item 7). The stub therefore does not claim a pass. It reports the last real self-test result from before the sleep, with facts `stale=true` and `asleep=true`, and `Quick` is satisfied from that record. The scheduled `Full` self-test wakes the module (`WakeReason.SelfTest`) when `sleepwake.selftest_wakes` is on (default on), runs, and lets it sleep again. Kodo's `selfcheck` timing is unchanged.
 4. **Waking and Failed are visible.** `Waking` reports Readiness `Warn` reason `waking`. `Failed` reports `Fail` and is a real unhealthy state that Kodo scores normally.
 5. **Hysteresis.** Kodo's grace and flap rules (doc 46 section 8.2) already prevent a wake cycle from flapping the state; `Waking` is shorter than any grace.
@@ -470,7 +472,7 @@ All install scope. Floors are stated; a value that breaks a floor is rejected. E
 | `sleepwake.selftest_wakes` | bool | true | operator | no |
 | `sleepwake.relay.bind` | string | loopback | n/a | floor: never wider than loopback |
 
-`sleepwake.enabled` defaults to false so an install behaves exactly as before until the operator turns sleeping on in the setup wizard or advanced settings. Watchdog has no enable key beyond the component's own enable/disable (BAZAAR-COMPONENTS section 3); it is read-only and cheap.
+`sleepwake.enabled` defaults to false so an install behaves exactly as before until the operator turns sleeping on in the setup wizard or advanced settings. Watchdog has no enable key beyond the component's own enable/disable (BAZAAR-COMPONENTS section 3); it is read-only and cheap, and it is on by default (DECIDED, owner, 2026-12-06).
 
 ### 5.12 Audit events (Principal-attributed)
 
@@ -495,7 +497,7 @@ The audit log is not queried on the kick path; kicks are never audited.
 
 ### 5.13 Kodo health contract for the two modules
 
-Each module implements `IModuleHealthContract` (doc 46 section 10) and inherits `ModuleHealthContractTests<T>`.
+Each module implements `IModuleHealth` (doc 46 section 10) and inherits `ModuleHealthContractTests<T>`.
 
 **Watchdog.** Liveness: no I/O; fails if `LastCheckAt` is older than three check intervals. Readiness: Pass when the registry accepts kicks and the detector has run; Warn when a critical service is `Silent` (readiness of Watchdog is about Watchdog; the silence itself reaches Kodo through the `watchdog.silent_services` probe, 5.6). Dependencies: soft `kodo`. Self-test: `Quick` kicks a synthetic instance with an injected clock, advances past the timeout and asserts `Silent`, then retires it; `Full` runs the same in a sandbox scope and checks `LeftNoResidue` (no rows or registry entries remain).
 
@@ -607,3 +609,15 @@ WP2 to WP6 (Watchdog) and WP7 to WP11 (SleepWake) are two independent tracks aft
 6. **Ouroboros is decided in CONVERGENCE but absent from `src`.** Version-pin and dynamic-start seams are abstractions only until it exists.
 7. **Kodo's catalogue is signed and changes only by update.** The proposed probe rows are therefore a Kodo change, not something these modules can add at runtime.
 8. **`Principal` is DECIDED (BAZAAR-COMPONENTS 4.2) but I found no `Principal` type in `src` yet.** Signatures here assume it lands in `Bazaar.Core` first.
+
+## Implementation notes (2026-11-30, PROPOSED, owner confirmation pending)
+
+Built in `src/` (PR #2163 and the Postgres PR): `Bazaar.Server.Watchdog`, `Bazaar.Server.SleepWake`, providers `ActivationProxy` and `Systemd`, and `.Postgres` stores for both modules. Not built: WP1 Core lifecycle hooks (kernel change, owner decision Q1), the out-of-process kick transport and token minting (deny-all validator only), the Kodo bridge and sleeping stub, version pin seams, VM and engine adapters, client sub-views. Additions beyond this doc: event kind `registered`, `Reason` on events and on `SleepStatus`, `Critical` on the service descriptor, audit kind `stop_failed`; a policy of `Never` refuses a manual `SleepNow`; `scheduled_only` refuses request, dependency and event wakes. Settings are read from configuration (`Bazaar:Watchdog`, `Bazaar:SleepWake`), not yet the live settings store.
+
+### Wire routes as built (2026-11-30, PROPOSED, owner confirmation pending)
+
+`Bazaar.Server.Watchdog.Http`: `GET /api/watchdog/v1/state` and `/versions` for the owner and human members (agents denied); `/boot` answers 503 until the WP1 boot report exists. `Bazaar.Server.SleepWake.Http` (`/api/sleepwake/v1`): `GET /state`, `POST /services/{id}/force-wake` and `/sleep-now`, each needing a reason of at most 200 characters and the capability `kodo.control.restart` at instance scope (default deny; the owner kind does not bypass). Open question 8 (role names) stays open: the capability name is a placeholder. Denied force-wake and sleep-now attempts are not audited because section 5.12 lists no kind for them; the owner may want one.
+
+### Safe defaults added (2026-11-30, PROPOSED, coordinator-approved, owner confirmation pending)
+
+Permission denials on `force-wake` and `sleep-now` (no checker bound, a checker that refuses or throws, or a non-member caller) are audited as `sleepwake.action.denied`, carrying the Principal, the service id and the action with a fixed reason code. The gate runs before the body is read, so the reason text is never recorded. Reason validation failures, unknown services and 503 are not audited. The record exists only when the SleepWake audit sink is registered, which needs an `IAuditLog`.

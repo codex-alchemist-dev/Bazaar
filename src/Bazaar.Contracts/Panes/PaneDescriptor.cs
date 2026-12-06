@@ -33,6 +33,9 @@ public static class PaneKinds
     /// <summary>RyuseiFuda micro schedule: the per-agent triggers that wake agents (doc 38, layer 2).</summary>
     public const string RyuseiSchedule = "bazaar.ryusei-schedule";
 
+    /// <summary>RyuseiFuda owner board commands: create a board, pin a card, add or remove an edge (doc 12, Owner board commands).</summary>
+    public const string RyuseiBoardCommands = "bazaar.ryusei-board-commands";
+
     /// <summary>RyuseiFuda objective roadmap: phases, objectives and task progress (doc 38, layer 3).</summary>
     public const string Roadmap = "bazaar.roadmap";
 
@@ -41,6 +44,12 @@ public static class PaneKinds
 
     /// <summary>Health: per-project health block from the metric rollups (doc 25, Health and Analytics).</summary>
     public const string Health = "bazaar.health";
+
+    /// <summary>Kodo monitor status: the live health state, score and controls of the server and its Kodo (doc 46 section 14.2, view 1).</summary>
+    public const string KodoStatus = "bazaar.kodo-status";
+
+    /// <summary>Kodo monitor fleet: every device Kodo watches, worst first (doc 46 section 14.2, view 7).</summary>
+    public const string KodoFleet = "bazaar.kodo-fleet";
 
     /// <summary>Analytics: rollup trends, project morale signals and the optional per-agent view (doc 25).</summary>
     public const string Analytics = "bazaar.analytics";
@@ -83,6 +92,66 @@ public static class PaneKinds
     /// <summary>Agent analytics: per-agent throughput, review pass rate and revert rate, framed as what would help the company, never a ranking (doc 25).</summary>
     public const string AgentAnalytics = "bazaar.agent-analytics";
 
+    /// <summary>Alerts: the live alerts by tier, with acknowledge, snooze and resolve (docs/design/96 section 7, WP-A6).</summary>
+    public const string Alerts = "bazaar.alerts";
+
     /// <summary>Settings: the registry-driven settings pane every head loads (doc 03 settings registry, doc 28).</summary>
     public const string Settings = "bazaar.settings";
+
+    /// <summary>Council: the owner's escalated votes awaiting a decision (docs/design/10, Escalation).</summary>
+    public const string Council = "bazaar.council";
+
+    /// <summary>Presence: the agents' current presence rows, one per agent (docs/design/23, Client views).</summary>
+    public const string Presence = "bazaar.presence";
+
+    /// <summary>Talent Pool: template versions whose tool grants wait for the owner's approval (doc 25, Talent Pool; doc 32 section 5a).</summary>
+    public const string TalentPool = "bazaar.talent-pool";
+
+    /// <summary>Souls: an agent's profile card and version history from the read-only profile route (doc 07, Read-only profile route).</summary>
+    public const string Souls = "bazaar.souls";
+
+    /// <summary>Pull requests: the server-proxied PR list and one PR's summary, with no merge on this pane (doc 21, Client PR wire; doc 29).</summary>
+    public const string PullRequests = "bazaar.pull-requests";
+
+    /// <summary>Mail quarantine: the daily digest and held-message metadata, never a body (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailQuarantine = "bazaar.mail.quarantine";
+
+    /// <summary>Mail mailbox: the Bazaar-managed mailbox as plain text, no HTML and no remote content (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailMailbox = "bazaar.mail.mailbox";
+
+    /// <summary>Mail approval card: a hard-tainted outbound send waiting for the owner (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailApproval = "bazaar.mail.approval";
+
+    /// <summary>Support: my tickets and the thread of one (docs/design/77 section 11.1, PROPOSED).</summary>
+    public const string Support = "bazaar.support";
+
+    /// <summary>Support report form: subject, category, body and links, with the open public incidents shown first (docs/design/77 section 11.1, PROPOSED).</summary>
+    public const string SupportReport = "bazaar.support.report";
+
+    /// <summary>Support staff queue: every ticket with take, assign, internal notes and status (docs/design/77 section 11.1, PROPOSED).</summary>
+    public const string SupportQueue = "bazaar.support.queue";
+
+    /// <summary>Status incidents: components, drafts, the editor with linter messages and the exact public preview (docs/design/77 section 11.2, PROPOSED).</summary>
+    public const string StatusIncidents = "bazaar.status-incidents";
+
+    /// <summary>Status incidents publish view: the preview, the diff from the last snapshot, sink freshness and publish (docs/design/77 section 11.2, PROPOSED).</summary>
+    public const string StatusPublish = "bazaar.status-incidents.publish";
+
+    /// <summary>Re-import: the three-way conflict review of one session (docs/design/76 section 7, PROPOSED).</summary>
+    public const string Reimport = "bazaar.reimport";
+
+    /// <summary>Issue Filer holds: the redacted drafts waiting for approval or rejection (docs/design/70 section 12, PROPOSED).</summary>
+    public const string IssueFilerHolds = "bazaar.issue-filer.holds";
+
+    /// <summary>Hardware: this device's probed facts and tiers (docs/design/74 section 5.6, PROPOSED).</summary>
+    public const string Hardware = "bazaar.hardware";
+
+    /// <summary>Watchdog Monitor sub-view: liveness of the watched services (docs/design/75 WP15, PROPOSED).</summary>
+    public const string Watchdog = "bazaar.watchdog";
+
+    /// <summary>Sleep-wake Monitor sub-view: which services sleep, wake and when (docs/design/75 WP15, PROPOSED).</summary>
+    public const string SleepWake = "bazaar.sleep-wake";
+
+    /// <summary>Mail DNS: the DNS checker report as rows with a status chip and fix hint (doc 22, Client mail screens WP12, PROPOSED).</summary>
+    public const string MailDns = "bazaar.mail.dns";
 }

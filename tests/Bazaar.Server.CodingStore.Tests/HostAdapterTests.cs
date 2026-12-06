@@ -1,8 +1,9 @@
 using Bazaar.Contracts.Coding;
+using Bazaar.Degradation;
 using Bazaar.Server.CodingPermissions;
 using Bazaar.Server.CodingStore;
 using Bazaar.Server.CodingStore.Postgres;
-using Bazaar.Server.Host.Coding;
+using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Subagents;
 using Microsoft.Extensions.Configuration;
@@ -101,12 +102,20 @@ public sealed class HostAdapterTests
     }
 
     [Fact]
-    public void Harness_uses_in_process_traces_without_a_data_source()
+    public async Task Harness_without_a_data_source_gets_fail_closed_traces_not_memory()
     {
-        using var sp = new ServiceCollection().AddBazaarCodingHarness(EnabledConfig()).BuildServiceProvider();
+        await using var sp = new ServiceCollection().AddBazaarCodingHarness(EnabledConfig()).BuildServiceProvider();
 
-        Assert.IsType<InProcessToolCallTrace>(sp.GetRequiredService<IToolCallTrace>());
-        Assert.IsType<InProcessSubagentTrace>(sp.GetRequiredService<ISubagentTrace>());
+        var tool = Assert.IsType<UnavailableToolCallTrace>(sp.GetRequiredService<IToolCallTrace>());
+        var subagent = Assert.IsType<UnavailableSubagentTrace>(sp.GetRequiredService<ISubagentTrace>());
+        Assert.Contains("NpgsqlDataSource", tool.Part.Reason);
+        Assert.Contains("NpgsqlDataSource", subagent.Part.Reason);
+
+        var ct = TestContext.Current.CancellationToken;
+        var row = new ToolCallRecord(Guid.NewGuid(), "s", "t", "Exec", "agent", false, ToolCallStatus.Unknown, null, "h", DateTimeOffset.UnixEpoch, null);
+        await Assert.ThrowsAsync<PartUnavailableException>(async () => await tool.AppendAsync(row, ct));
+        await Assert.ThrowsAsync<PartUnavailableException>(async () => await tool.CompleteAsync(row.Id, ToolCallStatus.Succeeded, 0, ct));
+        await Assert.ThrowsAsync<PartUnavailableException>(() => subagent.AppendAsync(Entry(SubagentTraceKind.Spawned), ct));
     }
 
     [Fact]

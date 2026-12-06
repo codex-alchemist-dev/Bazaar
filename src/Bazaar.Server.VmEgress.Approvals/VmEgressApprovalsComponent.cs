@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -6,9 +7,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bazaar.Server.VmEgress.Approvals;
 
 /// <summary>
-/// The manifest for Bazaar.Server.VmEgress.Approvals (baseline-zero B1). Carries the component identity so the host can compose it and the section F manifest
-/// ratchet passes. AddServices registers nothing: the existing host call still does the work until the switch to component
-/// composition lands (follow-up PR), so service registrations are unchanged by this type.
+/// The VM egress approvals component. It replaces the egress module's deny-all gate with the approval-backed one (<c>AddBazaarVmEgressApprovals</c>),
+/// in either order with <c>vm-egress</c>. The approval port and taint reader refuse until <c>vm-egress-approvals-security</c> binds them.
 /// </summary>
 public sealed class VmEgressApprovalsComponent : ICdaxModule
 {
@@ -17,8 +17,11 @@ public sealed class VmEgressApprovalsComponent : ICdaxModule
         Id: "vm-egress-approvals",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
-        Provides: ["feature:vm-egress-approvals"]);
+        // Hard: the approval gate records every growth decision in the audit log, so it has nothing useful to do without it.
+        DependsOn: ["audit"],
+        Provides: ["feature:vm-egress-approvals"],
+        Description: "Approval flow for agent VM egress requests, replacing the deny-all gate with an approval-backed one.",
+        Tags: ["vm", "approvals"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;
@@ -27,6 +30,8 @@ public sealed class VmEgressApprovalsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddBazaarVmEgressApprovals();
     }
 }

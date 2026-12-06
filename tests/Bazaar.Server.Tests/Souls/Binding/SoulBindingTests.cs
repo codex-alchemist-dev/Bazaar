@@ -6,7 +6,7 @@ using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Gc.Body;
 using Bazaar.Server.Gc.Postgres;
 using Bazaar.Server.Gc.Write;
-using Bazaar.Server.Modules.Health;
+using Cdax.Kodo.Modules;
 using Bazaar.Server.Souls;
 using Bazaar.Server.Souls.Postgres;
 using Bazaar.Server.Tests.Gc;
@@ -29,7 +29,7 @@ public sealed class SoulBindingTests(GcDb db) : IClassFixture<GcDb>
     private async Task<Guid> SoulWithVersionsAsync(int versions)
     {
         var soul = Guid.CreateVersion7();
-        var service = new SoulVersioningService(db.DataSource);
+        var service = new SoulVersioningService(db.DataSource, SoulDb.NewSealer());
         for (var i = 0; i < versions; i++)
             await service.AppendAsync(new SoulVersionAppend(soul, i, _sha, "{}", "tester", "test version", null), TestContext.Current.CancellationToken);
         return soul;
@@ -79,7 +79,7 @@ public sealed class SoulBindingTests(GcDb db) : IClassFixture<GcDb>
 
         Assert.Equal(new SoulRef(soul, 2), await Bindings.ResolveAsync(agent, ct));
 
-        await new SoulVersioningService(db.DataSource).AppendAsync(new SoulVersionAppend(soul, 2, _sha, "{}", "tester", "tuned", null), ct);
+        await new SoulVersioningService(db.DataSource, SoulDb.NewSealer()).AppendAsync(new SoulVersionAppend(soul, 2, _sha, "{}", "tester", "tuned", null), ct);
 
         Assert.Equal(new SoulRef(soul, 3), await Bindings.ResolveAsync(agent, ct));
     }
@@ -185,7 +185,7 @@ public sealed class SoulBindingTests(GcDb db) : IClassFixture<GcDb>
         var writer = new GcLogWriter(db.DataSource, new NullNotifier(), soulBindings: Bindings);
         var first = await writer.AppendAsync(AgentMessage(gc, agent, "k1", new SoulRef(soul, 1)), ct);
 
-        await new SoulVersioningService(db.DataSource).AppendAsync(new SoulVersionAppend(soul, 2, _sha, "{}", "tester", "tuned", null), ct);
+        await new SoulVersioningService(db.DataSource, SoulDb.NewSealer()).AppendAsync(new SoulVersionAppend(soul, 2, _sha, "{}", "tester", "tuned", null), ct);
         var repeat = await writer.AppendAsync(AgentMessage(gc, agent, "k1", new SoulRef(soul, 3)), ct);
 
         Assert.True(repeat.Duplicate);
@@ -281,7 +281,7 @@ public sealed class SoulBindingTests(GcDb db) : IClassFixture<GcDb>
         var health = new SoulBindingsHealth(reconciler);
 
         Assert.DoesNotContain(new SoulRef(soul, 2), await reconciler.FindDanglingAsync(100, ct));
-        Assert.Equal(ModuleHealthStatus.Healthy, (await health.SelfTestAsync(ModuleSelfTestScope.Quick, ct)).Status);
+        Assert.Equal(HealthStatus.Pass, (await health.SelfTestAsync(SelfTestScope.Quick, ct)).Status);
 
         await using (var delete = db.DataSource.CreateCommand("DELETE FROM soul_versions WHERE soul_id = $1 AND version = 2"))
         {
@@ -290,7 +290,7 @@ public sealed class SoulBindingTests(GcDb db) : IClassFixture<GcDb>
         }
 
         Assert.Contains(new SoulRef(soul, 2), await reconciler.FindDanglingAsync(100, ct));
-        Assert.Equal(ModuleHealthStatus.Failing, (await health.SelfTestAsync(ModuleSelfTestScope.Quick, ct)).Status);
+        Assert.Equal(HealthStatus.Fail, (await health.SelfTestAsync(SelfTestScope.Quick, ct)).Status);
     }
 
     [Fact]
@@ -354,7 +354,7 @@ public sealed class SoulBindingTests(GcDb db) : IClassFixture<GcDb>
         services.AddBazaarSoulBindingsPostgres();
         using var provider = services.BuildServiceProvider();
 
-        var contract = Assert.IsType<SoulBindingsHealth>(Assert.Single(provider.GetServices<IModuleHealthContract>()));
+        var contract = Assert.IsType<SoulBindingsHealth>(Assert.Single(provider.GetServices<IModuleHealth>()));
         Assert.Equal(SoulBindingsHealth.Id, contract.ModuleId);
         Assert.IsType<PostgresSoulBindings>(provider.GetRequiredService<ISoulBindings>());
         Assert.Same(provider.GetRequiredService<ISoulBindings>(), provider.GetRequiredService<ISoulBindingAdmin>());

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 
-namespace Bazaar.Server.Knowledge.Metrics;
+namespace Bazaar.Server.Health.Metrics;
 
 /// <summary>Turns CI run facts into per-day samples. Pure: no storage and no clock.</summary>
 public static class CiRunCollector

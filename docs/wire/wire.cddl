@@ -1,5 +1,5 @@
-; Bazaar wire payloads for the CBOR codec, protocol 1.0 (RFC 8610).
-; Schema hash sha256:1b3ed49d8ee3c9ae36a6b0f2e4a7f968975decd0fff7abad67027cb2fce096bf.
+; Bazaar wire payloads for the CBOR codec, protocol 1.4 (RFC 8610).
+; Schema hash sha256:448cb332e16da4b50c1655a1884c0ddabc26d924ca8655243ca9ee8309fc6133.
 ; Map keys are text. Absent keys mean null or the default. Readers ignore unknown keys. Generated; do not edit.
 
 envelope = {
@@ -21,6 +21,9 @@ float32-array = #6.85(bstr)
 
 ; Message types and the payload rule each carries.
 ; board.assign = kanban-assign-request
+; board.card.create = kanban-card-create-request
+; board.create = kanban-board-create-request
+; board.edge = kanban-edge-request
 ; board.move = kanban-move-request
 ; board.snapshot = kanban-board-request
 ; editor.create = editor-create-request
@@ -29,6 +32,8 @@ float32-array = #6.85(bstr)
 ; engine.grant.verify = engine-grant-verify-request
 ; engine.relay.request = engine-relay-request-frame
 ; engine.relay.result = engine-relay-result-frame
+; erasure.erase = erasure-erase-request
+; gc.archive = gc-archive
 ; gc.edit = gc-edit
 ; gc.history = gc-history
 ; gc.list = gc-list-request
@@ -41,6 +46,7 @@ float32-array = #6.85(bstr)
 ; gc.read = gc-read
 ; gc.send = gc-send
 ; gc.typing = gc-typing
+; gc.unarchive = gc-unarchive
 ; graph.lod = graph-lod-frame
 ; hello = hello
 ; hive.grant.revoke = hive-grant-change-request
@@ -64,10 +70,12 @@ float32-array = #6.85(bstr)
 ; ryusei.trigger.resume = ryusei-trigger-change-request
 ; stream.revoked = stream-revoked
 ; subscribe = subscribe
+; ui.changed = ui-changed
+; ui.get = ui-get
 ; unsubscribe = unsubscribe
 ; welcome = welcome
 
-payload = editor-create-reply / editor-create-request / editor-open-reply / editor-open-request / editor-save-reply / editor-save-request / engine-grant-verify-reply / engine-grant-verify-request / engine-relay-request-frame / engine-relay-result-frame / pr-hunks-reply / pr-hunks-request / pr-list-reply / pr-list-request / pr-merge-reply / pr-merge-request / pr-review-reply / pr-review-request / pr-summary-reply / pr-summary-request / cluster-glyph / focus-request / graph-lod-frame / graph-snapshot / layout-frame / tile-frame / tile-key / viewport-request / hive-grant-change-reply / hive-grant-change-request / kanban-assign-reply / kanban-assign-request / kanban-board-request / kanban-board-snapshot / kanban-move-reply / kanban-move-request / release-manifest / roadmap-board-snapshot / ryusei-trigger-change-reply / ryusei-trigger-change-request / ryusei-trigger-list-reply / ryusei-trigger-list-request / replay-fork-request / replay-fork-result / replay-frame-request / replay-frame-result / replay-frame-wire / replay-message-wire / replay-reputation-part / replay-reputation-wire / replay-soul-wire / replay-souls-part / replay-task-wire / replay-tasks-part / replay-vault-part / replay-vault-wire / gc-edit / gc-history / gc-list-item / gc-list-reply / gc-list-request / gc-member-add / gc-member-remove / gc-page / gc-react / gc-react-result / gc-reactions-reply / gc-reactions-request / gc-read / gc-send / gc-send-result / gc-typing / gc-typing-result / hello / lagged / pane-frame / ping / pong / presence-snapshot / presence-snapshot-request / presence-typing / presence-update / resync / stream-revoked / subscribe / subscribe-result / unsubscribe / welcome / wire-error / wire-gc-message / wire-gc-reaction / wire-reaction-group
+payload = editor-create-reply / editor-create-request / editor-open-reply / editor-open-request / editor-save-reply / editor-save-request / engine-grant-verify-reply / engine-grant-verify-request / engine-relay-request-frame / engine-relay-result-frame / pr-hunks-reply / pr-hunks-request / pr-list-reply / pr-list-request / pr-merge-reply / pr-merge-request / pr-review-reply / pr-review-request / pr-summary-reply / pr-summary-request / cluster-glyph / focus-request / graph-lod-frame / graph-snapshot / layout-frame / tile-frame / tile-key / viewport-request / hive-grant-change-reply / hive-grant-change-request / kanban-assign-reply / kanban-assign-request / kanban-board-create-reply / kanban-board-create-request / kanban-board-request / kanban-board-snapshot / kanban-card-create-reply / kanban-card-create-request / kanban-edge-reply / kanban-edge-request / kanban-move-reply / kanban-move-request / release-manifest / roadmap-board-snapshot / ryusei-trigger-change-reply / ryusei-trigger-change-request / ryusei-trigger-list-reply / ryusei-trigger-list-request / replay-fork-request / replay-fork-result / replay-frame-request / replay-frame-result / replay-frame-wire / replay-message-wire / replay-reputation-part / replay-reputation-wire / replay-soul-wire / replay-souls-part / replay-task-wire / replay-tasks-part / replay-vault-part / replay-vault-wire / erasure-erase-reply / erasure-erase-request / gc-archive / gc-archive-result / gc-edit / gc-history / gc-list-item / gc-list-reply / gc-list-request / gc-member-add / gc-member-remove / gc-page / gc-react / gc-react-result / gc-reactions-reply / gc-reactions-request / gc-read / gc-send / gc-send-result / gc-typing / gc-typing-result / gc-unarchive / hello / lagged / pane-frame / ping / pong / presence-snapshot / presence-snapshot-request / presence-typing / presence-update / resync / stream-revoked / subscribe / subscribe-result / ui-changed / ui-get / ui-profile / unsubscribe / welcome / wire-error / wire-gc-message / wire-gc-reaction / wire-mention-span / wire-reaction-group
 
 editor-create-reply = {
   revision: tstr,  ; 1
@@ -283,7 +291,7 @@ graph-edge = {
   ? kind: graph-edge-kind,  ; 3
   * tstr => any
 }
-graph-edge-kind = "unspecified" / "dependsOn" / "phaseMembership" / "wikiLink"
+graph-edge-kind = "unspecified" / "dependsOn" / "phaseMembership" / "wikiLink" / "mentions" / "implements" / "parent" / "merges"
 graph-lod-edge = {
   a: -2147483648..2147483647,  ; 1
   b: -2147483648..2147483647,  ; 2
@@ -314,9 +322,10 @@ graph-lod-tile = {
 graph-node = {
   id: tstr,  ; 1
   ? kind: graph-node-kind,  ; 2
+  ? label: tstr,  ; 3
   * tstr => any
 }
-graph-node-kind = "unspecified" / "objective" / "phase" / "vault"
+graph-node-kind = "unspecified" / "objective" / "phase" / "vault" / "gc" / "task" / "pr" / "commit" / "branch" / "screenshot"
 graph-snapshot = {
   graphVersion: int,  ; 1
   nodes: [* graph-node],  ; 2
@@ -398,6 +407,17 @@ kanban-board-card = {
   ? revision: int,  ; 7
   * tstr => any
 }
+kanban-board-create-reply = {
+  status: tstr,  ; 1
+  ? projectId: uuid-text,  ; 2
+  ? reason: tstr,  ; 3
+  * tstr => any
+}
+kanban-board-create-request = {
+  projectId: uuid-text,  ; 1
+  name: tstr,  ; 2
+  * tstr => any
+}
 kanban-board-request = {
   projectId: uuid-text,  ; 1
   * tstr => any
@@ -405,6 +425,32 @@ kanban-board-request = {
 kanban-board-snapshot = {
   projectId: uuid-text,  ; 1
   cards: [* kanban-board-card],  ; 2
+  * tstr => any
+}
+kanban-card-create-reply = {
+  status: tstr,  ; 1
+  ? taskId: uuid-text,  ; 2
+  ? reason: tstr,  ; 3
+  * tstr => any
+}
+kanban-card-create-request = {
+  projectId: uuid-text,  ; 1
+  gcId: uuid-text,  ; 2
+  messageId: uuid-text,  ; 3
+  title: tstr,  ; 4
+  * tstr => any
+}
+kanban-edge-reply = {
+  status: tstr,  ; 1
+  cyclePath: [* uuid-text],  ; 2
+  ? reason: tstr,  ; 3
+  * tstr => any
+}
+kanban-edge-request = {
+  projectId: uuid-text,  ; 1
+  blockerId: uuid-text,  ; 2
+  blockedId: uuid-text,  ; 3
+  remove: bool,  ; 4
   * tstr => any
 }
 kanban-move-reply = {
@@ -609,6 +655,31 @@ replay-vault-wire? = {
   commit: tstr,  ; 1
   * tstr => any
 }
+erasure-erase-reply = {
+  status: tstr,  ; 1
+  complete: bool,  ; 2
+  tombstonedGcs: -2147483648..2147483647,  ; 3
+  failures: [* tstr],  ; 4
+  * tstr => any
+}
+erasure-erase-request = {
+  personId: uuid-text,  ; 1
+  approvalId: uuid-text,  ; 2
+  deviceId: tstr,  ; 3
+  issuedAt: #6.0(tstr),  ; 4
+  expiresAt: #6.0(tstr),  ; 5
+  nonce: [* 0..255],  ; 6
+  signature: [* 0..255],  ; 7
+  * tstr => any
+}
+gc-archive = {
+  gcId: uuid-text,  ; 1
+  * tstr => any
+}
+gc-archive-result = {
+  n: int,  ; 1
+  * tstr => any
+}
 gc-edit = {
   gcId: uuid-text,  ; 1
   messageId: uuid-text,  ; 2
@@ -672,6 +743,7 @@ gc-react-result = {
 }
 gc-reactions-reply = {
   items: [* wire-reaction-group],  ; 1
+  ? nextAfterN: int,  ; 2
   * tstr => any
 }
 gc-reactions-request = {
@@ -689,6 +761,7 @@ gc-send = {
   text: tstr,  ; 2
   ? mentions: [* uuid-text],  ; 3
   ? replyToN: int,  ; 4
+  ? mentionSpans: [* wire-mention-span],  ; 5
   * tstr => any
 }
 gc-send-result = {
@@ -705,6 +778,10 @@ gc-typing-result = {
   accepted: bool,  ; 1
   * tstr => any
 }
+gc-unarchive = {
+  gcId: uuid-text,  ; 1
+  * tstr => any
+}
 hello = {
   versionMin: -2147483648..2147483647,  ; 1
   versionMax: -2147483648..2147483647,  ; 2
@@ -715,6 +792,7 @@ hello = {
   clientBuild: tstr,  ; 7
   ? credential: tstr,  ; 8
   ? cursors: [* stream-cursor],  ; 9
+  ? transports: [* tstr],  ; 10
   * tstr => any
 }
 lagged = {
@@ -787,6 +865,75 @@ subscribe-result = {
   results: [* stream-result],  ; 1
   * tstr => any
 }
+ui-changed = {
+  revision: int,  ; 1
+  * tstr => any
+}
+ui-command = {
+  id: tstr,  ; 1
+  title: tstr,  ; 2
+  ? mnemonic: tstr,  ; 3
+  keywords: [* tstr],  ; 4
+  * tstr => any
+}
+ui-get = {
+  deviceClass: tstr,  ; 1
+  viewport: ui-viewport,  ; 2
+  posture: tstr,  ; 3
+  * tstr => any
+}
+ui-layout-node = {
+  id: -2147483648..2147483647,  ; 1
+  ? parentId: -2147483648..2147483647,  ; 2
+  ? container: tstr,  ; 3
+  ? paneKind: tstr,  ; 4
+  ? paneId: tstr,  ; 5
+  * tstr => any
+}
+ui-nav-item = {
+  id: tstr,  ; 1
+  title: tstr,  ; 2
+  paneKind: tstr,  ; 3
+  * tstr => any
+}
+ui-profile = {
+  revision: int,  ; 1
+  deviceClass: tstr,  ; 2
+  theme: ui-theme-ref,  ; 3
+  variants: [* ui-variant],  ; 4
+  startScreen: [* ui-widget],  ; 5
+  navigation: [* ui-nav-item],  ; 6
+  commands: [* ui-command],  ; 7
+  overrides: [* ui-setting],  ; 8
+  preferences: [* ui-setting],  ; 9
+  * tstr => any
+}
+ui-setting = {
+  key: tstr,  ; 1
+  value: tstr,  ; 2
+  * tstr => any
+}
+ui-theme-ref = {
+  name: tstr,  ; 1
+  revision: int,  ; 2
+  * tstr => any
+}
+ui-variant = {
+  posture: tstr,  ; 1
+  nodes: [* ui-layout-node],  ; 2
+  * tstr => any
+}
+ui-viewport = {
+  width: -2147483648..2147483647,  ; 1
+  height: -2147483648..2147483647,  ; 2
+  * tstr => any
+}
+ui-widget = {
+  id: tstr,  ; 1
+  kind: tstr,  ; 2
+  ? config: tstr,  ; 3
+  * tstr => any
+}
 unsubscribe = {
   streams: [* tstr],  ; 1
   * tstr => any
@@ -806,6 +953,8 @@ welcome = {
   ? minimumBuild: tstr,  ; 12
   ? schemaVersion: tstr,  ; 13
   ? previousMajorSupported: bool,  ; 14
+  ? offers: [* wire-offer],  ; 15
+  ? offerHash: tstr,  ; 16
   * tstr => any
 }
 wire-error = {
@@ -826,6 +975,10 @@ wire-gc-message = {
   mentions: [* uuid-text],  ; 9
   ? replyToN: int,  ; 10
   ? withdrawn: bool,  ; 11
+  ? authorRole: tstr,  ; 12
+  ? authorModel: tstr,  ; 13
+  ? costAmount: decimal-fraction,  ; 14
+  ? costUnit: tstr,  ; 15
   * tstr => any
 }
 wire-gc-reaction = {
@@ -841,6 +994,19 @@ wire-limits = {
   maxFrameBytes: -2147483648..2147483647,  ; 1
   inflightRequestsMax: -2147483648..2147483647,  ; 2
   replayPageSize: -2147483648..2147483647,  ; 3
+  * tstr => any
+}
+wire-mention-span = {
+  start: -2147483648..2147483647,  ; 1
+  length: -2147483648..2147483647,  ; 2
+  principalId: uuid-text,  ; 3
+  * tstr => any
+}
+wire-offer = {
+  transport: tstr,  ; 1
+  endpoint: tstr,  ; 2
+  ? alpn: tstr,  ; 3
+  codecs: [* tstr],  ; 4
   * tstr => any
 }
 wire-presence-row = {

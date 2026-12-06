@@ -1,11 +1,13 @@
 using Bazaar.Server.Components.Remote;
-using Bazaar.Server.Host.Auth;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Identity.Kek;
 using Bazaar.Server.Identity.Postgres;
 using Bazaar.Server.Identity.Signing;
 using Bazaar.Server.PrivacyAudit;
 using Bazaar.Server.Remote.Postgres;
+using Bazaar.Server.Remote.Wire;
+using Bazaar.Server.SignIn.Tokens;
+using Bazaar.Server.SignIn.WebAuthn.Session;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Http;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -26,7 +28,7 @@ public static class RemoteAuthCompositionExtensions
     /// Configuration key for the dev owner seed (<see cref="DevOwnerSeed"/>). It no longer selects the token issuer. The seed also needs the
     /// Development environment.
     /// </summary>
-    public const string DevIssuerEnabledKey = "Bazaar:Remote:DevIssuer:Enabled";
+    public const string DevIssuerEnabledKey = DevOwnerSeed.DevIssuerEnabledKey;
 
     /// <summary>Configuration section for the access-token signing settings (<see cref="AccessTokenSigningOptions"/>).</summary>
     public const string SigningSection = "Bazaar:Remote:Signing";
@@ -41,6 +43,10 @@ public static class RemoteAuthCompositionExtensions
         services.AddBazaarRemotePostgres();
         // Identity read ports and the device revoker for the web admin and the server TUI (docs 51 and 58).
         services.AddBazaarRemoteAdminPorts();
+        // The production wire and HTTP authenticator over the access token this module issues, and the live-socket close on revocation.
+        services.AddBazaarRemoteWire();
+        // A signed-in person may add another passkey (doc 32 section 4); the registration ceremony asks this resolver who is signed in.
+        services.AddBazaarSignInWebAuthnSession();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton(ReadSigningOptions(configuration));
         if (services.Any(d => d.ServiceType == typeof(NpgsqlDataSource)))
@@ -50,8 +56,7 @@ public static class RemoteAuthCompositionExtensions
         services.TryAddSingleton<IAccessTokenVerifier>(sp => new SignerAccessTokenVerifier(sp.GetRequiredService<IAccessTokenSigner>()));
 
         // Dev-only owner row. Registered only with the flag; DevOwnerSeed also checks Development when it starts.
-        if (configuration.GetValue<bool>(DevIssuerEnabledKey))
-            services.AddHostedService<DevOwnerSeed>();
+        services.AddBazaarRemoteDevOwnerSeedPostgres(configuration);
         return services;
     }
 

@@ -11,7 +11,7 @@ namespace Bazaar.Server.AgentSafety.Drill;
 /// </summary>
 public static class DrillServiceCollectionExtensions
 {
-    /// <summary>Registers the runner, the result store (in-memory by default), the status port and the scheduler.</summary>
+    /// <summary>Registers the runner, the result store (an Unavailable stand-in until the Postgres provider replaces it), the status port and the scheduler.</summary>
     public static IServiceCollection AddBazaarKillSwitchDrill(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -19,7 +19,8 @@ public static class DrillServiceCollectionExtensions
         services.AddOptions<DrillOptions>();
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<DrillRunner>();
-        services.TryAddSingleton<IDrillResultStore, InMemoryDrillResultStore>();
+        // No database: the Unavailable stand-in (the scheduler idles). AddBazaarKillSwitchDrillPostgres replaces it.
+        services.TryAddSingleton<IDrillResultStore>(sp => new UnavailableDrillResultStore(DrillDegradation.Report(sp)));
         services.TryAddSingleton<IDrillStatus, DrillStatus>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, DrillScheduler>());
         return services;

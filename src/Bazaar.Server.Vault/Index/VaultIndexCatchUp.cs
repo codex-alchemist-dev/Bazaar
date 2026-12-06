@@ -1,8 +1,10 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Git;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Links;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Vault.Index;
 
@@ -17,13 +19,23 @@ public static class VaultIndexCatchUpServiceCollectionExtensions
     public static IServiceCollection AddVaultIndexCatchUp(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.TryAddSingleton(sp => new VaultIndexer(
-            sp.GetRequiredService<IGitProvider>(),
-            sp.GetRequiredService<IVaultIndexStore>(),
-            sp.GetRequiredService<IVaultStateStore>(),
-            sp.GetRequiredService<IVaultCommitStore>(),
-            VaultAmbiguousLinkPolicy.Warn));
-        services.TryAddSingleton<IVaultCatchUp>(sp => new VaultIndexerCatchUp(sp.GetRequiredService<VaultIndexer>()));
+        // Needs the git provider; without it the indexer and the catch-up are null and their callers degrade (section 4.3).
+        services.TryAddSingletonOrNull<VaultIndexer>(
+            VaultComponent.ManifestDefinition.Id,
+            "index",
+            [typeof(IGitProvider)],
+            sp => new VaultIndexer(
+                sp.GetRequiredService<IGitProvider>(),
+                sp.GetRequiredService<IVaultIndexStore>(),
+                sp.GetRequiredService<IVaultStateStore>(),
+                sp.GetRequiredService<IVaultCommitStore>(),
+                VaultAmbiguousLinkPolicy.Warn,
+                sp.GetService<ILoggerFactory>()?.CreateLogger<VaultIndexer>()));
+        services.TryAddSingletonOrNull<IVaultCatchUp>(
+            VaultComponent.ManifestDefinition.Id,
+            "index",
+            [typeof(IGitProvider)],
+            sp => new VaultIndexerCatchUp(sp.GetRequiredService<VaultIndexer>()));
         return services;
     }
 }

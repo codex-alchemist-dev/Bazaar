@@ -1,6 +1,8 @@
+using System.Text;
 using Bazaar.Contracts.Gc;
 using Bazaar.Contracts.Wire;
 using Bazaar.Server.Gc.Body;
+using Bazaar.Server.Gc.Edit;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Gc.Write;
 using Bazaar.Server.Wire.Connection;
@@ -43,11 +45,8 @@ public sealed class SubscribeHandler : IWireRequestHandler
 /// original). Denied and missing GCs get the same answer. The commit notifies listeners, so subscribers receive the message
 /// through the dispatcher; this handler does not fan out.
 /// </summary>
-public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcWriteAccess access, Bazaar.Server.Gc.Mentions.IInboxRowWriter inbox) : IWireRequestHandler
+public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcWriteAccess access, Bazaar.Server.Gc.Mentions.IInboxRowWriter inbox, Cdax.Settings.ISettingStore? settings = null, Bazaar.Server.Gc.Mentions.BroadcastMentionService? broadcast = null) : IWireRequestHandler
 {
-    /// <summary>Longest accepted message text, in characters. Replaced by the <c>gc.message_max_bytes</c> setting when it is wired.</summary>
-    public const int MaxTextLength = GcLimits.MaxTextLength;
-
     /// <inheritdoc />
     public string Type => WireTypes.GcSend;
 
@@ -60,7 +59,8 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
 
         if (string.IsNullOrWhiteSpace(request.Text))
             return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is empty.");
-        if (request.Text.Length > MaxTextLength)
+        // The UTF-8 byte cap is the setting gc.message_max_bytes (the same one gc.edit enforces), checked before anything is stored.
+        if (Encoding.UTF8.GetByteCount(request.Text) > await GcSettings.MessageMaxBytesAsync(settings, cancellationToken).ConfigureAwait(false))
             return WireReply.Fail(WireErrorCodes.BadRequest, "Message text is too long.");
         if (string.IsNullOrEmpty(clientMsgId))
             return WireReply.Fail(WireErrorCodes.BadRequest, "A send needs a request id.");
@@ -70,11 +70,36 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
             return WireReply.Fail(WireErrorCodes.NotFound);
 
         var mentions = (request.Mentions ?? []).Distinct().ToList();
-        if (mentions.Count > 0)
+        var accepted = new List<Bazaar.Server.Gc.Mentions.AcceptedMention>();
+        if (request.MentionSpans is { Count: > 0 })
+        {
+            // Structured spans (wire 1.4, doc 01 "Mentions"): derive the mentions from the valid spans. An invalid span is dropped and
+            // its text stays plain; the send does not fail. The id list is ignored when spans are present.
+            var active = await access.LoadActiveMemberIdsAsync(request.GcId, cancellationToken).ConfigureAwait(false);
+            var spans = request.MentionSpans
+                .Where(s => s.Start >= 0 && s.Length > 0 && (long)s.Start + s.Length <= request.Text.Length && request.Text[s.Start] == '@')
+                .Select(s => new Bazaar.Server.Gc.Mentions.MentionSpan(s.Start, s.Length, s.PrincipalId))
+                .ToList();
+            var validation = Bazaar.Server.Gc.Mentions.MentionValidator.Validate(request.Text, spans, active, Guid.Empty, viewer.Id);
+            accepted.AddRange(validation.Accepted);
+            mentions = validation.Accepted.Select(a => a.TargetPrincipalId).Distinct().ToList();
+        }
+        else if (mentions.Count > 0)
         {
             var active = await access.LoadActiveMemberIdsAsync(request.GcId, cancellationToken).ConfigureAwait(false);
             if (mentions.Any(m => !active.Contains(m)))
                 return WireReply.Fail(WireErrorCodes.BadRequest, "A mention names someone who is not an active member.");
+        }
+
+        // @here and @all: allowed for the owner, and for agents within the policy and rate; a human co-member's, an over-limit or an
+        // unanswerable check leaves the text plain with no broadcast mentions (docs/design/01 "Mentions"). Not an error.
+        Bazaar.Server.Gc.Mentions.BroadcastOutcome? broadcastOutcome = null;
+        if (broadcast is not null && request.Text.Contains('@', StringComparison.Ordinal))
+        {
+            var members = await access.LoadActiveMemberIdsAsync(request.GcId, cancellationToken).ConfigureAwait(false);
+            broadcastOutcome = await broadcast.EvaluateAsync(request.GcId, new Bazaar.Server.Gc.Model.GcViewer(viewer.Id, viewer.Kind), request.Text, members, cancellationToken).ConfigureAwait(false);
+            if (broadcastOutcome.Applies)
+                mentions = mentions.Union(broadcastOutcome.Targets).ToList();
         }
 
         var kind = viewer.Kind;
@@ -110,10 +135,13 @@ public sealed class GcSendHandler(IGcLogWriter writer, IGcBodyCodec bodies, IGcW
             {
                 // A human @mention wakes the mentioned agents. The write is idempotent per (recipient, message), so a
                 // retried send with the same request id writes the same rows again and wakes nobody twice.
-                var accepted = mentions.Select(m => new Bazaar.Server.Gc.Mentions.AcceptedMention(m, 0, 0)).ToList();
+                foreach (var m in mentions.Where(m => accepted.All(a => a.TargetPrincipalId != m)))
+                    accepted.Add(new Bazaar.Server.Gc.Mentions.AcceptedMention(m, 0, 0));
                 var gcRecord = new Bazaar.Server.Gc.Model.GcRecord(request.GcId, null, string.Empty, null);
                 var rows = Bazaar.Server.Gc.Mentions.InboxPlanner.PlanMentionInbox(gcRecord, result.Seq, accepted, principal.Id);
                 await inbox.WriteAsync(rows, cancellationToken).ConfigureAwait(false);
+                if (broadcast is not null && broadcastOutcome is not null && !result.Duplicate)
+                    broadcast.RecordUsed(request.GcId, new Bazaar.Server.Gc.Model.GcViewer(viewer.Id, viewer.Kind), broadcastOutcome);
             }
 
             // A message's first version: n and ev are the same seq (doc 02, sequence numbers).

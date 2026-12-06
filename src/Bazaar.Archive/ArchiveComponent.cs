@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,12 +18,15 @@ public sealed class ArchiveComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["archive:cold-storage", "archive:search"]);
+        Provides: ["archive:cold-storage", "archive:search"],
+        Description: "Cold storage for old records, packed into segment bundles on disk, with search over the archived data.",
+        Tags: ["storage", "search", "data"]);
 
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         var section = configuration.GetSection("Bazaar:Archive");
         var max = int.TryParse(section["SegmentMaxRecords"], out var m) && m is >= 1 and <= 1_000_000 ? m : new ArchiveOptions().SegmentMaxRecords;
         services.AddSingleton(new ArchiveOptions(max));

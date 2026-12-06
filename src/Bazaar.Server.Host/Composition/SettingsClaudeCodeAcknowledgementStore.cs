@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Globalization;
 using Bazaar.Server.Providers.ClaudeCode;
 using Bazaar.Server.Settings;
@@ -30,7 +31,7 @@ public sealed class SettingsClaudeCodeAcknowledgementStore(ISettingStore setting
         var result = await settings.SetAsync(
             ClaudeCodeSettings.TermsAcknowledgedAt,
             acknowledgedAt.UtcDateTime.ToString("O", CultureInfo.InvariantCulture),
-            new SettingActor(_actorId, SettingRole.Operator),
+            new SettingActor(SettingActorPrincipals.From(_actorId), SettingRole.Operator),
             cancellationToken: cancellationToken).ConfigureAwait(false);
         if (result.Outcome != SettingWriteOutcome.Accepted)
         {

@@ -147,9 +147,11 @@ public static class SupportBundleCommands
         public SelfCheckResult Run()
         {
             var result = ClientModuleHost.Load(modules.OfType<IClientModule>(), ClientHostFacts.Current());
-            return result.Skipped.Count == 0
+            // A module that is switched off ("optional-off") is a choice, not a fault, so only the other skips fail the check.
+            var faults = result.Skipped.Where(s => s.Code != "optional-off").ToArray();
+            return faults.Length == 0
                 ? new SelfCheckResult(Id, true, $"{result.Loaded.Count} modules loaded")
-                : new SelfCheckResult(Id, false, "skipped: " + string.Join(", ", result.Skipped.Select(s => $"{s.ModuleId} ({s.Code})")));
+                : new SelfCheckResult(Id, false, "skipped: " + string.Join(", ", faults.Select(s => $"{s.ModuleId} ({s.Code})")));
         }
     }
 

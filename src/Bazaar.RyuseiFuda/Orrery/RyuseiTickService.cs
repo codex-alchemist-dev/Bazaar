@@ -16,13 +16,13 @@ namespace Bazaar.RyuseiFuda.Orrery;
 /// authority of their own, so a fire writes no task state and no GC line here (WP-R7 adds the attach and new-GC pings). This class
 /// holds the decisions that need no database (the rules, the zone, the ping post); the store holds the transaction.
 /// </remarks>
-public sealed class RyuseiTickService : IRyuseiTickPolicy
+public sealed class RyuseiTickService
 {
     /// <summary>The most triggers one pass claims. A later pass takes the rest.</summary>
     public const int BatchSize = 100;
 
     private readonly IRyuseiTickStore _store;
-    private readonly RyuseiLimits _limits;
+    private readonly IRyuseiLimitsSource _limits;
     private readonly TimeProvider _time;
     private readonly Func<RyuseiTriggerRecord, TimeZoneInfo> _zoneOf;
     private readonly IGcLogWriter? _gcLog;
@@ -35,12 +35,12 @@ public sealed class RyuseiTickService : IRyuseiTickPolicy
     /// them yet).
     /// </param>
     /// <param name="ward">
-    /// The Psych Ward hook for guard trips (doc 38). Null means <see cref="NoOpPsychWardAdmission"/>. It is called after the
+    /// The Psych Ward hook for guard trips (doc 38). Null means <see cref="UnavailablePsychWardAdmission"/>. It is called after the
     /// tick's transaction commits, once per trip.
     /// </param>
     public RyuseiTickService(
         IRyuseiTickStore store,
-        RyuseiLimits limits,
+        IRyuseiLimitsSource limits,
         TimeProvider time,
         Func<RyuseiTriggerRecord, TimeZoneInfo>? zoneOf = null,
         IGcLogWriter? gcLog = null,
@@ -57,7 +57,7 @@ public sealed class RyuseiTickService : IRyuseiTickPolicy
         _zoneOf = zoneOf ?? (_ => TimeZoneInfo.Utc);
         _gcLog = gcLog;
         _gcCreate = gcCreate;
-        _ward = ward ?? new NoOpPsychWardAdmission();
+        _ward = ward ?? new UnavailablePsychWardAdmission();
         _observatory = observatory ?? NullRyuseiObservatory.Instance;
     }
 
@@ -65,7 +65,10 @@ public sealed class RyuseiTickService : IRyuseiTickPolicy
     public async Task<int> TickAsync(CancellationToken ct = default)
     {
         var now = _time.GetUtcNow();
-        var pass = await _store.RunPassAsync(now, BatchSize, this, ct).ConfigureAwait(false);
+
+        // The caps are read once per pass, so every fire in the pass decides against the same values (doc 38, Settings).
+        var limits = await _limits.GetAsync(ct).ConfigureAwait(false);
+        var pass = await _store.RunPassAsync(now, BatchSize, new PassPolicy(this, limits), ct).ConfigureAwait(false);
 
         // The hook runs after commit: the trip and the pause are already durable, and a hook failure cannot roll them back.
         foreach (var admission in pass.Admissions)
@@ -78,12 +81,22 @@ public sealed class RyuseiTickService : IRyuseiTickPolicy
         return pass.Written;
     }
 
-    /// <inheritdoc />
-    TimeZoneInfo IRyuseiTickPolicy.ZoneOf(RyuseiTriggerRecord trigger) => _zoneOf(trigger);
+    private TimeZoneInfo ZoneOf(RyuseiTriggerRecord trigger) => _zoneOf(trigger);
 
-    /// <inheritdoc />
-    RyuseiFireDecision? IRyuseiTickPolicy.Decide(RyuseiTickInput input, DateTimeOffset now) =>
-        RyuseiTickRules.Decide(input, now, _limits);
+    /// <summary>The policy one pass decides with: the caps that pass read, and this service's zone and ping rules.</summary>
+    private sealed class PassPolicy(RyuseiTickService owner, RyuseiLimits limits) : IRyuseiTickPolicy
+    {
+        public TimeZoneInfo ZoneOf(RyuseiTriggerRecord trigger) => owner.ZoneOf(trigger);
+
+        public RyuseiFireDecision? Decide(RyuseiTickInput input, DateTimeOffset now) =>
+            RyuseiTickRules.Decide(input, now, limits);
+
+        public Task<(RyuseiPingPosted? Ping, RyuseiFireDecision Decision)> PostPingAsync(
+            RyuseiTriggerRecord trigger,
+            RyuseiFireDecision decision,
+            CancellationToken ct) =>
+            owner.PostPingAsync(trigger, decision, ct);
+    }
 
     /// <summary>
     /// Posts the ping line for an attach fire, or creates the GC and then posts its line for a new_gc fire. Returns the posted
@@ -91,7 +104,7 @@ public sealed class RyuseiTickService : IRyuseiTickPolicy
     /// instead of poisoning the batch. A new GC is created in its own transaction first, so the line's GC exists when the line
     /// goes in. Both steps are idempotent on (trigger, fire instant).
     /// </summary>
-    async Task<(RyuseiPingPosted? Ping, RyuseiFireDecision Decision)> IRyuseiTickPolicy.PostPingAsync(
+    private async Task<(RyuseiPingPosted? Ping, RyuseiFireDecision Decision)> PostPingAsync(
         RyuseiTriggerRecord trigger,
         RyuseiFireDecision decision,
         CancellationToken ct)

@@ -1,12 +1,17 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
+using Bazaar.Server.Security.Audit;
+using Cdax.Kodo.Anchoring;
 
 namespace Bazaar.Server.Portability;
 
 /// <summary>
 /// One audit row as exported (doc 48 section 5.2). Mirrors the server's <c>AuditRecord</c>. <see cref="Payload"/> is the
 /// stored text, so encrypted personal fields stay ciphertext; the row hash covers it as stored (doc 48 section 5.5).
+/// <see cref="HashFormat"/> names the encoding of <see cref="Hash"/> (see <see cref="AuditHashFormat"/>); it defaults to the
+/// legacy one, which is what a row exported before the audit log moved onto Cdax.Tabula carries. Only format 2 hashes
+/// <see cref="OnBehalfOf"/>.
 /// </summary>
 public sealed record AuditRow(
     long Seq,
@@ -15,7 +20,20 @@ public sealed record AuditRow(
     string Kind,
     string Payload,
     byte[] PrevHash,
-    byte[] Hash);
+    byte[] Hash,
+    string? OnBehalfOf = null,
+    int HashFormat = AuditHashFormat.Legacy)
+{
+    /// <summary>Maps a row of the live audit log to an export row, carrying <c>on_behalf_of</c> and <c>hash_format</c>.</summary>
+    public static AuditRow From(AuditRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        return new AuditRow(record.Seq, record.Ts, record.Actor, record.Kind, record.Payload, record.PrevHash, record.Hash, record.OnBehalfOf, record.HashFormat);
+    }
+
+    /// <summary>The same row as an <see cref="AuditRecord"/>, the shape <see cref="AuditChain"/> verifies.</summary>
+    public AuditRecord ToRecord() => new(Seq, Ts, Actor, Kind, Payload, PrevHash, Hash, OnBehalfOf, HashFormat);
+}
 
 /// <summary>
 /// A checkpoint exactly as stored, including its signature (doc 48 section 5.2). The exporter never re-signs one.
@@ -66,8 +84,9 @@ public interface IAuditSignatureVerifier
 }
 
 /// <summary>
-/// Hashing rules mirrored from the server's audit chain (<c>AuditChain.ComputeHash</c>, <c>AuditCheckpoint.SignedBytes</c>)
-/// so an export verifies offline. Pinned by test vectors produced from the server implementation.
+/// Row hashing delegates to <see cref="AuditChain"/> (Cdax.Tabula, doc 48 section 5.5a); this class holds no hash-chain code of
+/// its own. The checkpoint signed-bytes layout is mirrored from the server's <c>AuditCheckpoint.SignedBytes</c> so an export
+/// verifies offline. Pinned by test vectors.
 /// </summary>
 public static class AuditHashing
 {
@@ -78,34 +97,44 @@ public static class AuditHashing
     public const string CheckpointDomain = "bazaar.audit.checkpoint.v1";
 
     /// <summary><c>prev_hash</c> of the first row of a chain: 32 zero bytes.</summary>
-    public static byte[] GenesisHash() => new byte[HashSize];
+    public static byte[] GenesisHash() => AuditChain.GenesisHash;
 
-    /// <summary>SHA-256 over big-endian seq, UTC ticks, then length-prefixed actor, kind, payload and prev hash.</summary>
-    public static byte[] ComputeRowHash(long seq, DateTimeOffset ts, string actor, string kind, string payload, byte[] prevHash)
+    /// <summary>True when <paramref name="format"/> is an encoding <see cref="AuditChain"/> can verify.</summary>
+    public static bool IsKnownHashFormat(int format) => format is AuditHashFormat.Legacy or AuditHashFormat.Tabula;
+
+    /// <summary>The legacy (format 1) hash of the given fields, computed by <see cref="AuditChain"/>.</summary>
+    public static byte[] ComputeRowHash(long seq, DateTimeOffset ts, string actor, string kind, string payload, byte[] prevHash) =>
+        ComputeRowHash(seq, ts, actor, kind, payload, prevHash, null, AuditHashFormat.Legacy);
+
+    /// <summary>The hash of the given fields in the encoding <paramref name="hashFormat"/> names, computed by <see cref="AuditChain"/>.</summary>
+    public static byte[] ComputeRowHash(
+        long seq, DateTimeOffset ts, string actor, string kind, string payload, byte[] prevHash, string? onBehalfOf, int hashFormat)
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(kind);
         ArgumentNullException.ThrowIfNull(payload);
         ArgumentNullException.ThrowIfNull(prevHash);
-
-        using var stream = new MemoryStream();
-        Span<byte> number = stackalloc byte[8];
-        BinaryPrimitives.WriteInt64BigEndian(number, seq);
-        stream.Write(number);
-        BinaryPrimitives.WriteInt64BigEndian(number, ts.ToUniversalTime().UtcTicks);
-        stream.Write(number);
-        WriteField(stream, Encoding.UTF8.GetBytes(actor));
-        WriteField(stream, Encoding.UTF8.GetBytes(kind));
-        WriteField(stream, Encoding.UTF8.GetBytes(payload));
-        WriteField(stream, prevHash);
-        return SHA256.HashData(stream.ToArray());
+        return AuditChain.ComputeHash(new AuditRecord(seq, ts, actor, kind, payload, prevHash, [], onBehalfOf, hashFormat));
     }
 
-    /// <summary>Row hash recomputed from the row's own fields.</summary>
+    /// <summary>Row hash recomputed from the row's own fields, in the encoding its <see cref="AuditRow.HashFormat"/> names.</summary>
     public static byte[] ComputeRowHash(AuditRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return ComputeRowHash(row.Seq, row.Ts, row.Actor, row.Kind, row.Payload, row.PrevHash);
+        return AuditChain.ComputeHash(row.ToRecord());
+    }
+
+    /// <summary>
+    /// True when the row's hash is well-formed and matches its fields. A row with an unknown hash format or a hash of the
+    /// wrong length is false, never an exception.
+    /// </summary>
+    public static bool RowHashMatches(AuditRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.Actor is not null && row.Kind is not null && row.Payload is not null
+            && row.PrevHash is { Length: HashSize } && row.Hash is { Length: HashSize }
+            && IsKnownHashFormat(row.HashFormat)
+            && HashesEqual(ComputeRowHash(row), row.Hash);
     }
 
     /// <summary>
@@ -156,28 +185,19 @@ public static class AuditHashing
 }
 
 /// <summary>
-/// SHA-256 Merkle tree over row hashes, mirrored from the server's <c>MerkleTree</c>: leaf = SHA256(0x00 || rowHash),
-/// node = SHA256(0x01 || left || right), a last odd node is promoted unchanged, an empty tree has root SHA256("").
+/// Thin wrapper over the one Merkle implementation, <see cref="MerkleTree"/> and <see cref="MerkleVerifier"/> in
+/// Cdax.Kodo.Contracts (doc 81, doc 85, doc 48 section 5.3). No tree or hash code lives here.
 /// </summary>
 public static class AuditMerkle
 {
-    private const byte _leafPrefix = 0x00;
-    private const byte _nodePrefix = 0x01;
-
-    /// <summary>Merkle root over the row hashes, in row order.</summary>
+    /// <summary>Merkle root over the row hashes, in row order (SHA256 of nothing for an empty list).</summary>
     public static byte[] ComputeRoot(IReadOnlyList<byte[]> rowHashes)
     {
         ArgumentNullException.ThrowIfNull(rowHashes);
-        if (rowHashes.Count == 0)
-        {
-            return SHA256.HashData(ReadOnlySpan<byte>.Empty);
-        }
-
-        var levels = BuildLevels(rowHashes);
-        return levels[^1][0];
+        return new MerkleTree(rowHashes).Root();
     }
 
-    /// <summary>Sibling hashes from the leaf level up for the leaf at <paramref name="index"/>; promoted levels have no entry.</summary>
+    /// <summary>Sibling hashes from the leaf level up for the leaf at <paramref name="index"/>.</summary>
     public static IReadOnlyList<byte[]> BuildPath(IReadOnlyList<byte[]> rowHashes, int index)
     {
         ArgumentNullException.ThrowIfNull(rowHashes);
@@ -186,106 +206,15 @@ public static class AuditMerkle
             throw new ArgumentOutOfRangeException(nameof(index), index, "Leaf index is outside the tree.");
         }
 
-        var levels = BuildLevels(rowHashes);
-        var siblings = new List<byte[]>();
-        var position = index;
-        for (var depth = 0; depth < levels.Count - 1; depth++)
-        {
-            var level = levels[depth];
-            if (position % 2 == 1)
-            {
-                siblings.Add((byte[])level[position - 1].Clone());
-            }
-            else if (position + 1 < level.Length)
-            {
-                siblings.Add((byte[])level[position + 1].Clone());
-            }
-
-            position /= 2;
-        }
-
-        return siblings;
+        return new MerkleTree(rowHashes).InclusionProof(index, rowHashes.Count).Path;
     }
 
     /// <summary>
-    /// Recomputes the root from a leaf hash, its index, the tree size and the sibling path. Returns null for malformed
-    /// input (wrong hash length, index outside the tree, path too short or too long); never throws on bad data.
+    /// Checks that <paramref name="rowHash"/> is leaf <paramref name="index"/> of a tree of <paramref name="treeSize"/>
+    /// leaves with root <paramref name="root"/>, given the sibling path. Returns false for malformed input (wrong hash
+    /// length, index outside the tree, path too short or too long); never throws on bad data.
     /// </summary>
-    public static byte[]? ComputeRootFromPath(ReadOnlySpan<byte> rowHash, long index, long treeSize, IReadOnlyList<byte[]> siblings)
-    {
-        if (rowHash.Length != AuditHashing.HashSize || treeSize < 1 || index < 0 || index >= treeSize)
-        {
-            return null;
-        }
-
-        var current = HashLeaf(rowHash);
-        var position = index;
-        var size = treeSize;
-        var used = 0;
-        while (size > 1)
-        {
-            if (position % 2 == 1 || position + 1 < size)
-            {
-                if (used >= siblings.Count || siblings[used] is not { Length: AuditHashing.HashSize } sibling)
-                {
-                    return null;
-                }
-
-                used++;
-                current = position % 2 == 1 ? HashNode(sibling, current) : HashNode(current, sibling);
-            }
-
-            position /= 2;
-            size = (size + 1) / 2;
-        }
-
-        return used == siblings.Count ? current : null;
-    }
-
-    private static List<byte[][]> BuildLevels(IReadOnlyList<byte[]> rowHashes)
-    {
-        var level = new byte[rowHashes.Count][];
-        for (var i = 0; i < level.Length; i++)
-        {
-            if (rowHashes[i] is not { Length: AuditHashing.HashSize } hash)
-            {
-                throw new ArgumentException($"Row hash must be {AuditHashing.HashSize} bytes.", nameof(rowHashes));
-            }
-
-            level[i] = HashLeaf(hash);
-        }
-
-        var levels = new List<byte[][]> { level };
-        while (level.Length > 1)
-        {
-            var next = new byte[(level.Length + 1) / 2][];
-            for (var i = 0; i < next.Length; i++)
-            {
-                var left = 2 * i;
-                next[i] = left + 1 < level.Length ? HashNode(level[left], level[left + 1]) : level[left];
-            }
-
-            levels.Add(next);
-            level = next;
-        }
-
-        return levels;
-    }
-
-    private static byte[] HashLeaf(ReadOnlySpan<byte> rowHash)
-    {
-        Span<byte> input = stackalloc byte[1 + AuditHashing.HashSize];
-        input[0] = _leafPrefix;
-        rowHash.CopyTo(input[1..]);
-        return SHA256.HashData(input);
-    }
-
-    private static byte[] HashNode(ReadOnlySpan<byte> left, ReadOnlySpan<byte> right)
-    {
-        Span<byte> input = stackalloc byte[1 + 2 * AuditHashing.HashSize];
-        input[0] = _nodePrefix;
-        left.CopyTo(input[1..]);
-        right.CopyTo(input[(1 + AuditHashing.HashSize)..]);
-        return SHA256.HashData(input);
-    }
+    public static bool VerifyPath(ReadOnlySpan<byte> rowHash, long index, long treeSize, IReadOnlyList<byte[]> siblings, ReadOnlySpan<byte> root) =>
+        siblings is not null
+        && MerkleVerifier.VerifyInclusion(rowHash, new MerkleInclusionProof(index, treeSize, siblings), root);
 }

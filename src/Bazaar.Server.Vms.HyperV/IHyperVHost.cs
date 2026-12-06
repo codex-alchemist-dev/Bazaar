@@ -55,6 +55,24 @@ public interface IHyperVHost
     Task RemoveAsync(string vmName, bool deleteDisk, CancellationToken ct);
 
     Task<HyperVVmState> GetStateAsync(string vmName, CancellationToken ct);
+
+    /// <summary>
+    /// Deletes a golden image parent VHDX. The adapter accepts only a file named <c>&lt;32 hex digits&gt;.vhdx</c> that is not inside the VM
+    /// directory and not a link. A file that is already gone succeeds. The caller has checked that no child uses it.
+    /// </summary>
+    Task DeleteParentDiskAsync(string parentDiskPath, CancellationToken ct);
+
+    /// <summary>
+    /// Copies a file from this host into a running guest (<c>Copy-VMFile</c>, host to guest). The guest's Guest Service Interface integration service must
+    /// be enabled for the copy to succeed. Paths are validated by the adapter; the copied content is never logged by it.
+    /// </summary>
+    Task CopyFileToGuestAsync(string vmName, string hostSourcePath, string guestDestinationPath, CancellationToken ct);
+
+    /// <summary>The hypervisor's GUID for the VM (<c>(Get-VM -Name &lt;vm&gt;).Id</c>), or null when no VM of that name exists.</summary>
+    Task<Guid?> GetVmIdAsync(string vmName, CancellationToken ct);
+
+    /// <summary>Switches the VM's Guest Service Interface integration service on or off. The nonce delivery turns it on for one copy only.</summary>
+    Task SetGuestServiceAsync(string vmName, bool enabled, CancellationToken ct);
 }
 
 /// <summary>Where the golden image a child is created from lives on this host.</summary>
