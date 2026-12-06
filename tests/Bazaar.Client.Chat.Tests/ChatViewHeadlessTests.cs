@@ -99,6 +99,30 @@ public class ChatViewHeadlessTests
         Assert.Equal(1, window.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Ellipse>().Count(e => e.IsEffectivelyVisible && Equals(ToolTip.GetTip(e), "working")));
     }
 
+    [AvaloniaFact]
+    public void A_narrow_row_wraps_its_badges_instead_of_clipping_them()
+    {
+        var (window, _, vm) = Show();
+        window.Width = 300;
+        vm.Lines.Add(new ChatLine(1, Guid.NewGuid(), "Charles [agent]", "04:23", "hi", Edited: false, Own: false)
+        {
+            Role = "engineer",
+            Model = "Sonnet 5.5",
+            Cost = "$0.0042",
+        });
+        window.UpdateLayout();
+        global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        var list = window.GetVisualDescendants().OfType<ListBox>().Single();
+        var limit = list.Bounds.Width;
+        foreach (var text in new[] { "engineer", "Sonnet 5.5", "$0.0042" })
+        {
+            var block = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == text && t.IsEffectivelyVisible);
+            var right = global::Avalonia.VisualExtensions.TranslatePoint(block, new global::Avalonia.Point(block.Bounds.Width, 0), list)!.Value.X;
+            Assert.True(right <= limit, $"'{text}' ends at {right}px in a {limit}px list");
+        }
+    }
+
     [Fact]
     public void Line_computes_flags_initials_and_a_stable_hue()
     {
