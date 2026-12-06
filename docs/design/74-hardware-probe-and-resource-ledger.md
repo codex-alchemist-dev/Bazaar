@@ -391,7 +391,7 @@ Bazaar's initial checks (all PROPOSED), each an example of a graceful fallback t
 | Check id | Expected | Actual read from |
 |---|---|---|
 | `local.execution_provider` | the best provider the profile says is available (doc 31: NPU, then GPU, then CPU) | the running session's `SessionInfo` and its placement report (95 percent of nodes on the NPU, no attention or KV op on CPU) |
-| `renderer.backend` | Vulkan where the profile shows a usable Vulkan device (`constellation-render-core.md`) | the renderer in use; Skia fallback reported when Vulkan was available |
+| `renderer.backend` | Vulkan where the profile shows a usable Vulkan device (`constellation-render-core.md`) | the renderer in use (`vulkan`, or `none` with the reason; `none` is an error state, not a fallback) |
 | `runtime.dotnet_version` | the target runtime from `global.json` or newer (CLAUDE.md forward-facing rule) | the running runtime version; an install on an older runtime is drifted |
 | `runtime.api_path` | no obsolete code path active | a module-declared shim flag, registered in the PR that adds a shim |
 | `vm.virtualization` | hardware virtualization on when the VM backend is configured | the profile's `Virtualization` facet versus the backend's reported mode |
@@ -517,7 +517,7 @@ Section 6 of the scale doc already says tiers come from measured device capabili
 |---|---|
 | PC tier (2M instances, 1.5 GB resident GPU) | device class Desktop or Server and `Graphics` tier at least `Standard`, GPU device-local heap at least the cap with the 10 percent headroom |
 | Phone tier (300k instances, 256 MB resident GPU) | device class Phone or Tablet, or `Graphics` tier `Light` |
-| Floor (Skia fallback or reduced caps) | `Graphics` tier `Floor`, no usable Vulkan device, or client has no cached report |
+| Floor (reduced caps; no device is an error, not a tier) | `Graphics` tier `Floor`, no usable Vulkan device, or client has no cached report |
 
 The renderer adds a **runtime adaptive frame budget**: it reports its GPU frame time p95 to the diagnostic sink (`constellation.frame`, expected `CpuBound` or `Negligible` on CPU side, with GPU time as the measured value); if p95 exceeds 14 ms (60 fps target) for the window it steps down one cap (instance count, then resident tiles) and records a `renderer.tier_stepdown` finding. Stepping up again requires a profile or manual action, not a timer, so the renderer does not oscillate. This reuses the scale doc's own measured numbers (for example 1.49 GiB resident at 100M nodes on the Arc B580) as tier-table entries. The Skia-fallback case is a capability drift finding (`renderer.backend`) when Vulkan was available.
 

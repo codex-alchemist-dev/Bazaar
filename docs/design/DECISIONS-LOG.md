@@ -632,3 +632,11 @@ All entries are PROPOSED, owner pending. They apply the DECIDED round 41 (one cu
 | Rate counter | In-memory sliding one-hour window per (GC, sender) in `Bazaar.Server.Mentions`, behind `IBroadcastRateCounter`; a restart resets it. A Postgres-backed count can replace it. | 01 |
 | Degradation | A missing or failing settings store, limit source or counter leaves owner-only in force. | 01 |
 | Not done | `@owner` for a non-member owner (the writer validates targets against active members) and human mention spans (the wire carries ids, no spans). Both need the owner's call on the wire contract. | 01 |
+
+## Round 47 (2026-12-06): the Constellation renderer is Vulkan only
+
+| Decision | Detail | Docs |
+|---|---|---|
+| No Skia fallback | Owner, 2026-12-06, in words: "Delete skia entirely" from the Constellation renderer, and "don't break anything in the project just for constellation.renderer". Supersedes the 2026-11-01 Skia-fallback decision (round 3 consequence line, docs 19 and 36). The Constellation and the Git Solar System draw with Vulkan only; `BAZAAR_CONSTELLATION_SKIA` and `ConstellationBackend.Skia` go away. Where no device or window attaches, the pane shows a hard error with the reason; software Vulkan is for headless CI and pixel tests only (owner follow-up, 2026-12-06). The Git Solar System canvas goes when its Vulkan scene exists; until then its Avalonia canvas stays so nothing breaks. | 19, 36, 49, 74 |
+| Avalonia.Skia stays | It is Avalonia's own renderer for chrome, Kanban, text panes, the Linux head and Avalonia.Headless. It is not part of this decision. | 27, 30, 36 |
+| Order of work | Linux (X11) and Android native surface hosts first, so no head loses its graph; then the Skia canvas, the backend selection Skia state and the env variable are deleted. | 19 |
