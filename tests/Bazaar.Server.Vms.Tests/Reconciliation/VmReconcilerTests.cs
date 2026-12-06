@@ -72,6 +72,31 @@ public sealed class VmReconcilerTests : ReconcileDb
         Assert.Empty(_backend.UnexpectedCalls);
     }
 
+    [Fact]
+    public async Task A_vm_left_provisioning_with_no_backend_ref_goes_back_to_absent_and_is_audited()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+        var vm = await InsertVmAsync(VmState.Provisioning, backendRef: null);
+
+        var report = await NewReconciler().ReconcileAsync(TestContext.Current.CancellationToken);
+
+        AssertReport(report, 1, 0, 1, 0, 0, [VmAuditActions.StuckProvisioning]);
+        Assert.Equal(VmState.Absent, await StateOfAsync(vm.Id));
+        Assert.Empty(_backend.StateQueries);
+    }
+
+    [Fact]
+    public async Task A_stopped_vm_with_no_backend_ref_is_still_skipped()
+    {
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+        var vm = await InsertVmAsync(VmState.Stopped, backendRef: null);
+
+        var report = await NewReconciler().ReconcileAsync(TestContext.Current.CancellationToken);
+
+        AssertReport(report, 1, 0, 0, 1, 0);
+        Assert.Equal(VmState.Stopped, await StateOfAsync(vm.Id));
+    }
+
     [Theory]
     [MemberData(nameof(AllowedMismatches))]
     public async Task Allowed_mismatch_is_audited_and_then_corrected(VmState recorded, VmState actual)

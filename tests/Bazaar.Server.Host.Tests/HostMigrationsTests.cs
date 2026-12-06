@@ -16,6 +16,21 @@ public sealed class HostMigrationsTests
         Assert.Contains(plan, f => f.Namespace == "gateway" && f.Version == 5 && f.Name == "gateway_grants");
     }
 
+    [Theory]
+    [InlineData("hardware_probe", 2)]
+    [InlineData("resource_ledger", 3)]
+    [InlineData("resource_ledger_postgres", 1)]
+    [InlineData("watchdog", 1)]
+    [InlineData("sleep_wake", 1)]
+    public void The_hardware_ledger_watchdog_and_sleep_wake_migrations_are_in_the_host_source(string ns, int files)
+    {
+        // Docs 74 and 75: the Postgres providers reuse the base modules' files, so the host must read those assemblies too.
+        var source = HostMigrations.Source();
+
+        Assert.Contains(ns, source.Namespaces());
+        Assert.Equal(files, source.Load(ns).Count);
+    }
+
     [Fact]
     public void Council_namespace_is_read_from_the_council_module_at_version_1()
     {
@@ -61,6 +76,7 @@ public sealed class HostMigrationsTests
 
         Assert.Contains("signin", source.Namespaces());
         Assert.Contains(source.Load("signin"), f => f.Version == 1 && f.Name == "handoff_code");
+        Assert.Contains(source.Load("signin"), f => f.Version == 2 && f.Name == "admin_session");
     }
 
     [Fact]

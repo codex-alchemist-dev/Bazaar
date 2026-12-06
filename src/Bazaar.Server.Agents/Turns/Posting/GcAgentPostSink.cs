@@ -43,7 +43,10 @@ namespace Bazaar.Server.Agents.Turns.Posting;
 /// items are released; the original post stays in the log. A retired agent stops posting at its next wake, not mid-turn.
 /// Not applied here: nested mention depth (<c>GcMessage</c> has no parent field, so the depth is always 0 and the
 /// <c>runtime.guard.mention_depth</c> guard never sees a chain; it needs the wake's depth carried on the inbox row, which doc 06 owns);
-/// @here and @all (the parser reports them and they are ignored, DECISIONS-LOG #438, until the broadcast rate counter exists).
+/// the broadcast handles @here and @all are handled by <see cref="BroadcastMentionService"/>: when the policy and the hourly rate allow
+/// it, every active member except the author becomes a mention target, so the inbox rows are the ordinary mention rows (agents wake,
+/// humans have no inbox row). A broadcast that is not allowed, or whose setting or counter cannot answer, is posted as plain text
+/// with no broadcast mentions and is not refused. Without a <see cref="BroadcastMentionService"/> broadcasts are ignored.
 /// <c>AddGcAgentPostSink</c> registers <c>SqlGcMentionDirectory</c>, which reads handles from
 /// <c>principal_handle</c>; a member without a handle cannot be mentioned.
 /// </remarks>
@@ -60,6 +63,8 @@ public sealed class GcAgentPostSink : IAgentPostSink
     private readonly IInboxRowWriter? _inbox;
     private readonly ILoopTripHandler? _trips;
     private readonly GcAgentPostOptions _options;
+    private readonly IGcMessageLimit? _limit;
+    private readonly BroadcastMentionService? _broadcast;
 
     /// <summary>Creates the sink.</summary>
     /// <param name="writer">The GC log writer.</param>
@@ -70,6 +75,8 @@ public sealed class GcAgentPostSink : IAgentPostSink
     /// <param name="inbox">Writes inbox rows for accepted mentions. Required with <paramref name="directory"/>.</param>
     /// <param name="trips">Records a loop-guard trip (guard_event, system notice, Psych Ward). Null records nothing.</param>
     /// <param name="options">Post settings. Null uses the defaults (Soul binding required).</param>
+    /// <param name="limit">The message size cap (<c>gc.message_max_bytes</c>). Null uses <see cref="GcLimits.MaxMessageBytes"/>.</param>
+    /// <param name="broadcast">Decides @here and @all. Null ignores broadcasts.</param>
     /// <exception cref="ArgumentException">A directory is given without an inbox writer.</exception>
     public GcAgentPostSink(
         IGcLogWriter writer,
@@ -79,7 +86,9 @@ public sealed class GcAgentPostSink : IAgentPostSink
         IGcMentionDirectory? directory = null,
         IInboxRowWriter? inbox = null,
         ILoopTripHandler? trips = null,
-        GcAgentPostOptions? options = null)
+        GcAgentPostOptions? options = null,
+        IGcMessageLimit? limit = null,
+        BroadcastMentionService? broadcast = null)
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(bodyCodec);
@@ -96,6 +105,8 @@ public sealed class GcAgentPostSink : IAgentPostSink
         _inbox = inbox;
         _trips = trips;
         _options = options ?? new GcAgentPostOptions();
+        _limit = limit;
+        _broadcast = broadcast;
     }
 
     /// <inheritdoc />
@@ -104,8 +115,20 @@ public sealed class GcAgentPostSink : IAgentPostSink
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(gcId);
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
-        if (text.Length > GcLimits.MaxTextLength)
-            throw new ArgumentException($"Agent post text is longer than {GcLimits.MaxTextLength} characters.", nameof(text));
+        var maxBytes = GcLimits.MaxMessageBytes;
+        if (_limit is not null)
+        {
+            try
+            {
+                maxBytes = Math.Min(maxBytes, await _limit.MaxBytesAsync(cancellationToken).ConfigureAwait(false));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // A limit that cannot answer leaves the ceiling in force.
+            }
+        }
+        if (System.Text.Encoding.UTF8.GetByteCount(text) > maxBytes)
+            throw new ArgumentException($"Agent post text is longer than {maxBytes} bytes.", nameof(text));
         if (!Guid.TryParse(gcId, out var gcGuid))
             throw new ArgumentException("The GC id must be a GUID.", nameof(gcId));
 
@@ -148,6 +171,9 @@ public sealed class GcAgentPostSink : IAgentPostSink
             var gc = new GcRecord(gcGuid, null, string.Empty, null);
             var rows = InboxPlanner.PlanMentionInbox(gc, result.Seq, accepted, agentId);
             await _inbox.WriteAsync(rows, cancellationToken).ConfigureAwait(false);
+            // A retried post (duplicate) writes the same idempotent rows again but is not counted a second time.
+            if (!result.Duplicate && _broadcast is not null && mentions.Broadcast is { } outcome)
+                _broadcast.RecordUsed(gcGuid, new GcViewer(agentId, PrincipalKind.Agent), outcome);
         }
     }
 
@@ -181,20 +207,29 @@ public sealed class GcAgentPostSink : IAgentPostSink
     }
 
     /// <summary>Parses and validates the mentions of one post. With no directory, returns no targets and no accepted set.</summary>
-    private async Task<(IReadOnlyList<Guid> Targets, IReadOnlyList<AcceptedMention>? Accepted)> ResolveMentionsAsync(
+    private async Task<(IReadOnlyList<Guid> Targets, IReadOnlyList<AcceptedMention>? Accepted, BroadcastOutcome? Broadcast)> ResolveMentionsAsync(
         Guid agentId,
         Guid gcId,
         string text,
         CancellationToken cancellationToken)
     {
         if (_directory is null)
-            return ([], null);
+            return ([], null, null);
 
         var roster = await _directory.LoadAsync(gcId, cancellationToken).ConfigureAwait(false);
         var scan = AgentMentionParser.Scan(text, roster.ActiveMembers);
         var active = roster.ActiveMembers.Select(m => m.PrincipalId).ToHashSet();
         var validation = MentionValidator.Validate(text, scan.Spans, active, roster.OwnerId, agentId);
-        var targets = validation.Accepted.Select(a => a.TargetPrincipalId).Distinct().ToList();
-        return (targets, validation.Accepted);
+        var accepted = validation.Accepted.ToList();
+        BroadcastOutcome? broadcast = null;
+        if (_broadcast is not null && scan.Broadcasts.Count > 0)
+        {
+            broadcast = await _broadcast.EvaluateAsync(gcId, new GcViewer(agentId, PrincipalKind.Agent), text, active, cancellationToken).ConfigureAwait(false);
+            // Offsets 0 and length 0: a broadcast target has no span in the text.
+            accepted.AddRange(broadcast.Targets.Select(t => new AcceptedMention(t, 0, 0)));
+        }
+
+        var targets = accepted.Select(a => a.TargetPrincipalId).Distinct().ToList();
+        return (targets, accepted, broadcast);
     }
 }

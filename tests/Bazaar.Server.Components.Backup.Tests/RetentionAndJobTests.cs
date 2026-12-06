@@ -73,6 +73,40 @@ public sealed class RetentionAndJobTests
         Assert.Equal(before, BaseBackupJob.DiscoverSets(dir.Path).Select(s => s.SetId).Order().ToList());
     }
 
+    [Theory]
+    [InlineData("{\"SetId\":\"abc\",\"TakenAt\"")]
+    [InlineData("")]
+    [InlineData("null")]
+    [InlineData("not json")]
+    public async Task Torn_or_corrupt_sidecar_is_treated_as_absent_and_the_job_continues(string garbage)
+    {
+        using var dir = new TempDir();
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 10, 30, 0, 0, 0, TimeSpan.Zero));
+        var log = new InMemoryBackupRunLog();
+        await new BaseBackupJob(new FakeEngine(time), dir.Path, 5, time, log).RunAsync(TestContext.Current.CancellationToken);
+        var torn = Directory.EnumerateDirectories(dir.Path, "set-*").Single();
+        File.WriteAllText(Path.Combine(torn, BaseBackupJob.SidecarName), garbage);
+        time.Advance(TimeSpan.FromHours(1));
+
+        var run = await new BaseBackupJob(new FakeEngine(time), dir.Path, 5, time, log).RunAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(BackupState.Succeeded, run.State);
+        Assert.Single(BaseBackupJob.DiscoverSets(dir.Path));
+        Assert.True(Directory.Exists(torn));
+    }
+
+    [Fact]
+    public async Task Sidecar_is_written_atomically_leaving_no_temp_file()
+    {
+        using var dir = new TempDir();
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 10, 30, 0, 0, 0, TimeSpan.Zero));
+        await new BaseBackupJob(new FakeEngine(time), dir.Path, 2, time, new InMemoryBackupRunLog()).RunAsync(TestContext.Current.CancellationToken);
+
+        var set = Directory.EnumerateDirectories(dir.Path, "set-*").Single();
+        Assert.Empty(Directory.EnumerateFiles(set, "*.tmp"));
+        Assert.True(File.Exists(Path.Combine(set, BaseBackupJob.SidecarName)));
+    }
+
     /// <summary>Writes a directory with a backup_label and PG_VERSION; each call gets the next WAL segment name.</summary>
     private sealed class FakeEngine(TimeProvider time, bool fail = false) : IBackupEngine
     {

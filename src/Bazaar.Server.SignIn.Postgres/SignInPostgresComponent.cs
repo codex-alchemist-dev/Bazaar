@@ -18,8 +18,9 @@ public sealed class SignInPostgresComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
         DependsOn: [],
+        SoftDependsOn: ["web-admin"],
         Provides: ["provider:signin-postgres"],
-        Description: "Postgres store for sign-in handoff codes, the provider behind the sign-in feature.",
+        Description: "Postgres store for sign-in handoff codes and durable admin panel sessions, the provider behind the sign-in feature.",
         Tags: ["auth", "data", "provider"]);
 
     /// <inheritdoc />

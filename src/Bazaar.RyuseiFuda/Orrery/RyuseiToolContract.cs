@@ -170,7 +170,7 @@ public static class RyuseiToolContract
     }
 
     /// <summary>Parses the arguments of <c>ryusei.schedule</c>.</summary>
-    public static RyuseiToolParse<RyuseiScheduleToolRequest> ParseSchedule(JsonElement args)
+    public static RyuseiToolParse<RyuseiScheduleToolRequest> ParseSchedule(JsonElement args, int? defaultPollSeconds = null, int? defaultDebounceSeconds = null)
     {
         if (!TryReadObject(args, out var refusal))
         {
@@ -225,7 +225,7 @@ public static class RyuseiToolContract
         RyuseiTriggerSpec spec;
         try
         {
-            spec = RyuseiSpecJson.Decode(kind, specElement.GetRawText());
+            spec = RyuseiSpecJson.Decode(kind, specElement.GetRawText(), defaultPollSeconds, defaultDebounceSeconds);
         }
         catch (InvalidDataException ex)
         {

@@ -65,6 +65,7 @@ public sealed class CommunityCompositionTests
         {
             var builder = NewBuilder();
             builder.Services.AddBazaarHostApplication(builder.Configuration);
+            builder.Services.ReplaceKekProviderWithTestKek();
             using var host = builder.Build();
             var sp = host.Services;
 
@@ -104,6 +105,7 @@ public sealed class CommunityCompositionTests
             builder.Services.AddSingleton<ICommunityPolicySource>(new FixedPolicy());
             builder.Services.AddSingleton<TimeProvider>(new FixedClock(_start));
             builder.Services.AddBazaarHostApplication(builder.Configuration);
+            builder.Services.ReplaceKekProviderWithTestKek();
             using var host = builder.Build();
 
             var draft = NewDraft();

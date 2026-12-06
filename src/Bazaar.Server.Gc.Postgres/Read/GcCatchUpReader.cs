@@ -14,7 +14,7 @@ namespace Bazaar.Server.Gc.Postgres;
 /// does not load bodies. It does not replace <see cref="IGcReadAccess"/>: the membership test here is the same rule for live members,
 /// and DM and Thinking GC access requests are not counted until they are granted and become membership rows.
 /// </remarks>
-public sealed class GcCatchUpReader(NpgsqlDataSource dataSource)
+public sealed class GcCatchUpReader(NpgsqlDataSource dataSource) : IGcCatchUpProvider
 {
     // $1 = viewer, $2 = true when the viewer is the owner (every live GC is visible).
     private const string _sql = """

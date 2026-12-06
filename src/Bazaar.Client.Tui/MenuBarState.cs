@@ -37,6 +37,12 @@ public sealed class MenuBarState
     private MenuModel Current => _menus[MenuIndex];
 
     /// <summary>
+    /// The id of the item the open menu highlights, or null when the menu is closed or has no items. A screen that shows the open menu
+    /// previews this item, so the body never keeps the old screen under a menu that moved away from it.
+    /// </summary>
+    public string? HighlightedItemId => IsOpen && Current.Items.Count > 0 ? Current.Items[ItemIndex].Id : null;
+
+    /// <summary>
     /// Feeds one key. Returns the id of the screen or action chosen (a menu id, or an item id), or null when the key only moved the
     /// highlight.
     /// </summary>

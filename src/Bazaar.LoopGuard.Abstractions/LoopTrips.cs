@@ -29,3 +29,13 @@ public interface IPsychWardGate
     /// <summary>Admits the agents in <paramref name="trip"/>. Called once per handled trip, after the guard_event row is written.</summary>
     Task AdmitAsync(LoopTrip trip, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Learns of a handled trip without being part of it (PROPOSED, doc 06 "Loop guards"). The Issue Filer's loop-guard source is one: it
+/// reports an aggregated, identity-free issue. An observer never changes the outcome; its failure is logged and the trip is still handled.
+/// </summary>
+public interface ILoopTripObserver
+{
+    /// <summary>Called once per handled trip, after the guard_event row, the notice and the Psych Ward step.</summary>
+    Task ObserveAsync(LoopTrip trip, CancellationToken cancellationToken);
+}

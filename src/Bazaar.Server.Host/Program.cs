@@ -1,5 +1,7 @@
 using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
+using Bazaar.InstalledModules;
+using Bazaar.UpdateFeed;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Alerts;
@@ -22,9 +24,11 @@ using Bazaar.Server.Company.Http;
 using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
+using Bazaar.Server.Modules.Startup;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Mail.BuiltIn.Identity.Http;
+using Bazaar.Server.Mail.Delivery.Http;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Settings.Http;
 using Bazaar.Server.Setup.Host;
@@ -32,6 +36,8 @@ using Bazaar.Server.SignIn;
 using Bazaar.Server.SignIn.WebAuthn.Registration;
 using Bazaar.Server.SoulProfile;
 using Bazaar.Server.Status.Http;
+using Bazaar.Server.StatusIncidents.Http;
+using Bazaar.Server.Support.Http;
 using Bazaar.Server.TalentPool.Http;
 using Bazaar.Server.Twin;
 using Bazaar.Server.Walkthrough;
@@ -90,10 +96,10 @@ builder.Configuration.AddVolumeHostConfig();
 builder.Configuration.AddKekHostConfig();
 
 // Doc 63 section 5: a doc 63 install without its KEK is refused with one line and exit code 78, before the service graph opens it.
-var bootRootRefusal = BootRootPreflight.Check(builder.Configuration, Console.Out);
-if (bootRootRefusal != 0)
+var preflightRefusal = StartupPreflights.Run(HostStartupPreflights.All, builder.Configuration, Console.Out);
+if (preflightRefusal != 0)
 {
-    return bootRootRefusal;
+    return preflightRefusal;
 }
 
 builder.Services.AddBazaarHostApplication(builder.Configuration);
@@ -111,6 +117,7 @@ app.UseBazaarGetOnly();
 app.UseBazaarAuthenticatedCaller();
 app.MapBazaarStatus();
 app.MapBazaarWebAdmin();
+app.MapBazaarUpdateFeed();
 app.MapBazaarSignIn();
 app.MapBazaarSignInWebAuthn();
 app.MapBazaarSearchRoutes(HttpCallerGuard.Guarded);
@@ -145,8 +152,48 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, AlertsComponent.Manifest
     app.MapBazaarAlertRoutes(HttpCallerGuard.Guarded);
 }
 
+// Docs 74, 75 and 76 client routes: each is mapped only when its adapter is enabled, so a server without it answers 404 and clients leave the pane out.
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Reimport.Http.ReimportHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.Reimport.Http.ReimportEndpoints.MapBazaarReimportRoutes(app, HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.IssueFiler.Http.IssueFilerHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.IssueFiler.Http.IssueFilerEndpoints.MapBazaarIssueFilerRoutes(app, HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.HardwareProbe.Http.HardwareProbeHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.HardwareProbe.Http.HardwareProbeEndpoints.MapBazaarHardwareProbeRoutes(app, HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Watchdog.Http.WatchdogHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.Watchdog.Http.WatchdogEndpoints.MapBazaarWatchdogRoutes(app, HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.SleepWake.Http.SleepWakeHttpComponent.ManifestDefinition.Id))
+{
+    Bazaar.Server.SleepWake.Http.SleepWakeEndpoints.MapBazaarSleepWakeRoutes(app, HttpCallerGuard.Guarded);
+}
+
+// Support and status incidents (doc 77, section 9 and 11): each route set is mapped only when its module and its HTTP adapter are on, so a server without them answers 404 and clients leave the pane out.
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Support.SupportComponent.ManifestDefinition.Id)
+    && CdaxModuleRegistration.IsEnabled(app.Configuration, SupportHttpComponent.ManifestDefinition.Id))
+{
+    app.MapBazaarSupportRoutes(HttpCallerGuard.Guarded);
+}
+
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.StatusIncidents.StatusIncidentsComponent.ManifestDefinition.Id)
+    && CdaxModuleRegistration.IsEnabled(app.Configuration, StatusIncidentsHttpComponent.ManifestDefinition.Id))
+{
+    app.MapBazaarStatusIncidentRoutes(HttpCallerGuard.Guarded);
+}
+
 app.MapBazaarSettingsRoutes(HttpCallerGuard.Guarded);
 app.MapBazaarMailCredentialRoutes(HttpCallerGuard.Guarded);
+app.MapBazaarMailDeliveryRequeueRoutes(HttpCallerGuard.Guarded);
 app.MapBazaarDeviceEnrolmentRoutes();
 app.MapCommunityLog();
 app.MapBazaarTalentToolGrants(route => route.RequireBazaarAuth());
@@ -171,20 +218,25 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.I
     app.MapBazaarWireDiscovery();
 }
 
-// Resolve before RunAsync: the container is disposed when the host stops, so resolving afterwards throws.
-var exitCode = app.Services.GetRequiredService<HostExitCode>();
+// Doc 63 section 5: the data volume is verified before the host builds anything else. Hosted services are all constructed when the
+// host starts, and some of them read the database while they are built, so waiting for StartupSequence would open the database first.
+// The guards need only the KEK (custody events go to the local spool), never the database. StartupSequence still runs them again.
+foreach (var guard in app.Services.GetServices<Bazaar.Server.DataVolume.IDataVolumeGuard>())
+{
+    try
+    {
+        await guard.VerifyAsync(CancellationToken.None);
+    }
+    catch (Bazaar.Server.DataVolume.DataVolumeRefusedException refusal)
+    {
+        Console.Out.WriteLine($"data volume refused ({refusal.Code}): {refusal.Message}");
+        return Bazaar.Server.DataVolume.DataVolumeRefusedException.ExitCode;
+    }
+}
 
 var setupStart = app.Services.GetService<SetupPlanStartOutcome>();
 
-try
-{
-    await app.RunAsync();
-}
-catch (OperationCanceledException) when (exitCode.Value != 0)
-{
-    // A start step refused and stopped the host (for example the data volume guard, doc 63 section 5). The cancelled start is
-    // that refusal, already logged with its reason, and not a crash: the process ends with the step's exit code.
-}
+var runExit = await HostRun.RunAsync(app);
 
 // --setup-only returns the plan's exit code (doc 45 section 1.7); a serving host returns its own.
-return setupStart is { ExitCode: not 0 } ? setupStart.ExitCode : exitCode.Value;
+return setupStart is { ExitCode: not 0 } ? setupStart.ExitCode : runExit;

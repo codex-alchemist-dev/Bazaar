@@ -42,9 +42,22 @@ public sealed class StorageVolumeStepTests
         var step = new StorageVolumeStep([]);
 
         Assert.Equal("storage.volume", step.Id);
-        Assert.Equal(["storage"], step.Covers);
+        Assert.Equal(["storage", "signin"], step.Covers);
+        Assert.True(SetupPlanSections.IsKnown("signin"));
         Assert.True(step.Order < 100);
         Assert.True(SetupPlanSections.IsKnown("storage"));
+    }
+
+    [Fact]
+    public async Task A_changed_sign_in_section_without_a_volume_is_refused_and_the_default_is_not()
+    {
+        var changed = new SetupPlan { SignIn = new SetupSignInSection { RpId = "bazaar.example", Origins = ["https://bazaar.example"] } };
+
+        var refused = await new StorageVolumeStep([new FakeGuard()]).ApplyAsync(changed, _context, Ct);
+        var shipped = await new StorageVolumeStep([new FakeGuard()]).ApplyAsync(new SetupPlan(), _context, Ct);
+
+        Assert.False(refused.Succeeded);
+        Assert.True(shipped.Succeeded);
     }
 
     [Fact]

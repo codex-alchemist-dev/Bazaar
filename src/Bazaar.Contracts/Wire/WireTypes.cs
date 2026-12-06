@@ -30,6 +30,12 @@ public static class WireTypes
     /// <summary>Client removes a principal, or leaves a GC itself. Answered with a <c>GcSendResult</c>: the membership event's seq.</summary>
     public const string GcMemberRemove = "gc.member.remove";
 
+    /// <summary>[PROPOSED] Client archives a GC (owner only). Answered with a <c>GcArchiveResult</c>: the system event's seq.</summary>
+    public const string GcArchive = "gc.archive";
+
+    /// <summary>[PROPOSED] Client unarchives a GC under <c>gc.unarchive_policy</c>. Answered with a <c>GcArchiveResult</c>: the system event's seq.</summary>
+    public const string GcUnarchive = "gc.unarchive";
+
     /// <summary>Client adds or removes an emoji reaction on a message (doc 02, "Reactions on the wire"). Answered with a <c>GcReactResult</c>.</summary>
     public const string GcReact = "gc.react";
 
@@ -62,6 +68,15 @@ public static class WireTypes
 
     /// <summary>Owner sets or clears one Kanban card's assignee, checked against the card's revision (doc 12). Answered with a <c>KanbanAssignReply</c>.</summary>
     public const string BoardAssign = "board.assign";
+
+    /// <summary>Owner creates or renames one Kanban board (doc 12, Owner board commands). Answered with a <c>KanbanBoardCreateReply</c>.</summary>
+    public const string BoardCreate = "board.create";
+
+    /// <summary>Owner pins a GC message as a Backlog card (doc 12, Owner board commands). Answered with a <c>KanbanCardCreateReply</c>.</summary>
+    public const string BoardCardCreate = "board.card.create";
+
+    /// <summary>Owner adds or removes one blocker edge between two cards (doc 12, Owner board commands). Answered with a <c>KanbanEdgeReply</c>.</summary>
+    public const string BoardEdge = "board.edge";
 
     /// <summary>Owner pauses one RyuseiFuda trigger (doc 38, Layer 2). Answered with a <c>RyuseiTriggerChangeReply</c>.</summary>
     public const string RyuseiPause = "ryusei.trigger.pause";

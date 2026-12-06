@@ -18,20 +18,11 @@ public sealed class WindowsConstellationGpuTests
     [Fact]
     public void Each_view_gets_its_own_renderer()
     {
-        var options = WindowsConstellationGpu.Create(_ => null);
+        var options = WindowsConstellationGpu.Create();
         using var first = options.CreateRenderer();
         using var second = options.CreateRenderer();
 
         Assert.IsType<VulkanConstellationRenderer>(first);
         Assert.NotSame(first, second);
-        Assert.False(options.UserPrefersSkia);
-    }
-
-    [Fact]
-    public void The_skia_variable_forces_the_fallback()
-    {
-        var options = WindowsConstellationGpu.Create(name => name == WindowsConstellationGpu.SkiaVariable ? "1" : null);
-
-        Assert.True(options.UserPrefersSkia);
     }
 }

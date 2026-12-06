@@ -30,7 +30,7 @@ public static class ModuleHostCompositionExtensions
     /// <c>AddCdaxModules</c>, so the activation service starts after the component graph, and after the shared
     /// shared database data source and the audit log are registered.
     /// <para>
-    /// The trust store and the owner approval verifier below are fail-closed fallbacks (an empty store, a verifier that refuses
+    /// The trust store and the owner approval verifier below are fail-closed fallbacks (a store that trusts no key, a verifier that refuses
     /// everything). The host components <c>install-postgres</c> (durable publisher keys) and <c>install-owner-approval</c> (owner device
     /// key registry) register the real ones, and replace these whatever the order. There is no package source yet, so until one is
     /// composed every module is reported not packaged and nothing is in force.
@@ -43,7 +43,7 @@ public static class ModuleHostCompositionExtensions
 
         services.AddBazaarModulePermissionAudit();
         services.AddBazaarModulePermissions();
-        services.TryAddSingleton<ITrustedKeyStore>(new InMemoryTrustedKeyStore());
+        services.TryAddSingleton<ITrustedKeyStore, EmptyTrustedKeyStore>();
         services.TryAddSingleton<IModuleSignatureVerifier, EcdsaModuleSignatureVerifier>();
         services.TryAddSingleton<IOwnerApprovalVerifier, DenyAllOwnerApprovalVerifier>();
         Bazaar.InstalledModules.ShippedModules.AddShippedModules(services, manifests);

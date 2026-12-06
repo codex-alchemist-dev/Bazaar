@@ -10,13 +10,34 @@ internal sealed partial class IssueFilerWorker(IServiceProvider services, IOptio
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var interval = TimeSpan.FromMinutes(Math.Clamp(options.Value.SyncIntervalMinutes, 5, 1440));
-        using var timer = new PeriodicTimer(interval);
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        var lastSync = DateTimeOffset.MinValue;
         try
         {
             do
             {
-                if (options.Value.Enabled && Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<IssueSyncRunner>(services) is { } runner)
+                if (Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<IIssueFilerSettingsRefresher>(services) is { } refresher)
                 {
+                    await refresher.RefreshAsync(stoppingToken).ConfigureAwait(false);
+                }
+
+                if (options.Value.Enabled && Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<IssueSourcePoller>(services) is { } poller)
+                {
+                    try
+                    {
+                        await poller.RunOnceAsync(stoppingToken).ConfigureAwait(false);
+                    }
+#pragma warning disable CA1031 // A failed pass must not stop the worker; the next tick retries.
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+                    {
+                        LogFailed(logger, ex.GetType().Name);
+                    }
+                }
+
+                if (DateTimeOffset.UtcNow - lastSync >= interval && options.Value.Enabled && Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<IssueSyncRunner>(services) is { } runner)
+                {
+                    lastSync = DateTimeOffset.UtcNow;
                     try
                     {
                         var report = await runner.RunOnceAsync(stoppingToken).ConfigureAwait(false);

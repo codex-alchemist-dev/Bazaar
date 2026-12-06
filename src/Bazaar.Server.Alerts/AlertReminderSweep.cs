@@ -15,7 +15,9 @@ public sealed class AlertReminderSweep(
     TimeProvider? time = null,
     ILogger<AlertReminderSweep>? logger = null,
     IEnumerable<IAlertReminderSink>? sinks = null,
-    AlertTierRegistry? tiers = null)
+    AlertTierRegistry? tiers = null,
+    IAlertSettingsRefresher? settings = null,
+    AlertRuntimeSettings? runtime = null)
 {
     public const int MaxPerPass = 1000;
 
@@ -30,11 +32,31 @@ public sealed class AlertReminderSweep(
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
+    // Lines sent per target in the last hour, for the hourly cap. In memory: a restart starts the count again.
+    private readonly Dictionary<string, List<DateTimeOffset>> _sent = new(StringComparer.Ordinal);
+
+    private int SentInLastHour(string target, DateTimeOffset now)
+    {
+        if (!_sent.TryGetValue(target, out var times))
+        {
+            return 0;
+        }
+
+        times.RemoveAll(t => now - t >= TimeSpan.FromHours(1));
+        return times.Count;
+    }
+
     /// <summary>Runs one pass and returns how many reminders were sent.</summary>
     public async ValueTask<int> RunAsync(CancellationToken ct = default)
     {
+        // Settings first, so a policy or tier change applies to this pass.
+        if (settings is not null)
+        {
+            await settings.RefreshAsync(ct).ConfigureAwait(false);
+        }
+
         var now = _time.GetUtcNow();
-        var quiet = inQuietWindow?.Invoke(now) ?? false;
+        var quiet = inQuietWindow?.Invoke(now) ?? runtime?.QuietWindow?.Contains(now) ?? false;
         var sent = 0;
         var reminded = new List<(AlertRecord Alert, string Target)>();
         foreach (var alert in await store.ListLiveAsync(MaxPerPass, ct).ConfigureAwait(false))
@@ -66,7 +88,21 @@ public sealed class AlertReminderSweep(
         }
 
         var byId = reminded.ToDictionary(r => r.Alert.AlertId, r => r.Alert);
-        foreach (var line in AlertReminderFolder.Fold(reminded, NormalBudget, TopBudget, tiers ?? lifecycle.Tiers))
+        var cap = Math.Max(1, runtime?.RemindersPerHourPerRecipient ?? 12);
+        var now = _time.GetUtcNow();
+        var registry = tiers ?? lifecycle.Tiers;
+        var lines = new List<AlertReminderLine>();
+        foreach (var group in reminded.GroupBy(r => r.Target, StringComparer.Ordinal))
+        {
+            // Per target and hour: single lines while under the cap, then one summary. The top tier has twice the budget (doc 96 section 6).
+            var sentBefore = SentInLastHour(group.Key, now);
+            var folded = AlertReminderFolder.Fold(group, Math.Min(NormalBudget, Math.Max(0, cap - sentBefore)), Math.Min(TopBudget, Math.Max(0, cap * 2 - sentBefore)), registry);
+            lines.AddRange(folded);
+            if (!_sent.TryGetValue(group.Key, out var times)) { _sent[group.Key] = times = []; }
+            times.AddRange(folded.Select(_ => now));
+        }
+
+        foreach (var line in lines)
         {
             var alerts = line.AlertIds.Select(id => byId[id]).ToList();
             foreach (var sink in _sinks)
