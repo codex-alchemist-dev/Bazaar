@@ -3,6 +3,7 @@ src/Bazaar.Archive/ArchiveComponent.cs:InMemoryArchiveSearchIndex
 src/Bazaar.Client.LocalInference/LocalInferenceServiceCollectionExtensions.cs:InMemoryLocalResultCache
 src/Bazaar.RyuseiFuda/Orrery/RyuseiScheduleComponent.cs:NullRyuseiObservatory
 src/Bazaar.Server.AgentSafety/AutoContainment/AutoContainmentServiceCollectionExtensions.cs:NullNoticeSink
+# process-local by design, PROPOSED (owner choice relayed 2026-12-06; typed confirmation pending; doc 15 'Shared cache-backed limiter', 'Process-local rate buckets'): the cache-based IRateLimiter is the real guard; the Postgres rate_bucket table is reserved and unused. Stays listed.
 src/Bazaar.Server.Agents/Turns/AgentTurnsComponent.cs:InMemoryRateBucketStore
 src/Bazaar.Server.BrowserPool/BrowserPoolComponent.cs:NoOpPoolAuditSink
 src/Bazaar.Server.Community/CommunityComponent.cs:InMemoryCommunityFreezeStore
@@ -12,7 +13,9 @@ src/Bazaar.Server.Diagnostics.Adapters/DiagnosticsModule.cs:InMemoryPendingAttac
 # intentionally process-local fallback (DECISIONS-LOG round 37, doc 15): CacheRateLimiter falls back to the in-process limiter on a cache timeout, error or missing counter; never fail open, never throw. Whether the strictest limits should fail closed instead is OPEN (owner question).
 src/Bazaar.Server.RateLimits/RateLimitServiceCollectionExtensions.cs:InMemoryRateLimiter
 src/Bazaar.Server.Security/Credentials/LeasedCredentialMatcherServiceCollectionExtensions.cs:InMemoryLeasedCredentialMatcher
+# process-local by design, PROPOSED (owner choice relayed 2026-12-06; typed confirmation pending; doc 15 'Shared cache-backed limiter', 'Process-local rate buckets'): the cache-based IRateLimiter is the real guard; the Postgres rate_bucket table is reserved and unused. Stays listed.
 src/Bazaar.Server.Security/OwnerApprovalsServiceCollectionExtensions.cs:InMemoryRateBucketStore
 src/Bazaar.Server.Security/Taint/AgentSessionTaintServiceCollectionExtensions.cs:InMemoryAgentSessionDirectory
+# process-local by design, PROPOSED (owner choice relayed 2026-12-06; typed confirmation pending; doc 51 'Passkey challenge store'): challenges are 60-second and single-use, so nothing durable is wanted. Stays listed.
 src/Bazaar.Server.SignIn/SignInComponent.cs:InMemoryPasskeyChallengeStore
 src/Bazaar.Server.VmMounts/VmMountsComponent.cs:NullHardLinkProbe
