@@ -150,6 +150,8 @@ Offline edits merge by the rules in doc 49 section 4, implemented per doc 56.
 2. **KPI and QPI**: what do they measure, and are they v1? Default: not in v1; no fields until defined.
 3. **Task GCs**: does each task get its own GC? Default: no; it uses its origin GC, and a child GC is created on request. (Changes the GC creation model, so it is one answer, not a setting.)
 
+BOUND (owner decision, 2026-12-06): `kanban.max_tasks_per_project` bounds the cycle check only, not task creation. Above the bound a new blocked-by edge is refused with `graph_too_large` (nothing changes); creation and imports are not capped. `kanban.reopen_downstream` stays `hold` (Blocked is derived, so a reopened blocker already holds its dependents); `return_ready` is not built.
+
 MOVED TO SETTINGS: kanban.auto_ready, kanban.reopen_downstream, kanban.blocked_start_roles, kanban.review_min_links, kanban.reviewer_ungated_done, kanban.abandoned_satisfies_blockers, kanban.due_mode, kanban.pin_permission, kanban.pr_closed_unmerged, kanban.board_scope, kanban.max_blockers_per_task, kanban.max_tasks_per_project (DECISIONS-LOG round 13)
 
 ## Board read over the wire (decided default, 2026-11-11)

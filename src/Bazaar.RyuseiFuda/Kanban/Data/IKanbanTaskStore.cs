@@ -68,7 +68,7 @@ public interface IKanbanTaskStore
     Task<KanbanWrite<TaskWithdrawalStatus>> WithdrawAsync(Guid taskId, TaskActor actor, string reason, CancellationToken ct);
 
     /// <summary>Adds a blocked-by edge under the exclusive graph lock, after the cycle, duplicate and cap checks.</summary>
-    Task<KanbanWrite<EdgeResult>> AddBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, int maxBlockersPerTask, CancellationToken ct);
+    Task<KanbanWrite<EdgeResult>> AddBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, int maxBlockersPerTask, int maxTasksPerProject, CancellationToken ct);
 
     /// <summary>Removes a blocked-by edge under the exclusive graph lock.</summary>
     Task<KanbanWrite<EdgeResult>> RemoveBlockerAsync(Guid blockedId, Guid blockerId, TaskActor actor, CancellationToken ct);
