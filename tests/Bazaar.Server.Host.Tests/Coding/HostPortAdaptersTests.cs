@@ -177,8 +177,8 @@ public sealed class HostPortAdaptersTests
         services.AddSingleton(new KillSwitchEngine(new InMemoryKillSwitchAuditSink(), new NoopContainment()));
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<InProcessToolCallTrace>(provider.GetRequiredService<IToolCallTrace>());
-        Assert.IsType<InProcessSubagentTrace>(provider.GetRequiredService<ISubagentTrace>());
+        Assert.IsType<UnavailableToolCallTrace>(provider.GetRequiredService<IToolCallTrace>());
+        Assert.IsType<UnavailableSubagentTrace>(provider.GetRequiredService<ISubagentTrace>());
         Assert.IsType<KillSwitchAgentFreeze>(provider.GetRequiredService<IAgentFreeze>());
 
         // No Server source exists for these, so they must not resolve.

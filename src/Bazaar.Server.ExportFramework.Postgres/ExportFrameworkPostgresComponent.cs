@@ -17,9 +17,9 @@ public sealed class ExportFrameworkPostgresComponent : ICdaxModule
         Id: "export-framework-postgres",
         Version: "0.1.0",
         Kind: ComponentKind.Provider,
-        DependsOn: ["export-framework"],
+        DependsOn: [],
+        SoftDependsOn: ["export-framework"],
         Provides: ["export-framework:run-store:postgres"],
-        EnabledByDefault: false,
         Description: "Postgres provider for the export framework: durable export run records in the export_run table.",
         Tags: ["export", "data", "provider"]);
 

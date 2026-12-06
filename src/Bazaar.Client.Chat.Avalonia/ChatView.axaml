@@ -6,7 +6,6 @@
              x:Class="Bazaar.Client.Chat.ChatView"
              x:DataType="chat:ChatViewModel">
   <DockPanel Margin="16">
-    <chat:GcRailView x:Name="RailView" DockPanel.Dock="Left" Width="220" Margin="0,0,12,0" IsVisible="False" />
     <TextBlock DockPanel.Dock="Top"
                Text="{Binding Status}"
                Opacity="0.7"
@@ -39,23 +38,17 @@
              AutomationProperties.Name="Chat messages"
              ItemsSource="{Binding Lines}"
              Background="Transparent"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              BorderThickness="0">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="chatabs:ChatLine">
           <Grid ColumnDefinitions="Auto,*" Margin="0,4">
             <chat:ChatAvatar Grid.Column="0" Margin="0,0,10,0" Initials="{Binding Initials}" Hue="{Binding AvatarHue}" />
             <StackPanel Grid.Column="1" Spacing="2">
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <Ellipse Width="8" Height="8" VerticalAlignment="Center"
-                         IsVisible="{Binding HasPresence}"
-                         ToolTip.Tip="{Binding Presence}"
-                         Fill="{DynamicResource Bazaar.brush.color.accent.default}" />
+              <WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="2">
+                <chat:ChatPresenceDot IsVisible="{Binding HasPresence}" Label="{Binding Presence}" Hue="{Binding PresenceHue}" />
                 <TextBlock Text="{Binding Author}" FontWeight="SemiBold" />
-                <Border CornerRadius="4" Padding="6,0" VerticalAlignment="Center" IsVisible="{Binding HasRole}"
-                        Background="{DynamicResource Bazaar.brush.color.badge.owner.background}">
-                  <TextBlock Text="{Binding Role}" FontSize="11"
-                             Foreground="{DynamicResource Bazaar.brush.color.badge.owner.text}" />
-                </Border>
+                <chat:ChatRoleBadge IsVisible="{Binding HasRole}" Text="{Binding Role}" Kind="{Binding RoleKind}" />
                 <Border CornerRadius="4" Padding="6,0" VerticalAlignment="Center" IsVisible="{Binding HasModel}"
                         Background="{DynamicResource Bazaar.brush.color.badge.agent.background}">
                   <TextBlock Text="{Binding Model}" FontSize="11"
@@ -68,7 +61,7 @@
                 </Border>
                 <TextBlock Text="{Binding TimeLabel}" FontSize="11" Opacity="0.6" VerticalAlignment="Center" />
                 <TextBlock Text="(edited)" FontSize="11" Opacity="0.6" VerticalAlignment="Center" IsVisible="{Binding Edited}" />
-              </StackPanel>
+              </WrapPanel>
               <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
               <chat:ReactionStrip Reactions="{Binding Reactions}" />
             </StackPanel>

@@ -160,6 +160,14 @@ public sealed unsafe class VulkanOffscreenRenderer : IDisposable
         _pipeline.UploadSections(sectionBytes);
     }
 
+    /// <summary>Replaces the overlay vertices (<see cref="OverlayCanvas.Bytes"/>) drawn over the sections and under the nodes. Waits for the device to go idle.</summary>
+    public void SetOverlay(ReadOnlySpan<byte> overlayBytes)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        _deviceApi.vkDeviceWaitIdle();
+        _pipeline.UploadOverlay(overlayBytes);
+    }
+
     /// <summary>
     /// Clears to <paramref name="clear"/>, draws the instances, and copies the image to host memory.
     /// Read the result with <see cref="ReadPixels"/> after the call returns.

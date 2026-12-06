@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Bazaar.Client.Chat.Abstractions;
 using Bazaar.Client.Motion;
 using Bazaar.Client.Motion.Avalonia;
@@ -19,23 +20,33 @@ public sealed partial class ChatView : UserControl
         DataContextChanged += OnChatDataContextChanged;
         SendButton.Click += OnSendClick;
         DraftBox.KeyDown += OnDraftKeyDown;
+        Lines.AddHandler(InputElement.TappedEvent, OnLinesTapped);
     }
 
-    /// <summary>The GC rail's state shown on the left; null hides the rail. The rail calls no server.</summary>
-    public static readonly StyledProperty<GcRailViewModel?> RailProperty = AvaloniaProperty.Register<ChatView, GcRailViewModel?>(nameof(Rail));
+    /// <summary>
+    /// Raised when the person clicks an author's avatar in a row. The chat module only raises it; what answers it (a profile card)
+    /// is composed in by the head, so Chat holds no profile feature code.
+    /// </summary>
+    public event EventHandler<AuthorSelectedEventArgs>? AuthorSelected;
 
-    public GcRailViewModel? Rail
+    /// <summary>Optional command run with the clicked <see cref="ChatLine"/> as parameter, for a view that binds instead of subscribing.</summary>
+    public static readonly StyledProperty<System.Windows.Input.ICommand?> AuthorSelectedCommandProperty =
+        AvaloniaProperty.Register<ChatView, System.Windows.Input.ICommand?>(nameof(AuthorSelectedCommand));
+
+    public System.Windows.Input.ICommand? AuthorSelectedCommand
     {
-        get => GetValue(RailProperty);
-        set => SetValue(RailProperty, value);
+        get => GetValue(AuthorSelectedCommandProperty);
+        set => SetValue(AuthorSelectedCommandProperty, value);
     }
 
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    private void OnLinesTapped(object? sender, TappedEventArgs e)
     {
-        base.OnPropertyChanged(change);
-        if (change.Property != RailProperty) return;
-        RailView.DataContext = Rail;
-        RailView.IsVisible = Rail is not null;
+        if (e.Source is not Visual source) return;
+        var avatar = source as ChatAvatar ?? source.FindAncestorOfType<ChatAvatar>();
+        if (avatar?.DataContext is not ChatLine line) return;
+        e.Handled = true;
+        AuthorSelected?.Invoke(this, new AuthorSelectedEventArgs(line, avatar));
+        if (AuthorSelectedCommand is { } command && command.CanExecute(line)) command.Execute(line);
     }
 
     private MessageListMotion? _lineMotion;

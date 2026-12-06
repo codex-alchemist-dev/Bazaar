@@ -99,6 +99,30 @@ public class ChatViewHeadlessTests
         Assert.Equal(1, window.GetVisualDescendants().OfType<global::Avalonia.Controls.Shapes.Ellipse>().Count(e => e.IsEffectivelyVisible && Equals(ToolTip.GetTip(e), "working")));
     }
 
+    [AvaloniaFact]
+    public void A_narrow_row_wraps_its_badges_instead_of_clipping_them()
+    {
+        var (window, _, vm) = Show();
+        window.Width = 300;
+        vm.Lines.Add(new ChatLine(1, Guid.NewGuid(), "Charles [agent]", "04:23", "hi", Edited: false, Own: false)
+        {
+            Role = "engineer",
+            Model = "Sonnet 5.5",
+            Cost = "$0.0042",
+        });
+        window.UpdateLayout();
+        global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+        var list = window.GetVisualDescendants().OfType<ListBox>().Single();
+        var limit = list.Bounds.Width;
+        foreach (var text in new[] { "engineer", "Sonnet 5.5", "$0.0042" })
+        {
+            var block = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == text && t.IsEffectivelyVisible);
+            var right = global::Avalonia.VisualExtensions.TranslatePoint(block, new global::Avalonia.Point(block.Bounds.Width, 0), list)!.Value.X;
+            Assert.True(right <= limit, $"'{text}' ends at {right}px in a {limit}px list");
+        }
+    }
+
     [Fact]
     public void Line_computes_flags_initials_and_a_stable_hue()
     {
@@ -109,37 +133,5 @@ public class ChatViewHeadlessTests
         Assert.Equal("DT", new ChatLine(2, id, "Dom-tron [agent]", "10:00", "x", false, false).Initials);
         Assert.Equal(bare.AvatarHue, new ChatLine(3, id, "Other", "10:01", "y", false, false).AvatarHue);
         Assert.InRange(bare.AvatarHue, 0, ChatLine.HueCount - 1);
-    }
-
-    [AvaloniaFact]
-    public void Rail_is_hidden_without_a_model_and_selection_follows_the_list()
-    {
-        var (window, view, _) = Show();
-        Assert.False(window.GetVisualDescendants().OfType<GcRailView>().Single().IsVisible);
-
-        var rail = new GcRailViewModel();
-        var a = new GcRailItem(Guid.NewGuid(), "General", 3);
-        var b = new GcRailItem(Guid.NewGuid(), "Build Room");
-        rail.Items.Add(a);
-        rail.Items.Add(b);
-        int raised = 0;
-        rail.SelectedChanged += (_, _) => raised++;
-        view.Rail = rail;
-        window.UpdateLayout();
-        global::Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-
-        Assert.True(window.GetVisualDescendants().OfType<GcRailView>().Single().IsVisible);
-        var list = window.GetVisualDescendants().OfType<GcRailView>().Single().GetVisualDescendants().OfType<ListBox>().Single();
-        Assert.Equal(2, list.ItemCount);
-        Assert.True(IsShown(window, "3"));
-
-        list.SelectedItem = b;
-        Assert.Same(b, rail.Selected);
-        rail.Select(a.Id);
-        Assert.Same(a, list.SelectedItem);
-        Assert.Equal(2, raised);
-
-        view.Rail = null;
-        Assert.False(window.GetVisualDescendants().OfType<GcRailView>().Single().IsVisible);
     }
 }

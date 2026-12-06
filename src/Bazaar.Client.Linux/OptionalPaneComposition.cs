@@ -1,6 +1,8 @@
 using Bazaar.Client.Abstractions.Server;
 using Bazaar.Client.HardwareProbe;
 using Bazaar.Client.HardwareProbe.Http;
+using Bazaar.Client.IssueFiler;
+using Bazaar.Client.IssueFiler.Http;
 using Bazaar.Client.Panes.Abstractions;
 using Bazaar.Client.Reimport;
 using Bazaar.Client.Reimport.Http;
@@ -16,7 +18,7 @@ using Bazaar.Client.Watchdog.Http;
 namespace Bazaar.Client.Linux;
 
 /// <summary>
-/// Hands the optional pane modules (docs 74 to 77: Support, StatusIncidents, Reimport, HardwareProbe, Watchdog, SleepWake) the server
+/// Hands the optional pane modules (docs 74 to 77: Support, StatusIncidents, Reimport, IssueFiler (doc 70), HardwareProbe, Watchdog, SleepWake) the server
 /// links they read, through <see cref="PaneModuleContext.With{T}"/>. The modules are EnabledByDefault false, so nothing here opens a tab;
 /// the links only make an enabled pane connect instead of saying it is not connected.
 /// </summary>
@@ -37,6 +39,7 @@ internal static class OptionalPaneComposition
             .With<IOpenIncidentSource>(support)
             .With<IStatusIncidentsPort>(HttpStatusIncidentsClient.Create(endpoint))
             .With<IReimportPort>(HttpReimportClient.Create(endpoint))
+            .With<IIssueFilerPort>(HttpIssueFilerClient.Create(endpoint))
             .With<IWatchdogFeed>(HttpWatchdogFeed.Create(endpoint))
             .With<ISleepWakeFeed>(HttpSleepWakeFeed.Create(endpoint))
             .With(Probe(endpoint, stateDirectory, clientBuild));

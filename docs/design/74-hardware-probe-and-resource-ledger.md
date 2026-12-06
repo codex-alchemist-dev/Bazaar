@@ -1,6 +1,6 @@
 # 74. Hardware probe and resource ledger
 
-Status: PLANNED. Design intent only; no code, migration or pane exists yet for either module. The owner's direction of 2026-11-19 to adopt Resibo's hardware detection and tiering, live resource ledger, live diagnostic and capability drift check into Bazaar as separate modules is DECIDED (as direction; module names below are working names). Every design detail is PROPOSED unless it restates a DECIDED item. Owner questions: 8 (section 16).
+Status: PLANNED. As-built note (status unchanged): `Bazaar.Server.HardwareProbe` (with Windows, Linux, Vulkan, Postgres and report-import parts, #2154, #2239) and `Bazaar.Server.ResourceLedger` (with Postgres, #2154, #2239) are built. Anything not listed there is not built. The owner's direction of 2026-11-19 to adopt Resibo's hardware detection and tiering, live resource ledger, live diagnostic and capability drift check into Bazaar as separate modules is DECIDED (as direction; module names below are working names). Every design detail is PROPOSED unless it restates a DECIDED item. Owner questions: 8 (section 16).
 Depends on: 03-server-host-and-providers.md (provider seam, settings registry, configurability rule), 04-postgres-schema-and-migrations.md (conventions), 16-agent-vms-and-environments.md (VM sizing, which this doc feeds), 31-local-coworker-npu.md (execution-provider chain, placement verification), 40-core-feature-modules-audit.md and BAZAAR-COMPONENTS.md (module shape, soft dependencies, `Principal` in section 4.2), 45-onboarding.md (setup plan and steps), 46-kodo-health-module.md (probe catalogue, module health contract), `constellation-render-core.md` and `constellation-scale-and-lod.md` (renderer tiers and budgets), 43-telemetry-and-crash-reporting.md (fingerprint and issue sink).
 Used by: 16, 31, 45, 46, the Constellation renderer budgets, `Bazaar.Server.Vms`, `Bazaar.Client.LocalInference`, the issue filer module (sibling adoption doc, number OPEN).
 
@@ -58,6 +58,8 @@ Neither module contains the OS-specific reads. Those are provider modules.
 | `Bazaar.Client.HardwareProbe.Android` | `client-hardware-probe-android` | client provider | Android memory class, Vulkan, NNAPI and QNN facts, thermal state |
 | `Bazaar.Server.ResourceLedger.Abstractions` | n/a | contracts | `IResourceLedger`, `ILeaseHolder`, `IDiagnosticSink`, `ICapabilityCheck`, records |
 | `Bazaar.Server.ResourceLedger` | `resource-ledger` | feature | pools, leases, reconcile, queue, live diagnostic, drift registry |
+
+**Default enablement.** DECIDED (owner, 2026-12-06): watchdog and hardware-probe on by default; export-framework, narrative and sleep-wake off until enabled. `hardware-probe` ships `enabledByDefault: true`; the platform and import providers (`hardware-probe-windows`, `-linux`, `-vulkan`, `-report-import`) and `hardware-probe-http` stay off until enabled, and report import stays consent-gated. With no provider enabled, or a provider that reports `NotApplicable`, the probe degrades (an empty or partial profile with a stated reason) and never throws or stops the host.
 
 Each is a component with a manifest; `hardware-probe` and `resource-ledger` are first-party, in-process, and soft-depend on `kodo` and `audit`. `resource-ledger` hard-depends on `hardware-probe` for pool capacities (it reads the profile through `IHardwareProfileReader`, never probes, which is Resibo's division of labour). Provider modules depend on `hardware-probe` only. Hard edges stay acyclic; Kodo and the issue filer are soft (BAZAAR-COMPONENTS.md section 4.1). Component ids follow the kebab-case rule; the working names are PROPOSED, in the same way doc 46 section 4 labels Kodo's.
 
@@ -391,7 +393,7 @@ Bazaar's initial checks (all PROPOSED), each an example of a graceful fallback t
 | Check id | Expected | Actual read from |
 |---|---|---|
 | `local.execution_provider` | the best provider the profile says is available (doc 31: NPU, then GPU, then CPU) | the running session's `SessionInfo` and its placement report (95 percent of nodes on the NPU, no attention or KV op on CPU) |
-| `renderer.backend` | Vulkan where the profile shows a usable Vulkan device (`constellation-render-core.md`) | the renderer in use; Skia fallback reported when Vulkan was available |
+| `renderer.backend` | Vulkan where the profile shows a usable Vulkan device (`constellation-render-core.md`) | the renderer in use (`vulkan`, or `none` with the reason; `none` is an error state, not a fallback) |
 | `runtime.dotnet_version` | the target runtime from `global.json` or newer (CLAUDE.md forward-facing rule) | the running runtime version; an install on an older runtime is drifted |
 | `runtime.api_path` | no obsolete code path active | a module-declared shim flag, registered in the PR that adds a shim |
 | `vm.virtualization` | hardware virtualization on when the VM backend is configured | the profile's `Virtualization` facet versus the backend's reported mode |
@@ -517,7 +519,7 @@ Section 6 of the scale doc already says tiers come from measured device capabili
 |---|---|
 | PC tier (2M instances, 1.5 GB resident GPU) | device class Desktop or Server and `Graphics` tier at least `Standard`, GPU device-local heap at least the cap with the 10 percent headroom |
 | Phone tier (300k instances, 256 MB resident GPU) | device class Phone or Tablet, or `Graphics` tier `Light` |
-| Floor (Skia fallback or reduced caps) | `Graphics` tier `Floor`, no usable Vulkan device, or client has no cached report |
+| Floor (reduced caps; no device is an error, not a tier) | `Graphics` tier `Floor`, no usable Vulkan device, or client has no cached report |
 
 The renderer adds a **runtime adaptive frame budget**: it reports its GPU frame time p95 to the diagnostic sink (`constellation.frame`, expected `CpuBound` or `Negligible` on CPU side, with GPU time as the measured value); if p95 exceeds 14 ms (60 fps target) for the window it steps down one cap (instance count, then resident tiles) and records a `renderer.tier_stepdown` finding. Stepping up again requires a profile or manual action, not a timer, so the renderer does not oscillate. This reuses the scale doc's own measured numbers (for example 1.49 GiB resident at 100M nodes on the Arc B580) as tier-table entries. The Skia-fallback case is a capability drift finding (`renderer.backend`) when Vulkan was available.
 

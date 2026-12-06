@@ -79,11 +79,11 @@ public sealed class ServerTuiWiring : ITuiHostWiring
         services.AddBazaarRolesPostgres();
         services.AddSingleton<IAdminAudit>(sp => new AdminAuditRecorder(sp.GetRequiredService<IAuditLog>(), sp.GetRequiredService<TimeProvider>()));
 
-        // The panel's session store, in this process, with the floors of doc 51 (sliding 15 minutes, absolute 8 hours): a TUI session is its
-        // own, and the roles check still decides per sign-in. The TUI adds no setting that could loosen the floors.
+        // The panel's session store, durable in Postgres (doc 51 Session) with the floors of doc 51 (sliding 15 minutes, absolute 8 hours):
+        // a TUI sign-in survives a restart, and the roles check still decides per sign-in. The TUI adds no setting that could loosen the floors.
+        services.AddSingleton(AdminSessionOptions.Default);
         services.AddSingleton<IAdminRevocationCheck, NoRevocation>();
-        services.AddSingleton<IAdminSessionStore>(sp =>
-            new InMemoryAdminSessionStore(AdminSessionOptions.Default, sp.GetRequiredService<IAdminRevocationCheck>()));
+        services.AddBazaarAdminSessionsPostgres();
         // The Alert module's store, read-only, for the open-alerts section (doc 96). A database without its tables reads as no alerts.
         services.AddBazaarAlertsPostgres();
         new OpsPortsComponent().AddServices(services, configuration);

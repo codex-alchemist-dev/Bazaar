@@ -24,7 +24,7 @@ public sealed class WatchdogComponent : ICdaxModule
         DependsOn: [],
         Provides: ["feature:watchdog"],
         SoftDependsOn: ["kodo"],
-        EnabledByDefault: false,
+        EnabledByDefault: true,
         Description: "Watchdog: services kick in with their instance id and version; silence raises events. Detects hangs, never restarts anything.",
         Tags: ["health", "watchdog"]);
 

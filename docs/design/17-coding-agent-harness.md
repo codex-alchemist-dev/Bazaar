@@ -174,6 +174,16 @@ Host sources for the identity and state ports (PROPOSED, 2026-11-20). All three 
   - `CloseAsync(key)` unregisters, releases the locks and keeps the directory and branch (the commits may be needed for review). `DiscardAsync(key)` does that and then deletes the worktree directory (checked to be strictly under the agent's work-share root and not near the Passport folder; links are removed, never followed). The branch and git's worktree record stay until the pruning job (out of scope above); opening the same task again meanwhile is refused. An unknown key is a no-op for both.
 - Out of scope here: creating the share directories (the engine does when it adds a worktree), SMB sharing and guest mounts (doc 16, WP8), removing finished worktrees.
 
+### Start-up check: degrade, not refuse [DECIDED (owner, 2026-12-06)]
+
+DECIDED (owner, 2026-12-06): when the harness is enabled but a port is unbound, the host starts with the harness disabled and a health warning that says why.
+
+The nine host ports with no production source of their own (`ICodingRepoDirectory`, `IWorkShareLayout`, `ISubagentWorktreeAllocator`, `IAgentGitIdentity`, `IRuntimeSubagentParentDirectory`, `IAgentStateReader`, `IPushSessionRecords`, `IWorktreeFilesSource`, `ICodingToolHostContext`) are checked at host start by `CodingHarnessStartupCheck` (`Bazaar.Server.Host/Composition/CodingHarnessPorts.cs`). This replaces the earlier rule that stopped the host with the port's name. Now the check never throws: it records the unbound port names in `CodingHarnessAvailability`, logs one warning, and the admin health view carries a `coding-harness` entry, degraded (never failing) with the text `coding harness disabled: Coding:Harness:Enabled is true but unbound ports: <names>`. The entry is healthy when every port is bound. The harness stays inert while degraded: it starts no hosted work, and its adapters are lazy and fail closed, so nothing opens a gate. This is the degrade rule of `docs/design/BAZAAR-COMPONENTS.md` section 4.3. The separate `Coding:Harness:Repo` setting check (below) is a configuration error and is unchanged.
+
+### Traces without a database: refuse, not remember [DECIDED (owner, 2026-12-06)]
+
+DECIDED (owner, 2026-12-06; decision card "Remove fallbacks"): the host never keeps the `tool_calls` or subagent trace in process memory. When `AddBazaarCodingStorePostgres` finds no `NpgsqlDataSource`, `IToolCallTrace` and `ISubagentTrace` resolve to `UnavailableToolCallTrace` and `UnavailableSubagentTrace` (`Bazaar.Server.CodingStore`). Every append and completion throws `PartUnavailableException`, so the permission gate denies the call and the spawner denies the spawn (the existing fail-closed rule for a trace that cannot be written). Resolution does not throw and the host starts. The parts `coding-store:tool-call-trace` and `coding-store:subagent-trace` report degraded to health, naming `NpgsqlDataSource`. `InProcessToolCallTrace` and `InProcessSubagentTrace` stay as test fakes that tests register themselves.
+
 ## Behaviour and edge cases
 - Command output is untrusted. Output that echoes external text taints the session hard (Question 3).
 - A timeout returns a timeout code, never success. Partial output is kept.
@@ -278,6 +288,7 @@ Decisions (the most robust option; the owner may overrule):
 
 
 ## Tool ergonomics for models [PROPOSED, 2026-11-30]
+Built in #2171 while still PROPOSED (as-built note only; the status is unchanged).
 Added from the harness test and gap report (`/mnt/project-files/reports/coding-harness/gap-report-2026-11-30.md`), compared with the public tool docs of OpenCode and Claude Code. Pending the owner's confirmation. A bench of 8 model slips (`ModelMistakeBenchTests`) tests the edit tool only; it is not a model pass rate.
 - **Every handler is offered.** A tool with a handler but no model-facing offer is a defect. `read` and `list` are offered with the base tools; `shell` and `run_checks` are offered when the guest handlers are registered (`CodingToolDispatchExtensions.GuestOffers`).
 - **Search/replace tolerance.** Exact match first. Then, only when the result is unique: line endings normalised (a CRLF file keeps CRLF), trailing whitespace ignored, indentation ignored with the replacement re-indented to the file. More than one match is refused with the line numbers; no match is refused with the closest line. `replace_all` (default false) replaces every exact occurrence. A search equal to its replacement is refused as a no-op.

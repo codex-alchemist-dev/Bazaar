@@ -4,6 +4,7 @@
     <!-- Windows TFM: the head composes the TPM signer and Windows Hello (Bazaar.DeviceApproval.Windows, doc 32 section 5a.1). The Windows SDK projection restores on every host, so the Linux CI leg still builds the solution. -->
     <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
   <PropertyGroup>
@@ -121,12 +122,14 @@
     <ProjectReference Include="..\Bazaar.Client.Support.Avalonia\Bazaar.Client.Support.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.StatusIncidents.Avalonia\Bazaar.Client.StatusIncidents.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Reimport.Avalonia\Bazaar.Client.Reimport.Avalonia.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.IssueFiler.Avalonia\Bazaar.Client.IssueFiler.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.HardwareProbe.Avalonia\Bazaar.Client.HardwareProbe.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Watchdog.Avalonia\Bazaar.Client.Watchdog.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SleepWake.Avalonia\Bazaar.Client.SleepWake.Avalonia.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Support.Http\Bazaar.Client.Support.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Client.StatusIncidents.Http\Bazaar.Client.StatusIncidents.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Reimport.Http\Bazaar.Client.Reimport.Http.csproj" />
+    <ProjectReference Include="..\Bazaar.Client.IssueFiler.Http\Bazaar.Client.IssueFiler.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Client.HardwareProbe.Http\Bazaar.Client.HardwareProbe.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Client.Watchdog.Http\Bazaar.Client.Watchdog.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Client.SleepWake.Http\Bazaar.Client.SleepWake.Http.csproj" />

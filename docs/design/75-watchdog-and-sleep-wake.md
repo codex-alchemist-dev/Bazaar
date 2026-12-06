@@ -1,6 +1,6 @@
 # 75. Watchdog and Sleep/Wake: kicks, silence events and idle-service sleeping
 
-Status: PLANNED. Design intent only. Nothing here is built; no project, migration or pane exists. The owner's direction of 2026-11-19 to adopt the Resibo watchdog and the Resibo supervisor's sleep/wake feature as Bazaar modules is DECIDED (sections 2 and 4). Everything else is PROPOSED or OPEN. These two modules extend Kodo as separate modules. They do not change Kodo's decided design (doc 46).
+Status: PLANNED. Design intent. As-built note (status unchanged): `Bazaar.Server.Watchdog` (#2163, #2239) and `Bazaar.Server.SleepWake` with its systemd and activation-proxy parts (#2163, #2239) are built. Anything not listed there is not built. The owner's direction of 2026-11-19 to adopt the Resibo watchdog and the Resibo supervisor's sleep/wake feature as Bazaar modules is DECIDED (sections 2 and 4). Everything else is PROPOSED or OPEN. These two modules extend Kodo as separate modules. They do not change Kodo's decided design (doc 46).
 Depends on: 46-kodo-health-module.md (health contract, A/B slots, sentinel, probes), 03-server-host-and-providers.md (startup, instance lock, service host, settings registry), 42-deps-as-modules.md (out-of-process dependencies, host-owned process handles), 40-core-feature-modules-audit.md and BAZAAR-COMPONENTS.md (module layout, graph, `Principal`, migration namespaces), 06-agent-runtime.md (leases, wake model), 16-agent-vms-and-environments.md (VM idle save), 49-gap-decisions-operations.md (rings, pins, rollback), 15-security-taint-and-approvals.md (approval tiers, audit).
 Used by: 46 (Kodo reads both modules), 16 and 20 (sleepable VMs and engine bridges), 05 (gateway sidecars), 27 to 30 (Monitor sub-views), 34 (test strategy).
 
@@ -48,6 +48,8 @@ Both are needed for the same reason Kodo exists: a persistent company must notic
 | `SoftDependsOn` | `kodo` | `watchdog`, `kodo` |
 | Settings sections | `Bazaar:Watchdog` | `Bazaar:SleepWake` |
 | Version | plain SemVer with commit appended, as for every module | same |
+
+**Default enablement.** DECIDED (owner, 2026-12-06): watchdog and hardware-probe on by default; export-framework, narrative and sleep-wake off until enabled. `watchdog` ships `enabledByDefault: true` (read-only and cheap; it only reports silence, it never restarts anything) and `sleep-wake` stays off, so a default install watches services but never sleeps one. `watchdog-http` stays off until enabled.
 
 Soft edges follow BAZAAR-COMPONENTS section 4.1: they never set start order and a missing target degrades only the features that name it. Neither module can depend on Kodo for correctness: Kodo reads them, they do not need Kodo.
 
@@ -470,7 +472,7 @@ All install scope. Floors are stated; a value that breaks a floor is rejected. E
 | `sleepwake.selftest_wakes` | bool | true | operator | no |
 | `sleepwake.relay.bind` | string | loopback | n/a | floor: never wider than loopback |
 
-`sleepwake.enabled` defaults to false so an install behaves exactly as before until the operator turns sleeping on in the setup wizard or advanced settings. Watchdog has no enable key beyond the component's own enable/disable (BAZAAR-COMPONENTS section 3); it is read-only and cheap.
+`sleepwake.enabled` defaults to false so an install behaves exactly as before until the operator turns sleeping on in the setup wizard or advanced settings. Watchdog has no enable key beyond the component's own enable/disable (BAZAAR-COMPONENTS section 3); it is read-only and cheap, and it is on by default (DECIDED, owner, 2026-12-06).
 
 ### 5.12 Audit events (Principal-attributed)
 

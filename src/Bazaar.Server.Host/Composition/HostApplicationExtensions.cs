@@ -63,6 +63,7 @@ using Bazaar.Server.GitHub.Auth;
 using Bazaar.Server.GitHub.Postgres;
 using Bazaar.Server.Health.Postgres;
 using Bazaar.Server.Hive.Approvals;
+using Bazaar.Server.Notifications.Postgres;
 using Bazaar.Server.Hive.Postgres;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
@@ -162,6 +163,7 @@ public static class HostApplicationExtensions
         services.AddBazaarPostgresGitHubAppKeys();
         // The durable owner key registry and nonce store (doc 32 section 5a), registered before the modules that verify owner signatures.
         services.AddApprovalsPostgres();
+        services.AddNotificationsPostgres();
         // The owner device enrolment stores and the durable publisher trust store (doc 32 section 5b, doc 48 section 1). Both are idempotent, and
         // the components of the same name call them too.
         services.AddBazaarDeviceEnrolmentPostgres();
@@ -173,7 +175,6 @@ public static class HostApplicationExtensions
         services.AddBazaarColumnSealPostgres(configuration);
         services.TryAddSingleton<PersonKeyStore>();
         services.TryAddSingleton<ICrashKeyStore, PersonKeyStoreCrashKeys>();
-        services.AddBazaarIssueFilerPostgres();
         services.TryAddSingleton<Bazaar.Server.IssueFiler.Sinks.GitHub.IIssueGitHubTokenSource, IssueFilerGitHubTokenSource>();
         services.AddBazaarHiveGrantApprovals();
         services.AddBazaarOwnerApprovalsPostgres();
@@ -190,16 +191,10 @@ public static class HostApplicationExtensions
         services.AddBazaarCatalogueStorePostgres();
         services.AddBazaarPresencePostgres();
         services.AddBazaarSignInPostgres();
+        services.AddBazaarAdminSessionsPostgres();
         services.AddBazaarSignInWebAuthnPostgres();
         services.AddBazaarRolesPostgres();
         services.AddBazaarKodoPostgres();
-        Bazaar.Server.Kodo.Incidents.Postgres.KodoIncidentsPostgresServiceCollectionExtensions.AddBazaarKodoIncidentsPostgres(services);
-        new Bazaar.Server.Kodo.Incidents.KodoIncidentsComponent().AddServices(services, configuration);
-        new Bazaar.Server.Agents.IncidentFreeze.AgentsIncidentFreezeComponent().AddServices(services, configuration);
-        new Bazaar.Server.Jobs.IncidentFreeze.JobsIncidentFreezeComponent().AddServices(services, configuration);
-        new Bazaar.Server.Mail.IncidentFreeze.MailIncidentFreezeComponent().AddServices(services, configuration);
-        new Bazaar.Server.Settings.IncidentFreeze.SettingsIncidentFreezeComponent().AddServices(services, configuration);
-        new Bazaar.Server.InstalledModules.IncidentFreeze.InstalledModulesIncidentFreezeComponent().AddServices(services, configuration);
         services.AddBazaarSkimmerPostgres();
         services.AddBazaarMirrorPostgres();
         services.AddBazaarEnginesPostgres();
@@ -229,7 +224,6 @@ public static class HostApplicationExtensions
         }
         services.AddBazaarCalendarPostgres();
         services.AddBazaarInterruptsPostgres();
-        services.AddBazaarAlertsPostgres();
         services.AddBazaarMentionsPostgres();
         services.AddBazaarAuditReaderPostgres();
         // The audit sinks' cursor store and chain reader (doc 40). No sink is enabled by default, so nothing dispatches from them yet.
@@ -346,7 +340,6 @@ public static class HostApplicationExtensions
         services.AddBazaarModuleHostWiring(HostComponents.All.Select(c => c.Manifest));
         // Module selection, the rebuild queue and the catalogue snapshot the TUI reads (doc 37 section 4a, PROPOSED).
         services.AddBazaarModuleSelectionPostgres(HostComponents.All.Select(c => c.Manifest));
-        Bazaar.InstalledModules.ShippedModules.AddShippedModules(services, HostComponents.All.Select(c => c.Manifest));
         services.AddBazaarBackupOffsite();
         // Mail provider back ends (doc 22): the MimeKit parser and encoder, then the back ends. The neutral mail component
         // registers the send ledger; each provider registers its own services here, so the core never names a provider.
@@ -355,8 +348,17 @@ public static class HostApplicationExtensions
         services.AddBazaarMailCloudflare();
         services.AddBazaarMailScamBait();
         // The built-in SMTP server (doc 22 WP9): listeners start only when mail.backend is builtin_server, with a TLS certificate.
-        services.AddBazaarMailBuiltIn();
-        services.AddBazaarMailBuiltInPostgres();
+        // Both ride their components' Enabled values: a disabled component leaves no listener host and no mailbox store behind.
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Mail.BuiltIn.MailBuiltInComponent.ManifestDefinition))
+        {
+            services.AddBazaarMailBuiltIn();
+        }
+
+        if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Mail.BuiltIn.MailBuiltInPostgresComponent.ManifestDefinition))
+        {
+            services.AddBazaarMailBuiltInPostgres();
+        }
+
         // The Identity-side mailbox app credentials (doc 22 WP9, "Mailbox auth port"): replace the deny-all submission login. Without this
         // component the built-in server still loads and receives; every submission login is refused.
         if (CdaxModuleRegistration.IsEnabled(configuration, Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent.ManifestDefinition))

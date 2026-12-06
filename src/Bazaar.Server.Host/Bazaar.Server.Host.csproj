@@ -210,7 +210,7 @@
     <ProjectReference Include="..\Bazaar.Server.Modules\Bazaar.Server.Modules.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ModuleHost\Bazaar.Server.ModuleHost.csproj" />
     <ProjectReference Include="..\Bazaar.Install\Bazaar.Install.csproj" />
-    <ProjectReference Include="..\Bazaar.InstalledModules\Bazaar.InstalledModules.csproj" />
+    <ProjectReference Include="..\Bazaar.Host.Bootstrap.Abstractions\Bazaar.Host.Bootstrap.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.InstalledModules.Component\Bazaar.InstalledModules.Component.csproj" />
     <ProjectReference Include="..\Bazaar.UpdateFeed\Bazaar.UpdateFeed.csproj" />
     <ProjectReference Include="..\Bazaar.UpdateFeed.Component\Bazaar.UpdateFeed.Component.csproj" />
@@ -281,6 +281,10 @@
     <ProjectReference Include="..\Bazaar.Server.GitHub\Bazaar.Server.GitHub.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GitHub.Postgres\Bazaar.Server.GitHub.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Roles\Bazaar.Roles.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Notifications\Bazaar.Server.Notifications.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Notifications.Fcm\Bazaar.Server.Notifications.Fcm.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Notifications.Postgres\Bazaar.Server.Notifications.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Notifications.UnifiedPush\Bazaar.Server.Notifications.UnifiedPush.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Garnet\Bazaar.Server.Garnet.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Valkey\Bazaar.Server.Valkey.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WebAdmin\Bazaar.Server.WebAdmin.csproj" />
@@ -382,6 +386,7 @@
     <ProjectReference Include="..\Bazaar.Server.Constellation.AgentContext\Bazaar.Server.Constellation.AgentContext.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.MemoryTools\Bazaar.Server.Constellation.MemoryTools.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GitSolarSystem\Bazaar.Server.GitSolarSystem.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.CodeGraph\Bazaar.Server.CodeGraph.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.GraphRetrieval.Cpu\Bazaar.Server.Constellation.GraphRetrieval.Cpu.csproj" />
     <ProjectReference Include="..\Bazaar.Constellation.Http\Bazaar.Constellation.Http.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Constellation.Postgres\Bazaar.Server.Constellation.Postgres.csproj" />

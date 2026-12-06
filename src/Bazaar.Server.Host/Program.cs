@@ -1,6 +1,5 @@
 using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
-using Bazaar.InstalledModules;
 using Bazaar.UpdateFeed;
 using Bazaar.Search.Http;
 using Bazaar.Server.Analytics;
@@ -87,9 +86,9 @@ if (args.Length > 0 && args[0].Equals("memory-graph", StringComparison.OrdinalIg
 var builder = WebApplication.CreateBuilder(args);
 LegacyModuleSettings.Apply(builder.Configuration);
 
-// BAZAAR-COMPONENTS section 3 (PROPOSED): the owner's install set is a file beside the data directory. It becomes
-// Cdax:Modules:<id>:Enabled before the service graph is built, so it works with the database down.
-builder.Configuration.AddInstalledModules(new InstalledModulesFile(InstalledModulesFile.Locate(builder.Configuration)));
+// BAZAAR-COMPONENTS section 3.1 (PROPOSED): the host bootstrap port. Components that must act before the service graph is built
+// (the owner's install set becomes Cdax:Modules:<id>:Enabled) do it here, so the host names no feature type.
+builder.RunHostBootstrap(HostComponents.All);
 
 // Doc 63 sections 3 and 5: the host never creates a key, a volume or a cluster at start; it only mounts and verifies.
 // Creation is setup: `storage init` or `storage bootstrap --setup-plan <file>`, run before the host.
@@ -129,27 +128,12 @@ app.MapBazaarConstellationRoutes(HttpCallerGuard.Guarded);
 Bazaar.Server.GitSolarSystem.GitSolarRoutes.Map(app, HttpCallerGuard.GuardAsync);
 app.MapBazaarOfflineSync();
 app.MapBazaarGeneticMemoryReview();
-// The Kodo API (doc 46 section 15): HTTP authentication first, then the Kodo access check (the owner by default); the authenticated
-// principal, never anything from the request, is what the control route hands to the Responder.
-Bazaar.Server.Kodo.KodoEndpoints.MapBazaarKodo(app, route => route.AddEndpointFilter(async (context, next) =>
+// The Kodo API (doc 46 section 15): the host supplies HTTP authentication; the Kodo module owns the access check.
+Bazaar.Server.Kodo.KodoAccessGuard.MapBazaarKodoAuthorised(app, async http =>
 {
-    var (principal, failure) = await HttpCallerGuard.AuthenticateAsync(context.HttpContext);
-    if (failure is not null)
-    {
-        return failure;
-    }
-
-    var access = context.HttpContext.RequestServices.GetService<Bazaar.Server.Kodo.IKodoStreamAccess>();
-    if (access is null
-        || !Enum.TryParse(principal!.Kind, ignoreCase: true, out Bazaar.Contracts.Gc.PrincipalKind kind)
-        || !await access.CanViewAsync(principal.Id, kind, context.HttpContext.RequestAborted))
-    {
-        return Results.StatusCode(StatusCodes.Status403Forbidden);
-    }
-
-    context.HttpContext.Items[Bazaar.Server.Kodo.KodoControlEndpoints.CallerItem] = new Bazaar.Server.Kodo.KodoCaller(principal.Id, principal.Kind);
-    return await next(context);
-}));
+    var (principal, failure) = await HttpCallerGuard.AuthenticateAsync(http);
+    return new Bazaar.Server.Kodo.KodoAccessGuard.Authentication(principal?.Id, principal?.Kind, failure);
+});
 app.MapTwin((http, run) => HttpCallerGuard.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapCompanyMemory((http, run) => HttpCallerGuard.Guarded(http, (h, principal) => run(h, principal.Id.ToString("N"))));
 app.MapArchive((http, run) => HttpCallerGuard.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
@@ -208,8 +192,15 @@ if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.StatusInci
 }
 
 app.MapBazaarSettingsRoutes(HttpCallerGuard.Guarded);
-app.MapBazaarMailCredentialRoutes(HttpCallerGuard.Guarded);
-app.MapBazaarMailDeliveryRequeueRoutes(HttpCallerGuard.Guarded);
+// Mailbox credential routes (doc 22 WP9): mapped only when the Identity module and its HTTP adapter are on, so otherwise they answer 404.
+if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent.ManifestDefinition)
+    && CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Mail.BuiltIn.Identity.Http.MailCredentialHttpComponent.ManifestDefinition))
+{
+    app.MapBazaarMailCredentialRoutes(HttpCallerGuard.Guarded);
+}
+
+// Mail re-queue routes (doc 22): mapped only while the mail-delivery-http component is enabled, so otherwise they answer 404.
+app.MapBazaarMailDeliveryRequeueRoutesWhenEnabled(app.Configuration, HttpCallerGuard.Guarded);
 app.MapBazaarDeviceEnrolmentRoutes();
 app.MapCommunityLog();
 app.MapBazaarTalentToolGrants(route => route.RequireBazaarAuth());

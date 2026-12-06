@@ -13,8 +13,9 @@ public sealed class ComponentTests
         var m = NarrativePostgresComponent.ManifestDefinition;
         Assert.Equal("narrative-postgres", m.Id);
         Assert.Equal(ComponentKind.Provider, m.Kind);
-        Assert.False(m.EnabledByDefault);
-        Assert.Equal(["narrative"], m.DependsOn);
+        Assert.True(m.EnabledByDefault);
+        Assert.Empty(m.DependsOn);
+        Assert.Equal(["narrative"], m.SoftDependsOn);
         Assert.False(string.IsNullOrWhiteSpace(m.Description));
         Assert.NotEmpty(m.TagList);
     }

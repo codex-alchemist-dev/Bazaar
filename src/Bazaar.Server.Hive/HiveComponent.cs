@@ -43,7 +43,7 @@ public sealed class HiveComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:hive"],
-        SoftDependsOn: ["constellation", "vault"],
+        SoftDependsOn: ["constellation", "vault", "degradation"],
         Description: "Hive Mind: copies procedural and failure lessons between projects under owner grants, with the grants stored in Postgres.",
         Tags: ["memory", "company"]);
 
@@ -57,19 +57,19 @@ public sealed class HiveComponent : ICdaxModule
 
         services.TryAddSingleton(ReadOptions(configuration.GetSection(SectionName)));
 
-        // The grant matrix and allowed kinds are install settings (doc 08 settings table). Settings win; the in-memory store serves
-        // only a host with no settings store, and the Postgres provider replaces it when composed. In-memory fallbacks are singletons
-        // too, so a host without a database keeps its grants between calls.
+        // The grant matrix and allowed kinds are install settings (doc 08 settings table). Settings win; with no settings store the
+        // Postgres provider replaces this default when composed. A host with neither gets fail-closed stand-ins (nothing transfers,
+        // health names the missing database), never an in-memory store (owner, 2026-12-06).
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, HiveSettingContribution>());
         services.TryAddSingleton<IHiveGrantStore>(sp =>
             sp.GetService<ISettingStore>() is { } settings
                 ? new SettingsHiveGrantStore(settings)
-                : new InMemoryHiveGrantStore());
+                : new UnavailableHiveGrantStore(HiveDegradation.Report(sp, "grant-store")));
         services.TryAddSingleton<IHiveKindSource>(sp =>
             sp.GetService<ISettingStore>() is { } settings
                 ? new SettingsHiveKindSource(settings)
                 : new OptionsHiveKindSource(sp.GetRequiredService<HiveCopyOptions>()));
-        services.TryAddSingleton<IHiveCopyLedger>(_ => new InMemoryHiveCopyLedger());
+        services.TryAddSingleton<IHiveCopyLedger>(sp => new UnavailableHiveCopyLedger(HiveDegradation.Report(sp, "copy-ledger")));
 
         // Reads Hive copies for reuse and deprecation. Needs the memory component's IMemoryVault; without it the copy service
         // fails to resolve with a message naming IHiveNoteReader. Maintenance reads hive/** without any membership, so an empty
