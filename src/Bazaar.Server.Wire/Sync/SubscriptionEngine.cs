@@ -97,9 +97,11 @@ public sealed class SubscriptionSession : ISubscriptionSession
     /// </summary>
     public async Task<SubscribeOutcome> SubscribeAsync(Subscribe request, CancellationToken ct)
     {
-        var results = new List<StreamResult>(request.Streams.Count);
+        // A subscribe with no stream list (a missing JSON field deserialises to null) subscribes to nothing; it is not a crash.
+        var streams = request.Streams ?? [];
+        var results = new List<StreamResult>(streams.Count);
         var starts = new List<Func<Task>>();
-        foreach (var cursor in request.Streams.DistinctBy(c => c.S))
+        foreach (var cursor in streams.DistinctBy(c => c.S))
         {
             var (status, start) = await SubscribeOneAsync(cursor, ct).ConfigureAwait(false);
             results.Add(new StreamResult(cursor.S, status));
