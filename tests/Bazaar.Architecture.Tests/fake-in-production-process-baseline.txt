@@ -31,5 +31,5 @@ src/Bazaar.Server.SleepWake/SleepWakeComponent.cs:SessionSleepScheduleStore
 src/Bazaar.Server.SleepWake/SleepWakeComponent.cs:SessionSleepTransitionStore
 # B-04: fallback sink when the host has no IAuditLog; the composed host always has one
 src/Bazaar.Server.Watchdog/WatchdogComponent.cs:NullWatchdogEventSink
-# in-memory admin session store registered by WebAdmin; not yet reviewed for a durable form
+# TryAdd fallback only: PostgresAdminSessionStore (Bazaar.Server.SignIn.Postgres, AddBazaarAdminSessionsPostgres) replaces it in the composed host and the resident TUI (doc 51 "Durable sessions"); in-memory stays for tests and no-database runs
 src/Bazaar.Server.WebAdmin/WebAdminComponent.cs:InMemoryAdminSessionStore
