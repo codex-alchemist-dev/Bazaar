@@ -189,9 +189,10 @@ On the Vulkan path, pan, wheel zoom and click change the pane's camera, but the 
 - **One space for the GPU path.** The Vulkan path draws and hit-tests in layout units, the same positions the renderer samples. The tile display (`_display`, canvas pixels) stays on the software path only.
 - **Camera.** The pane owns one `Camera2D` for the GPU path. The renderer draws with it through an optional camera target (`SetCamera`); without a camera it keeps `FitView`. Clip is `(p - centre) * 2 * zoom / size`, in device pixels.
 - **Fit.** The camera is framed once per graph and per surface size, centred on the bounding box of the layout positions, until the person pans or zooms (the same rule as the tile fit).
-- **Input.** Drag pans, wheel zooms about the pointer, a click without drag focuses the nearest node in layout units. DIP pointer positions are multiplied by the render scale before they reach the camera. Each change wakes the pacer.
+- **Input.** Drag pans, wheel zooms about the pointer, a click without drag focuses the nearest node. DIP pointer positions are multiplied by the render scale before they reach the camera, which is in device pixels. Each change calls `CameraChanged`, which wakes the pacer.
 - **Not included.** The Git Solar canvas (its own change with the same rule), labels, and the centring of tile fit on the software path.
-- **Open for the owner.** Whether the GPU path should drop the tile display entirely, or keep the tile display and map clicks through the layout camera.
+- **Decided (owner, 2026-12-06).** The Vulkan path drops the tile display and works only in layout units. The pane owns one camera in layout units and passes it to the renderer (`IConstellationCameraTarget`); clicks are hit-tested against the layout positions through that same camera.
+- **Scale.** Positions reach the GPU multiplied by a fit factor (`GpuViewMath.FitScale`), so the camera's zoom limits frame small layouts at a readable size; a click divides by the same factor (`GpuViewMath.ToLayout`).
 
 ## Testing
 - **Layout engine:** xUnit v3, no Avalonia. Fixed seed. Invariants: no NaN, settling, hop ordering, determinism. Barnes-Hut matches brute force within tolerance at 1k nodes.
