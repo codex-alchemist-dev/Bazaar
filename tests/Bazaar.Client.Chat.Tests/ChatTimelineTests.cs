@@ -20,6 +20,19 @@ public class ChatTimelineTests
         new(_gc, n, ev, Guid.NewGuid(), author, text, _ts.AddMinutes(n), ev > 1, [], null);
 
     [Fact]
+    public void An_author_missing_from_the_member_list_shows_the_name_the_server_sent_and_never_the_raw_id()
+    {
+        var timeline = NewTimeline();
+        timeline.Apply(Msg(1, 1, _stranger, "hi") with { AuthorName = "Ada" });
+        timeline.Apply(Msg(2, 1, Guid.Parse("0196a6f0-0000-7000-8000-0000000000cc"), "beep") with { AuthorName = "Bot", AuthorModel = "Haiku 5.5" });
+
+        var lines = timeline.Lines();
+        Assert.Equal("Ada", lines[0].Author);
+        Assert.Equal("Bot [agent]", lines[1].Author);
+        Assert.Equal("Ada", timeline.NameOf(_stranger));
+    }
+
+    [Fact]
     public void Lines_come_out_in_sequence_order()
     {
         var timeline = NewTimeline();
@@ -54,6 +67,22 @@ public class ChatTimelineTests
         Assert.Equal("Charles [agent]", lines[0].Author);
         Assert.Equal("[09:15] Charles [agent]", lines[0].Header);
         Assert.Equal(_stranger.ToString("N")[..8], lines[1].Author);
+    }
+
+    [Fact]
+    public void Wire_role_model_and_cost_reach_the_line_and_unknowns_stay_null()
+    {
+        var timeline = NewTimeline();
+        timeline.Apply(Msg(1, 1, _charles, "hi") with { AuthorRole = "engineer", AuthorModel = "Sonnet 5.5", CostAmount = 0.0042m, CostUnit = "usd" });
+        timeline.Apply(Msg(2, 1, _stranger, "plain"));
+
+        var lines = timeline.Lines();
+        Assert.Equal("engineer", lines[0].Role);
+        Assert.Equal("Sonnet 5.5", lines[0].Model);
+        Assert.Equal("$0.0042", lines[0].Cost);
+        Assert.Null(lines[1].Role);
+        Assert.Null(lines[1].Model);
+        Assert.Null(lines[1].Cost);
     }
 
     [Fact]

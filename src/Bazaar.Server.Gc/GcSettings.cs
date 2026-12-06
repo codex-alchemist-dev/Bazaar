@@ -65,7 +65,7 @@ public static class GcSettings
         validate: bytes => bytes <= 0 ? "must be more than 0" : bytes > MessageMaxBytesCeiling ? "must be at most 32768 (the setting may tighten the cap, never loosen it)" : null);
 
     /// <summary>Floor of <c>gc.message_max_bytes</c> (coordinator decision, 2026-11-30, reversible): the setting may tighten the 32 KiB cap, never loosen it.</summary>
-    public const int MessageMaxBytesCeiling = 32768;
+    public const int MessageMaxBytesCeiling = GcLimits.MaxMessageBytes;
 
     /// <summary>
     /// The current <c>gc.message_max_bytes</c>. With no settings store, or when the store cannot answer, the documented default is

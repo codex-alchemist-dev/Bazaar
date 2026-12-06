@@ -120,4 +120,52 @@ public sealed class SentinelCommandWatcherTests : IDisposable
 
         Assert.Empty(journal.Events);
     }
+
+    private SentinelCommandWatcher PromotingWatcher(Stopper stopper, Journal journal, PromotionOutcome outcome, List<byte[]> seen) =>
+        new(_dir.Path, _ => Task.FromResult(PromotionOutcome.Rejected), stopper, journal, new FakeTimeProvider(), NullLogger<SentinelCommandWatcher>.Instance, (pointer, _) =>
+        {
+            seen.Add(pointer);
+            return Task.FromResult(outcome);
+        });
+
+    [Fact]
+    public async Task Promote_hands_the_pointer_to_the_switcher_and_restarts_kodo_when_it_is_promoted()
+    {
+        var stopper = new Stopper();
+        var journal = new Journal();
+        var seen = new List<byte[]>();
+        Drop("""{"control":"promote","pointer":"AQID"}""");
+
+        await PromotingWatcher(stopper, journal, PromotionOutcome.Promoted, seen).ProcessPendingAsync(_ct);
+
+        Assert.Equal([1, 2, 3], Assert.Single(seen));
+        Assert.Equal(1, stopper.Stops);
+        Assert.Equal("promotion_promoted", Assert.Single(journal.Events).Cause);
+    }
+
+    [Fact]
+    public async Task Promote_that_is_rejected_does_not_restart_kodo()
+    {
+        var stopper = new Stopper();
+        var journal = new Journal();
+        Drop("""{"control":"promote","pointer":"AQID"}""");
+
+        await PromotingWatcher(stopper, journal, PromotionOutcome.Rejected, []).ProcessPendingAsync(_ct);
+
+        Assert.Equal(0, stopper.Stops);
+        Assert.Equal("promotion_rejected", Assert.Single(journal.Events).Cause);
+    }
+
+    [Fact]
+    public async Task Promote_without_a_valid_pointer_or_without_promotion_enabled_is_rejected()
+    {
+        var journal = new Journal();
+        Drop("""{"control":"promote","pointer":"***"}""");
+        await PromotingWatcher(new Stopper(), journal, PromotionOutcome.Promoted, []).ProcessPendingAsync(_ct);
+        Drop("""{"control":"promote","pointer":"AQID"}""");
+        await Watcher(new Stopper(), journal).ProcessPendingAsync(_ct);
+
+        Assert.All(journal.Events, e => Assert.Equal("command_rejected", e.Cause));
+        Assert.Equal(2, journal.Events.Count);
+    }
 }

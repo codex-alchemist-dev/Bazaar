@@ -16,6 +16,7 @@ using Bazaar.Server.Security.KillSwitch.Postgres;
 using Bazaar.Server.Security.Quarantine;
 using Bazaar.Server.VmEgress;
 using Bazaar.Server.VmMounts.Abstractions;
+using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.Vms.Lifecycle;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -66,6 +67,12 @@ public static class AgentSafetyModule
             [typeof(ICredentialLeaseStore)],
             sp => new LeaseTokenRevoker(sp.GetRequiredService<ICredentialLeaseStore>()),
             _ => new UnavailableTokenRevoker());
+        // The agent's VMs for the pauser, over the Vms environment repository. Null without the repository, which leaves the pauser unavailable.
+        services.TryAddSingletonOrNull<IAgentVmDirectory>(
+            Module,
+            "vm-directory",
+            [typeof(IEnvironmentRepository)],
+            sp => new RepositoryAgentVmDirectory(sp.GetRequiredService<IEnvironmentRepository>()));
         services.AddDegradationNeed(Module, "vm-pause", typeof(VmLifecycleService), typeof(IVmBackend), typeof(IAgentVmDirectory));
         services.TryAddSingleton<IVmPauser>(sp =>
             sp.GetService<VmLifecycleService>() is { } lifecycle

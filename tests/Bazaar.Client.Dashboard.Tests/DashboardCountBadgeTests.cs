@@ -34,6 +34,22 @@ public class DashboardCountBadgeTests
     private static CountBadge Badge(StackPanel body, string label) =>
         body.GetVisualDescendants().OfType<CountBadge>().Single(b => b.Name == DashboardPaneView.BadgeName("While you were away", label));
 
+    [AvaloniaFact]
+    public void A_zero_count_shows_a_muted_zero_beside_its_label_and_hides_it_once_the_count_rises()
+    {
+        var pane = Pane();
+        var (window, body) = Show(pane);
+
+        var zero = body.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == DashboardPaneView.ZeroName && t.Parent is StackPanel row && row.Children.OfType<TextBlock>().Any(l => l.Text == "Unread GCs"));
+        Assert.True(zero.IsVisible);
+
+        pane.Update("While you were away", "Unread GCs", "3");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.False(zero.IsVisible);
+        window.Close();
+    }
+
     private static bool IsAtRest(Control c) => (c.RenderTransform is null || c.RenderTransform.Value.IsIdentity) && c.Opacity == 1;
 
     private static bool Plays(Func<bool> moved)

@@ -4,6 +4,7 @@ using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Links;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Vault.Index;
 
@@ -28,7 +29,8 @@ public static class VaultIndexCatchUpServiceCollectionExtensions
                 sp.GetRequiredService<IVaultIndexStore>(),
                 sp.GetRequiredService<IVaultStateStore>(),
                 sp.GetRequiredService<IVaultCommitStore>(),
-                VaultAmbiguousLinkPolicy.Warn));
+                VaultAmbiguousLinkPolicy.Warn,
+                sp.GetService<ILoggerFactory>()?.CreateLogger<VaultIndexer>()));
         services.TryAddSingletonOrNull<IVaultCatchUp>(
             VaultComponent.ManifestDefinition.Id,
             "index",

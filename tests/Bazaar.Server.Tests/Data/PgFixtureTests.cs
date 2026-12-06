@@ -48,6 +48,21 @@ public sealed class PgFixtureTests(DbA a, DbB b) : IClassFixture<DbA>, IClassFix
         Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
 
     [Fact]
+    public void Exit_time_dispose_gives_up_after_its_budget_instead_of_blocking()
+    {
+        var release = new TaskCompletionSource();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        var finished = PgSource.DisposeWithin(() => new ValueTask(release.Task), TimeSpan.FromMilliseconds(200));
+
+        Assert.False(finished);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5));
+        release.SetResult();
+        Assert.True(PgSource.DisposeWithin(() => ValueTask.CompletedTask, TimeSpan.FromSeconds(5)));
+        Assert.False(PgSource.DisposeWithin(() => throw new InvalidOperationException("gone"), TimeSpan.FromSeconds(5)));
+    }
+
+    [Fact]
     public async Task Each_class_gets_its_own_database()
     {
         SkipWithoutDatabase();

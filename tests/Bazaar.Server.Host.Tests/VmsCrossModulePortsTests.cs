@@ -1,4 +1,5 @@
-using Bazaar.Server.Host.Composition;
+using Bazaar.Server.AgentSafety;
+using Bazaar.Server.Vms;
 using Bazaar.Server.Vms.Kvm;
 using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.Vms.Ports;
@@ -18,12 +19,13 @@ public sealed class VmsCrossModulePortsTests
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(values ?? []).Build();
         var services = new ServiceCollection();
+        services.AddLogging();
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=unused"));
-        services.AddBazaarVmsPostgres();
-        services.AddBazaarVms(configuration);
-        // The host order: the backend components register first, then the router is built from them.
+        new VmsPostgresComponent().AddServices(services, configuration);
+        new VmsComponent().AddServices(services, configuration);
         new VmsKvmComponent().AddServices(services, configuration);
-        services.AddBazaarVmBackendRouter(configuration);
+        // The agent pauser's directory belongs to agent safety, which builds it over the Vms repository.
+        services.AddBazaarAgentSafetyModule(configuration);
         return services.BuildServiceProvider();
     }
 

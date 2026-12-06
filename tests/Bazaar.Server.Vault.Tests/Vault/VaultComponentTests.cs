@@ -1,5 +1,6 @@
 using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.RyuseiFuda.Kanban.Data;
+using Bazaar.RyuseiFuda.Postgres;
 using Bazaar.Server.Vault;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -54,6 +55,8 @@ public class VaultComponentTests
         services.AddSingleton(dataSource);
 
         services.AddCdaxModules(Config(), [new KanbanComponent(), new VaultComponent()]);
+        // The task store is the Postgres provider's, registered by the host next to the component (docs/design/04, neutral module plus provider).
+        services.AddBazaarRyuseiFudaPostgres(Config());
 
         using var provider = services.BuildServiceProvider();
         Assert.Same(dataSource, provider.GetRequiredService<NpgsqlDataSource>());

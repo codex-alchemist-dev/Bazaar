@@ -154,6 +154,9 @@ public interface IReimportService
     /// <summary>Verifies the token, diffs against the snapshot base and, with no conflict (or with commit-clean-first), writes clean fields. A rejection is a failed session, never an exception.</summary>
     ValueTask<ReimportSession> SubmitAsync(ReimportSubmission submission, CancellationToken ct);
 
+    /// <summary>The caller's own sessions that still wait for review, so a closed pane can resume (doc 76 section 7). Expired sessions are abandoned and left out.</summary>
+    ValueTask<IReadOnlyList<ReimportSession>> ListOpenAsync(Principal submittedBy, CancellationToken ct);
+
     /// <summary>Reads a session with its conflicts.</summary>
     ValueTask<ReimportSession?> GetAsync(Guid sessionId, CancellationToken ct);
 

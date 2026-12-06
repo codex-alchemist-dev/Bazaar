@@ -19,7 +19,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Bazaar.Server.Host.Tests;
 
-public sealed class HostApplicationTests
+public sealed class HostApplicationTests(MigratedGraphDb db) : IClassFixture<MigratedGraphDb>
 {
     /// <summary>
     /// The runnable app needs the GC notify source and the wire endpoint. Program.cs once registered a reader of them without
@@ -30,7 +30,8 @@ public sealed class HostApplicationTests
     {
         const string dbEnv = "BAZAAR_HOST_APP_TEST_DB";
         const string tokenEnv = "BAZAAR_HOST_APP_TEST_TOKEN";
-        Environment.SetEnvironmentVariable(dbEnv, "Host=localhost;Database=unused");
+        Assert.SkipWhen(MigratedGraphDb.Unsupported, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+        Environment.SetEnvironmentVariable(dbEnv, db.ConnectionString);
         Environment.SetEnvironmentVariable(tokenEnv, "dev-secret-for-graph-test");
         try
         {
@@ -45,6 +46,7 @@ public sealed class HostApplicationTests
                 ["Bazaar:DevAuth:TokenSecret"] = "env:" + tokenEnv,
             });
             builder.Services.AddBazaarHostApplication(builder.Configuration);
+            builder.Services.ReplaceKekProviderWithTestKek();
             using var host = builder.Build();
             var sp = host.Services;
 
@@ -70,9 +72,10 @@ public sealed class HostApplicationTests
             Assert.NotNull(sp.GetRequiredService<SiteAccessService>());
             Assert.Same(sp.GetRequiredService<IRateBucketStore>(), sp.GetRequiredService<IRateBucketStore>());
 
-            // The module host (doc 48 section 1) is in the graph and fails closed: nothing is packaged, so nothing is in force.
+            // The module host (doc 48 section 1) is in the graph and fails closed: the install owner-approval module replaces the deny-all default
+            // with the owner-key verifier, which refuses every signature until an owner key is enrolled.
             Assert.NotNull(sp.GetRequiredService<Bazaar.Server.ModuleHost.ModuleActivationHost>());
-            Assert.IsType<DenyAllOwnerApprovalVerifier>(sp.GetRequiredService<Bazaar.Install.Abstractions.IOwnerApprovalVerifier>());
+            Assert.IsType<Bazaar.Install.OwnerApproval.OwnerKeyApprovalVerifier>(sp.GetRequiredService<Bazaar.Install.Abstractions.IOwnerApprovalVerifier>());
             Assert.Contains(sp.GetServices<IHostedService>(), service => service is Bazaar.Server.ModuleHost.ModuleActivationHostedService);
             Assert.Contains(sp.GetServices<IHostedService>(), service => service is Bazaar.Server.ModuleHost.ModuleHealthPoller);
             // The display, density and browser pool components (doc 59) are in the graph; DisplayCompositionTests proves they refuse by default.
@@ -126,6 +129,7 @@ public sealed class HostApplicationTests
             var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder();
             builder.Configuration.AddInMemoryCollection(values);
             builder.Services.AddBazaarHostApplication(builder.Configuration);
+            builder.Services.ReplaceKekProviderWithTestKek();
             using var host = builder.Build();
 
             Assert.Equal(expected, host.Services.GetService<ITextSanitizer>() is not null);
