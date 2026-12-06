@@ -12,7 +12,6 @@ src/Bazaar.Server.Community/CommunityComponent.cs:InMemoryCommunityFreezeStore
 src/Bazaar.Server.CompanyMemory/CompanyMemoryComponent.cs:NullCompanyKnowledgeAudit
 src/Bazaar.Server.Components.Backup/BackupComponent.cs:InMemoryBackupRunLog
 src/Bazaar.Server.Diagnostics.Adapters/DiagnosticsModule.cs:InMemoryPendingAttachmentStore
-src/Bazaar.Server.GeneticMemory/GeneticMemoryComponent.cs:InMemoryGmtLedger
 src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubDeliveryStore
 src/Bazaar.Server.GitHub/GitHubRegistration.cs:InMemoryGitHubRateState
 src/Bazaar.Server.Health/HealthServerComponent.cs:InMemoryHealthReportStore
