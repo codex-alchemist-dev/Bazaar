@@ -92,6 +92,11 @@ public sealed class InstalledModulesService(
     private (Dictionary<string, bool> Choices, List<string> Problems) Plan(IReadOnlyCollection<string> selectedModuleIds)
     {
         var wanted = new HashSet<string>(selectedModuleIds, StringComparer.Ordinal);
+        if (wanted.Count == 0)
+        {
+            return (new Dictionary<string, bool>(StringComparer.Ordinal), ["The selection is empty."]);
+        }
+
         var next = new Dictionary<string, bool>(StringComparer.Ordinal);
         foreach (var m in _byId.Values)
         {

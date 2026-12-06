@@ -118,4 +118,18 @@ public sealed class InstalledModulesTests : IDisposable
         Assert.Null(svc.RenderSelection(["core", "b"], out var bad));
         Assert.Contains("b->a", bad);
     }
+
+    [Fact]
+    public async Task An_empty_selection_is_refused_and_writes_nothing()
+    {
+        var svc = Service(M("a"), M("opt", def: false));
+
+        var result = await svc.ApplySelectionAsync("user:dom", [], TestContext.Current.CancellationToken);
+
+        Assert.False(result.Committed);
+        Assert.Contains("The selection is empty.", result.Preview.Blockers);
+        Assert.False(File.Exists(Path.Combine(_dir, InstalledModulesFile.FileName)));
+        Assert.Null(svc.RenderSelection([], out var problems));
+        Assert.NotEmpty(problems);
+    }
 }

@@ -299,6 +299,19 @@ public sealed class PostgresModuleSelection(
     private static List<AdminSelectionProblem> Validate(IReadOnlyList<CatalogueModule> modules, HashSet<string> wanted)
     {
         var problems = new List<AdminSelectionProblem>();
+        if (modules.Count == 0)
+        {
+            // A catalogue that was never published would otherwise accept any selection, including none, and write an install set with everything off.
+            problems.Add(new AdminSelectionProblem("", "The module catalogue is empty; nothing can be selected."));
+            return problems;
+        }
+
+        if (wanted.Count == 0)
+        {
+            problems.Add(new AdminSelectionProblem("", "The selection is empty."));
+            return problems;
+        }
+
         var known = modules.ToDictionary(m => m.Id, StringComparer.Ordinal);
         foreach (var id in wanted.Order(StringComparer.Ordinal))
         {
