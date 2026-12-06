@@ -70,7 +70,7 @@ Constellation is the whole knowledge workspace, and it replaces three tools at o
 - **Reverse gravity layout.** The document you are reading becomes the centre. Everything else arranges itself around it, and the clusters move as you move. You are never looking at a fixed map.
 - **Vim-style navigation.** Keys move the centre. Navigating changes the layout itself, so a node becomes the centre of its own cluster, not just a camera move.
 - **Wiki-links and Markdown.** Notes are Markdown files with `[[wiki-links]]`, in a git repo. Every link is visible as an edge, so you can see what points at what.
-- **Fast on a GPU.** The renderer uses Vulkan with GPU instancing on capable machines, and Skia through Avalonia as the fallback. Level-of-detail keeps large graphs smooth.
+- **Fast on a GPU.** The renderer uses Vulkan with GPU instancing; where no Vulkan device is available the pane shows the accessible node list. Level-of-detail keeps large graphs smooth.
 
 *Status: the renderer contract, the Vulkan backend with present, the 2D pane and level-of-detail are shipped. The GPU benchmark is in review and the layout clustering is in flight.*
 
