@@ -56,7 +56,7 @@ public sealed class StorageBootstrapSubcommandTests : IDisposable
             "releaseChannel": "beta",
             "updatePolicy": { "security": "automatic", "other": "manual" }
           },
-          "database": { "postgresMajor": 18, "dataRoot": {{JsonSerializer.Serialize(DataRoot)}}, "gcPartitionCount": 16 },
+          "database": { "postgresMajor": 18, "dataRoot": {{JsonSerializer.Serialize(DataRoot)}} },
           {{storage}}
           "custody": {
             "kekProvider": "dpapi",
@@ -239,7 +239,7 @@ public sealed class StorageBootstrapSubcommandTests : IDisposable
         {
             Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Production");
             Assert.Throws<DataVolumeRefusedException>(() => new ServiceCollection().AddBazaarDataVolume(configuration));
-            Assert.Equal(78, BootRootPreflight.Check(configuration, TextWriter.Null));
+            Assert.Equal(78, new DataVolumePreflight().Run(configuration, TextWriter.Null));
         }
         finally
         {
@@ -258,7 +258,7 @@ public sealed class StorageBootstrapSubcommandTests : IDisposable
             var services = new ServiceCollection();
             services.AddBazaarDataVolume(configuration);
 
-            Assert.Equal(0, BootRootPreflight.Check(configuration, TextWriter.Null));
+            Assert.Equal(0, new DataVolumePreflight().Run(configuration, TextWriter.Null));
             Assert.Contains(services, d => d.ImplementationType == typeof(DataVolumeDevOptOutAudit));
             Assert.DoesNotContain(services, d => d.ServiceType == typeof(IDataVolumeGuard));
         }

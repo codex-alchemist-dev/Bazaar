@@ -35,6 +35,23 @@ public sealed class PaneStreamTerminalWireHubTests
     }
 
     [Fact]
+    public async Task An_opened_frame_naming_another_id_reaches_the_wire_of_the_stream_it_came_on()
+    {
+        var connection = new FakePaneConnection();
+        await using var hub = new PaneStreamTerminalWireHub(connection);
+        var request = hub.ForTerminal("req1");
+
+        // Doc 55, section 6.2: the server hands a new terminal's id back on the request stream. Output for another id stays dropped.
+        connection.Push("pane:req1", new TerminalOpened("srv-7", false, 1));
+        connection.Push("pane:req1", new TerminalOutput("srv-7", 1, _outputA));
+
+        var opened = Assert.IsType<TerminalOpened>(await Eventually.NextAsync(request.Incoming));
+        Assert.Equal("srv-7", opened.TerminalId);
+        await Eventually.TrueAsync(() => hub.DroppedFrames == 1);
+        Assert.False(request.Incoming.TryRead(out _));
+    }
+
+    [Fact]
     public async Task ForTerminal_returns_the_same_wire_while_it_lives()
     {
         await using var hub = new PaneStreamTerminalWireHub(new FakePaneConnection());

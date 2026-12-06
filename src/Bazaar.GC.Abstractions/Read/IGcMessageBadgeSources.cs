@@ -8,7 +8,7 @@ public readonly record struct GcBadgeAuthor(Guid AuthorId, string Kind);
 /// <summary>The role and model badge text of one author (doc 02, GC message badge fields). Each is null when unknown.</summary>
 /// <param name="Role"><c>owner</c>, <c>human</c> or an agent's free-text role.</param>
 /// <param name="Model">The agent's short model label such as <c>Haiku 5.5</c>; null for non-agents.</param>
-public sealed record GcAuthorBadge(string? Role, string? Model);
+public sealed record GcAuthorBadge(string? Role, string? Model, string? Name = null);
 
 /// <summary>
 /// Where the Gc module learns an author's role and model badge. Implemented outside the module over the agent store, so the

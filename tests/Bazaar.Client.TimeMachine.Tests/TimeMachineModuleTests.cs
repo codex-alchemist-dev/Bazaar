@@ -69,4 +69,51 @@ public class TimeMachineModuleTests
         Assert.IsType<GenericPaneViewModel>(pane);
         Assert.Single(reports);
     }
+
+    [Fact]
+    public void A_palette_open_with_no_model_shows_the_not_connected_replay_instead_of_a_generic_tree()
+    {
+        var reports = new List<string>();
+        var registry = PaneRegistry.Compose([TimeMachineModule.Pane], new PaneModuleContext(Report: reports.Add));
+
+        var pane = registry.Create(Descriptor("{}"));
+
+        var vm = Assert.IsType<ReplayScrubberViewModel>(pane);
+        Assert.False(vm.HasClient);
+        Assert.Empty(reports);
+    }
+
+    [Fact]
+    public void The_replay_pane_is_a_client_module_so_the_head_lists_its_palette_command()
+    {
+        var pane = Assert.IsAssignableFrom<IClientModule>(TimeMachinePanes.Modules[0]);
+
+        Assert.Equal([ReplayScrubberViewModel.PaneKind], pane.Manifest.PaneKinds);
+        Assert.Equal([TimeMachineModule.OpenCommandId], pane.Manifest.Commands);
+        Assert.True(ModuleManifestValidator.Validate(pane.Manifest).IsValid);
+    }
+
+    [Fact]
+    public void The_palette_command_brings_the_replay_pane_into_view()
+    {
+        var router = new CommandRouter();
+        var navigator = new RecordingNavigator();
+        PaneRegistry.Compose(
+            [TimeMachineModule.Pane],
+            new PaneModuleContext().With<ICommandRouter>(router).With<IPaneNavigator>(navigator));
+
+        Assert.True(router.TryInvoke(TimeMachineModule.OpenCommandId));
+        Assert.Equal([ReplayScrubberViewModel.PaneKind], navigator.Shown);
+    }
+
+    private sealed class RecordingNavigator : IPaneNavigator
+    {
+        public List<string> Shown { get; } = [];
+
+        public bool Show(string paneKind)
+        {
+            Shown.Add(paneKind);
+            return true;
+        }
+    }
 }

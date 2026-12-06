@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Gc;
 using Bazaar.Client.LayoutHost;
 using Bazaar.Client.Panes.Abstractions;
@@ -12,14 +14,38 @@ namespace Bazaar.Client.Linux;
 /// </summary>
 internal static class LinuxLayout
 {
-    /// <summary>The default tab order. With chat settings the GC pane leads, as it did when the window opened on it; otherwise the Dashboard does (doc 28).</summary>
-    public static string[] DefaultKinds(bool chatConfigured) => chatConfigured
-        ? [GcPaneViewModel.PaneKind, PaneKinds.Dashboard, PaneKinds.Constellation, PaneKinds.VaultSearch]
-        : [PaneKinds.Dashboard, PaneKinds.Constellation, GcPaneViewModel.PaneKind, PaneKinds.VaultSearch];
-
-    public static HeadLayoutResult Build(PaneRegistry registry, string stateDirectory, bool chatConfigured, Action<string> report)
+    /// <summary>
+    /// The default pane tabs (doc 41 section 4.9: GC rail, chat, pane tabs). The GC pane is not a tab: the head puts it beside the tabs as
+    /// the chat (<see cref="ChatKind"/>), with its list as the rail. The tabs open with the Dashboard, the Constellation and the Vault, then
+    /// carry every other pane the head composed, in the manifest's pager order (doc 30 section 1), so no shipped pane is unreachable.
+    /// </summary>
+    public static string[] DefaultKinds(PaneRegistry registry)
     {
+        ArgumentNullException.ThrowIfNull(registry);
+
+        string[] first = [PaneKinds.Dashboard, PaneKinds.Constellation, PaneKinds.VaultSearch];
+        return [.. first.Concat(registry.Kinds.Where(k => k != ChatKind && !first.Contains(k) && !_needsSelection.Contains(k)))];
+    }
+
+    /// <summary>
+    /// Panes that open on one repository, pull request, diff or mail the person picked first. They have no empty state to show in a tab, so they
+    /// stay out of the default tabs and open from the palette (the head's pane commands) with the thing chosen.
+    /// </summary>
+    private static readonly HashSet<string> _needsSelection = new(StringComparer.Ordinal) { PaneKinds.GitSolarSystem, "git.view", "git.prs", "git.pr", "git.diff", "bazaar.mail.approval" };
+
+    /// <summary>The pane kind shown beside the tabs as the chat.</summary>
+    public static string ChatKind => GcPaneViewModel.PaneKind;
+
+    public static HeadLayoutResult Build(PaneRegistry registry, string stateDirectory, PaneModelFeeds feeds, Action<string> report, PaneRefresh? refresh = null)
+    {
+        ArgumentNullException.ThrowIfNull(feeds);
+
         var user = HeadLayout.LoadUserLayout(Path.Combine(stateDirectory, HeadLayout.UserLayoutFileName), report);
-        return HeadLayout.Build(registry, user, DefaultKinds(chatConfigured), report);
+        // Panes the server describes open with its model, never an empty one (doc 28); the rest open with their own empty state.
+        Task<JsonElement>? Live(string kind) =>
+            feeds.Has(kind)
+                ? Task.Run(async () => (await feeds.ResolveOrFallbackAsync(kind, PaneTitles.For(kind), Bazaar.Client.PaneFeeds.PaneEmptyModels.For(kind), report).ConfigureAwait(false)).Model)
+                : null;
+        return HeadLayout.Build(registry, user, DefaultKinds(registry), report, emptyModel: Bazaar.Client.PaneFeeds.PaneEmptyModels.For, liveModel: Live, refresh: refresh);
     }
 }

@@ -8,6 +8,7 @@ namespace Bazaar.Client.PullRequests;
 /// <summary>
 /// Registers the pull-requests pane (<see cref="PaneKinds.PullRequests"/>) and the <c>nav.pulls</c> palette command. The head hands an
 /// <see cref="IPullRequestClient"/> through <see cref="PaneModuleContext.With{T}"/>; without one the pane shows its not-connected state.
+/// A head may also hand an <see cref="IOwnerActionGate"/> (the owner's signed merge path); without one every merge is refused.
 /// </summary>
 public sealed class PullRequestsPaneModule : IPaneModule, IClientModule
 {
@@ -54,7 +55,8 @@ public sealed class PullRequestsPaneModule : IPaneModule, IClientModule
 
         PaneCommandBindings.Open(context, OpenCommandId, PaneKinds.PullRequests);
         var client = context.Get<IPullRequestClient>();
-        registry.Register(PaneKinds.PullRequests, descriptor => new PullRequestsPaneViewModel(descriptor, client));
+        var gate = context.Get<IOwnerActionGate>();
+        registry.Register(PaneKinds.PullRequests, descriptor => new PullRequestsPaneViewModel(descriptor, client, gate));
         registry.RegisterView<PullRequestsPaneViewModel>(PullRequestsPaneView.Create);
     }
 }

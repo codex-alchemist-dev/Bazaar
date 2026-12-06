@@ -1,4 +1,3 @@
-using Cdax.Setup;
 using System.Text.Json.Nodes;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Audit.Db;
@@ -6,7 +5,9 @@ using Bazaar.Server.Settings;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Bazaar.Server.Setup.Postgres;
+using Bazaar.Setup.Naming;
 using Bazaar.Testing.Postgres;
+using Cdax.Setup;
 using Npgsql;
 
 namespace Bazaar.Server.Setup.Postgres.Tests;
@@ -30,7 +31,7 @@ public sealed class InstallSettingsApplyTests
             "releaseChannel": "beta",
             "updatePolicy": { "security": "automatic", "other": "manual" }
           },
-          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar", "gcPartitionCount": 16 },
+          "database": { "postgresMajor": 18, "dataRoot": "C:\\ProgramData\\Bazaar" },
           "custody": {
             "kekProvider": "dpapi",
             "kekRef": "dpapi:C:\\ProgramData\\Bazaar\\kek.bin",
@@ -60,7 +61,7 @@ public sealed class InstallSettingsApplyTests
         }
         """;
 
-    private static SetupPlan Plan() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known).Plan!;
+    private static SetupPlan Plan() => SetupPlanLoader.Load(_plan, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
     private static SetupApplier Applier(NpgsqlDataSource dataSource, params ISetupStep[] extra)
     {

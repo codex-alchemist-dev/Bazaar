@@ -39,8 +39,53 @@ public static class BuiltInMailFloors
     /// <summary>Open connections per client address (the shipped default; settings may only lower it).</summary>
     public const int MaxConnectionsPerIp = 10;
 
-    /// <summary>Open connections across all clients and both listeners.</summary>
+    /// <summary>Open connections across all clients and all listeners.</summary>
     public const int MaxConnectionsGlobal = 200;
+
+    /// <summary>IMAP: longest command line, in bytes, excluding the CRLF.</summary>
+    public const int ImapMaxLineBytes = 8192;
+
+    /// <summary>IMAP: largest literal accepted (LOGIN and SEARCH only). A larger one is refused before any byte of it is read.</summary>
+    public const int ImapMaxLiteralBytes = 4096;
+
+    /// <summary>IMAP: failed (tagged NO or BAD) commands before the connection closes.</summary>
+    public const int ImapMaxFailedCommands = 100;
+
+    /// <summary>IMAP: longest a session lasts, whatever the client does.</summary>
+    public static readonly TimeSpan ImapMaxSession = TimeSpan.FromMinutes(30);
+
+    /// <summary>IMAP: longest the server waits for the next command from a quiet client.</summary>
+    public static readonly TimeSpan ImapIdleCap = TimeSpan.FromMinutes(29);
+
+    /// <summary>IMAP: longest one IDLE lasts.</summary>
+    public static readonly TimeSpan ImapIdleMax = TimeSpan.FromMinutes(30);
+
+    /// <summary>IMAP: longest a write may block before the connection is dropped.</summary>
+    public static readonly TimeSpan ImapWriteTimeout = TimeSpan.FromSeconds(60);
+
+    /// <summary>IMAP: longest the rest of a line or literal may take once its first byte arrived.</summary>
+    public static readonly TimeSpan ImapPartialCommandWait = TimeSpan.FromSeconds(60);
+
+    /// <summary>IMAP: most messages one FETCH, STORE or SEARCH command may touch when it asks for no message body.</summary>
+    public const int ImapMaxFetchMessages = 5000;
+
+    /// <summary>IMAP: most messages one FETCH may touch when it asks for message bodies (each one is read whole into memory).</summary>
+    public const int ImapMaxFetchBodies = 50;
+
+    /// <summary>
+    /// IMAP: most messages one FETCH may touch when it asks for ENVELOPE or BODYSTRUCTURE and for no message text (each one is read
+    /// and parsed, then dropped, so a mail client can list a screenful of messages in one command).
+    /// </summary>
+    public const int ImapMaxFetchStructures = 200;
+
+    /// <summary>IMAP: most messages a SELECT keeps in the session's view. When a folder holds more, the newest are kept.</summary>
+    public const int ImapMaxViewMessages = 100_000;
+
+    /// <summary>IMAP: most messages SEARCH SUBJECT reads headers of in one command. More candidates answer NO.</summary>
+    public const int ImapMaxHeaderScan = 200;
+
+    /// <summary>IMAP: the default port (implicit TLS; there is no plaintext IMAP listener).</summary>
+    public const int ImapDefaultPort = 993;
 }
 
 /// <summary>

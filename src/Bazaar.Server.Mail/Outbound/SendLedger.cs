@@ -6,8 +6,9 @@ namespace Bazaar.Server.Mail;
 /// In-memory <see cref="ISendLedger"/>. Remembers receipts by idempotency key so a repeated key returns the first receipt
 /// without sending again. The durable copy is mail_outbound (doc 22); a durable ledger replaces this one behind the same seam.
 /// </summary>
-public sealed class SendLedger : ISendLedger
+public sealed class SendLedger(IEnumerable<IMailSendGate>? gates = null) : ISendLedger
 {
+    private readonly IMailSendGate[] _gates = gates is null ? [] : [.. gates];
     private readonly ConcurrentDictionary<string, SendReceipt> _receipts = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, Lazy<Task<SendReceipt>>> _inFlight = new(StringComparer.Ordinal);
 
@@ -41,6 +42,16 @@ public sealed class SendLedger : ISendLedger
     {
         try
         {
+            // A caller that passed the Find above can reach here after an earlier flight finished and left the map. The receipt is
+            // already recorded then, and sending again would send twice.
+            if (_receipts.TryGetValue(key, out var existing)) return existing with { AlreadySent = true };
+
+            // A held send is not sent and records nothing, so a retry with the same key sends it once the gate opens.
+            foreach (var gate in _gates)
+            {
+                if (!await gate.MaySendAsync(ct)) throw new MailSendHeldException();
+            }
+
             var receipt = await send(ct);
             return Record(receipt with { IdempotencyKey = key, AlreadySent = false });
         }

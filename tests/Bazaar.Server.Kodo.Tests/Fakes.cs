@@ -1,5 +1,5 @@
-using Cdax.Kodo.Contracts;
 using Cdax.Kodo.Anchoring;
+using Cdax.Kodo.Contracts;
 using Cdax.Kodo.Journal;
 using Cdax.Kodo.Probes.Host;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -65,8 +65,8 @@ internal static class Make
 {
     public static readonly DateTimeOffset Start = new(2026, 11, 22, 12, 0, 0, TimeSpan.Zero);
 
-    public static KodoMonitor Monitor(FakeReadings readings, FakeTimeProvider time, IKodoStreamPublisher? publisher = null, KodoServerOptions? options = null, IKodoJournalStore? store = null, IKodoCheckpointStore? checkpoints = null) =>
-        new(options ?? new KodoServerOptions(), readings, publisher ?? new NullKodoStreamPublisher(), time, NullLogger<KodoMonitor>.Instance, store, checkpoints);
+    public static KodoMonitor Monitor(FakeReadings readings, FakeTimeProvider time, IKodoStreamPublisher? publisher = null, KodoServerOptions? options = null, IKodoJournalStore? store = null, IKodoCheckpointStore? checkpoints = null, KodoAlertService? alerts = null) =>
+        new(options ?? new KodoServerOptions(), readings, publisher ?? new NullKodoStreamPublisher(), time, NullLogger<KodoMonitor>.Instance, store, checkpoints, alerts);
 
     public static FakeTimeProvider Clock() => new(Start);
 }

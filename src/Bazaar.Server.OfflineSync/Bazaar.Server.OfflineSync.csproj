@@ -15,4 +15,9 @@
     <ProjectReference Include="..\Bazaar.OfflineSync.Abstractions\Bazaar.OfflineSync.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Vault.Abstractions\Bazaar.Vault.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Http.Auth.Abstractions\Bazaar.Server.Http.Auth.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Http.RateLimiting.Abstractions\Bazaar.Http.RateLimiting.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Wire.Abstractions\Bazaar.Server.Wire.Abstractions.csproj" />
+  </ItemGroup>
 </Project>

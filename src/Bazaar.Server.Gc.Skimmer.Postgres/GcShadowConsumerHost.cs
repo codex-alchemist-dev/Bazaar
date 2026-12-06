@@ -1,4 +1,6 @@
 using System.Threading.Channels;
+using Bazaar.Server.Skimmer.Labels;
+using Bazaar.Server.Skimmer.Promotion;
 using Bazaar.Server.Skimmer.Shadow;
 using Bazaar.Server.Wire.Sync;
 using Microsoft.Extensions.Hosting;
@@ -25,7 +27,9 @@ public sealed partial class GcShadowConsumerHost(
     ShadowConsumer consumer,
     NpgsqlDataSource dataSource,
     GcShadowConsumerOptions options,
-    ILogger<GcShadowConsumerHost> logger) : BackgroundService
+    ILogger<GcShadowConsumerHost> logger,
+    OutcomeLabelService? outcomes = null,
+    PromotionConsumer? live = null) : BackgroundService
 {
     private const string _membersSql = """
         SELECT principal_id FROM gc_member_current WHERE gc_id = $1 AND left_seq IS NULL AND principal_id = ANY($2)
@@ -134,11 +138,17 @@ public sealed partial class GcShadowConsumerHost(
         {
             var agents = await directory.ListAsync(ct).ConfigureAwait(false);
             var members = await MemberAgentsAsync(gcId, [.. agents.Select(a => a.Agent.AgentId)], ct).ConfigureAwait(false);
+            // Promotion is live only in defer mode, with every part of the guard in place (doc 13, "Modes"). Otherwise the pass is the shadow
+            // pass, so a defer setting that is not (yet) allowed keeps measuring instead of doing nothing, and the default mode never
+            // reaches the guard or the live consumer.
+            var promote = options.Settings.Mode == SkimmerMode.Defer && live is not null
+                && await live.IsLiveAsync(ct).ConfigureAwait(false);
+            var shadowSettings = options.Settings.Mode == SkimmerMode.Defer ? options.Settings with { Mode = SkimmerMode.Shadow } : options.Settings;
             foreach (var entry in agents.Where(a => members.Contains(a.Agent.AgentId)))
             {
-                recorded += await consumer
-                    .RunOnceAsync(gcId, entry.Agent, options.Settings, options.QueueDepthLimit, options.BatchSize, ct)
-                    .ConfigureAwait(false);
+                recorded += promote
+                    ? await live!.RunOnceAsync(gcId, entry.Agent, options.Settings, options.QueueDepthLimit, options.BatchSize, ct).ConfigureAwait(false)
+                    : await consumer.RunOnceAsync(gcId, entry.Agent, shadowSettings, options.QueueDepthLimit, options.BatchSize, ct).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -146,8 +156,31 @@ public sealed partial class GcShadowConsumerHost(
             LogPassFailed(logger, ex, gcId);
         }
 
+        await LabelOutcomesAsync(gcId, ct).ConfigureAwait(false);
         return recorded;
     }
+
+    /// <summary>
+    /// Writes <c>outcome</c> labels for decisions of this GC whose attention window has closed (doc 13, "Measurement"). A failure is
+    /// logged and never fails the pass: labels are measurement, not part of the gate.
+    /// </summary>
+    private async Task LabelOutcomesAsync(Guid gcId, CancellationToken ct)
+    {
+        if (outcomes is null)
+            return;
+
+        try
+        {
+            await outcomes.RunOnceAsync(gcId, TimeProvider.System.GetUtcNow(), options.BatchSize, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogOutcomeFailed(logger, ex, gcId);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Outcome labelling for GC {GcId} failed; the next pass retries.")]
+    private static partial void LogOutcomeFailed(ILogger logger, Exception exception, Guid gcId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Shadow pass for GC {GcId} failed; the next notification retries from the cursor.")]
     private static partial void LogPassFailed(ILogger logger, Exception exception, Guid gcId);

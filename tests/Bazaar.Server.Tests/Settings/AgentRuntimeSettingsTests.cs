@@ -1,3 +1,4 @@
+using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Server.Agents.Settings;
 using Bazaar.Server.Settings;
@@ -8,7 +9,7 @@ namespace Bazaar.Server.Tests.Settings;
 /// <summary>The <c>runtime.*</c> keys from doc 06: defaults, scope, approval and registration (database-free).</summary>
 public sealed class AgentRuntimeSettingsTests
 {
-    private static readonly SettingActor _operator = new("operator", SettingRole.Operator);
+    private static readonly SettingActor _operator = new(Principal.User("operator"), SettingRole.Operator);
 
     /// <summary>Outcome of a write of <paramref name="value"/> by an operator, in wire form.</summary>
     private static SettingWriteOutcome Outcome<T>(SettingKey<T> key, T value) =>
@@ -27,7 +28,7 @@ public sealed class AgentRuntimeSettingsTests
     [Fact]
     public void Budgets_are_per_agent_and_default_to_doc_06_values()
     {
-        Assert.Equal(SettingScope.Agent, AgentRuntimeSettings.BudgetSystemTokensKey.Scope);
+        Assert.Equal(BazaarSettingScopes.Agent, AgentRuntimeSettings.BudgetSystemTokensKey.Scope);
         Assert.Equal(4000, AgentRuntimeSettings.BudgetSystemTokensKey.Default);
         Assert.Equal(2000, AgentRuntimeSettings.BudgetTaskTokensKey.Default);
         Assert.Equal(12000, AgentRuntimeSettings.BudgetBackreadTokensKey.Default);

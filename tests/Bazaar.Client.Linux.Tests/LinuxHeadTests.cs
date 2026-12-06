@@ -3,10 +3,15 @@ using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
 using Bazaar.Client.Council;
+using Bazaar.Client.GeneticMemory.Avalonia;
 using Bazaar.Client.Kodo;
 using Bazaar.Client.Linux;
 using Bazaar.Client.Linux.Updates;
+using Bazaar.Client.PaneFeeds;
+using Bazaar.Client.Panes.Abstractions;
+using Bazaar.Client.Portability.Avalonia;
 using Bazaar.Client.Presence;
+using Bazaar.Client.TimeMachine;
 using Bazaar.Contracts.Panes;
 
 namespace Bazaar.Client.Linux.Tests;
@@ -35,6 +40,38 @@ public sealed class LinuxHeadTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Default_tabs_carry_every_composed_pane_but_the_chat()
+    {
+        await using var head = Create();
+
+        var kinds = LinuxLayout.DefaultKinds(head.Registry);
+
+        Assert.Equal([PaneKinds.Dashboard, PaneKinds.Constellation, PaneKinds.VaultSearch], kinds.Take(3));
+        Assert.DoesNotContain(LinuxLayout.ChatKind, kinds);
+        foreach (var kind in new[] { PaneKinds.Hive, PaneKinds.Council, PaneKinds.Settings, PaneKinds.Calendar, PaneKinds.Org, PaneKinds.Terminal, PaneKinds.Alerts })
+        {
+            Assert.Contains(kind, kinds);
+        }
+
+        Assert.Equal(kinds.Length, kinds.Distinct(StringComparer.Ordinal).Count());
+    }
+
+    [AvaloniaFact]
+    public async Task Every_default_tab_opens_with_its_empty_model_without_the_generic_fallback()
+    {
+        await using var head = Create();
+
+        // These panes need a provider or repository name that only the user or the server can give, so they have no valid empty model.
+        string[] needsServerContext = [PaneKinds.GitSolarSystem, "git.prs", "git.pr", "git.diff"];
+        foreach (var kind in LinuxLayout.DefaultKinds(head.Registry).Where(k => !needsServerContext.Contains(k)))
+        {
+            var pane = head.Registry.Create(new PaneDescriptor(kind, kind, string.Empty, PaneEmptyModels.For(kind)));
+
+            Assert.False(pane is GenericPaneViewModel, $"{kind} rendered generically with its empty model");
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Registry_has_the_shipped_panes_with_unique_kinds()
     {
         await using var head = Create();
@@ -45,7 +82,9 @@ public sealed class LinuxHeadTests : IDisposable
             PaneKinds.InterruptStack, PaneKinds.ColdArchive, PaneKinds.Terminal,
             PaneKinds.AgentAnalytics, PaneKinds.Presence, PaneKinds.KodoStatus, PaneKinds.KodoFleet,
             PaneKinds.Settings, PaneKinds.GitSolarSystem, "git.view", "git.prs", "git.pr", "git.diff",
+            PaneKinds.Health, PaneKinds.Twin, PaneKinds.Archive, PaneKinds.CompanyMemory, PaneKinds.Hive,
             PaneKinds.TalentPool, PaneKinds.Souls, PaneKinds.PullRequests,
+            ReplayScrubberViewModel.PaneKind, GeneticMemoryReviewPaneViewModel.PaneKind, PortabilityImportPaneViewModel.PaneKind,
         ];
         foreach (var kind in expected)
         {
@@ -53,6 +92,10 @@ public sealed class LinuxHeadTests : IDisposable
         }
 
         Assert.Equal(head.Registry.Kinds.Count, head.Registry.Kinds.Distinct(StringComparer.Ordinal).Count());
+        // The phone approvals pane is not a desktop pane, and bazaar.analytics duplicates bazaar.agent-analytics (doc 25, Modules and client panels).
+        Assert.False(head.Registry.Contains(PaneKinds.Approvals));
+        Assert.False(head.Registry.Contains(PaneKinds.Analytics));
+        Assert.Contains(head.Loaded.Loaded, manifest => manifest.Id == PaneKinds.Hive);
     }
 
     [AvaloniaFact]
@@ -74,7 +117,7 @@ public sealed class LinuxHeadTests : IDisposable
 
             var pane = head.Registry.Create(new PaneDescriptor(kind, kind, string.Empty, JsonSerializer.SerializeToElement(new { })));
             Assert.True(head.Registry.TryBuildView(pane, out var view), kind);
-            Assert.IsAssignableFrom<StackPanel>(view);
+            Assert.IsAssignableFrom<Avalonia.Controls.Control>(view);
         }
 
         Assert.IsType<KodoStatusPane>(head.Registry.Create(new PaneDescriptor(PaneKinds.KodoStatus, "Kodo status", string.Empty, JsonSerializer.SerializeToElement(new { }))));
@@ -108,6 +151,21 @@ public sealed class LinuxHeadTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task The_time_machine_genetic_memory_and_import_palette_commands_open_their_panes()
+    {
+        await using var head = Create();
+
+        await head.RunCommandAsync(TimeMachineModule.OpenCommandId);
+        Assert.Equal(ReplayScrubberViewModel.PaneKind, head.ShownKind);
+
+        await head.RunCommandAsync(GeneticMemoryReviewPaneModule.ReviewCommandId);
+        Assert.Equal(GeneticMemoryReviewPaneViewModel.PaneKind, head.ShownKind);
+
+        await head.RunCommandAsync(PortabilityImportPaneModule.ImportCommandId);
+        Assert.Equal(PortabilityImportPaneViewModel.PaneKind, head.ShownKind);
+    }
+
+    [AvaloniaFact]
     public async Task Opens_on_the_dashboard_and_navigates_between_panes()
     {
         await using var head = Create();
@@ -125,7 +183,7 @@ public sealed class LinuxHeadTests : IDisposable
     {
         await using var head = Create();
 
-        Assert.Single(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.TabControl>());
+        Assert.Single(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.Grid>(), g => g.Name == Bazaar.Client.LayoutHost.LayoutRenderer.TabsName);
     }
 
     [AvaloniaFact]
@@ -133,7 +191,7 @@ public sealed class LinuxHeadTests : IDisposable
     {
         await using var head = Create("--cold-archive");
 
-        Assert.Empty(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.TabControl>());
+        Assert.DoesNotContain(head.Window.GetLogicalDescendants().OfType<Avalonia.Controls.Grid>(), g => g.Name == Bazaar.Client.LayoutHost.LayoutRenderer.TabsName);
     }
 
     [AvaloniaFact]

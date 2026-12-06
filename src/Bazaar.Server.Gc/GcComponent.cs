@@ -1,4 +1,5 @@
 using Bazaar.Server.Agents.Turns.Context;
+using Bazaar.Server.Gc.Mentions;
 using Bazaar.Server.Gc.Read;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Sync;
@@ -47,9 +48,13 @@ public sealed class GcComponent : ICdaxModule
         services.AddSingleton<IContextSource>(sp => new GcContextSource(
             sp.GetRequiredService<IGcAgentContextReader>(),
             sp.GetRequiredService<IGcReadAccess>(),
-            sp.GetRequiredService<GcContextOptions>()));
+            sp.GetService<GcContextOptions>() ?? new GcContextOptions()));
 
         // The Gc settings keys, contributed to the registry the host composes.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, GcSettingContribution>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<Bazaar.Server.Blobs.IBlobSizeLimit, GcBlobSizeLimit>());
+        services.TryAddSingleton<IGcMessageLimit, GcMessageLimit>();
+        services.TryAddSingleton<IBroadcastLimitSource, GcBroadcastLimitSource>();
+        services.TryAddSingleton(sp => new BroadcastMentionService(sp.GetService<IBroadcastLimitSource>(), sp.GetService<IBroadcastRateCounter>()));
     }
 }

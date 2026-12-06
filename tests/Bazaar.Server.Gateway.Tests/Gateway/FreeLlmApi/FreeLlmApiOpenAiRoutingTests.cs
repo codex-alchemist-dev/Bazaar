@@ -37,6 +37,8 @@ public sealed class FreeLlmApiOpenAiRoutingTests
         var services = new ServiceCollection();
         services.AddSingleton(new HttpClient());
         services.AddSingleton(TimeProvider.System);
+        // Stands in for the gateway module, whose registry reads the adapter registrations.
+        services.AddSingleton<Bazaar.Server.Gateway.Policy.IGatewayDirectory, Degradation.StubGatewayDirectory>();
         services.AddCdaxModules(configuration, [new OpenAiChatAdapterComponent(), new FreeLlmApiComponent()]);
         return services;
     }

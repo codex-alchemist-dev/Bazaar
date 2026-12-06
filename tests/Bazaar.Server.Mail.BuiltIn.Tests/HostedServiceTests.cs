@@ -45,12 +45,14 @@ public class HostedServiceTests
     {
         [BuiltInMailSettings.SmtpPort.Name] = 0,
         [BuiltInMailSettings.SubmissionPort.Name] = 0,
+        [BuiltInMailSettings.ImapPort.Name] = 0,
     };
 
     private static (BuiltInMailHostedService Service, BuiltInMailState State, FixedActivation Activation, ServiceCollection Services) Build(
         bool active = true,
         bool certificate = true,
         bool store = true,
+        bool readStore = true,
         bool wideApproved = false,
         Dictionary<string, object>? settings = null)
     {
@@ -62,6 +64,11 @@ public class HostedServiceTests
         if (store)
         {
             services.AddSingleton<IMailboxStore>(new InMemoryMailboxStore());
+        }
+
+        if (readStore)
+        {
+            services.AddSingleton<IMailboxReadStore>(new InMemoryReadStore());
         }
 
         if (certificate)
@@ -188,6 +195,31 @@ public class HostedServiceTests
         await service.ReconcileAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(BuiltInMailStatus.Failed, state.Current.Status);
+        Assert.Equal(HealthStatus.Fail, (await ReadinessAsync(state)).Status);
+    }
+
+    [Fact]
+    public async Task Without_a_read_store_the_imap_listener_stays_down_and_the_module_is_unhealthy_while_smtp_runs()
+    {
+        var (service, state, _, _) = Build(readStore: false);
+
+        await service.ReconcileAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(BuiltInMailStatus.ImapUnavailable, state.Current.Status);
+        Assert.Equal(HealthStatus.Fail, (await ReadinessAsync(state)).Status);
+    }
+
+    [Fact]
+    public async Task An_imap_port_that_is_already_taken_leaves_smtp_up_and_reports_the_module_unhealthy()
+    {
+        using var taken = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        taken.Start();
+        var settings = new Dictionary<string, object>(_ephemeralPorts) { [BuiltInMailSettings.ImapPort.Name] = ((System.Net.IPEndPoint)taken.LocalEndpoint).Port };
+        var (service, state, _, _) = Build(settings: settings);
+
+        await service.ReconcileAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(BuiltInMailStatus.ImapUnavailable, state.Current.Status);
         Assert.Equal(HealthStatus.Fail, (await ReadinessAsync(state)).Status);
     }
 

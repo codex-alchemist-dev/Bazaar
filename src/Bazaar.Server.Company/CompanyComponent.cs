@@ -17,7 +17,8 @@ public sealed class CompanyComponent : ICdaxModule
         Id: "company",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: [],
+        // The setup steps write audit entries and must not run without the audit trail, so audit is a hard edge (section 4.3, case A).
+        DependsOn: ["audit"],
         Provides: ["feature:company"],
         Description: "Company feature: the company profile and owner setup steps. Its services are registered by the host.",
         Tags: ["company", "setup"]);

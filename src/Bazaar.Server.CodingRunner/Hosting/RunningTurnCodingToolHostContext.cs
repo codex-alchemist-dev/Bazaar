@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns;
+using Bazaar.Server.CodingEdit;
 using Bazaar.Server.CodingGit;
 using Bazaar.Server.CodingRunner;
 using Bazaar.Server.CodingRunner.Handlers;
@@ -204,6 +206,26 @@ public sealed class RunningTurnCodingToolHostContext : ICodingToolHostContext
     }
 }
 
+/// <summary>
+/// The tool host context when the running-turn index (agent turns module) is not installed. It finds no worktree and no parent, so
+/// every tool that needs one refuses the call, and it names no model, so a commit fails with <see cref="PartUnavailableException"/>.
+/// </summary>
+/// <param name="part">What is missing.</param>
+internal sealed class UnavailableCodingToolHostContext(DegradedPart part) : ICodingToolHostContext
+{
+    /// <inheritdoc />
+    public CodingWorktree? FindWorktree(string worktreeKey) => null;
+
+    /// <inheritdoc />
+    public ModelIdentity CommitModelFor(string agentId) => throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public string ModelIdFor(string agentId) => throw new PartUnavailableException(part);
+
+    /// <inheritdoc />
+    public ParentContext? ParentFor(CodingToolCall toolCall) => null;
+}
+
 /// <summary>Registration for the worktree-files source and the tool host context.</summary>
 public static class CodingToolHostContextExtensions
 {
@@ -220,11 +242,29 @@ public static class CodingToolHostContextExtensions
         services.TryAddSingleton<CodingWorktreeRegistry>();
         services.TryAddSingleton<ICodingWorktreeDirectory>(sp => sp.GetRequiredService<CodingWorktreeRegistry>());
         services.TryAddSingleton<ICodingAgentModels>(models);
-        services.TryAddSingleton<IWorktreeFilesSource>(sp => new WorktreeFilesSource(sp.GetRequiredService<IWorkShareLayout>()));
-        services.TryAddSingleton<ICodingToolHostContext>(sp => new RunningTurnCodingToolHostContext(
-            sp.GetRequiredService<IRunningTurnIndex>(),
-            sp.GetRequiredService<ICodingWorktreeDirectory>(),
-            sp.GetRequiredService<ICodingAgentModels>()));
+        // The work-share layout belongs to another module. Without it no worktree files are reachable (fail closed), so read and list find nothing.
+        services.TryAddSingletonOrUnavailable<IWorktreeFilesSource>(
+            "coding-runner",
+            "worktree-files",
+            [typeof(IWorkShareLayout)],
+            sp => new WorktreeFilesSource(sp.GetRequiredService<IWorkShareLayout>()),
+            _ => new NoWorktreeFilesSource());
+        services.TryAddSingletonOrUnavailable<ICodingToolHostContext>(
+            "coding-runner",
+            "tool-host-context",
+            [typeof(IRunningTurnIndex)],
+            sp => new RunningTurnCodingToolHostContext(
+                sp.GetRequiredService<IRunningTurnIndex>(),
+                sp.GetRequiredService<ICodingWorktreeDirectory>(),
+                sp.GetRequiredService<ICodingAgentModels>()),
+            part => new UnavailableCodingToolHostContext(part));
         return services;
     }
+}
+
+/// <summary>The worktree files source when the work-share layout is not installed: no worktree has files, so no file tool reads or lists anything.</summary>
+internal sealed class NoWorktreeFilesSource : IWorktreeFilesSource
+{
+    /// <inheritdoc />
+    public IWorktreeFiles? FilesFor(CodingWorktree worktree) => null;
 }

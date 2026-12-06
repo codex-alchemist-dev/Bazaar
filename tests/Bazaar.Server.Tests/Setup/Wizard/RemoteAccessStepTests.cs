@@ -1,6 +1,7 @@
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup.Wizard;
 
@@ -11,7 +12,7 @@ public sealed class RemoteAccessStepTests
     private const string _backup = "file:/mnt/backup/bazaar";
 
     private static string[] Answers(params string[] remote) =>
-        ["Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "", "", .. remote, ""];
+        ["Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "", "", "", .. remote, ""];
 
     private static WizardQuestion Question(string id) =>
         RemoteAccessStep.Create().Questions.Single(question => question.Id == id);
@@ -89,13 +90,13 @@ public sealed class RemoteAccessStepTests
 
         public SetupWizardReview DryRun(IReadOnlyList<string> setArguments)
         {
-            var merged = SetupDoorOverlay.Merge(null, setArguments, _noEnvironment, _catalog);
+            var merged = SetupDoorOverlay.Merge(null, setArguments, _noEnvironment, _catalog, BazaarSetupNaming.Options);
             if (merged.MergedJson is null)
             {
                 return new SetupWizardReview((int)SetupExitCode.InvalidInput, null, ["Error"]);
             }
 
-            var load = SetupPlanLoader.Load(merged.MergedJson, _catalog);
+            var load = SetupPlanLoader.Load(merged.MergedJson, _catalog, BazaarSetupNaming.Options);
             return new SetupWizardReview((int)load.ExitCode, load.Plan is null ? null : load.PlanHash, [$"Plan hash: {load.PlanHash}"]);
         }
 

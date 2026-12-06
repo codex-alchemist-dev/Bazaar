@@ -22,6 +22,15 @@ public class GarnetRegistrationTests
     }
 
     [Fact]
+    public void Valkey_is_only_a_soft_edge_because_the_two_providers_are_alternatives()
+    {
+        var manifest = new GarnetComponent().Manifest;
+
+        Assert.Empty(manifest.DependsOn);
+        Assert.Contains("valkey", manifest.Soft);
+    }
+
+    [Fact]
     public void Manifest_tags_come_from_the_dependency_tag_source()
     {
         Assert.Equal(["Deps", "3rd party"], GarnetComponent.Tags);

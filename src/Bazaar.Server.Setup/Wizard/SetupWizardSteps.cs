@@ -1,4 +1,5 @@
 using System.Globalization;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Setup;
@@ -29,7 +30,7 @@ public static class SetupWizardSteps
     private const string _windowsProvider = "dpapi";
     private const string _requiredMessage = "This answer is required.";
 
-    private static readonly string[] _releaseChannels = ["alpha", "beta", "stable", "ltsc", "latest-commit"];
+    private static readonly string[] _releaseChannels = ["ltsc", "stable", "beta", "nightly"];
     private static readonly string[] _kekProviders = ["env", "file", "dpapi", "systemd-creds"];
     private static readonly string[] _identityKekProviders = ["file", "dpapi", "openbao", "tpm"];
     private static readonly string[] _statusBinds = ["loopback", "lan", "tailscale"];
@@ -214,6 +215,7 @@ public static class SetupWizardSteps
         ModelSourcesStep.Create(),
         EmailStep(),
         ScamMailStep(),
+        AlertTiersStep.Create(),
         RemoteAccessStep.Create(),
     ];
 
@@ -249,6 +251,7 @@ public static class SetupWizardSteps
         return question.Id switch
         {
             "email.backend" or ScamMailConsiderQuestionId => IsYes(answers, EmailEnabledQuestionId),
+            AlertTiersStep.TiersQuestionId => IsYes(answers, AlertTiersStep.ChangeQuestionId),
             ScamMailAcknowledgeQuestionId => IsYes(answers, EmailEnabledQuestionId) && IsYes(answers, ScamMailConsiderQuestionId),
             _ => true,
         };
@@ -329,11 +332,18 @@ public static class SetupWizardSteps
             && planHash.StartsWith(typed, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>The module list as a JSON array of the chosen names, with Bazaar.GC first. Names are constants, so no escaping is needed.</summary>
+    /// <summary>The module list as a JSON array of the chosen optional names, with Bazaar.GC first; "[]" when none is chosen. Names are constants, so no escaping is needed.</summary>
     private static string JoinModules(IReadOnlyList<string> chosen)
     {
+        var optional = chosen.Where(module => module != AlwaysModule).ToList();
+        if (optional.Count == 0)
+        {
+            // Bazaar.GC is always present, so naming it alone asks for nothing. The default plan stays empty and is not held.
+            return "[]";
+        }
+
         var all = new List<string> { AlwaysModule };
-        all.AddRange(chosen.Where(module => module != AlwaysModule));
+        all.AddRange(optional);
         return "[" + string.Join(",", all.Select(module => "\"" + module + "\"")) + "]";
     }
 
@@ -368,7 +378,7 @@ public static class SetupWizardSteps
         {
             Prompt = $"Key reference for {provider}, such as {ExampleReference(provider)}",
             Hint = message,
-            Validate = text => SecretReferences.IsValid(text, [family]) ? null : message,
+            Validate = text => SecretReferences.IsValid(text, [family], BazaarSetupNaming.Options) ? null : message,
             Refine = null,
         };
     }

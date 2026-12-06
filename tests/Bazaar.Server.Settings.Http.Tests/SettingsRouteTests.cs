@@ -1,3 +1,4 @@
+using Bazaar.Server.Settings;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -48,7 +49,7 @@ public sealed class SettingsRouteTests : IAsyncLifetime
 
             var evaluation = definition.Evaluate(actor, value);
             await audit.AppendAsync(
-                new SettingChangeAudit(key, definition.Scope, scopeId, actor.Id, evaluation.Outcome, null, evaluation.ValueJson, evaluation.Reason),
+                new SettingChangeAudit(key, definition.Scope, scopeId, actor.Action, evaluation.Outcome, null, evaluation.ValueJson, evaluation.Reason),
                 cancellationToken);
             if (evaluation.Outcome == SettingWriteOutcome.Accepted)
             {
@@ -81,7 +82,7 @@ public sealed class SettingsRouteTests : IAsyncLifetime
             new SettingKey<int>("backup.days", 7, SettingScope.Install, SettingRole.Operator, "Days."),
             new SettingKey<Mode>("host.mode", Mode.Quiet, SettingScope.Install, SettingRole.Owner, "A mode.", ApprovalTier.Tier2),
             new SettingKey<IReadOnlyList<string>>("host.allowed", ["a"], SettingScope.Install, SettingRole.Operator, "Hosts."),
-            new SettingKey<string>("agent.limit", "x", SettingScope.Agent, SettingRole.Operator, "Agent scoped."),
+            new SettingKey<string>("agent.limit", "x", BazaarSettingScopes.Agent, SettingRole.Operator, "Agent scoped."),
             new SettingKey<string>("mail.smtp_password", "hunter2-default", SettingScope.Install, SettingRole.Owner, "A password."),
             new SettingKey<string>("gateway.api_key", "k-default", SettingScope.Install, SettingRole.Owner, "A key."),
             new SettingKey<string>("github.app.token", "t-default", SettingScope.Install, SettingRole.Owner, "A token."),
@@ -100,7 +101,7 @@ public sealed class SettingsRouteTests : IAsyncLifetime
         builder.WebHost.UseTestServer();
         builder.Logging.ClearProviders();
         builder.Services.AddRouting();
-        var registry = new SettingRegistry(keys);
+        var registry = new SettingRegistry(keys, Bazaar.Server.Settings.BazaarSettingScopes.Catalogue);
         _audit = new InMemorySettingAuditSink();
         _stored = stored;
         _store = new FakeStore(registry, _audit, stored);
@@ -121,7 +122,7 @@ public sealed class SettingsRouteTests : IAsyncLifetime
         await _app.DisposeAsync();
     }
 
-    // Stands in for HttpSurfaceEndpoints.Guarded: bearer is the principal kind; none or unknown is 401.
+    // Stands in for HttpCallerGuard.Guarded: bearer is the principal kind; none or unknown is 401.
     private static Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run)
     {
         var header = http.Request.Headers.Authorization.ToString();
@@ -305,7 +306,7 @@ public sealed class SettingsRouteTests : IAsyncLifetime
         var entry = Assert.Single(_audit.Entries);
         Assert.Equal("host.flag", entry.Key);
         Assert.Equal(SettingWriteOutcome.Accepted, entry.Outcome);
-        Assert.Equal("11111111111111111111111111111111", entry.ActorId);
+        Assert.Equal("11111111111111111111111111111111", entry.Actor.Actor.Id);
         Assert.DoesNotContain("false", text, StringComparison.Ordinal);
     }
 

@@ -31,6 +31,7 @@ using Bazaar.Client.GitGui;
 using Bazaar.Client.GitSolarSystem.Abstractions;
 using Bazaar.Client.GitSolarSystem.Http;
 using Bazaar.Client.GitSolarSystem.Panes;
+using Bazaar.Client.Hive;
 using Bazaar.Client.Interrupts;
 using Bazaar.Client.Launcher;
 using Bazaar.Client.Modules;
@@ -48,6 +49,7 @@ using Bazaar.Client.Preferences.Abstractions;
 using Bazaar.Client.Preload;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Client.Settings;
+using Bazaar.Client.SharedWire;
 using Bazaar.Client.Shell;
 using Bazaar.Client.SignIn;
 using Bazaar.Client.Souls;
@@ -118,7 +120,7 @@ internal static class Program
         IAsyncDisposable? studio = null;
 
         // Panes come from the first-party registry; the Constellation tiles come from the company server this build was made for (doc 37 section 4a).
-        ClientServer.ConnectToCompanyServer();
+        Bazaar.Client.ServerAddress.ServerAddressStartup.Connect(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), Environment.GetEnvironmentVariable);
         // Every pane client sends the saved session's access token, refreshed before it expires (doc 32 section 5).
         ClientSessions.StartCredential(Console.Error.WriteLine);
         // The chat settings come after the endpoint and the saved session are known: the stored session supplies the token (doc 30).
@@ -134,6 +136,11 @@ internal static class Program
             Console.Error.WriteLine,
             remember: s => ChatSettingsResolver.Remember(WindowsChatSettings.LastGcPath(), s));
         var gcList = new GcListViewModel(gcChats.Open, gc => GcListViewModel.LastReadFrom(cursors, gc));
+        // The panes' one socket for requests (Hive grants). Its token comes from ServerEndpoint.Credential, the signed-in session's.
+        var sharedWire = SharedWireClient.Create(ClientServer.Current, new FileCursorStore(SharedWireCursorPath()), "panes-" + Environment.MachineName.ToLowerInvariant(), "windows", "bazaar-windows");
+        // Agent presence rides the panes' socket (docs/design/23): the Presence pane reads it.
+        var presence = Bazaar.Client.Presence.PresenceWiring.Attach(sharedWire.Client);
+        sharedWire.Start();
         // The Dashboard comes first, then Constellation, then the GC pane, then Vault, then the rest of RyuseiFuda, then Git Solar System (pager order).
         // Panes the server describes open with the model it sends (Org, Calendar, Interrupts, Analytics, the start dashboard), never with an empty one.
         // The project the Kanban board and the Schedule pane show is chosen before the window opens, off the UI thread, within 3 s (doc 93 section 8).
@@ -142,6 +149,7 @@ internal static class Program
             .GetAwaiter()
             .GetResult();
         var paneFeeds = ServerPaneFeeds.Create(ClientServer.Current, "windows", projectId);
+        var paneRefresh = new Bazaar.Client.Abstractions.Panes.PaneRefresh();
         var athanorModule = new AthanorPaneModule();
         var modules = WindowsModules.Create(athanorModule);
         // The four view actions (doc 41c section 6) go to the navigator, the command runner and the preference store. The surface is bound
@@ -168,15 +176,21 @@ internal static class Program
                 .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
                 .With<IColdArchiveClient>(HttpColdArchiveClient.Create(ClientServer.Current))
                 .With<ISettingsClient>(HttpSettingsClient.Create(ClientServer.Current))
+                .With<Bazaar.Client.ServerAddress.ServerAddressEditor>(new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(ClientDataPaths.DataDir(Environment.GetEnvironmentVariable)), Environment.GetEnvironmentVariable))
                 .WithGitGui(ClientServer.Current)
                 .WithCommunity(ClientServer.Current)
+                .WithOptionalPanes(ClientServer.Current, ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), WindowsChatSettings.ClientBuild)
+                .WithHiveGrants(sharedWire.Requester)
+                .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(sharedWire.Requester))
+                .With<Bazaar.Client.Abstractions.Panes.PaneRefresh>(paneRefresh)
+                .With<Bazaar.Client.Presence.Abstractions.IAgentPresenceView>(presence)
                 .WithSoulProfiles(ClientServer.Current)
                 // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
                 .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}"))),
             terminals);
         features = ComposeMergeApproval(features);
         // Every module's manifest is checked the same way (doc 41 section 8); a module that fails adds nothing.
-        var loaded = ClientModuleHost.Load(modules.OfType<IClientModule>().Append(new SupportBundleClientModule()), ClientHostFacts.Current(), Console.Error.WriteLine);
+        var loaded = ClientModuleHost.Load(modules.OfType<IClientModule>().Append(new SupportBundleClientModule()).Append(new SharedWireModule()), ClientHostFacts.Current(), Console.Error.WriteLine);
         var shipped = loaded.Only(modules);
         var showPanes = args.Contains("--panes", StringComparer.Ordinal);
         var showAthanor = args.Contains("--athanor", StringComparer.Ordinal);
@@ -207,7 +221,7 @@ internal static class Program
             var token = ClientCredential.Current;
             if (string.IsNullOrWhiteSpace(token) || ClientServer.Current.RefusalReason() is not null)
             {
-                gcList.ShowStatus(GcListViewModel.StatusSignedOut);
+                gcList.ShowSignedOut();
             }
             else
             {
@@ -256,7 +270,13 @@ internal static class Program
             {
                 // No flag and no first-run screen chose the panes: the layout document places them (doc 41 section 4.12).
                 // With no layout the window keeps its plain start content, as before.
-                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, message => Console.Error.WriteLine($"Bazaar: {message}")).View is { } layoutView)
+                // The Terminal tab opens on a shell: a tab has no other moment to start one.
+                if (registry.Contains(PaneKinds.Terminal) && terminals.Sessions.Count == 0)
+                {
+                    terminals.OpenLocal();
+                }
+
+                if (WindowsLayout.Build(registry, Path.GetDirectoryName(CursorPath())!, paneFeeds, message => Console.Error.WriteLine($"Bazaar: {message}"), paneRefresh).View is { } layoutView)
                 {
                     window.Content = layoutView;
                     paneView = layoutView;
@@ -336,6 +356,8 @@ internal static class Program
             gcChats.DisposeAsync().AsTask().GetAwaiter().GetResult();
             athanor?.DisposeAsync().AsTask().GetAwaiter().GetResult();
             studio?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            presence.Dispose();
+            sharedWire.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminals.DisposeAsync().AsTask().GetAwaiter().GetResult();
             terminalWire?.DisposeAsync().AsTask().GetAwaiter().GetResult();
         }
@@ -434,6 +456,8 @@ internal static class Program
 
     private static string ProjectSelectionPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "project-selection.json");
+    private static string SharedWireCursorPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "panes-cursors.json");
 
     private static string CursorPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Bazaar", "cursors.json");

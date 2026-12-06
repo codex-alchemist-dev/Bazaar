@@ -67,7 +67,7 @@ public sealed class ApprovalRouteTests : IAsyncLifetime
         await _app.DisposeAsync();
     }
 
-    // Stands in for HttpSurfaceEndpoints.Guarded: bearer check through the authenticator, 401 otherwise.
+    // Stands in for HttpCallerGuard.Guarded: bearer check through the authenticator, 401 otherwise.
     private static async Task<IResult> GuardAsync(HttpContext http, Func<HttpContext, PrincipalRef, Task<IResult>> run)
     {
         var header = http.Request.Headers.Authorization.ToString();

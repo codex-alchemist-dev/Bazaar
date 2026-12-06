@@ -5,6 +5,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
+if (args.Length > 0 && args[0].Equals("add-trusted-key", StringComparison.OrdinalIgnoreCase))
+{
+    return TrustedKeysFile.Run(args[1..], Console.Out);
+}
+
 HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 
 IConfigurationSection section = builder.Configuration.GetSection(SentinelOptions.SectionName);
@@ -52,6 +57,14 @@ builder.Services.AddSingleton(sp => new SlotSwitcher(
     TimeProvider.System,
     new SlotSwitcherOptions(TimeSpan.FromMinutes(options.ProbationMinutes))));
 builder.Services.AddHostedService<SentinelWorker>();
+builder.Services.AddHostedService(sp => new SentinelCommandWatcher(
+    options.DataRoot,
+    sp.GetRequiredService<SlotSwitcher>().RollBackAsync,
+    launcher,
+    sp.GetRequiredService<ISentinelJournal>(),
+    TimeProvider.System,
+    sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SentinelCommandWatcher>>(),
+    sp.GetRequiredService<SlotSwitcher>().PromoteAsync));
 if (options.LoopbackPort != 0)
 {
     builder.Services.AddHostedService(_ => new LoopbackStatusServer(options.DataRoot, options.LoopbackPort));

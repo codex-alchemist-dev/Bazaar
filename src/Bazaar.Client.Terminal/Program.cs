@@ -107,7 +107,7 @@ Task sender = Task.Run(async () =>
         {
             try
             {
-                var sent = await client.RequestAsync<GcSend, GcSendResult>(WireTypes.GcSend, new GcSend(options.GcId, text, null, null), cts.Token);
+                var sent = await client.RequestAsync<GcSend, GcSendResult>(WireTypes.GcSend, new GcSend(options.GcId, text, MentionParser.Parse(text, options.Members) is { Count: > 0 } mentioned ? mentioned : null, null), cts.Token);
                 lock (ownSeqs) ownSeqs.Add(sent.N);
             }
             catch (WireRequestException ex)
