@@ -7,10 +7,10 @@ using Bazaar.Server.Company.Postgres;
 using Bazaar.Server.CompanyBuild.Postgres;
 using Bazaar.Server.CompanyMemory.Postgres;
 using Bazaar.Server.Constellation.Memory;
+using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.Council.Data;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.DeviceEnrolment.Postgres;
-using Bazaar.Server.Constitution.Postgres;
 using Bazaar.Server.Diagnostics.Postgres;
 using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.GcReactions.Postgres;
@@ -45,12 +45,16 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly),
         new EmbeddedMigrationSource(typeof(ModuleManagerRepository).Assembly),
         new EmbeddedMigrationSource(typeof(UsageRepository).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Gateway.Catalogue.Postgres.PostgresPriceTableStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Observatory.Postgres.PostgresUsageHourStore).Assembly),
         new ComponentMigrationSource(typeof(EnvironmentRepository).Assembly),
         new ComponentMigrationSource(typeof(CouncilStore).Assembly),
         new ComponentMigrationSource(typeof(PgHiveGrantStore).Assembly),
         new ComponentMigrationSource(typeof(TalentPoolPostgresManifest).Assembly),
         new ComponentMigrationSource(typeof(PostgresApplyResultStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresImportJobStore).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.ExportFramework.ExportFrameworkComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Narrative.NarrativeComponent).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.SignIn.WebAuthn.Credentials.PostgresPasskeyCredentialStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.TimeMachine.Postgres.PostgresForkLinkStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.Playtest.Postgres.PostgresPlaytestRunStore).Assembly),
@@ -61,15 +65,19 @@ public static class HostMigrations
         new ComponentMigrationSource(typeof(Bazaar.Server.VmGuestNonce.Postgres.PostgresGuestNonceStore).Assembly),
         new ComponentMigrationSource(typeof(PgGmtLedger).Assembly),
         new ComponentMigrationSource(typeof(PgProjectStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.StatusIncidents.StatusIncidentsComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Support.SupportComponent).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.ReaderSessions.Postgres.PostgresHandoverStore).Assembly),
         new ComponentMigrationSource(typeof(PgMetricStore).Assembly),
         new ComponentMigrationSource(typeof(PgDecisionLinkIndex).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.Twin.Postgres.PgTwinFactStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresMirrorStore).Assembly),
         new ComponentMigrationSource(typeof(MailComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Mail.BuiltIn.Identity.Postgres.PgMailboxCredentialStore).Assembly),
         new ComponentMigrationSource(typeof(PgGcReactionStore).Assembly),
         new ComponentMigrationSource(typeof(PgConstitutionAckStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresAccountApprovalStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Council.SiteAccess.Postgres.PostgresSiteTriageStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresCompanyProfileStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresFirstRunStore).Assembly),
         new ComponentMigrationSource(typeof(PostgresToolCallStore).Assembly),
@@ -80,11 +88,27 @@ public static class HostMigrations
         new EmbeddedMigrationSource(typeof(PostgresHandoffCodeStore).Assembly),
         new EmbeddedMigrationSource(typeof(PostgresModuleSelection).Assembly),
         new EmbeddedMigrationSource(typeof(PgKodoJournalStore).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Kodo.Incidents.Postgres.PgIncidentStore).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.GitHub.Postgres.GitHubPostgresRegistration).Assembly),
         new ComponentMigrationSource(typeof(CalendarRepository).Assembly),
         new ComponentMigrationSource(typeof(PostgresWalkthroughPrefsStore).Assembly),
         new ComponentMigrationSource(typeof(PgMemoryGraphStore).Assembly),
         new ComponentMigrationSource(OfflineSyncPostgresServiceCollectionExtensions.MigrationAssembly),
         new ComponentMigrationSource(typeof(Bazaar.Lucky.LuckyComponent).Assembly),
-        new EmbeddedMigrationSource(typeof(PostgresCrashStore).Assembly));
+        new ComponentMigrationSource(typeof(Bazaar.Server.AuditSinks.Postgres.AuditSinksPostgresComponent).Assembly),
+        // Modules added after the first host list (docs 70, 76): their embedded SQL was never applied by `bazaar migrate`.
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.IssueFiler.Postgres.PostgresIssueLedger).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Reimport.ReimportComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.ArchiveSync.ArchiveSyncComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.Quarantine.Postgres.QuarantinePostgresComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(PostgresCrashStore).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Souls.Postgres.PostgresSoulBindings).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.ColumnSeal.Postgres.PostgresColumnDekStore).Assembly),
+        // Doc 74 and doc 75 modules and their Postgres providers: the probe and the ledger keep their files under Sql/components, the watchdog and
+        // sleep/wake under Data/Sql. The providers add no files of their own except the ledger's TTL table.
+        new ComponentMigrationSource(typeof(Bazaar.Server.HardwareProbe.HardwareProbeComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.ResourceLedger.ResourceLedgerComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.ResourceLedger.Postgres.PostgresResourceLedger).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Watchdog.WatchdogComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.SleepWake.SleepWakeComponent).Assembly));
 }

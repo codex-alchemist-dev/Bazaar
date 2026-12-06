@@ -1,5 +1,6 @@
 using Bazaar.Client.Abstractions.Panes;
 using Bazaar.Client.Abstractions.Server;
+using Bazaar.Client.Abstractions.Wire;
 using Bazaar.Client.RyuseiFuda;
 using Bazaar.Contracts.Panes;
 
@@ -27,7 +28,8 @@ public static class ServerPaneFeeds
             .Add(HttpPaneModelFeed.Create(PaneKinds.Calendar, endpoint, HttpMethod.Post, "company/calendar", "{}"))
             .Add(HttpPaneModelFeed.Create(PaneKinds.InterruptStack, endpoint, HttpMethod.Post, "company/interrupts", "{}"))
             .Add(HttpPaneModelFeed.Create(PaneKinds.AgentAnalytics, endpoint, HttpMethod.Get, "analytics", modelMember: "model"))
+            .Add(HttpPaneModelFeed.Create(PaneKinds.Constellation, endpoint, HttpMethod.Post, "constellation/graph", "{}"))
             .Add(HttpPaneModelFeed.Create(PaneKinds.Dashboard, endpoint, HttpMethod.Get, DashboardRoute));
-        return RyuseiFudaPaneFeeds.Add(feeds, endpoint, deviceClass, projectId);
+        return RyuseiFudaPaneFeeds.Add(feeds, endpoint, deviceClass, projectId, (e, cursors, id, cls, build) => EndpointWireClient.Create(e, cursors, id, cls, build));
     }
 }

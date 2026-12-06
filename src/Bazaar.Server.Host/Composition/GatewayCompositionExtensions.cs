@@ -17,7 +17,6 @@ using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Gateway.Secrets;
 using Bazaar.Server.Gateway.Selection;
 using Bazaar.Server.Gateway.Usage;
-using Bazaar.Server.Host.Components.FreeLlmApi;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Providers.ClaudeCode;
 using Bazaar.Server.Secrets;
@@ -34,8 +33,8 @@ using Npgsql;
 namespace Bazaar.Server.Host.Composition;
 
 /// <summary>
-/// Wires the model gateway (docs/design/05-model-gateway.md) onto the host's database. Database repositories replace the
-/// in-memory usage stand-in from <c>AddBazaarAgentSafety</c>. FreeLLMAPI is registered from <c>Bazaar:Gateway:FreeLlmApi</c>
+/// Wires the model gateway (docs/design/05-model-gateway.md) onto the host's database. Database repositories supply the
+/// usage store and the other gateway stores. FreeLLMAPI is registered from <c>Bazaar:Gateway:FreeLlmApi</c>
 /// and the owner's Anthropic key from <c>Bazaar:Gateway:AnthropicDirect</c>, each only when enabled; otherwise provider secrets
 /// fail closed.
 /// </summary>
@@ -68,11 +67,10 @@ public static class GatewayCompositionExtensions
         services.AddBazaarGatewayPostgres();
         services.TryAddSingleton<Bazaar.Server.Skimmer.IGatekeeperPolicySeed, GatekeeperPolicySeedAdapter>();
 
-        // The Claude Code terms acceptance lives in settings when a settings store exists; the component's in-memory store is the fallback.
+        // The Claude Code terms acceptance lives in the settings store (doc 91 section 14 step 7), so it survives a restart. The component's
+        // in-memory store is only a fallback for hosts without a settings store; this host always composes one.
         services.TryAddSingleton<IClaudeCodeAcknowledgementStore>(sp =>
-            sp.GetService<Cdax.Settings.ISettingStore>() is { } store
-                ? new SettingsClaudeCodeAcknowledgementStore(store)
-                : new InMemoryClaudeCodeAcknowledgementStore());
+            new SettingsClaudeCodeAcknowledgementStore(sp.GetRequiredService<Cdax.Settings.ISettingStore>()));
         services.AddHostedService<GatewayProviderRowSync>();
         services.AddHostedService<DevAgentPolicySeed>();
         services.TryAddSingleton<IClaudeSourceDirectory, GatewayClaudeSourceDirectory>();
@@ -83,7 +81,6 @@ public static class GatewayCompositionExtensions
         services.AddBazaarAgentGrantRepair();
 
         services.TryAddSingleton(new BreakerOptions());
-        services.TryAddSingleton<HttpClient>(_ => new HttpClient());
         services.TryAddSingleton<ICatalogueSchedule>(sp =>
             sp.GetService<ISettingStore>() is { } store ? new SettingCatalogueSchedule(store) : new NoCatalogueSchedule());
         services.TryAddSingleton<HealthTracker>(sp =>
@@ -160,7 +157,7 @@ public static class GatewayCompositionExtensions
             sp.GetRequiredService<IProviderSecretSource>(),
             sp.GetRequiredService<HealthTracker>(),
             sp.GetRequiredService<UsageRecorder>(),
-            prices: LoadPriceTable(sp),
+            priceSource: () => sp.GetService<PriceTable>(),
             quota: new RetryAfterQuotaTracker(sp.GetRequiredService<TimeProvider>()),
             time: sp.GetRequiredService<TimeProvider>(),
             onInternalError: ex => GatewayProviderRowSync.LogInternalError(sp.GetRequiredService<ILoggerFactory>().CreateLogger<ModelGateway>(), ex),
@@ -170,7 +167,12 @@ public static class GatewayCompositionExtensions
             events: ComposeQuotaEvents(sp),
 
             embeddingProfile: sp.GetRequiredService<IEmbeddingProfile>(),
-            embeddingRoute: sp.GetService<IEmbeddingRouteSource>())));
+            embeddingRoute: sp.GetService<IEmbeddingRouteSource>(),
+            streamLimits: async ct => sp.GetService<ISettingStore>() is { } store
+                ? new GatewayStreamLimits(
+                    TimeSpan.FromSeconds(await store.GetAsync(GatewaySettings.FirstEventTimeoutSeconds, cancellationToken: ct).ConfigureAwait(false)),
+                    TimeSpan.FromSeconds(await store.GetAsync(GatewaySettings.IdleTimeoutSeconds, cancellationToken: ct).ConfigureAwait(false)))
+                : GatewayStreamLimits.Default)));
         return services;
     }
 
@@ -192,16 +194,6 @@ public static class GatewayCompositionExtensions
                     GatewayEventSinkLog.SinkFailed(log, ex);
                 }
             });
-
-    /// <summary>
-    /// The dated price table from the file named by <c>Bazaar:Gateway:PriceTable:Path</c>, or null when none is set. Used for
-    /// usage cost and as a ranking hint for endpoint selection (docs/design/92). A set but unreadable file fails the start.
-    /// </summary>
-    private static PriceTable? LoadPriceTable(IServiceProvider sp)
-    {
-        var path = sp.GetService<IConfiguration>()?["Bazaar:Gateway:PriceTable:Path"];
-        return string.IsNullOrWhiteSpace(path) ? null : PriceTableLoader.Parse(File.ReadAllText(path));
-    }
 
     /// <summary>
     /// The FreeLLMAPI options when <see cref="FreeLlmApiComponent"/> is registered, otherwise the disabled defaults. A disabled

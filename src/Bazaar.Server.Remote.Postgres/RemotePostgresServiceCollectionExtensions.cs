@@ -1,6 +1,8 @@
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.WebAdmin;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Remote.Postgres;
@@ -21,6 +23,22 @@ public static class RemotePostgresServiceCollectionExtensions
         services.TryAddSingleton<PostgresAdminDirectory>();
         services.TryAddSingleton<IAdminUserDirectory>(sp => sp.GetRequiredService<PostgresAdminDirectory>());
         services.TryAddSingleton<IAdminDeviceDirectory>(sp => sp.GetRequiredService<PostgresAdminDirectory>());
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the dev-only owner seed (<see cref="DevOwnerSeed"/>) when <see cref="DevOwnerSeed.DevIssuerEnabledKey"/> is true. The seed
+    /// also checks the Development environment when it starts, so with the flag off nothing is registered.
+    /// </summary>
+    public static IServiceCollection AddBazaarRemoteDevOwnerSeedPostgres(this IServiceCollection services, IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (DevOwnerSeed.IsEnabled(configuration))
+        {
+            services.AddHostedService<DevOwnerSeed>();
+        }
+
         return services;
     }
 }

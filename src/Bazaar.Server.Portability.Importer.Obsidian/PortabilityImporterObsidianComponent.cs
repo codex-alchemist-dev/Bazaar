@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Portability.Sandbox;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -19,6 +20,7 @@ public sealed class PortabilityImporterObsidianComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["portability-importers:obsidian"],
+        EnabledByDefault: false,
         Description: "Imports Obsidian vault folders into Bazaar, running only inside the parser sandbox.",
         Tags: ["portability", "vault"]);
 
@@ -29,6 +31,7 @@ public sealed class PortabilityImporterObsidianComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddSingleton(new ParserImporterAssembly(typeof(PortabilityImporterObsidianComponent).Assembly.Location));
     }

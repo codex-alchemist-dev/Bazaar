@@ -1,4 +1,5 @@
 using Bazaar.Server.Identity.Kek;
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -9,7 +10,7 @@ namespace Bazaar.Server.DataVolume;
 /// <summary>
 /// The data volume module (doc 63). It registers the start guard and the <c>dev-plain</c> provider; the OS provider
 /// modules add <c>bitlocker-vhdx</c> and <c>luks2</c>. Options come from host configuration because the volume must be
-/// verified before the database is reachable.
+/// verified before the database is reachable. <see cref="DataVolumePreflight"/> is the early check the host runs before the service graph is built.
 /// </summary>
 public sealed class DataVolumeComponent : ICdaxModule
 {
@@ -26,6 +27,21 @@ public sealed class DataVolumeComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
+
+        // Doc 63 sections 5 and 8: no boot root is a refusal (fail closed, also here so no host can skip it), unless the audited
+        // development opt-out is set in a Development environment. In that mode no guard is registered.
+        if (!DataVolumePreflight.HasBootRoot(configuration))
+        {
+            if (!DataVolumeDevOptOut.IsAllowed(configuration))
+            {
+                throw DataVolumeDevOptOut.Refusal(configuration);
+            }
+
+            services.AddHostedService<DataVolumeDevOptOutAudit>();
+            return;
+        }
+
         services.AddSingleton(_ => ReadOptions(configuration));
         services.AddSingleton<IDataVolumeProvider, DevPlainDataVolumeProvider>();
         services.AddSingleton<IDataVolumeGuard>(provider => new DataVolumeGuard(

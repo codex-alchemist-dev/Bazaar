@@ -43,7 +43,7 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11, $12, $13, $14, $15::jsonb, $16, $17, $18, $19, $20, $21)
         """;
 
-    private const string _insertmessagesql = "INSERT INTO gc_message (gc_id, message_id, first_seq, author_id) VALUES ($1, $2, $3, $4)";
+    private const string _insertmessagesql = "INSERT INTO gc_message (gc_id, message_id, first_seq, author_id, turn_id) VALUES ($1, $2, $3, $4, $5)";
 
     private const string _insertversionsql = """
         INSERT INTO gc_message_version (gc_id, message_id, version, seq, body_ct, body_nonce, key_id, editor_id, created_at, soul_id, soul_version)
@@ -58,6 +58,17 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
 
     // A join or a leave is a new state row keyed by its own seq (gc_member is append-only; the key includes joined_seq).
     private const string _insertmembersql = "INSERT INTO gc_member (gc_id, principal_id, role, joined_seq, left_seq) VALUES ($1, $2, $3, $4, $5)";
+
+    // [PROPOSED] The archived state changes in the transaction of the system event that records it.
+    private const string _archivesql = "UPDATE gc SET archived_at = $2 WHERE gc_id = $1";
+
+    // The gc_archived_at_guard trigger (gc/0009) refuses any clearing of archived_at unless this transaction-local flag is on. The flag is
+    // on for the one unarchive UPDATE only, and set back to off right after it, so nothing else in the transaction can clear the stamp.
+    private const string _allowunarchivesql = "SELECT set_config('bazaar.allow_unarchive', 'on', true)";
+
+    private const string _unarchivesql = "UPDATE gc SET archived_at = NULL WHERE gc_id = $1";
+
+    private const string _disallowunarchivesql = "SELECT set_config('bazaar.allow_unarchive', 'off', true)";
 
     private const string _insertmentionssql = """
         INSERT INTO gc_mention (gc_id, seq, target_principal_id)
@@ -113,7 +124,16 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
         if (fresh.Count > 0)
         {
             var now = TruncateToMicroseconds(_time.GetUtcNow());
-            await WriteAsync(conn, tx, gcId, requests, fresh, now, results, ct).ConfigureAwait(false);
+            try
+            {
+                await WriteAsync(conn, tx, gcId, requests, fresh, now, results, ct).ConfigureAwait(false);
+            }
+            catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation && ex.ConstraintName == "gc_message_version_pkey")
+            {
+                // Two edits planned against the same version: the second loses the key, and the transaction rolls back.
+                var messageId = requests.FirstOrDefault(r => r.MessageId is not null)?.MessageId ?? Guid.Empty;
+                throw new GcMessageVersionConflictException(gcId, messageId);
+            }
         }
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
@@ -185,12 +205,16 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
                 if (job.Length is 0 or > AppendRequest.MaxWithdrawnByImportLength)
                     throw new ArgumentException($"WithdrawnByImport must be 1 to {AppendRequest.MaxWithdrawnByImportLength} characters.", nameof(requests));
             }
+            if (r.TurnId is not null && (!isMessage || r.AuthorKind != AuthorKind.Agent))
+                throw new ArgumentException("Only an agent-authored message carries a turn id.", nameof(requests));
             if (r.Mentions.Count > 0 && !isMessage)
                 throw new ArgumentException("Only a message event carries mentions.", nameof(requests));
             if (r.Sealed is { } sealedPayload && (sealedPayload.Ciphertext.IsEmpty || sealedPayload.KeyId == Guid.Empty))
                 throw new ArgumentException("A sealed payload needs non-empty ciphertext and a key id.", nameof(requests));
             if (r.Membership is not null && r.Message is not null)
                 throw new ArgumentException("A membership event carries no message body.", nameof(requests));
+            if (r.Archive is not null && (r.Kind != GcEventKinds.System || r.Message is not null || r.Membership is not null))
+                throw new ArgumentException("An archive change rides only on a system event with no message body or membership change.", nameof(requests));
         }
 
         return gcId;
@@ -222,7 +246,8 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
             existing[(int)reader.GetInt64(0) - 1] = (reader.GetInt64(1), reader.GetGuid(2), reader.GetFieldValue<DateTimeOffset>(3), reader.IsDBNull(4) ? null : reader.GetGuid(4));
 
         // Archive blocks new events; answering a repeat of an event written before the archive stays allowed.
-        if (archived && existing.Count < requests.Count)
+        // The one exception is a request that unarchives: it is how an archived GC comes back.
+        if (archived && Enumerable.Range(0, requests.Count).Any(i => !existing.ContainsKey(i) && requests[i].Archive != GcArchiveChange.Unarchive))
             throw new GcArchivedException(gcId);
         return (head, existing);
     }
@@ -257,7 +282,7 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
                 }
                 else
                 {
-                    batch.BatchCommands.Add(Cmd(_insertmessagesql, P(gcId), P(mid), P(seq), P(r.AuthorId)));
+                    batch.BatchCommands.Add(Cmd(_insertmessagesql, P(gcId), P(mid), P(seq), P(r.AuthorId), N(r.TurnId)));
                     batch.BatchCommands.Add(Cmd(_insertversionsql, P(gcId), P(mid), P(seq), PBytes(body.BodyCiphertext), body.Nonce.IsEmpty ? NullBytes() : PBytes(body.Nonce), P(body.KeyId), P(r.AuthorId), P(now), N(r.Soul?.SoulId), N(r.Soul?.Version)));
                     if (r.Mentions.Count > 0)
                         batch.BatchCommands.Add(Cmd(_insertmentionssql, P(gcId), P(seq), P<Guid[]>([.. r.Mentions.Distinct()])));
@@ -269,6 +294,20 @@ public sealed class GcLogWriter(NpgsqlDataSource dataSource, IGcNotifier notifie
                 // The state row takes the event's own seq. A leave keeps the same role and sets left_seq to that seq.
                 var left = member.Leaves ? seq : (long?)null;
                 batch.BatchCommands.Add(Cmd(_insertmembersql, P(gcId), P(member.PrincipalId), P(member.Role), P(seq), N(left)));
+            }
+
+            if (r.Archive is { } archiveChange)
+            {
+                if (archiveChange == GcArchiveChange.Archive)
+                {
+                    batch.BatchCommands.Add(Cmd(_archivesql, P(gcId), P(now)));
+                }
+                else
+                {
+                    batch.BatchCommands.Add(Cmd(_allowunarchivesql));
+                    batch.BatchCommands.Add(Cmd(_unarchivesql, P(gcId)));
+                    batch.BatchCommands.Add(Cmd(_disallowunarchivesql));
+                }
             }
 
             results[index] = new AppendResult(gcId, seq, eventId, Duplicate: false, now, messageId);

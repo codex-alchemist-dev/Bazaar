@@ -1,4 +1,5 @@
 using Bazaar.CompanyIdentity;
+using Bazaar.Resilience;
 
 namespace Bazaar.Client.Abstractions.Server;
 
@@ -21,10 +22,10 @@ public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, 
     }
 
     /// <summary>
-    /// Local debug default: a server on this machine over plaintext loopback, with no credential. Release builds never use it;
+    /// Local debug default: a server on this machine over plaintext loopback, with no credential. It says localhost, not 127.0.0.1, because the sign-in passkey is bound to the localhost relying-party id (doc 32). Release builds never use it;
     /// they connect to the server they were built for (<see cref="ClientServer.ConnectToCompanyServer"/>).
     /// </summary>
-    public static ServerEndpoint Development { get; } = new(new Uri("http://127.0.0.1:8080/"));
+    public static ServerEndpoint Development { get; } = new(new Uri("http://localhost:8080/"));
 
     /// <summary>
     /// The reason this endpoint must not be contacted, or null when it may be. An https endpoint needs a pin. Plain http is
@@ -44,7 +45,14 @@ public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, 
     }
 
     /// <summary>Creates an HTTP client for this endpoint. Requests to a refused endpoint fail without touching the network.</summary>
-    public HttpClient CreateHttpClient() => new(CreateHandler()) { BaseAddress = BaseAddress };
+    public HttpClient CreateHttpClient() => CreateHttpClient(null);
+
+    /// <summary>
+    /// Creates an HTTP client for this endpoint over <paramref name="handler"/> (a test seam; null means <see cref="CreateHandler"/>).
+    /// Every call carries the client resilience profile: timeouts, jittered retries of safe calls, a breaker and a concurrency cap.
+    /// </summary>
+    public HttpClient CreateHttpClient(HttpMessageHandler? handler) =>
+        ResilientHttpClient.Create("client-server", ClientHttpProfiles.Server, handler ?? CreateHandler(), BaseAddress);
 
     /// <summary>
     /// The handler for this endpoint: a pinned handler for https, the platform default for loopback http, and a handler that
@@ -60,12 +68,37 @@ public sealed record ServerEndpoint(Uri BaseAddress, string? Credential = null, 
             : new HttpClientHandler();
     }
 
-    /// <summary>Refuses every request with the reason, before any connection is made.</summary>
+    /// <summary>Refuses every request with the reason, before any connection is made. The refusal is a transport failure, so callers that map transport failures (such as the tile source) treat it as no data.</summary>
     private sealed class RefusingHandler(string reason) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromException<HttpResponseMessage>(new InvalidOperationException(reason));
+            Task.FromException<HttpResponseMessage>(new HttpRequestException(reason));
     }
+}
+
+/// <summary>The resilience profiles of the client's own HTTP calls to its server. Operators of a client build may not change them.</summary>
+public static class ClientHttpProfiles
+{
+    /// <summary>Short request and response calls: a total deadline, a few jittered retries of safe calls, a breaker.</summary>
+    public static HttpResilienceProfile Server { get; } = new()
+    {
+        Mode = HttpResilienceMode.Request,
+        TotalTimeout = TimeSpan.FromSeconds(60),
+        AttemptTimeout = TimeSpan.FromSeconds(30),
+        IdleTimeout = TimeSpan.FromSeconds(30),
+        MaxRetries = 2,
+        MaxConcurrency = 16,
+    };
+
+    /// <summary>Blob transfers: no total deadline, a stall ends them instead, and they are never retried by the guard.</summary>
+    public static HttpResilienceProfile Blob { get; } = new()
+    {
+        Mode = HttpResilienceMode.Streaming,
+        AttemptTimeout = TimeSpan.FromSeconds(60),
+        IdleTimeout = TimeSpan.FromSeconds(60),
+        MaxRetries = 0,
+        MaxConcurrency = 4,
+    };
 }
 
 /// <summary>

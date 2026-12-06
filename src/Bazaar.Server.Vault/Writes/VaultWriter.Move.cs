@@ -48,6 +48,7 @@ public sealed partial class VaultWriter
         using var documentLease = await AcquireAsync(_documentQueues.GetOrAdd(request.DocId, _ => new SemaphoreSlim(1, 1)), ct);
         using var laneLease = await AcquireAsync(_vaultLane, ct);
 
+        ThrowIfRefusingWrites();
         var oldCommit = await _git.HeadAsync(_repoPath, ct);
         var fromFull = ResolveInside(_repoPath, request.FromPath);
         var toFull = ResolveInside(_repoPath, request.ToPath);
@@ -83,19 +84,26 @@ public sealed partial class VaultWriter
             return new VaultEditResult(VaultEditOutcome.Refused, oldCommit, oldCommit, [request.FromPath], null);
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(toFull)!);
-        File.Move(fromFull, toFull);
-        foreach (var (path, text) in rewrites)
-        {
-            // The moved document's own links are rewritten at its new location.
-            var target = string.Equals(path, request.FromPath, StringComparison.Ordinal) ? toFull : ResolveInside(_repoPath, path);
-            await File.WriteAllTextAsync(target, text, new UTF8Encoding(false), ct);
-        }
-
         var message = new StringBuilder($"Move {request.FromPath} to {request.ToPath}");
         message.Append("\n\n");
         AppendTrailers(message, request.AgentId, request.GcId, request.TaskId, oldCommit);
-        var newCommit = await _git.CommitAsync(_repoPath, message.ToString(), _writer, ct);
+        var newCommit = await CommitWithRollbackAsync(
+            oldCommit,
+            async journal =>
+            {
+                journal.CreateDirectory(Path.GetDirectoryName(toFull)!);
+                journal.Track(fromFull);
+                journal.Track(toFull);
+                File.Move(fromFull, toFull);
+                foreach (var (path, text) in rewrites)
+                {
+                    // The moved document's own links are rewritten at its new location.
+                    var target = string.Equals(path, request.FromPath, StringComparison.Ordinal) ? toFull : ResolveInside(_repoPath, path);
+                    await journal.WriteTextAsync(target, text, ct);
+                }
+            },
+            message.ToString(),
+            ct);
         await NotifyAsync(oldCommit, newCommit, ct);
 
         return new VaultEditResult(VaultEditOutcome.Merged, oldCommit, newCommit, [], null);

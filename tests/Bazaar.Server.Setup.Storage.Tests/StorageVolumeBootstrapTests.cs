@@ -61,7 +61,7 @@ public sealed class StorageVolumeBootstrapTests : IDisposable
     [InlineData(InstanceClass.Development, false)]
     public async Task The_host_file_enables_the_sealed_vault_on_production_installs_only(InstanceClass instanceClass, bool expected)
     {
-        await VolumeHostConfigFile.WriteAsync(BootRoot, Path.Combine(_root, "data"), Descriptor(instanceClass), null, Ct);
+        await VolumeHostConfigFile.WriteAsync(BootRoot, Path.Combine(_root, "data"), Descriptor(instanceClass), null, null, Ct);
 
         using var document = JsonDocument.Parse(File.ReadAllText(VolumeHostConfigFile.PathFor(BootRoot)));
         var found = document.RootElement.GetProperty("Bazaar").TryGetProperty("SealedVault", out var sealedVault);
@@ -71,7 +71,32 @@ public sealed class StorageVolumeBootstrapTests : IDisposable
             Assert.True(sealedVault.GetProperty("Enabled").GetBoolean());
             Assert.Equal("company", sealedVault.GetProperty("Name").GetString());
             Assert.Equal(Path.Combine(_root, "data", "vault-mount"), sealedVault.GetProperty("MountRoot").GetString());
+            var tempRoot = document.RootElement.GetProperty("Bazaar").GetProperty("SealedGit").GetProperty("TempRoot").GetString();
+            Assert.Equal(Path.Combine(_root, "data", "vault-mount", "tmp"), tempRoot);
+            var signIn = document.RootElement.GetProperty("signin");
+            Assert.True(signIn.GetProperty("enabled").GetBoolean());
+            Assert.Equal("localhost", signIn.GetProperty("rpId").GetString());
+            Assert.Equal("http://localhost:7390", signIn.GetProperty("webauthn").GetProperty("origins").GetString());
         }
+        else
+        {
+            Assert.False(document.RootElement.GetProperty("Bazaar").TryGetProperty("SealedGit", out _));
+            Assert.False(document.RootElement.TryGetProperty("signin", out _));
+        }
+    }
+
+    [Fact]
+    public async Task The_host_file_writes_the_plans_sign_in_section_on_production_installs()
+    {
+        var signIn = new SetupSignInSection { RpId = "bazaar.example", Origins = ["https://app.bazaar.example", "https://bazaar.example"] };
+
+        await VolumeHostConfigFile.WriteAsync(BootRoot, Path.Combine(_root, "data"), Descriptor(InstanceClass.Production), null, signIn, Ct);
+
+        using var document = JsonDocument.Parse(File.ReadAllText(VolumeHostConfigFile.PathFor(BootRoot)));
+        var written = document.RootElement.GetProperty("signin");
+        Assert.True(written.GetProperty("enabled").GetBoolean());
+        Assert.Equal("bazaar.example", written.GetProperty("rpId").GetString());
+        Assert.Equal("https://app.bazaar.example,https://bazaar.example", written.GetProperty("webauthn").GetProperty("origins").GetString());
     }
 
     [Fact]

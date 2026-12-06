@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Postgres;
+using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
@@ -42,6 +43,12 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
         public FakePostSink Posts { get; } = new();
         public FakeTimeProvider Time { get; } = new(DateTimeOffset.Parse("2026-10-30T12:00:00Z", CultureInfo.InvariantCulture));
 
+        /// <summary>The kill switch the runner is built with; null composes none.</summary>
+        public IAgentWakeGate? KillSwitch { get; set; }
+
+        /// <summary>The operator's reply cap the runner reads; null composes none, so the shipped default applies.</summary>
+        public ITurnPostLimitSource? PostLimit { get; set; }
+
         public TurnRunner Create(AgentDb db, TurnRunnerOptions options) => new(
             new LeaseRepository(db.DataSource),
             new InboxRepository(db.DataSource),
@@ -53,7 +60,9 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
             Posts,
             Time,
             options,
-            Registry);
+            Registry,
+            killSwitch: KillSwitch,
+            postLimit: PostLimit);
 
         public InProcessRunningTurnRegistry Registry { get; } = new();
     }
@@ -116,6 +125,86 @@ public sealed class TurnRunnerTests(AgentDb db) : IClassFixture<AgentDb>
         Assert.All(steps, s => Assert.Equal(TurnStepStatus.Completed, s.Status));
         Assert.Null(await Leases.GetAsync(agent, Ct));
         Assert.Equal(1, await Inbox.CountAsync(agent, InboxState.Done, Ct));
+    }
+
+    private sealed class FixedPostLimit(int? value) : ITurnPostLimitSource
+    {
+        public ValueTask<int?> ReadMaxPostBytesAsync(CancellationToken ct) => ValueTask.FromResult(value);
+    }
+
+    [Fact]
+    public async Task A_final_reply_over_the_cap_is_refused_and_nothing_is_posted()
+    {
+        SkipWithoutDatabase();
+        var h = new Harness();
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        h.Provider.EnqueueCall(Text("This reply is too long."), Finish(StopReason.EndTurn));
+
+        var outcome = await h.Create(db, Options() with { MaxPostBytes = 8 }).RunAsync(Request(agent, [item]), Ct);
+
+        Assert.Equal(TurnEndReason.PostRefused, outcome.Reason);
+        Assert.Empty(h.Posts.Posts);
+    }
+
+    [Fact]
+    public async Task The_operator_setting_replaces_the_shipped_cap_when_it_can_be_read()
+    {
+        SkipWithoutDatabase();
+        var h = new Harness { PostLimit = new FixedPostLimit(8) };
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        h.Provider.EnqueueCall(Text("This reply is too long."), Finish(StopReason.EndTurn));
+
+        var outcome = await h.Create(db, Options()).RunAsync(Request(agent, [item]), Ct);
+
+        Assert.Equal(TurnEndReason.PostRefused, outcome.Reason);
+        Assert.Empty(h.Posts.Posts);
+    }
+
+    private sealed class SwitchGate : IAgentWakeGate
+    {
+        public volatile bool Engaged;
+
+        public WakeGateDecision Check(Guid agentId) => Engaged ? WakeGateDecision.Deny("stopped") : WakeGateDecision.Allow;
+    }
+
+    [Fact]
+    public async Task A_stopped_agent_makes_no_model_call_and_posts_nothing()
+    {
+        SkipWithoutDatabase();
+        var h = new Harness { KillSwitch = new SwitchGate { Engaged = true } };
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        h.Provider.EnqueueCall(Text("Done."), Finish(StopReason.EndTurn));
+
+        var outcome = await h.Create(db, Options()).RunAsync(Request(agent, [item]), Ct);
+
+        Assert.Equal(TurnEndReason.Interrupted, outcome.Reason);
+        Assert.Empty(h.Provider.Calls);
+        Assert.Empty(h.Posts.Posts);
+        Assert.Null(await Leases.GetAsync(agent, Ct));
+        Assert.Equal(0, await Inbox.CountAsync(agent, InboxState.Done, Ct));
+    }
+
+    [Fact]
+    public async Task A_stop_engaged_while_the_model_call_is_in_flight_keeps_the_reply_out_of_the_gc()
+    {
+        SkipWithoutDatabase();
+        var gate = new SwitchGate();
+        var h = new Harness(() => gate.Engaged = true) { KillSwitch = gate };
+        var agent = await NewAgentAsync();
+        var item = await EnqueueMentionAsync(agent);
+        h.Provider.EnqueueCall(Text("Done."), Finish(StopReason.EndTurn));
+
+        var outcome = await h.Create(db, Options()).RunAsync(Request(agent, [item]), Ct);
+
+        Assert.Single(h.Provider.Calls);
+        Assert.Equal(TurnEndReason.Interrupted, outcome.Reason);
+        Assert.Empty(h.Posts.Posts);
+        Assert.DoesNotContain(await Steps.ListAsync(outcome.TurnId, Ct), s => s.Kind == TurnStepKind.Post);
+        Assert.Null(await Leases.GetAsync(agent, Ct));
+        Assert.Equal(0, await Inbox.CountAsync(agent, InboxState.Done, Ct));
     }
 
     [Fact]

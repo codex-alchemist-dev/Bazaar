@@ -282,11 +282,11 @@ public sealed class VerificationGateTests : IDisposable
     /// <summary>Real git, fake build: the build "fails" on a marker in any source, "hangs" on another, and needs obj/ when asked.</summary>
     private sealed class FakeBuildRunner(IProcessRunner git, bool requireArtifact) : IProcessRunner
     {
-        public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken ct = default)
+        public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, IReadOnlyDictionary<string, string>? environment = null, CancellationToken ct = default)
         {
             if (executable == "git")
             {
-                return git.RunAsync(executable, arguments, workingDirectory, timeout, ct);
+                return git.RunAsync(executable, arguments, workingDirectory, timeout, environment, ct);
             }
 
             var text = string.Concat(Directory.EnumerateFiles(workingDirectory, "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));

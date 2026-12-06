@@ -37,6 +37,19 @@ public class ConstellationPaneViewHeadlessTests
     }
 
     [AvaloniaFact]
+    public void Pane_in_an_unbounded_stack_measures_to_a_finite_height_inside_the_window()
+    {
+        var pane = new ConstellationPaneViewModel(ConstellationTestPanes.Descriptor(PaneKinds.Constellation, """{"nodes":[]}"""));
+        var view = new ConstellationPaneView(pane);
+        var window = new Window { Content = new ScrollViewer { Content = new StackPanel { Children = { view } } }, Width = 800, Height = 600 };
+        window.Show();
+
+        Assert.True(double.IsFinite(view.DesiredSize.Height));
+        Assert.InRange(view.DesiredSize.Height, 1, 600);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void Pane_with_no_data_shows_the_placeholder_until_a_graph_snapshot_arrives()
     {
         var source = new FakeTileSource();

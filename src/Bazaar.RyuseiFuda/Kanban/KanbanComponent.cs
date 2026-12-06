@@ -3,11 +3,13 @@ using Bazaar.RyuseiFuda.Kanban.Health;
 using Bazaar.RyuseiFuda.Kanban.Wire;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Health;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Jobs;
+using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -43,7 +45,15 @@ public sealed class KanbanComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        // The kanban.* settings (doc 12, Settings). The host composes them into its registry; the task service reads its own defaults.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, KanbanSettingContribution>());
+
+        services.AddModuleHealth(Manifest);
         // The task service needs an IKanbanTaskStore, which the storage provider registers (Bazaar.RyuseiFuda.Postgres).
+        // The per-project kanban settings the task service applies on each call (doc 12, Settings). Without a settings store, the shipped defaults.
+        services.TryAddSingleton<ITaskPolicySource>(sp => sp.GetService<ISettingStore>() is { } store
+            ? new SettingStoreTaskPolicySource(store)
+            : new FixedTaskPolicySource(new TaskServiceOptions()));
         services.TryAddSingleton<TaskService>();
 
         // Agent tool (doc 12, WP5). The turn path builds its tool registry from every ToolRegistration, so this is what makes
@@ -65,6 +75,11 @@ public sealed class KanbanComponent : ICdaxModule
         services.AddSingleton<IWireRequestHandler, BoardMoveHandler>();
         // Owner assign (doc 12, Assign authority and command [PROPOSED]): owner principal only.
         services.AddSingleton<IWireRequestHandler, BoardAssignHandler>();
+        // Owner board commands (doc 12, Owner board commands [PROPOSED]): create or rename a board, pin a message as a card, change an edge.
+        // Owner principal only. board.create needs IBoardDirectoryWriter, which the storage provider registers (Bazaar.RyuseiFuda.Postgres).
+        services.AddSingleton<IWireRequestHandler, BoardCreateHandler>();
+        services.AddSingleton<IWireRequestHandler, BoardCardCreateHandler>();
+        services.AddSingleton<IWireRequestHandler, BoardEdgeHandler>();
 
         // Deadline scanner (doc 12, WP11): the job handler the poller runs for kanban.deadline_scan.
         var deadline = new DeadlineScanOptions();

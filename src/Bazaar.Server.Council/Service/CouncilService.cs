@@ -54,6 +54,7 @@ public sealed partial class CouncilService : ICouncilService
     private readonly ICouncilDissentShareSource? _dissentShare;
     private readonly IMirrorFeed? _mirror;
     private readonly IMembershipOutcomeSink[] _membershipSinks;
+    private readonly IDecidedVoteSink[] _decidedVoteSinks;
     private readonly ILogger<CouncilService> _logger;
     private readonly ICouncilVoteRequestSink? _voteRequests;
     private readonly ICouncilReasoningCipher? _cipher;
@@ -75,7 +76,8 @@ public sealed partial class CouncilService : ICouncilService
         IEnumerable<IMembershipOutcomeSink>? membershipSinks = null,
         ILogger<CouncilService>? logger = null,
         ICouncilReasoningCipher? cipher = null,
-        ICouncilVoteRequestSink? voteRequests = null)
+        ICouncilVoteRequestSink? voteRequests = null,
+        IEnumerable<IDecidedVoteSink>? decidedVoteSinks = null)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _gcEvents = gcEvents ?? throw new ArgumentNullException(nameof(gcEvents));
@@ -86,6 +88,7 @@ public sealed partial class CouncilService : ICouncilService
         _dissentShare = dissentShare;
         _mirror = mirror;
         _membershipSinks = membershipSinks?.ToArray() ?? [];
+        _decidedVoteSinks = decidedVoteSinks?.ToArray() ?? [];
         _logger = logger ?? NullLogger<CouncilService>.Instance;
         _voteRequests = voteRequests;
         _cipher = cipher;
@@ -734,7 +737,43 @@ public sealed partial class CouncilService : ICouncilService
             ct);
 
         await DeliverMembershipOutcomeAsync(decided, choice, decidedBy, vaultNo, finalCounts, ct);
+        await DeliverDecidedVoteAsync(decided, choice, decidedBy, finalCounts, ct);
     }
+
+    /// <summary>
+    /// Hands the decided vote to every <see cref="IDecidedVoteSink"/>. Runs after the decision is recorded, so a failing sink is
+    /// logged and never undoes the decision. There is no delivery mark and no re-drive; sinks must be idempotent by vote id.
+    /// </summary>
+    private async Task DeliverDecidedVoteAsync(
+        CouncilVoteRecord decided,
+        string choice,
+        string decidedBy,
+        IReadOnlyDictionary<string, int> finalCounts,
+        CancellationToken ct)
+    {
+        if (_decidedVoteSinks.Length == 0)
+        {
+            return;
+        }
+
+        var history = await _store.ListTransitionsAsync(decided.VoteId, ct);
+        var decidedAt = history.LastOrDefault(transition => transition.To == VoteState.Decided)?.At ?? _clock.GetUtcNow();
+        var vote = new DecidedVote(decided.VoteId, decided.SubjectRef, choice, decidedBy, finalCounts, decided.EligibleVoterIds.Count, decidedAt);
+        foreach (var sink in _decidedVoteSinks)
+        {
+            try
+            {
+                await sink.PublishAsync(vote, ct);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                LogDecidedVoteSinkFailed(_logger, ex, decided.VoteId, sink.GetType().Name);
+            }
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Decided-vote sink {Sink} failed for Council vote {VoteId}; the decision stands.")]
+    private static partial void LogDecidedVoteSinkFailed(ILogger logger, Exception ex, Guid voteId, string sink);
 
     /// <summary>
     /// The membership handoff (doc 10, Membership handoff). Runs after the decision is recorded, so a failure here never

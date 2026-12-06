@@ -35,3 +35,26 @@ public static class KodoSeverity
         _ => "ok",
     };
 }
+
+/// <summary>
+/// Maps an Alert module tier (doc 96) to <see cref="OpsSeverity"/> by rank: the top tier is serious (red), the lowest is fine (green)
+/// and any tier between is minor (yellow). The colour is a position, not a name, so a renamed or extra tier still colours sensibly.
+/// </summary>
+public static class AlertTierSeverity
+{
+    public static OpsSeverity FromRank(int rank, int topRank)
+    {
+        if (topRank > 0 && rank >= topRank)
+        {
+            return OpsSeverity.Serious;
+        }
+
+        return rank <= 1 ? OpsSeverity.Ok : OpsSeverity.Minor;
+    }
+
+    public static OpsSeverity For(OpsAlert alert)
+    {
+        ArgumentNullException.ThrowIfNull(alert);
+        return FromRank(alert.TierRank, alert.TopRank);
+    }
+}

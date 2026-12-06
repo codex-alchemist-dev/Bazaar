@@ -54,8 +54,7 @@ public class ReleaseManifestTests
     [InlineData("Stable", "0.1.0+a1b2c3d")]
     [InlineData("Beta", "0.2.0-beta.1")]
     [InlineData("Beta", "0.2.0-rc.3")]
-    [InlineData("Alpha", "0.3.0-alpha.12")]
-    [InlineData("Latest-Commit", "0.3.0-dev.4+a1b2c3d")]
+    [InlineData("Nightly", "0.3.0-dev.4+a1b2c3d")]
     public void Every_channel_accepts_its_own_versions(string channel, string version) =>
         Assert.Equal(channel, Manifest(channel: channel, version: version).Channel);
 
@@ -68,7 +67,6 @@ public class ReleaseManifestTests
     [InlineData("Beta", "0.1.0")]
     [InlineData("Beta", "0.1.0-alpha.1")]
     [InlineData("Alpha", "0.1.0-dev.1")]
-    [InlineData("Latest-Commit", "0.1.0")]
     [InlineData("Stable", "")]
     [InlineData("Stable", "v0.1.0")]
     [InlineData("Stable", "1.0")]

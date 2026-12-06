@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.ProgramLogs.Abstractions;
 using Cdax.Annales;
 using Cdax.Core;
@@ -33,6 +34,7 @@ public sealed class ProgramLogsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var root = ResolveRoot(configuration[DataRootKey]);
@@ -44,10 +46,10 @@ public sealed class ProgramLogsComponent : ICdaxModule
         var options = new ProgramLogsOptions(root);
         services.AddSingleton(options);
         services.AddSingleton<IProgramLogFileSink>(_ => new DayFileProgramLogSink(options));
-        services.AddSingleton(_ => new ProgramLogBuffer(options.QueueCapacity));
+        services.AddSingleton(_ => new ProgramLogBuffer(options.QueueCapacity, options.ReservedForErrors, Path.Combine(options.RootPath, "_emergency")));
         services.AddSingleton(sp => new ProgramLogPipeline(
             new LogVerbosityPolicy(options.GlobalMinimum),
-            new RedactionPipeline(),
+            new RedactionPipeline([new SecretRedactionRule()]),
             sp.GetRequiredService<IProgramLogFileSink>()));
         services.AddSingleton<ILoggerProvider>(sp => new ProgramLogLoggerProvider(
             sp.GetRequiredService<ProgramLogBuffer>(),

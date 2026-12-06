@@ -1,3 +1,7 @@
+using Bazaar.Degradation;
+using Bazaar.Server.AgentSafety.Containment;
+using Bazaar.Server.Security.Audit;
+using Bazaar.Server.Security.KillSwitch;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -23,12 +27,28 @@ public static class AutoContainmentServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<IContainmentRecordStore, InMemoryContainmentRecordStore>();
         services.TryAddSingleton<INoticeSink, NullNoticeSink>();
-        services.TryAddSingleton<IAgentStop, KillSwitchAgentStop>();
-        services.TryAddSingleton<IAutoContainmentUndo, AutoContainmentUndo>();
+        // Without the kill switch engine no stop can be engaged and no release is accepted. Without the audit log nothing is undone.
+        services.TryAddSingletonOrUnavailable<IAgentStop>(
+            "agent-safety",
+            "agent-stop",
+            [typeof(KillSwitchEngine)],
+            sp => new KillSwitchAgentStop(sp.GetRequiredService<KillSwitchEngine>()),
+            part => new UnavailableAgentStop(part));
+        services.TryAddSingletonOrUnavailable<IAutoContainmentUndo>(
+            "agent-safety",
+            "auto-containment-undo",
+            [typeof(IAuditLog)],
+            sp => ActivatorUtilities.CreateInstance<AutoContainmentUndo>(sp),
+            _ => new UnavailableAutoContainmentUndo());
         if (!services.Any(d => d.ServiceType == typeof(AutoContainmentService)))
         {
             services.AddSingleton<AutoContainmentService>();
-            services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<AutoContainmentService>());
+            // The sweeper idles without the audit log and the contained-agent store: detection-driven stops are off, the manual kill switch is not.
+            services.AddHostedServiceOrIdle(
+                "agent-safety",
+                "auto-containment",
+                [typeof(IAuditLog), typeof(IContainmentStateStore)],
+                sp => sp.GetRequiredService<AutoContainmentService>());
         }
         return services;
     }

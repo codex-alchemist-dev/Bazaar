@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Description>WebTransport wire transport "webtransport", Server side (doc 90 section 9): HTTP/3 extended CONNECT on /wt. Experimental, off by default.</Description>
     <IsAotCompatible>true</IsAotCompatible>
     <!-- The Kestrel WebTransport API is preview-gated in .NET 11 (doc 90 section 9, spike S-WTX). -->
@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Wire.Abstractions\Bazaar.Wire.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Wire.Discovery.Abstractions\Bazaar.Server.Wire.Discovery.Abstractions.csproj" />

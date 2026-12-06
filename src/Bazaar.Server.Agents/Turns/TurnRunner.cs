@@ -4,10 +4,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Agents.Data;
+using Bazaar.Server.Agents.Scheduling;
 using Bazaar.Server.Agents.Turns.Posting;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Presence.Sources.Abstractions;
 using Bazaar.Server.ThinkingGc;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Agents.Turns;
 
@@ -43,6 +45,15 @@ public sealed class TurnRunner : ITurnRunner
     private readonly TurnActivityReporter? _activity;
     private readonly IThinkingRecorder? _thinking;
     private readonly List<ITurnReplyTarget> _replyTargets;
+    private readonly IAgentWakeGate? _killSwitch;
+    private readonly ITurnPostLimitSource? _postLimit;
+    private readonly ILogger? _logger;
+
+    private static readonly Action<ILogger, Guid, Guid, string, string, Exception?> _logModelCallFailed = LoggerMessage.Define<Guid, Guid, string, string>(
+        LogLevel.Warning, new EventId(1, "ModelCallFailed"), "Model call failed for turn {TurnId} (agent {AgentId}, route '{Route}'): {Reason}");
+
+    private static readonly Action<ILogger, Guid, Guid, TurnEndReason, string, Exception?> _logTurnNotCompleted = LoggerMessage.Define<Guid, Guid, TurnEndReason, string>(
+        LogLevel.Warning, new EventId(2, "TurnNotCompleted"), "Turn {TurnId} (agent {AgentId}) ended as {Reason}: {Detail}");
 
     public TurnRunner(
         ILeaseStore leases,
@@ -58,7 +69,10 @@ public sealed class TurnRunner : ITurnRunner
         IRunningTurnRegistrar? running = null,
         TurnActivityReporter? activity = null,
         IThinkingRecorder? thinking = null,
-        IEnumerable<ITurnReplyTarget>? replyTargets = null)
+        IEnumerable<ITurnReplyTarget>? replyTargets = null,
+        IAgentWakeGate? killSwitch = null,
+        ITurnPostLimitSource? postLimit = null,
+        ILogger<TurnRunner>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
@@ -77,6 +91,9 @@ public sealed class TurnRunner : ITurnRunner
         _activity = activity;
         _thinking = thinking;
         _replyTargets = replyTargets?.ToList() ?? [];
+        _killSwitch = killSwitch;
+        _postLimit = postLimit;
+        _logger = logger;
     }
 
     public Task<TurnRunOutcome> RunAsync(TurnRunRequest request, CancellationToken cancellationToken) =>
@@ -159,8 +176,15 @@ public sealed class TurnRunner : ITurnRunner
             run.Reason = plan.Messages.Count == 0
                 ? TurnEndReason.GatewayFailed
                 : await LoopAsync(run, plan.Messages.ToList(), ct).ConfigureAwait(false);
+            // The kill switch is read again before the reply goes out (doc 15): a stop that landed while the model ran keeps the reply out.
+            if (run.Reason == TurnEndReason.FinalMessage && IsStopped(run.Request.AgentId))
+                run.Reason = TurnEndReason.Interrupted;
             if (run.Reason == TurnEndReason.FinalMessage)
                 await PostFinalAsync(run, ct).ConfigureAwait(false);
+            // Any other end is logged with its reason: a turn that never reached the model (empty context, kill switch, lost lease,
+            // step cap, refused post) would otherwise leave only a failed turn row and no log line.
+            if (run.Reason is { } ended && ended != TurnEndReason.FinalMessage && _logger is not null)
+                _logTurnNotCompleted(_logger, run.TurnId, run.Request.AgentId, ended, plan.Messages.Count == 0 ? "the assembled context had no messages" : $"{run.StepCount} step(s) run", null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -169,6 +193,8 @@ public sealed class TurnRunner : ITurnRunner
         catch (Exception ex)
         {
             failure = ex;
+            if (_logger is not null)
+                _logTurnNotCompleted(_logger, run.TurnId, request.AgentId, TurnEndReason.GatewayFailed, $"unexpected {ex.GetType().Name}: {ex.Message}", ex);
         }
 
         // Whatever ended the run (final message, crash, lost lease, cancel), the turn stops being a running turn first, and always
@@ -281,9 +307,16 @@ public sealed class TurnRunner : ITurnRunner
         }
     }
 
+    /// <summary>Whether the kill switch denies this agent now. With no gate composed the turn runs, as in unit tests; the host composes one, and fails closed when no kill switch is registered.</summary>
+    private bool IsStopped(Guid agentId) => _killSwitch?.Check(agentId) is { Allowed: false };
+
     /// <summary>Checks the step cap and renews the lease before a new model or tool step. Null means the step may go ahead.</summary>
     private async Task<TurnEndReason?> BeforeNewStepAsync(RunState run, CancellationToken ct)
     {
+        // The kill switch comes first (doc 15): a stopped agent makes no model or tool call. The turn ends Interrupted, a non-error
+        // end that releases its inbox items, and nothing is posted.
+        if (IsStopped(run.Request.AgentId))
+            return TurnEndReason.Interrupted;
         if (run.StepCount >= StepCapFor(run.Request))
             return TurnEndReason.StepCap;
         var renewed = await _leases.RenewAsync(run.Request.AgentId, run.Request.Holder, _options.LeaseDuration, ct).ConfigureAwait(false);
@@ -324,6 +357,8 @@ public sealed class TurnRunner : ITurnRunner
         {
             await foreach (var ev in _gateway.CallAsync(request, ct).ConfigureAwait(false))
             {
+                if (ev is ModelEvent.Failure failure && _logger is not null)
+                    _logModelCallFailed(_logger, run.TurnId, run.Request.AgentId, run.Request.Route, $"{failure.Code}: {failure.Message}", null);
                 if (collector.Apply(ev))
                     break;
             }
@@ -332,9 +367,12 @@ public sealed class TurnRunner : ITurnRunner
         {
             throw;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            // A stream exception is a gateway failure (doc 06 step 3). The step is marked unfinished below.
+            // A stream exception is a gateway failure (doc 06 step 3). The step is marked unfinished below. The reason is logged,
+            // because nothing else records why a turn ended in a gateway failure.
+            if (_logger is not null)
+                _logModelCallFailed(_logger, run.TurnId, run.Request.AgentId, run.Request.Route, ex.Message, ex);
             collector.Fail();
         }
 
@@ -420,6 +458,21 @@ public sealed class TurnRunner : ITurnRunner
     }
 
     /// <summary>Doc 06 step 7: posts the final text to the trigger GC, once. A post already completed on this turn is not repeated.</summary>
+    private async ValueTask<int?> ReadPostLimitAsync(CancellationToken ct)
+    {
+        if (_postLimit is null)
+            return null;
+        try
+        {
+            return await _postLimit.ReadMaxPostBytesAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // An unreadable setting must not lift the cap: the shipped default in TurnRunnerOptions applies.
+            return null;
+        }
+    }
+
     private async Task PostFinalAsync(RunState run, CancellationToken ct)
     {
         var text = run.Summary;
@@ -430,6 +483,14 @@ public sealed class TurnRunner : ITurnRunner
         var gcId = run.Request.TriggerGcId ?? await ResolveReplyGcAsync(run.Request, ct).ConfigureAwait(false);
         if (gcId is null)
             return;
+
+        // An over-cap reply is refused before any step is recorded: nothing is posted and nothing is truncated (doc 06).
+        var limit = (await ReadPostLimitAsync(ct).ConfigureAwait(false)) ?? _options.MaxPostBytes;
+        if (Encoding.UTF8.GetByteCount(text) > limit)
+        {
+            run.Reason = TurnEndReason.PostRefused;
+            return;
+        }
 
         var n = await _steps.BeginAsync(run.TurnId, TurnStepKind.Post, TurnStepHash.Post(gcId, text), false, ct).ConfigureAwait(false);
         run.StepCount++;

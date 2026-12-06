@@ -3,16 +3,17 @@ using Bazaar.Server.Agents.Postgres;
 using Bazaar.Server.Company;
 using Bazaar.Server.Components.Remote;
 using Bazaar.Server.Http.Auth;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.SoulProfile;
 using Bazaar.Server.Souls;
 using Bazaar.Server.Walkthrough;
+using Bazaar.Server.Walkthrough.Postgres;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Cdax.Identity.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Npgsql;
 using PrincipalKind = Bazaar.Roles.Abstractions.PrincipalKind;
 using Scope = Bazaar.Roles.Abstractions.Scope;
 
@@ -40,18 +41,19 @@ public sealed class FirstRunAdaptersComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         services.TryAddSingleton<IBearerPersonLookup>(sp =>
             sp.GetService<IAccessTokenVerifier>() is { } verifier && sp.GetService<SignedInPersonLookup>() is { } people
                 ? new WhoAmIBearerPersonLookup(verifier, people)
                 : new UnavailableBearerPersonLookup());
-        services.TryAddSingleton<IFirstRunSeedReader>(sp => new PostgresFirstRunSeedReader(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.AddBazaarWalkthroughFirstRunSeedPostgres();
         services.TryAddSingleton<IWalkthroughFactsProvider>(sp => new SeededWalkthroughFactsProvider(
             sp.GetRequiredService<ICompanyProfileReader>(), sp.GetRequiredService<IFirstRunSeedReader>()));
         services.TryAddSingleton<BearerCallerResolver>(sp => new BearerCallerResolver(sp.GetRequiredService<IBearerPersonLookup>()));
         services.TryAddSingleton<IWalkthroughCallerResolver>(sp => sp.GetRequiredService<BearerCallerResolver>());
         services.TryAddSingleton<ISoulProfileCallerResolver>(sp => sp.GetRequiredService<BearerCallerResolver>());
         services.TryAddSingleton<ISoulVersionReader>(sp => new SoulVersioningVersionReader(sp.GetRequiredService<ISoulVersioning>()));
-        services.TryAddSingleton<IAgentIdentityReader>(sp => new AgentRepositoryIdentityReader(sp.GetRequiredService<NpgsqlDataSource>()));
+        services.AddBazaarAgentIdentityReaderPostgres();
         services.TryAddSingleton<ISoulProfileAccess>(sp => new PermissionProfileAccess(sp.GetRequiredService<IPermissionChecker>()));
         services.TryAddSingleton<ISoulProfileSource>(sp => new SoulProfileSource(
             sp.GetRequiredService<ISoulProfileAccess>(),
@@ -69,18 +71,6 @@ public sealed class SoulVersioningVersionReader(ISoulVersioning versions) : ISou
 
     internal static SoulVersionInfo Map(Bazaar.Contracts.Soul.SoulVersion v) => new(
         v.Version, v.ParentVersion, v.CharterSha256, v.PreferencesJson, v.ContentSha256, v.Author, v.Reason, v.DecisionRef, v.CreatedAt);
-}
-
-/// <summary>
-/// Reads the agent's display name, role and model label from the agent row (doc 06, doc 24 Org directory). Both are free text and
-/// empty when unset; the model label is set when the first agent is seeded.
-/// </summary>
-public sealed class AgentRepositoryIdentityReader(NpgsqlDataSource dataSource) : IAgentIdentityReader
-{
-    public async Task<AgentIdentity?> ReadAsync(Guid agentId, CancellationToken cancellationToken = default) =>
-        await new AgentRepository(dataSource).GetListingAsync(agentId, cancellationToken).ConfigureAwait(false) is { } agent
-            ? new AgentIdentity(agent.Name, agent.Role ?? "", agent.Model ?? "")
-            : null;
 }
 
 /// <summary>

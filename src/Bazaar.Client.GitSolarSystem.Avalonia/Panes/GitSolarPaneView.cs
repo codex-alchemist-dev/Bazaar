@@ -16,7 +16,7 @@ namespace Bazaar.Client.GitSolarSystem.Panes;
 /// <summary>
 /// The Git Solar System pane body. The accessible list mirror is the working surface: Up and Down step through it, Home and
 /// End jump to its ends and Enter opens the selected commit. The mnemonic keys n and p resolve through
-/// <see cref="ConstellationKeymap"/>. No key here is a Ctrl chord. The drawn solar system (<see cref="GitSolarCanvas"/>) sits in <c>PART_Canvas</c>; a click on a commit there selects it, and the list follows.
+/// <see cref="ConstellationKeymap"/>. No key here is a Ctrl chord. The solar system, drawn by Vulkan only (<see cref="GitSolarGpu"/>, with the <see cref="GitSolarCanvas"/> input layer), sits in <c>PART_Canvas</c>; a click on a commit there selects it, and the list follows.
 /// </summary>
 public sealed class GitSolarPaneView : UserControl
 {
@@ -28,10 +28,16 @@ public sealed class GitSolarPaneView : UserControl
     private readonly TextBlock _empty;
     private readonly ListBox _list;
     private readonly GitSolarCanvas _canvas;
+    private readonly GitSolarGpu _gpu;
     private IReadOnlyList<GitSolarListItem>? _rendered;
     private bool _rendering;
 
     public GitSolarPaneView(GitSolarPaneViewModel pane)
+        : this(pane, null)
+    {
+    }
+
+    public GitSolarPaneView(GitSolarPaneViewModel pane, ConstellationGpuOptions? gpu)
     {
         ArgumentNullException.ThrowIfNull(pane);
         _pane = pane;
@@ -48,7 +54,8 @@ public sealed class GitSolarPaneView : UserControl
 
         _canvas = new GitSolarCanvas { Height = 360 };
         _canvas.NodeClicked += sha => _pane.Handle(GitSolarCommands.FocusCommit, sha);
-        var canvasHost = new ContentControl { Name = "PART_Canvas", Content = _canvas };
+        _gpu = new GitSolarGpu(_canvas, gpu) { Height = 360 };
+        var canvasHost = new ContentControl { Name = "PART_Canvas", Content = _gpu };
         Content = new StackPanel
         {
             Spacing = 8,
@@ -102,6 +109,8 @@ public sealed class GitSolarPaneView : UserControl
             _list.IsVisible = items.Count > 0;
             _list.SelectedIndex = _pane.SelectedIndex;
             _canvas.Load(_pane.Scene, _pane.LatestFrame, _pane.SelectedSha, _pane.IsStale);
+            _gpu.Load(_pane.Scene, _pane.LatestFrame);
+            _gpu.SetSelection(_pane.SelectedSha, _pane.IsStale);
         }
         finally
         {

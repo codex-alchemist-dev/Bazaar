@@ -1,4 +1,9 @@
+using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.Degradation;
 using Bazaar.Server.Git;
+using Bazaar.Server.Projects;
+using Bazaar.Server.Vault.Events;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Vault.Data;
 using Bazaar.Server.Vault.Git;
 using Bazaar.Server.Vault.Index;
@@ -11,6 +16,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Vault;
 
@@ -30,7 +36,10 @@ public sealed class VaultComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["git", "projects", "ryusei"],
         Provides: ["feature:vault"],
+        // Soft: the git provider is the Vault's engine. Without it the writer and the index are unavailable, and reads and search still work
+        // (docs/design/BAZAAR-COMPONENTS.md section 4.3).
         Description: "Stores and indexes Markdown notes with wiki-links in a git repo, with Postgres holding only the index.",
         Tags: ["vault", "memory"]);
 
@@ -44,13 +53,19 @@ public sealed class VaultComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         // Read side: hybrid search, link expansion and body fetch (GET /vault/search). Needs the IVaultSearchStore the host composes (AddBazaarVaultPostgres).
         services.AddBazaarVaultSearch();
         AddWriter(services, configuration);
         // Page writes (doc 18) are the writer itself: forward the one VaultWriter instance, so the vault lane stays single.
         // Resolving fails until the host registers a VaultWriter, like the other write-side services.
-        services.TryAddSingleton<IVaultPageWriter>(sp => sp.GetRequiredService<VaultWriter>());
+        services.TryAddSingletonOrUnavailable<IVaultPageWriter>(
+            ManifestDefinition.Id,
+            "write",
+            [typeof(IGitProvider)],
+            sp => sp.GetRequiredService<VaultWriter>(),
+            part => new UnavailableVaultWriter(part));
     }
 
     // The Vault's writer, over the main checkout. It resolves IGitProvider, which the Vault Git provider component
@@ -74,13 +89,43 @@ public sealed class VaultComponent : ICdaxModule
             AddIndexing(services, vaultId, repoPath);
         }
 
-        services.TryAddSingleton(sp => new VaultWriter(
-            sp.GetRequiredService<IGitProvider>(),
-            repoPath,
-            new GitIdentity(writerName, writerEmail),
-            sp.GetService<IVaultCommitObserver>()));
-        services.TryAddSingleton<IVaultWriter>(sp => sp.GetRequiredService<VaultWriter>());
+        services.TryAddSingletonOrNull<VaultWriter>(
+            ManifestDefinition.Id,
+            "write",
+            [typeof(IGitProvider)],
+            sp => new VaultWriter(
+                sp.GetRequiredService<IGitProvider>(),
+                repoPath,
+                new GitIdentity(writerName, writerEmail),
+                ObserverFor(sp, repoPath)));
+        services.TryAddSingletonOrUnavailable<IVaultWriter>(
+            ManifestDefinition.Id,
+            "write",
+            [typeof(IGitProvider)],
+            sp => sp.GetRequiredService<VaultWriter>(),
+            part => new UnavailableVaultWriter(part));
         services.TryAddSingleton<IVaultPageReader>(_ => new VaultPageReader(repoPath));
+    }
+
+    private static CompositeVaultCommitObserver? ComposeObservers(IServiceProvider sp)
+    {
+        var composite = new CompositeVaultCommitObserver(sp.GetServices<IVaultCommitObserver>());
+        return composite.IsEmpty ? null : composite;
+    }
+
+    // The writer's observer: the index catch-up, wrapped so RyuseiFuda hears about changed documents (doc 38). Without RyuseiFuda in
+    // the host the wrapper is not built and the writer behaves as before.
+    private static IVaultCommitObserver? ObserverFor(IServiceProvider sp, string repoPath)
+    {
+        var inner = ComposeObservers(sp);
+        return sp.GetService<IServiceProviderIsService>()?.IsService(typeof(IRyuseiExternalEventSink)) == true
+            ? new VaultChangeRyuseiObserver(
+                inner,
+                (oldSha, newSha, ct) => sp.GetRequiredService<IGitProvider>().DiffAsync(repoPath, oldSha, newSha, ct),
+                () => sp.GetService<IRyuseiExternalEventSink>(),
+                () => sp.GetService<IProjectStore>(),
+                logger: sp.GetService<ILoggerFactory>()?.CreateLogger<VaultChangeRyuseiObserver>())
+            : inner;
     }
 
     // The index's wiring: the indexer and IVaultCatchUp (TryAdd, so a host that registered them first keeps its own), the commit
@@ -89,14 +134,40 @@ public sealed class VaultComponent : ICdaxModule
     private static void AddIndexing(IServiceCollection services, Guid vaultId, string repoPath)
     {
         services.AddVaultIndexCatchUp();
-        services.TryAddSingleton<IVaultCommitObserver>(sp => new VaultIndexCommitObserver(
-            sp.GetRequiredService<VaultIndexer>(),
-            vaultId,
-            repoPath));
-        services.AddSingleton<IHostedService>(sp => new VaultIndexStartupCatchUp(
-            sp.GetRequiredService<IVaultCatchUp>(),
-            sp.GetRequiredService<IGitProvider>(),
-            vaultId,
-            repoPath));
+        // An enumerable registration: the Twin adapter and any other follower add their own IVaultCommitObserver beside the index.
+        // Without a need (no git provider) the index observer is a no-op, as the old null registration was.
+        services.AddDegradationNeed(ManifestDefinition.Id, "index", typeof(IGitProvider));
+        services.AddSingleton<IVaultCommitObserver>(sp =>
+            sp.Missing(ManifestDefinition.Id, "index", [typeof(IGitProvider)]) is null
+                ? new VaultIndexCommitObserver(sp.GetRequiredService<VaultIndexer>(), vaultId, repoPath)
+                : NoVaultCommitObserver.Instance);
+        services.AddHostedServiceOrIdle(
+            ManifestDefinition.Id,
+            "index",
+            [typeof(IGitProvider)],
+            sp => new VaultIndexStartupCatchUp(
+                sp.GetRequiredService<IVaultCatchUp>(),
+                sp.GetRequiredService<IGitProvider>(),
+                vaultId,
+                repoPath));
     }
+}
+
+/// <summary>
+/// The stand-in for the Vault writers when the git provider is missing. Writes fail with <see cref="PartUnavailableException"/>, so nothing
+/// is committed, while the Vault's reads and search keep working.
+/// </summary>
+internal sealed class UnavailableVaultWriter(DegradedPart part) : IVaultWriter, IVaultPageWriter
+{
+    /// <inheritdoc />
+    public Task<VaultEditResult> SubmitAsync(VaultEditRequest request, CancellationToken ct) =>
+        Task.FromException<VaultEditResult>(new PartUnavailableException(part));
+
+    /// <inheritdoc />
+    public Task<VaultEditResult> CreateDecisionAsync(DecisionDraft draft, CancellationToken ct) =>
+        Task.FromException<VaultEditResult>(new PartUnavailableException(part));
+
+    /// <inheritdoc />
+    public Task<VaultPageResult> CreateOrUpdatePageAsync(VaultPageDraft draft, CancellationToken ct) =>
+        Task.FromException<VaultPageResult>(new PartUnavailableException(part));
 }

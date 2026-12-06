@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Credentials;
 using Bazaar.Server.Security.Policy;
 using Cdax.Core;
@@ -20,7 +21,9 @@ public sealed class SecurityComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["audit", "psych-ward"],
         Provides: ["feature:security"],
+        // The ward reports denials only when psych-ward is there; audit anchoring needs the audit log and is off by default.
         Description: "Owner approvals, the leased credential matcher, the agent tool policy engine and session taint tracking.",
         Tags: ["security", "approvals"]);
 
@@ -29,6 +32,7 @@ public sealed class SecurityComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The host registers the secret store and ISecretPolicy before components run, so the grant wrap below sees them.

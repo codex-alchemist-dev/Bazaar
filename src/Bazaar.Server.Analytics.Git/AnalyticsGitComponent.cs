@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -17,9 +18,9 @@ public sealed class AnalyticsGitComponent : ICdaxModule
         Id: "analytics-git",
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
-        DependsOn: ["analytics"],
+        DependsOn: ["analytics", "git"],
         Provides: ["analytics:collector:forge-merges"],
-        SoftDependsOn: ["analytics-postgres"],
+        SoftDependsOn: ["analytics-postgres", "git"],
         Description: "Counts merged changes from the forge for company analytics. Exactly one merge source counts, so no merge is double counted.",
         Tags: ["observability", "git"]);
 
@@ -27,6 +28,7 @@ public sealed class AnalyticsGitComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddModuleHealth(Manifest);
         if (!UsesForge(configuration))
         {
             return;

@@ -1,5 +1,7 @@
 using Bazaar.Contracts.Gateway;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Turns.Tools;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.VmDisplay.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -35,6 +37,7 @@ public sealed class VmDisplayAgentToolsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // Bind first so a bad setting fails at start even when the tools are not offered.
@@ -48,11 +51,11 @@ public sealed class VmDisplayAgentToolsComponent : ICdaxModule
 
         services.AddSingleton(options);
         services.AddSingleton(sp => new ScreenCaptureTool(
-            sp.GetRequiredService<IGuestDisplay>(),
+            GuestDisplay(sp),
             sp.GetRequiredService<IAgentDisplayTargets>(),
             sp.GetRequiredService<ScreenToolsOptions>()));
         services.AddSingleton(sp => new ScreenInputTool(
-            sp.GetRequiredService<IGuestDisplay>(),
+            GuestDisplay(sp),
             sp.GetRequiredService<IAgentDisplayTargets>(),
             sp.GetRequiredService<ScreenToolsOptions>(),
             // A native size port the host registered wins; otherwise the display module's reader is used when it is there.
@@ -63,4 +66,10 @@ public sealed class VmDisplayAgentToolsComponent : ICdaxModule
         services.AddSingleton(ScreenCaptureTool.Definition);
         services.AddSingleton(ScreenInputTool.Definition);
     }
+
+    // The display service comes from vm-display (a soft dependency). The guard in AddServices registers these tools only when it is there,
+    // so this lookup is reached only with the service present; a miss reports the part and fails the one tool, never the rest.
+    private static IGuestDisplay GuestDisplay(IServiceProvider sp) =>
+        sp.GetOptional<IGuestDisplay>(ManifestDefinition.Id, "screen")
+        ?? throw new PartUnavailableException(new DegradedPart(ManifestDefinition.Id, "screen", [nameof(IGuestDisplay)]));
 }

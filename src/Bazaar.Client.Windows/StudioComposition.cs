@@ -62,7 +62,7 @@ public static class StudioComposition
         {
             // A device id of its own: the chat connection keeps "bazaar-windows" and its cursors.
             var deviceId = "studio-" + Environment.MachineName.ToLowerInvariant();
-            var client = EndpointWireClient.Create(endpoint, cursors, deviceId, "windows", "bazaar-windows");
+            var client = EndpointWireClient.Create(endpoint, cursors, deviceId, "windows", "bazaar-windows", Bazaar.Client.Wire.Transports.ClientWireTransports.For(endpoint, deviceId));
             var (relay, transport) = StudioBridge.Create(new StdioMcpServerCommand(path, []), new WireStudioGrantVerifier(client));
             var loop = new StudioRelayWireClient(
                 new WireRelayEventSource(client, new JsonWireCodec()),

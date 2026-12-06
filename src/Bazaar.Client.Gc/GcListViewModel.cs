@@ -99,6 +99,15 @@ public sealed class GcListViewModel : INotifyPropertyChanged
         Status = status;
     }
 
+    /// <summary>
+    /// Shows <see cref="StatusSignedOut"/> unless a chat is already running, when the line is cleared. A chat started from the dev connection (the environment's
+    /// server and token) has no saved session, but it is connected, so the list must not claim the person is signed out. Call on the UI thread.
+    /// </summary>
+    public void ShowSignedOut()
+    {
+        Status = _currentChat is null ? StatusSignedOut : string.Empty;
+    }
+
     /// <summary>Sets the chat the pane shows. Call on the UI thread.</summary>
     public void SetCurrentChat(IChatViewModel? chat)
     {
@@ -123,6 +132,17 @@ public sealed class GcListViewModel : INotifyPropertyChanged
 
         SetCurrentChat(chat);
         return true;
+    }
+
+    /// <summary>
+    /// Opens the server's default group chat, else the first listed one, when no chat is running yet, so a head does not start on an empty
+    /// pane. Does nothing when a chat is running or the list is empty. Returns whether a chat was opened. Call on the UI thread.
+    /// </summary>
+    public bool OpenInitial()
+    {
+        if (_currentChat is not null || Items.Count == 0) return false;
+        var target = DefaultGcId is { } preferred && Items.Any(i => i.GcId == preferred) ? preferred : Items[0].GcId;
+        return Choose(target);
     }
 
     /// <summary>

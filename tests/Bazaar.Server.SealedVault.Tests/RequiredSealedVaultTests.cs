@@ -1,3 +1,4 @@
+using Bazaar.Server.Git;
 using Bazaar.Server.SealedVault;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +46,20 @@ public sealed class RequiredSealedVaultTests
             Add(Config());
             return null;
         });
+    }
+
+    [Fact]
+    public void An_enabled_sealed_vault_with_no_vault_configured_starts_and_registers_nothing()
+    {
+        var services = new ServiceCollection();
+
+        WithEnvironment<object?>("Production", () =>
+        {
+            Add(Config((SealedVaultComponent.EnabledKey, "true"), (SealedVaultComponent.NameKey, "company"), (SealedVaultComponent.MountRootKey, "/data/vault-mount")), services);
+            return null;
+        });
+
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(IGitProvider));
     }
 
     [Fact]

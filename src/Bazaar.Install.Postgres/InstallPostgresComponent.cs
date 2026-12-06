@@ -1,4 +1,6 @@
 using Bazaar.Install.Trust;
+using Bazaar.Server.Modules.Health;
+using Bazaar.Server.Security.Audit;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -10,7 +12,7 @@ namespace Bazaar.Install.Postgres;
 
 /// <summary>
 /// The Postgres provider of the install module's publisher trust store. It registers <see cref="PostgresTrustedKeyStore"/> as the
-/// <see cref="ITrustedKeyStore"/>. The registration is a plain add, not a try-add: the host registers an empty in-memory store as a
+/// <see cref="ITrustedKeyStore"/>. The registration is a plain add, not a try-add: the host registers an empty store as a
 /// fallback, and this one must replace it, so the last registration wins and the host's fallback never serves lookups.
 /// </summary>
 public sealed class InstallPostgresComponent : ICdaxModule
@@ -33,6 +35,7 @@ public sealed class InstallPostgresComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.AddBazaarInstallPostgres();
@@ -44,14 +47,15 @@ public static class InstallPostgresRegistration
 {
     /// <summary>
     /// Registers <see cref="PostgresTrustedKeyStore"/> as the <see cref="ITrustedKeyStore"/>, replacing any earlier store (the module host
-    /// wiring's empty in-memory fallback is only a try-add). Needs an <c>NpgsqlDataSource</c> in the container.
+    /// wiring's empty fallback store is only a try-add). Needs an <c>NpgsqlDataSource</c> in the container.
     /// </summary>
     public static IServiceCollection AddBazaarInstallPostgres(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(sp => new PostgresTrustedKeyStore(
             sp.GetRequiredService<NpgsqlDataSource>(),
-            sp.GetService<TimeProvider>()));
+            sp.GetService<TimeProvider>(),
+            audit: sp.GetService<ITransactionalAuditLog>()));
         services.Replace(ServiceDescriptor.Singleton<ITrustedKeyStore>(sp => sp.GetRequiredService<PostgresTrustedKeyStore>()));
         return services;
     }

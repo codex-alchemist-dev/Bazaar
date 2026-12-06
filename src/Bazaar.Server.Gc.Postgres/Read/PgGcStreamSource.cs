@@ -16,14 +16,19 @@ namespace Bazaar.Server.Gc.Postgres;
 /// Access is not checked here: the caller has passed <see cref="IGcAccessPolicy"/>. The current-version join looks at every
 /// message in the GC, so a page costs O(messages). A current-version index is the follow-up if the S3 numbers show it.
 /// </remarks>
-public sealed class PgGcStreamSource(NpgsqlDataSource dataSource, IGcBodyCodec bodies) : IGcStreamSource, IGcHistorySource, IGcAgentContextReader
+public sealed class PgGcStreamSource(
+    NpgsqlDataSource dataSource,
+    IGcBodyCodec bodies,
+    IGcAuthorBadgeSource? badges = null,
+    IGcMessageCostSource? costs = null) : IGcStreamSource, IGcHistorySource, IGcAgentContextReader
 {
     // One row per message: its current version, plus the first event's reply and mentions. @SOURCE is the message source.
     private const string _select = """
         SELECT m.message_id, m.first_seq, m.author_id, v.version, v.seq AS ev, v.body_ct, v.body_nonce, v.key_id,
                v.created_at, e.reply_to_seq, v.withdrawn_by_import,
                ARRAY(SELECT x.target_principal_id FROM gc_mention x
-                     WHERE x.gc_id = m.gc_id AND x.seq = m.first_seq ORDER BY x.target_principal_id) AS mentions
+                     WHERE x.gc_id = m.gc_id AND x.seq = m.first_seq ORDER BY x.target_principal_id) AS mentions,
+               e.author_kind
         FROM @SOURCE
         CROSS JOIN LATERAL (
             SELECT version, seq, body_ct, body_nonce, key_id, created_at, withdrawn_by_import
@@ -34,8 +39,15 @@ public sealed class PgGcStreamSource(NpgsqlDataSource dataSource, IGcBodyCodec b
         JOIN gc_event e ON e.gc_id = m.gc_id AND e.seq = m.first_seq
         """;
 
+    // [PROPOSED] Prefilter for the paged reads (audit 2026-11-30, scaling). A message can pass the page's "cur.ev > $4" only if its current
+    // version has seq > $4, and the current version is one of the message's versions, so only messages that have SOME version with
+    // seq > $4 can pass. Dropping the others changes no result row. It lets the (gc_id, seq) index of gc/0008 find the few candidates
+    // instead of visiting every message. The "(cur.first_seq > $2 OR cur.ev > $3)" and ORDER BY / LIMIT parts are untouched.
+    private static string HasVersionAfterEv(string message) =>
+        message + ".message_id IN (SELECT pv.message_id FROM gc_message_version pv WHERE pv.gc_id = $1 AND pv.seq > $4)";
+
     private static readonly string _readSql = Wrap(
-        "(SELECT * FROM gc_message WHERE gc_id = $1) m",
+        "(SELECT * FROM gc_message mm WHERE mm.gc_id = $1 AND " + HasVersionAfterEv("mm") + ") m",
         "WHERE (cur.first_seq > $2 OR cur.ev > $3) AND cur.ev > $4 ORDER BY cur.ev LIMIT $5");
 
     private static readonly string _tailSql = Wrap(
@@ -45,7 +57,7 @@ public sealed class PgGcStreamSource(NpgsqlDataSource dataSource, IGcBodyCodec b
     // The agent-context variants of the two reads above (doc 01, "Provenance and trust": context builders never deliver quarantined
     // events). The predicate sits inside the message source, before the LIMIT, so a page is still full when quarantined messages are skipped.
     private static readonly string _contextReadSql = Wrap(
-        "(SELECT * FROM gc_message mm WHERE mm.gc_id = $1 AND " + GcQuarantineSql.NotQuarantined("mm") + ") m",
+        "(SELECT * FROM gc_message mm WHERE mm.gc_id = $1 AND " + HasVersionAfterEv("mm") + " AND " + GcQuarantineSql.NotQuarantined("mm") + ") m",
         "WHERE (cur.first_seq > $2 OR cur.ev > $3) AND cur.ev > $4 ORDER BY cur.ev LIMIT $5");
 
     private static readonly string _contextTailSql = Wrap(
@@ -156,6 +168,7 @@ public sealed class PgGcStreamSource(NpgsqlDataSource dataSource, IGcBodyCodec b
     {
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         var items = new List<WireGcMessage>();
+        var authors = new List<GcBadgeAuthor>();
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             // A tombstone has no body (docs/design/04): its text is empty.
@@ -186,6 +199,34 @@ public sealed class PgGcStreamSource(NpgsqlDataSource dataSource, IGcBodyCodec b
                 Mentions: reader.GetFieldValue<Guid[]>(11),
                 ReplyToN: reader.IsDBNull(9) ? null : reader.GetInt64(9),
                 Withdrawn: withdrawn));
+            authors.Add(new GcBadgeAuthor(reader.GetGuid(2), reader.GetString(12)));
+        }
+
+        await reader.DisposeAsync().ConfigureAwait(false);
+        return await DecorateAsync(gcId, items, authors, ct).ConfigureAwait(false);
+    }
+
+    // Fills the optional wire 1.1 badge fields (doc 02). A missing source or an unknown author leaves them null.
+    private async Task<List<WireGcMessage>> DecorateAsync(Guid gcId, List<WireGcMessage> items, List<GcBadgeAuthor> authors, CancellationToken ct)
+    {
+        if (items.Count == 0 || (badges is null && costs is null))
+            return items;
+
+        var badgeById = badges is null
+            ? null
+            : await badges.GetBadgesAsync(authors.Distinct().ToArray(), ct).ConfigureAwait(false);
+        var costById = costs is null
+            ? null
+            : await costs.GetCostsAsync(gcId, items.Select(i => i.MessageId).Distinct().ToArray(), ct).ConfigureAwait(false);
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            var item = items[i];
+            if (badgeById is not null && badgeById.TryGetValue(item.AuthorId, out var badge))
+                item = item with { AuthorRole = badge.Role, AuthorModel = badge.Model, AuthorName = badge.Name };
+            if (costById is not null && costById.TryGetValue(item.MessageId, out var cost))
+                item = item with { CostAmount = cost.Amount, CostUnit = cost.Unit };
+            items[i] = item;
         }
 
         return items;

@@ -1,4 +1,6 @@
+using Bazaar.Degradation;
 using Bazaar.Server.CodingStore;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Verification.Rules;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -24,7 +26,9 @@ public sealed class VerificationComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["coding-store"],
         Provides: ["feature:verification"],
+        // The check run store (coding-store) records the verdicts; without it verification stays idle.
         Description: "Server-run verification of pull requests: clean clone, build, rule checks, recorded as check runs.",
         Tags: ["coding", "verification"]);
 
@@ -35,6 +39,7 @@ public sealed class VerificationComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var options = ReadOptions(configuration.GetSection(VerificationOptions.SectionName));
@@ -53,22 +58,31 @@ public sealed class VerificationComponent : ICdaxModule
         }
 
         services.TryAddSingleton<IVerificationGate>(sp => new VerificationGate(sp.GetRequiredService<IProcessRunner>(), sp.GetRequiredService<IChangeRules>()));
-        services.TryAddSingleton<IPullRequestVerifier>(sp => new PullRequestVerifier(
-            sp.GetRequiredService<IVerificationGate>(),
-            sp.GetRequiredService<ICheckRunStore>(),
-            sp.GetRequiredService<VerificationOptions>(),
-            sp.GetRequiredService<TimeProvider>()));
+        // The verifier records its verdicts in the check run store (coding-store, a soft dependency). Without a store it is absent.
+        services.TryAddSingletonOrNull<IPullRequestVerifier>(
+            "verification",
+            "verifier",
+            [typeof(ICheckRunStore)],
+            sp => new PullRequestVerifier(
+                sp.GetRequiredService<IVerificationGate>(),
+                sp.GetRequiredService<ICheckRunStore>(),
+                sp.GetRequiredService<VerificationOptions>(),
+                sp.GetRequiredService<TimeProvider>()));
 
         // One worker serves as the trigger the forge adapters call and as the background loop that runs the builds. Without a check run
-        // store (no database) there is nowhere to record a verdict, so the trigger ignores events and the loop stays idle.
-        services.TryAddSingleton(sp => new PullRequestVerificationWorker(
-            sp.GetRequiredService<IPullRequestVerifier>(),
-            sp.GetRequiredService<ICheckRunStore>(),
-            sp.GetRequiredService<VerificationOptions>(),
-            sp.GetRequiredService<ILogger<PullRequestVerificationWorker>>()));
-        services.TryAddSingleton<IPullRequestVerificationTrigger>(sp => sp.GetService<ICheckRunStore>() is null
-            ? new IdleVerification()
-            : sp.GetRequiredService<PullRequestVerificationWorker>());
+        // store (no database) there is nowhere to record a verdict, so the worker is absent: the trigger ignores events and the loop stays idle.
+        services.TryAddSingletonOrNull(
+            "verification",
+            "worker",
+            [typeof(ICheckRunStore)],
+            sp => new PullRequestVerificationWorker(
+                sp.GetRequiredService<IPullRequestVerifier>(),
+                sp.GetRequiredService<ICheckRunStore>(),
+                sp.GetRequiredService<VerificationOptions>(),
+                sp.GetRequiredService<ILogger<PullRequestVerificationWorker>>(),
+                sp.GetService<IVerificationCloneAuth>()));
+        services.TryAddSingleton<IPullRequestVerificationTrigger>(sp =>
+            (IPullRequestVerificationTrigger?)sp.GetService<PullRequestVerificationWorker>() ?? new IdleVerification());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, VerificationHostedService>());
     }
 
@@ -106,7 +120,7 @@ public sealed class VerificationComponent : ICdaxModule
 /// <summary>Registered when no confined runner exists: every command is refused, so the gate throws and the run is recorded as an error.</summary>
 internal sealed class UnavailableProcessRunner : IProcessRunner
 {
-    public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken ct = default) =>
+    public Task<ProcessResult> RunAsync(string executable, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, IReadOnlyDictionary<string, string>? environment = null, CancellationToken ct = default) =>
         throw new InvalidOperationException("No confined command runner is registered for verification and Bazaar:Verification:AllowUnconfinedRunner is off.");
 }
 
@@ -117,7 +131,7 @@ internal sealed class VerificationHostedService(IServiceProvider services) : IHo
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
-        _worker = services.GetService<ICheckRunStore>() is null ? null : services.GetRequiredService<PullRequestVerificationWorker>();
+        _worker = services.GetService<PullRequestVerificationWorker>();
         return _worker?.StartAsync(cancellationToken) ?? Task.CompletedTask;
     }
 

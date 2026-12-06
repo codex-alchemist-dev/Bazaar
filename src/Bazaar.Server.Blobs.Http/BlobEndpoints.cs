@@ -19,7 +19,7 @@ namespace Bazaar.Server.Blobs.Http;
 public static class BlobEndpoints
 {
     /// <summary>
-    /// Maps the blob routes behind the host's own guard (<c>HttpSurfaceEndpoints.Guarded</c>: plaintext refusal, bearer check, rate
+    /// Maps the blob routes behind the host's own guard (<c>HttpCallerGuard.Guarded</c>: plaintext refusal, bearer check, rate
     /// bucket), which runs each route with the signed-in principal. Services are looked up per request, so a missing one answers 500
     /// as any unregistered service does.
     /// </summary>
@@ -46,7 +46,18 @@ public static class BlobEndpoints
         var options = http.RequestServices.GetRequiredService<BlobHttpOptions>();
         if (!long.TryParse(http.Request.Headers["Upload-Length"].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var length) || length < 1)
             return Error(StatusCodes.Status400BadRequest, "bad_upload_length");
-        if (length > options.MaxBlobBytes) return Error(StatusCodes.Status413PayloadTooLarge, "too_large");
+        var max = options.MaxBlobBytes;
+        try
+        {
+            if (http.RequestServices.GetService<IBlobSizeLimit>() is { } limit
+                && await limit.GetMaxBytesAsync(http.RequestAborted).ConfigureAwait(false) is { } configured)
+                max = Math.Clamp(configured, 1, BlobHttpOptions.BlobCeilingBytes);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A limit source that cannot answer (or is not resolvable) leaves the module's own option in force.
+        }
+        if (length > max) return Error(StatusCodes.Status413PayloadTooLarge, "too_large");
 
         string? declared = null;
         var declaredHeader = http.Request.Headers["Upload-Sha256"].ToString();

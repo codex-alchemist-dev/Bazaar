@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Terminal.Abstractions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -32,6 +33,7 @@ public sealed class TerminalModule : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddBazaarTerminal(TerminalServiceCollectionExtensions.ReadOptions(configuration));
     }
@@ -53,6 +55,7 @@ public static class TerminalServiceCollectionExtensions
         services.TryAddSingleton(effective);
         services.TryAddSingleton<IGuestPtyChannel, NoBackendGuestPtyChannel>();
         services.TryAddSingleton<ITerminalAudit, UnavailableTerminalAudit>();
+        services.TryAddSingleton<ITerminalTargetResolver, NoTerminalTargets>();
         services.TryAddSingleton<ITerminalGrantSource, NoTerminalGrants>();
         services.TryAddSingleton<ITerminalAccessPolicy>(sp => new DefaultTerminalAccessPolicy(sp.GetRequiredService<ITerminalGrantSource>()));
         services.TryAddSingleton<ITerminalBroker>(sp => new TerminalBroker(
@@ -101,4 +104,11 @@ internal sealed class UnavailableTerminalAudit : ITerminalAudit
 {
     public ValueTask RecordAsync(string kind, TerminalCaller caller, string terminalId, CancellationToken ct) =>
         throw new InvalidOperationException("No audit sink is registered for terminals.");
+}
+
+/// <summary>The target resolver used until a VM module registers one: it resolves nothing, so every open is refused as not found.</summary>
+internal sealed class NoTerminalTargets : ITerminalTargetResolver
+{
+    public ValueTask<TerminalTarget?> ResolveAsync(TerminalCaller caller, string? agentId, CancellationToken ct) =>
+        ValueTask.FromResult<TerminalTarget?>(null);
 }

@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -20,6 +21,7 @@ public sealed class PortabilitySandboxComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["portability-sandbox:runner"],
+        EnabledByDefault: false,
         Description: "Runs parser-based imports in a sandboxed child process built from the importer modules that contribute assemblies.",
         Tags: ["portability", "safety"]);
 
@@ -30,6 +32,7 @@ public sealed class PortabilitySandboxComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The child executable is copied next to the Host, because the sandbox project references it.

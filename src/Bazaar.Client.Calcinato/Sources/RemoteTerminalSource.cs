@@ -68,6 +68,70 @@ public sealed class RemoteTerminalSource : ITerminalSource
     /// <inheritdoc />
     public Task<int> Exited => _exited.Task;
 
+    /// <summary>
+    /// Starts a new server terminal for an agent and attaches to it (doc 55, section 6.2 [PROPOSED]). The server assigns the
+    /// terminal's id, so the open goes out on a stream named by a fresh client id; the one <see cref="TerminalOpened"/> that comes back on
+    /// it carries the assigned id, and the source then attaches to that id the ordinary way.
+    /// </summary>
+    /// <param name="hub">The wire hub of the connection.</param>
+    /// <param name="agentId">The agent whose terminal to start.</param>
+    /// <param name="cols">Initial columns.</param>
+    /// <param name="rows">Initial rows.</param>
+    /// <param name="capacity">Output chunks buffered before the oldest is dropped.</param>
+    /// <param name="ct">Cancels the wait.</param>
+    /// <returns>The opened source, attached to the assigned terminal id.</returns>
+    /// <exception cref="InvalidOperationException">The server refused the open or the wire closed first.</exception>
+    public static async Task<RemoteTerminalSource> OpenNewAsync(ITerminalWireHub hub, string agentId, int cols, int rows, int capacity, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(hub);
+        ArgumentException.ThrowIfNullOrEmpty(agentId);
+        var requestId = Guid.NewGuid().ToString("N");
+        var requestWire = hub.ForTerminal(requestId);
+        string assignedId;
+        try
+        {
+            await requestWire.SendAsync(new TerminalOpen(requestId, agentId, cols, rows), ct).ConfigureAwait(false);
+            assignedId = await ReadAssignedIdAsync(requestWire, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            // The request stream carries one frame; releasing it unsubscribes it.
+            if (requestWire is IAsyncDisposable disposable)
+            {
+                await disposable.DisposeAsync().ConfigureAwait(false);
+            }
+        }
+
+        var source = new RemoteTerminalSource(hub.ForTerminal(assignedId), assignedId, capacity);
+        try
+        {
+            await source.OpenAsync(cols, rows, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            await source.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+
+        return source;
+    }
+
+    private static async Task<string> ReadAssignedIdAsync(ITerminalWire wire, CancellationToken ct)
+    {
+        await foreach (var frame in wire.Incoming.ReadAllAsync(ct).ConfigureAwait(false))
+        {
+            switch (frame)
+            {
+                case TerminalOpened opened:
+                    return opened.TerminalId;
+                case TerminalError error:
+                    throw new InvalidOperationException($"Terminal error {error.Code}: {error.Message}");
+            }
+        }
+
+        throw new InvalidOperationException("The wire closed before the server assigned a terminal id.");
+    }
+
     /// <summary>Starts the frame pump, sends <see cref="TerminalOpen"/> and waits for <see cref="TerminalOpened"/>.</summary>
     /// <param name="cols">Initial columns.</param>
     /// <param name="rows">Initial rows.</param>

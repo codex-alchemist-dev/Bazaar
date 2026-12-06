@@ -1,0 +1,63 @@
+# Day-zero lane (CLAUDE.md day-zero rule; docs/ci.md, "Target frameworks"), non-required, next to ci.yml:
+#   net12-preview      builds the libraries with the net12.0 leg (IncludeNet12=true) on the newest .NET preview SDK, if one exists.
+# The lane is continue-on-error: a red lane is a signal to file a follow-up, not a blocked merge. Weekly and on demand, never on pull requests.
+# Read-only token; no secrets. Third-party actions are pinned to full commit SHAs (tag in the trailing comment).
+
+name: Day-zero lanes
+
+on:
+  schedule:
+    - cron: '47 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+
+jobs:
+  net12-preview:
+    name: "Lane: .NET 12 preview build (ubuntu-latest)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    continue-on-error: true
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+
+      - name: Find the next .NET major with a preview channel
+        id: next
+        run: python3 -I scripts/ci/day-zero/next_dotnet_preview.py
+
+      - name: Skip notice (no preview channel yet)
+        if: steps.next.outputs.found != 'true'
+        run: echo "::notice::No .NET preview channel exists (${{ steps.next.outputs.reason }}). The net12.0 leg is skipped until one appears."
+
+      - name: Set up the newest preview SDK
+        if: steps.next.outputs.found == 'true'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '${{ steps.next.outputs.channel }}.x'
+          dotnet-quality: 'preview'
+
+      # Runner copy only: drop the SDK pin so the preview SDK can build. Keep the test section (Microsoft.Testing.Platform).
+      - name: Drop the SDK pin from global.json (runner copy only)
+        if: steps.next.outputs.found == 'true'
+        run: jq 'del(.sdk)' global.json > global.json.lane && mv global.json.lane global.json
+
+      - name: Build with the net12.0 leg
+        if: steps.next.outputs.found == 'true'
+        run: |
+          set -euo pipefail
+          dotnet restore Bazaar.slnx -p:IncludeNet12=true
+          dotnet build Bazaar.slnx -c Release --no-restore -p:IncludeNet12=true

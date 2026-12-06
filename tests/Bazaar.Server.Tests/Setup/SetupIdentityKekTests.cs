@@ -3,6 +3,7 @@ using System.Text.Json;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
 using Cdax.Setup;
+using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 
@@ -16,7 +17,7 @@ public sealed class SetupIdentityKekTests
 
     private static string PlanJson(string identityKek) => SetupFixtures.With(_bootstrapFragment, _bootstrapFragment + " \"identityKek\": " + identityKek + ",");
 
-    private static SetupPlan Valid() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!;
+    private static SetupPlan Valid() => SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
     [Fact]
     public void An_absent_field_is_left_out_of_the_canonical_form_so_the_hash_is_unchanged()
@@ -28,13 +29,13 @@ public sealed class SetupIdentityKekTests
         Assert.Null(plan.Custody.IdentityKek);
         Assert.DoesNotContain("identityKek", canonical, StringComparison.Ordinal);
         Assert.DoesNotContain("custody.identityKek", SetupPlanCanonicalizer.Leaves(SetupPlanCanonicalizer.ToNode(plan)).Keys);
-        Assert.Equal(SetupPlanCanonicalizer.Hash(plan), SetupPlanCanonicalizer.Hash(SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known).Plan!));
+        Assert.Equal(SetupPlanCanonicalizer.Hash(plan), SetupPlanCanonicalizer.Hash(SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!));
     }
 
     [Fact]
     public void A_set_field_is_in_the_canonical_form_and_changes_the_hash()
     {
-        var plan = SetupPlanLoader.Load(PlanJson("\"tpm\""), RegistrySetupSettingCatalog.Known).Plan!;
+        var plan = SetupPlanLoader.Load(PlanJson("\"tpm\""), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
         Assert.Contains("\"identityKek\":\"tpm\"", Encoding.UTF8.GetString(SetupPlanCanonicalizer.ToCanonicalUtf8(plan)), StringComparison.Ordinal);
         Assert.NotEqual(SetupPlanCanonicalizer.Hash(Valid()), SetupPlanCanonicalizer.Hash(plan));
@@ -47,7 +48,7 @@ public sealed class SetupIdentityKekTests
     [InlineData("tpm")]
     public void Every_allowed_value_loads_clean(string value)
     {
-        var result = SetupPlanLoader.Load(PlanJson("\"" + value + "\""), RegistrySetupSettingCatalog.Known);
+        var result = SetupPlanLoader.Load(PlanJson("\"" + value + "\""), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         Assert.DoesNotContain(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error);
         Assert.Equal(value, result.Plan!.Custody.IdentityKek);
@@ -56,7 +57,7 @@ public sealed class SetupIdentityKekTests
     [Fact]
     public void An_explicit_null_means_the_server_default()
     {
-        var result = SetupPlanLoader.Load(PlanJson("null"), RegistrySetupSettingCatalog.Known);
+        var result = SetupPlanLoader.Load(PlanJson("null"), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         Assert.DoesNotContain(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error);
         Assert.Null(result.Plan!.Custody.IdentityKek);
@@ -69,7 +70,7 @@ public sealed class SetupIdentityKekTests
     [InlineData("\"\"")]
     public void An_unknown_value_is_an_error_that_does_not_repeat_it(string value)
     {
-        var result = SetupPlanLoader.Load(PlanJson(value), RegistrySetupSettingCatalog.Known);
+        var result = SetupPlanLoader.Load(PlanJson(value), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         var issue = Assert.Single(result.Issues, i => i.Path == "custody.identityKek");
         Assert.Equal(SetupIssueSeverity.Error, issue.Severity);
@@ -79,7 +80,7 @@ public sealed class SetupIdentityKekTests
     [Fact]
     public void The_bootstrap_provider_list_is_unchanged()
     {
-        var result = SetupPlanLoader.Load(SetupFixtures.With(_bootstrapFragment, "\"kekProvider\": \"tpm\","), RegistrySetupSettingCatalog.Known);
+        var result = SetupPlanLoader.Load(SetupFixtures.With(_bootstrapFragment, "\"kekProvider\": \"tpm\","), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         Assert.Contains(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error && issue.Path == "custody.kekProvider");
     }
@@ -87,7 +88,7 @@ public sealed class SetupIdentityKekTests
     [Fact]
     public void A_plan_that_leaves_the_field_out_loads_clean()
     {
-        var result = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known);
+        var result = SetupPlanLoader.Load(SetupFixtures.Valid, RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options);
 
         Assert.DoesNotContain(result.Issues, issue => issue.Severity == SetupIssueSeverity.Error);
     }
@@ -95,7 +96,7 @@ public sealed class SetupIdentityKekTests
     [Fact]
     public void The_field_is_not_projected_onto_a_registry_key()
     {
-        var set = SetupSettingProjection.Project(SetupPlanLoader.Load(PlanJson("\"openbao\""), RegistrySetupSettingCatalog.Known).Plan!);
+        var set = SetupSettingProjection.Project(SetupPlanLoader.Load(PlanJson("\"openbao\""), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!);
 
         Assert.DoesNotContain(set, s => s.PlanPath == "custody.identityKek");
         Assert.DoesNotContain(set, s => s.Key == "identity.kek_provider");
@@ -105,7 +106,7 @@ public sealed class SetupIdentityKekTests
     [Fact]
     public void The_field_has_its_own_section_that_a_step_must_cover()
     {
-        var plan = SetupPlanLoader.Load(PlanJson("\"file\""), RegistrySetupSettingCatalog.Known).Plan!;
+        var plan = SetupPlanLoader.Load(PlanJson("\"file\""), RegistrySetupSettingCatalog.Known, BazaarSetupNaming.Options).Plan!;
 
         var requested = SetupPlanSections.Requested(plan).Select(section => section.Id).ToList();
         var section = Assert.Single(SetupPlanSections.All, s => s.Id == "custody.identityKek");

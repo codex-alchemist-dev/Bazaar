@@ -1,5 +1,7 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Constellation.Layout;
 using Bazaar.Server.Constellation.Tiles;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Vault.Index;
 using Cdax.Core;
@@ -27,8 +29,8 @@ public sealed partial class ConstellationComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:constellation", "feature:constellation:tiles", "feature:memory"],
-        // The Vault graph is used only when Constellation:VaultId is set (doc 40, section 3).
-        SoftDependsOn: ["vault"],
+        // The Vault graph is used only when Constellation:VaultId is set (doc 40, section 3). The git service backs agent memory.
+        SoftDependsOn: ["vault", "git"],
         Description: "Builds the Constellation graph view of company knowledge, with layout and tile rendering, and reads the Vault graph when one is configured.",
         Tags: ["constellation", "memory"]);
 
@@ -40,6 +42,7 @@ public sealed partial class ConstellationComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         // The base graph is the Vault when one is configured, else empty. Source features (gc, task, pr, commit, branch, screenshot)
@@ -47,9 +50,10 @@ public sealed partial class ConstellationComponent : ICdaxModule
         var vaultConfigured = Guid.TryParse(configuration[VaultIdKey], out var vaultId);
         services.TryAddSingleton<IConstellationGraphSource>(sp =>
         {
-            IConstellationGraphSource baseSource = vaultConfigured
-                // The index comes from the Vault component (IVaultGraphIndex); core does not construct the Postgres repository.
-                ? new VaultGraphSource(sp.GetRequiredService<IVaultGraphIndex>(), vaultId)
+            // The index comes from the Vault component (IVaultGraphIndex); core does not construct the Postgres repository.
+            // Without the Vault the graph stays empty (section 4.3).
+            IConstellationGraphSource baseSource = vaultConfigured && sp.GetOptional<IVaultGraphIndex>("constellation", "vault-graph") is { } index
+                ? new VaultGraphSource(index, vaultId)
                 : new ConstellationEmptyGraphSource();
             return new CompositeGraphSource(baseSource, sp.GetServices<IConstellationGraphContributor>());
         });
@@ -70,5 +74,8 @@ public sealed partial class ConstellationComponent : ICdaxModule
             sp.GetRequiredService<IConstellationTileSource>(),
             ConstellationSettings.NodeCap.Default));
         services.TryAddSingleton<IConstellationTileHandler>(sp => sp.GetRequiredService<ConstellationTileHandler>());
+        services.TryAddSingleton<IConstellationGraphReadHandler>(sp => new ConstellationGraphReadHandler(
+            sp.GetRequiredService<IConstellationGraphSource>(),
+            ConstellationSettings.NodeCap.Default));
     }
 }

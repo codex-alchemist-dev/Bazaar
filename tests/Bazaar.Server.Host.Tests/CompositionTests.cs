@@ -1,12 +1,13 @@
 using Bazaar.Contracts.Wire.Codec;
+using Bazaar.Search;
 using Bazaar.Server.Host.Components.Audit;
-using Bazaar.Server.Host.Components.Settings;
+using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
-using Bazaar.Search;
 using Bazaar.Server.Providers;
 using Bazaar.Server.Secrets;
+using Bazaar.Server.Status;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -27,8 +28,7 @@ public sealed class CompositionTests
         services.AddBazaarSecrets();
         services.AddBazaarProviders();
         services.AddBazaarHostWire(configuration);
-        services.AddBazaarAgentSafety(new ConfigurationBuilder().Build());
-        services.AddCdaxModules(configuration, [new AuditComponent(), new SettingsComponent()]);
+        services.AddCdaxModules(configuration, [new AuditComponent(), new SettingsComponent(), new Bazaar.Server.LoopGuard.LoopGuardComponent(), new Bazaar.Server.PsychWard.PsychWardComponent()]);
         services.AddBazaarGateway();
         return services.BuildServiceProvider(validateScopes: true);
     }
@@ -62,10 +62,24 @@ public sealed class CompositionTests
     [Fact]
     public async Task Loop_guard_trips_reach_the_real_psych_ward_gate_not_the_unavailable_default()
     {
-        await using var sp = Build();
+        const string envName = "BAZAAR_HOST_COMPOSITION_TEST_DB";
+        Environment.SetEnvironmentVariable(envName, "Host=localhost;Database=unused");
+        try
+        {
+            await using var sp = Build(new()
+            {
+                ["Bazaar:Host:DataVolume:DevOptOut"] = "true",
+                ["Bazaar:Host:DataRoot"] = Path.Combine(Path.GetTempPath(), "bazaar-host-test-" + Guid.NewGuid().ToString("N")),
+                ["Bazaar:Host:DatabaseConnectionReference"] = "env:" + envName,
+            });
 
-        Assert.IsType<Bazaar.Server.PsychWard.PsychWardGate>(sp.GetRequiredService<Bazaar.LoopGuard.Abstractions.IPsychWardGate>());
-        Assert.NotNull(sp.GetRequiredService<Bazaar.Server.PsychWard.Abstractions.IPsychWardService>());
+            Assert.IsType<Bazaar.Server.PsychWard.PsychWardGate>(sp.GetRequiredService<Bazaar.LoopGuard.Abstractions.IPsychWardGate>());
+            Assert.NotNull(sp.GetRequiredService<Bazaar.Server.PsychWard.Abstractions.IPsychWardService>());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(envName, null);
+        }
     }
 
     [Fact]

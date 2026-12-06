@@ -1,3 +1,4 @@
+using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
@@ -6,8 +7,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Bazaar.Server.VmGuestNonce;
 
 /// <summary>
-/// The manifest for Bazaar.Server.VmGuestNonce (doc 16 "Guest nonce", PROPOSED). Carries the component identity so the host can compose it. AddServices
-/// registers nothing: <see cref="VmGuestNonceRegistration.AddBazaarVmGuestNonce"/> does the work when the host calls it.
+/// The guest nonce component (doc 16 "Guest nonce", PROPOSED). It registers the ledger and the guest link provisioner
+/// (<see cref="VmGuestNonceRegistration.AddBazaarVmGuestNonce"/>). It registers no store: <c>vm-guest-nonce-postgres</c> supplies it, so resolving the
+/// ledger without one fails instead of keeping nonces in memory.
 /// </summary>
 public sealed class VmGuestNonceComponent : ICdaxModule
 {
@@ -28,6 +30,8 @@ public sealed class VmGuestNonceComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
+        services.AddBazaarVmGuestNonce();
     }
 }

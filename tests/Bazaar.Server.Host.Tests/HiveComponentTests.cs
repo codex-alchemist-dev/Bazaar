@@ -1,3 +1,4 @@
+using Bazaar.Degradation;
 using Bazaar.Server.Constellation;
 using Bazaar.Server.Constellation.Memory.GitVault;
 using Bazaar.Server.Constellation.Memory.Trust;
@@ -48,7 +49,7 @@ public sealed class HiveComponentTests
         Assert.Equal("hive", manifest.Id);
         Assert.Equal(ComponentKind.Feature, manifest.Kind);
         Assert.Empty(manifest.DependsOn);
-        Assert.Equal(["constellation", "vault"], manifest.Soft);
+        Assert.Equal(["constellation", "vault", "degradation"], manifest.Soft);
         Assert.Equal(HiveComponent.MigrationProvider, manifest.MigrationNamespace);
     }
 
@@ -73,14 +74,44 @@ public sealed class HiveComponentTests
     }
 
     [Fact]
-    public void Without_a_data_source_the_in_memory_stores_are_used()
+    public async Task Without_a_data_source_the_stores_are_fail_closed_stand_ins_and_health_names_the_gap()
     {
-        using var provider = Build(Config());
+        var reports = new RecordingParts();
+        await using var provider = Build(Config(), s => s.AddSingleton<IDegradedParts>(reports));
 
-        Assert.IsType<InMemoryHiveGrantStore>(provider.GetRequiredService<IHiveGrantStore>());
-        Assert.IsType<InMemoryHiveCopyLedger>(provider.GetRequiredService<IHiveCopyLedger>());
-        Assert.Same(provider.GetRequiredService<IHiveGrantStore>(), provider.GetRequiredService<IHiveGrantStore>());
+        var grants = Assert.IsType<UnavailableHiveGrantStore>(provider.GetRequiredService<IHiveGrantStore>());
+        var ledger = Assert.IsType<UnavailableHiveCopyLedger>(provider.GetRequiredService<IHiveCopyLedger>());
+        Assert.Same(grants, provider.GetRequiredService<IHiveGrantStore>());
         Assert.IsType<HiveGrantPolicy>(provider.GetRequiredService<IHiveGrantPolicy>());
+        Assert.Contains(reports.Seen, r => r.Module == "hive" && r.Part == "grant-store" && r.Missing.Any(m => m.Contains("NpgsqlDataSource")));
+        Assert.Contains(reports.Seen, r => r.Module == "hive" && r.Part == "copy-ledger");
+
+        // Nothing transfers, nothing is kept, and a write is refused rather than held in memory.
+        var ct = TestContext.Current.CancellationToken;
+        Assert.False(await grants.IsGrantedAsync("a", "b", HiveKind.Procedure, ct));
+        Assert.Empty(await grants.ListAsync(ct));
+        await Assert.ThrowsAsync<PartUnavailableException>(() => grants.AddAsync(new HiveGrant("a", "b", HiveKind.Procedure, "owner"), ct));
+        Assert.Empty(await ledger.ListPendingAsync(ct));
+        Assert.Empty(await ledger.ListCopiesAsync(ct));
+        await Assert.ThrowsAsync<PartUnavailableException>(() => ledger.RecordCopyAsync(new HiveCopyRecord("p", new LessonRef("a", "x", HiveKind.Procedure), "b", false), ct));
+    }
+
+    [Fact]
+    public async Task The_postgres_provider_without_a_data_source_registers_stand_ins_and_does_not_throw()
+    {
+        await using var provider = Build(Config(), s => s.AddBazaarHivePostgres());
+
+        Assert.IsType<UnavailableHiveGrantStore>(provider.GetRequiredService<IHiveGrantStore>());
+        Assert.IsType<UnavailableHiveCopyLedger>(provider.GetRequiredService<IHiveCopyLedger>());
+    }
+
+    private sealed class RecordingParts : IDegradedParts
+    {
+        public List<(string Module, string Part, IReadOnlyList<string> Missing)> Seen { get; } = [];
+
+        public void Report(string moduleId, string part, IReadOnlyList<string> missing) => Seen.Add((moduleId, part, missing));
+
+        public IReadOnlyList<DegradedPart> Snapshot() => [.. Seen.Select(r => new DegradedPart(r.Module, r.Part, r.Missing))];
     }
 
     [Fact]

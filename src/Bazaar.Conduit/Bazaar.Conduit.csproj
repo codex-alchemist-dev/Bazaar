@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Bazaar.Conduit</RootNamespace>
@@ -8,9 +8,17 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Configuration" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Resilience.Abstractions\Bazaar.Resilience.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
     <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
-    <ProjectReference Include="..\..\external\Module.Conduit\src\Module.Conduit\Module.Conduit.csproj" />
+    <ProjectReference Include="..\..\external\Module.Conduit\src\Cdax.Conduit\Cdax.Conduit.csproj" />
+    <ProjectReference Include="..\..\external\Module.Conduit\src\Cdax.Conduit.Cloudflared\Cdax.Conduit.Cloudflared.csproj" />
+    <ProjectReference Include="..\..\external\Module.Conduit\src\Cdax.Conduit.LanMdns\Cdax.Conduit.LanMdns.csproj" />
+    <ProjectReference Include="..\..\external\Module.Conduit\src\Cdax.Conduit.P2p\Cdax.Conduit.P2p.csproj" />
+    <ProjectReference Include="..\..\external\Module.Conduit\src\Cdax.Conduit.SshReverse\Cdax.Conduit.SshReverse.csproj" />
+    <ProjectReference Include="..\..\external\Module.Conduit\src\Cdax.Conduit.Tailscale\Cdax.Conduit.Tailscale.csproj" />
+    <ProjectReference Include="..\..\external\Module.Conduit\src\Cdax.Conduit.WireGuard\Cdax.Conduit.WireGuard.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup.Abstractions\Cdax.Setup.Abstractions.csproj" />
     <ProjectReference Include="..\..\external\Module.Setup\src\Cdax.Setup\Cdax.Setup.csproj" />
     <ProjectReference Include="..\..\external\Module.Settings\src\Cdax.Settings\Cdax.Settings.csproj" />

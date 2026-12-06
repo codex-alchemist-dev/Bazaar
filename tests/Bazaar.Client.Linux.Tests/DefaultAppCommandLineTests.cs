@@ -1,4 +1,5 @@
 using Bazaar.Client.Commands;
+using Bazaar.Client.DefaultApp;
 using Bazaar.Client.DefaultApp.Linux;
 
 namespace Bazaar.Client.Linux.Tests;

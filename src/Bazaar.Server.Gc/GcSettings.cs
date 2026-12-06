@@ -62,7 +62,28 @@ public static class GcSettings
     public static readonly SettingKey<int> MessageMaxBytesKey = new(
         "gc.message_max_bytes", 32768, SettingScope.Install, SettingRole.Operator,
         "The largest accepted message body, in bytes.",
-        validate: bytes => bytes <= 0 ? "must be more than 0" : null);
+        validate: bytes => bytes <= 0 ? "must be more than 0" : bytes > MessageMaxBytesCeiling ? "must be at most 32768 (the setting may tighten the cap, never loosen it)" : null);
+
+    /// <summary>Floor of <c>gc.message_max_bytes</c> (coordinator decision, 2026-11-30, reversible): the setting may tighten the 32 KiB cap, never loosen it.</summary>
+    public const int MessageMaxBytesCeiling = GcLimits.MaxMessageBytes;
+
+    /// <summary>
+    /// The current <c>gc.message_max_bytes</c>. With no settings store, or when the store cannot answer, the documented default is
+    /// used, so a settings outage never lets an oversized body through and never blocks sending.
+    /// </summary>
+    public static async ValueTask<int> MessageMaxBytesAsync(ISettingStore? store, CancellationToken ct)
+    {
+        if (store is null)
+            return MessageMaxBytesCeiling;
+        try
+        {
+            return await store.GetAsync(MessageMaxBytesKey, cancellationToken: ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return MessageMaxBytesCeiling;
+        }
+    }
 
     /// <summary>Setting <c>gc.blob_max_bytes</c>. The largest accepted blob upload, in bytes.</summary>
     public static readonly SettingKey<int> BlobMaxBytesKey = new(

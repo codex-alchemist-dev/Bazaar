@@ -1,5 +1,5 @@
-using Bazaar.Server.Souls;
 using Bazaar.Contracts.Gateway;
+using Bazaar.Degradation;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.LoopGuard;
 using Bazaar.Server.Agents.Scheduling;
@@ -11,9 +11,11 @@ using Bazaar.Server.Agents.Turns.Subagents;
 using Bazaar.Server.Agents.Turns.Tools;
 using Bazaar.Server.Gateway;
 using Bazaar.Server.Gc.Read;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Security.Policy;
 using Bazaar.Server.Security.Taint;
+using Bazaar.Server.Souls;
 using Bazaar.Server.Wire.Sync;
 using Bazaar.Server.WorkLife;
 using Cdax.Core;
@@ -57,6 +59,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
+        SoftDependsOn: ["audit", "gateway", "presence-sources", "security", "souls", "thinking-gc"],
         Provides: ["feature:agent-turns"],
         Description: "The agent turn loop: context assembly, tool dispatch, turn runner and wake scheduler.",
         SingleOwnerSeams: ["ITurnRunner", "TurnRunner"],
@@ -69,6 +72,7 @@ public sealed class AgentTurnsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, AgentRuntimeSettingContribution>());
@@ -87,7 +91,11 @@ public sealed class AgentTurnsComponent : ICdaxModule
         services.TryAddSingleton(sp => CapabilityRegistry.Create(sp.GetServices<ToolCapability>()));
 
         // The dispatcher is the only path a tool call takes: registry, policy, taint, crash markers and audit, in that order.
-        services.TryAddSingleton<IToolDispatcher>(sp => new ToolDispatcher(
+        services.TryAddSingletonOrUnavailable<IToolDispatcher>(
+            "agent-turns",
+            "tool-dispatch",
+            [typeof(IToolPolicyEngine), typeof(IAuditLog)],
+            sp => new ToolDispatcher(
             sp.GetRequiredService<IToolRegistry>(),
             sp.GetRequiredService<IToolPolicyEngine>(),
             sp.GetRequiredService<ISessionTaintStore>(),
@@ -96,7 +104,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<TimeProvider>(),
             options: null,
             taintListeners: sp.GetServices<ITaintRaisedListener>(),
-            logger: sp.GetService<ILogger<ToolDispatcher>>()));
+            logger: sp.GetService<ILogger<ToolDispatcher>>()),
+            part => new UnavailableAgentTurns(part));
         // Modules read session taint through Security.Abstractions (doc 15, "Reads for modules"): the store is the per-session
         // reader, and the directory the runner below registers each run in feeds the per-agent reader.
         services.TryAddSingleton<ISessionTaintReader>(sp => sp.GetRequiredService<ISessionTaintStore>());
@@ -117,8 +126,11 @@ public sealed class AgentTurnsComponent : ICdaxModule
 
         // Context (doc 06 "Context assembly"). Sources run in this order: the charter, then the GC backread and trigger.
         // The GC source needs the GC component (IGcAgentContextReader, IGcReadAccess) and resolves only when a turn is assembled.
-        // The charter source comes from the Souls component (VaultSoulCharterSource); there is no null default, so a host without Souls fails at resolve.
-        services.AddSingleton<IContextSource>(sp => new SoulContextSource(sp.GetRequiredService<ISoulCharterSource>()));
+        // The charter source comes from the Souls component (VaultSoulCharterSource); a host without Souls gets an empty charter source and the part is reported unavailable.
+        services.AddDegradationNeed("agent-turns", "charter-context", typeof(ISoulCharterSource));
+        services.AddSingleton<IContextSource>(sp => sp.GetOptional<ISoulCharterSource>("agent-turns", "charter-context") is { } charter
+            ? new SoulContextSource(charter)
+            : new EmptyContextSource());
         services.TryAddSingleton(ContextBudget.Defaults);
         services.TryAddSingleton<ITurnContextAssembler>(sp => new TurnContextAssembler(
             sp.GetServices<IContextSource>(),
@@ -149,14 +161,48 @@ public sealed class AgentTurnsComponent : ICdaxModule
             // Optional: with the Thinking GC module loaded, reasoning and steps go to the agent's Thinking GC (doc 01).
             sp.GetService<Bazaar.Server.ThinkingGc.IThinkingRecorder>(),
             // A wake with no trigger GC (a card assignment) is answered where the component that owns it says.
-            sp.GetServices<ITurnReplyTarget>()));
+            sp.GetServices<ITurnReplyTarget>(),
+            // The kill switch (doc 15): checked before each model call and before the reply is posted. Fails closed when none is composed.
+            sp.GetRequiredService<IAgentWakeGate>(),
+            // The operator's reply cap (doc 06 runtime.turn_post_max_bytes). Without a settings store the runner's default applies.
+            sp.GetService<ISettingStore>() is { } settingStore ? new SettingsTurnPostLimitSource(settingStore) : null,
+            sp.GetService<ILogger<TurnRunner>>()));
         // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
         // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
+        // The turn runner needs the gateway and the session registrar. It is built only when the wake loop resolves it, so a host without
+        // them starts and shows agent-turns:turn-runner as degraded; the single-owner seam allows no second ITurnRunner as a stand-in.
+        services.AddDegradationNeed("agent-turns", "turn-runner", typeof(IModelGateway), typeof(IAgentSessionRegistrar));
         services.TryAddSingleton<ITurnRunner>(sp => new SessionRegisteringTurnRunner(
             sp.GetRequiredService<TurnRunner>(),
             sp.GetRequiredService<IAgentSessionRegistrar>()));
 
+        AddLoopGuard(services);
         AddScheduler(services, configuration);
+    }
+
+    /// <summary>
+    /// Binds the loop guard limits (<see cref="LoopGuardOptions.SectionName"/>) and registers the in-memory guard the wake loop and the GC post
+    /// sink check (doc 06, doc 13). Invalid limits fail when the guard is first resolved. TryAdd, so a host-supplied guard wins.
+    /// </summary>
+    private static void AddLoopGuard(IServiceCollection services)
+    {
+        services.AddOptions<LoopGuardOptions>()
+            .BindConfiguration(LoopGuardOptions.SectionName)
+            .Validate(options =>
+            {
+                try
+                {
+                    options.Validate();
+                    return true;
+                }
+                catch (ArgumentException)
+                {
+                    return false;
+                }
+            }, "Loop guard limits are invalid.");
+        services.TryAddSingleton<ILoopGuard>(sp => new LoopGuardFacade(
+            sp.GetService<TimeProvider>() ?? TimeProvider.System,
+            sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<LoopGuardOptions>>().Value));
     }
 
     /// <summary>Reports turn activity to the presence port when a presence module registered one; null otherwise.</summary>
@@ -229,7 +275,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<ILogger<InboxAgentScheduler>>(),
             sp.GetRequiredService<IAgentWakeGate>(),
             // Present only when the work-life Postgres provider is composed; without it every agent counts as available (doc 09).
-            sp.GetService<IAgentAvailabilityReader>());
+            sp.GetService<IAgentAvailabilityReader>(),
+            // Module gates (the Constitution acknowledgement, doc 24): none registered means no extra check.
+            sp.GetServices<IAsyncAgentWakeGate>());
     }
 
     /// <summary>The gate used when no kill switch is composed: nothing wakes.</summary>
@@ -243,4 +291,20 @@ public sealed class AgentTurnsComponent : ICdaxModule
     {
         public Task<AgentSchedulerPass> RunOnceAsync(CancellationToken ct) => Task.FromResult(AgentSchedulerPass.Empty);
     }
+}
+
+/// <summary>The stand-in while the security or audit services are missing: a tool call fails closed with <see cref="PartUnavailableException"/>.</summary>
+internal sealed class UnavailableAgentTurns(DegradedPart part) : IToolDispatcher
+{
+    public Task<ToolDispatchResult> InvokeAsync(ToolDispatchRequest request, CancellationToken cancellationToken) =>
+        Task.FromException<ToolDispatchResult>(new PartUnavailableException(part));
+}
+
+/// <summary>A context source with nothing in it, used while the Souls module is missing.</summary>
+internal sealed class EmptyContextSource : IContextSource
+{
+    public int Order => ContextSourceOrder.Charter;
+
+    public Task<IReadOnlyList<ContextSourceItem>> ReadAsync(TurnContextRequest request, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ContextSourceItem>>([]);
 }

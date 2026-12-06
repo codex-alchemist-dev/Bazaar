@@ -1,5 +1,7 @@
 using Bazaar.Client.Tui.Dashboard;
 using Bazaar.Roles.Abstractions;
+using Bazaar.Server.Alerts;
+using Bazaar.Server.Modules.Health;
 using Bazaar.Server.WebAdmin;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -28,6 +30,7 @@ public sealed class OpsPortsComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: ["roles", "audit"],
+        SoftDependsOn: ["alerts"],
         Provides: ["feature:ops-ports"],
         Description: "Registers default ports that let the server TUI read status, audit, roles and device screens without copies of its own.",
         Tags: ["infrastructure", "observability"]);
@@ -37,6 +40,7 @@ public sealed class OpsPortsComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);
 
         var options = OpsPortsOptions.FromConfiguration(configuration);
@@ -49,6 +53,12 @@ public sealed class OpsPortsComponent : ICdaxModule
         services.TryAddSingleton<IOpsAuthorizer>(sp => new RolesOpsAuthorizer(sp.GetRequiredService<IPermissionChecker>()));
         services.TryAddSingleton<IAdminStatusSource>(sp => new FileAdminStatusSource(options.StatusFile, sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<IAdminKodoSource>(sp => new FileAdminKodoSource(options.KodoSnapshotFile, sp.GetRequiredService<TimeProvider>()));
+
+        // Open alerts (doc 96): only when the Alert module's store is composed in this process. Without it the port is absent and the
+        // TUI shows no alerts section and no error.
+        services.TryAddSingleton<IOpsAlertSource>(sp => sp.GetService<IAlertStore>() is { } store
+            ? new StoreOpsAlertSource(store, sp.GetService<AlertTierRegistry>() ?? AlertTierRegistry.Default)
+            : NoOpsAlertSource.Instance);
 
         // The gate says "on the box" only because the host got here: it holds the operator's database reference (see the class remarks
         // of RoleStoreOwnerLocalGate). A host that cannot prove that passes false by registering its own IOwnerLocalGate first.
