@@ -96,5 +96,15 @@ public static class HostMigrations
         new ComponentMigrationSource(OfflineSyncPostgresServiceCollectionExtensions.MigrationAssembly),
         new ComponentMigrationSource(typeof(Bazaar.Lucky.LuckyComponent).Assembly),
         new ComponentMigrationSource(typeof(Bazaar.Server.AuditSinks.Postgres.AuditSinksPostgresComponent).Assembly),
-        new EmbeddedMigrationSource(typeof(PostgresCrashStore).Assembly));
+        new ComponentMigrationSource(typeof(Bazaar.Server.Quarantine.Postgres.QuarantinePostgresComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(PostgresCrashStore).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Souls.Postgres.PostgresSoulBindings).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.ColumnSeal.Postgres.PostgresColumnDekStore).Assembly),
+        // Doc 74 and doc 75 modules and their Postgres providers: the probe and the ledger keep their files under Sql/components, the watchdog and
+        // sleep/wake under Data/Sql. The providers add no files of their own except the ledger's TTL table.
+        new ComponentMigrationSource(typeof(Bazaar.Server.HardwareProbe.HardwareProbeComponent).Assembly),
+        new ComponentMigrationSource(typeof(Bazaar.Server.ResourceLedger.ResourceLedgerComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.ResourceLedger.Postgres.PostgresResourceLedger).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.Watchdog.WatchdogComponent).Assembly),
+        new EmbeddedMigrationSource(typeof(Bazaar.Server.SleepWake.SleepWakeComponent).Assembly));
 }

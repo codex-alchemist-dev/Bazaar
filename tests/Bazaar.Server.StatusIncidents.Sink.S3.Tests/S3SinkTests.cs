@@ -77,7 +77,7 @@ public sealed class S3SinkTests
         Assert.Equal(ComponentKind.Provider, m.Kind);
         Assert.False(m.EnabledByDefault);
         Assert.Equal(["status-incidents"], m.DependsOn);
-        Assert.Equal(SettingWriteOutcome.PendingApproval, S3SinkComponent.Enabled.Evaluate(new SettingActor("setup:plan", SettingRole.Operator), doc.RootElement).Outcome);
+        Assert.Equal(SettingWriteOutcome.PendingApproval, S3SinkComponent.Enabled.Evaluate(new SettingActor(Principal.User("setup-plan"), SettingRole.Operator), doc.RootElement).Outcome);
     }
 
     [Fact]

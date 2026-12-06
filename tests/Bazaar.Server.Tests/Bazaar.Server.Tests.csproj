@@ -38,6 +38,8 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Constitution\Bazaar.Server.Constitution.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Souls\Bazaar.Server.Souls.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Souls.Postgres\Bazaar.Server.Souls.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.ColumnSeal\Bazaar.Server.ColumnSeal.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Kek\Bazaar.Server.Identity.Kek.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Archive.Book.Abstractions\Bazaar.Archive.Book.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Analytics.Abstractions\Bazaar.Server.Analytics.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Health.Abstractions\Bazaar.Server.Health.Abstractions.csproj" />
@@ -116,5 +118,8 @@
     <ProjectReference Include="..\..\src\Bazaar.Http.RateLimiting\Bazaar.Http.RateLimiting.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Agents.Postgres\Bazaar.Server.Agents.Postgres.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Bazaar.Settings.Composition.Abstractions\Bazaar.Settings.Composition.Abstractions.csproj" />
   </ItemGroup>
 </Project>

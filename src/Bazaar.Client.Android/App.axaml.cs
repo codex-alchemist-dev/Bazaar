@@ -68,7 +68,9 @@ public sealed class App : Avalonia.Application
         // The client connects to the server it was built for (doc 37 section 4a). A release build without that identity fails here.
         // Provisional, pending spike S13: MainActivity declares configChanges, so rotation, fold and resize are handled in place and the view is not rebuilt (doc 29).
         // The Constellation pane fetches its tiles from the server over HTTP (POST /constellation/tiles).
-        ClientServer.ConnectToCompanyServer();
+        // A configured server address (the sign-in screen's Server address block, or BAZAAR_SERVER_URL) wins over the build's own server (doc 27, Connection and sync).
+        var dataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bazaar");
+        Bazaar.Client.ServerAddress.ServerAddressStartup.Connect(dataDir, Environment.GetEnvironmentVariable);
         StartVisualSettings();
         // Sign-in comes first (doc 29, doc 32 section 4): a device with no saved session shows the sign-in screen and builds the
         // rest once the server's handoff code is redeemed. A saved session puts its access token on ClientServer.Current before any
@@ -85,7 +87,13 @@ public sealed class App : Avalonia.Application
         }
         else
         {
-            host.Content = Session.CreateView();
+            // The server address sits under the sign-in screen: with no session and a wrong or missing address nothing else can be reached.
+            var address = new Bazaar.Client.ServerAddress.ServerAddressEditor(new Bazaar.Client.ServerAddress.ServerAddressFile(dataDir), Environment.GetEnvironmentVariable);
+            address.Load();
+            var signInScreen = new StackPanel { Spacing = 12 };
+            signInScreen.Children.Add(Session.CreateView());
+            signInScreen.Children.Add(new Expander { Header = "Server address", Content = Bazaar.Client.ServerAddress.ServerAddressView.Create(address) });
+            host.Content = signInScreen;
             Session.Model.SignedIn += (_, _) => Dispatcher.UIThread.Post(() => host.Content = BuildMain());
             Dispatcher.UIThread.Post(() => _ = Session.Model.StartAsync());
         }
@@ -288,6 +296,7 @@ public sealed class App : Avalonia.Application
             .With<IPendingApprovalSource>(approvals)
             .With<IPendingToolGrantSource>(grants)
             .With<IGitSolarSource>(HttpGitSolarSource.Create(ClientServer.Current))
+            .WithOptionalPanes(ClientServer.Current, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "bazaar"), "bazaar-android")
             // The head supplies the view context; a module with view documents renders them, others keep their code-built panes (doc 41c section 11).
             .WithViewContext(ViewContextServices.CreateDefault(viewActions, ex => Console.Error.WriteLine($"Bazaar: view action failed: {ex.Message}")));
         // The GC pane takes the chat from the head. With no GC chosen yet there is none, and the pane says so.

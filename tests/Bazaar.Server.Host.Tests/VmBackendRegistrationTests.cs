@@ -1,5 +1,4 @@
-using Bazaar.Server.Host.Composition;
-using Bazaar.Server.Host.Startup;
+using Bazaar.Server.Vms;
 using Bazaar.Server.Vms.HyperV;
 using Bazaar.Server.Vms.Kvm;
 using Bazaar.Server.Vms.Lifecycle;
@@ -48,13 +47,12 @@ public sealed class VmBackendRegistrationTests
         var services = new ServiceCollection();
         services.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=unused"));
         services.AddLogging();
-        services.AddBazaarVmsPostgres();
-        services.AddBazaarVms(configuration);
-        // The order the host uses: the backend components register first, then the router is built from them.
+        new VmsPostgresComponent().AddServices(services, configuration);
+        // The router is built when first resolved, so the vms component and the backend components may register in any order.
+        new VmsComponent().AddServices(services, configuration);
         new VmsHyperVComponent().AddServices(services, configuration);
         new VmsKvmComponent().AddServices(services, configuration);
         new VmsWindowsSandboxComponent().AddServices(services, configuration);
-        services.AddBazaarVmBackendRouter(configuration);
         return services;
     }
 
@@ -105,7 +103,6 @@ public sealed class VmBackendRegistrationTests
         var services = Services();
         using var provider = services.BuildServiceProvider();
 
-        Assert.DoesNotContain(services, d => d.ServiceType == typeof(IVmBackend));
         Assert.Null(provider.GetService<IVmBackend>());
         Assert.Null(provider.GetService<VmLifecycleService>());
     }
@@ -161,5 +158,23 @@ public sealed class VmBackendRegistrationTests
 
         Assert.Contains("'hyperv'", error.Message, StringComparison.Ordinal);
         Assert.Contains("does not fall back", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_router_does_not_depend_on_which_component_registers_first()
+    {
+        var values = KvmSection();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+        var services = new ServiceCollection();
+        services.AddSingleton(NpgsqlDataSource.Create("Host=localhost;Database=unused"));
+        services.AddLogging();
+        new VmsKvmComponent().AddServices(services, configuration);
+        new VmsComponent().AddServices(services, configuration);
+        new VmsPostgresComponent().AddServices(services, configuration);
+        using var provider = services.BuildServiceProvider();
+
+        var router = Assert.IsType<VmBackendRouter>(provider.GetRequiredService<IVmBackend>());
+        Assert.Equal<string>([VmBackendKeys.Kvm], router.Keys.Order());
+        Assert.NotNull(provider.GetRequiredService<VmLifecycleService>());
     }
 }

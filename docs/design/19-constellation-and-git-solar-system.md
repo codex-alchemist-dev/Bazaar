@@ -104,6 +104,11 @@ Every row is a plain value or view choice, so it is a setting rather than a ques
 
 Not covered yet: the `graph:<id>` level-of-detail feed (`ConstellationGraphLodSource`) still reads the whole snapshot behind an unregistered access policy. It must take the same viewer before it is registered, so that its graph version agrees with the tile's.
 
+## Graph read route [PROPOSED, 2026-11-30; owner name pending]
+The pane needs the graph version and its first nodes before it can ask for tiles, and the `graph:<id>` stream that would carry them is not served yet. `POST /constellation/graph` (no body) returns the same per-viewer projection the tile route lays out, in the pane's model shape: `{ "graphVersion", "clustersOnly", "nodeCount", "nodes": [ { "id", "label", "kind" } ], "edges": [ { "from", "to", "kind" } ] }`. The version is the one tiles for that viewer carry, because both routes read `IConstellationGraphSource.GetSnapshotAsync(viewer)`. Above `constellation.node_cap` the answer is `clustersOnly: true` with the count and no nodes or edges (see Limits). The viewer rule is the tile route's: owner, an agent by the Vault grants, anyone else an empty graph. The client's server pane feed for the Constellation pane calls this route, and the pane reads `graphVersion` from its model so tile requests start without a stream. The `graph:<id>` stream stays the live-update path and is unchanged. Node `label` is the node's title: `GraphNode.Label` is set by each source (the GC title, the task title, the Vault document title, the short commit sha or the branch name) and the first non-empty one wins in the merge; a node with none shows its id. The label is part of the graph version, so a rename refreshes the view. The pane draws the label beside each star (trimmed to fit), frames the nodes in the pane when it opens (until the person pans or zooms), and draws stars at a fixed pixel size.
+
+Docs section this implements: this section.
+
 ## Scale and level of detail (owner, 2026-10-30; [PROPOSED] numbers)
 Full design, budgets and benchmark plan: `constellation-scale-and-lod.md`.
 - **Target scale.** Millions of nodes company-wide, with billions as the design ceiling. Only the visible, aggregated set reaches the GPU per frame.
@@ -188,6 +193,10 @@ ANSWERED: DM nodes appear to members, and the owner sees all DMs, per the decide
 2. **Drafts.** Visible to all viewers, or only the owner and author? Default: owner and author, the same rule as DMs. Also confirm `draft` as a Vault document type (18 lists it as [PROPOSED]). Stays a question: visibility is an access rule and the type is a file-layout choice.
 3. **Accessibility.** Is the keyboard list mirror required for v1? Default: yes. Product scope.
 4. **Memory and Thinking GCs in the graph.** Should other human members see agent memory notes (18's default is owner and owning agent only)? Should Thinking GCs ever be nodes? Default: no and no; the owner can see both through the Vault and GC views. Stays a question: this is an access rule for private material (DECISIONS-LOG round 3, C11).
+
+5. **SQL layout of the Vault, Soul version and embedding tables [OPEN, owner].** `common/0009_vault.sql` (Vault index), `common/0014_soul_versions.sql`, the embedding tables in `common/0008` and `gc/0001_soul_binding.sql` still live in `Bazaar.Server.Sql`. `common/` is a frozen migration namespace, so moving them into the Vault, Souls and Embeddings Postgres modules needs a migration-history relocation (history is keyed by namespace and version), and `gc/0001` shares a number space with the GC module. Only the `souls/` namespace moved (#2197). Not decided; the owner chooses the relocation method.
+6. **Git graph visibility [PROPOSED, reversible].** Git nodes (`commit`, `branch`, `merges`) are visible to the owner only, because no repository-to-project access rule exists. Open: which viewers see which repositories.
+7. **Screenshot and `mentions` contributors [OPEN].** No GC attachment store is defined, so there is nothing for a `screenshot` contributor to read; `gc_mention` points at principals, not graph nodes, so the `mentions` edge needs a node definition first.
 
 MOVED TO SETTINGS: constellation.node_cap, constellation.ring_depth, constellation.git_layout, constellation.orbit_radius, constellation.screenshot_sources (DECISIONS-LOG round 13)
 

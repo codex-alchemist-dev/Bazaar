@@ -25,7 +25,7 @@ public sealed class HashChainedAuditTrail : ISandboxAuditTrail
     private const string _kind = "devsandbox.action.decided";
 
     /// <summary>The canonical principal text written as the actor of every event. The sandbox runner is a host-run service.</summary>
-    private const string _actor = "system:devsandbox";
+    private static readonly Cdax.Core.PrincipalAction _actor = new(Cdax.Core.Principal.System("devsandbox"));
 
     private readonly object _lock = new();
     private readonly List<SandboxAuditEvent> _events = [];
@@ -73,7 +73,7 @@ public sealed class HashChainedAuditTrail : ISandboxAuditTrail
         {
             var sequence = _events.Count;
             var at = _time.GetUtcNow();
-            var entry = ChainHasher.Append(_chain, _head, at, _actor, null, _kind, CanonicalPayload(action, decision, reason));
+            var entry = ChainHasher.Append(_chain, _head, at, _actor, _kind, CanonicalPayload(action, decision, reason));
             var appended = new SandboxAuditEvent(sequence, at, action, decision, reason, ToHex(entry.PrevHash), ToHex(entry.Hash));
             _events.Add(appended);
             _head = entry;
@@ -142,7 +142,6 @@ public sealed class HashChainedAuditTrail : ISandboxAuditTrail
                 e.Sequence + 1,
                 e.At,
                 _actor,
-                null,
                 _kind,
                 CanonicalPayload(e.Action, e.Decision, e.Reason),
                 previous,
@@ -183,7 +182,6 @@ public sealed class HashChainedAuditTrail : ISandboxAuditTrail
             sequence + 1,
             at,
             _actor,
-            null,
             _kind,
             CanonicalPayload(action, decision, reason),
             previous);

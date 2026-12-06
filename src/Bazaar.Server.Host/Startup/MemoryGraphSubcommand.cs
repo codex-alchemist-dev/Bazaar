@@ -80,7 +80,7 @@ public static class MemoryGraphSubcommand
         await using var database = new DatabaseConnection(Microsoft.Extensions.Options.Options.Create(options), secrets);
         try
         {
-            await new MigrationSchemaGate(database).EnsureCurrentAsync(ct);
+            await new MigrationSchemaGate(database, configuration).EnsureCurrentAsync(ct);
         }
         catch (SecretResolutionException ex)
         {

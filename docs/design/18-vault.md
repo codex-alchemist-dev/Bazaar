@@ -148,7 +148,7 @@ public interface IGitProvider {   // C12: LibGit2Sharp decided unless S23 fails
     Task<IReadOnlyList<DiffEntry>> DiffAsync(string repo, string oldSha, string newSha, CancellationToken ct);
 }
 ```
-Search endpoint, on the authenticated surface of 02: `GET /vault/search?q=&project=&type=&limit=`.
+Search endpoint, on the authenticated surface of 02: `GET /vault/search?q=&project=&type=&limit=`. **Which Vault [PROPOSED, 2026-11-30].** The `vault` parameter is optional on `GET /vault/search` and `GET /vault/doc`: when it is absent or the all-zero id, the server uses this instance's own Vault (the install key `Memory:Vault:VaultId`), so a client that has no way to learn the id (it is install configuration, not on `welcome`) still searches the right Vault. A `vault` that is not a GUID is `bad_request`, and so is an absent one on a server with no configured Vault id. Access is unchanged: it is decided in SQL for the caller.
 
 ### Time travel and fork support [PROPOSED, requested by the Time Machine work, doc 26 WP5]
 Doc 26 section 4 needs two Vault calls: replay shows "the nearest Vault commit (18), which holds the memory then in effect", and `fork(gc, seq)` links a new project GC to a Vault branch (`fork_link.vault_commit`). The Vault only knows commit times; mapping a GC `seq` to a time stays on the GC side.

@@ -21,4 +21,16 @@ internal static partial class AlertLog
 
     [LoggerMessage(EventId = 9605, Level = LogLevel.Error, Message = "The alert reminder pass failed; the next tick tries again.")]
     public static partial void TickFailed(ILogger logger, Exception ex);
+
+    [LoggerMessage(EventId = 9607, Level = LogLevel.Warning, Message = "The alert settings could not be read; the last good values stay in force.")]
+    public static partial void SettingsRefreshFailed(ILogger logger, Exception ex);
+
+    [LoggerMessage(EventId = 9608, Level = LogLevel.Warning, Message = "A change of alerts.tiers waits: {Count} live alerts hold a tier the new set drops.")]
+    public static partial void TierChangeWaits(ILogger logger, int count);
+
+    [LoggerMessage(EventId = 9609, Level = LogLevel.Warning, Message = "Alert reminder over channel {Channel} failed (retryable {Retryable}).")]
+    public static partial void ChannelFailed(ILogger logger, string channel, bool retryable);
+
+    [LoggerMessage(EventId = 9610, Level = LogLevel.Error, Message = "Alert reminder over channel {Channel} raised an error.")]
+    public static partial void ChannelFaulted(ILogger logger, Exception ex, string channel);
 }
