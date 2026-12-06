@@ -180,6 +180,9 @@ internal sealed class RebuildJobsSource(IRebuildJobs jobs) : IRebuildSource
 
     public Task<bool> CompleteAsync(string buildId, bool succeeded, string? summary, CancellationToken ct = default) =>
         jobs.CompleteAsync(buildId, succeeded, summary, ct);
+
+    public Task<bool> ReleaseAsync(string buildId, string? summary, CancellationToken ct = default) =>
+        jobs.ReleaseAsync(buildId, summary, ct);
 }
 
 /// <summary>Used when the company build queue is not registered: nothing is ever queued, so the runner stays idle.</summary>

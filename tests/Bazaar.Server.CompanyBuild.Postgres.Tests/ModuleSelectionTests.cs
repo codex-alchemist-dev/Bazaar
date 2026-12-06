@@ -104,6 +104,26 @@ public class PostgresModuleSelectionTests
     }
 
     [Fact]
+    public async Task A_released_job_goes_back_to_queued_without_a_new_attempt_and_is_claimed_again()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var store = Store(db);
+        await store.CommitAsync(_actor, ["core", "kanban", "vault"], 0, ct);
+        await store.StartRebuildAsync(_actor, "k1", ct);
+
+        var first = await store.ClaimNextAsync(ct);
+        Assert.NotNull(first);
+        Assert.True(await store.ReleaseAsync(first.BuildId, "waiting on the owner", ct));
+        Assert.False(await store.ReleaseAsync(first.BuildId, "again", ct));
+
+        var second = await store.ClaimNextAsync(ct);
+        Assert.Equal(first.BuildId, second!.BuildId);
+        var build = Assert.Single(await store.GetBuildsAsync(ct));
+        Assert.Equal(1, build.Attempt);
+    }
+
+    [Fact]
     public async Task Valid_preview_lists_what_is_added_and_removed()
     {
         var ct = TestContext.Current.CancellationToken;

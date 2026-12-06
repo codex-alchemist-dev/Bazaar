@@ -5,9 +5,21 @@ namespace Bazaar.ModuleRebuild.Tests;
 
 public sealed class ModuleRebuildRunnerTests
 {
-    private sealed class Jobs(RebuildRequest? job) : IRebuildSource
+    private sealed class Jobs(RebuildRequest? job, bool canRelease = false) : IRebuildSource
     {
         public (string Id, bool Ok, string? Summary)? Done { get; private set; }
+
+        public (string Id, string? Summary)? Released { get; private set; }
+
+        public Task<bool> ReleaseAsync(string buildId, string? summary, CancellationToken ct = default)
+        {
+            if (canRelease)
+            {
+                Released = (buildId, summary);
+            }
+
+            return Task.FromResult(canRelease);
+        }
 
         public Task<RebuildRequest?> ClaimNextAsync(CancellationToken ct = default) => Task.FromResult(job);
 
@@ -127,20 +139,44 @@ public sealed class ModuleRebuildRunnerTests
         public Task<RebuildApproval> RequestAsync(RebuildRequest request, CancellationToken ct = default) => Task.FromResult(answer);
     }
 
-    [Theory]
-    [InlineData(RebuildApproval.Pending, "owner approval pending")]
-    [InlineData(RebuildApproval.Denied, "owner approval denied")]
-    public async Task Without_the_owners_approval_nothing_is_built_staged_or_published(RebuildApproval answer, string summary)
+    [Fact]
+    public async Task Pending_approval_puts_the_job_back_in_the_queue_and_builds_nothing()
     {
-        var q = new Jobs(Job);
+        var q = new Jobs(Job, canRelease: true);
         var producer = new Producer();
         var apply = new Apply(true);
         var clients = new Clients(true);
-        var run = new ModuleRebuildRunner(q, producer, apply, clients, null, new Approval(answer));
+        var run = new ModuleRebuildRunner(q, producer, apply, clients, null, new Approval(RebuildApproval.Pending));
+
+        Assert.Equal(RebuildPass.Waiting, await run.RunOnceAsync(TestContext.Current.CancellationToken));
+        Assert.Null(q.Done);
+        Assert.Equal(("b1", ModuleRebuildRunner.ApprovalPendingSummary), q.Released);
+        Assert.Equal((0, 0, 0), (producer.Calls, apply.Calls, clients.Calls));
+    }
+
+    [Fact]
+    public async Task Pending_approval_with_a_source_that_cannot_requeue_fails_the_job_closed()
+    {
+        var q = new Jobs(Job);
+        var producer = new Producer();
+        var run = new ModuleRebuildRunner(q, producer, new Apply(true), new Clients(true), null, new Approval(RebuildApproval.Pending));
 
         Assert.Equal(RebuildPass.Failed, await run.RunOnceAsync(TestContext.Current.CancellationToken));
-        Assert.StartsWith(summary, q.Done!.Value.Summary);
-        Assert.Equal((0, 0, 0), (producer.Calls, apply.Calls, clients.Calls));
+        Assert.StartsWith("owner approval pending", q.Done!.Value.Summary);
+        Assert.Equal(0, producer.Calls);
+    }
+
+    [Fact]
+    public async Task A_denied_approval_fails_the_job_and_builds_nothing()
+    {
+        var q = new Jobs(Job, canRelease: true);
+        var producer = new Producer();
+        var run = new ModuleRebuildRunner(q, producer, new Apply(true), new Clients(true), null, new Approval(RebuildApproval.Denied));
+
+        Assert.Equal(RebuildPass.Failed, await run.RunOnceAsync(TestContext.Current.CancellationToken));
+        Assert.StartsWith("owner approval denied", q.Done!.Value.Summary);
+        Assert.Null(q.Released);
+        Assert.Equal(0, producer.Calls);
     }
 
     [Fact]
