@@ -8,7 +8,7 @@ using Bazaar.WebAuthn.Parsing;
 namespace Bazaar.Server.SignIn.WebAuthn.Registration;
 
 /// <summary>A verified registration: the credential id, the public key as SubjectPublicKeyInfo DER, and the first sign count.</summary>
-public sealed record VerifiedAttestation(byte[] CredentialId, byte[] PublicKey, long SignCount);
+public sealed record VerifiedAttestation(byte[] CredentialId, byte[] PublicKey, long SignCount, bool Synced = false);
 
 /// <summary>
 /// Verifies a WebAuthn registration response (doc 32 section 4). The server asks for attestation "none" and accepts only that
@@ -52,9 +52,37 @@ public sealed class AttestationVerifier(WebAuthnOptions options)
             return null;
         }
 
-        var rawId = WebAuthnWire.Decode(envelope.RawId, _maxCredentialIdBytes);
-        var clientData = WebAuthnWire.Decode(response.ClientDataJSON, WebAuthnWire.MaxClientDataBytes);
-        var attestationObject = WebAuthnWire.Decode(response.AttestationObject, _maxAttestationBytes);
+        return VerifyPartsCore(
+            WebAuthnWire.Decode(envelope.RawId, _maxCredentialIdBytes),
+            WebAuthnWire.Decode(response.ClientDataJSON, WebAuthnWire.MaxClientDataBytes),
+            WebAuthnWire.Decode(response.AttestationObject, _maxAttestationBytes),
+            challenge);
+    }
+
+    /// <summary>
+    /// The same checks over already-decoded bytes (doc 32 section 5b enrolment: the device sends raw credential id, attestation object and
+    /// client data). <paramref name="challenge"/> is base64url. Returns null on any refusal; hostile input never throws.
+    /// </summary>
+    public VerifiedAttestation? VerifyParts(byte[] rawId, byte[] attestationObject, byte[] clientData, string challenge)
+    {
+        try
+        {
+            return VerifyPartsCore(rawId, clientData, attestationObject, challenge);
+        }
+        catch (Exception ex) when (ex is CryptographicException or FormatException or JsonException or ArgumentException or OverflowException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    private VerifiedAttestation? VerifyPartsCore(byte[]? rawId, byte[]? clientData, byte[]? attestationObject, string challenge)
+    {
+        if (_rpIdHash is null || !options.IsConfigured || string.IsNullOrEmpty(challenge)
+            || attestationObject is { Length: > _maxAttestationBytes } || rawId is { Length: > _maxCredentialIdBytes })
+        {
+            return null;
+        }
+
         if (rawId is null || rawId.Length < _minCredentialIdBytes || clientData is null || attestationObject is null
             || !WebAuthnWire.ClientDataValid(clientData, "webauthn.create", challenge, options))
         {
@@ -92,7 +120,7 @@ public sealed class AttestationVerifier(WebAuthnOptions options)
         }
 
         var key = ReadEs256Key(authData.AsSpan(55 + idLength));
-        return key is null ? null : new VerifiedAttestation(rawId, key, signCount);
+        return key is null ? null : new VerifiedAttestation(rawId, key, signCount, (flags & (WebAuthnFlags.BackupEligible | WebAuthnFlags.BackupState)) != 0);
     }
 
     /// <summary>Reads <c>{fmt: "none", attStmt: {}, authData: bytes}</c>; any other shape or format is refused.</summary>

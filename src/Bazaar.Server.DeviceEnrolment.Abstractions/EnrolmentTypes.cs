@@ -184,3 +184,41 @@ public static class EnrolmentArgs
 
     private static void Append(StringBuilder sb, string value) => sb.Append(value.Length).Append(':').Append(value).Append(';');
 }
+
+/// <summary>The instance owner as the console enrolment command sees them (doc 32 section 5b, first device).</summary>
+/// <param name="HumanId">The owner's human id.</param>
+/// <param name="HasLiveApprovalKey">True when an owner device already holds a live approval key, so the console path is closed.</param>
+public sealed record EnrolOwner(Guid HumanId, bool HasLiveApprovalKey);
+
+/// <summary>Finds the single active owner. Null when there is none (setup has not run, or the owner is not active).</summary>
+public interface IEnrolOwnerDirectory
+{
+    Task<EnrolOwner?> FindActiveOwnerAsync(CancellationToken ct = default);
+}
+
+/// <summary>Records that a console code was issued (doc 32 section 5b: every step is audited). Never carries the code.</summary>
+public interface IEnrolCodeAudit
+{
+    Task IssuedAsync(Guid humanId, DateTimeOffset at, DateTimeOffset expiresAt, CancellationToken ct = default);
+}
+
+/// <summary>Why <see cref="IEnrolCodeService.IssueFirstDeviceCodeAsync"/> did or did not issue a code.</summary>
+public enum EnrolCodeStatus
+{
+    Issued,
+
+    /// <summary>No active owner exists: run setup first.</summary>
+    NoOwner,
+
+    /// <summary>An owner device already holds an approval key. Further devices enrol by an owner-signed approval; a lost device by the recovery path (doc 48 section 7).</summary>
+    AlreadyEnrolled,
+}
+
+/// <summary>The outcome of issuing a console code. <paramref name="Code"/> is set only for <see cref="EnrolCodeStatus.Issued"/> and is shown once.</summary>
+public sealed record EnrolCodeResult(EnrolCodeStatus Status, string? Code = null, DateTimeOffset? ExpiresAt = null);
+
+/// <summary>The console command behind <c>enrol-code</c> (doc 32 section 5b): issues the first device's one-time code for the owner.</summary>
+public interface IEnrolCodeService
+{
+    Task<EnrolCodeResult> IssueFirstDeviceCodeAsync(DateTimeOffset now, CancellationToken ct = default);
+}
