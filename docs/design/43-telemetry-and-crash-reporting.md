@@ -264,6 +264,7 @@ Scope is `install`. Who may change each is `operator (owner)` unless a row says 
 | `telemetry.crash.screenshot_retention_days` | int, range 1 to 90, at most the value above | 30 | Yes for values above 30 |
 | `telemetry.crash.local_queue_days` | int, range 1 to 30 | 14 | No |
 | `telemetry.crash.issue_repo` | string, `owner/name`, or empty | empty (filing off) | Yes, owner (public repo, section 13) |
+| `Bazaar:GitHub:ApiBaseAddress` (startup configuration, not a registry key) | absolute http or https URL of the GitHub REST API root, for example `https://ghe.example.org/api/v3/` | `https://api.github.com/` | Operator. A malformed value fails startup. The crash filer reads it now; other GitHub clients adopt it in later changes. |
 | `telemetry.crash.issues_per_day` | int, range 0 to 200 | 20 | No |
 | `telemetry.crash.diagnosis` | enum `off`, `ask`, `auto` | `ask` | Yes, owner, for `auto` |
 | `telemetry.crash.diagnosis_model` | enum: whitelisted models in the diagnosis role (doc 05) | the first whitelisted lightweight model, resolved at setup | No |
