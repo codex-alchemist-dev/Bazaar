@@ -186,6 +186,7 @@
     { "type": "Bazaar.Server.Biometric.BiometricComponent", "assembly": "Bazaar.Server.Biometric" },
     { "type": "Bazaar.Server.DeviceEnrolment.DeviceEnrolmentComponent", "assembly": "Bazaar.Server.DeviceEnrolment" },
     { "type": "Bazaar.Server.DeviceEnrolment.WebAuthn.DeviceEnrolmentWebAuthnComponent", "assembly": "Bazaar.Server.DeviceEnrolment.WebAuthn" },
+    { "type": "Bazaar.Server.DeviceEnrolment.Tpm.DeviceEnrolmentTpmComponent", "assembly": "Bazaar.Server.DeviceEnrolment.Tpm" },
     { "type": "Bazaar.Server.DeviceEnrolment.Http.DeviceEnrolmentHttpComponent", "assembly": "Bazaar.Server.DeviceEnrolment.Http" },
     { "type": "Bazaar.Server.Identity.Postgres.IdentityPostgresComponent", "assembly": "Bazaar.Server.Identity.Postgres" },
     { "type": "Bazaar.Server.Secrets.Postgres.SecretsPostgresComponent", "assembly": "Bazaar.Server.Secrets.Postgres" },
