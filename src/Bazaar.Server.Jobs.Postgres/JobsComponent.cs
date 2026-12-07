@@ -46,13 +46,13 @@ public sealed class JobsComponent : ICdaxModule
         services.AddModuleJobs();
     }
 
-    /// <summary>Maps the poller's own reading to a probe outcome. Failing and stalled are broken; not polled yet is not wired yet.</summary>
+    /// <summary>Maps the poller's own reading to a probe outcome. Failing, stalled and degraded (a handler ran past its timeout and never returned) are broken; not polled yet is not wired yet.</summary>
     internal static ProbeOutcome PollerOutcome(IServiceProvider services) =>
         services.GetService<JobPoller>()?.ReadHealth().State switch
         {
             JobsPollerState.Polling => ProbeOutcome.Ok,
             JobsPollerState.NotPolledYet => ProbeOutcome.NotWired,
-            JobsPollerState.Failing or JobsPollerState.Stalled => ProbeOutcome.Broken,
+            JobsPollerState.Failing or JobsPollerState.Stalled or JobsPollerState.Degraded => ProbeOutcome.Broken,
             _ => ProbeOutcome.NotWired,
         };
 }
