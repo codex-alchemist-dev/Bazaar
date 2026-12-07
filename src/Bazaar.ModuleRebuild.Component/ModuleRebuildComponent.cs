@@ -36,15 +36,15 @@ public sealed class ModuleRebuildComponent : ICdaxModule
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        services.AddSingleton<IModuleHealth>(new ModuleRebuildHealth(ManifestDefinition));
+        services.AddSingleton<IModuleHealth>(sp => new ModuleRebuildHealth(ManifestDefinition, sp.GetService<IRebuildJobs>()));
         if (configuration["ModuleRebuild:Build:ProjectPath"] is { Length: > 0 } project && configuration["ModuleRebuild:Build:WorkRoot"] is { Length: > 0 } work)
         {
             // Degrades: without the install-set service there is no module set to build, so the producer stays the unconfigured one.
             services.TryAddSingleton<IServerBuildProducer>(sp => sp.GetService<Bazaar.InstalledModules.IInstalledModules>() is { } installed
                 ? new DotnetPublishProducer(
-                    new DotnetPublishOptions(project, work, configuration["ModuleRebuild:Build:Dotnet"] ?? "dotnet", Version: configuration["ModuleRebuild:Build:Version"] ?? "0.0.0"),
+                    new DotnetPublishOptions(project, work, configuration["ModuleRebuild:Build:Dotnet"] ?? "dotnet", Version: configuration["ModuleRebuild:Build:Version"] ?? "0.0.0", Timeout: BuildTimeout(configuration)),
                     installed,
-                    new SystemProcessRunner())
+                    new SystemProcessRunner(int.TryParse(configuration["ModuleRebuild:Build:OutputMaxKib"], out var kib) && kib >= 1 ? kib : SystemProcessRunner.DefaultOutputMaxKib))
                 : new UnconfiguredServerBuildProducer());
         }
 
@@ -109,6 +109,10 @@ public sealed class ModuleRebuildComponent : ICdaxModule
         }
 
         services.TryAddSingleton<IClientRebuild, UnconfiguredClientRebuild>();
+        // Lease and heartbeat (doc 37 section 4a, PROPOSED): the lease must outlive several missed heartbeats, so the heartbeat is at most a third of it.
+        var leaseSeconds = int.TryParse(configuration["ModuleRebuild:LeaseSeconds"], out var ls) && ls >= 30 ? ls : 600;
+        var beatSeconds = int.TryParse(configuration["ModuleRebuild:HeartbeatSeconds"], out var hs) && hs >= 1 ? Math.Min(hs, leaseSeconds / 3) : Math.Min(60, leaseSeconds / 3);
+        services.TryAddSingleton(RebuildLeaseOptions.Default with { LeaseDuration = TimeSpan.FromSeconds(leaseSeconds) });
         services.TryAddSingleton<IRebuildSource>(sp => sp.GetService<IRebuildJobs>() is { } jobs ? new RebuildJobsSource(jobs) : new NoJobsSource());
         services.TryAddSingleton(sp => new ModuleRebuildRunner(
             sp.GetRequiredService<IRebuildSource>(),
@@ -116,7 +120,8 @@ public sealed class ModuleRebuildComponent : ICdaxModule
             sp.GetRequiredService<IServerSlotApply>(),
             sp.GetRequiredService<IClientRebuild>(),
             sp.GetService<Bazaar.InstalledModules.IInstalledModulesGate>(),
-            configuration["ModuleRebuild:Signer"] == "identity" ? sp.GetService<IRebuildSigningApproval>() ?? new PendingApproval() : null));
+            configuration["ModuleRebuild:Signer"] == "identity" ? sp.GetService<IRebuildSigningApproval>() ?? new PendingApproval() : null,
+            TimeSpan.FromSeconds(beatSeconds)));
         var seconds = int.TryParse(configuration["ModuleRebuild:PollSeconds"], out var s) && s >= 5 ? s : 30;
         var exportPath = configuration["ModuleRebuild:Signer"] == "identity" && configuration["ModuleRebuild:PublicKeyExportPath"] is { Length: > 0 } ep ? ep : null;
         var exportKeyId = configuration["ModuleRebuild:IdentityKeyId"] is { Length: > 0 } ek ? ek : "identity-update";
@@ -126,6 +131,21 @@ public sealed class ModuleRebuildComponent : ICdaxModule
             exportPath is not null && sp.GetService<Cdax.Identity.Signing.ISigningKeyService>() is { } keys
                 ? ct => Bazaar.ModuleRebuild.Kodo.UpdateKeyExport.WriteAsync(keys, exportKeyId, exportPath, ct)
                 : null));
+    }
+
+    /// <summary>The time limit of the server build, from <c>ModuleRebuild:Build:Timeout</c>: a time span with colons (<c>00:30:00</c>) or whole seconds (<c>1800</c>). 30 minutes when unset, unreadable or below one second.</summary>
+    private static TimeSpan BuildTimeout(IConfiguration configuration)
+    {
+        var text = configuration["ModuleRebuild:Build:Timeout"];
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return DotnetPublishOptions.DefaultTimeout;
+        }
+
+        var parsed = text.Contains(':', StringComparison.Ordinal)
+            ? TimeSpan.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, out var span) ? span : TimeSpan.Zero
+            : double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var seconds) && seconds is >= 0 and < 31_536_000 ? TimeSpan.FromSeconds(seconds) : TimeSpan.Zero;
+        return parsed >= TimeSpan.FromSeconds(1) ? parsed : DotnetPublishOptions.DefaultTimeout;
     }
 
     /// <summary>Adds the feed publish after the client build when the update feed module is on; otherwise the build alone.</summary>
@@ -183,6 +203,9 @@ internal sealed class RebuildJobsSource(IRebuildJobs jobs) : IRebuildSource
 
     public Task<bool> ReleaseAsync(string buildId, string? summary, CancellationToken ct = default) =>
         jobs.ReleaseAsync(buildId, summary, ct);
+
+    public Task<bool> HeartbeatAsync(string buildId, CancellationToken ct = default) =>
+        jobs.HeartbeatAsync(buildId, ct);
 }
 
 /// <summary>Used when the company build queue is not registered: nothing is ever queued, so the runner stays idle.</summary>
@@ -240,7 +263,7 @@ internal sealed class ModuleRebuildWorker(ModuleRebuildRunner runner, TimeSpan i
 }
 
 /// <summary>Health of the module (doc 46 section 10): live and ready while its runner is registered.</summary>
-internal sealed class ModuleRebuildHealth(ComponentManifest manifest) : IModuleHealth
+internal sealed class ModuleRebuildHealth(ComponentManifest manifest, IRebuildJobs? jobs = null) : IModuleHealth
 {
     public string ModuleId => manifest.Id;
 
@@ -249,8 +272,23 @@ internal sealed class ModuleRebuildHealth(ComponentManifest manifest) : IModuleH
 
     public ValueTask<HealthResult> LivenessAsync(CancellationToken ct) => ValueTask.FromResult(HealthResult.Pass());
 
-    public ValueTask<HealthResult> ReadinessAsync(CancellationToken ct) =>
-        ValueTask.FromResult(new HealthResult(HealthStatus.Pass, "runner registered", new Dictionary<string, string>()));
+    public async ValueTask<HealthResult> ReadinessAsync(CancellationToken ct)
+    {
+        int expired;
+        try
+        {
+            expired = jobs is null ? 0 : await jobs.CountExpiredLeasesAsync(ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return HealthResult.Unknown("the rebuild queue could not be read");
+        }
+
+        // A running job with an expired lease means a host stopped mid-rebuild; the next claim reclaims it, but until then it is stuck.
+        return expired > 0
+            ? new HealthResult(HealthStatus.Warn, "a rebuild's lease expired; the next poll reclaims it", new Dictionary<string, string> { ["expired_leases"] = expired.ToString(System.Globalization.CultureInfo.InvariantCulture) })
+            : new HealthResult(HealthStatus.Pass, "runner registered", new Dictionary<string, string>());
+    }
 
     public ValueTask<SelfTestResult> SelfTestAsync(SelfTestScope scope, CancellationToken ct) =>
         ValueTask.FromResult(SelfTestResult.NotImplemented("no self-test yet"));

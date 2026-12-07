@@ -60,6 +60,29 @@ public class PostgresModuleSelectionTests
 
     private static PostgresModuleSelection Store(PgTestDatabase db) => new(db.DataSource, TimeProvider.System);
 
+    /// <summary>A clock the test moves by hand, so a lease expires without waiting.</summary>
+    private sealed class HandClock(DateTimeOffset start) : TimeProvider
+    {
+        private DateTimeOffset _now = start;
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public void Advance(TimeSpan by) => _now += by;
+    }
+
+    private static readonly RebuildLeaseOptions _lease = new(TimeSpan.FromMinutes(10), 2, TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(15));
+
+    private static PostgresModuleSelection Store(PgTestDatabase db, TimeProvider clock, string? owner = null) =>
+        new(db.DataSource, clock, lease: _lease with { LeaseOwner = owner });
+
+    private static async Task<RebuildJob> QueueAndClaimAsync(PostgresModuleSelection store, string key, long revision, CancellationToken ct)
+    {
+        var committed = await store.CommitAsync(_actor, ["core", "kanban", "vault"], revision, ct);
+        Assert.True(committed.Committed);
+        Assert.True((await store.StartRebuildAsync(_actor, key, ct)).Started);
+        return (await store.ClaimNextAsync(ct))!;
+    }
+
     [Fact]
     public async Task Before_any_commit_the_revision_is_zero_and_every_module_is_selected()
     {
@@ -108,19 +131,160 @@ public class PostgresModuleSelectionTests
     {
         var ct = TestContext.Current.CancellationToken;
         await using var db = await OpenAsync(ct);
-        var store = Store(db);
+        var clock = new HandClock(DateTimeOffset.UtcNow);
+        var store = Store(db, clock);
         await store.CommitAsync(_actor, ["core", "kanban", "vault"], 0, ct);
         await store.StartRebuildAsync(_actor, "k1", ct);
 
         var first = await store.ClaimNextAsync(ct);
         Assert.NotNull(first);
         Assert.True(await store.ReleaseAsync(first.BuildId, "waiting on the owner", ct));
+        clock.Advance(TimeSpan.FromMinutes(20));
         Assert.False(await store.ReleaseAsync(first.BuildId, "again", ct));
 
         var second = await store.ClaimNextAsync(ct);
         Assert.Equal(first.BuildId, second!.BuildId);
         var build = Assert.Single(await store.GetBuildsAsync(ct));
         Assert.Equal(1, build.Attempt);
+    }
+
+    [Fact]
+    public async Task A_job_whose_host_died_is_reclaimed_after_its_lease_expires_and_runs_again()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var clock = new HandClock(DateTimeOffset.UtcNow);
+        var dead = Store(db, clock, "host-a");
+        var first = await QueueAndClaimAsync(dead, "k1", 0, ct);
+
+        // While the lease holds, nothing else is claimed and the row stays running.
+        var survivor = Store(db, clock, "host-b");
+        Assert.Null(await survivor.ClaimNextAsync(ct));
+        Assert.Equal(0, await survivor.CountExpiredLeasesAsync(ct));
+
+        clock.Advance(TimeSpan.FromMinutes(11));
+        Assert.Equal(1, await survivor.CountExpiredLeasesAsync(ct));
+        var again = await survivor.ClaimNextAsync(ct);
+
+        Assert.Equal(first.BuildId, again!.BuildId);
+        var build = Assert.Single(await survivor.GetBuildsAsync(ct));
+        Assert.Equal(2, build.Attempt);
+        Assert.Equal(0, await survivor.CountExpiredLeasesAsync(ct));
+        // The dead host can no longer end or renew the job it lost.
+        Assert.False(await dead.HeartbeatAsync(first.BuildId, ct));
+        Assert.False(await dead.CompleteAsync(first.BuildId, true, "late", ct));
+        Assert.True(await survivor.CompleteAsync(first.BuildId, true, "done", ct));
+    }
+
+    [Fact]
+    public async Task A_job_that_keeps_dying_ends_failed_at_the_attempt_limit_so_a_later_revision_can_build()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var clock = new HandClock(DateTimeOffset.UtcNow);
+        var store = Store(db, clock, "host-a");
+        await QueueAndClaimAsync(store, "k1", 0, ct);
+
+        clock.Advance(TimeSpan.FromMinutes(11));
+        Assert.NotNull(await store.ClaimNextAsync(ct));
+        clock.Advance(TimeSpan.FromMinutes(11));
+        Assert.Null(await store.ClaimNextAsync(ct));
+
+        var build = Assert.Single(await store.GetBuildsAsync(ct));
+        Assert.Equal("failed", build.State);
+        Assert.Equal(PostgresModuleSelection.AbandonedFailedSummary, build.ReportSummary);
+        var next = await store.CommitAsync(_actor, ["core", "kanban"], 1, ct);
+        Assert.True(next.Committed);
+        Assert.True((await store.StartRebuildAsync(_actor, "k2", ct)).Started);
+    }
+
+    [Fact]
+    public async Task A_heartbeat_keeps_a_long_run_alive_past_the_original_lease()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var clock = new HandClock(DateTimeOffset.UtcNow);
+        var store = Store(db, clock, "host-a");
+        var job = await QueueAndClaimAsync(store, "k1", 0, ct);
+
+        for (var i = 0; i < 5; i++)
+        {
+            clock.Advance(TimeSpan.FromMinutes(8));
+            Assert.True(await store.HeartbeatAsync(job.BuildId, ct));
+        }
+
+        // 40 minutes in, four leases long: still running and not reclaimable.
+        Assert.Null(await Store(db, clock, "host-b").ClaimNextAsync(ct));
+        Assert.Equal("running", Assert.Single(await store.GetBuildsAsync(ct)).State);
+        Assert.True(await store.CompleteAsync(job.BuildId, true, "done", ct));
+    }
+
+    [Fact]
+    public async Task A_running_row_with_no_lease_from_before_the_migration_counts_as_expired()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var clock = new HandClock(DateTimeOffset.UtcNow);
+        var store = Store(db, clock, "host-a");
+        var job = await QueueAndClaimAsync(store, "k1", 0, ct);
+        await using (var strip = db.DataSource.CreateCommand("UPDATE module_rebuild SET lease_owner = NULL, lease_expires_at = NULL"))
+        {
+            await strip.ExecuteNonQueryAsync(ct);
+        }
+
+        Assert.Equal(1, await store.CountExpiredLeasesAsync(ct));
+        Assert.Equal(job.BuildId, (await store.ClaimNextAsync(ct))!.BuildId);
+    }
+
+    [Fact]
+    public async Task A_released_job_backs_off_with_growing_delays_and_is_not_claimed_before_then()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var clock = new HandClock(DateTimeOffset.UtcNow);
+        var store = Store(db, clock, "host-a");
+        var job = await QueueAndClaimAsync(store, "k1", 0, ct);
+
+        var delays = new List<TimeSpan>();
+        for (var release = 0; release < 3; release++)
+        {
+            var before = clock.GetUtcNow();
+            Assert.True(await store.ReleaseAsync(job.BuildId, "waiting on the owner", ct));
+            await using var read = db.DataSource.CreateCommand("SELECT not_before FROM module_rebuild");
+            var notBefore = (DateTime)(await read.ExecuteScalarAsync(ct))!;
+            delays.Add(new DateTimeOffset(DateTime.SpecifyKind(notBefore, DateTimeKind.Utc)) - before);
+
+            Assert.Null(await store.ClaimNextAsync(ct));
+            clock.Advance(TimeSpan.FromMinutes(20));
+            job = (await store.ClaimNextAsync(ct))!;
+            Assert.NotNull(job);
+        }
+
+        // Jitter keeps each delay between half and all of base * 2^n: 30 s, 60 s, 120 s.
+        Assert.InRange(delays[0].TotalSeconds, 14, 31);
+        Assert.InRange(delays[1].TotalSeconds, 29, 61);
+        Assert.InRange(delays[2].TotalSeconds, 59, 121);
+        Assert.Equal(1, Assert.Single(await store.GetBuildsAsync(ct)).Attempt);
+    }
+
+    [Fact]
+    public async Task The_backoff_is_capped()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        await using var db = await OpenAsync(ct);
+        var clock = new HandClock(DateTimeOffset.UtcNow);
+        var store = Store(db, clock, "host-a");
+        var job = await QueueAndClaimAsync(store, "k1", 0, ct);
+        await using (var many = db.DataSource.CreateCommand("UPDATE module_rebuild SET release_count = 50"))
+        {
+            await many.ExecuteNonQueryAsync(ct);
+        }
+
+        var before = clock.GetUtcNow();
+        Assert.True(await store.ReleaseAsync(job.BuildId, "waiting", ct));
+        await using var read = db.DataSource.CreateCommand("SELECT not_before FROM module_rebuild");
+        var notBefore = new DateTimeOffset(DateTime.SpecifyKind((DateTime)(await read.ExecuteScalarAsync(ct))!, DateTimeKind.Utc));
+        Assert.True(notBefore - before <= TimeSpan.FromMinutes(15));
     }
 
     [Fact]

@@ -9,5 +9,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.ModuleRebuild\Bazaar.ModuleRebuild.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.ModuleRebuild.Component\Bazaar.ModuleRebuild.Component.csproj" />
   </ItemGroup>
 </Project>
