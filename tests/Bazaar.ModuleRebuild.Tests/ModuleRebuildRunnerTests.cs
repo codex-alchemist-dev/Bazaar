@@ -132,6 +132,7 @@ public sealed class ModuleRebuildRunnerTests
         var run = new ModuleRebuildRunner(q, new ThrowingProducer(), new Apply(true), new Clients(true));
         Assert.Equal(RebuildPass.Failed, await run.RunOnceAsync(TestContext.Current.CancellationToken));
         Assert.False(q.Done!.Value.Ok);
+        Assert.Equal("stopped: InvalidOperationException: no sdk", q.Done!.Value.Summary);
     }
 
     private sealed class Approval(RebuildApproval answer) : IRebuildSigningApproval
