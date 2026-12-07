@@ -30,6 +30,7 @@ public sealed class ReimportHttpComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, ReimportHttpEndpoints>();
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest);

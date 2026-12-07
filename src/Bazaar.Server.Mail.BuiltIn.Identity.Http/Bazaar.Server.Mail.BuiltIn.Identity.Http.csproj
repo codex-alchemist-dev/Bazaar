@@ -9,6 +9,8 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The credential service (and through it the mailbox reference), the principal type of the host guard and the module health contract. -->
+    <ProjectReference Include="..\Bazaar.Host.Endpoints.Abstractions\Bazaar.Host.Endpoints.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Http.Auth.Abstractions\Bazaar.Server.Http.Auth.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.BuiltIn.Identity\Bazaar.Server.Mail.BuiltIn.Identity.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Remote.Abstractions\Bazaar.Server.Remote.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />

@@ -40,6 +40,7 @@ public sealed class GcComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, GcEndpoints>();
         services.AddModuleHealth(Manifest,
             ModuleProbe.Resolves<IContextSource>("context-source"),
             ModuleProbe.Resolves<GcContextOptions>("context-options"));

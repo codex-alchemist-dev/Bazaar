@@ -30,6 +30,7 @@ public sealed class MailDeliveryHttpComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, MailDeliveryHttpEndpoints>();
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest, ModuleProbe.Resolves<IMailRequeueStore>("requeue-store"));
