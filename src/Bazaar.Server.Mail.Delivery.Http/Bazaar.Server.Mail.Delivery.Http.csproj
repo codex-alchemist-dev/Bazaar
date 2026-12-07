@@ -9,6 +9,8 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The re-queue port, the sweeper's attempt cap (settings), the audit seam, the principal type of the host guard and the module health contract. -->
+    <ProjectReference Include="..\Bazaar.Host.Endpoints.Abstractions\Bazaar.Host.Endpoints.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Http.Auth.Abstractions\Bazaar.Server.Http.Auth.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.Delivery\Bazaar.Server.Mail.Delivery.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Mail.Delivery.Abstractions\Bazaar.Server.Mail.Delivery.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Identity.Abstractions\Bazaar.Server.Identity.Abstractions.csproj" />

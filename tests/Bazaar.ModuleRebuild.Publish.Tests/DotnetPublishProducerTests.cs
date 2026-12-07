@@ -27,15 +27,18 @@ public sealed class DotnetPublishProducerTests : IDisposable
         }
     }
 
-    private sealed class Runner(int exit, Action<string>? onRun = null) : IProcessRunner
+    private sealed class Runner(int exit, Action<string>? onRun = null, bool timedOut = false) : IProcessRunner
     {
         public List<string> Args { get; } = [];
 
-        public Task<(int ExitCode, string Output)> RunAsync(string fileName, IReadOnlyList<string> arguments, string workingDirectory, CancellationToken ct)
+        public TimeSpan? Limit { get; private set; }
+
+        public Task<ProcessRunResult> RunAsync(string fileName, IReadOnlyList<string> arguments, string workingDirectory, TimeSpan timeout, CancellationToken ct)
         {
             Args.AddRange(arguments);
+            Limit = timeout;
             onRun?.Invoke(arguments[Args.Count - arguments.Count + arguments.ToList().IndexOf("-o") + 1]);
-            return Task.FromResult((exit, exit == 0 ? "ok" : "error CS1"));
+            return Task.FromResult(new ProcessRunResult(timedOut ? -1 : exit, exit == 0 && !timedOut ? "ok" : "error CS1", timedOut));
         }
     }
 
@@ -83,5 +86,26 @@ public sealed class DotnetPublishProducerTests : IDisposable
     {
         await Assert.ThrowsAsync<ArgumentException>(() =>
             Producer(new Installed("{}"), new Runner(0)).BuildAsync(new RebuildRequest("../x", 4, []), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_timed_out_publish_is_a_typed_failure_and_carries_the_configured_limit()
+    {
+        var runner = new Runner(0, timedOut: true);
+        var producer = new DotnetPublishProducer(
+            new DotnetPublishOptions(Path.Combine(_root, "Host.csproj"), Path.Combine(_root, "work"), Timeout: TimeSpan.FromSeconds(90)), new Installed("{}"), runner);
+
+        var ex = await Assert.ThrowsAsync<BuildTimedOutException>(() => producer.BuildAsync(new RebuildRequest("b-1", 4, []), TestContext.Current.CancellationToken));
+
+        Assert.Equal(TimeSpan.FromSeconds(90), ex.Limit);
+        Assert.Equal(TimeSpan.FromSeconds(90), runner.Limit);
+    }
+
+    [Fact]
+    public async Task Without_a_configured_limit_the_publish_gets_the_thirty_minute_default()
+    {
+        var runner = new Runner(0, output => File.WriteAllText(Path.Combine(output, "a.dll"), "x"));
+        await Producer(new Installed("{}"), runner).BuildAsync(new RebuildRequest("b-1", 4, []), TestContext.Current.CancellationToken);
+        Assert.Equal(TimeSpan.FromMinutes(30), runner.Limit);
     }
 }

@@ -37,6 +37,7 @@ public sealed class GitServerComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, GitServerEndpoints>();
         services.AddModuleHealth(Manifest);
         services.AddBazaarGit(configuration);
     }

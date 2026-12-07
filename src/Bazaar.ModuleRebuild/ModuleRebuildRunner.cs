@@ -29,8 +29,17 @@ public sealed class ModuleRebuildRunner(
     IServerSlotApply apply,
     IClientRebuild clients,
     IInstalledModulesGate? freeze = null,
-    IRebuildSigningApproval? approval = null)
+    IRebuildSigningApproval? approval = null,
+    TimeSpan? heartbeatInterval = null)
 {
+    /// <summary>How often a running job renews its claim when no interval is set (the queue's lease is 10 minutes by default).</summary>
+    public static readonly TimeSpan DefaultHeartbeatInterval = TimeSpan.FromMinutes(1);
+
+    /// <summary>The summary recorded when the claim was lost mid-run (another host reclaimed the job after its lease expired).</summary>
+    public const string LeaseLostSummary = "stopped: the lease was lost (the job was reclaimed); nothing more was done by this host";
+
+    private readonly TimeSpan _heartbeat = heartbeatInterval is { } h && h > TimeSpan.Zero ? h : DefaultHeartbeatInterval;
+
     /// <summary>The summary recorded when the owner's signing approval is not given yet.</summary>
     public const string ApprovalPendingSummary = "owner approval pending: approve the signing request and the rebuild runs by itself; nothing built, staged or published yet";
 
@@ -46,40 +55,17 @@ public sealed class ModuleRebuildRunner(
             return RebuildPass.Idle;
         }
 
+        // The claim carries a lease; keep renewing it while the job runs, and stop the work if the claim is gone.
+        using var work = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var leaseLost = false;
+        var beat = HeartbeatLoopAsync(job.BuildId, work, () => leaseLost = true);
         try
         {
-            if (freeze?.Refusal() is { } held)
-            {
-                return await EndAsync(job, false, $"not started: {held}", ct).ConfigureAwait(false);
-            }
-
-            if (approval is not null)
-            {
-                switch (await approval.RequestAsync(job, ct).ConfigureAwait(false))
-                {
-                    case RebuildApproval.Approved:
-                        break;
-                    case RebuildApproval.Denied:
-                        return await EndAsync(job, false, "owner approval denied or expired; nothing built, staged or published", ct).ConfigureAwait(false);
-                    default:
-                        // Failing the job here would make the owner's later approval useless: a failed revision is never retried. Put it back instead.
-                        return await queue.ReleaseAsync(job.BuildId, ApprovalPendingSummary, ct).ConfigureAwait(false)
-                            ? RebuildPass.Waiting
-                            : await EndAsync(job, false, ApprovalPendingSummary, ct).ConfigureAwait(false);
-                }
-            }
-
-            var build = await producer.BuildAsync(job, ct).ConfigureAwait(false);
-            var applied = await apply.ApplyAsync(build, ct).ConfigureAwait(false);
-            if (!applied.Promoted)
-            {
-                return await EndAsync(job, false, $"server not swapped ({applied.Outcome}{Suffix(applied.Reason)}); clients not rebuilt", ct).ConfigureAwait(false);
-            }
-
-            var rebuilt = await clients.RebuildAsync(job, ct).ConfigureAwait(false);
-            return rebuilt.Succeeded
-                ? await EndAsync(job, true, $"server swapped; {rebuilt.Summary}", ct).ConfigureAwait(false)
-                : await EndAsync(job, false, $"server swapped; clients failed: {rebuilt.Summary}", ct).ConfigureAwait(false);
+            return await RunJobAsync(job, work.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (leaseLost && !ct.IsCancellationRequested)
+        {
+            return await EndAsync(job, false, LeaseLostSummary, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -89,6 +75,79 @@ public sealed class ModuleRebuildRunner(
         {
             return await EndAsync(job, false, "stopped: " + ex.GetType().Name, ct).ConfigureAwait(false);
         }
+        finally
+        {
+            await work.CancelAsync().ConfigureAwait(false);
+            await beat.ConfigureAwait(false);
+        }
+    }
+
+    private async Task HeartbeatLoopAsync(string buildId, CancellationTokenSource work, Action onLost)
+    {
+        using var timer = new PeriodicTimer(_heartbeat);
+        try
+        {
+            while (await timer.WaitForNextTickAsync(work.Token).ConfigureAwait(false))
+            {
+                bool held;
+                try
+                {
+                    held = await queue.HeartbeatAsync(buildId, work.Token).ConfigureAwait(false);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // A queue outage: the lease still has time left, so try again on the next tick.
+                    continue;
+                }
+
+                if (!held)
+                {
+                    onLost();
+                    await work.CancelAsync().ConfigureAwait(false);
+                    return;
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The job ended.
+        }
+    }
+
+    private async Task<RebuildPass> RunJobAsync(RebuildRequest job, CancellationToken ct)
+    {
+        if (freeze?.Refusal() is { } held)
+        {
+            return await EndAsync(job, false, $"not started: {held}", ct).ConfigureAwait(false);
+        }
+
+        if (approval is not null)
+        {
+            switch (await approval.RequestAsync(job, ct).ConfigureAwait(false))
+            {
+                case RebuildApproval.Approved:
+                    break;
+                case RebuildApproval.Denied:
+                    return await EndAsync(job, false, "owner approval denied or expired; nothing built, staged or published", ct).ConfigureAwait(false);
+                default:
+                    // Failing the job here would make the owner's later approval useless: a failed revision is never retried. Put it back instead.
+                    return await queue.ReleaseAsync(job.BuildId, ApprovalPendingSummary, ct).ConfigureAwait(false)
+                        ? RebuildPass.Waiting
+                        : await EndAsync(job, false, ApprovalPendingSummary, ct).ConfigureAwait(false);
+            }
+        }
+
+        var build = await producer.BuildAsync(job, ct).ConfigureAwait(false);
+        var applied = await apply.ApplyAsync(build, ct).ConfigureAwait(false);
+        if (!applied.Promoted)
+        {
+            return await EndAsync(job, false, $"server not swapped ({applied.Outcome}{Suffix(applied.Reason)}); clients not rebuilt", ct).ConfigureAwait(false);
+        }
+
+        var rebuilt = await clients.RebuildAsync(job, ct).ConfigureAwait(false);
+        return rebuilt.Succeeded
+            ? await EndAsync(job, true, $"server swapped; {rebuilt.Summary}", ct).ConfigureAwait(false)
+            : await EndAsync(job, false, $"server swapped; clients failed: {rebuilt.Summary}", ct).ConfigureAwait(false);
     }
 
     private async Task<RebuildPass> EndAsync(RebuildRequest job, bool succeeded, string summary, CancellationToken ct)

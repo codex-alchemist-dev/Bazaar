@@ -32,6 +32,7 @@ public sealed class WalkthroughComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, WalkthroughModuleEndpoints>();
         services.AddModuleHealth(Manifest);
         services.TryAddSingleton<WalkthroughComponentMarker>();
         // No database, no preference store: the stand-in refuses and health names the missing database until the Postgres provider

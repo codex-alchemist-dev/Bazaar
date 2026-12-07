@@ -24,6 +24,32 @@ public interface IRebuildJobs
 
     /// <summary>Puts a running job back to queued with a status note, without counting a new attempt, so it runs again later (waiting on an owner approval). False when the job is not running.</summary>
     Task<bool> ReleaseAsync(string buildId, string? reportSummary, CancellationToken ct = default);
+
+    /// <summary>Renews the claim's lease. False when the job is no longer running under this host's lease (it was reclaimed or ended), so the caller must stop working on it.</summary>
+    Task<bool> HeartbeatAsync(string buildId, CancellationToken ct = default) => Task.FromResult(true);
+
+    /// <summary>How many running jobs have an expired lease (a host stopped mid-rebuild and no claim has reclaimed them yet).</summary>
+    Task<int> CountExpiredLeasesAsync(CancellationToken ct = default) => Task.FromResult(0);
+}
+
+/// <summary>
+/// Lease and backoff bounds of the rebuild queue (doc 37 section 4a, PROPOSED). Defaults are safe: a lease is renewed by the runner's heartbeat,
+/// so it only expires when the host stopped.
+/// </summary>
+/// <param name="LeaseDuration">How long a claim stays valid without a heartbeat.</param>
+/// <param name="MaxAttempts">A reclaimed job is queued again while it has had fewer attempts than this, otherwise it ends failed.</param>
+/// <param name="BackoffBase">The first delay before a released job can be claimed again; it doubles with every release.</param>
+/// <param name="BackoffMax">The longest delay (before jitter).</param>
+/// <param name="LeaseOwner">Names this host in a lease. Null: a name made from the machine, process id and a random part.</param>
+public sealed record RebuildLeaseOptions(
+    TimeSpan LeaseDuration,
+    int MaxAttempts,
+    TimeSpan BackoffBase,
+    TimeSpan BackoffMax,
+    string? LeaseOwner = null)
+{
+    /// <summary>The shipped defaults: 10 minute lease, 2 attempts, backoff from 30 seconds up to 15 minutes.</summary>
+    public static RebuildLeaseOptions Default { get; } = new(TimeSpan.FromMinutes(10), 2, TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(15));
 }
 
 /// <summary>
@@ -95,7 +121,7 @@ public static class ModuleSelectionPostgresServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<PostgresModuleSelection>(sp => new PostgresModuleSelection(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<Bazaar.InstalledModules.IInstalledModules>(), sp.GetServices<Bazaar.InstalledModules.IInstalledModulesGate>(), sp.GetServices<Bazaar.Server.Settings.ISettingWriteGate>()));
+        services.TryAddSingleton<PostgresModuleSelection>(sp => new PostgresModuleSelection(sp.GetRequiredService<NpgsqlDataSource>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<Bazaar.InstalledModules.IInstalledModules>(), sp.GetServices<Bazaar.InstalledModules.IInstalledModulesGate>(), sp.GetServices<Bazaar.Server.Settings.ISettingWriteGate>(), sp.GetService<RebuildLeaseOptions>()));
         services.TryAddSingleton<Bazaar.Server.WebAdmin.IAdminModuleSelection>(sp => sp.GetRequiredService<PostgresModuleSelection>());
         services.TryAddSingleton<IRebuildJobs>(sp => sp.GetRequiredService<PostgresModuleSelection>());
         if (publishManifests is not null)

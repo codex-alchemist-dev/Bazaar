@@ -29,6 +29,7 @@ public sealed class AnalyticsComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, AnalyticsEndpoints>();
         services.AddModuleHealth(Manifest);
         services.AddSingleton(_ => ReadOptions(configuration));
         services.TryAddSingleton<IWorkEventSource, CompositeWorkEventSource>();

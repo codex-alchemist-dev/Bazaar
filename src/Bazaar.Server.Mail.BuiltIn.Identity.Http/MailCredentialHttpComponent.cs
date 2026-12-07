@@ -29,6 +29,7 @@ public sealed class MailCredentialHttpComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, MailCredentialHttpEndpoints>();
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
         services.AddModuleHealth(Manifest, ModuleProbe.Resolves<IMailboxCredentialService>("credential-service"));
