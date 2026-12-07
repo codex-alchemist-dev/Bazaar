@@ -248,4 +248,46 @@ public sealed class SigningCompositionTests
         var ex = await Assert.ThrowsAsync<SigningKeyException>(() => keys.RotateAsync("export", "owner", TestContext.Current.CancellationToken));
         Assert.Equal(SigningFailure.ApprovalDenied, ex.Reason);
     }
+
+    [Fact]
+    public void The_built_key_service_is_resolvable_as_ISigningKeyService_for_other_modules()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IKekProvider>(new Kek());
+        services.AddSingleton<Cdax.Identity.Signing.ISigningKeyStore>(new InMemorySigningKeyStore());
+        services.AddSingleton<Bazaar.Server.Security.Audit.IAuditLog>(new Log());
+        new IdentitySigningComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var sp = services.BuildServiceProvider();
+        Assert.NotNull(sp.GetService<ISigningKeyService>());
+    }
+
+    [Fact]
+    public void A_host_supplied_key_service_is_used_and_not_wrapped()
+    {
+        var services = new ServiceCollection();
+        var hostKeys = new HostKeys();
+        services.AddSingleton<ISigningKeyService>(hostKeys);
+        new IdentitySigningComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var sp = services.BuildServiceProvider();
+        Assert.Same(hostKeys, sp.GetService<ISigningKeyService>());
+    }
+
+    [Fact]
+    public void Without_kek_store_or_audit_log_no_key_service_resolves()
+    {
+        var services = new ServiceCollection();
+        new IdentitySigningComponent().AddServices(services, new ConfigurationBuilder().Build());
+        using var sp = services.BuildServiceProvider();
+        Assert.Null(sp.GetService<ISigningKeyService>());
+    }
+
+    private sealed class HostKeys : ISigningKeyService
+    {
+        public Task<SigningKeyInfo> CreateAsync(string purpose, SigningAlgorithm algorithm, string actor, CancellationToken ct) => throw new NotSupportedException();
+        public Task<SigningKeyInfo> RotateAsync(string purpose, string actor, CancellationToken ct) => throw new NotSupportedException();
+        public Task<SigningResult> SignAsync(string purpose, ReadOnlyMemory<byte> data, string actor, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> VerifyAsync(string purpose, ReadOnlyMemory<byte> data, ReadOnlyMemory<byte> signature, int? version, CancellationToken ct) => throw new NotSupportedException();
+        public Task<SigningKeyInfo> GetPublicKeyAsync(string purpose, string actor, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<SigningKeyInfo>> ListAsync(string purpose, string actor, CancellationToken ct) => throw new NotSupportedException();
+    }
 }

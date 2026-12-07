@@ -35,7 +35,16 @@ public sealed class IdentitySigningComponent : ICdaxModule
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
-        services.AddSingleton(sp => new SigningServiceHolder(sp.GetService<ISigningKeyService>() ?? SigningServiceHolder.TryBuild(sp)));
+        // A host that registered its own key service wins; otherwise the holder builds one from the KEK, store and audit log and
+        // exposes it as ISigningKeyService, so other modules (module rebuild, doc 46) sign through the same service. The check is
+        // made now, before the forwarder below is added, so the forwarder can never resolve to itself.
+        var hostSupplies = services.Any(d => d.ServiceType == typeof(ISigningKeyService));
+        services.AddSingleton(sp => new SigningServiceHolder(hostSupplies ? sp.GetService<ISigningKeyService>() : SigningServiceHolder.TryBuild(sp)));
+        if (!hostSupplies)
+        {
+            services.AddSingleton<ISigningKeyService>(sp => sp.GetRequiredService<SigningServiceHolder>().Service!);
+        }
+
         services.AddSingleton<Bazaar.Server.StatusIncidents.Abstractions.ISnapshotSigner>(sp =>
             sp.GetRequiredService<SigningServiceHolder>().Service is { } keys ? new StatusSnapshotSigner(keys) : new RefusingStatusSigner());
         services.AddSingleton<Bazaar.UpdateFeed.IUpdateFeedSigner>(sp =>
