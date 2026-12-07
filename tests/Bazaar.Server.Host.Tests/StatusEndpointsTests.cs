@@ -95,6 +95,16 @@ public sealed class StatusEndpointsTests
                 Assert.NotEqual(HttpStatusCode.MethodNotAllowed, company.StatusCode);
             }
 
+            // The owner's approval decision and the device enrolment routes are POST routes the clients call (doc 29, doc 32 section 5b).
+            foreach (var route in new[] { "/approvals/11111111-1111-1111-1111-111111111111/decision", "/enrol/challenge", "/enrol/complete" })
+            {
+                var post = await client.PostAsync(route, new StringContent("{}"), TestContext.Current.CancellationToken);
+                Assert.NotEqual(HttpStatusCode.MethodNotAllowed, post.StatusCode);
+            }
+
+            var pending = await client.PostAsync("/approvals/pending", new StringContent("{}"), TestContext.Current.CancellationToken);
+            Assert.Equal(HttpStatusCode.MethodNotAllowed, pending.StatusCode);
+
             var memory = await client.PostAsync("/company-memory/decisions", new StringContent(string.Empty), TestContext.Current.CancellationToken);
             Assert.NotEqual(HttpStatusCode.MethodNotAllowed, memory.StatusCode);
 
