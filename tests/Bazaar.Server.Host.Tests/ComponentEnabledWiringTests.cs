@@ -1,3 +1,4 @@
+using Bazaar.Host.Endpoints;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Kodo.Incidents;
 using Bazaar.Server.Mail.Delivery.Http;
@@ -44,30 +45,45 @@ public sealed class ComponentEnabledWiringTests
     private static bool HasMailListenerHost(IServiceCollection services) =>
         services.Any(d => d.ServiceType == typeof(IHostedService) && d.ImplementationType?.Name == "BuiltInMailHostedService");
 
-    private static bool RequeueRoutesMapped(bool? enabled)
+    /// <summary>The route patterns the composed <see cref="IModuleEndpoints"/> contributions map, as the host loop maps them.</summary>
+    private static HashSet<string> MappedRoutes(IServiceCollection composed, string contributor)
     {
-        var settings = new Dictionary<string, string?>();
-        if (enabled is { } on)
+        var builder = WebApplication.CreateBuilder();
+        foreach (var descriptor in composed.Where(d => d.ServiceType == typeof(IModuleEndpoints) && d.ImplementationType?.Name == contributor))
         {
-            settings["Cdax:Modules:mail-delivery-http:Enabled"] = on ? "true" : "false";
+            builder.Services.Add(descriptor);
         }
 
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
-        var builder = WebApplication.CreateBuilder();
         using var app = builder.Build();
-        var mapped = app.MapBazaarMailDeliveryRequeueRoutesWhenEnabled(configuration, (_, _) => Task.FromResult(Results.Ok()));
-        var endpoints = ((IEndpointRouteBuilder)app).DataSources.SelectMany(s => s.Endpoints).OfType<RouteEndpoint>()
-            .Any(e => e.RoutePattern.RawText == MailDeliveryRequeueRoutes.HeldPath);
-        Assert.Equal(mapped, endpoints);
-        return mapped;
+        app.MapBazaarModuleEndpoints();
+        return ((IEndpointRouteBuilder)app).DataSources.SelectMany(s => s.Endpoints).OfType<RouteEndpoint>()
+            .Select(e => e.RoutePattern.RawText ?? string.Empty).ToHashSet(StringComparer.Ordinal);
     }
 
     [Fact]
     public void Mail_requeue_routes_are_mapped_only_while_the_delivery_http_component_is_enabled()
     {
-        Assert.True(RequeueRoutesMapped(enabled: true));
-        Assert.False(RequeueRoutesMapped(enabled: false));
-        Assert.False(RequeueRoutesMapped(enabled: null)); // the component ships off by default
+        var id = MailDeliveryHttpComponent.ManifestDefinition.Id;
+        const string contributor = "MailDeliveryHttpEndpoints";
+        Assert.Contains(MailDeliveryRequeueRoutes.HeldPath, MappedRoutes(Compose((id, true)), contributor));
+        Assert.DoesNotContain(MailDeliveryRequeueRoutes.HeldPath, MappedRoutes(Compose((id, false)), contributor));
+        Assert.DoesNotContain(MailDeliveryRequeueRoutes.HeldPath, MappedRoutes(Compose(), "MailDeliveryHttpEndpoints")); // the component ships off by default
+    }
+
+    [Fact]
+    public void A_disabled_module_loses_its_routes_and_an_enabled_one_has_them()
+    {
+        // BAZAAR-COMPONENTS.md section 3.2 (PROPOSED): enablement is registration, so a switched-off module maps nothing and answers 404.
+        (string Id, string Route, string Contributor)[] samples =
+        [
+            (Bazaar.Search.Http.SearchHttpComponent.ManifestDefinition.Id, "/search", "SearchHttpEndpoints"),
+            (Bazaar.Vault.Http.VaultHttpComponent.ManifestDefinition.Id, "/vault/search", "VaultHttpEndpoints"),
+        ];
+        foreach (var (id, route, contributor) in samples)
+        {
+            Assert.Contains(route, MappedRoutes(Compose((id, true)), contributor));
+            Assert.DoesNotContain(route, MappedRoutes(Compose((id, false)), contributor));
+        }
     }
 
     [Fact]

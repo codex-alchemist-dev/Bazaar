@@ -56,10 +56,37 @@ public static class DiagnosticsModule
     /// <summary>The resilience client name of the crash issue filer (doc 05 "Outbound resilience").</summary>
     public const string CrashFilerClientName = "crash-filer";
 
-    private static HttpClient CreateGitHubClient(IServiceProvider sp)
+    /// <summary>The configuration key of the GitHub REST API root the crash filer files issues against (for example GitHub Enterprise Server's <c>/api/v3</c>).</summary>
+    public const string GitHubApiBaseAddressKey = "Bazaar:GitHub:ApiBaseAddress";
+
+    /// <summary>The API root used when <see cref="GitHubApiBaseAddressKey"/> is not set: github.com.</summary>
+    public static readonly Uri DefaultGitHubApiBaseAddress = new("https://api.github.com/");
+
+    /// <summary>
+    /// Reads the GitHub API root from configuration. Unset or empty uses <see cref="DefaultGitHubApiBaseAddress"/>. A value that is not an
+    /// absolute http or https address fails at startup, so a typo never sends crash reports to an unintended host.
+    /// </summary>
+    public static Uri GitHubApiBaseAddress(IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        var value = configuration[GitHubApiBaseAddressKey];
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return DefaultGitHubApiBaseAddress;
+        }
+
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("https" or "http"))
+        {
+            throw new InvalidOperationException($"{GitHubApiBaseAddressKey} must be an absolute http or https address.");
+        }
+
+        return uri;
+    }
+
+    private static HttpClient CreateGitHubClient(IServiceProvider sp, Uri baseAddress)
     {
         var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient(CrashFilerClientName);
-        client.BaseAddress = new Uri("https://api.github.com/");
+        client.BaseAddress = baseAddress;
         return client;
     }
 
@@ -80,6 +107,7 @@ public static class DiagnosticsModule
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
+        var githubApi = GitHubApiBaseAddress(configuration);
         var section = configuration.GetSection(ConfigurationSection);
         var options = new CrashFilingOptions
         {
@@ -100,7 +128,7 @@ public static class DiagnosticsModule
                 ? external
                 : sp.GetService<ICrashGitHubTokenSource>() is { } tokens
                 ? new GitHubCrashIssueFiler(
-                    CreateGitHubClient(sp), tokens, sp.GetRequiredService<CrashFilingOptions>())
+                    CreateGitHubClient(sp, githubApi), tokens, sp.GetRequiredService<CrashFilingOptions>())
                 : new UnavailableCrashIssueFiler());
         services.TryAddSingleton<CrashActionDispatcher>();
         services.TryAddSingleton(new CrashDiagnosisOptions(

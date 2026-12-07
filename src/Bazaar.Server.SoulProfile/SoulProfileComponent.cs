@@ -28,6 +28,7 @@ public sealed class SoulProfileComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, SoulProfileModuleEndpoints>();
         services.AddModuleHealth(Manifest);
         services.TryAddSingleton<SoulProfileComponentMarker>();
 

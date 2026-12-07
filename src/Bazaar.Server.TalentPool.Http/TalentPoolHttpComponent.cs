@@ -29,6 +29,7 @@ public sealed class TalentPoolHttpComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, TalentPoolHttpEndpoints>();
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);

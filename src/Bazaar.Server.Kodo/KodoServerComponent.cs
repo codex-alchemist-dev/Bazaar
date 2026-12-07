@@ -36,6 +36,7 @@ public sealed class KodoServerComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, KodoServerEndpoints>();
         services.AddModuleHealth(Manifest);
         services.AddBazaarKodo(configuration);
     }

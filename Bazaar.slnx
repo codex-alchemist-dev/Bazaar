@@ -172,6 +172,7 @@
     <Project Path="external/Module.Database/src/Module.Database/Module.Database.csproj" />
     <Project Path="external/Database.Module.Postgres/src/Database.Module.Postgres/Database.Module.Postgres.csproj" />
     <Project Path="src/Bazaar.Host.Bootstrap.Abstractions/Bazaar.Host.Bootstrap.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Host.Endpoints.Abstractions/Bazaar.Host.Endpoints.Abstractions.csproj" />
     <Project Path="src/Bazaar.Install.Abstractions/Bazaar.Install.Abstractions.csproj" />
     <Project Path="src/Bazaar.InstalledModules.Abstractions/Bazaar.InstalledModules.Abstractions.csproj" />
     <Project Path="src/Bazaar.InstalledModules/Bazaar.InstalledModules.csproj" />

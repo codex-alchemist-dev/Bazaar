@@ -113,4 +113,30 @@ public sealed class HostFeatureCodeTests
             "src/Bazaar.Server.Host/Coding/A.cs",
         ]).ToArray());
     }
+
+    /// <summary>The only route maps <c>Program.cs</c> may call: platform routes. Each name is listed on purpose; adding one needs a docs change (BAZAAR-COMPONENTS section 3.2).</summary>
+    private static readonly string[] _platformMaps =
+    [
+        "MapBazaarStatus", "MapBazaarWebAdmin", "MapBazaarUpdateFeed", "MapBazaarSignIn", "MapBazaarSignInWebAuthn",
+        "MapBazaarAuthWhoAmI", "MapBazaarAuthSignOut", "MapBazaarSettingsRoutes", "MapBazaarSetup", "MapBazaarWireTransports",
+        "MapBazaarWireDiscovery", "MapBazaarModuleEndpoints",
+    ];
+
+    private static readonly Regex _mapCall = new(@"\bMap[A-Za-z]*\(", RegexOptions.CultureInvariant);
+
+    /// <summary>Map calls in a program source that are not on the platform list.</summary>
+    internal static IEnumerable<string> ModuleRouteMaps(string programText) =>
+        _mapCall.Matches(programText)
+            .Select(m => m.Value.TrimEnd('('))
+            .Where(name => !_platformMaps.Contains(name, StringComparer.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal);
+
+    [Fact]
+    public void Program_maps_platform_routes_only() =>
+        Assert.Empty(ModuleRouteMaps(File.ReadAllText(Path.Combine(RepoPaths.Root, "src", _host, "Program.cs"))).ToArray());
+
+    [Fact]
+    public void Program_guard_flags_a_planted_module_route_map() =>
+        Assert.Equal(["MapBazaarVaultRoutes"], ModuleRouteMaps("app.MapBazaarStatus();\napp.MapBazaarVaultRoutes(g);").ToArray());
 }

@@ -57,6 +57,7 @@ public sealed class CommunityComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, CommunityEndpoints>();
         services.AddModuleHealth(Manifest);
         // Only dependency-free services register here. The Postgres-backed stores (Observatory log reader, draft store, action SQL,
         // policy source) are registered by AddBazaarCommunityPostgres (Bazaar.Server.Community.Postgres), which the host calls.
