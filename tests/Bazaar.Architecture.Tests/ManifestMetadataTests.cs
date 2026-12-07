@@ -93,6 +93,14 @@ public sealed class ManifestMetadataTests
             """;
         Assert.Equal(["tag \"Storage_Layer\" is not lowercase kebab-case"], ComponentManifestScan.MetadataProblems(ArgumentsOf(badTag)));
 
+        // The property-initialiser form (public ComponentManifest Manifest { get; } = new(...)) is a manifest too, and must be checked.
+        const string propertyForm = """
+            public ComponentManifest Manifest { get; } = new(
+                Id: "x", Version: "0.1.0", Kind: ComponentKind.Feature, DependsOn: [], Provides: ["feature:x"]);
+            """;
+        Assert.Single(ComponentManifestScan.ManifestBodies(propertyForm));
+        Assert.Equal(["missing Description", "missing Tags"], ComponentManifestScan.MetadataProblems(ArgumentsOf(propertyForm)));
+
         var longDescription = new string('x', ComponentManifestScan.MaxDescriptionLength + 1);
         var longManifest = $$"""
             public static ComponentManifest ManifestDefinition { get; } = new(

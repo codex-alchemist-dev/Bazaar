@@ -12,11 +12,13 @@ public sealed class GitHubComponent : ICdaxModule
     public const string ComponentId = "git-github";
 
     public ComponentManifest Manifest { get; } = new(
-        ComponentId,
-        "0.1.0",
-        ComponentKind.Provider,
-        ["git"],
-        ["git:forge:github"]);
+        Id: ComponentId,
+        Version: "0.1.0",
+        Kind: ComponentKind.Provider,
+        DependsOn: ["git"],
+        Provides: ["git:forge:github"],
+        Description: "Connects GitHub as a git forge for repositories and pull requests.",
+        Tags: ["git", "forge"]);
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
