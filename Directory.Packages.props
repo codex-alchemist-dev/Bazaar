@@ -8,9 +8,9 @@
     <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.0" />
     <PackageVersion Include="Avalonia.Wayland" Version="12.2.0" />
-    <PackageVersion Include="Avalonia.Android" Version="12.2.0" />
+    <PackageVersion Include="Avalonia.Android" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.0" />
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.0" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.1" />
     <PackageVersion Include="Avalonia.Skia" Version="12.2.0" />
     <PackageVersion Include="Avalonia.HarfBuzz" Version="12.2.0" />
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.2.0" />

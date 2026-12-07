@@ -22,7 +22,9 @@ public sealed class CompanyBuildComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["company-build:composer", "company-build:runner"]);
+        Provides: ["company-build:composer", "company-build:runner"],
+        Description: "Composes and runs company module rebuilds.",
+        Tags: ["build", "optional"]);
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
