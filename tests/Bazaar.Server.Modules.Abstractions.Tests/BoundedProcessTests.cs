@@ -1,6 +1,6 @@
-using Xunit;
 using System.Diagnostics;
 using Bazaar.Server.Processes;
+using Xunit;
 
 namespace Bazaar.Server.Modules.Abstractions.Tests;
 
