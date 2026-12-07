@@ -73,13 +73,25 @@ public sealed class ModuleRebuildRunner(
         }
         catch (Exception ex)
         {
-            return await EndAsync(job, false, "stopped: " + ex.GetType().Name, ct).ConfigureAwait(false);
+            return await EndAsync(job, false, StoppedSummary(ex), ct).ConfigureAwait(false);
         }
         finally
         {
             await work.CancelAsync().ConfigureAwait(false);
             await beat.ConfigureAwait(false);
         }
+    }
+
+    /// <summary>The recorded reason for an unexpected stop: the exception type and its message (bounded), never a stack or inner data, so the report says why without leaking internals.</summary>
+    internal static string StoppedSummary(Exception ex)
+    {
+        var message = ex.Message.ReplaceLineEndings(" ").Trim();
+        if (message.Length > 300)
+        {
+            message = message[..300];
+        }
+
+        return message.Length == 0 ? "stopped: " + ex.GetType().Name : "stopped: " + ex.GetType().Name + ": " + message;
     }
 
     private async Task HeartbeatLoopAsync(string buildId, CancellationTokenSource work, Action onLost)
