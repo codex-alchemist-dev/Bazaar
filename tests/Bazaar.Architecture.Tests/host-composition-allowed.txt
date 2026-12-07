@@ -1,0 +1,39 @@
+# Host composition and start-up files that declare their own types on purpose (BAZAAR-COMPONENTS section 6 rule 9).
+# Format: <path> | <reason>. Every line needs a reason. A file that holds feature logic does not belong here: it goes to its module.
+src/Bazaar.Server.Host/Composition/BearerCallerResolver.cs | Adapter: turns the sign-in module bearer lookup into the Walkthrough and SoulProfile caller resolver ports; joins two modules that must not reference each other.
+src/Bazaar.Server.Host/Composition/ClaudeLaneDefaultAgentRoutes.cs | Composition data: the default route whitelist that the Claude lane contributes to the gateway default-routes port.
+src/Bazaar.Server.Host/Composition/CodingHarnessHostExtensions.cs | Host options and wiring for the coding harness adapters; binds settings to the harness ports.
+src/Bazaar.Server.Host/Composition/CodingHarnessPorts.cs | Adapter: binds the coding harness ports to the host services and checks they are bound (a missing one degrades the harness).
+src/Bazaar.Server.Host/Startup/ComponentMigrationSource.cs | Start-up: reads migration files that components embed (the migration runner input).
+src/Bazaar.Server.Host/Composition/CompositeGatewayEventSink.cs | Fan-out adapter: hands each gateway quota fact to every registered sink.
+src/Bazaar.Server.Host/Startup/CompositeMigrationSource.cs | Start-up: combines migration sources from several assemblies.
+src/Bazaar.Server.Host/Composition/ConsoleBootstrapCodeAnnouncer.cs | Process-level setup: prints the setup bootstrap code to standard output (never through logging).
+src/Bazaar.Server.Host/Composition/ConstitutionHostComposition.cs | Bridge from the settings store to the Constitution module, which cannot reference settings.
+src/Bazaar.Server.Host/Startup/DatabaseConnection.cs | Start-up: resolves the database secret reference and shares one data source; tracked in host-npgsql-baseline.
+src/Bazaar.Server.Host/Composition/DenyAllAuthenticator.cs | Fail-closed fallback used when the remote wire part is not composed.
+src/Bazaar.Server.Host/Composition/DenyAllOwnerApprovalVerifier.cs | Fail-closed placeholder until the owner approval key (doc 32 5a, PROPOSED) exists.
+src/Bazaar.Server.Host/Composition/DevAuthOptions.cs | Options for the development authenticator (host-only, dev).
+src/Bazaar.Server.Host/Composition/DevAuthStartupCheck.cs | Start-up check for the development authenticator (host-only, dev).
+src/Bazaar.Server.Host/Composition/DevPasskeyAssertionVerifier.cs | Development stand-in for the passkey check; registered only while dev auth is on.
+src/Bazaar.Server.Host/Composition/DevTokenAuthenticator.cs | Development authenticator: one bearer token, owner principal; host-only, dev.
+src/Bazaar.Server.Host/Composition/FirstRunAdaptersComponent.cs | Composition component that binds Walkthrough and SoulProfile ports to the modules that own the data.
+src/Bazaar.Server.Host/Composition/GatekeeperPolicySeedAdapter.cs | Adapter: gatekeeper policy seed port onto the policy repository.
+src/Bazaar.Server.Host/Composition/HostAdminStatusSource.cs | Host adapter for the web admin status section (facts the host already holds).
+src/Bazaar.Server.Host/Composition/HostCompositionExtensions.cs | The one AddXxx-per-module wiring file (HOST1).
+src/Bazaar.Server.Host/Startup/HostState.cs | Start-up: process-wide start facts for the status listener.
+src/Bazaar.Server.Host/Composition/HostTlsListener.cs | Kestrel listener setup and its refusal type (TLS required off loopback).
+src/Bazaar.Server.Host/Startup/InstanceLock.cs | Start-up step 3 (doc 03): one-instance advisory lock on a dedicated connection; tracked in host-npgsql-baseline.
+src/Bazaar.Server.Host/Composition/InterruptsHostComposition.cs | Bridge from the settings store to the Interrupts module, which cannot reference settings.
+src/Bazaar.Server.Host/Composition/IssueFilerGitHubTokenSource.cs | Adapter: binds the issue filer GitHub sink to the GitHub token provider.
+src/Bazaar.Server.Host/Startup/MigrationSchemaGate.cs | Start-up step 4: schema must match this build.
+src/Bazaar.Server.Host/Composition/PersonKeyStoreCrashKeys.cs | Adapter: binds the crash sealer key port to the identity person key store.
+src/Bazaar.Server.Host/Startup/ReadinessChecks.cs | Start-up: readiness gate over required provider roles.
+src/Bazaar.Server.Host/Composition/SecretStoreCompositionExtensions.cs | Bootstrap settings and wiring for the secret store.
+src/Bazaar.Server.Host/Composition/SettingCatalogueSchedule.cs | Adapter: settings store value for the gateway catalogue refresh schedule.
+src/Bazaar.Server.Host/Composition/SettingEmbeddingRouteSource.cs | Adapter: settings store value for the gateway embedding route.
+src/Bazaar.Server.Host/Composition/SettingsClaudeCodeAcknowledgementStore.cs | Adapter: stores the Claude Code terms acceptance in the settings store.
+src/Bazaar.Server.Host/Composition/SetupVerificationSeams.cs | Server-bound halves of the setup verification probes; binds probe ports to server services.
+src/Bazaar.Server.Host/Startup/StartupSequence.cs | Start-up: the doc 03 startup steps.
+src/Bazaar.Server.Host/Composition/UnconfiguredQuarantineStore.cs | Fail-closed store used when no module has bound a quarantine store.
+src/Bazaar.Server.Host/Startup/VolatileStoreGuard.cs | Start-up: refuses to start on a store that keeps data in process memory only.
+src/Bazaar.Server.Host/Composition/WireDiscoveryHostComposition.cs | Host side of the wire discovery component: schema source and wiring.

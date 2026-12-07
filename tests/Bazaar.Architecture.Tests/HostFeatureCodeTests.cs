@@ -15,6 +15,11 @@ public sealed class HostFeatureCodeTests
     private const string _npgsqlBaseline = "tests/Bazaar.Architecture.Tests/host-npgsql-baseline.txt";
     private const string _featureBaseline = "tests/Bazaar.Architecture.Tests/host-feature-files-baseline.txt";
 
+    /// <summary>Composition and startup files that declare their own types on purpose; each line is <c>path | reason</c>.</summary>
+    private const string _debtBaseline = "tests/Bazaar.Architecture.Tests/host-composition-debt-baseline.txt";
+
+    private const string _allowedComposition = "tests/Bazaar.Architecture.Tests/host-composition-allowed.txt";
+
     /// <summary>The host that doc 04 rule 1 names. The other named hosts are not in scope of this rule.</summary>
     private const string _host = "Bazaar.Server.Host";
 
@@ -38,13 +43,36 @@ public sealed class HostFeatureCodeTests
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal);
 
-    /// <summary>Repo-relative paths of host source files that are not composition.</summary>
-    internal static IEnumerable<string> FeatureFiles(IEnumerable<string> paths) =>
-        paths
-            .Select(p => p.Replace('\\', '/'))
-            .Where(p => !_compositionPrefixes.Any(c => p.StartsWith(c, StringComparison.Ordinal)))
+    /// <summary>A top-level type declaration other than a static class (extension classes are wiring; every other type holds logic or state).</summary>
+    private static readonly Regex _typeDeclaration = new(
+        @"^(?:public |internal )?(?:sealed |abstract |partial |readonly |ref )*(?:class|record(?: struct| class)?|struct|interface|enum) ",
+        RegexOptions.CultureInvariant | RegexOptions.Multiline);
+
+    /// <summary>SQL text or an <c>HttpClient</c> in a string or a type name: feature work, not wiring.</summary>
+    private static readonly Regex _featureContent = new(
+        @"""[^""\n]*\b(?:SELECT|INSERT INTO|DELETE FROM|UPDATE\s+[a-z_.]+\s+SET)\b|\bHttpClient\b",
+        RegexOptions.CultureInvariant);
+
+    private static bool InCompositionFolder(string path) =>
+        _compositionPrefixes.Any(c => path.StartsWith(c, StringComparison.Ordinal));
+
+    /// <summary>
+    /// Repo-relative paths of host source files that are not composition. A file outside <c>Composition/</c> and <c>Startup/</c> always
+    /// counts. A file inside them counts too when it declares a non-static top-level type, or holds SQL or <c>HttpClient</c>, unless
+    /// <paramref name="allowed"/> names it with a written reason (BAZAAR-COMPONENTS section 6 rule 9): a folder name alone proves nothing.
+    /// </summary>
+    internal static IEnumerable<string> FeatureFiles(IEnumerable<(string Path, string Text)> sources, ISet<string> allowed) =>
+        sources
+            .Select(s => (Path: s.Path.Replace('\\', '/'), s.Text))
+            .Where(s => !InCompositionFolder(s.Path)
+                || (!allowed.Contains(s.Path)
+                    && (HasNonStaticType(s.Text) || _featureContent.IsMatch(s.Text))))
+            .Select(s => s.Path)
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal);
+
+    private static bool HasNonStaticType(string text) =>
+        _typeDeclaration.Count(text) > 0;
 
     private static IEnumerable<(string Path, string Text)> HostSources() =>
         ArchitectureRules.SourceFiles([Path.Combine(RepoPaths.Root, "src", _host)]);
@@ -61,11 +89,11 @@ public sealed class HostFeatureCodeTests
         return found.Order(StringComparer.Ordinal);
     }
 
-    private static IEnumerable<string> FeatureCurrent() => FeatureFiles(HostSources().Select(s => s.Path));
+    private static IEnumerable<string> FeatureCurrent() => FeatureFiles(HostSources(), Baseline(_allowedComposition));
 
     private static HashSet<string> Baseline(string file) =>
         File.ReadAllLines(Path.Combine(RepoPaths.Root, file))
-            .Select(l => l.Trim().Replace('\\', '/'))
+            .Select(l => l.Split('|')[0].Trim().Replace('\\', '/'))
             .Where(l => l.Length > 0 && !l.StartsWith('#'))
             .ToHashSet(StringComparer.Ordinal);
 
@@ -83,7 +111,7 @@ public sealed class HostFeatureCodeTests
 
     [Fact]
     public void No_new_feature_files_in_host() =>
-        Assert.Empty(FeatureCurrent().Where(o => !Baseline(_featureBaseline).Contains(o)).ToArray());
+        Assert.Empty(FeatureCurrent().Where(o => !Baseline(_featureBaseline).Contains(o) && !Baseline(_debtBaseline).Contains(o)).ToArray());
 
     [Fact]
     public void Host_feature_files_baseline_has_no_stale_entries()
@@ -91,6 +119,14 @@ public sealed class HostFeatureCodeTests
         var current = FeatureCurrent().ToHashSet(StringComparer.Ordinal);
         var stale = Baseline(_featureBaseline).Where(b => !current.Contains(b)).Order(StringComparer.Ordinal).ToArray();
         Assert.True(stale.Length == 0, "Remove these lines from host-feature-files-baseline.txt (moved or deleted):\n" + string.Join('\n', stale));
+    }
+
+    [Fact]
+    public void Host_composition_debt_baseline_has_no_stale_entries()
+    {
+        var current = FeatureCurrent().ToHashSet(StringComparer.Ordinal);
+        var stale = Baseline(_debtBaseline).Where(b => !current.Contains(b)).Order(StringComparer.Ordinal).ToArray();
+        Assert.True(stale.Length == 0, "Remove these lines from host-composition-debt-baseline.txt (moved or deleted):\n" + string.Join('\n', stale));
     }
 
     [Fact]
@@ -103,15 +139,35 @@ public sealed class HostFeatureCodeTests
     }
 
     [Fact]
-    public void Feature_predicate_skips_composition()
+    public void Feature_predicate_skips_wiring_and_catches_feature_types_hiding_in_composition()
     {
-        Assert.Equal(["src/Bazaar.Server.Host/Coding/A.cs", "src/Bazaar.Server.Host/Status/B.cs"], FeatureFiles([
-            "src/Bazaar.Server.Host/Composition/X.cs",
-            "src/Bazaar.Server.Host/Startup/Y.cs",
-            "src/Bazaar.Server.Host/Program.cs",
-            "src/Bazaar.Server.Host/Status/B.cs",
-            "src/Bazaar.Server.Host/Coding/A.cs",
-        ]).ToArray());
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        var found = FeatureFiles(
+        [
+            ("src/Bazaar.Server.Host/Composition/Wiring.cs", "public static class Wiring { }"),
+            ("src/Bazaar.Server.Host/Startup/Y.cs", "public static class Y { }"),
+            ("src/Bazaar.Server.Host/Program.cs", "var x = 1;"),
+            ("src/Bazaar.Server.Host/Composition/Hidden.cs", "namespace N;\n\npublic sealed class HiddenFeature { }"),
+            ("src/Bazaar.Server.Host/Startup/Sql.cs", "public static class Sql { const string S = \"SELECT 1\"; }"),
+            ("src/Bazaar.Server.Host/Status/B.cs", "public static class B { }"),
+        ], none).ToArray();
+        Assert.Equal(["src/Bazaar.Server.Host/Composition/Hidden.cs", "src/Bazaar.Server.Host/Startup/Sql.cs", "src/Bazaar.Server.Host/Status/B.cs"], found);
+    }
+
+    [Fact]
+    public void Allowed_composition_files_exist_and_each_carries_a_reason()
+    {
+        var lines = File.ReadAllLines(Path.Combine(RepoPaths.Root, _allowedComposition))
+            .Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).ToArray();
+        Assert.All(lines, l => Assert.True(l.Contains('|') && l.Split('|')[1].Trim().Length > 10, "No reason: " + l));
+        Assert.All(lines, l => Assert.True(File.Exists(Path.Combine(RepoPaths.Root, l.Split('|')[0].Trim())), "Stale entry: " + l));
+    }
+
+    [Fact]
+    public void Feature_predicate_lets_an_allowed_composition_file_stand()
+    {
+        var allowed = new HashSet<string>(["src/Bazaar.Server.Host/Composition/Adapter.cs"], StringComparer.Ordinal);
+        Assert.Empty(FeatureFiles([("src/Bazaar.Server.Host/Composition/Adapter.cs", "public sealed class Adapter { }")], allowed));
     }
 
     /// <summary>The only route maps <c>Program.cs</c> may call: platform routes. Each name is listed on purpose; adding one needs a docs change (BAZAAR-COMPONENTS section 3.2).</summary>

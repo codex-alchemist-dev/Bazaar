@@ -1,0 +1,6 @@
+# Shrink-only: host Composition/Startup files that the tightened guard (BAZAAR-COMPONENTS section 6 rule 9) found to hold feature code, found 2026-12-07 (audit M5). Remove the line when the file moves to its module.
+# Provider-aware gateway seeding: these three need the FreeLlmApi, AnthropicDirect and ClaudeCode provider options (provider projects)
+# and the agents data, so no neutral gateway project may hold them. Needs an owner-approved home (an integration module); see audit M5.
+src/Bazaar.Server.Host/Composition/DevAgentPolicySeed.cs
+src/Bazaar.Server.Host/Composition/FirstRunGatewayAdapters.cs
+src/Bazaar.Server.Host/Composition/GatewayProviderRowSync.cs
