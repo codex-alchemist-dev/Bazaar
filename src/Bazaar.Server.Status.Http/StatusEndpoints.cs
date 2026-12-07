@@ -58,7 +58,7 @@ public static class StatusEndpoints
     private static bool WantsHtml(HttpRequest request) =>
         request.GetTypedHeaders().Accept.Any(value => string.Equals(value.MediaType.Value, "text/html", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>The authenticated API routes that also take writes: blob uploads, the Constellation tile endpoint and recording a Company Memory decision, and community draft decisions, the Genetic Memory review routes, the Talent Pool routes and the Company pane read routes (<c>POST /company/org</c>, <c>/company/calendar</c>, <c>/company/interrupts</c>, doc 24 section 5).</summary>
+    /// <summary>The authenticated API routes that also take writes: blob uploads, the Constellation tile endpoint and recording a Company Memory decision, the owner approval decision (<c>POST /approvals/{id}/decision</c>), the device enrolment routes (<c>POST /enrol/challenge</c> and <c>/enrol/complete</c>), and community draft decisions, the Genetic Memory review routes, the Talent Pool routes and the Company pane read routes (<c>POST /company/org</c>, <c>/company/calendar</c>, <c>/company/interrupts</c>, doc 24 section 5).</summary>
     private static bool IsApiRoute(PathString path) =>
         path.StartsWithSegments("/blobs")
         || path.Equals("/constellation/tiles", StringComparison.Ordinal)
@@ -69,7 +69,15 @@ public static class StatusEndpoints
         || path.StartsWithSegments("/gmt")
         || path.StartsWithSegments("/talent")
         || path.StartsWithSegments("/company")
+        || IsApprovalDecisionRoute(path)
+        || path.Equals("/enrol/challenge", StringComparison.OrdinalIgnoreCase)
+        || path.Equals("/enrol/complete", StringComparison.OrdinalIgnoreCase)
         || path.Equals("/offline-sync/batch", StringComparison.Ordinal);
+
+    /// <summary>The owner approval decision route (<c>POST /approvals/{id}/decision</c>, doc 29 Approvals); <c>GET /approvals/pending</c> is a plain GET.</summary>
+    private static bool IsApprovalDecisionRoute(PathString path) =>
+        path.StartsWithSegments("/approvals", StringComparison.OrdinalIgnoreCase, out var rest)
+        && rest.Value is { } tail && tail.EndsWith("/decision", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The provisioning API (doc 45 section 1.9): <c>POST /setup/plans</c>, <c>POST /setup/plans/{hash}/apply</c>, <c>GET /setup/status</c>. Each route runs its own access gate.</summary>
     private static bool IsSetupRoute(PathString path) => path.StartsWithSegments("/setup");
