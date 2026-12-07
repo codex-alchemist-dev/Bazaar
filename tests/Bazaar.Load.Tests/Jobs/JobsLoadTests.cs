@@ -154,6 +154,32 @@ public sealed class JobsLoadTests(GcDb db) : IClassFixture<GcDb>
     }
 
     [Fact]
+    public async Task A_handler_that_ignores_cancellation_times_out_and_does_not_stall_the_only_poller()
+    {
+        GcTestSkip.WithoutDatabase();
+        var store = new PostgresJobStore(db.DataSource);
+        var hung = new TaskCompletionSource();
+        var stuckOnce = 0;
+        var handler = new CountingHandler(TimeSpan.Zero, async (_, _) =>
+        {
+            if (Interlocked.Exchange(ref stuckOnce, 1) == 0)
+                await hung.Task; // deliberately ignores the token
+        });
+        var ids = await EnqueueAsync(store, 20);
+        using var stop = new CancellationTokenSource();
+        var poller = new JobPoller(store, [handler], TimeProvider.System, Fast() with { DefaultHandlerTimeout = TimeSpan.FromMilliseconds(300) });
+        var run = Task.Run(() => poller.RunAsync(stop.Token), Ct);
+
+        var drained = await Probe.UntilAsync(() => StatesAsync(ids).GetAwaiter().GetResult().GetValueOrDefault("succeeded") == ids.Count, TimeSpan.FromSeconds(30), Ct);
+        var degraded = poller.ReadHealth().HungHandlers;
+        hung.SetResult();
+        await StopAsync(stop, [run]);
+
+        Assert.True(drained, "one hung handler stalled the single poller");
+        Assert.Equal(1, degraded);
+    }
+
+    [Fact]
     public async Task Killing_every_database_connection_while_pollers_run_loses_no_job()
     {
         GcTestSkip.WithoutDatabase();
