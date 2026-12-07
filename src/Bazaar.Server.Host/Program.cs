@@ -59,6 +59,11 @@ if (args.Length > 0 && args[0].Equals("kek", StringComparison.OrdinalIgnoreCase)
     return await KekSubcommand.RunAsync(args[1..], Console.Out);
 }
 
+if (args.Length > 0 && args[0].Equals("enrol-code", StringComparison.OrdinalIgnoreCase))
+{
+    return await EnrolCodeSubcommand.RunAsync(args[1..], Console.Out);
+}
+
 if (args.Length > 0 && args[0].Equals("github-app", StringComparison.OrdinalIgnoreCase))
 {
     return await GitHubAppSubcommand.RunAsync(args[1..], Console.Out);

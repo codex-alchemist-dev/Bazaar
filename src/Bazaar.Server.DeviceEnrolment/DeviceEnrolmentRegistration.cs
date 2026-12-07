@@ -17,6 +17,7 @@ public static class DeviceEnrolmentRegistration
         services.TryAddSingleton<IApprovalKeyAttestor, RefusingApprovalKeyAttestor>();
         services.TryAddSingleton<ICredentialAttestor, RefusingCredentialAttestor>();
         services.TryAddSingleton<IDeviceEnrolment, DeviceEnrolment>();
+        services.TryAddSingleton<IEnrolCodeService, EnrolCodeService>();
         return services;
     }
 }

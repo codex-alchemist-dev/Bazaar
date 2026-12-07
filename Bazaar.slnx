@@ -1206,6 +1206,8 @@
     <Project Path="tests/Bazaar.SupportBundle.Tests/Bazaar.SupportBundle.Tests.csproj" />
     <Project Path="src/Bazaar.Server.Approvals.Http/Bazaar.Server.Approvals.Http.csproj" />
     <Project Path="src/Bazaar.Server.DeviceEnrolment.Http/Bazaar.Server.DeviceEnrolment.Http.csproj" />
+    <Project Path="src/Bazaar.Server.DeviceEnrolment.WebAuthn/Bazaar.Server.DeviceEnrolment.WebAuthn.csproj" />
+    <Project Path="tests/Bazaar.Server.DeviceEnrolment.WebAuthn.Tests/Bazaar.Server.DeviceEnrolment.WebAuthn.Tests.csproj" />
     <Project Path="src/Bazaar.Server.DeviceEnrolment.Postgres/Bazaar.Server.DeviceEnrolment.Postgres.csproj" />
     <Project Path="src/Bazaar.Install.OwnerApproval/Bazaar.Install.OwnerApproval.csproj" />
     <Project Path="src/Bazaar.Install.Postgres/Bazaar.Install.Postgres.csproj" />
