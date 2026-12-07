@@ -24,7 +24,7 @@ public sealed class ModuleRebuildComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["feature:module-rebuild"],
-        SoftDependsOn: ["installed-modules", "company-build", "kodo", "installed-modules-incident-freeze"],
+        SoftDependsOn: ["installed-modules", "company-build", "kodo", "installed-modules-incident-freeze", "update-feed"],
         EnabledByDefault: false,
         Description: "Rebuilds the server and clients for the owner's committed module selection and swaps the server in through Kodo's A/B slots.",
         Tags: ["platform", "optional"]);

@@ -19,7 +19,9 @@ public sealed class BrowserComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["browser:launcher"]);
+        Provides: ["browser:launcher"],
+        Description: "Launches the anonymous and account browser profiles for agents.",
+        Tags: ["browser", "optional"]);
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {

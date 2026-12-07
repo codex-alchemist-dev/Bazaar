@@ -25,7 +25,9 @@ public sealed class AccountApprovalComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         SoftDependsOn: ["degradation"],
-        Provides: ["account-approval:peer-policy", "account-approval:site-access"]);
+        Provides: ["account-approval:peer-policy", "account-approval:site-access"],
+        Description: "Approves new accounts and grants site access to peers.",
+        Tags: ["security", "accounts"]);
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
