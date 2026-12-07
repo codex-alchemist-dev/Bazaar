@@ -1,12 +1,17 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Text;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Server.Vms.WindowsSandbox.WsbCli;
 
 /// <summary>Runs <c>wsb.exe</c> with <see cref="Process"/>. Arguments go through <see cref="ProcessStartInfo.ArgumentList"/>, so nothing is shell-parsed.</summary>
-public sealed class ProcessWsbCommandRunner(string executable = "wsb.exe") : IWsbCommandRunner
+public sealed class ProcessWsbCommandRunner(string executable = "wsb.exe", BoundedProcessOptions? limits = null) : IWsbCommandRunner
 {
+    /// <summary>The default limits (setting <c>Bazaar:Vms:WindowsSandbox:CommandTimeout</c>): 5 minutes and 4 Mi characters per stream.</summary>
+    public static BoundedProcessOptions DefaultLimits { get; } = new(TimeSpan.FromMinutes(5), MaxCapturedChars);
+
+    private readonly BoundedProcessOptions _limits = (limits ?? DefaultLimits).Validated();
+
     /// <inheritdoc />
     public async Task<WsbCommandResult> RunAsync(IReadOnlyList<string> arguments, CancellationToken ct)
     {
@@ -25,41 +30,22 @@ public sealed class ProcessWsbCommandRunner(string executable = "wsb.exe") : IWs
         }
 
         using var process = StartProcess(startInfo);
-        var stdout = ReadCappedAsync(process.StandardOutput);
-        var stderr = ReadCappedAsync(process.StandardError);
-
-        try
+        var result = await BoundedProcess.RunAsync(process, _limits, ct).ConfigureAwait(false);
+        if (result.TimedOut)
         {
-            await process.WaitForExitAsync(ct);
-        }
-        catch (OperationCanceledException)
-        {
-            KillTree(process);
-            throw;
+            throw new WindowsSandboxCliException($"'{executable}' timed out after {_limits.Timeout.TotalSeconds:0} s and its process tree was killed.") { TimedOut = true };
         }
 
-        return new WsbCommandResult(process.ExitCode, await stdout, await stderr);
+        if (result.OutputExceeded)
+        {
+            throw new WindowsSandboxCliException($"'{executable}' wrote more than {_limits.MaxOutputChars} characters and its process tree was killed.") { OutputExceeded = true };
+        }
+
+        return new WsbCommandResult(result.ExitCode, result.StandardOutput, result.StandardError);
     }
 
-    /// <summary>Most characters kept from each of stdout and stderr. The rest is read and dropped so the child never blocks on a full pipe.</summary>
+    /// <summary>Most characters kept from each of stdout and stderr; more than this kills the call (a caller that parses the output must not see it cut).</summary>
     public const int MaxCapturedChars = 4 * 1024 * 1024;
-
-    private static async Task<string> ReadCappedAsync(TextReader reader)
-    {
-        var text = new StringBuilder();
-        var buffer = new char[8192];
-        int read;
-        while ((read = await reader.ReadAsync(buffer.AsMemory()).ConfigureAwait(false)) > 0)
-        {
-            var room = MaxCapturedChars - text.Length;
-            if (room > 0)
-            {
-                text.Append(buffer, 0, Math.Min(read, room));
-            }
-        }
-
-        return text.ToString();
-    }
 
     private Process StartProcess(ProcessStartInfo startInfo)
     {
@@ -70,18 +56,6 @@ public sealed class ProcessWsbCommandRunner(string executable = "wsb.exe") : IWs
         catch (Win32Exception ex)
         {
             throw new WindowsSandboxCliException($"Could not start '{executable}': {ex.Message}", ex);
-        }
-    }
-
-    private static void KillTree(Process process)
-    {
-        try
-        {
-            process.Kill(entireProcessTree: true);
-        }
-        catch (InvalidOperationException)
-        {
-            // Already exited.
         }
     }
 }

@@ -14,6 +14,8 @@ public sealed class SealedGitComponent : ICdaxModule
     public const string TempRootKey = "Bazaar:SealedGit:TempRoot";
     public const string GitPathKey = "Bazaar:SealedGit:GitPath";
     public const string LeaseTimeoutKey = "Bazaar:SealedGit:LeaseTimeout";
+    public const string CommandTimeoutKey = "Bazaar:SealedGit:CommandTimeout";
+    public const string CommandOutputMaxCharsKey = "Bazaar:SealedGit:CommandOutputMaxChars";
 
     public static ComponentManifest ManifestDefinition { get; } = new(
         Id: "sealed-git",
@@ -34,11 +36,14 @@ public sealed class SealedGitComponent : ICdaxModule
                 ? parsed
                 : throw new InvalidOperationException($"{LeaseTimeoutKey} must be a positive time span such as 00:02:00.")
             : new SealedGitOptions().LeaseTimeout;
+        var git = Bazaar.Server.Processes.BoundedProcessOptions.FromSettings(configuration[CommandTimeoutKey], configuration[CommandOutputMaxCharsKey], GitCommand.DefaultLimits);
         var options = new SealedGitOptions
         {
             TempRoot = configuration[TempRootKey] is { Length: > 0 } tempRoot ? tempRoot : null,
             GitPath = configuration[GitPathKey] is { Length: > 0 } gitPath ? gitPath : null,
             LeaseTimeout = leaseTimeout,
+            CommandTimeout = git.Timeout,
+            CommandOutputMaxChars = git.MaxOutputChars,
         };
         services.TryAddSingleton<ISealedGitRepoFactory>(sp => new SealedGitRepoFactory(
             sp.GetRequiredService<ISealedStore>(),

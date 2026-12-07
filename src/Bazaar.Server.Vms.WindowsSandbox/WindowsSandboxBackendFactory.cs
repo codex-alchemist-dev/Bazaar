@@ -1,3 +1,4 @@
+using Bazaar.Server.Processes;
 using Bazaar.Server.Vms.WindowsSandbox.WsbCli;
 using Microsoft.Extensions.Configuration;
 
@@ -6,7 +7,7 @@ namespace Bazaar.Server.Vms.WindowsSandbox;
 /// <summary>Builds the Windows Sandbox backend from its operator configuration (doc 16, "VM backend router").</summary>
 public static class WindowsSandboxBackendFactory
 {
-    /// <summary>Configuration section for the Windows Sandbox backend. Keys: HostBaseImage (GUID), ConfigDirectory, Networking.</summary>
+    /// <summary>Configuration section for the Windows Sandbox backend. Keys: HostBaseImage (GUID), ConfigDirectory, Networking; optional CommandTimeout (default 5 minutes, a time span or seconds) and CommandOutputMaxChars (default 4 Mi) bound every wsb call.</summary>
     public const string SectionName = "Bazaar:Vms:WindowsSandbox";
 
     /// <summary>The configured network mode. An unset or unreadable value is <see cref="WindowsSandboxNetworking.Disable"/>.</summary>
@@ -31,7 +32,7 @@ public static class WindowsSandboxBackendFactory
 
         var networking = NetworkingOf(configuration);
         return new WindowsSandboxBackend(
-            new WsbCliSandboxHost(new ProcessWsbCommandRunner(), configDirectory),
+            new WsbCliSandboxHost(new ProcessWsbCommandRunner(limits: BoundedProcessOptions.FromSettings(section["CommandTimeout"], section["CommandOutputMaxChars"], ProcessWsbCommandRunner.DefaultLimits)), configDirectory),
             new WindowsSandboxHostFacts(),
             new WindowsSandboxOptions(baseImage, networking));
     }

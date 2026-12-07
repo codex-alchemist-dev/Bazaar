@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Bazaar.Server.Processes;
 using Bazaar.Server.SealedStorage;
 
 namespace Bazaar.Server.SealedGit;
@@ -15,6 +16,9 @@ public sealed partial class SealedGitRepo
 {
     /// <summary>Suffix of the marker file next to a mounted folder: the folder is ours. A stale one is wiped only when it holds no unsealed refs.</summary>
     internal const string MountMarkerSuffix = ".bazaar-sealed-mount";
+
+    /// <summary>The time and output limits of every git process this repo starts (<see cref="SealedGitOptions.CommandTimeout"/>).</summary>
+    private BoundedProcessOptions GitLimits => new(_options.CommandTimeout, _options.CommandOutputMaxChars);
 
     private const string _noHooksName = "bazaar-nohooks";
     private const string _importPrefix = "bazaar-sealedgit-import-";
@@ -380,7 +384,7 @@ public sealed partial class SealedGitRepo
             throw new InvalidOperationException("HEAD of the restored sealed repo differs from the source; plaintext kept.");
         }
 
-        var fsck = await GitCommand.RunWithHooksDirAsync(gitDir, ["fsck", "--no-progress", "--no-dangling"], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
+        var fsck = await GitCommand.RunWithHooksDirAsync(gitDir, ["fsck", "--no-progress", "--no-dangling"], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice, GitLimits).ConfigureAwait(false);
         if (fsck.ExitCode != 0)
         {
             throw new InvalidOperationException("git fsck failed on the restored sealed repo; plaintext kept.");
@@ -388,7 +392,7 @@ public sealed partial class SealedGitRepo
 
         if (head is not null)
         {
-            var tree = await GitCommand.RunWithHooksDirAsync(gitDir, ["ls-tree", "-r", "-z", "HEAD"], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
+            var tree = await GitCommand.RunWithHooksDirAsync(gitDir, ["ls-tree", "-r", "-z", "HEAD"], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice, GitLimits).ConfigureAwait(false);
             if (tree.ExitCode != 0)
             {
                 throw new InvalidOperationException("Listing the restored HEAD tree failed; plaintext kept.");
@@ -409,14 +413,14 @@ public sealed partial class SealedGitRepo
         await File.WriteAllTextAsync(Path.Combine(gitDir, "config"), MountConfig() + coreExtras, CancellationToken.None).ConfigureAwait(false);
         if (head is not null)
         {
-            var readTree = await GitCommand.RunWithHooksDirAsync(gitDir, ["read-tree", "HEAD"], source, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
+            var readTree = await GitCommand.RunWithHooksDirAsync(gitDir, ["read-tree", "HEAD"], source, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice, GitLimits).ConfigureAwait(false);
             if (readTree.ExitCode != 0)
             {
                 throw new InvalidOperationException("Reading HEAD into a scratch index failed; plaintext kept.");
             }
         }
 
-        var status = await GitCommand.RunWithHooksDirAsync(gitDir, ["status", "--porcelain=v1", "-z", "--ignored", "--untracked-files=all"], source, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
+        var status = await GitCommand.RunWithHooksDirAsync(gitDir, ["status", "--porcelain=v1", "-z", "--ignored", "--untracked-files=all"], source, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice, GitLimits).ConfigureAwait(false);
         if (status.ExitCode != 0)
         {
             throw new InvalidOperationException("git status failed on the import source; plaintext kept.");
@@ -441,7 +445,7 @@ public sealed partial class SealedGitRepo
         }
 
         // git config --file needs a repo to start in; an empty bare one runs nothing.
-        var init = await GitCommand.RunWithHooksDirAsync(probeDir, ["init", "--bare", "-q"], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
+        var init = await GitCommand.RunWithHooksDirAsync(probeDir, ["init", "--bare", "-q"], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice, GitLimits).ConfigureAwait(false);
         if (init.ExitCode != 0)
         {
             throw new InvalidOperationException("Preparing the config probe failed; nothing was imported.");
@@ -450,7 +454,7 @@ public sealed partial class SealedGitRepo
         var extras = new StringBuilder();
         foreach (var (key, allowed) in new[] { ("core.autocrlf", new[] { "true", "false", "input" }), ("core.eol", new[] { "lf", "crlf", "native" }) })
         {
-            var r = await GitCommand.RunWithHooksDirAsync(probeDir, ["config", "--file", sourceConfig, "--get", key], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice).ConfigureAwait(false);
+            var r = await GitCommand.RunWithHooksDirAsync(probeDir, ["config", "--file", sourceConfig, "--get", key], null, _options.GitPath, noHooks, CancellationToken.None, _platform.NullDevice, GitLimits).ConfigureAwait(false);
             var value = r.StandardOutput.Trim().ToLowerInvariant();
             if (r.ExitCode != 0 || value.Length == 0)
             {
@@ -486,7 +490,7 @@ public sealed partial class SealedGitRepo
             }
         }
 
-        var r = await GitCommand.RunWithHooksDirAsync(gitDir, ["rev-parse", "--verify", "HEAD^{commit}"], null, _options.GitPath, noHooks, ct, _platform.NullDevice).ConfigureAwait(false);
+        var r = await GitCommand.RunWithHooksDirAsync(gitDir, ["rev-parse", "--verify", "HEAD^{commit}"], null, _options.GitPath, noHooks, ct, _platform.NullDevice, GitLimits).ConfigureAwait(false);
         if (r.ExitCode != 0)
         {
             throw new InvalidOperationException($"HEAD of {Scope} does not resolve to a commit: {r.StandardError.Trim()}");
@@ -509,7 +513,7 @@ public sealed partial class SealedGitRepo
             return;
         }
 
-        var r = await GitCommand.RunWithHooksDirAsync(gitDir, ["read-tree", "--reset", "-u", "HEAD"], checkout, _options.GitPath, noHooks, ct, _platform.NullDevice).ConfigureAwait(false);
+        var r = await GitCommand.RunWithHooksDirAsync(gitDir, ["read-tree", "--reset", "-u", "HEAD"], checkout, _options.GitPath, noHooks, ct, _platform.NullDevice, GitLimits).ConfigureAwait(false);
         if (r.ExitCode != 0)
         {
             throw new InvalidOperationException($"Checking out HEAD into the mount failed: {r.StandardError.Trim()}");

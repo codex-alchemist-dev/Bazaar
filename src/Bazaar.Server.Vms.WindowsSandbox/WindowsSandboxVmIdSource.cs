@@ -11,7 +11,14 @@ public interface IWindowsSandboxVmIdSource
 }
 
 /// <summary>The sandbox's VM id could not be determined. The caller stops the VM: the channel fails closed.</summary>
-public sealed class WindowsSandboxVmIdException(string message) : Exception(message);
+public sealed class WindowsSandboxVmIdException(string message) : Exception(message)
+{
+    /// <summary>The lookup passed its time limit and its process tree was killed.</summary>
+    public bool TimedOut { get; init; }
+
+    /// <summary>The lookup wrote more than the output cap and its process tree was killed.</summary>
+    public bool OutputExceeded { get; init; }
+}
 
 /// <summary>Runs <c>hcsdiag list</c> (elevated) and returns its text. The only path to the process, so tests replace it.</summary>
 public interface IHcsDiagRunner

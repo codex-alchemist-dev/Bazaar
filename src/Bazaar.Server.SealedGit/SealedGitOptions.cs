@@ -11,4 +11,10 @@ public sealed class SealedGitOptions
 
     /// <summary>How long a git operation waits for the scope lease (the cross-process lock over a whole materialise, work, reseal cycle) before it throws <see cref="TimeoutException"/>. Default 2 minutes.</summary>
     public TimeSpan LeaseTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>The longest one git process may run before its process tree is killed and the call fails (weekly audit W5). Default 10 minutes; must be positive.</summary>
+    public TimeSpan CommandTimeout { get; init; } = TimeSpan.FromMinutes(10);
+
+    /// <summary>The most characters kept from each of git's stdout and stderr. A git process that writes more is killed and the call fails, so a listing that is parsed is never cut silently. Default 32 Mi; must be positive.</summary>
+    public int CommandOutputMaxChars { get; init; } = 32 * 1024 * 1024;
 }
