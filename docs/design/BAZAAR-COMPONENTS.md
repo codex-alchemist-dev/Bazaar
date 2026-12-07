@@ -131,6 +131,17 @@ Status: PROPOSED. Nothing here is DECIDED, and no DECIDED text above is changed.
 - **What it does not do.** It does not add a hook to `Cdax.Core` or `Cdax.Core.Hosting` (they gain nothing; the port lives in Bazaar), it is not a plugin lifecycle, it does not run after the service provider exists, and it never reads or writes secrets.
 - **Build order.** Port and `InstalledModulesComponent` implementation first; then the host calls the port and drops its direct `Bazaar.InstalledModules` references from `Program.cs` and `HostApplicationExtensions.cs`.
 
+### 3.2 Module route contribution (PROPOSED, 2026-12-07, weekly audit M4, owner acceptance pending)
+
+Status: PROPOSED. Nothing here is DECIDED, and no DECIDED text above is changed. It closes weekly-audit finding M4: `Bazaar.Server.Host/Program.cs` hand-lists about 70 module route maps, and only the Git and Company routes disappear when their module is switched off. Modules are optional and uninstallable (DECIDED), so a disabled module's routes must disappear too, and the host must not name feature route types (section 3.1, doc 04 rule 1).
+
+- **The port.** `IModuleEndpoints`, a one-method interface in a neutral abstractions project (`Bazaar.Host.Endpoints.Abstractions`, no feature types): `void MapEndpoints(IEndpointRouteBuilder routes)`. A module (or its HTTP adapter component) implements it in its own project and registers it from its own `AddServices` (`services.AddSingleton<IModuleEndpoints, TheModuleEndpoints>()`).
+- **Enablement is registration.** A component that is off never runs `AddServices` (section 3), so its `IModuleEndpoints` is never registered and its routes answer 404. The host holds no `IsEnabled` call for routes. An HTTP adapter that depends on a base module registers its own contribution, so the adapter is the one switch (its `DependsOn` already makes the base module a hard edge).
+- **The host loop.** After `Build()` and the two middleware calls, the host maps every registered `IModuleEndpoints` in registration order (`app.MapBazaarModuleEndpoints()`). It names no feature type.
+- **The auth guard.** The host does not pass a guard in. The module calls `HttpCallerGuard` (`Bazaar.Server.Http.Auth.Abstractions`), which fails closed through the registered `IHttpCallerAuthenticator` (503 when none is registered). A module with its own access check (Kodo, Analytics) keeps it and takes its authentication from the same guard.
+- **What stays in the host.** Only platform routes: status, the web admin page, the update feed, sign-in and its WebAuthn registration, `whoami` and sign-out, the wire transports and wire discovery, and the setup endpoint. Each is listed by name in the architecture test; adding a name needs a docs change.
+- **Enforced.** A test fails when `Program.cs` calls a `Map*` method that is not on the platform list (baseline to zero), and a test per sample module proves a disabled module answers 404 for its routes.
+
 ## 4. Contracts and dependencies
 
 - A component references another component only through its contract assembly (`<Name>.Abstractions`) or through `Bazaar.Contracts`. A reference to another component's implementation project is a rule violation (section 6).
@@ -206,6 +217,7 @@ These are checked by the architecture tests in `tests/Bazaar.Architecture.Tests`
 6. Client components reference `Bazaar.Client.Core` contracts only, never another head (existing rule).
 7. (PROPOSED) A project that looks up another module's service names that module's component in `DependsOn` or `SoftDependsOn` (section 2.2).
 8. (PROPOSED) A program lists the modules it ships in its distribution manifest, not in C# (section 2.3).
+9. (PROPOSED, weekly audit M5) The host guard for feature code (`HostFeatureCodeTests`) does not trust a folder name. A file under `Composition/` or `Startup/` is composition only if it holds wiring: static extension classes on `IServiceCollection`, `IHostBuilder`/`WebApplication(Builder)` or `IConfiguration`, option records for them, and startup subcommands that call a module through its port. A type that holds feature logic, a SQL string or `Npgsql`, or an `HttpClient` belongs in its module project (`<Feature>`, `<Feature>.Abstractions`, `<Feature>.Postgres`) and is a failure in the host whatever its folder. A host file that stays because it is real composition and still names a feature needs a written reason in the baseline line.
 
 Rule 2 starts with a baseline. The `common` folder and the flat `Server` project are the baseline's main debt, and wave 2 removes them.
 
