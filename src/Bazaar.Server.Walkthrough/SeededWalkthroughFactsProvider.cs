@@ -1,7 +1,6 @@
 using Bazaar.Server.Company;
-using Bazaar.Server.Walkthrough;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Walkthrough;
 
 /// <summary>
 /// The walkthrough's three facts from the server's own stores: the company profile (Company module), the seed markers (setup first-run)

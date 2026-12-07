@@ -1,7 +1,6 @@
-using Bazaar.Server.Gateway.Selection;
 using Microsoft.Extensions.Hosting;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Gateway.Selection;
 
 /// <summary>
 /// Loads the selector's learned counters at start and saves them every interval and at stop, so a restart does not start from
