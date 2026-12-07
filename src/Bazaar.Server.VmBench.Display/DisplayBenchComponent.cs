@@ -21,7 +21,9 @@ public sealed class DisplayBenchComponent : ICdaxModule
         Kind: ComponentKind.Feature,
         DependsOn: [],
         Provides: ["vm-bench-display:runner", "vm-bench-display:report"],
-        SoftDependsOn: ["vm-bench", "vm-display", "vm-density", "browser-pool"]);
+        SoftDependsOn: ["vm-bench", "vm-display", "vm-density", "browser-pool"],
+        Description: "Benchmarks VM display output and writes the report.",
+        Tags: ["benchmark", "optional"]);
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {

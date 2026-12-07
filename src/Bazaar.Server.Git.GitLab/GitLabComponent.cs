@@ -12,11 +12,13 @@ public sealed class GitLabComponent : ICdaxModule
     public const string ComponentId = "git-gitlab";
 
     public ComponentManifest Manifest { get; } = new(
-        ComponentId,
-        "0.1.0",
-        ComponentKind.Provider,
-        ["git"],
-        ["git:forge:gitlab"]);
+        Id: ComponentId,
+        Version: "0.1.0",
+        Kind: ComponentKind.Provider,
+        DependsOn: ["git"],
+        Provides: ["git:forge:gitlab"],
+        Description: "Connects GitLab as a git forge for repositories and merge requests.",
+        Tags: ["git", "forge"]);
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {

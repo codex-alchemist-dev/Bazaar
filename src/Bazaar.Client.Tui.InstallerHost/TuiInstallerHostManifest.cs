@@ -15,5 +15,7 @@ public static class TuiInstallerHostManifest
         Kind: ComponentKind.Feature,
         DependsOn: ["setup"],
         Provides: ["feature:server-tui-installer"],
-        SoftDependsOn: []);
+        SoftDependsOn: [],
+        Description: "Runs the terminal installer for the server.",
+        Tags: ["client", "installer"]);
 }
