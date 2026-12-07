@@ -1,14 +1,15 @@
 using Bazaar.Archive.Http;
 using Bazaar.Constellation.Http;
-using Bazaar.UpdateFeed;
+using Bazaar.Host.Endpoints;
 using Bazaar.Search.Http;
-using Bazaar.Server.Analytics;
 using Bazaar.Server.Alerts;
 using Bazaar.Server.Alerts.Http;
+using Bazaar.Server.Analytics;
 using Bazaar.Server.Approvals.Http;
 using Bazaar.Server.Blobs.Http;
 using Bazaar.Server.Community.Drafts;
 using Bazaar.Server.Community.Observatory;
+using Bazaar.Server.Company.Http;
 using Bazaar.Server.CompanyMemory;
 using Bazaar.Server.Components.Backup.Http;
 using Bazaar.Server.Council.Http;
@@ -16,18 +17,17 @@ using Bazaar.Server.Dashboard;
 using Bazaar.Server.DeviceEnrolment.Http;
 using Bazaar.Server.Gc.Edit;
 using Bazaar.Server.GcMetadata;
+using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.Git.Merge;
 using Bazaar.Server.Git.Reads;
 using Bazaar.Server.GitHub;
-using Bazaar.Server.Company.Http;
-using Bazaar.Server.GeneticMemory;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Host.Startup;
-using Bazaar.Server.Modules.Startup;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Mail.BuiltIn.Identity.Http;
 using Bazaar.Server.Mail.Delivery.Http;
+using Bazaar.Server.Modules.Startup;
 using Bazaar.Server.OfflineSync;
 using Bazaar.Server.Settings.Http;
 using Bazaar.Server.Setup.Host;
@@ -43,6 +43,7 @@ using Bazaar.Server.Walkthrough;
 using Bazaar.Server.WebAdmin;
 using Bazaar.Server.Wire.Connection;
 using Bazaar.Server.Wire.Discovery;
+using Bazaar.UpdateFeed;
 using Bazaar.Vault.Http;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -110,124 +111,24 @@ builder.WebHost.ConfigureKestrel(kestrel => HostTlsListener.Listen(kestrel, stat
 var app = builder.Build();
 app.UseBazaarGetOnly();
 app.UseBazaarAuthenticatedCaller();
+// Platform routes only (docs/design/BAZAAR-COMPONENTS.md section 3.2, PROPOSED): status, web admin, update feed, sign-in, settings,
+// setup and the wire transports. Every module's own routes come from its registered IModuleEndpoints, so a switched-off module has none.
 app.MapBazaarStatus();
 app.MapBazaarWebAdmin();
 app.MapBazaarUpdateFeed();
 app.MapBazaarSignIn();
 app.MapBazaarSignInWebAuthn();
-app.MapBazaarSearchRoutes(HttpCallerGuard.Guarded);
-app.MapBazaarDmAccessRoutes(HttpCallerGuard.Guarded);
-app.MapBazaarVaultRoutes(HttpCallerGuard.Guarded);
-app.MapBazaarBlobRoutes(HttpCallerGuard.Guarded);
-app.MapBazaarConstellationRoutes(HttpCallerGuard.Guarded);
-Bazaar.Server.GitSolarSystem.GitSolarRoutes.Map(app, HttpCallerGuard.GuardAsync);
-app.MapBazaarOfflineSync();
-app.MapBazaarGeneticMemoryReview();
-// The Kodo API (doc 46 section 15): the host supplies HTTP authentication; the Kodo module owns the access check.
-Bazaar.Server.Kodo.KodoAccessGuard.MapBazaarKodoAuthorised(app, async http =>
-{
-    var (principal, failure) = await HttpCallerGuard.AuthenticateAsync(http);
-    return new Bazaar.Server.Kodo.KodoAccessGuard.Authentication(principal?.Id, principal?.Kind, failure);
-});
-app.MapTwin((http, run) => HttpCallerGuard.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
-app.MapCompanyMemory((http, run) => HttpCallerGuard.Guarded(http, (h, principal) => run(h, principal.Id.ToString("N"))));
-app.MapArchive((http, run) => HttpCallerGuard.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
-app.MapCouncilEscalations((http, run) => HttpCallerGuard.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
 app.MapBazaarAuthWhoAmI();
-app.MapBazaarGitHubRoutes(HttpCallerGuard.Guarded);
-// Neutral git module routes (doc 52, Wire and routes): the guarded reads and the owner-signed merge, the only merge path.
-// Mapped only while the Git module is enabled, so switching it off removes the routes too.
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Git.GitServerComponent.ManifestDefinition.Id))
-{
-    app.MapBazaarGitReads(route => route.RequireBazaarAuth());
-    app.MapBazaarGitMerge(route => route.RequireBazaarAuth());
-}
-
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Company.Http.CompanyHttpComponent.ManifestDefinition.Id))
-{
-    app.MapBazaarCompanyReadRoutes();
-}
-
-app.MapBazaarApprovalRoutes(HttpCallerGuard.Guarded);
-// Alerts (doc 96, WP-A6): mapped only when the Alert module and its HTTP adapter are on, so a server without them answers 404 and clients leave the pane out.
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, AlertsComponent.ManifestDefinition.Id)
-    && CdaxModuleRegistration.IsEnabled(app.Configuration, AlertsHttpComponent.ManifestDefinition.Id))
-{
-    app.MapBazaarAlertRoutes(HttpCallerGuard.Guarded);
-}
-
-// Docs 74, 75 and 76 client routes: each is mapped only when its adapter is enabled, so a server without it answers 404 and clients leave the pane out.
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Reimport.Http.ReimportHttpComponent.ManifestDefinition.Id))
-{
-    Bazaar.Server.Reimport.Http.ReimportEndpoints.MapBazaarReimportRoutes(app, HttpCallerGuard.Guarded);
-}
-
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.IssueFiler.Http.IssueFilerHttpComponent.ManifestDefinition.Id))
-{
-    Bazaar.Server.IssueFiler.Http.IssueFilerEndpoints.MapBazaarIssueFilerRoutes(app, HttpCallerGuard.Guarded);
-}
-
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.HardwareProbe.Http.HardwareProbeHttpComponent.ManifestDefinition.Id))
-{
-    Bazaar.Server.HardwareProbe.Http.HardwareProbeEndpoints.MapBazaarHardwareProbeRoutes(app, HttpCallerGuard.Guarded);
-}
-
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Watchdog.Http.WatchdogHttpComponent.ManifestDefinition.Id))
-{
-    Bazaar.Server.Watchdog.Http.WatchdogEndpoints.MapBazaarWatchdogRoutes(app, HttpCallerGuard.Guarded);
-}
-
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.SleepWake.Http.SleepWakeHttpComponent.ManifestDefinition.Id))
-{
-    Bazaar.Server.SleepWake.Http.SleepWakeEndpoints.MapBazaarSleepWakeRoutes(app, HttpCallerGuard.Guarded);
-}
-
-// Support and status incidents (doc 77, section 9 and 11): each route set is mapped only when its module and its HTTP adapter are on, so a server without them answers 404 and clients leave the pane out.
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Support.SupportComponent.ManifestDefinition.Id)
-    && CdaxModuleRegistration.IsEnabled(app.Configuration, SupportHttpComponent.ManifestDefinition.Id))
-{
-    app.MapBazaarSupportRoutes(HttpCallerGuard.Guarded);
-}
-
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.StatusIncidents.StatusIncidentsComponent.ManifestDefinition.Id)
-    && CdaxModuleRegistration.IsEnabled(app.Configuration, StatusIncidentsHttpComponent.ManifestDefinition.Id))
-{
-    app.MapBazaarStatusIncidentRoutes(HttpCallerGuard.Guarded);
-}
-
-app.MapBazaarSettingsRoutes(HttpCallerGuard.Guarded);
-// Mailbox credential routes (doc 22 WP9): mapped only when the Identity module and its HTTP adapter are on, so otherwise they answer 404.
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Mail.BuiltIn.Identity.MailBuiltInIdentityComponent.ManifestDefinition)
-    && CdaxModuleRegistration.IsEnabled(app.Configuration, Bazaar.Server.Mail.BuiltIn.Identity.Http.MailCredentialHttpComponent.ManifestDefinition))
-{
-    app.MapBazaarMailCredentialRoutes(HttpCallerGuard.Guarded);
-}
-
-// Mail re-queue routes (doc 22): mapped only while the mail-delivery-http component is enabled, so otherwise they answer 404.
-app.MapBazaarMailDeliveryRequeueRoutesWhenEnabled(app.Configuration, HttpCallerGuard.Guarded);
-app.MapBazaarDeviceEnrolmentRoutes();
-app.MapCommunityLog();
-app.MapBazaarTalentToolGrants(route => route.RequireBazaarAuth());
-app.MapBazaarTalentLibrary(route => route.RequireBazaarAuth());
-app.MapCommunityDraftDecision();
-app.MapCommunityDraftReads();
-app.MapBazaarAnalytics(AnalyticsAuthentication.ResolveAsync);
-app.MapGcMessageHistory((http, run) => HttpCallerGuard.Guarded(http, (h, principal) => run(h, principal.Id, principal.Kind)));
-app.MapBazaarDashboard((http, run) => HttpCallerGuard.Guarded(http, (h, principal) => run(h, new DashboardViewer(principal.Id, principal.Kind))));
-if (CdaxModuleRegistration.IsEnabled(app.Configuration, BackupHttpComponent.ManifestDefinition.Id))
-{
-    app.MapBazaarRestoreRoutes();
-}
-
-app.MapBazaarSetup();
-app.MapBazaarWalkthrough();
-app.MapBazaarSoulProfile();
 app.MapBazaarAuthSignOut();
+app.MapBazaarSettingsRoutes(HttpCallerGuard.Guarded);
+app.MapBazaarSetup();
 app.MapBazaarWireTransports();
 if (CdaxModuleRegistration.IsEnabled(app.Configuration, WireDiscoveryComponent.Id))
 {
     app.MapBazaarWireDiscovery();
 }
+
+app.MapBazaarModuleEndpoints();
 
 // Doc 63 section 5: the data volume is verified before the host builds anything else. Hosted services are all constructed when the
 // host starts, and some of them read the database while they are built, so waiting for StartupSequence would open the database first.

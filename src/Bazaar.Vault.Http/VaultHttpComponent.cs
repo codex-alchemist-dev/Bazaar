@@ -25,6 +25,7 @@ public sealed class VaultHttpComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, VaultHttpEndpoints>();
         ArgumentNullException.ThrowIfNull(services);
         services.AddModuleHealth(Manifest);
         ArgumentNullException.ThrowIfNull(configuration);

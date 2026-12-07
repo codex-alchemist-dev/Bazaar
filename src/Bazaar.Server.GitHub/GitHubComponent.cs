@@ -28,6 +28,7 @@ public sealed class GitHubComponent : ICdaxModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, GitHubEndpoints>();
         services.AddModuleHealth(Manifest);
         services.AddBazaarGitHub(configuration).AddBazaarGitHubAgentTools(configuration);
     }
