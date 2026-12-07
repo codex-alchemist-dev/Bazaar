@@ -22,4 +22,10 @@ public sealed class WindowsSandboxCliException : Exception
         : base(message, inner)
     {
     }
+
+    /// <summary>The call passed its time limit and its process tree was killed.</summary>
+    public bool TimedOut { get; init; }
+
+    /// <summary>The call wrote more than the output cap and its process tree was killed.</summary>
+    public bool OutputExceeded { get; init; }
 }

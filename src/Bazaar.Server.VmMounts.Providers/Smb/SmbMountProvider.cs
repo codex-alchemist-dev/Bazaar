@@ -122,7 +122,7 @@ public sealed partial class SmbMountProvider : IMountProvider, IDisposable
         {
             var result = await _runner.RunAsync(SmbScripts.BuildList().ToCommand(), ct).ConfigureAwait(false);
             if (!result.Succeeded)
-                throw new SmbShareException($"Listing the shares failed (exit {result.ExitCode}). {FirstLine(result.StandardError)}");
+                throw new SmbShareException($"Listing the shares failed (exit {result.ExitCode}){Why(result)}. {FirstLine(result.StandardError)}");
             return [.. result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
         }
         finally
@@ -146,11 +146,14 @@ public sealed partial class SmbMountProvider : IMountProvider, IDisposable
         }
     }
 
+    private static string Why(HostCommandResult result) =>
+        result.TimedOut ? ", it timed out and was killed" : result.OutputExceeded ? ", its output was too long and it was killed" : "";
+
     private async Task RunAsync(PowerShellInvocation script, string what, CancellationToken ct)
     {
         var result = await _runner.RunAsync(script.ToCommand(), ct).ConfigureAwait(false);
         if (!result.Succeeded)
-            throw new SmbShareException($"Could not {what} (exit {result.ExitCode}). {FirstLine(result.StandardError)}");
+            throw new SmbShareException($"Could not {what} (exit {result.ExitCode}){Why(result)}. {FirstLine(result.StandardError)}");
         if (!result.StandardOutput.Trim().Equals("ok", StringComparison.Ordinal))
             throw new SmbShareException($"Could not {what}: the script did not report success.");
     }

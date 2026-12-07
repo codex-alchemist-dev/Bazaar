@@ -1069,6 +1069,7 @@
     <Project Path="tests/Bazaar.Server.Components.Backup.Http.Tests/Bazaar.Server.Components.Backup.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Backup.Http.Tests/Bazaar.Client.Backup.Http.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Tls.Tests/Bazaar.Server.Tls.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Modules.Abstractions.Tests/Bazaar.Server.Modules.Abstractions.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Providers.ClaudeCode.Tests/Bazaar.Server.Providers.ClaudeCode.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Providers.ClaudeCode.FakeCli/Bazaar.Server.Providers.ClaudeCode.FakeCli.csproj" />
     <Project Path="tests/Bazaar.Server.Providers.ClaudeCode.Windows.Tests/Bazaar.Server.Providers.ClaudeCode.Windows.Tests.csproj" />
