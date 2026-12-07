@@ -192,4 +192,72 @@ public sealed class ModuleRebuildRunnerTests
     {
         public Task<ServerBuildArtifact> BuildAsync(RebuildRequest request, CancellationToken ct = default) => throw new InvalidOperationException("no sdk");
     }
+
+    private sealed class LeasedJobs(RebuildRequest job, bool holdsLease) : IRebuildSource
+    {
+        private int _beats;
+
+        public int Beats => Volatile.Read(ref _beats);
+
+        public (bool Ok, string? Summary)? Done { get; private set; }
+
+        public Task<RebuildRequest?> ClaimNextAsync(CancellationToken ct = default) => Task.FromResult<RebuildRequest?>(job);
+
+        public Task<bool> CompleteAsync(string buildId, bool succeeded, string? summary, CancellationToken ct = default)
+        {
+            Done = (succeeded, summary);
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> HeartbeatAsync(string buildId, CancellationToken ct = default)
+        {
+            Interlocked.Increment(ref _beats);
+            return Task.FromResult(holdsLease);
+        }
+    }
+
+    private sealed class SlowProducer(TimeSpan time) : IServerBuildProducer
+    {
+        public bool SawCancel { get; private set; }
+
+        public async Task<ServerBuildArtifact> BuildAsync(RebuildRequest request, CancellationToken ct = default)
+        {
+            try
+            {
+                await Task.Delay(time, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                SawCancel = true;
+                throw;
+            }
+
+            return new ServerBuildArtifact("0.1.0", request.BuildId, new Dictionary<string, ReadOnlyMemory<byte>> { ["installed-modules.json"] = new byte[] { 1 } });
+        }
+    }
+
+    [Fact]
+    public async Task A_long_run_heartbeats_the_claim_while_it_builds_and_still_succeeds()
+    {
+        var q = new LeasedJobs(Job, holdsLease: true);
+        var run = new ModuleRebuildRunner(q, new SlowProducer(TimeSpan.FromMilliseconds(400)), new Apply(true), new Clients(true), heartbeatInterval: TimeSpan.FromMilliseconds(30));
+
+        Assert.Equal(RebuildPass.Succeeded, await run.RunOnceAsync(TestContext.Current.CancellationToken));
+        Assert.True(q.Beats >= 3, $"expected several heartbeats, saw {q.Beats}");
+        Assert.True(q.Done!.Value.Ok);
+    }
+
+    [Fact]
+    public async Task A_lost_lease_stops_the_build_and_ends_the_job_failed_with_the_reason()
+    {
+        var q = new LeasedJobs(Job, holdsLease: false);
+        var producer = new SlowProducer(TimeSpan.FromMinutes(5));
+        var apply = new Apply(true);
+        var run = new ModuleRebuildRunner(q, producer, apply, new Clients(true), heartbeatInterval: TimeSpan.FromMilliseconds(30));
+
+        Assert.Equal(RebuildPass.Failed, await run.RunOnceAsync(TestContext.Current.CancellationToken));
+        Assert.True(producer.SawCancel);
+        Assert.Equal(0, apply.Calls);
+        Assert.Equal(ModuleRebuildRunner.LeaseLostSummary, q.Done!.Value.Summary);
+    }
 }

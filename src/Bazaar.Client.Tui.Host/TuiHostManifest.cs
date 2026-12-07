@@ -15,5 +15,7 @@ public static class TuiHostManifest
         Kind: ComponentKind.Feature,
         DependsOn: ["roles", "audit", "ops-ports"],
         Provides: ["feature:server-tui"],
-        SoftDependsOn: ["web-admin", "setup"]);
+        SoftDependsOn: ["web-admin", "setup"],
+        Description: "Runs the server terminal UI as a separate program.",
+        Tags: ["client", "tui"]);
 }

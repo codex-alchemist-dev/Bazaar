@@ -19,7 +19,9 @@ public sealed class CodingBenchComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["coding-bench:runner", "coding-bench:report"]);
+        Provides: ["coding-bench:runner", "coding-bench:report"],
+        Description: "Benchmarks coding agents and writes the report.",
+        Tags: ["benchmark", "optional"]);
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {

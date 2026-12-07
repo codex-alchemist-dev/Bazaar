@@ -18,7 +18,9 @@ public sealed class VmBenchComponent : ICdaxModule
         Version: "0.1.0",
         Kind: ComponentKind.Feature,
         DependsOn: [],
-        Provides: ["vm-bench:runner", "vm-bench:report"]);
+        Provides: ["vm-bench:runner", "vm-bench:report"],
+        Description: "Benchmarks agent VM performance and writes the report.",
+        Tags: ["benchmark", "optional"]);
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {

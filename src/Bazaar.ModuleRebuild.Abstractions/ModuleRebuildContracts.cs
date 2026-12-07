@@ -23,6 +23,9 @@ public interface IRebuildSource
 
     /// <summary>Puts a running job back to queued with a status note, so it runs again later. False when the source cannot, and the caller then ends the job as failed.</summary>
     Task<bool> ReleaseAsync(string buildId, string? summary, CancellationToken ct = default) => Task.FromResult(false);
+
+    /// <summary>Renews the claim on a running job, so a long build is not taken for a dead host. False when the job is no longer this host's (reclaimed or ended): the caller stops its work. A source without leases always answers true.</summary>
+    Task<bool> HeartbeatAsync(string buildId, CancellationToken ct = default) => Task.FromResult(true);
 }
 
 /// <summary>Builds the server with a given module set (distribution.json narrowed to the selection) and returns its files.</summary>

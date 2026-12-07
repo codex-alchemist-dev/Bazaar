@@ -18,8 +18,27 @@ public sealed class PostgresModuleSelection(
     TimeProvider clock,
     Bazaar.InstalledModules.IInstalledModules? installed = null,
     IEnumerable<Bazaar.InstalledModules.IInstalledModulesGate>? installedGates = null,
-    IEnumerable<Bazaar.Server.Settings.ISettingWriteGate>? settingGates = null) : IAdminModuleSelection, IRebuildJobs
+    IEnumerable<Bazaar.Server.Settings.ISettingWriteGate>? settingGates = null,
+    RebuildLeaseOptions? lease = null) : IAdminModuleSelection, IRebuildJobs
 {
+    /// <summary>Names this process in the leases it takes. Shared by every store instance in the process.</summary>
+    private static readonly string _processLeaseOwner = $"{Environment.MachineName}:{Environment.ProcessId}:{Guid.NewGuid():N}";
+
+    /// <summary>The summary a job gets when its lease expired and it was not queued again.</summary>
+    public const string AbandonedFailedSummary = "abandoned: the host stopped mid-rebuild and the retry limit is reached; nothing was swapped by this job";
+
+    /// <summary>The summary a job gets when its lease expired and it was queued again.</summary>
+    public const string AbandonedRequeuedSummary = "abandoned: the host stopped mid-rebuild; queued again";
+
+    private readonly RebuildLeaseOptions _lease = ValidLease(lease ?? RebuildLeaseOptions.Default);
+
+    private string LeaseOwner => _lease.LeaseOwner ?? _processLeaseOwner;
+
+    private static RebuildLeaseOptions ValidLease(RebuildLeaseOptions o) =>
+        o.LeaseDuration > TimeSpan.Zero && o.MaxAttempts >= 1 && o.BackoffBase > TimeSpan.Zero && o.BackoffMax >= o.BackoffBase
+            ? o
+            : throw new ArgumentException("The rebuild lease needs a positive lease and backoff, a backoff maximum of at least the base, and at least one attempt.", nameof(o));
+
     /// <summary>The reason code when a gate threw, so the change is refused (fail closed).</summary>
     public const string GateFailedCode = "gate_unavailable";
 
@@ -262,11 +281,15 @@ public sealed class PostgresModuleSelection(
 
     public async Task<RebuildJob?> ClaimNextAsync(CancellationToken ct = default)
     {
+        var now = clock.GetUtcNow();
+        await ReclaimExpiredAsync(now, ct).ConfigureAwait(false);
         await using var cmd = dataSource.CreateCommand(
-            "UPDATE module_rebuild SET state = 'running', started_at = $1, attempt = attempt + 1 " +
-            "WHERE build_id = (SELECT build_id FROM module_rebuild WHERE state = 'queued' ORDER BY queued_at LIMIT 1 FOR UPDATE SKIP LOCKED) " +
+            "UPDATE module_rebuild SET state = 'running', started_at = $1, attempt = attempt + 1, lease_owner = $2, lease_expires_at = $1 + $3, heartbeat_at = $1, not_before = NULL " +
+            "WHERE build_id = (SELECT build_id FROM module_rebuild WHERE state = 'queued' AND (not_before IS NULL OR not_before <= $1) ORDER BY queued_at LIMIT 1 FOR UPDATE SKIP LOCKED) " +
             "RETURNING build_id, selection_revision");
-        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = clock.GetUtcNow() });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = now });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = LeaseOwner });
+        cmd.Parameters.Add(new NpgsqlParameter<TimeSpan> { TypedValue = _lease.LeaseDuration });
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         if (!await reader.ReadAsync(ct).ConfigureAwait(false))
         {
@@ -280,6 +303,48 @@ public sealed class PostgresModuleSelection(
         return new RebuildJob(buildId.ToString("D"), revision, [.. selected ?? []]);
     }
 
+    /// <summary>Takes over running jobs whose lease expired (a row with no lease counts as expired): queued again below the attempt limit, failed at it.</summary>
+    private async Task ReclaimExpiredAsync(DateTimeOffset now, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand(
+            "UPDATE module_rebuild SET " +
+            "state = CASE WHEN attempt < $2 THEN 'queued' ELSE 'failed' END, " +
+            "started_at = CASE WHEN attempt < $2 THEN NULL ELSE started_at END, " +
+            "finished_at = CASE WHEN attempt < $2 THEN NULL ELSE $1 END, " +
+            "report_summary = CASE WHEN attempt < $2 THEN $3 ELSE $4 END, " +
+            "lease_owner = NULL, lease_expires_at = NULL " +
+            "WHERE state = 'running' AND (lease_expires_at IS NULL OR lease_expires_at < $1)");
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = now });
+        cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = _lease.MaxAttempts });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = AbandonedRequeuedSummary });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = AbandonedFailedSummary });
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task<bool> HeartbeatAsync(string buildId, CancellationToken ct = default)
+    {
+        if (!Guid.TryParse(buildId, out var id))
+        {
+            return false;
+        }
+
+        var now = clock.GetUtcNow();
+        await using var cmd = dataSource.CreateCommand(
+            "UPDATE module_rebuild SET heartbeat_at = $2, lease_expires_at = $2 + $3 WHERE build_id = $1 AND state = 'running' AND lease_owner = $4");
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = id });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = now });
+        cmd.Parameters.Add(new NpgsqlParameter<TimeSpan> { TypedValue = _lease.LeaseDuration });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = LeaseOwner });
+        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
+    }
+
+    public async Task<int> CountExpiredLeasesAsync(CancellationToken ct = default)
+    {
+        await using var cmd = dataSource.CreateCommand("SELECT count(*) FROM module_rebuild WHERE state = 'running' AND (lease_expires_at IS NULL OR lease_expires_at < $1)");
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = clock.GetUtcNow() });
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     public async Task<bool> CompleteAsync(string buildId, bool succeeded, string? reportSummary, CancellationToken ct = default)
     {
         if (!Guid.TryParse(buildId, out var id))
@@ -288,11 +353,13 @@ public sealed class PostgresModuleSelection(
         }
 
         await using var cmd = dataSource.CreateCommand(
-            "UPDATE module_rebuild SET state = $2, finished_at = $3, report_summary = $4 WHERE build_id = $1 AND state = 'running'");
+            "UPDATE module_rebuild SET state = $2, finished_at = $3, report_summary = $4, lease_owner = NULL, lease_expires_at = NULL " +
+            "WHERE build_id = $1 AND state = 'running' AND (lease_owner IS NULL OR lease_owner = $5)");
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = id });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = succeeded ? "succeeded" : "failed" });
         cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = clock.GetUtcNow() });
         cmd.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Text, Value = (object?)reportSummary ?? DBNull.Value });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = LeaseOwner });
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 
@@ -303,10 +370,17 @@ public sealed class PostgresModuleSelection(
             return false;
         }
 
+        // Backoff: base * 2^releases, capped, with jitter between half and all of it, so a pending owner approval is not re-asked every poll.
         await using var cmd = dataSource.CreateCommand(
-            "UPDATE module_rebuild SET state = 'queued', started_at = NULL, attempt = GREATEST(attempt - 1, 0), report_summary = $2 WHERE build_id = $1 AND state = 'running'");
+            "UPDATE module_rebuild SET state = 'queued', started_at = NULL, attempt = GREATEST(attempt - 1, 0), report_summary = $2, lease_owner = NULL, lease_expires_at = NULL, " +
+            "not_before = $3 + make_interval(secs => LEAST($5::float8, $4::float8 * power(2, LEAST(release_count, 20))) * (0.5 + random() * 0.5)), release_count = release_count + 1 " +
+            "WHERE build_id = $1 AND state = 'running' AND (lease_owner IS NULL OR lease_owner = $6)");
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = id });
         cmd.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Text, Value = (object?)reportSummary ?? DBNull.Value });
+        cmd.Parameters.Add(new NpgsqlParameter<DateTimeOffset> { TypedValue = clock.GetUtcNow() });
+        cmd.Parameters.Add(new NpgsqlParameter<double> { TypedValue = _lease.BackoffBase.TotalSeconds });
+        cmd.Parameters.Add(new NpgsqlParameter<double> { TypedValue = _lease.BackoffMax.TotalSeconds });
+        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = LeaseOwner });
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 

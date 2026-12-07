@@ -23,4 +23,7 @@
     <ProjectReference Include="..\Bazaar.InstalledModules.Abstractions\Bazaar.InstalledModules.Abstractions.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CompanyBuild.Postgres\Bazaar.Server.CompanyBuild.Postgres.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bazaar.ModuleRebuild.Tests" />
+  </ItemGroup>
 </Project>

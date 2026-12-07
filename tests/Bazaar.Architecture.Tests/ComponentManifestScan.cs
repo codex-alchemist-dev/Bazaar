@@ -3,14 +3,14 @@ using System.Text.RegularExpressions;
 namespace Bazaar.Architecture.Tests;
 
 /// <summary>
-/// Reads the Cdax.Core <c>ComponentManifest</c> declarations in src source text, by regex. A manifest is the static
-/// <c>ManifestDefinition</c> initialiser or a <c>new ComponentManifest(...)</c> call, and its facts (<c>Provides</c>,
+/// Reads the Cdax.Core <c>ComponentManifest</c> declarations in src source text, by regex. A manifest is a
+/// <c>ComponentManifest</c> property initialiser (<c>ManifestDefinition</c>, <c>Manifest</c> or any name) or a <c>new ComponentManifest(...)</c> call, and its facts (<c>Provides</c>,
 /// <c>EnabledByDefault</c>) are read from the named arguments inside its parentheses. The scan is a ratchet, not a parser.
 /// </summary>
 internal static partial class ComponentManifestScan
 {
     /// <summary>The argument list of each manifest initialiser: <c>ManifestDefinition { get; } = new(</c> or <c>new ComponentManifest(</c>.</summary>
-    [GeneratedRegex(@"\bManifestDefinition\b\s*\{[^}]*\}\s*=\s*new\s*(?:ComponentManifest\s*)?\(|\bnew\s+ComponentManifest\s*\(", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\b(?:ManifestDefinition|ComponentManifest\s+\w+)\b\s*\{[^}]*\}\s*=\s*new\s*(?:ComponentManifest\s*)?\(|\bnew\s+ComponentManifest\s*\(", RegexOptions.CultureInvariant)]
     private static partial Regex InitialiserOpen();
 
     /// <summary>A <c>EnabledByDefault: false</c> named argument.</summary>
