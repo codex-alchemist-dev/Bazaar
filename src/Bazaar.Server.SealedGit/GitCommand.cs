@@ -1,9 +1,15 @@
 using System.Diagnostics;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Server.SealedGit;
 
 /// <summary>Result of one git process.</summary>
-public sealed record GitResult(int ExitCode, string StandardOutput, string StandardError);
+/// <param name="ExitCode">Git's exit code, or -1 when git was killed for time or output (never a success).</param>
+/// <param name="StandardOutput">Captured stdout.</param>
+/// <param name="StandardError">Captured stderr.</param>
+/// <param name="TimedOut">Git passed its time limit and its process tree was killed.</param>
+/// <param name="OutputExceeded">Git wrote more than the output cap and its process tree was killed; the captured text is a prefix and must not be parsed.</param>
+public sealed record GitResult(int ExitCode, string StandardOutput, string StandardError, bool TimedOut = false, bool OutputExceeded = false);
 
 /// <summary>
 /// A tiny git process runner for callbacks of <see cref="ISealedGitRepo.WithWorkingTreeAsync{T}"/>. Own copy on purpose: modules must not
@@ -14,6 +20,9 @@ public sealed record GitResult(int ExitCode, string StandardOutput, string Stand
 /// </summary>
 public static class GitCommand
 {
+    /// <summary>The default limits of one git process: 10 minutes and 32 Mi characters per stream (<see cref="SealedGitOptions.CommandTimeout"/>, <see cref="SealedGitOptions.CommandOutputMaxChars"/>).</summary>
+    public static BoundedProcessOptions DefaultLimits { get; } = new(TimeSpan.FromMinutes(10), 32 * 1024 * 1024);
+
     /// <summary>Put this before user-supplied revisions or paths, for example <c>["log", "--end-of-options", rev]</c>.</summary>
     public const string EndOfOptions = "--end-of-options";
 
@@ -28,14 +37,15 @@ public static class GitCommand
     /// <param name="workTree">Optional work tree.</param>
     /// <param name="gitPath">Absolute path of the git executable (<see cref="SealedGitOptions.GitPath"/>); null resolves <c>git</c> on PATH.</param>
     /// <param name="cancellationToken">On cancellation the whole git process tree is killed before this returns.</param>
-    public static Task<GitResult> RunAsync(string gitDir, IReadOnlyList<string> args, string? workTree = null, string? gitPath = null, CancellationToken cancellationToken = default)
+    /// <param name="limits">Time and output limits; null is <see cref="DefaultLimits"/>. A run past either is killed (process tree included) and returned as a failure (<see cref="GitResult.TimedOut"/>, <see cref="GitResult.OutputExceeded"/>).</param>
+    public static Task<GitResult> RunAsync(string gitDir, IReadOnlyList<string> args, string? workTree = null, string? gitPath = null, BoundedProcessOptions? limits = null, CancellationToken cancellationToken = default)
     {
         var parent = Path.GetDirectoryName(Path.GetFullPath(gitDir)) ?? Path.GetFullPath(gitDir);
-        return RunWithHooksDirAsync(gitDir, args, workTree, gitPath, Path.Combine(parent, ".nohooks"), cancellationToken);
+        return RunWithHooksDirAsync(gitDir, args, workTree, gitPath, Path.Combine(parent, ".nohooks"), cancellationToken, limits: limits);
     }
 
     /// <summary>As <see cref="RunAsync"/>, with the empty hooks folder at <paramref name="noHooks"/> (used where the git dir's parent is a working tree). <paramref name="nullDevice"/> is the path git reads as the empty global config; null picks the host default.</summary>
-    internal static async Task<GitResult> RunWithHooksDirAsync(string gitDir, IReadOnlyList<string> args, string? workTree, string? gitPath, string noHooks, CancellationToken cancellationToken, string? nullDevice = null)
+    internal static async Task<GitResult> RunWithHooksDirAsync(string gitDir, IReadOnlyList<string> args, string? workTree, string? gitPath, string noHooks, CancellationToken cancellationToken, string? nullDevice = null, BoundedProcessOptions? limits = null)
     {
         Directory.CreateDirectory(noHooks);
 
@@ -76,27 +86,7 @@ public static class GitCommand
         }
 
         using var process = Process.Start(psi) ?? throw new InvalidOperationException("git did not start.");
-        var stdout = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
-        var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);
-        try
-        {
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            try
-            {
-                process.Kill(entireProcessTree: true);
-            }
-            catch (InvalidOperationException)
-            {
-                // Already exited.
-            }
-
-            await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
-            throw;
-        }
-
-        return new GitResult(process.ExitCode, await stdout.ConfigureAwait(false), await stderr.ConfigureAwait(false));
+        var result = await BoundedProcess.RunAsync(process, limits ?? DefaultLimits, cancellationToken).ConfigureAwait(false);
+        return new GitResult(result.ExitCode, result.StandardOutput, result.StandardError, result.TimedOut, result.OutputExceeded);
     }
 }

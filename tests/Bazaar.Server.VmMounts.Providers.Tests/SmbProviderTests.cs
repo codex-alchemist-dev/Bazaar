@@ -243,6 +243,20 @@ public sealed class SmbProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task A_script_that_timed_out_or_wrote_too_much_is_an_error_even_with_exit_code_zero()
+    {
+        _runner.Answer = _ => new HostCommandResult(0, "ok\n", string.Empty, TimedOut: true);
+        var timedOut = await Assert.ThrowsAsync<SmbShareException>(
+            () => _provider.AttachAsync(_env.Request(MountKind.Workspace, MountMode.Rw), TestContext.Current.CancellationToken));
+        Assert.Contains("timed out", timedOut.Message, StringComparison.Ordinal);
+
+        _runner.Answer = _ => new HostCommandResult(0, "ok\n", string.Empty, OutputExceeded: true);
+        var tooLong = await Assert.ThrowsAsync<SmbShareException>(
+            () => _provider.AttachAsync(_env.Request(MountKind.Workspace, MountMode.Rw), TestContext.Current.CancellationToken));
+        Assert.Contains("output was too long", tooLong.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_script_that_does_not_report_success_is_an_error()
     {
         _runner.Answer = _ => new HostCommandResult(0, "something else", string.Empty);

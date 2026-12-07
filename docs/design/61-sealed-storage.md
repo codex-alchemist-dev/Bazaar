@@ -108,6 +108,8 @@ Implements Q1 (DECIDED) for the company Vault. The Vault engine (`IGitProvider`,
 | `Bazaar:SealedGit:TempRoot` | none; required | Where short-lived plaintext working copies are made; point it at tmpfs or the encrypted volume. When unset, sealed git operations that need a working copy fail closed; the system temp folder is never used. |
 | `Bazaar:SealedGit:GitPath` | `git` on PATH | Absolute path of the git executable the mount, import and checkout use. |
 | `Bazaar:SealedGit:LeaseTimeout` | `00:02:00` | How long a git operation waits for the scope lease; a positive time span, else the start fails. |
+| `Bazaar:SealedGit:CommandTimeout` | `00:10:00` | **PROPOSED (weekly audit 2026-12-07 W5).** The longest one git process may run; a time span or whole seconds. At the limit the whole process tree is killed and the call fails (never a success). A missing, unreadable or non-positive value keeps the default; there is no "unlimited". |
+| `Bazaar:SealedGit:CommandOutputMaxChars` | `33554432` | **PROPOSED (W5).** Characters kept from each of git's stdout and stderr. A git that writes more is killed and the call fails, so a parsed listing is never cut silently. |
 
 The data folders come from `Bazaar:Host:DataRoot` (`sealed` and `sealed-anchor`). Tests: `tests/Bazaar.Server.Host.Tests/SealedStorageCompositionTests.cs`.
 

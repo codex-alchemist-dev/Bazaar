@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Server.VmMounts.Providers.Smb;
 
@@ -9,9 +10,11 @@ namespace Bazaar.Server.VmMounts.Providers.Smb;
 /// <param name="StandardInput">Text written to the process's stdin and then closed. Parameters of a constant script travel here.</param>
 internal sealed record HostCommand(string Tool, IReadOnlyList<string> Arguments, string? StandardInput = null);
 
-internal sealed record HostCommandResult(int ExitCode, string StandardOutput, string StandardError)
+/// <param name="TimedOut">The run passed its time limit and its process tree was killed (exit code -1, never a success).</param>
+/// <param name="OutputExceeded">The run wrote more than the output cap and its process tree was killed (exit code -1, never a success).</param>
+internal sealed record HostCommandResult(int ExitCode, string StandardOutput, string StandardError, bool TimedOut = false, bool OutputExceeded = false)
 {
-    public bool Succeeded => ExitCode == 0;
+    public bool Succeeded => ExitCode == 0 && !TimedOut && !OutputExceeded;
 }
 
 /// <summary>Launches an allow-listed system tool. The seam that keeps process launching out of every other class and lets tests run on Linux.</summary>
@@ -30,9 +33,12 @@ internal static class HostTools
 /// Runs <c>powershell.exe</c> for the SMB scripts. The tool is resolved to its absolute path under System32, so a planted executable on
 /// PATH or in the current directory is never launched, and only allow-listed names run. Windows only: on any other OS it refuses.
 /// </summary>
-internal sealed class ProcessHostCommandRunner : IHostCommandRunner
+internal sealed class ProcessHostCommandRunner(BoundedProcessOptions? limits = null) : IHostCommandRunner
 {
-    private const int _maxOutputChars = 256 * 1024;
+    /// <summary>The default limits (setting <c>Bazaar:VmMounts:Smb:CommandTimeout</c>): two minutes per script and 256 Ki characters per stream.</summary>
+    public static BoundedProcessOptions DefaultLimits { get; } = new(TimeSpan.FromMinutes(2), 256 * 1024);
+
+    private readonly BoundedProcessOptions _limits = (limits ?? DefaultLimits).Validated();
 
     private static readonly Dictionary<string, string> _tools = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -62,39 +68,7 @@ internal sealed class ProcessHostCommandRunner : IHostCommandRunner
 
         using var process = new Process { StartInfo = info };
         process.Start();
-        try
-        {
-            var stdout = ReadCappedAsync(process.StandardOutput, ct);
-            var stderr = ReadCappedAsync(process.StandardError, ct);
-            if (command.StandardInput is not null)
-            {
-                await process.StandardInput.WriteAsync(command.StandardInput.AsMemory(), ct).ConfigureAwait(false);
-                process.StandardInput.Close();
-            }
-
-            await process.WaitForExitAsync(ct).ConfigureAwait(false);
-            return new HostCommandResult(process.ExitCode, await stdout.ConfigureAwait(false), await stderr.ConfigureAwait(false));
-        }
-        catch
-        {
-            if (!process.HasExited)
-                process.Kill(entireProcessTree: true);
-            throw;
-        }
-    }
-
-    private static async Task<string> ReadCappedAsync(StreamReader reader, CancellationToken ct)
-    {
-        var text = new StringBuilder();
-        var buffer = new char[4096];
-        int read;
-        while ((read = await reader.ReadAsync(buffer.AsMemory(), ct).ConfigureAwait(false)) > 0)
-        {
-            // Keep draining so the child never blocks on a full pipe, but keep only a bounded prefix.
-            if (text.Length < _maxOutputChars)
-                text.Append(buffer, 0, Math.Min(read, _maxOutputChars - text.Length));
-        }
-
-        return text.ToString();
+        var result = await BoundedProcess.RunAsync(process, _limits, ct, command.StandardInput).ConfigureAwait(false);
+        return new HostCommandResult(result.ExitCode, result.StandardOutput, result.StandardError, result.TimedOut, result.OutputExceeded);
     }
 }

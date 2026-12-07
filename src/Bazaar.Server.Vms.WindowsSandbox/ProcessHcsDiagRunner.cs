@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using Bazaar.Server.Processes;
 
 namespace Bazaar.Server.Vms.WindowsSandbox;
 
@@ -10,8 +11,14 @@ namespace Bazaar.Server.Vms.WindowsSandbox;
 /// </summary>
 /// <param name="executable">The program to start.</param>
 /// <param name="leadingArguments">Arguments placed before <c>list</c>, for example the real <c>hcsdiag.exe</c> behind <c>sudo</c>.</param>
-public sealed class ProcessHcsDiagRunner(string executable = "hcsdiag.exe", IReadOnlyList<string>? leadingArguments = null) : IHcsDiagRunner
+/// <param name="limits">Time and output limits; null is <see cref="DefaultLimits"/>.</param>
+public sealed class ProcessHcsDiagRunner(string executable = "hcsdiag.exe", IReadOnlyList<string>? leadingArguments = null, BoundedProcessOptions? limits = null) : IHcsDiagRunner
 {
+    /// <summary>The default limits (setting <c>Bazaar:Vms:WindowsSandbox:HcsDiagTimeout</c>): one minute (it only lists compute systems) and 1 Mi characters per stream.</summary>
+    public static BoundedProcessOptions DefaultLimits { get; } = new(TimeSpan.FromMinutes(1), 1024 * 1024);
+
+    private readonly BoundedProcessOptions _limits = (limits ?? DefaultLimits).Validated();
+
     /// <inheritdoc />
     public async Task<string> ListAsync(CancellationToken ct)
     {
@@ -41,32 +48,23 @@ public sealed class ProcessHcsDiagRunner(string executable = "hcsdiag.exe", IRea
 
         using (process)
         {
-            var stdout = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
-            var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);
-            try
+            var result = await BoundedProcess.RunAsync(process, _limits, ct).ConfigureAwait(false);
+            if (result.TimedOut)
             {
-                await process.WaitForExitAsync(ct).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                try
-                {
-                    process.Kill(entireProcessTree: true);
-                }
-                catch (InvalidOperationException)
-                {
-                    // Already exited.
-                }
-
-                throw;
+                throw new WindowsSandboxVmIdException($"hcsdiag list timed out after {_limits.Timeout.TotalSeconds:0} s and its process tree was killed.") { TimedOut = true };
             }
 
-            if (process.ExitCode != 0)
+            if (result.OutputExceeded)
             {
-                throw new WindowsSandboxVmIdException($"hcsdiag list failed with exit code {process.ExitCode}: {(await stderr).Trim()}");
+                throw new WindowsSandboxVmIdException($"hcsdiag list wrote more than {_limits.MaxOutputChars} characters and its process tree was killed.") { OutputExceeded = true };
             }
 
-            return await stdout.ConfigureAwait(false);
+            if (result.ExitCode != 0)
+            {
+                throw new WindowsSandboxVmIdException($"hcsdiag list failed with exit code {result.ExitCode}: {result.StandardError.Trim()}");
+            }
+
+            return result.StandardOutput;
         }
     }
 }
