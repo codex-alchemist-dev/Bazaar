@@ -186,7 +186,16 @@ public static partial class HostRun
         }
         catch (Exception ex)
         {
-            LogStopFailed(logger, ex.GetType().Name);
+            // Reporting a failed stop must not turn a refused start into an unhandled crash (exit code 0xE0434352, not 1).
+            // A logger that cannot write (the Windows event log under a non-interactive launch) is swallowed here.
+            try
+            {
+                LogStopFailed(logger, ex.GetType().Name);
+            }
+            catch (Exception)
+            {
+                // Logging is best-effort on this path; the caller still returns the designed exit code.
+            }
         }
     }
 

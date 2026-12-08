@@ -1,6 +1,7 @@
 using Bazaar.Server.Host.Startup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Host.Tests;
 
@@ -94,5 +95,47 @@ public sealed class HostRunTests
         await HostRun.RunAsync(host);
 
         Assert.True(probe.Stopped);
+    }
+
+    private sealed class UnwritableLogger : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            ObjectDisposedException.ThrowIf(formatter(state, exception).Contains("after a refused start failed", StringComparison.Ordinal), this);
+    }
+
+    private sealed class UnwritableLoggerProvider : ILoggerProvider
+    {
+        public ILogger CreateLogger(string categoryName) => new UnwritableLogger();
+
+        public void Dispose()
+        {
+        }
+    }
+
+    private sealed class RefusedStartFailingStopService : IHostedService
+    {
+        public Task StartAsync(CancellationToken cancellationToken) => Task.FromException(new StartupRefusedException("refused"));
+
+        public Task StopAsync(CancellationToken cancellationToken) => throw new InvalidOperationException("stop failed");
+    }
+
+    [Fact]
+    public async Task A_refused_start_whose_stop_failure_cannot_be_logged_still_returns_exit_code_1()
+    {
+        using var host = Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder()
+            .ConfigureLogging(l => l.ClearProviders().AddProvider(new UnwritableLoggerProvider()))
+            .ConfigureServices(services =>
+            {
+                services.AddSingleton<HostExitCode>();
+                services.AddHostedService<RefusedStartFailingStopService>();
+            })
+            .Build();
+
+        Assert.Equal(1, await HostRun.RunAsync(host));
     }
 }
