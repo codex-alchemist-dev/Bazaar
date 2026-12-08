@@ -129,7 +129,7 @@ Registry rows for this doc (DECISIONS-LOG round 13). Keys are dotted and prefixe
 - **Job leases.** Claimed with `now()` from the database. An expired job lease becomes claimable again, so handlers must be idempotent [PROPOSED].
 - **Postgres down.** At start: capped-backoff retry and readiness false. If `host.db.startup_give_up_minutes` is 0 (default) the host never exits; otherwise it exits after that many minutes and the service manager restarts it. At runtime: turns pause at their next checkpoint.
 - **Cache down.** Presence and cache degrade. GC delivery and turns do not depend on the cache [PROPOSED].
-- **Two instances.** The advisory lock blocks the second, which exits with one log line. The lock is per database and does not fence two hosts; cutover fencing is doc 33's.
+- **Two instances.** The advisory lock blocks the second, which exits with one log line. The lock is per database and does not fence two hosts; cutover fencing is doc 33's. **Slot switch (PROPOSED, 2026-12-08):** a candidate started by the Kodo sentinel waits a bounded time for the lock (the sentinel sets `KODO_HANDOFF_WAIT_SECONDS`) while the old slot is asked to stop gracefully; the lock is released only when the old process has exited. Doc 46 section 6.3a.
 - **Clock skew.** Leases and due times use database `now()`. The host clock affects only logs.
 - **Provider fails at runtime.** Reported unusable until restart [PROPOSED].
 - **Security.** The status listener is GET-only and loopback by default. Secret errors name the reference, never the value. The service account gets the data root and one Postgres role.

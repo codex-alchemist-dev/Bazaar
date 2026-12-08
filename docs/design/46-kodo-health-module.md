@@ -171,6 +171,31 @@ Revision note. The first draft swapped a directory junction on Windows "with the
 - **Downgrade.** A validly signed pointer to an older slot still verifies. An anti-rollback floor (the sentinel refuses any slot version below the highest it has accepted) is OPEN and needs an owner decision. This section does not decide it.
 - The sentinel performs rollback on its own when the new slot fails its probation or fails the signature check at start. Rollback is the same swap as above and works when the server is down.
 
+### 6.3a Slot switch and the instance lock (handoff)
+
+Status: PROPOSED (2026-12-08). Owner pending: the owner chose option B (lock handoff) on the decision card of 2026-12-08, so this section describes B; it stays PROPOSED until the owner marks it DECIDED. Found in the live swap test on the owner's PC: the candidate slot's probation child started while the old child still held the instance lock (doc 03, startup step 3, a Postgres session advisory lock), so the candidate refused to start and every promotion rolled back. Docs 46 and 49 did not say how the lock moves between slots.
+
+Sequence (the sentinel and the server host cooperate; the lock stays the only authority):
+
+1. The sentinel writes the previous pointer, the probation marker and the active pointer, in the order of 6.3.
+2. The sentinel starts the candidate's probation child with `KODO_HANDOFF_WAIT_SECONDS` set. At startup step 3 the candidate retries the lock every 250 ms for that long instead of refusing at once, and does nothing else until it holds it.
+3. The sentinel writes `request.json` (`{"slot":"<old slot>"}`) in its handoff folder (`kodo.sentinel.handoff` in the data root, given to every child as `KODO_HANDOFF_DIR`). The old child obeys only a request that names its own slot and is newer than its own start, then stops gracefully with exit code 0: its hosted services stop first and the lock is released when the process disposes it. The lock is therefore released only after the old child has stopped working, so two hosts never write to one database (the same property doc 33 asks of cutover fencing; this section adds no second fence).
+4. The sentinel waits for the old child to exit, for the candidate to exit, or for the handoff timeout. Its run loop is held back meanwhile, so the old slot's exit is not counted as a crash and the candidate is not started a second time. The probation window starts when the old child has exited.
+5. Probation survives: the candidate's probation child is stopped, the handoff ends, and the run loop starts the new slot from the pointer. Probation fails, or the old child did not let go in time: the pointer is rolled back as in 6.3, the handoff ends, and the run loop starts the previous slot from the pointer.
+
+Failure cases. The candidate dies before taking the lock: probation fails and the previous slot is started again (it was already stopped, so the gap is its start time; resuming the old child without a restart is not offered, because that would need a host that can reopen its listeners). The old child dies on its own mid-handoff: the lock is free and the candidate proceeds; the exit is read as the release. The old child ignores the request: after the timeout the candidate is stopped, the request is deleted, the switch fails and rolls back, and the old child keeps its lock. Split brain: the database lock is the only authority, and the candidate opens no listener and runs no worker before it holds the lock.
+
+Settings (operator settings with safe defaults; floors and ceilings are not loosened by a setting):
+
+| Setting | Default | Range |
+|---|---|---|
+| `Bazaar:Kodo:Sentinel:HandoffEnabled` | true | true or false. Off, a switch cannot pass probation while the old slot runs. |
+| `Bazaar:Kodo:Sentinel:HandoffTimeoutSeconds` | 30 | 5 to 300 |
+
+What this does not give. The old slot stops serving when it is asked to stop, and the candidate serves once it holds the lock, so there is a short gap (the old child's drain plus whatever the candidate still has to start after step 3). Starting the candidate in parallel and waiting at the lock keeps that gap to the slower of the two, not their sum. A gap of zero needs the candidate to take over the listeners (a listener handoff such as inherited sockets), which is OPEN and not part of this section. Freeze: while an incident freeze holds (doc 15), the candidate still runs only what the freeze allows; the handoff does not lift it.
+
+Built (2026-12-08): the sentinel (`ProcessKodoLauncher`, `SentinelCommandWatcher`, `SentinelOptions`) and the host (`InstanceLockHandoff`, `HandoffRequestWatcher`, startup step 3). The slot switcher in `Module.Kodo` is unchanged. The live swap on the owner's PC reruns against this.
+
 ### 6.4 Runtime tamper detection
 
 - **Continuous re-hash.** A background scan re-hashes slot files on a schedule (default every 5 minutes, one file per tick if the slot is large). A mismatch is a critical `kodo.self.signature_verify` failure.
