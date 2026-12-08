@@ -19,7 +19,9 @@ public sealed partial class StartupSequence(
     IHostApplicationLifetime lifetime,
     ILogger<StartupSequence> logger,
     IEnumerable<IDataVolumeGuard>? dataVolumeGuards = null,
-    IKekCustodyCheck? kekCustody = null) : IHostedService
+    IKekCustodyCheck? kekCustody = null,
+    InstanceLockHandoff? handoff = null,
+    TimeProvider? time = null) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -41,7 +43,7 @@ public sealed partial class StartupSequence(
 
         try
         {
-            if (!await instanceLock.TryAcquireAsync(cancellationToken))
+            if (!await InstanceLockHandoff.AcquireAsync(instanceLock, handoff?.Wait ?? TimeSpan.Zero, time ?? TimeProvider.System, cancellationToken))
             {
                 LogSecondInstance(logger);
                 exitCode.Value = 1;

@@ -23,6 +23,7 @@ src/Bazaar.Server.Host/Composition/HostCompositionExtensions.cs | The one AddXxx
 src/Bazaar.Server.Host/Startup/HostState.cs | Start-up: process-wide start facts for the status listener.
 src/Bazaar.Server.Host/Composition/HostTlsListener.cs | Kestrel listener setup and its refusal type (TLS required off loopback).
 src/Bazaar.Server.Host/Startup/InstanceLock.cs | Start-up step 3 (doc 03): one-instance advisory lock on a dedicated connection; tracked in host-npgsql-baseline.
+src/Bazaar.Server.Host/Startup/InstanceLockHandoff.cs | Start-up step 3 (doc 03, doc 46 6.3a PROPOSED): the candidate slot waits for the instance lock and the old slot stops when the sentinel asks.
 src/Bazaar.Server.Host/Composition/InterruptsHostComposition.cs | Bridge from the settings store to the Interrupts module, which cannot reference settings.
 src/Bazaar.Server.Host/Composition/IssueFilerGitHubTokenSource.cs | Adapter: binds the issue filer GitHub sink to the GitHub token provider.
 src/Bazaar.Server.Host/Startup/MigrationSchemaGate.cs | Start-up step 4: schema must match this build.

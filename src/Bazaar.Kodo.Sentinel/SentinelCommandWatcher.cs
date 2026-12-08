@@ -20,7 +20,8 @@ public sealed partial class SentinelCommandWatcher(
     ISentinelJournal journal,
     TimeProvider time,
     ILogger<SentinelCommandWatcher> logger,
-    Func<byte[], CancellationToken, Task<PromotionOutcome>>? promote = null) : BackgroundService
+    Func<byte[], CancellationToken, Task<PromotionOutcome>>? promote = null,
+    IKodoHandoff? handoff = null) : BackgroundService
 {
     /// <summary>The command folder inside the data root. Matches the server's <c>FileSentinelCommandChannel</c>.</summary>
     public const string FolderName = "kodo.sentinel.commands";
@@ -145,11 +146,25 @@ public sealed partial class SentinelCommandWatcher(
                 }
 
                 // The switcher verifies the pointer, swaps, runs probation and rolls back on failure (doc 46 6.3 and 7.8).
-                PromotionOutcome promoted = await promote(pointer, cancellationToken).ConfigureAwait(false);
+                PromotionOutcome promoted;
+                try
+                {
+                    promoted = await promote(pointer, cancellationToken).ConfigureAwait(false);
+                }
+                catch
+                {
+                    handoff?.CompleteHandoff();
+                    throw;
+                }
+
                 if (promoted == PromotionOutcome.Promoted)
                 {
                     stopper.StopCurrent();
                 }
+
+                // A switch that did not promote ends here too: the old slot has already stopped for the handoff, so the run loop
+                // must start the slot the pointer names now (the previous one after a rollback).
+                handoff?.CompleteHandoff();
 
                 return ("promotion_" + promoted.ToString().ToLowerInvariant(), "an owner-approved update was applied through the sentinel");
             default:
