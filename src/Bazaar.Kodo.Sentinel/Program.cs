@@ -23,6 +23,8 @@ var options = new SentinelOptions
     CrashLoopStarts = int.TryParse(section["CrashLoopStarts"], out int starts) ? starts : 5,
     LoopbackPort = int.TryParse(section["LoopbackPort"], out int loopbackPort) ? loopbackPort : 0,
     CrashLoopWindowMinutes = int.TryParse(section["CrashLoopWindowMinutes"], out int window) ? window : 10,
+    HandoffEnabled = !bool.TryParse(section["HandoffEnabled"], out bool handoffEnabled) || handoffEnabled,
+    HandoffTimeoutSeconds = int.TryParse(section["HandoffTimeoutSeconds"], out int handoffTimeout) ? handoffTimeout : 30,
 };
 if (options.Validate() is { } problem)
 {
@@ -64,7 +66,8 @@ builder.Services.AddHostedService(sp => new SentinelCommandWatcher(
     sp.GetRequiredService<ISentinelJournal>(),
     TimeProvider.System,
     sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<SentinelCommandWatcher>>(),
-    sp.GetRequiredService<SlotSwitcher>().PromoteAsync));
+    sp.GetRequiredService<SlotSwitcher>().PromoteAsync,
+    launcher));
 if (options.LoopbackPort != 0)
 {
     builder.Services.AddHostedService(_ => new LoopbackStatusServer(options.DataRoot, options.LoopbackPort));

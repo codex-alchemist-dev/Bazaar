@@ -156,6 +156,44 @@ public sealed class SentinelCommandWatcherTests : IDisposable
         Assert.Equal("promotion_rejected", Assert.Single(journal.Events).Cause);
     }
 
+    private sealed class CountingHandoff : IKodoHandoff
+    {
+        public int Completed { get; private set; }
+
+        public void CompleteHandoff() => Completed++;
+    }
+
+    [Theory]
+    [InlineData(PromotionOutcome.Promoted)]
+    [InlineData(PromotionOutcome.RolledBack)]
+    [InlineData(PromotionOutcome.Rejected)]
+    public async Task Every_promotion_outcome_ends_the_handoff_so_the_run_loop_can_start_a_slot(PromotionOutcome outcome)
+    {
+        var handoff = new CountingHandoff();
+        var watcher = new SentinelCommandWatcher(
+            _dir.Path, _ => Task.FromResult(PromotionOutcome.Rejected), new Stopper(), new Journal(), new FakeTimeProvider(),
+            NullLogger<SentinelCommandWatcher>.Instance, (_, _) => Task.FromResult(outcome), handoff);
+        Drop("""{"control":"promote","pointer":"AQID"}""");
+
+        await watcher.ProcessPendingAsync(_ct);
+
+        Assert.Equal(1, handoff.Completed);
+    }
+
+    [Fact]
+    public async Task A_switcher_that_throws_still_ends_the_handoff()
+    {
+        var handoff = new CountingHandoff();
+        var watcher = new SentinelCommandWatcher(
+            _dir.Path, _ => Task.FromResult(PromotionOutcome.Rejected), new Stopper(), new Journal(), new FakeTimeProvider(),
+            NullLogger<SentinelCommandWatcher>.Instance, (_, _) => throw new InvalidOperationException("boom"), handoff);
+        Drop("""{"control":"promote","pointer":"AQID"}""");
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => watcher.ProcessPendingAsync(_ct));
+
+        Assert.Equal(1, handoff.Completed);
+    }
+
     [Fact]
     public async Task Promote_without_a_valid_pointer_or_without_promotion_enabled_is_rejected()
     {

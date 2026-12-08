@@ -36,6 +36,15 @@ public sealed class SentinelOptions
     /// </summary>
     public int LoopbackPort { get; set; }
 
+    /// <summary>
+    /// Whether a slot switch hands the database instance lock over from the old slot to the candidate (doc 46 section 6.3, PROPOSED option B,
+    /// default true). Off, the candidate is started beside the old slot and refuses at the lock, so a switch cannot pass probation.
+    /// </summary>
+    public bool HandoffEnabled { get; set; } = true;
+
+    /// <summary>How long the old slot has to stop and release the lock, in seconds (default 30, floor 5, ceiling 300). Also the candidate's wait for it.</summary>
+    public int HandoffTimeoutSeconds { get; set; } = 30;
+
     /// <summary>Why these options cannot run the sentinel, or null when they can.</summary>
     public string? Validate()
     {
@@ -72,6 +81,11 @@ public sealed class SentinelOptions
         if (LoopbackPort is < 0 or > 65535)
         {
             return "LoopbackPort must be 0 (off) or a port from 1 to 65535.";
+        }
+
+        if (HandoffTimeoutSeconds is < 5 or > 300)
+        {
+            return "HandoffTimeoutSeconds must be from 5 to 300.";
         }
 
         return null;
