@@ -49,8 +49,10 @@ public sealed class PortabilityComponentsCompositionTests
                            || (id.EndsWith("-windows", StringComparison.Ordinal) && !OperatingSystem.IsWindows());
         if (offItsSystem)
         {
-            // The entry stays in the list for the graph, and registers nothing here, health included.
-            Assert.Empty(services);
+            // The entry stays in the list for the graph. Off its system it registers only the manifest-derived health
+            // contract (doc 46 section 10), so the activation host reports it as unavailable instead of failing.
+            var only = Assert.Single(services);
+            Assert.Equal(typeof(IModuleHealth), only.ServiceType);
             return;
         }
 

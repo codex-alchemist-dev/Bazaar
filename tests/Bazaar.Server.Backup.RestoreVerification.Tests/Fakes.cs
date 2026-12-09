@@ -8,6 +8,7 @@ internal sealed class FakeObjectStore : IRestoredObjectStore
 {
     private int _running;
     private int _peak;
+    private int _hashCalls;
 
     public List<StoredObject> Items { get; } = [];
 
@@ -17,7 +18,7 @@ internal sealed class FakeObjectStore : IRestoredObjectStore
 
     public int ListCalls { get; private set; }
 
-    public int HashCalls { get; private set; }
+    public int HashCalls => Volatile.Read(ref _hashCalls);
 
     public int PeakConcurrency => _peak;
 
@@ -47,7 +48,7 @@ internal sealed class FakeObjectStore : IRestoredObjectStore
 
     public async ValueTask<string?> HashStoredAsync(StoredObject stored, CancellationToken ct)
     {
-        HashCalls++;
+        Interlocked.Increment(ref _hashCalls);
         var now = Interlocked.Increment(ref _running);
         int seen;
         while ((seen = Volatile.Read(ref _peak)) < now && Interlocked.CompareExchange(ref _peak, now, seen) != seen)

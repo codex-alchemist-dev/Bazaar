@@ -76,6 +76,15 @@ public sealed class TalentPoolService(
     }
 
     /// <inheritdoc />
+    public async Task<string> HireByOwnerAsync(string templateId, int version, string ownerId, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(ownerId);
+        var t = await store.FindAsync(templateId, version, ct) ?? throw new KeyNotFoundException($"{templateId}@{version} is not in the pool.");
+        await gate.ReleaseByOwnerAsync(t.HireKey, ownerId, ct);
+        return await InstantiateAsync(templateId, version, ownerId, ct);
+    }
+
+    /// <inheritdoc />
     public async Task<string> InstantiateAsync(string templateId, int version, string actorId, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(actorId);

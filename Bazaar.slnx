@@ -579,6 +579,7 @@
     <Project Path="src/Bazaar.Server.Council.Hosting/Bazaar.Server.Council.Hosting.csproj" />
     <Project Path="src/Bazaar.Server.Council.AgentTools/Bazaar.Server.Council.AgentTools.csproj" />
     <Project Path="src/Bazaar.Server.SignIn.Postgres/Bazaar.Server.SignIn.Postgres.csproj" />
+    <Project Path="src/Bazaar.Server.Components.Backup.Postgres/Bazaar.Server.Components.Backup.Postgres.csproj" />
     <Project Path="src/Bazaar.SupportBundle.Abstractions/Bazaar.SupportBundle.Abstractions.csproj" />
     <Project Path="src/Bazaar.SupportBundle/Bazaar.SupportBundle.csproj" />
     <Project Path="src/Bazaar.Archive.Abstractions/Bazaar.Archive.Abstractions.csproj" />
@@ -1325,6 +1326,7 @@
     <Project Path="tests/Bazaar.Server.AuditView.Tests/Bazaar.Server.AuditView.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditView.Postgres.Tests/Bazaar.Server.AuditView.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.SignIn.Postgres.Tests/Bazaar.Server.SignIn.Postgres.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Components.Backup.Postgres.Tests/Bazaar.Server.Components.Backup.Postgres.Tests.csproj" />
     <Project Path="tests/Bazaar.Roles.Biometric.Tests/Bazaar.Roles.Biometric.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AccountApproval.OwnerQueue.Tests/Bazaar.Server.AccountApproval.OwnerQueue.Tests.csproj" />
     <Project Path="tests/Bazaar.SupportBundle.Tests/Bazaar.SupportBundle.Tests.csproj" />

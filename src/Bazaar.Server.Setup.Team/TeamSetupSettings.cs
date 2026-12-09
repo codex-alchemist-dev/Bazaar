@@ -14,8 +14,16 @@ public static class TeamSetupSettings
         "The starting roster to hire through the Talent Pool and the Council hiring gate: none (default) or core-engineering. A hire waits for its Council vote.",
         validate: value => TeamRosterTemplates.Slugs.Contains(value, StringComparer.Ordinal) ? null : "must be one of: " + string.Join(", ", TeamRosterTemplates.Slugs) + ".");
 
+    /// <summary>Setting name of the intake switch.</summary>
+    public const string IntakeName = TeamSetupContract.IntakeName;
+
+    /// <summary>Wires agent task creation (doc 12 intake): the company project, the Vault, and the planning role tool.</summary>
+    public static readonly SettingKey<bool> Intake = new(
+        "team.intake", false, SettingScope.Install, SettingRole.Operator,
+        "Wires agent task creation for the starting roster: makes the company project, points intake at the Constitution Vault, and grants the Architect role kanban.create_task. Off by default; your applied plan is the approval of that one tool.");
+
     /// <summary>Every key of the step.</summary>
-    public static IReadOnlyList<SettingDefinition> All { get; } = [Template];
+    public static IReadOnlyList<SettingDefinition> All { get; } = [Template, Intake];
 }
 
 /// <summary>This module's contribution to the settings registry (doc 03).</summary>
