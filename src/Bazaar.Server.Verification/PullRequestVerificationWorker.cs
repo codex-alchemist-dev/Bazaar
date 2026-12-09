@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
+using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.CodingStore;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -21,10 +22,11 @@ public sealed partial class PullRequestVerificationWorker : BackgroundService, I
     private readonly ICheckRunStore _store;
     private readonly VerificationOptions _options;
     private readonly IVerificationCloneAuth? _auth;
+    private readonly IAcceptanceVerdictSink? _acceptance;
     private readonly ILogger<PullRequestVerificationWorker> _logger;
 
     /// <summary>Creates the worker.</summary>
-    public PullRequestVerificationWorker(IPullRequestVerifier verifier, ICheckRunStore store, VerificationOptions options, ILogger<PullRequestVerificationWorker> logger, IVerificationCloneAuth? auth = null)
+    public PullRequestVerificationWorker(IPullRequestVerifier verifier, ICheckRunStore store, VerificationOptions options, ILogger<PullRequestVerificationWorker> logger, IVerificationCloneAuth? auth = null, IAcceptanceVerdictSink? acceptance = null)
     {
         ArgumentNullException.ThrowIfNull(verifier);
         ArgumentNullException.ThrowIfNull(store);
@@ -35,6 +37,7 @@ public sealed partial class PullRequestVerificationWorker : BackgroundService, I
         _options = options;
         _logger = logger;
         _auth = auth;
+        _acceptance = acceptance;
     }
 
     /// <inheritdoc />
@@ -119,6 +122,7 @@ public sealed partial class PullRequestVerificationWorker : BackgroundService, I
             var result = await _verifier.VerifyAsync(
                 new PullRequestVerificationRequest(item.CloneLocation, "origin/" + item.BaseRef, item.HeadSha, item.Number, credential, item.ExtraFetchRefs, preflight), ct).ConfigureAwait(false);
             LogVerified(_logger, item.RepoFullName, item.Number, result.Verdict);
+            await ReportToAcceptanceAsync(item, result, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -135,10 +139,47 @@ public sealed partial class PullRequestVerificationWorker : BackgroundService, I
         }
     }
 
+    /// <summary>
+    /// Tells the task service what the server itself measured, so it can set the pass flags of the gate criteria on the task linked to this pull
+    /// request (doc 12, Acceptance contract, PROPOSED). The check run is already recorded, so a failure here is logged and never fails the run:
+    /// a named reviewer can still set the flag by hand.
+    /// </summary>
+    private async Task ReportToAcceptanceAsync(PullRequestEvent item, PullRequestVerificationResult result, CancellationToken ct)
+    {
+        if (_acceptance is null || result.Verdict != Bazaar.Contracts.Coding.CheckVerdict.Pass)
+        {
+            return;
+        }
+
+        try
+        {
+            var outcome = await _acceptance.RecordCheckRunAsync(
+                new VerifiedCheckRun(item.RepoFullName + "#" + item.Number.ToString(System.Globalization.CultureInfo.InvariantCulture), result.CheckRunId, result.Verdict), ct).ConfigureAwait(false);
+            if (outcome.CriteriaPassed > 0)
+            {
+                LogCriteriaPassed(_logger, item.RepoFullName, item.Number, outcome.CriteriaPassed);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            LogAcceptanceFailed(_logger, ex, item.RepoFullName, item.Number);
+        }
+    }
+
     private static string Key(PullRequestEvent e) => e.RepoFullName + "@" + e.HeadSha;
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Verification of {Repo} is unavailable, no clone credential: {Reason}.")]
     private static partial void LogUnavailable(ILogger logger, string repo, string reason);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Verified {Repo}#{Number}: set {Count} acceptance criteria.")]
+    private static partial void LogCriteriaPassed(ILogger logger, string repo, int number, int count);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not record the check run of {Repo}#{Number} against acceptance criteria; a reviewer can still set them.")]
+    private static partial void LogAcceptanceFailed(ILogger logger, Exception exception, string repo, int number);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Verified {Repo}#{Number}: {Verdict}.")]
     private static partial void LogVerified(ILogger logger, string repo, int number, string verdict);

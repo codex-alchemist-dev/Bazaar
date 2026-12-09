@@ -831,6 +831,9 @@ target_blocklist.added_by
 target_blocklist.platform
 target_blocklist.reason
 target_blocklist.target_ref
+task_criteria.created_by
+task_criteria.verified_by
+task_criterion_passes.passed_by
 task_events.actor
 task_events.from_state
 task_events.kind
