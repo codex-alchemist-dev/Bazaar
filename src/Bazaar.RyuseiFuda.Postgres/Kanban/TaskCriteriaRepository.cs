@@ -23,6 +23,16 @@ public sealed class TaskCriteriaRepository(NpgsqlDataSource dataSource, IColumnS
         ORDER BY c.position
         """;
 
+    private const string _listForProjectSql = """
+        SELECT c.criterion_id, c.task_id, c.position, c.body_ct, c.body_nonce, c.body_key_id, c.verified_by, c.created_by,
+               p.passed_by, p.check_run_id, p.passed_at
+        FROM task_criteria c
+        JOIN tasks t ON t.id = c.task_id
+        LEFT JOIN task_criterion_passes p ON p.criterion_id = c.criterion_id
+        WHERE t.project_id = @project_id
+        ORDER BY t.created_at, c.task_id, c.position
+        """;
+
     private const string _countSql = """
         SELECT count(*), count(p.criterion_id)
         FROM task_criteria c
@@ -30,10 +40,17 @@ public sealed class TaskCriteriaRepository(NpgsqlDataSource dataSource, IColumnS
         WHERE c.task_id = @task_id
         """;
 
-    public async Task<IReadOnlyList<AcceptanceCriterion>> ListAsync(Guid taskId, NpgsqlTransaction? tx = null, CancellationToken ct = default)
+    public Task<IReadOnlyList<AcceptanceCriterion>> ListAsync(Guid taskId, NpgsqlTransaction? tx = null, CancellationToken ct = default) =>
+        ReadAsync(_listSql, "task_id", taskId, tx, ct);
+
+    /// <summary>Every criterion of a project's tasks, by task creation then position.</summary>
+    public Task<IReadOnlyList<AcceptanceCriterion>> ListForProjectAsync(Guid projectId, CancellationToken ct = default) =>
+        ReadAsync(_listForProjectSql, "project_id", projectId, null, ct);
+
+    private async Task<IReadOnlyList<AcceptanceCriterion>> ReadAsync(string sql, string parameter, Guid value, NpgsqlTransaction? tx, CancellationToken ct)
     {
-        await using var cmd = KanbanCommands.Create(dataSource, tx, _listSql);
-        cmd.Parameters.AddWithValue("task_id", taskId);
+        await using var cmd = KanbanCommands.Create(dataSource, tx, sql);
+        cmd.Parameters.AddWithValue(parameter, value);
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         var list = new List<AcceptanceCriterion>();
         while (await reader.ReadAsync(ct).ConfigureAwait(false))

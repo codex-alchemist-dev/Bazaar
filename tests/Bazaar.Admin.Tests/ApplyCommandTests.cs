@@ -222,7 +222,7 @@ public sealed class ApplyCommandTests
     public async Task Invalid_file_exits_invalid_input_before_the_hash_is_checked()
     {
         using var folder = new TempSetupFolder();
-        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"nightly\""));
+        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"latest-commit\""));
 
         var run = await AdminRun.Async("setup", "apply", "--config", config, "--plan-hash", new string('a', 64));
 

@@ -190,6 +190,7 @@ internal static class Program
                 .WithOptionalPanes(ClientServer.Current, ClientDataPaths.DataDir(Environment.GetEnvironmentVariable), WindowsChatSettings.ClientBuild)
                 .WithHiveGrants(sharedWire.Requester)
                 .With<Bazaar.Client.RyuseiFuda.Board.IKanbanBoardCommandClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanBoardCommandClient(sharedWire.Requester))
+                .With<Bazaar.Client.RyuseiFuda.Board.IKanbanCriteriaClient>(new Bazaar.Client.RyuseiFuda.Board.WireKanbanCriteriaClient(sharedWire.Requester))
                 .With<Bazaar.Client.Abstractions.Panes.PaneRefresh>(paneRefresh)
                 .With<Bazaar.Client.Presence.Abstractions.IAgentPresenceView>(presence)
                 .WithSoulProfiles(ClientServer.Current)

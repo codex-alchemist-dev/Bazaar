@@ -29,6 +29,12 @@ public sealed class GcDb : PgFixture, IAsyncLifetime
             await using var apply = DataSource.CreateCommand(file.Sql);
             await apply.ExecuteNonQueryAsync();
         }
+        // The agents namespace lives in Bazaar.Server.Agents.Postgres under Sql/components/agents (first-run hold and marker on agent).
+        foreach (var file in ComponentSql.Load(typeof(Bazaar.Server.Agents.Postgres.PgAgentFirstRunSeeds).Assembly, "agents"))
+        {
+            await using var apply = DataSource.CreateCommand(file.Sql);
+            await apply.ExecuteNonQueryAsync();
+        }
     }
 
     public async Task<Guid> CreateGcAsync(bool archived = false)
@@ -47,6 +53,27 @@ public sealed class GcDb : PgFixture, IAsyncLifetime
         foreach (var a in args)
             cmd.Parameters.Add(new NpgsqlParameter { Value = a });
         return (T)(await cmd.ExecuteScalarAsync())!;
+    }
+}
+
+/// <summary>Reads the files a module embeds under <c>Sql/components/{namespace}/</c>, as the host's component migration source does.</summary>
+internal static class ComponentSql
+{
+    public static IReadOnlyList<MigrationFile> Load(System.Reflection.Assembly assembly, string ns)
+    {
+        var marker = $".Sql.components.{ns}.";
+        var files = new List<MigrationFile>();
+        foreach (var resource in assembly.GetManifestResourceNames())
+        {
+            var at = resource.IndexOf(marker, StringComparison.Ordinal);
+            if (at < 0 || !MigrationFile.TryParseFileName(resource[(at + marker.Length)..], out var version, out var name))
+                continue;
+            using var stream = assembly.GetManifestResourceStream(resource)!;
+            using var reader = new StreamReader(stream);
+            files.Add(new MigrationFile(ns, version, name, reader.ReadToEnd()));
+        }
+
+        return [.. files.OrderBy(f => f.Version)];
     }
 }
 

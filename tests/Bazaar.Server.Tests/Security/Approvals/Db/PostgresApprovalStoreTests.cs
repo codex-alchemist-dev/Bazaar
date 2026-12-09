@@ -247,7 +247,7 @@ public sealed class PostgresApprovalStoreTests
     }
 
     [Fact]
-    public async Task ListPending_returns_only_pending_unexpired_rows_oldest_first()
+    public async Task ListPending_returns_only_pending_unexpired_rows_newest_first()
     {
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
@@ -262,7 +262,8 @@ public sealed class PostgresApprovalStoreTests
         var now = _t0.AddMinutes(30);
         var pending = await store.ListPendingAsync(now, 10, Ct);
 
-        Assert.Equal([older.Id, newer.Id], pending.Select(r => r.Id).ToArray());
+        // Newest first, as IPendingApprovalLister documents (the phone shows the latest request on top).
+        Assert.Equal([newer.Id, older.Id], pending.Select(r => r.Id).ToArray());
         Assert.Single(await store.ListPendingAsync(now, 1, Ct));
     }
 }
