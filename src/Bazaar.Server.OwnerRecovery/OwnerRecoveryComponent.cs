@@ -8,6 +8,7 @@ using Cdax.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.OwnerRecovery;
 
@@ -38,6 +39,11 @@ public sealed class OwnerRecoveryComponent : ICdaxModule
         services.TryAddSingleton<IRecoveryAlertSink>(sp =>
             sp.GetService<IAlertPublisher>() is { } publisher ? new AlertsRecoveryAlertSink(publisher) : new RefusingRecoveryAlertSink());
         services.AddSingleton(sp => configuration.GetSection(QuorumSettings.SectionName).Get<QuorumSettings>() ?? new QuorumSettings());
+
+        // The wizard writes registry settings; without a settings store the configuration section is the source.
+        services.TryAddSingleton<IQuorumSettingsSource>(sp => sp.GetService<ISettingStore>() is { } store
+            ? new SettingsStoreQuorumSettingsSource(store, sp.GetService<ILogger<SettingsStoreQuorumSettingsSource>>())
+            : new ConfigurationQuorumSettingsSource(sp.GetRequiredService<QuorumSettings>()));
     }
 }
 

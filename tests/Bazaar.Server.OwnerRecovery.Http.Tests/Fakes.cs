@@ -7,7 +7,34 @@ using Bazaar.Server.Components.Backup.Recovery;
 using Bazaar.Server.DeviceEnrolment;
 using Bazaar.Server.Wire.Connection;
 
+using Microsoft.Extensions.Logging;
+
 namespace Bazaar.Server.OwnerRecovery.Http.Tests;
+
+/// <summary>Collects every log line (message and exception text) so a test can assert that nothing secret reached a log.</summary>
+internal sealed class CapturedLogs : ILoggerProvider
+{
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> _lines = new();
+
+    public IEnumerable<string> Lines => _lines;
+
+    public ILogger CreateLogger(string categoryName) => new Sink(_lines);
+
+    public void Dispose()
+    {
+    }
+
+    private sealed class Sink(System.Collections.Concurrent.ConcurrentQueue<string> lines) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            lines.Enqueue(formatter(state, exception) + exception);
+    }
+}
 
 internal sealed class FakeAuth : IConnectionAuthenticator
 {
@@ -147,9 +174,22 @@ internal sealed class MemoryMemberStore : IRecoveryMemberStore
         }
     }
 
-    public Task SaveQuorumAsync(QuorumPolicy policy, IReadOnlyList<string> memberIds, CancellationToken ct = default) => Task.CompletedTask;
+    public QuorumPolicy? Saved { get; private set; }
 
-    public Task<QuorumPolicy?> GetQuorumAsync(CancellationToken ct = default) => Task.FromResult<QuorumPolicy?>(QuorumPolicy.Default);
+    public IReadOnlyList<string> SavedMembers { get; private set; } = [];
+
+    public Task SaveQuorumAsync(QuorumPolicy policy, IReadOnlyList<string> memberIds, CancellationToken ct = default)
+    {
+        Saved = policy;
+        SavedMembers = memberIds;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Set by tests that want the registry or configuration source to decide (no saved quorum yet).</summary>
+    public bool NoSavedQuorum { get; set; }
+
+    public Task<QuorumPolicy?> GetQuorumAsync(CancellationToken ct = default) =>
+        Task.FromResult(Saved ?? (NoSavedQuorum ? null : QuorumPolicy.Default));
 }
 
 internal sealed class FakeAlertSink : IRecoveryAlertSink

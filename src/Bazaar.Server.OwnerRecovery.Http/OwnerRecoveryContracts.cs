@@ -27,6 +27,12 @@ public static class OwnerRecoveryRoutes
 
     /// <summary>GET (owner bearer). Answers <see cref="OwnerRecoveryCaseDto"/>.</summary>
     public const string Case = "/owner-recovery/case";
+
+    /// <summary>POST <see cref="OwnerRecoveryMemberRequestDto"/> (owner bearer, signed and biometric). Answers <see cref="OwnerRecoveryReplyDto"/>.</summary>
+    public const string Members = "/owner-recovery/members";
+
+    /// <summary>POST <see cref="OwnerRecoverySetupRequestDto"/> (owner bearer, signed and biometric). Answers <see cref="OwnerRecoverySetupReplyDto"/>.</summary>
+    public const string Setup = "/owner-recovery/setup";
 }
 
 /// <summary>Asks for the challenge a backup owner's hardware key signs.</summary>
@@ -113,6 +119,82 @@ public static class OwnerRecoveryCancel
     }
 }
 
+/// <summary>
+/// Registers a backup owner's FIDO2 hardware key (PROPOSED registration path; a WebAuthn registration ceremony replaces it later).
+/// The approval fields complete the owner payload for action <see cref="OwnerRecoveryMember.Action"/>, whose args hash binds the three
+/// fields below, as for <see cref="OwnerRecoveryCancelRequestDto"/>.
+/// </summary>
+public sealed record OwnerRecoveryMemberRequestDto(
+    [property: JsonPropertyName("memberId")] string? MemberId,
+    [property: JsonPropertyName("credentialId")] string? CredentialId,
+    [property: JsonPropertyName("coseKey")] string? CoseKey,
+    [property: JsonPropertyName("approvalId")] Guid ApprovalId,
+    [property: JsonPropertyName("nonce")] string? Nonce,
+    [property: JsonPropertyName("issuedAt")] DateTimeOffset IssuedAt,
+    [property: JsonPropertyName("expiresAt")] DateTimeOffset ExpiresAt,
+    [property: JsonPropertyName("signature")] string? Signature,
+    [property: JsonPropertyName("biometric")] OwnerRecoveryBiometricDto? Biometric);
+
+/// <summary>One backup owner at setup: the id of an already registered member and the passphrase that seals that member's share. Never echoed.</summary>
+public sealed record OwnerRecoverySetupMemberDto(
+    [property: JsonPropertyName("memberId")] string? MemberId,
+    [property: JsonPropertyName("passphrase")] string? Passphrase);
+
+/// <summary>Setup request: exactly n members. The approval fields complete the owner payload for <see cref="OwnerRecoverySetup.Action"/>.</summary>
+public sealed record OwnerRecoverySetupRequestDto(
+    [property: JsonPropertyName("members")] OwnerRecoverySetupMemberDto[]? Members,
+    [property: JsonPropertyName("approvalId")] Guid ApprovalId,
+    [property: JsonPropertyName("nonce")] string? Nonce,
+    [property: JsonPropertyName("issuedAt")] DateTimeOffset IssuedAt,
+    [property: JsonPropertyName("expiresAt")] DateTimeOffset ExpiresAt,
+    [property: JsonPropertyName("signature")] string? Signature,
+    [property: JsonPropertyName("biometric")] OwnerRecoveryBiometricDto? Biometric);
+
+/// <summary>One sealed share envelope (base64), returned once. Only the named backup owner's passphrase opens it.</summary>
+public sealed record OwnerRecoveryEnvelopeDto(
+    [property: JsonPropertyName("memberId")] string MemberId,
+    [property: JsonPropertyName("envelope")] string Envelope);
+
+/// <summary>Setup outcome: the policy, the key check (hex) and the envelopes, which the server keeps no copy of.</summary>
+public sealed record OwnerRecoverySetupReplyDto(
+    [property: JsonPropertyName("ok")] bool Ok,
+    [property: JsonPropertyName("reason")] string Reason,
+    [property: JsonPropertyName("backupOwnerCount")] int BackupOwnerCount,
+    [property: JsonPropertyName("threshold")] int Threshold,
+    [property: JsonPropertyName("recoveryTimeLockHours")] int RecoveryTimeLockHours,
+    [property: JsonPropertyName("keyCheck")] string KeyCheck,
+    [property: JsonPropertyName("envelopes")] OwnerRecoveryEnvelopeDto[] Envelopes);
+
+/// <summary>What the owner device signs to register a backup owner key.</summary>
+public static class OwnerRecoveryMember
+{
+    /// <summary>The owner-payload action name.</summary>
+    public const string Action = "owner_recovery.member";
+
+    /// <summary>SHA-256 over a domain tag and the member id, the credential id and the COSE key, so the signature binds this one registration.</summary>
+    public static byte[] ArgsHash(string memberId, ReadOnlySpan<byte> credentialId, ReadOnlySpan<byte> coseKey)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(memberId);
+        return SHA256.HashData(Encoding.UTF8.GetBytes(
+            "bazaar.owner-recovery.member.v1\0" + memberId + "\0"
+            + Convert.ToHexStringLower(SHA256.HashData(credentialId)) + "\0" + Convert.ToHexStringLower(SHA256.HashData(coseKey))));
+    }
+}
+
+/// <summary>What the owner device signs to set up the quorum.</summary>
+public static class OwnerRecoverySetup
+{
+    /// <summary>The owner-payload action name.</summary>
+    public const string Action = "owner_recovery.setup";
+
+    /// <summary>SHA-256 over a domain tag and the member ids in ordinal order (never the passphrases), so the signature binds the member set.</summary>
+    public static byte[] ArgsHash(IEnumerable<string> memberIds)
+    {
+        ArgumentNullException.ThrowIfNull(memberIds);
+        return SHA256.HashData(Encoding.UTF8.GetBytes("bazaar.owner-recovery.setup.v1\0" + string.Join('\0', memberIds.Order(StringComparer.Ordinal))));
+    }
+}
+
 /// <summary>Source-generated JSON for the recovery contracts (camelCase, nulls omitted, unknown members skipped).</summary>
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
@@ -126,4 +208,7 @@ public static class OwnerRecoveryCancel
 [JsonSerializable(typeof(OwnerRecoveryReplyDto))]
 [JsonSerializable(typeof(OwnerRecoveryCompleteReplyDto))]
 [JsonSerializable(typeof(OwnerRecoveryCaseDto))]
+[JsonSerializable(typeof(OwnerRecoveryMemberRequestDto))]
+[JsonSerializable(typeof(OwnerRecoverySetupRequestDto))]
+[JsonSerializable(typeof(OwnerRecoverySetupReplyDto))]
 public sealed partial class OwnerRecoveryJsonContext : JsonSerializerContext;

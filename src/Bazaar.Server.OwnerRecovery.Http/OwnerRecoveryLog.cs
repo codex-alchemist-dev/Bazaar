@@ -19,4 +19,13 @@ internal static partial class OwnerRecoveryLog
 
     [LoggerMessage(EventId = 5, Level = LogLevel.Information, Message = "Recovery case {CaseId}: {Event}.")]
     public static partial void Step(ILogger logger, string caseId, string @event);
+
+    [LoggerMessage(EventId = 6, Level = LogLevel.Information, Message = "A backup owner key was registered.")]
+    public static partial void MemberRegistered(ILogger logger);
+
+    [LoggerMessage(EventId = 7, Level = LogLevel.Information, Message = "Owner recovery quorum set up: {Count} backup owners, threshold {Threshold}.")]
+    public static partial void SetupDone(ILogger logger, int count, int threshold);
+
+    [LoggerMessage(EventId = 8, Level = LogLevel.Warning, Message = "Owner recovery setup failed ({ErrorType}); nothing was saved.")]
+    public static partial void SetupFailed(ILogger logger, string errorType);
 }

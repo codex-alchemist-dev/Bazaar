@@ -17,7 +17,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Bazaar.Server.OwnerRecovery.Http.Tests;
 
 /// <summary>The recovery routes (doc 48 sections 7 and 7a) with in-memory stores, a software hardware key and fake alert, enrolment and approval ports.</summary>
-public sealed class OwnerRecoveryRouteTests
+public sealed partial class OwnerRecoveryRouteTests
 {
     private static readonly Guid _owner = Guid.Parse("0197a000-0000-7000-8000-000000000001");
     private static readonly Guid _device = Guid.Parse("0197a000-0000-7000-8000-0000000000d1");
@@ -37,6 +37,9 @@ public sealed class OwnerRecoveryRouteTests
         public FakeOwnerSignature Signature { get; }
         public FakeBiometric Biometric { get; }
         public OwnerRecoveryHttpOptions Options { get; } = new() { RelyingPartyId = SoftKey.RelyingParty, AllowedOrigins = [SoftKey.Origin] };
+        public IQuorumSettingsSource? Source { get; set; }
+        public bool WithVerifiers { get; set; } = true;
+        public CapturedLogs Logs { get; } = new();
         public SoftKey[] Keys { get; } = [new SoftKey(1), new SoftKey(2), new SoftKey(3)];
         public HttpClient Client { get; private set; } = null!;
         private WebApplication? _app;
@@ -61,6 +64,8 @@ public sealed class OwnerRecoveryRouteTests
             var builder = WebApplication.CreateBuilder();
             builder.WebHost.UseTestServer();
             builder.Logging.ClearProviders();
+            builder.Logging.SetMinimumLevel(LogLevel.Trace);
+            builder.Logging.AddProvider(Logs);
             builder.Services.AddRouting();
             builder.Services.AddOptions<WireOptions>();
             builder.Services.AddSingleton<TimeProvider>(Time);
@@ -69,10 +74,19 @@ public sealed class OwnerRecoveryRouteTests
             {
                 builder.Services.AddSingleton<IRecoveryCaseStore>(Cases);
                 builder.Services.AddSingleton<IRecoveryMemberStore>(Members);
+                if (Source is not null)
+                {
+                    builder.Services.AddSingleton(Source);
+                }
+
                 builder.Services.AddSingleton(new OwnerRecoveryCoordinator(new NoDelivery(), Alerts, Enrolment, Revoker));
                 builder.Services.AddSingleton<Bazaar.Server.DeviceEnrolment.IEnrolOwnerDirectory>(new FakeOwnerDirectory(_owner));
-                builder.Services.AddSingleton<IOwnerSignatureVerifier>(Signature);
-                builder.Services.AddSingleton<IBiometricAssertionVerifier>(Biometric);
+                if (WithVerifiers)
+                {
+                    builder.Services.AddSingleton<IOwnerSignatureVerifier>(Signature);
+                    builder.Services.AddSingleton<IBiometricAssertionVerifier>(Biometric);
+                }
+
                 builder.Services.AddSingleton(Options);
                 builder.Services.AddSingleton(new Fido2Options(SoftKey.RelyingParty, [SoftKey.Origin]));
                 builder.Services.AddSingleton(sp => new RecoveryRateLimiter(Options, Time));

@@ -40,7 +40,7 @@ public static partial class OwnerRecoveryEndpoints
     [GeneratedRegex(@"^[A-Za-z0-9-]{1,64}\z", RegexOptions.CultureInvariant)]
     private static partial Regex CaseIdRegex();
 
-    /// <summary>Maps the six routes. Every service is looked up per request, so a missing one answers 503.</summary>
+    /// <summary>Maps the eight routes. Every service is looked up per request, so a missing one answers 503.</summary>
     public static IEndpointRouteBuilder MapBazaarOwnerRecoveryRoutes(this IEndpointRouteBuilder routes)
     {
         ArgumentNullException.ThrowIfNull(routes);
@@ -50,6 +50,8 @@ public static partial class OwnerRecoveryEndpoints
         routes.MapPost(OwnerRecoveryRoutes.Complete, Quorum(CompleteAsync));
         routes.MapPost(OwnerRecoveryRoutes.Cancel, Owner(CancelAsync));
         routes.MapGet(OwnerRecoveryRoutes.Case, Owner(CaseAsync));
+        routes.MapPost(OwnerRecoveryRoutes.Members, Owner(MemberAsync));
+        routes.MapPost(OwnerRecoveryRoutes.Setup, Owner(SetupAsync));
         return routes;
     }
 
@@ -278,9 +280,7 @@ public static partial class OwnerRecoveryEndpoints
         QuorumPolicy policy;
         try
         {
-            policy = (await d.Members.GetQuorumAsync(ct).ConfigureAwait(false))
-                ?? http.RequestServices.GetService<QuorumSettings>()?.ToPolicy()
-                ?? QuorumPolicy.Default;
+            policy = await ResolvePolicyAsync(http.RequestServices, d.Members, ct).ConfigureAwait(false);
         }
         catch (ArgumentOutOfRangeException)
         {
