@@ -69,6 +69,12 @@ public sealed partial class SealedStore
         return [.. listed.Select(e => e.Scope).Append(IndexScopeName).Order(StringComparer.Ordinal)];
     }
 
+    /// <summary>The id of the KEK this store wraps new scope keys under (the active generation).</summary>
+    internal string ActiveKekId => _kek.KekId;
+
+    /// <summary>True when the index scope is already open (its keys are in memory), so it can be read whatever generation its header names.</summary>
+    internal bool IndexScopeOpen => _indexScope is not null;
+
     private async ValueTask<bool> IsListedAsync(string scope, CancellationToken cancellationToken)
     {
         await IndexGate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -233,7 +239,7 @@ public sealed partial class SealedStore
     /// Replaces a scope's wrapped key when the header still holds <paramref name="expected"/> (compare-and-set), then records the new KEK
     /// id. The header is written beside the old one and renamed over it, so a crash leaves one whole header. Data files are untouched.
     /// </summary>
-    internal async ValueTask<bool> ReplaceKeyHeaderAsync(string scope, ReadOnlyMemory<byte> expected, ReadOnlyMemory<byte> replacement, string kekId, CancellationToken cancellationToken)
+    internal async ValueTask<bool> ReplaceKeyHeaderAsync(string scope, ReadOnlyMemory<byte> expected, ReadOnlyMemory<byte> replacement, string kekId, CancellationToken cancellationToken, TimeSpan? busyAfter = null)
     {
         if (Encoding.UTF8.GetByteCount(kekId) is 0 or > 255)
         {
@@ -241,7 +247,19 @@ public sealed partial class SealedStore
         }
 
         var gate = GateFor(scope);
-        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        if (busyAfter is { } wait)
+        {
+            // Online re-wrap: a scope in use is a deferral (the same per-scope gate every scope operation takes), never a wait without end.
+            if (!await gate.WaitAsync(wait, cancellationToken).ConfigureAwait(false))
+            {
+                throw new KekRewrapBusyException("A sealed scope is in use; its key header will be re-wrapped on the next run.");
+            }
+        }
+        else
+        {
+            await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+
         try
         {
             if (ReadKeyHeader(scope) is not { } header || !CryptographicOperations.FixedTimeEquals(header.Wrapped, expected.Span))
