@@ -41,6 +41,26 @@ internal static class KeyringKekKeyFile
     public static string EntryName(string keyPath) =>
         FileKekProvider.Id + "-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(keyPath))))[..16];
 
+    /// <summary>
+    /// The keyring entry a sealed key file names in its header, or null when the file is plain or absent. The keyset file of a versioned KEK is sealed under
+    /// a second entry derived from this name, so the key file's own entry and key commitment are never rewritten.
+    /// </summary>
+    public static string? SealedEntryOf(string keyPath)
+    {
+        if (!File.Exists(keyPath))
+            return null;
+
+        var stored = File.ReadAllBytes(keyPath);
+        try
+        {
+            return IsSealed(stored) ? ParseHeader(stored).Entry : null;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(stored);
+        }
+    }
+
     public static async ValueTask<byte[]> OpenOrCreateAsync(
         string keyPath,
         IKekKeyring? keyring,

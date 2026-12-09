@@ -30,6 +30,7 @@ public static class WireServiceCollectionExtensions
         services.TryAddSingleton<IWireConnectionHandoff, WireConnectionHandoff>();
         services.TryAddSingleton<IWireTransportAuthenticator, ConnectionAuthenticatorAdapter>();
         services.AddHostedService<WireTransportListenerHost>();
+        services.AddHostedService<WireShutdownCloser>();
         return services;
     }
 }

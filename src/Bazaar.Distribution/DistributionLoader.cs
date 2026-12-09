@@ -31,9 +31,28 @@ public static class DistributionLoader
     {
         ArgumentNullException.ThrowIfNull(manifest);
 
+        return LoadEntries(manifest, manifest.Entries.Where(static e => e.Role is null), supplied);
+    }
+
+    /// <summary>Loads the entries that carry <paramref name="role"/> (for example <c>service</c>), in manifest order.</summary>
+    /// <typeparam name="T">The interface every module of that role implements.</typeparam>
+    /// <param name="manifest">The manifest.</param>
+    /// <param name="role">The role name, compared ignoring case.</param>
+    /// <exception cref="DistributionException">An assembly, type or member cannot be found, or the result is not a <typeparamref name="T"/>.</exception>
+    public static IReadOnlyList<LoadedModule<T>> LoadRole<T>(DistributionManifest manifest, string role)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(manifest);
+        ArgumentException.ThrowIfNullOrEmpty(role);
+        return LoadEntries<T>(manifest, manifest.Entries.Where(e => string.Equals(e.Role, role, StringComparison.OrdinalIgnoreCase)), null);
+    }
+
+    private static List<LoadedModule<T>> LoadEntries<T>(DistributionManifest manifest, IEnumerable<DistributionEntry> entries, IEnumerable<T>? supplied)
+        where T : class
+    {
         var byType = (supplied ?? []).ToDictionary(s => s.GetType());
-        var result = new List<LoadedModule<T>>(manifest.Entries.Count);
-        foreach (var entry in manifest.Entries)
+        var result = new List<LoadedModule<T>>();
+        foreach (var entry in entries)
         {
             var type = Resolve(manifest, entry);
             if (entry.Member is null && byType.TryGetValue(type, out var given))

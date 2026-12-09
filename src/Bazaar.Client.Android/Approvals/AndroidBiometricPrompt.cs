@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.Hardware.Biometrics;
 using Android.OS;
+using Android.Security.Keystore;
 using Java.Security;
 using Bazaar.Client.Approvals;
 

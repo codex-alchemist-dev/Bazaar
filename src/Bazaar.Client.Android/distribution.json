@@ -31,6 +31,8 @@
     { "type": "Bazaar.Client.Watchdog.WatchdogPaneModule", "assembly": "Bazaar.Client.Watchdog.Avalonia" },
     { "type": "Bazaar.Client.SleepWake.SleepWakePaneModule", "assembly": "Bazaar.Client.SleepWake.Avalonia" },
     // Background pane (doc 29, Unfolded and watch agents): the agents' presence rows.
-    { "type": "Bazaar.Client.Presence.PresencePanes", "assembly": "Bazaar.Client.Presence.Avalonia", "member": "Modules" }
+    { "type": "Bazaar.Client.Presence.PresencePanes", "assembly": "Bazaar.Client.Presence.Avalonia", "member": "Modules" },
+    // Client modules with no pane start through ClientServiceComposition once the device is signed in (docs/design/56 section 9, PROPOSED).
+    { "type": "Bazaar.Client.OfflineSync.Service.OfflineSyncServiceModule", "assembly": "Bazaar.Client.OfflineSync.Service", "role": "service" }
   ]
 }

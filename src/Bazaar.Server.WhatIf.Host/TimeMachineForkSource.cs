@@ -11,7 +11,7 @@ namespace Bazaar.Server.WhatIf.Host;
 /// </summary>
 public sealed class TimeMachineForkSource(IForkService forks, IFirstRunOwner owner) : IWhatIfForkSource
 {
-    private const string OwnerDisplayName = "Owner";
+    private const string _ownerDisplayName = "Owner";
 
     public async Task<WhatIfFork> ForkAsync(Guid sourceGcId, long sourceSeq, CancellationToken ct = default)
     {
@@ -19,7 +19,7 @@ public sealed class TimeMachineForkSource(IForkService forks, IFirstRunOwner own
             ?? throw new InvalidOperationException("A What If run needs an owner to fork as, and none exists yet.");
 
         var result = await forks.ForkAsync(
-            new ForkRequest(Guid.CreateVersion7(), sourceGcId, sourceSeq, new GcPrincipal(ownerId, PrincipalKind.Owner, OwnerDisplayName)),
+            new ForkRequest(Guid.CreateVersion7(), sourceGcId, sourceSeq, new GcPrincipal(ownerId, PrincipalKind.Owner, _ownerDisplayName)),
             ct).ConfigureAwait(false);
 
         var link = result.Link;

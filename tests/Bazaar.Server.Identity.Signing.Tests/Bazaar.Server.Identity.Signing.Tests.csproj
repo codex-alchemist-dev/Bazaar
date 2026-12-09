@@ -13,6 +13,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bazaar.Server.Identity.Signing\Bazaar.Server.Identity.Signing.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Release.Sbom.Verification\Bazaar.Release.Sbom.Verification.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Updates\Bazaar.Updates.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Audit.Abstractions\Bazaar.Audit.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security\Bazaar.Server.Security.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Security.Abstractions\Bazaar.Server.Security.Abstractions.csproj" />

@@ -74,6 +74,8 @@ namespace Bazaar.Contracts.Wire;
 [JsonSerializable(typeof(UiGet))]
 [JsonSerializable(typeof(UiChanged))]
 [JsonSerializable(typeof(UiProfile))]
+[JsonSerializable(typeof(Bazaar.Contracts.Coworker.CoworkerEscalateRequest))]
+[JsonSerializable(typeof(Bazaar.Contracts.Coworker.CoworkerEscalateResult))]
 [JsonSerializable(typeof(ReplayPointsRequest))]
 [JsonSerializable(typeof(ReplayPointsResult))]
 [JsonSerializable(typeof(GraphSnapshot))]

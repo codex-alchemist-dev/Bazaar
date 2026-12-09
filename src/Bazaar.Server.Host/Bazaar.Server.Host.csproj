@@ -446,6 +446,7 @@
     <ProjectReference Include="..\Bazaar.Server.PsychWard.Postgres\Bazaar.Server.PsychWard.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OutcomeLedger\Bazaar.Server.OutcomeLedger.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OutcomeLedger.Postgres\Bazaar.Server.OutcomeLedger.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.OutcomeLedger.GitHub\Bazaar.Server.OutcomeLedger.GitHub.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Reputation\Bazaar.Server.Reputation.csproj" />
     <ProjectReference Include="..\Bazaar.Server.ProgramLogs\Bazaar.Server.ProgramLogs.csproj" />
     <ProjectReference Include="..\Bazaar.Server.IssueFiler\Bazaar.Server.IssueFiler.csproj" />
@@ -551,9 +552,13 @@
     <ProjectReference Include="..\Bazaar.Server.Gc.Postgres\Bazaar.Server.Gc.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Settings.Component\Bazaar.Server.Settings.Component.csproj" />
   </ItemGroup>
+  <PropertyGroup>
+    <!-- A module rebuild passes a trimmed copy (BAZAAR-COMPONENTS section 3); every other build embeds the shipped file. -->
+    <BazaarDistributionFile Condition="'$(BazaarDistributionFile)' == ''">Composition\distribution.json</BazaarDistributionFile>
+  </PropertyGroup>
   <ItemGroup>
     <!-- The modules this host ships (docs/design/BAZAAR-COMPONENTS.md, "Distribution manifests"). -->
-    <EmbeddedResource Include="Composition\distribution.json" LogicalName="Bazaar.Server.Host.distribution.json" />
+    <EmbeddedResource Include="$(BazaarDistributionFile)" LogicalName="Bazaar.Server.Host.distribution.json" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Bazaar.Settings.Composition.Abstractions\Bazaar.Settings.Composition.Abstractions.csproj" />

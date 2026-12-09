@@ -56,7 +56,7 @@ public sealed class TaskEventNotifyTests(KanbanDb db) : IClassFixture<KanbanDb>
         var taskId = await InsertTaskAsync();
         var (listener, payloads) = await ListenAsync();
         await using var _ = listener;
-        var repo = new TaskEventRepository(db.DataSource);
+        var repo = new TaskEventRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
         await using (var conn = await db.DataSource.OpenConnectionAsync(Ct))
         await using (var tx = await conn.BeginTransactionAsync(Ct))
@@ -78,7 +78,7 @@ public sealed class TaskEventNotifyTests(KanbanDb db) : IClassFixture<KanbanDb>
         var taskId = await InsertTaskAsync();
         var (listener, payloads) = await ListenAsync();
         await using var _ = listener;
-        var repo = new TaskEventRepository(db.DataSource);
+        var repo = new TaskEventRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
         await using (var conn = await db.DataSource.OpenConnectionAsync(Ct))
         {

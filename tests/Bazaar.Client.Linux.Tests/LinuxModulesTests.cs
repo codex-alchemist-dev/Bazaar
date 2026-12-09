@@ -21,7 +21,8 @@ public sealed class LinuxModulesTests
         var modules = LinuxModules.Create();
 
         Assert.Equal("Board", manifest.Entries[0].Member);
-        Assert.Equal("Bazaar.Client.Calcinato.Panes.CalcinatoPanes", manifest.Entries[^1].Type);
+        // Service-role entries (no pane) are not part of the pager.
+        Assert.Equal("Bazaar.Client.Calcinato.Panes.CalcinatoPanes", manifest.Entries.Last(static e => e.Role is null).Type);
         Assert.Equal(Contracts.Panes.PaneKinds.Kanban, modules[0].Id);
     }
 
@@ -41,5 +42,16 @@ public sealed class LinuxModulesTests
 
         Assert.Contains(Contracts.Panes.PaneKinds.CommunityDrafts, ids);
         Assert.Contains(Contracts.Panes.PaneKinds.CommunityLog, ids);
+    }
+
+    [Fact]
+    public void The_offline_sync_service_module_ships_in_the_service_role_and_stays_out_of_the_pane_list()
+    {
+        var manifest = DistributionManifest.ReadEmbedded(typeof(LinuxModules).Assembly, LinuxModules.ManifestResource);
+
+        var services = DistributionLoader.LoadRole<Bazaar.Client.Abstractions.Services.IClientServiceModule>(manifest, "service");
+
+        Assert.Equal("offline-sync", Assert.Single(services).Instance.Id);
+        Assert.DoesNotContain(LinuxModules.Create(), m => m.GetType().Name.Contains("OfflineSync", StringComparison.Ordinal));
     }
 }

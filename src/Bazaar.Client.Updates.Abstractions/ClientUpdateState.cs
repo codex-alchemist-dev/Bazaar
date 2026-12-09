@@ -29,6 +29,7 @@ public enum ClientUpdateFailure
     VerificationFailed,
     PackageTooLarge,
     Error,
+    SbomRejected,
 }
 
 /// <summary>A snapshot of the updater, safe to render in the UI.</summary>

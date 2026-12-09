@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:brk="using:Bazaar.Client.Approvals.Broker"
+             x:Class="Bazaar.Client.Approvals.Avalonia.GitHubAppKeyUploadView"
+             x:DataType="brk:GitHubAppKeyUploadViewModel">
+  <StackPanel Margin="16" Spacing="8">
+    <TextBlock Text="GitHub App key upload" FontSize="18" FontWeight="Bold" />
+    <TextBlock Text="Generate the new private key on GitHub, then paste it here. The server validates it; this box is cleared when you send it." TextWrapping="Wrap" />
+    <ComboBox Name="KeyAgentPicker" ItemsSource="{Binding PendingAgents}" SelectedItem="{Binding SelectedAgent, Mode=TwoWay}" IsVisible="{Binding HasPending}" MinHeight="48" />
+    <TextBox Name="KeyPemBox" Text="{Binding Pem, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="120" IsVisible="{Binding HasPending}" PlaceholderText="-----BEGIN RSA PRIVATE KEY-----" />
+    <Border BorderThickness="1" BorderBrush="OrangeRed" Padding="8" CornerRadius="4" IsVisible="{Binding HasNotice}">
+      <TextBlock Text="{Binding Notice}" Name="KeyNoticeText" TextWrapping="Wrap" />
+    </Border>
+    <StackPanel Orientation="Horizontal" Spacing="12">
+      <Button Name="KeySubmitButton" Content="Send key" Command="{Binding SubmitCommand}" IsVisible="{Binding HasPending}" MinHeight="48" />
+      <Button Name="KeyRefreshButton" Content="Refresh" Command="{Binding RefreshCommand}" MinHeight="48" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

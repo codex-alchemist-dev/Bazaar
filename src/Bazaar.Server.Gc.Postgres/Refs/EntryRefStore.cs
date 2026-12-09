@@ -1,23 +1,34 @@
+using System.Text.Json;
+using Bazaar.Server.Agents.Postgres;
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Gc.Refs;
 // Required CodeQL Analyze check runs on this head.
 using Npgsql;
 
 namespace Bazaar.Server.Gc.Postgres;
 
-/// <summary>Postgres-backed <see cref="IEntryRefStore"/> over <c>entry_ref</c>.</summary>
-public sealed class EntryRefStore(NpgsqlDataSource dataSource) : IEntryRefStore
+/// <summary>
+/// Postgres-backed <see cref="IEntryRefStore"/> over <c>entry_ref</c>. The snapshot is sealed (doc 63 section 9, class A); its media type is
+/// also written to the plain <c>media_type</c> column (class E) because the blob reference graph filters on it in SQL. Rows from before
+/// migration gc/0010 hold a plain snapshot and no <c>media_type</c>; they are read as they are stored.
+/// </summary>
+public sealed class EntryRefStore(NpgsqlDataSource dataSource, IColumnSealer sealer) : IEntryRefStore
 {
+    /// <summary>The seal context of a snapshot: bound to the table, column, the row's key and its GC, so a value cannot be moved to another row.</summary>
+    public static ColumnSealContext ContextFor(Guid gcId, long seq, string refKind, string refId) =>
+        new("entry_ref", "snapshot", string.Join(':', gcId.ToString("D"), seq.ToString(System.Globalization.CultureInfo.InvariantCulture), refKind, refId), "gc:" + gcId.ToString("D"));
+
     // The primary key is (gc_id, seq, ref_kind, ref_id), so ON CONFLICT names the key and DO NOTHING keeps the first snapshot.
     // Rows affected is 1 for a new row and 0 for a repeat.
     private const string _insertSql = """
-        INSERT INTO entry_ref (gc_id, seq, ref_kind, ref_id, snapshot)
-        VALUES ($1, $2, $3, $4, $5::jsonb)
+        INSERT INTO entry_ref (gc_id, seq, ref_kind, ref_id, snapshot, media_type, snapshot_ct, snapshot_nonce, snapshot_key_id)
+        VALUES ($1, $2, $3, $4, NULL, $5, $6, $7, $8)
         ON CONFLICT (gc_id, seq, ref_kind, ref_id) DO NOTHING
         """;
 
     // COLLATE "C" makes the order byte-wise, so it does not depend on the database's locale.
     private const string _readSql = """
-        SELECT ref_kind, ref_id, snapshot::text
+        SELECT ref_kind, ref_id, snapshot::text, snapshot_ct, snapshot_nonce, snapshot_key_id
         FROM entry_ref
         WHERE gc_id = $1 AND seq = $2
         ORDER BY ref_kind COLLATE "C", ref_id COLLATE "C"
@@ -33,12 +44,18 @@ public sealed class EntryRefStore(NpgsqlDataSource dataSource) : IEntryRefStore
         if (!EntryRefKinds.IsKnown(entryRef.RefKind))
             throw new ArgumentException($"Unknown entry reference kind '{entryRef.RefKind}'.", nameof(entryRef));
 
+        var sealedSnapshot = await SealedJson.SealAsync(
+            sealer, entryRef.SnapshotJson, ContextFor(entryRef.GcId, entryRef.Seq, entryRef.RefKind, entryRef.RefId), ct).ConfigureAwait(false);
+
         await using var cmd = dataSource.CreateCommand(_insertSql);
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = entryRef.GcId });
         cmd.Parameters.Add(new NpgsqlParameter<long> { TypedValue = entryRef.Seq });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = entryRef.RefKind });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = entryRef.RefId });
-        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = entryRef.SnapshotJson });
+        cmd.Parameters.Add(new NpgsqlParameter<string?> { TypedValue = MediaTypeOf(entryRef.SnapshotJson) });
+        cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = sealedSnapshot.Ciphertext.ToArray() });
+        cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = sealedSnapshot.Nonce.ToArray() });
+        cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = sealedSnapshot.KeyId });
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 
@@ -54,7 +71,22 @@ public sealed class EntryRefStore(NpgsqlDataSource dataSource) : IEntryRefStore
         var refs = new List<EntryRef>();
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
-            refs.Add(new EntryRef(gcId, seq, reader.GetString(0), reader.GetString(1), reader.GetString(2)));
+        {
+            var kind = reader.GetString(0);
+            var id = reader.GetString(1);
+            var snapshot = await SealedJson.ReadAsync(sealer, reader, 2, 3, ContextFor(gcId, seq, kind, id), ct).ConfigureAwait(false);
+            refs.Add(new EntryRef(gcId, seq, kind, id, snapshot ?? "{}"));
+        }
         return refs;
+    }
+
+    /// <summary>The snapshot's top-level <c>mediaType</c> string, or null when it has none (the value is a media type, not content).</summary>
+    private static string? MediaTypeOf(string snapshotJson)
+    {
+        using var doc = JsonDocument.Parse(snapshotJson);
+        return doc.RootElement is { ValueKind: JsonValueKind.Object } root
+            && root.TryGetProperty("mediaType", out var value) && value.ValueKind == JsonValueKind.String
+                ? value.GetString()
+                : null;
     }
 }

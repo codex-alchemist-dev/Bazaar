@@ -339,7 +339,7 @@ public sealed class KanbanDataTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var (gcId, _) = await db.CreateGcWithMessageAsync();
         var task = await InsertCommittedAsync(NewTaskFor(gcId));
-        var events = new TaskEventRepository(db.DataSource);
+        var events = new TaskEventRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
 
         var seqs = new List<long>();
         await using (var conn = await db.DataSource.OpenConnectionAsync(Ct))
@@ -355,7 +355,7 @@ public sealed class KanbanDataTests(KanbanDb db) : IClassFixture<KanbanDb>
         var all = await events.ListAsync(task.Id, ct: Ct);
         Assert.Equal(seqs, all.Select(e => e.Seq));
         Assert.Equal(TaskEventKinds.Transitioned, all[1].Kind);
-        Assert.Contains("\"to\": \"ready\"", all[1].PayloadJson);
+        Assert.Contains("\"to\":\"ready\"", all[1].PayloadJson);
 
         var page = await events.ListAsync(task.Id, afterSeq: seqs[0], limit: 1, ct: Ct);
         Assert.Single(page);
@@ -368,7 +368,7 @@ public sealed class KanbanDataTests(KanbanDb db) : IClassFixture<KanbanDb>
         SkipWithoutDatabase();
         var (gcId, _) = await db.CreateGcWithMessageAsync();
         var task = await InsertCommittedAsync(NewTaskFor(gcId));
-        var events = new TaskEventRepository(db.DataSource);
+        var events = new TaskEventRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared);
         await using (var conn = await db.DataSource.OpenConnectionAsync(Ct))
         await using (var tx = await conn.BeginTransactionAsync(Ct))
         {
