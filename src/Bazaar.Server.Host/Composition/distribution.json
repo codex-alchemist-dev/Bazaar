@@ -86,6 +86,9 @@
     { "type": "Bazaar.Server.CodingPermissions.Postgres.CodingPermissionsPostgresComponent", "assembly": "Bazaar.Server.CodingPermissions.Postgres" },
     // Server-side PR verification (doc 17). Runs nothing until a confined command runner is supplied or Bazaar:Verification:AllowUnconfinedRunner is set.
     { "type": "Bazaar.Server.Verification.VerificationComponent", "assembly": "Bazaar.Server.Verification" },
+    // Confined command runner for the verification gate (doc 17 Confined runner, PROPOSED): registers nothing without a tested Windows launcher.
+    { "type": "Bazaar.Server.Verification.Confined.VerificationConfinedComponent", "assembly": "Bazaar.Server.Verification.Confined" },
+    { "type": "Bazaar.Server.Verification.Confined.Windows.VerificationConfinedWindowsComponent", "assembly": "Bazaar.Server.Verification.Confined.Windows" },
     { "type": "Bazaar.Server.Company.Postgres.CompanyPostgresComponent", "assembly": "Bazaar.Server.Company.Postgres" },
     { "type": "Bazaar.Server.Fun.FunComponent", "assembly": "Bazaar.Server.Fun" },
     { "type": "Bazaar.Lucky.LuckyComponent", "assembly": "Bazaar.Lucky" },

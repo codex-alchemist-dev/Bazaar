@@ -521,6 +521,8 @@
     <Project Path="tests/Bazaar.Server.Luau.Tests/Bazaar.Server.Luau.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Sanitization.Tests/Bazaar.Server.Sanitization.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Verification.Tests/Bazaar.Server.Verification.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Verification.Confined.Tests/Bazaar.Server.Verification.Confined.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.Verification.Confined.Windows.Tests/Bazaar.Server.Verification.Confined.Windows.Tests.csproj" />
     <Project Path="src/Bazaar.Server.Godot.Abstractions/Bazaar.Server.Godot.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Godot/Bazaar.Server.Godot.csproj" />
     <Project Path="tests/Bazaar.Server.Godot.Tests/Bazaar.Server.Godot.Tests.csproj" />
@@ -924,6 +926,10 @@
     <Project Path="src/Bazaar.Server.Mentions.Abstractions/Bazaar.Server.Mentions.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Sanitization/Bazaar.Server.Sanitization.csproj" />
     <Project Path="src/Bazaar.Server.Verification.Abstractions/Bazaar.Server.Verification.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Verification.Confined.Abstractions/Bazaar.Server.Verification.Confined.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.Verification.Confined/Bazaar.Server.Verification.Confined.csproj" />
+    <Project Path="src/Bazaar.Server.Verification.Confined.Windows/Bazaar.Server.Verification.Confined.Windows.csproj" />
+    <Project Path="src/Bazaar.Server.Verification.Confined.Windows.Stub/Bazaar.Server.Verification.Confined.Windows.Stub.csproj" />
     <Project Path="src/Bazaar.Server.Verification/Bazaar.Server.Verification.csproj" />
     <Project Path="src/Bazaar.Server.SchemaIdentity.Abstractions/Bazaar.Server.SchemaIdentity.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.SchemaIdentity/Bazaar.Server.SchemaIdentity.csproj" />
