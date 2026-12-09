@@ -1,9 +1,9 @@
-using Bazaar.Http.RateLimiting;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Bazaar.Http.RateLimiting;
 using Bazaar.Server.Http.Auth;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Blob;

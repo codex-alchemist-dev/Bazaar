@@ -1,13 +1,13 @@
 using System.Text.Json;
 using Bazaar.Server.Data.Migrations;
-using Bazaar.Server.Settings.Postgres;
-using Bazaar.Testing.Postgres;
-using Cdax.Database;
-using Microsoft.Extensions.DependencyInjection;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Providers.ClaudeCode;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Settings.Postgres;
+using Bazaar.Testing.Postgres;
+using Cdax.Database;
 using Cdax.Settings;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Bazaar.Server.Host.Tests;

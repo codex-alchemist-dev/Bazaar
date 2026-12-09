@@ -1,3 +1,1 @@
-using Bazaar.Wire.Generators;
-
-[assembly: GenerateWireCodec("msgpack")]
+[assembly: Bazaar.Wire.Generators.GenerateWireCodec("msgpack")]

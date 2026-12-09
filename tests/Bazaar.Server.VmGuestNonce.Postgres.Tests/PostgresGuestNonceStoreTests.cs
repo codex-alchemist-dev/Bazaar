@@ -1,7 +1,7 @@
 using System.Reflection;
-using Bazaar.Server.Vms.Environments;
 using Bazaar.Server.VmGuestNonce;
 using Bazaar.Server.VmGuestNonce.Postgres;
+using Bazaar.Server.Vms.Environments;
 using Bazaar.Testing.Postgres;
 using Npgsql;
 

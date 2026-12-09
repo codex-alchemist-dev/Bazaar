@@ -1,5 +1,5 @@
-using Cdax.Setup;
 using Bazaar.Setup.Naming;
+using Cdax.Setup;
 namespace Bazaar.Server.Setup.Http.Tests.Support;
 
 /// <summary>Setup plans for the route tests. The valid one has a backup target, so it has no hold. Every value is fake.</summary>

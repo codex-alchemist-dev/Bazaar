@@ -1,6 +1,6 @@
-using Cdax.Core;
 using System.Text.Json;
 using Bazaar.Conduit.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Conduit.Tests.Settings;

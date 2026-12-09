@@ -38,7 +38,7 @@ namespace Bazaar.Server.AgentSafety;
 /// </remarks>
 public static class AgentSafetyModule
 {
-    private const string Module = "agent-safety";
+    private const string _module = "agent-safety";
 
     /// <summary>Registers the module. Expects the shared <c>NpgsqlDataSource</c> and the Identity lease store to be registered already.</summary>
     public static IServiceCollection AddBazaarAgentSafetyModule(this IServiceCollection services, IConfiguration configuration)
@@ -53,25 +53,25 @@ public static class AgentSafetyModule
         services.TryAddSingleton<IAgentContainmentCheck, StoreAgentContainmentCheck>();
         // Without audit the kill switch records an engage nowhere and refuses a resume (a stop is never lifted without a record).
         services.TryAddSingletonOrUnavailable<IKillSwitchAuditSink>(
-            Module,
+            _module,
             "kill-switch-audit",
             [typeof(IAuditLog)],
             sp => new KillSwitchAuditAdapter(sp.GetRequiredService<IAuditLog>()),
             part => new UnavailableKillSwitchAuditSink(part));
         // Without identity's lease store tokens cannot be revoked: contain throws, so the stop stays in force and the gap is visible.
         services.TryAddSingletonOrUnavailable<IAgentTokenRevoker>(
-            Module,
+            _module,
             "token-revoke",
             [typeof(ICredentialLeaseStore)],
             sp => new LeaseTokenRevoker(sp.GetRequiredService<ICredentialLeaseStore>()),
             _ => new UnavailableTokenRevoker());
         // The agent's VMs for the pauser, over the Vms environment repository. Null without the repository, which leaves the pauser unavailable.
         services.TryAddSingletonOrNull<IAgentVmDirectory>(
-            Module,
+            _module,
             "vm-directory",
             [typeof(IEnvironmentRepository)],
             sp => new RepositoryAgentVmDirectory(sp.GetRequiredService<IEnvironmentRepository>()));
-        services.AddDegradationNeed(Module, "vm-pause", typeof(VmLifecycleService), typeof(IVmBackend), typeof(IAgentVmDirectory));
+        services.AddDegradationNeed(_module, "vm-pause", typeof(VmLifecycleService), typeof(IVmBackend), typeof(IAgentVmDirectory));
         services.TryAddSingleton<IVmPauser>(sp =>
             sp.GetService<VmLifecycleService>() is { } lifecycle
             && sp.GetService<IVmBackend>() is { } backend
@@ -89,14 +89,14 @@ public static class AgentSafetyModule
         // Without the audit log or the owner key registry the real adapter cannot be built: the stand-in contains as far as it can,
         // throws, never issues a release challenge and denies every release.
         Type[] containmentNeeds = [typeof(IAuditLog), typeof(IOwnerKeyRegistry), typeof(INonceStore), typeof(IContainmentStateStore), typeof(IAgentTokenRevoker), typeof(IVmPauser)];
-        services.AddDegradationNeed(Module, "containment", containmentNeeds);
+        services.AddDegradationNeed(_module, "containment", containmentNeeds);
         services.Replace(ServiceDescriptor.Singleton<IAgentContainment>(sp =>
         {
             var revoker = sp.GetRequiredService<IAgentTokenRevoker>();
             var time = sp.GetService<TimeProvider>();
             // No contained-agent store (no database): the real adapter would stop a contain before it pauses or revokes, so the stand-in
             // is used. It records nothing, still revokes and pauses on a contain, and denies every release.
-            var degraded = sp.Missing(Module, "containment", containmentNeeds)
+            var degraded = sp.Missing(_module, "containment", containmentNeeds)
                 ?? (sp.GetRequiredService<IContainmentStateStore>() as UnavailableContainmentStateStore)?.Part;
             if (degraded is not null)
             {
@@ -135,7 +135,7 @@ public static class AgentSafetyModule
         services.AddAgentSafety(configuration);
         // A canary report is never dropped: without the kill switch engine the sink throws.
         services.TryAddSingletonOrUnavailable<ICanarySink>(
-            Module,
+            _module,
             "canary",
             [typeof(KillSwitchEngine)],
             sp => ActivatorUtilities.CreateInstance<CanaryContainmentSink>(sp),
@@ -143,7 +143,7 @@ public static class AgentSafetyModule
 
         // Without the kill switch engine there is nothing to wait for, so the gate idles; the wake gate below denies every wake.
         services.AddHostedServiceOrIdle(
-            Module,
+            _module,
             "startup-gate",
             [typeof(KillSwitchEngine)],
             sp => new KillSwitchStartupGate(sp.GetRequiredService<KillSwitchEngine>()));
@@ -151,7 +151,7 @@ public static class AgentSafetyModule
         // After the gate: re-applies containment for agents that were contained before this start. A background sweeper, so it idles
         // when its stores are missing; nothing it could contain is known then.
         services.AddHostedServiceOrIdle(
-            Module,
+            _module,
             "containment-enforcer",
             [typeof(IContainmentStateStore), typeof(IAgentTokenRevoker), typeof(IVmPauser)],
             sp => new ContainmentEnforcer(
@@ -165,9 +165,9 @@ public static class AgentSafetyModule
         services.AddBazaarAutoContainment();
         // The wake loop (doc 06) asks the kill switch before every wake. Replace, so the answer does not depend on registration order.
         // Without the engine every wake is denied.
-        services.AddDegradationNeed(Module, "wake-gate", typeof(KillSwitchEngine));
+        services.AddDegradationNeed(_module, "wake-gate", typeof(KillSwitchEngine));
         services.Replace(ServiceDescriptor.Singleton<IAgentWakeGate>(sp =>
-            sp.Missing(Module, "wake-gate", [typeof(KillSwitchEngine)]) is { } degraded
+            sp.Missing(_module, "wake-gate", [typeof(KillSwitchEngine)]) is { } degraded
                 ? new UnavailableWakeGate(degraded)
                 : new KillSwitchWakeGate(sp.GetRequiredService<KillSwitchEngine>())));
         return services;

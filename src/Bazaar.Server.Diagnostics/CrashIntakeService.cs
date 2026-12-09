@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Bazaar.Contracts.Telemetry;
-using Cdax.Telemetry.Fingerprinting;
-using Cdax.Telemetry.Grouping;
 using Bazaar.Diagnostics.Ingestion;
 using Bazaar.Server.Security.Audit;
+using Cdax.Telemetry.Fingerprinting;
+using Cdax.Telemetry.Grouping;
 
 namespace Bazaar.Server.Diagnostics;
 

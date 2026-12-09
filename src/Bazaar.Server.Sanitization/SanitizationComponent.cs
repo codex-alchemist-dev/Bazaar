@@ -27,6 +27,6 @@ public sealed class SanitizationComponent : ICdaxModule
     /// <inheritdoc />
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
-    services.AddModuleHealth(Manifest);
+        services.AddModuleHealth(Manifest);
     }
 }

@@ -1,4 +1,3 @@
-using Cdax.Setup;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
@@ -7,6 +6,7 @@ using Bazaar.Server.RateLimits;
 using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Http;
+using Cdax.Setup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,5 +1,5 @@
-using Cdax.Telemetry.Grouping;
 using Bazaar.Diagnostics.Ingestion;
+using Cdax.Telemetry.Grouping;
 using Cdax.Telemetry.Redaction;
 using Microsoft.Extensions.Time.Testing;
 

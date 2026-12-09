@@ -1,14 +1,14 @@
-using Bazaar.Server.Gateway.Postgres;
+using Bazaar.Degradation;
 using Bazaar.Server.Gateway.Pipeline;
 using Bazaar.Server.Gateway.Policy;
+using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
-using Bazaar.Degradation;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Bazaar.Server.Gateway.SystemPolicy;
 

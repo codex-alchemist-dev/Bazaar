@@ -1,5 +1,5 @@
-using Bazaar.Sanitization;
 using Bazaar.Degradation;
+using Bazaar.Sanitization;
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Core;

@@ -1,5 +1,5 @@
-using Cdax.Rubedo.Views;
 using Cdax.Rubedo;
+using Cdax.Rubedo.Views;
 
 namespace Bazaar.Rubedo.Analysis;
 

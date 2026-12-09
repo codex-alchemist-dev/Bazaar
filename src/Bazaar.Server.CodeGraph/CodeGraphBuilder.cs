@@ -11,11 +11,33 @@ public sealed class CodeGraphBuilder(CodeGraphSettings settings, ICodeProjectRoo
 {
     private static readonly Dictionary<string, string> _languages = new(StringComparer.OrdinalIgnoreCase)
     {
-        [".cs"] = "csharp", [".csx"] = "csharp", [".csproj"] = "msbuild", [".props"] = "msbuild", [".targets"] = "msbuild",
-        [".sln"] = "solution", [".slnx"] = "solution", [".md"] = "markdown", [".json"] = "json", [".xml"] = "xml",
-        [".yml"] = "yaml", [".yaml"] = "yaml", [".toml"] = "toml", [".sql"] = "sql", [".ps1"] = "powershell", [".sh"] = "shell",
-        [".lua"] = "lua", [".luau"] = "lua", [".gd"] = "gdscript", [".ts"] = "typescript", [".js"] = "javascript",
-        [".py"] = "python", [".rs"] = "rust", [".axaml"] = "xaml", [".xaml"] = "xaml", [".razor"] = "razor", [".txt"] = "text",
+        [".cs"] = "csharp",
+        [".csx"] = "csharp",
+        [".csproj"] = "msbuild",
+        [".props"] = "msbuild",
+        [".targets"] = "msbuild",
+        [".sln"] = "solution",
+        [".slnx"] = "solution",
+        [".md"] = "markdown",
+        [".json"] = "json",
+        [".xml"] = "xml",
+        [".yml"] = "yaml",
+        [".yaml"] = "yaml",
+        [".toml"] = "toml",
+        [".sql"] = "sql",
+        [".ps1"] = "powershell",
+        [".sh"] = "shell",
+        [".lua"] = "lua",
+        [".luau"] = "lua",
+        [".gd"] = "gdscript",
+        [".ts"] = "typescript",
+        [".js"] = "javascript",
+        [".py"] = "python",
+        [".rs"] = "rust",
+        [".axaml"] = "xaml",
+        [".xaml"] = "xaml",
+        [".razor"] = "razor",
+        [".txt"] = "text",
     };
 
     /// <inheritdoc />

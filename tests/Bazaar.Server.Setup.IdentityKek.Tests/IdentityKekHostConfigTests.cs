@@ -1,6 +1,6 @@
-using Cdax.Setup;
 using System.Text;
 using System.Text.Json;
+using Cdax.Setup;
 
 namespace Bazaar.Server.Setup.IdentityKek.Tests;
 

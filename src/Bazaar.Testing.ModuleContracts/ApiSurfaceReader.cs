@@ -9,7 +9,7 @@ namespace Bazaar.Testing.ModuleContracts;
 /// </summary>
 public static class ApiSurfaceReader
 {
-    private const BindingFlags Members = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+    private const BindingFlags _members = BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
     public static ApiSnapshot Read(Assembly assembly, ModuleApiVersion version)
     {
@@ -31,7 +31,7 @@ public static class ApiSurfaceReader
 
     private static void AddMembers(Type type, List<ApiMember> members)
     {
-        foreach (var ctor in type.GetConstructors(Members))
+        foreach (var ctor in type.GetConstructors(_members))
         {
             if (!IsStable(ctor))
             {
@@ -41,22 +41,22 @@ public static class ApiSurfaceReader
             members.Add(new ApiMember($"M:{type.FullName}.#ctor({Parameters(ctor)})", IsObsolete(ctor)));
         }
 
-        foreach (var method in type.GetMethods(Members).Where(m => !m.IsSpecialName && IsStable(m)))
+        foreach (var method in type.GetMethods(_members).Where(m => !m.IsSpecialName && IsStable(m)))
         {
             members.Add(new ApiMember($"M:{type.FullName}.{method.Name}{GenericArity(method)}({Parameters(method)})", IsObsolete(method)));
         }
 
-        foreach (var property in type.GetProperties(Members).Where(IsStable))
+        foreach (var property in type.GetProperties(_members).Where(IsStable))
         {
             members.Add(new ApiMember($"P:{type.FullName}.{property.Name}", IsObsolete(property)));
         }
 
-        foreach (var field in type.GetFields(Members).Where(IsStable))
+        foreach (var field in type.GetFields(_members).Where(IsStable))
         {
             members.Add(new ApiMember($"F:{type.FullName}.{field.Name}", IsObsolete(field)));
         }
 
-        foreach (var evt in type.GetEvents(Members).Where(IsStable))
+        foreach (var evt in type.GetEvents(_members).Where(IsStable))
         {
             members.Add(new ApiMember($"E:{type.FullName}.{evt.Name}", IsObsolete(evt)));
         }

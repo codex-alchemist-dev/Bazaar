@@ -4,11 +4,11 @@ using Bazaar.Server.Security.Audit;
 using Bazaar.Server.Settings;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
+using Bazaar.Setup.Naming;
 using Cdax.Settings;
 using Cdax.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using Bazaar.Setup.Naming;
 
 namespace Bazaar.Server.Tests.Setup;
 

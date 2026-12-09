@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json.Nodes;
 using Bazaar.Rubedo.LanguageServer;
-using Cdax.Rubedo.Semantics;
 using Cdax.Rubedo;
+using Cdax.Rubedo.Semantics;
 
 namespace Bazaar.Rubedo.LanguageServer.Tests;
 

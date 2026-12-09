@@ -12,32 +12,32 @@ namespace Bazaar.Install.OwnerApproval.Tests;
 
 public sealed class OwnerKeyApprovalVerifierTests
 {
-    private const string ModuleId = "com.example.weather";
-    private const string Version = "1.0.0";
-    private const string PublisherId = "publisher-a";
-    private const string DeviceId = "owner-laptop.1";
+    private const string _moduleId = "com.example.weather";
+    private const string _version = "1.0.0";
+    private const string _publisherId = "publisher-a";
+    private const string _deviceId = "owner-laptop.1";
 
-    private static readonly string[] Permissions = ["net:api.example.com", "secret:weather/api-key"];
+    private static readonly string[] _permissions = ["net:api.example.com", "secret:weather/api-key"];
 
     [Fact]
     public void ValidSignatureOverTheApprovalFormVerifies()
     {
         using var key = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
-        var verifier = VerifierWith(DeviceId, key);
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
+        var verifier = VerifierWith(_deviceId, key);
 
-        Assert.True(verifier.Verify(form, Signed(key, form, DeviceId)));
+        Assert.True(verifier.Verify(form, Signed(key, form, _deviceId)));
     }
 
     [Fact]
     public void TamperedFormFails()
     {
         using var key = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
-        var tampered = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, ["net:evil.example.com"]);
-        var verifier = VerifierWith(DeviceId, key);
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
+        var tampered = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, ["net:evil.example.com"]);
+        var verifier = VerifierWith(_deviceId, key);
 
-        Assert.False(verifier.Verify(tampered, Signed(key, form, DeviceId)));
+        Assert.False(verifier.Verify(tampered, Signed(key, form, _deviceId)));
     }
 
     [Fact]
@@ -45,18 +45,18 @@ public sealed class OwnerKeyApprovalVerifierTests
     {
         using var registered = NewKey();
         using var other = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
-        var verifier = VerifierWith(DeviceId, registered);
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
+        var verifier = VerifierWith(_deviceId, registered);
 
-        Assert.False(verifier.Verify(form, Signed(other, form, DeviceId)));
+        Assert.False(verifier.Verify(form, Signed(other, form, _deviceId)));
     }
 
     [Fact]
     public void UnknownDeviceFails()
     {
         using var key = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
-        var verifier = VerifierWith(DeviceId, key);
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
+        var verifier = VerifierWith(_deviceId, key);
 
         Assert.False(verifier.Verify(form, Signed(key, form, "unknown-device")));
     }
@@ -65,10 +65,10 @@ public sealed class OwnerKeyApprovalVerifierTests
     public void RevokedKeyFails()
     {
         using var key = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
-        var registry = new FakeRegistry(new OwnerDeviceKey("owner", DeviceId, key.ExportSubjectPublicKeyInfo(), Revoked: true));
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
+        var registry = new FakeRegistry(new OwnerDeviceKey("owner", _deviceId, key.ExportSubjectPublicKeyInfo(), Revoked: true));
 
-        Assert.False(new OwnerKeyApprovalVerifier(registry).Verify(form, Signed(key, form, DeviceId)));
+        Assert.False(new OwnerKeyApprovalVerifier(registry).Verify(form, Signed(key, form, _deviceId)));
     }
 
     [Theory]
@@ -79,28 +79,28 @@ public sealed class OwnerKeyApprovalVerifierTests
     public void WrongLengthSignatureFails(int length)
     {
         using var key = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
-        var verifier = VerifierWith(DeviceId, key);
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
+        var verifier = VerifierWith(_deviceId, key);
 
-        Assert.False(verifier.Verify(form, new OwnerApprovalSignature(DeviceId, new byte[length])));
+        Assert.False(verifier.Verify(form, new OwnerApprovalSignature(_deviceId, new byte[length])));
     }
 
     [Fact]
     public void NullSignatureBytesFail()
     {
         using var key = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
-        var verifier = VerifierWith(DeviceId, key);
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
+        var verifier = VerifierWith(_deviceId, key);
 
-        Assert.False(verifier.Verify(form, new OwnerApprovalSignature(DeviceId, null!)));
+        Assert.False(verifier.Verify(form, new OwnerApprovalSignature(_deviceId, null!)));
     }
 
     [Fact]
     public void NullSignatureFails()
     {
         using var key = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
-        var verifier = VerifierWith(DeviceId, key);
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
+        var verifier = VerifierWith(_deviceId, key);
 
         Assert.False(verifier.Verify(form, null!));
     }
@@ -109,9 +109,9 @@ public sealed class OwnerKeyApprovalVerifierTests
     public void EmptyFormFails()
     {
         using var key = NewKey();
-        var verifier = VerifierWith(DeviceId, key);
+        var verifier = VerifierWith(_deviceId, key);
 
-        Assert.False(verifier.Verify(ReadOnlySpan<byte>.Empty, Signed(key, [1, 2, 3], DeviceId)));
+        Assert.False(verifier.Verify(ReadOnlySpan<byte>.Empty, Signed(key, [1, 2, 3], _deviceId)));
     }
 
     [Theory]
@@ -124,7 +124,7 @@ public sealed class OwnerKeyApprovalVerifierTests
     public void MalformedKeyIdFails(string keyId)
     {
         using var key = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
         var registry = new FakeRegistry(new OwnerDeviceKey("owner", keyId, key.ExportSubjectPublicKeyInfo()));
 
         Assert.False(new OwnerKeyApprovalVerifier(registry).Verify(form, Signed(key, form, keyId)));
@@ -134,8 +134,8 @@ public sealed class OwnerKeyApprovalVerifierTests
     public void NullSignerKeyIdFails()
     {
         using var key = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
-        var verifier = VerifierWith(DeviceId, key);
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
+        var verifier = VerifierWith(_deviceId, key);
 
         Assert.False(verifier.Verify(form, new OwnerApprovalSignature(null!, new byte[64])));
     }
@@ -144,20 +144,20 @@ public sealed class OwnerKeyApprovalVerifierTests
     public void RegistryThatThrowsFailsClosed()
     {
         using var key = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
         var verifier = new OwnerKeyApprovalVerifier(new ThrowingRegistry());
 
-        Assert.False(verifier.Verify(form, Signed(key, form, DeviceId)));
+        Assert.False(verifier.Verify(form, Signed(key, form, _deviceId)));
     }
 
     [Fact]
     public void MalformedPublicKeyFailsClosed()
     {
         using var key = NewKey();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
-        var registry = new FakeRegistry(new OwnerDeviceKey("owner", DeviceId, [1, 2, 3]));
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
+        var registry = new FakeRegistry(new OwnerDeviceKey("owner", _deviceId, [1, 2, 3]));
 
-        Assert.False(new OwnerKeyApprovalVerifier(registry).Verify(form, Signed(key, form, DeviceId)));
+        Assert.False(new OwnerKeyApprovalVerifier(registry).Verify(form, Signed(key, form, _deviceId)));
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public sealed class OwnerKeyApprovalVerifierTests
     {
         using var key = NewKey();
         var services = new ServiceCollection();
-        services.AddSingleton<IOwnerKeyRegistry>(new FakeRegistry(new OwnerDeviceKey("owner", DeviceId, key.ExportSubjectPublicKeyInfo())));
+        services.AddSingleton<IOwnerKeyRegistry>(new FakeRegistry(new OwnerDeviceKey("owner", _deviceId, key.ExportSubjectPublicKeyInfo())));
         services.AddSingleton<IOwnerApprovalVerifier>(new DenyAllVerifier());
 
         new InstallOwnerApprovalComponent().AddServices(services, new ConfigurationBuilder().Build());
@@ -174,8 +174,8 @@ public sealed class OwnerKeyApprovalVerifierTests
         var verifier = provider.GetRequiredService<IOwnerApprovalVerifier>();
         Assert.IsType<OwnerKeyApprovalVerifier>(verifier);
 
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
-        Assert.True(verifier.Verify(form, Signed(key, form, DeviceId)));
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
+        Assert.True(verifier.Verify(form, Signed(key, form, _deviceId)));
     }
 
     [Fact]
@@ -191,30 +191,30 @@ public sealed class OwnerKeyApprovalVerifierTests
     {
         using var registered = NewKey();
         using var unregistered = NewKey();
-        var verifier = VerifierWith(DeviceId, registered);
+        var verifier = VerifierWith(_deviceId, registered);
         var package = NewPackage();
-        var form = ModuleApprovalForm.Build(ModuleId, Version, PublisherId, Permissions);
+        var form = ModuleApprovalForm.Build(_moduleId, _version, _publisherId, _permissions);
         var digest = Convert.ToHexStringLower(SHA256.HashData(form));
 
         var good = new ModulePermissionApprovalRecord(
-            ModuleId, Version, Permissions, digest, DeviceId,
-            Signed(registered, form, DeviceId).Signature, "owner", DateTimeOffset.UnixEpoch);
+            _moduleId, _version, _permissions, digest, _deviceId,
+            Signed(registered, form, _deviceId).Signature, "owner", DateTimeOffset.UnixEpoch);
         var forged = new ModulePermissionApprovalRecord(
-            ModuleId, Version, Permissions, digest, DeviceId,
-            Signed(unregistered, form, DeviceId).Signature, "owner", DateTimeOffset.UnixEpoch);
+            _moduleId, _version, _permissions, digest, _deviceId,
+            Signed(unregistered, form, _deviceId).Signature, "owner", DateTimeOffset.UnixEpoch);
 
         var granted = ModuleApprovalCheck.ApprovedFor(package, [good], verifier);
-        Assert.Equal(Permissions.Order().ToArray(), granted.Order().ToArray());
+        Assert.Equal(_permissions.Order().ToArray(), granted.Order().ToArray());
 
         var none = ModuleApprovalCheck.ApprovedFor(package, [forged], verifier);
         Assert.Empty(none);
     }
 
     private static ModulePackage NewPackage() => new(
-        ModuleId,
-        Version,
-        PublisherId,
-        new HashSet<string>(Permissions, StringComparer.Ordinal),
+        _moduleId,
+        _version,
+        _publisherId,
+        new HashSet<string>(_permissions, StringComparer.Ordinal),
         new string('a', 64),
         "publisher-key",
         new HostRequirements(HostRequirements.CurrentSchemaVersion, ["windows"], ["x64"], []),
@@ -230,10 +230,10 @@ public sealed class OwnerKeyApprovalVerifierTests
 
     private sealed class FakeRegistry(params OwnerDeviceKey[] keys) : IOwnerKeyRegistry
     {
-        private readonly Dictionary<string, OwnerDeviceKey> byDevice = keys.ToDictionary(k => k.DeviceId, StringComparer.Ordinal);
+        private readonly Dictionary<string, OwnerDeviceKey> _byDevice = keys.ToDictionary(k => k.DeviceId, StringComparer.Ordinal);
 
         public Task<OwnerDeviceKey?> FindAsync(string deviceId, CancellationToken ct = default) =>
-            Task.FromResult(byDevice.GetValueOrDefault(deviceId));
+            Task.FromResult(_byDevice.GetValueOrDefault(deviceId));
     }
 
     private sealed class ThrowingRegistry : IOwnerKeyRegistry

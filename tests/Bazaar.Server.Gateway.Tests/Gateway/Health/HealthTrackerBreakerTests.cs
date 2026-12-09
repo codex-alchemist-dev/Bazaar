@@ -1,8 +1,8 @@
 using Bazaar.Contracts.Gateway;
 using Bazaar.Server.Gateway.Health;
+using Cdax.Testing;
 using BreakerState = Cdax.Kodo.Probes.BreakerState;
 using KodoBreaker = Cdax.Kodo.Probes.CircuitBreaker;
-using Cdax.Testing;
 
 namespace Bazaar.Server.Tests.Gateway.Health;
 

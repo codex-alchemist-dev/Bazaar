@@ -1,6 +1,6 @@
+using System.Globalization;
 using Bazaar.Degradation;
 using Bazaar.Http.RateLimiting;
-using System.Globalization;
 using Bazaar.Server.Wire.Connection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;

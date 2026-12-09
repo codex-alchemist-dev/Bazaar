@@ -1,10 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.VisualTree;
-using Bazaar.Client.Constellation.Abstractions;
-using Bazaar.Contracts.Graph;
 using Bazaar.Client.Constellation;
+using Bazaar.Client.Constellation.Abstractions;
 using Bazaar.Constellation.Rendering;
+using Bazaar.Contracts.Graph;
 using Bazaar.Contracts.Panes;
 using Cdax.Constellation.Renderer;
 using Cdax.Constellation.Renderer.Core;

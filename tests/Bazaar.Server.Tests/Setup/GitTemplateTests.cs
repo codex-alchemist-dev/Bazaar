@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Text;
 using Bazaar.Server.Setup;
-using Bazaar.Setup.Naming;
 using Bazaar.Server.Setup.Host;
+using Bazaar.Setup.Naming;
 using Cdax.Setup;
 
 namespace Bazaar.Server.Tests.Setup;

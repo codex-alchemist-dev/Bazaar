@@ -1,10 +1,10 @@
 using Bazaar.Server.Modules.Health;
 using Bazaar.Server.Portability.KanbanTarget;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Cdax.Core;
 using Cdax.Core.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Portability.KanbanTarget.RyuseiFuda;
 

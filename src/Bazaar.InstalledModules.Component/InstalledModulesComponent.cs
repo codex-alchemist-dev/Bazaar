@@ -1,6 +1,6 @@
-using Cdax.Kodo.Modules;
 using Cdax.Core;
 using Cdax.Core.Hosting;
+using Cdax.Kodo.Modules;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

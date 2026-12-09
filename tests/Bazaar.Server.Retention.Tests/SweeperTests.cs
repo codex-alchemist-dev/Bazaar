@@ -1,7 +1,7 @@
 using Bazaar.Erasure.Abstractions;
-using Cdax.Jobs;
 using Bazaar.Server.Retention;
 using Bazaar.Server.Security.Audit;
+using Cdax.Jobs;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

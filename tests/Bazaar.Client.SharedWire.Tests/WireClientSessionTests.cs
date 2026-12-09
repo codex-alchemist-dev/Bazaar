@@ -9,7 +9,7 @@ namespace Bazaar.Client.SharedWire.Tests;
 /// <summary>WireClient session behaviour against a scripted socket: a close that ends the session, a silent server, and stream drops.</summary>
 public sealed class WireClientSessionTests
 {
-    private static readonly IWireCodec Codec = new JsonWireCodec();
+    private static readonly IWireCodec _codec = new JsonWireCodec();
 
     private sealed class ScriptedConnection(Queue<WireReceive> script, List<byte[]> sent) : IWireConnection
     {
@@ -52,16 +52,16 @@ public sealed class WireClientSessionTests
 
     private static WireReceive WelcomeFrame()
     {
-        var welcome = new Welcome(1, 0, Codec.Name, Guid.Empty, DateTimeOffset.UnixEpoch, 30, 90,
+        var welcome = new Welcome(1, 0, _codec.Name, Guid.Empty, DateTimeOffset.UnixEpoch, 30, 90,
             new WireLimits(1 << 20, 32, 200), [], 0, null, null);
-        var env = new Envelope(1, WireTypes.Welcome, EnvelopeKind.Response, "h", null, null, null, null, Codec.EncodePayload(welcome));
+        var env = new Envelope(1, WireTypes.Welcome, EnvelopeKind.Response, "h", null, null, null, null, _codec.EncodePayload(welcome));
         var buffer = new ArrayBufferWriter<byte>();
-        Codec.Encode(env, buffer);
+        _codec.Encode(env, buffer);
         return WireReceive.Data(buffer.WrittenMemory.ToArray());
     }
 
     private static WireClient Client(ScriptedFactory factory, TimeSpan? handshake = null) =>
-        new(factory, Codec, new MemoryCursors(), new WireClientOptions
+        new(factory, _codec, new MemoryCursors(), new WireClientOptions
         {
             DeviceId = "device-1",
             DeviceClass = "test",
@@ -125,9 +125,9 @@ public sealed class WireClientSessionTests
     {
         var gc = Guid.Parse("00000000-0000-0000-0000-0000000000c1");
         var message = new WireGcMessage(gc, 1, 1, Guid.NewGuid(), Guid.NewGuid(), "hi", DateTimeOffset.UnixEpoch, false, [], null);
-        var env = new Envelope(1, WireTypes.GcMessage, EnvelopeKind.Event, null, null, WireStreams.Gc(gc), null, null, Codec.EncodePayload(message));
+        var env = new Envelope(1, WireTypes.GcMessage, EnvelopeKind.Event, null, null, WireStreams.Gc(gc), null, null, _codec.EncodePayload(message));
         var buffer = new ArrayBufferWriter<byte>();
-        Codec.Encode(env, buffer);
+        _codec.Encode(env, buffer);
 
         // The server delivers a message on a stream that was never subscribed (or was revoked): it must not reach the caller.
         var factory = new ScriptedFactory(WelcomeFrame(), WireReceive.Data(buffer.WrittenMemory.ToArray()));

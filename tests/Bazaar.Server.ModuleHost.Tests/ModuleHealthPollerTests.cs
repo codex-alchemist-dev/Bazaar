@@ -1,7 +1,7 @@
 using Bazaar.ModulePermissions;
 using Bazaar.Server.ModuleHost;
-using Cdax.Kodo.Modules;
 using Cdax.Core;
+using Cdax.Kodo.Modules;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 

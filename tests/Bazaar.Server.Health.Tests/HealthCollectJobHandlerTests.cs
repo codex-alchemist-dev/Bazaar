@@ -1,5 +1,5 @@
-using Cdax.Jobs;
 using Bazaar.Server.Health.Metrics;
+using Cdax.Jobs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 

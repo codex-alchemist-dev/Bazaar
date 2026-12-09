@@ -1,6 +1,6 @@
 using Bazaar.Server.Modules.Health;
-using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.VmGuestNonce;
+using Bazaar.Server.Vms.Lifecycle;
 using Bazaar.Server.VmTransport;
 using Cdax.Core;
 using Cdax.Core.Hosting;

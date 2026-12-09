@@ -1,5 +1,5 @@
-using Bazaar.Server.Alerts;
 using Bazaar.Server.AgentSafety.AutoContainment;
+using Bazaar.Server.Alerts;
 using Bazaar.Server.AuditAnomaly.Alerts;
 using Bazaar.Server.AuditAnomaly.KillSwitch;
 using Bazaar.Server.AuditAnomaly.Postgres;
@@ -38,7 +38,7 @@ public sealed class AdapterTests
             Task.FromResult(new ContainmentReleaseResult(Outcome));
     }
 
-    private static readonly ContainmentActions Any = ContainmentActions.RevokeLeases;
+    private static readonly ContainmentActions _any = ContainmentActions.RevokeLeases;
 
     [Fact]
     public async Task Alert_goes_out_with_tier_and_ids_only()
@@ -61,7 +61,7 @@ public sealed class AdapterTests
     {
         var stop = new Stop();
         var port = new KillSwitchContainmentPort(stop, null!, new AmbientReleaseRequestSource());
-        await port.ApplyAsync(new ContainmentTarget(ContainmentScope.Agent, "a1"), Any, TestContext.Current.CancellationToken);
+        await port.ApplyAsync(new ContainmentTarget(ContainmentScope.Agent, "a1"), _any, TestContext.Current.CancellationToken);
         Assert.Equal(["a1"], stop.Engaged);
     }
 
@@ -69,14 +69,14 @@ public sealed class AdapterTests
     public async Task Session_scope_is_refused()
     {
         var port = new KillSwitchContainmentPort(new Stop(), null!, new AmbientReleaseRequestSource());
-        await Assert.ThrowsAsync<NotSupportedException>(() => port.ApplyAsync(new ContainmentTarget(ContainmentScope.Session, "s1"), Any, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<NotSupportedException>(() => port.ApplyAsync(new ContainmentTarget(ContainmentScope.Session, "s1"), _any, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task Restore_needs_a_presented_release()
     {
         var port = new KillSwitchContainmentPort(new Stop(), null!, new AmbientReleaseRequestSource());
-        await Assert.ThrowsAsync<InvalidOperationException>(() => port.RestoreAsync(new ContainmentTarget(ContainmentScope.Agent, "a1"), Any, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => port.RestoreAsync(new ContainmentTarget(ContainmentScope.Agent, "a1"), _any, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -87,9 +87,9 @@ public sealed class AdapterTests
         var port = new KillSwitchContainmentPort(stop, null!, releases);
         using var _ = releases.Present(new ContainmentReleaseRequest("a1", "d", [1], DateTimeOffset.UtcNow.AddMinutes(1), [2]));
         var target = new ContainmentTarget(ContainmentScope.Agent, "a1");
-        await Assert.ThrowsAsync<InvalidOperationException>(() => port.RestoreAsync(target, Any, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => port.RestoreAsync(target, _any, TestContext.Current.CancellationToken));
         stop.Outcome = ContainmentReleaseOutcome.Released;
-        await port.RestoreAsync(target, Any, TestContext.Current.CancellationToken);
+        await port.RestoreAsync(target, _any, TestContext.Current.CancellationToken);
     }
 
     [Fact]

@@ -48,7 +48,7 @@ public sealed class DashboardShell
         _actions = actions;
     }
 
-    private const int OpenAlertLimit = 50;
+    private const int _openAlertLimit = 50;
 
     public MenuBarState Menu { get; } = new(DefaultMenus.Create());
 
@@ -72,7 +72,7 @@ public sealed class DashboardShell
         var status = await SoftPort.TryAsync(_ports.Status, (source, token) => source.GetAsync(token), ct).ConfigureAwait(false);
         var kodo = await SoftPort.TryAsync(_ports.Kodo, (source, token) => source.GetAsync(token), ct).ConfigureAwait(false);
         var events = await OpsScreens.ReadEventsAsync(_ports, _rows, ct).ConfigureAwait(false) ?? [];
-        var openAlerts = await SoftPort.TryAsync(_ports.OpenAlerts, (source, token) => source.ReadOpenAsync(OpenAlertLimit, token), ct).ConfigureAwait(false);
+        var openAlerts = await SoftPort.TryAsync(_ports.OpenAlerts, (source, token) => source.ReadOpenAsync(_openAlertLimit, token), ct).ConfigureAwait(false);
         var overview = HealthOverviewBuilder.Build(status, kodo, events, now, _zone, openAlerts);
         var bell = Alerts.Observe(overview.SeriousItems);
         Alerts.ObserveWins(events);

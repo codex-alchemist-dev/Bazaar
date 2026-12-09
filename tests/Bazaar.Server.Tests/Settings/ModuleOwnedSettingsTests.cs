@@ -1,11 +1,11 @@
-using Cdax.Core;
 using Bazaar.Archive.Book;
 using Bazaar.Server.Analytics;
 using Bazaar.Server.Council;
 using Bazaar.Server.GeneticMemory.Abstractions;
-using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Health;
+using Bazaar.Server.Hive.Abstractions;
 using Bazaar.Server.Settings;
+using Cdax.Core;
 using Cdax.Settings;
 
 namespace Bazaar.Server.Tests.Settings;

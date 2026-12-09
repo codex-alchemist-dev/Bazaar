@@ -21,7 +21,7 @@ public sealed class CodingPermissionsGitComponent : ICdaxModule
         SoftDependsOn: ["agent-turns", "approvals", "coding-permissions", "identity", "security"],
         Provides: ["coding-permissions:provider:git"],
         Description: "Push permission gate, owner approval filing and push session records for the coding harness.",
-        Tags: ["coding","permissions","git","provider"]);
+        Tags: ["coding", "permissions", "git", "provider"]);
 
     /// <inheritdoc />
     public ComponentManifest Manifest => ManifestDefinition;

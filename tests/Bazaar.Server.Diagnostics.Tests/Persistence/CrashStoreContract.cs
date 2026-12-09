@@ -1,8 +1,8 @@
-using Bazaar.Contracts.Telemetry;
 using System.Collections.Immutable;
+using Bazaar.Contracts.Telemetry;
+using Bazaar.Diagnostics.Ingestion;
 using Cdax.Telemetry.Fingerprinting;
 using Cdax.Telemetry.Grouping;
-using Bazaar.Diagnostics.Ingestion;
 
 namespace Bazaar.Server.Diagnostics.Tests.Persistence;
 

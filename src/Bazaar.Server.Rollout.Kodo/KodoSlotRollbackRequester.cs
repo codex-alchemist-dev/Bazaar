@@ -22,10 +22,10 @@ public sealed class KodoSlotRollbackRequester(
     /// <summary>The caller kind the Responder's audit shows.</summary>
     public const string CallerKind = "rollout";
 
-    private static readonly Guid CallerId = new("7c1f2a54-3b0e-4f6d-9a58-0d4e6b1c8a21");
+    private static readonly Guid _callerId = new("7c1f2a54-3b0e-4f6d-9a58-0d4e6b1c8a21");
 
     // Lets a request whose approval expired start a fresh one, while a resend inside the window stays the same request.
-    private static readonly TimeSpan KeyWindow = TimeSpan.FromHours(6);
+    private static readonly TimeSpan _keyWindow = TimeSpan.FromHours(6);
 
     /// <inheritdoc />
     public async ValueTask<RolloutRollbackOutcome> RequestRollbackAsync(RolloutRollbackRequest request, CancellationToken cancellationToken)
@@ -45,7 +45,7 @@ public sealed class KodoSlotRollbackRequester(
         }
 
         KodoControlOutcome outcome = await handler.HandleAsync(
-            new KodoControlRequest(Control, KeyFor(request.ReleaseId, time.GetUtcNow()), new KodoCaller(CallerId, CallerKind)),
+            new KodoControlRequest(Control, KeyFor(request.ReleaseId, time.GetUtcNow()), new KodoCaller(_callerId, CallerKind)),
             cancellationToken).ConfigureAwait(false);
         return Map(outcome);
     }
@@ -66,6 +66,6 @@ public sealed class KodoSlotRollbackRequester(
             id = id[..80];
         }
 
-        return $"rollout-{id}-{now.ToUnixTimeSeconds() / (long)KeyWindow.TotalSeconds}";
+        return $"rollout-{id}-{now.ToUnixTimeSeconds() / (long)_keyWindow.TotalSeconds}";
     }
 }

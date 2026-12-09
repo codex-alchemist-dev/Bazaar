@@ -2,8 +2,8 @@ using Bazaar.Server.BrowserPool.Abstractions;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
-using Microsoft.Extensions.Configuration;
 using Cdax.Settings;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
