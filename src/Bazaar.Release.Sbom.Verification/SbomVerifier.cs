@@ -99,7 +99,9 @@ public sealed class EcdsaP256EnvelopeChecker : ISbomSignatureChecker
         {
             using var key = ECDsa.Create();
             key.ImportSubjectPublicKeyInfo(_spki, out _);
-            return key.VerifyHash(digest, envelope[6..], DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+            // Identity's engine signs the message it is given with SHA-256 (ECDSA over SHA-256 of the message), and the feed hands it a digest as
+            // the message. So the signed bytes are SHA-256 of the digest, the same rule as EcdsaEnvelopeSignatureVerifier in Bazaar.Updates.
+            return key.VerifyData(digest, envelope[6..], HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
         }
         catch (CryptographicException)
         {
