@@ -405,6 +405,7 @@
     { "type": "Bazaar.Server.VmEgress.Nftables.NftablesEgressComponent", "assembly": "Bazaar.Server.VmEgress.Nftables", "os": ["linux"] },
     { "type": "Bazaar.Server.VmEgress.Approvals.VmEgressApprovalsComponent", "assembly": "Bazaar.Server.VmEgress.Approvals" },
     { "type": "Bazaar.Server.VmEgress.Approvals.Security.VmEgressApprovalsSecurityComponent", "assembly": "Bazaar.Server.VmEgress.Approvals.Security" },
+    { "type": "Bazaar.Server.VmEgress.CredentialInjection.CredentialInjectionComponent", "assembly": "Bazaar.Server.VmEgress.CredentialInjection" },
     { "type": "Bazaar.Server.VmMounts.Providers.VmMountsProvidersComponent", "assembly": "Bazaar.Server.VmMounts.Providers" },
     { "type": "Bazaar.Server.VmTransport.VmTransportComponent", "assembly": "Bazaar.Server.VmTransport" },
     { "type": "Bazaar.Server.VmTransport.HyperVSocket.HyperVSocketTransportComponent", "assembly": "Bazaar.Server.VmTransport.HyperVSocket", "os": ["windows"] },

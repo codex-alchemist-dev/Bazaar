@@ -26,10 +26,13 @@ internal static partial class SetupDatabase
     /// <summary>Only common 0002 (gateway tables), 0003 (setting) and 0004 (audit_log) of the server's files.</summary>
     private sealed class AuditOnly(IMigrationSource inner) : IMigrationSource
     {
-        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common];
+        // audit/0003 adds audit_log.on_behalf_of and hash_format, which the audit writer now inserts.
+        private const string AuditNamespace = "audit";
+
+        public IReadOnlyList<string> Namespaces() => [BazaarMigrationNamespaces.Common, AuditNamespace];
 
         public IReadOnlyList<MigrationFile> Load(string ns) =>
-            ns == BazaarMigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version is 2 or 3 or 4)] : [];
+            ns == AuditNamespace ? [.. inner.Load(ns)] : ns == BazaarMigrationNamespaces.Common ? [.. inner.Load(ns).Where(f => f.Version is 2 or 3 or 4)] : [];
     }
 
     private sealed class TwoSources(IMigrationSource first, IMigrationSource second) : IMigrationSource

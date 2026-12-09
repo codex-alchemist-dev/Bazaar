@@ -43,7 +43,9 @@ public sealed class ApprovalRoleTests
         SkipWithoutDatabase();
         await using var db = await ApprovalTestDb.CreateAsync(Ct);
         var id = Guid.NewGuid();
-        await new PostgresApprovalStore(db.DataSource, ApprovalTestDb.NewSealer()).InsertAsync(new ApprovalRequest(
+        // One sealer for the write and the read: each NewSealer() holds its own data keys, so a second one cannot open what the first sealed.
+        var sealer = ApprovalTestDb.NewSealer();
+        await new PostgresApprovalStore(db.DataSource, sealer).InsertAsync(new ApprovalRequest(
             Id: id,
             AgentId: "agent:charles",
             SessionId: Guid.NewGuid(),
@@ -67,7 +69,7 @@ public sealed class ApprovalRoleTests
         Assert.Equal("42501", ex.SqlState); // insufficient_privilege
 
         // The refused statement had no effect, and the runtime role can still read the row through the store.
-        Assert.NotNull(await new PostgresApprovalStore(app, ApprovalTestDb.NewSealer()).GetAsync(id, Ct));
+        Assert.NotNull(await new PostgresApprovalStore(app, sealer).GetAsync(id, Ct));
     }
 
     private static async Task<string> ScalarTextAsync(NpgsqlDataSource ds, string sql)

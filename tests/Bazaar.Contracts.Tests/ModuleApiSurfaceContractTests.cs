@@ -8,7 +8,7 @@ public sealed class ContractsApiSurfaceContract : ModuleApiSurfaceContractTests
 {
     protected override Assembly ModuleAssembly => typeof(Bazaar.Contracts.AssemblyMarker).Assembly;
 
-    protected override ModuleApiVersion ApiVersion => new(1, 1, 0);
+    protected override ModuleApiVersion ApiVersion => new(1, 2, 0);
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("Bazaar.Contracts");
 }

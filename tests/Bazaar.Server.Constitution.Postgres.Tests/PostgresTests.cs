@@ -119,21 +119,6 @@ public sealed class PostgresConstitutionAckTests(ConstitutionDb db) : IClassFixt
     }
 
     [Fact]
-    public async Task The_accepted_source_is_null_with_no_acceptance_and_the_newest_with_rows()
-    {
-        SkipWithoutDatabase();
-        var ct = TestContext.Current.CancellationToken;
-        var source = new PostgresAcceptedConstitutionSource(db.DataSource);
-
-        Assert.Null(await source.GetAcceptedCommitAsync(ct));
-
-        await db.AcceptAsync(_first, _owner, _t0);
-        await db.AcceptAsync(_second, _owner, _t0.AddDays(1));
-
-        Assert.Equal(_second, await source.GetAcceptedCommitAsync(ct));
-    }
-
-    [Fact]
     public async Task The_service_over_real_stores_gates_each_soul_on_the_commit_in_force()
     {
         SkipWithoutDatabase();
@@ -161,5 +146,36 @@ public sealed class PostgresConstitutionAckTests(ConstitutionDb db) : IClassFixt
 
         var reallowed = await service.CheckActivationAsync(soul, ct);
         Assert.Equal(new ConstitutionGateDecision(true, ConstitutionGateReason.None, _second), reallowed);
+    }
+}
+
+/// <summary>
+/// The accepted-commit source over the real table. Its own class and so its own database: "no acceptance yet" is only true on a database
+/// no other test has written an acceptance to, and the tests of one class share theirs in any order.
+/// </summary>
+public sealed class PostgresAcceptedConstitutionSourceTests(ConstitutionDb db) : IClassFixture<ConstitutionDb>
+{
+    private const string _first = "1111111111111111111111111111111111111111";
+    private const string _second = "2222222222222222222222222222222222222222";
+
+    private static readonly Guid _owner = Guid.Parse("00000000-0000-7000-8000-00000000000f");
+    private static readonly DateTimeOffset _t0 = new(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
+
+    private static void SkipWithoutDatabase() =>
+        Assert.SkipWhen(PgSource.IsUnsupportedHost, "Windows without BAZAAR_TEST_PG: no test PostgreSQL available.");
+
+    [Fact]
+    public async Task The_accepted_source_is_null_with_no_acceptance_and_the_newest_with_rows()
+    {
+        SkipWithoutDatabase();
+        var ct = TestContext.Current.CancellationToken;
+        var source = new PostgresAcceptedConstitutionSource(db.DataSource);
+
+        Assert.Null(await source.GetAcceptedCommitAsync(ct));
+
+        await db.AcceptAsync(_first, _owner, _t0);
+        await db.AcceptAsync(_second, _owner, _t0.AddDays(1));
+
+        Assert.Equal(_second, await source.GetAcceptedCommitAsync(ct));
     }
 }

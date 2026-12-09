@@ -41,6 +41,14 @@ public sealed class KanbanComponent : ICdaxModule
         SessionRoles.Actor,
         new RateRule(60, TimeSpan.FromHours(1)));
 
+    /// <summary>The policy entry for <c>kanban.add_criteria</c> (doc 15, Enforcement): writing the acceptance list of a task that has not started.</summary>
+    public static ToolCapability AddCriteriaCapability { get; } = new(
+        KanbanAddCriteriaTool.ToolName,
+        ToolTier.AutonomousWithNotice,
+        CapabilityClass.Exec,
+        SessionRoles.Actor,
+        new RateRule(30, TimeSpan.FromHours(1)));
+
     public ComponentManifest Manifest => ManifestDefinition;
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
@@ -67,6 +75,11 @@ public sealed class KanbanComponent : ICdaxModule
         services.AddSingleton(sp => new ToolRegistration(KanbanTransitionTool.ToolName, sp.GetRequiredService<KanbanTransitionTool>()));
         services.AddSingleton(TransitionCapability);
         services.AddSingleton(KanbanTransitionTool.Definition);
+        // Acceptance list (doc 12, Acceptance contract [PROPOSED]): the planner's tool. No tool sets a pass flag.
+        services.TryAddSingleton<KanbanAddCriteriaTool>();
+        services.AddSingleton(sp => new ToolRegistration(KanbanAddCriteriaTool.ToolName, sp.GetRequiredService<KanbanAddCriteriaTool>()));
+        services.AddSingleton(AddCriteriaCapability);
+        services.AddSingleton(KanbanAddCriteriaTool.Definition);
 
         // The assignment-wake context source and reply target (doc 12, Assignment wake) read the card from the database, so the storage
         // provider registers them (Bazaar.RyuseiFuda.Postgres).
@@ -83,6 +96,7 @@ public sealed class KanbanComponent : ICdaxModule
         services.AddSingleton<IWireRequestHandler, BoardCreateHandler>();
         services.AddSingleton<IWireRequestHandler, BoardCardCreateHandler>();
         services.AddSingleton<IWireRequestHandler, BoardEdgeHandler>();
+        services.AddSingleton<IWireRequestHandler, BoardCriteriaAddHandler>();
 
         // Deadline scanner (doc 12, WP11): the job handler the poller runs for kanban.deadline_scan.
         var deadline = new DeadlineScanOptions();
