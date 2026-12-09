@@ -24,6 +24,8 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Interrupts.Postgres\Bazaar.Server.Interrupts.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Mirror.Postgres\Bazaar.Server.Mirror.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Council.Postgres\Bazaar.Server.Council.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Diagnostics.Postgres\Bazaar.Server.Diagnostics.Postgres.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Server.Diagnostics.Adapters\Bazaar.Server.Diagnostics.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Sql\Bazaar.Server.Sql.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations\Bazaar.Server.Data.Migrations.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Data.Migrations.Abstractions\Bazaar.Server.Data.Migrations.Abstractions.csproj" />

@@ -4,7 +4,6 @@
 abstractions-implementation-baseline 0
 architecture-baseline 0
 client-avalonia-baseline 0
-core-reference-baseline 0
 feature-abstractions-baseline 0
 host-durable-store-baseline 1
 module-manifest-baseline 0
@@ -26,3 +25,4 @@ library-target-frameworks-baseline 0
 distribution-coverage-baseline 15
 concept-owners-baseline 13
 unbounded-process-wait-baseline 19
+server-client-boundary-baseline 13

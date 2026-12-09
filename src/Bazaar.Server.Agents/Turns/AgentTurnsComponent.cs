@@ -69,6 +69,25 @@ public sealed class AgentTurnsComponent : ICdaxModule
 
     // TODO(component): the agent turn tables stay in common/0010_agent_runtime.sql until the migration namespaces move. Do not
     // add a second migration for this component here.
+    /// <summary>Shortest agent lease an operator may set.</summary>
+    public const int MinLeaseSeconds = 5;
+
+    internal static TimeSpan LeaseFrom(IConfiguration configuration)
+    {
+        var raw = configuration["Bazaar:Turns:LeaseSeconds"];
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return new TurnRunnerOptions().LeaseDuration;
+        }
+
+        if (!int.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var seconds) || seconds < MinLeaseSeconds)
+        {
+            throw new InvalidOperationException($"Bazaar:Turns:LeaseSeconds must be a whole number of at least {MinLeaseSeconds} (got '{raw}').");
+        }
+
+        return TimeSpan.FromSeconds(seconds);
+    }
+
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -76,7 +95,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
         ArgumentNullException.ThrowIfNull(configuration);
 
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, AgentRuntimeSettingContribution>());
-        services.TryAddSingleton(new TurnRunnerOptions());
+        // Bazaar:Turns:LeaseSeconds is the agent lease length (doc 06, "Concurrency and recovery"): how long a dead holder's lease stands before
+        // recovery may take it. The runner renews it before every model and tool call, so it only has to outlast the longest single call.
+        services.TryAddSingleton(new TurnRunnerOptions { LeaseDuration = LeaseFrom(configuration) });
         services.TryAddSingleton(new SubagentOptions());
 
         // The tool registry is built from every ToolRegistration a component adds. With none registered it is empty, so

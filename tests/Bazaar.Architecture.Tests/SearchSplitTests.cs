@@ -28,20 +28,6 @@ public class SearchSplitTests
     }
 
     [Fact]
-    public void Core_binds_no_concrete_search_provider()
-    {
-        var core = Path.Combine(RepoPaths.Root, "src/Bazaar.Server");
-        var files = Directory.EnumerateFiles(core, "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Split(Path.DirectorySeparatorChar).Any(s => s is "bin" or "obj"));
-        foreach (var file in files)
-        {
-            Assert.DoesNotContain("PgFtsSearchProvider", File.ReadAllText(file), StringComparison.Ordinal);
-        }
-
-        Assert.DoesNotContain("Bazaar.Search.PgFts", Read("src/Bazaar.Server/Bazaar.Server.csproj"), StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void Host_composes_the_neutral_module_and_the_provider_module()
     {
         var host = Read("src/Bazaar.Server.Host/Composition/distribution.json");

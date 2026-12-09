@@ -34,8 +34,12 @@ public sealed class CatalogueComponent : ICdaxModule
         services.AddModuleHealth(Manifest);
         services.AddBazaarCatalogue();
         // usage.price_stale_days (doc 23): an invalid Bazaar:Gateway:PriceTable:StaleDays fails the start, not the first cost read.
-        _ = PriceStaleDays.Parse(configuration?[PriceStaleDays.ConfigKey]);
+        var staleDays = PriceStaleDays.Parse(configuration?[PriceStaleDays.ConfigKey]);
         services.AddSingleton<ISettingContribution, CatalogueSettingContribution>();
+        // The live value: a change of usage.price_stale_days at run time reaches the cost calculators within the refresh interval.
+        services.TryAddSingleton<IPriceStaleDaysSource>(sp => sp.GetService<ISettingStore>() is { } store
+            ? new SettingsPriceStaleDays(store, staleDays, sp.GetService<TimeProvider>())
+            : new FixedPriceStaleDays(staleDays));
         // The dated price table (doc 23). The gateway and the Observatory both take it from here.
         services.TryAddSingleton(sp => PriceTables.Resolve(sp.GetService<IConfiguration>(), sp.GetService<IPriceTableStore>()));
     }
