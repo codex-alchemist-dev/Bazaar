@@ -384,7 +384,7 @@ internal sealed class ProxyRig : IAsyncDisposable
 
     public IPEndPoint Endpoint => Proxy.LocalEndPoint!;
 
-    public static ProxyRig Build(bool echo, string[] allow, Action<ScriptedResolver>? script = null, VmEgressOptions? options = null, ILocalAddressSource? localAddresses = null)
+    public static ProxyRig Build(bool echo, string[] allow, Action<ScriptedResolver>? script = null, VmEgressOptions? options = null, ILocalAddressSource? localAddresses = null, EgressDeciderPipeline? decider = null, IReadOnlyList<IProxyRequestFilter>? filters = null)
     {
         var upstream = new FakeUpstream(echo);
         var resolver = new ScriptedResolver();
@@ -394,7 +394,7 @@ internal sealed class ProxyRig : IAsyncDisposable
         var opts = options ?? new VmEgressOptions();
         var auditor = new EgressAuditor(audit, opts, TimeProvider.System);
         Assert.True(Allowlist.TryCompile(allow, out var list, out _));
-        var proxy = new AgentEgressProxy("agent-1", IPAddress.Loopback, 0, list, opts, auditor, null, resolver, connector, localAddresses ?? new FixedLocalAddresses());
+        var proxy = new AgentEgressProxy("agent-1", IPAddress.Loopback, 0, list, opts, auditor, filters, resolver, connector, localAddresses ?? new FixedLocalAddresses(), decider ?? TestDeciders.Floor(opts));
         proxy.Start();
         return new ProxyRig { Proxy = proxy, Upstream = upstream, Resolver = resolver, Connector = connector, Audit = audit };
     }
@@ -430,4 +430,57 @@ internal sealed class ProxyRig : IAsyncDisposable
 
         return condition();
     }
+}
+
+/// <summary>Taint source with a fixed answer.</summary>
+internal sealed class FixedTaint(bool hard) : IEgressRequestTaintSource
+{
+    public ValueTask<bool> IsHardTaintedAsync(string agentId, CancellationToken ct) => ValueTask.FromResult(hard);
+}
+
+/// <summary>Decider built from a delegate, counting calls.</summary>
+internal sealed class DelegateDecider(Func<EgressDecisionRequest, CancellationToken, ValueTask<EgressDecision>> decide) : IEgressDecider
+{
+    private int _calls;
+
+    public int Calls => Volatile.Read(ref _calls);
+
+    public List<EgressDecisionRequest> Seen { get; } = [];
+
+    public ValueTask<EgressDecision> DecideAsync(EgressDecisionRequest request, CancellationToken ct)
+    {
+        Interlocked.Increment(ref _calls);
+        lock (Seen)
+        {
+            Seen.Add(request);
+        }
+
+        return decide(request, ct);
+    }
+}
+
+internal sealed class ScriptedGate(Func<int, EgressApprovalState> answer) : IEgressApprovalGate
+{
+    private int _calls;
+
+    public int Calls => Volatile.Read(ref _calls);
+
+    public List<IReadOnlyList<string>> Additions { get; } = [];
+
+    public Task<EgressApprovalState> RequestGrowthAsync(string agentId, IReadOnlyList<string> additions, int tier, CancellationToken ct = default)
+    {
+        lock (Additions)
+        {
+            Additions.Add(additions);
+        }
+
+        return Task.FromResult(answer(Interlocked.Increment(ref _calls)));
+    }
+}
+
+internal static class TestDeciders
+{
+    /// <summary>Allows everything the allowlist allowed, like the shipped default.</summary>
+    public static EgressDeciderPipeline Floor(VmEgressOptions options) =>
+        new(new DelegateDecider((_, _) => ValueTask.FromResult(EgressDecision.Allow)), new FixedTaint(false), null, options, TimeProvider.System);
 }
