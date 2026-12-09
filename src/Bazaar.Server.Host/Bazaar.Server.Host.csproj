@@ -173,6 +173,7 @@
     <ProjectReference Include="..\Bazaar.Server.TimeMachine.Wire\Bazaar.Server.TimeMachine.Wire.csproj" />
     <ProjectReference Include="..\Bazaar.Server.TimeMachine.Postgres\Bazaar.Server.TimeMachine.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Playtest.Postgres\Bazaar.Server.Playtest.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Playtest.Host\Bazaar.Server.Playtest.Host.csproj" />
     <ProjectReference Include="..\Bazaar.Server.WhatIf.Postgres\Bazaar.Server.WhatIf.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcMetadata\Bazaar.Server.GcMetadata.csproj" />
     <ProjectReference Include="..\Bazaar.Server.GcMetadata.Postgres\Bazaar.Server.GcMetadata.Postgres.csproj" />
