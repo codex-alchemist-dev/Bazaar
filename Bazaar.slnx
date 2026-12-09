@@ -386,6 +386,7 @@
     <Project Path="src/Bazaar.Server.DataVolume.Linux/Bazaar.Server.DataVolume.Linux.csproj" />
     <Project Path="src/Bazaar.Server.DataVolume.Windows/Bazaar.Server.DataVolume.Windows.csproj" />
     <Project Path="src/Bazaar.Server.AuditAnomaly.Abstractions/Bazaar.Server.AuditAnomaly.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.AuditAnomaly.Biometric/Bazaar.Server.AuditAnomaly.Biometric.csproj" />
     <Project Path="src/Bazaar.Server.AuditAnomaly/Bazaar.Server.AuditAnomaly.csproj" />
     <Project Path="src/Bazaar.Server.ReadAudit/Bazaar.Server.ReadAudit.csproj" />
     <Project Path="src/Bazaar.Server.ReadAudit.Npgsql/Bazaar.Server.ReadAudit.Npgsql.csproj" />
@@ -1075,6 +1076,7 @@
     <Project Path="tests/Bazaar.Server.Providers.ClaudeCode.FakeCli/Bazaar.Server.Providers.ClaudeCode.FakeCli.csproj" />
     <Project Path="tests/Bazaar.Server.Providers.ClaudeCode.Windows.Tests/Bazaar.Server.Providers.ClaudeCode.Windows.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.AuditAnomaly.Tests/Bazaar.Server.AuditAnomaly.Tests.csproj" />
+    <Project Path="tests/Bazaar.Server.AuditAnomaly.Biometric.Tests/Bazaar.Server.AuditAnomaly.Biometric.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ReadAudit.Tests/Bazaar.Server.ReadAudit.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.ReadAudit.Npgsql.Tests/Bazaar.Server.ReadAudit.Npgsql.Tests.csproj" />
     <Project Path="tests/Bazaar.Server.Blobs.Tests/Bazaar.Server.Blobs.Tests.csproj" />
