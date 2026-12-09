@@ -17,6 +17,7 @@ public static class KodoIncidentsPostgresServiceCollectionExtensions
         services.TryAddSingleton<PgIncidentStore>(sp => new PgIncidentStore(sp.GetRequiredService<Npgsql.NpgsqlDataSource>()));
         services.TryAddSingleton<IIncidentStore>(sp => sp.GetRequiredService<PgIncidentStore>());
         services.TryAddSingleton<IIncidentJournal>(sp => sp.GetRequiredService<PgIncidentStore>());
+        services.TryAddSingleton<IIncidentLogReader>(sp => new PgIncidentLogReader(sp.GetRequiredService<Npgsql.NpgsqlDataSource>));
         return services;
     }
 }
