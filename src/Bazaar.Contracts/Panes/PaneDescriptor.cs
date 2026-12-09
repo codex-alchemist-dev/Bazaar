@@ -36,6 +36,9 @@ public static class PaneKinds
     /// <summary>RyuseiFuda owner board commands: create a board, pin a card, add or remove an edge (doc 12, Owner board commands).</summary>
     public const string RyuseiBoardCommands = "bazaar.ryusei-board-commands";
 
+    /// <summary>RyuseiFuda acceptance criteria: each card's criteria and who passed them (doc 12, Acceptance contract).</summary>
+    public const string RyuseiCriteria = "bazaar.ryusei-criteria";
+
     /// <summary>RyuseiFuda objective roadmap: phases, objectives and task progress (doc 38, layer 3).</summary>
     public const string Roadmap = "bazaar.roadmap";
 

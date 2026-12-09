@@ -81,6 +81,9 @@ public static class WireTypes
     /// <summary>Owner appends acceptance criteria to one Kanban card that has not started (doc 12, Acceptance contract). Answered with a <c>KanbanCriteriaAddReply</c>.</summary>
     public const string BoardCriteriaAdd = "board.criteria.add";
 
+    /// <summary>Owner reads the acceptance criteria and passes of one Kanban board (doc 12, Acceptance contract). Answered with a <c>KanbanCriteriaListReply</c>.</summary>
+    public const string BoardCriteriaList = "board.criteria.list";
+
     /// <summary>Owner pauses one RyuseiFuda trigger (doc 38, Layer 2). Answered with a <c>RyuseiTriggerChangeReply</c>.</summary>
     public const string RyuseiPause = "ryusei.trigger.pause";
 

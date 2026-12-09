@@ -1,14 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Bazaar wire payloads",
-  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:1f96da8738c2249ff946c26a3140cfde8d8448fd75552ed2a18a08b4cc51e96d. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
+  "description": "Payload shapes for the JSON and CBOR codecs, protocol 1.4, schema hash sha256:d2e54ed6c00e0f9e56d813a82a1b0923fee02bc52a3b633bacc505dce7674125. Unknown fields must be ignored by readers. Enums are the member name on CBOR and in JSON written as a string or, without a converter, as the number.",
   "x-protocol": { "major": 1, "minor": 4 },
-  "x-schemaHash": "sha256:1f96da8738c2249ff946c26a3140cfde8d8448fd75552ed2a18a08b4cc51e96d",
+  "x-schemaHash": "sha256:d2e54ed6c00e0f9e56d813a82a1b0923fee02bc52a3b633bacc505dce7674125",
   "x-messages": {
     "board.assign": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanAssignRequest" },
     "board.card.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCardCreateRequest" },
     "board.create": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanBoardCreateRequest" },
     "board.criteria.add": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCriteriaAddRequest" },
+    "board.criteria.list": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCriteriaListRequest" },
     "board.edge": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanEdgeRequest" },
     "board.move": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanMoveRequest" },
     "board.snapshot": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanBoardRequest" },
@@ -648,6 +649,15 @@
       "required": ["projectId", "gcId", "messageId", "title"],
       "additionalProperties": true
     },
+    "Bazaar.Contracts.Kanban.KanbanCardCriteria": {
+      "type": "object",
+      "properties": {
+        "cardId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "criteria": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCriterionView" } }
+      },
+      "required": ["cardId", "criteria"],
+      "additionalProperties": true
+    },
     "Bazaar.Contracts.Kanban.KanbanCriteriaAddReply": {
       "type": "object",
       "properties": {
@@ -668,6 +678,23 @@
       "required": ["projectId", "cardId", "criteria"],
       "additionalProperties": true
     },
+    "Bazaar.Contracts.Kanban.KanbanCriteriaListReply": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "cards": { "type": "array", "items": { "$ref": "#/$defs/Bazaar.Contracts.Kanban.KanbanCardCriteria" } }
+      },
+      "required": ["projectId", "cards"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanCriteriaListRequest": {
+      "type": "object",
+      "properties": {
+        "projectId": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }
+      },
+      "required": ["projectId"],
+      "additionalProperties": true
+    },
     "Bazaar.Contracts.Kanban.KanbanCriterionInput": {
       "type": "object",
       "properties": {
@@ -676,6 +703,22 @@
         "verifiedBy": { "type": "string" }
       },
       "required": ["text", "steps", "verifiedBy"],
+      "additionalProperties": true
+    },
+    "Bazaar.Contracts.Kanban.KanbanCriterionView": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" },
+        "position": { "type": "integer", "minimum": -2147483648, "maximum": 2147483647 },
+        "text": { "type": "string" },
+        "steps": { "type": "array", "items": { "type": "string" } },
+        "verifiedBy": { "type": "string" },
+        "passes": { "type": "boolean" },
+        "passedBy": { "anyOf": [ { "type": "string" }, { "type": "null" } ] },
+        "checkRunId": { "anyOf": [ { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$" }, { "type": "null" } ] },
+        "passedAt": { "anyOf": [ { "type": "string", "format": "date-time" }, { "type": "null" } ] }
+      },
+      "required": ["id", "position", "text", "steps", "verifiedBy", "passes"],
       "additionalProperties": true
     },
     "Bazaar.Contracts.Kanban.KanbanEdgeReply": {

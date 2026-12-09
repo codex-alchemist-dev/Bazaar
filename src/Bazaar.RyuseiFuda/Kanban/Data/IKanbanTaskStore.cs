@@ -89,6 +89,9 @@ public interface IKanbanTaskStore
     /// </summary>
     Task<AddCriteriaResult> AddCriteriaAsync(Guid taskId, IReadOnlyList<AcceptanceCriterionSpec> criteria, TaskActor actor, CancellationToken ct);
 
+    /// <summary>Every criterion of a project's tasks with its pass flag, by task then position. No locks.</summary>
+    Task<IReadOnlyList<AcceptanceCriterion>> ListCriteriaForProjectAsync(Guid projectId, CancellationToken ct);
+
     /// <summary>A task's criteria with their pass flags, in position order. No locks.</summary>
     Task<IReadOnlyList<AcceptanceCriterion>> ListCriteriaAsync(Guid taskId, CancellationToken ct);
 
