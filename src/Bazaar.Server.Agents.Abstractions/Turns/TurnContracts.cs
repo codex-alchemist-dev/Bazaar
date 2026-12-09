@@ -110,6 +110,12 @@ public enum TurnEndReason
     /// keeps its inbox claims and its steps, and is re-entered with <see cref="ITurnResumer"/> when the frame pops. No lease is held.
     /// </summary>
     Suspended,
+
+    /// <summary>
+    /// The model reported a context overflow, the runner compacted the history and retried once, and the model overflowed again
+    /// (doc 17, tool-result pipeline). The turn fails with this typed reason instead of looping.
+    /// </summary>
+    ContextOverflow,
 }
 
 /// <summary>Result of running one turn loop, including subagent children (doc 06 WP5, WP8).</summary>

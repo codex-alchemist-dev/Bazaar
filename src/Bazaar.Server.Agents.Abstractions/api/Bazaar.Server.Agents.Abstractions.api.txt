@@ -1,4 +1,4 @@
-api-version: 1.0.0
+api-version: 1.1.0
 F:Bazaar.Server.Agents.AgentState.Active
 F:Bazaar.Server.Agents.AgentState.Created
 F:Bazaar.Server.Agents.AgentState.Onboarding
@@ -53,6 +53,7 @@ F:Bazaar.Server.Agents.Turns.Context.ContextSection.TaskState
 F:Bazaar.Server.Agents.Turns.Context.ContextSection.Vault
 F:Bazaar.Server.Agents.Turns.Context.ContextSourceOrder.Charter
 F:Bazaar.Server.Agents.Turns.Context.ContextSourceOrder.GcBackread
+F:Bazaar.Server.Agents.Turns.ModelFailureCodes.ContextOverflow
 F:Bazaar.Server.Agents.Turns.Posting.GcAgentPostOptions.SectionName
 F:Bazaar.Server.Agents.Turns.Subagents.SubagentRejectionCodes.ConcurrencyLimit
 F:Bazaar.Server.Agents.Turns.Subagents.SubagentRejectionCodes.DepthLimit
@@ -61,6 +62,7 @@ F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.Denied
 F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.Executed
 F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.PendingApproval
 F:Bazaar.Server.Agents.Turns.ToolDispatchOutcome.Unknown
+F:Bazaar.Server.Agents.Turns.TurnEndReason.ContextOverflow
 F:Bazaar.Server.Agents.Turns.TurnEndReason.FinalMessage
 F:Bazaar.Server.Agents.Turns.TurnEndReason.GatewayFailed
 F:Bazaar.Server.Agents.Turns.TurnEndReason.Interrupted
@@ -389,6 +391,12 @@ M:Bazaar.Server.Agents.Turns.ToolDispatchResult.Equals(Bazaar.Server.Agents.Turn
 M:Bazaar.Server.Agents.Turns.ToolDispatchResult.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.ToolDispatchResult.GetHashCode()
 M:Bazaar.Server.Agents.Turns.ToolDispatchResult.ToString()
+M:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.#ctor()
+M:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.Equals(Bazaar.Server.Agents.Turns.ToolResultPipelineOptions)
+M:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.Equals(System.Object)
+M:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.GetHashCode()
+M:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.ToString()
+M:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.Validate()
 M:Bazaar.Server.Agents.Turns.Tools.IContextualTool.ExecuteAsync(System.Text.Json.JsonElement,Bazaar.Server.Agents.Turns.Tools.ToolCallContext,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.Tools.IInFlightCallStore.BeginAsync(System.String,System.Threading.CancellationToken)
 M:Bazaar.Server.Agents.Turns.Tools.IInFlightCallStore.CompleteAsync(System.String,System.Threading.CancellationToken)
@@ -407,7 +415,8 @@ M:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.GetHashCode()
 M:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.ToString()
 M:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.#ctor(System.String,Bazaar.Server.Agents.Turns.Tools.ITool)
-M:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.Deconstruct(System.String&,Bazaar.Server.Agents.Turns.Tools.ITool&)
+M:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.#ctor(System.String,Bazaar.Server.Agents.Turns.Tools.ITool,System.Boolean)
+M:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.Deconstruct(System.String&,Bazaar.Server.Agents.Turns.Tools.ITool&,System.Boolean&)
 M:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.Equals(Bazaar.Server.Agents.Turns.Tools.ToolRegistration)
 M:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.Equals(System.Object)
 M:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.GetHashCode()
@@ -642,6 +651,14 @@ P:Bazaar.Server.Agents.Turns.ToolDispatchRequest.TurnId
 P:Bazaar.Server.Agents.Turns.ToolDispatchResult.Outcome
 P:Bazaar.Server.Agents.Turns.ToolDispatchResult.Reason
 P:Bazaar.Server.Agents.Turns.ToolDispatchResult.ResultJson
+P:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.ContextWindowTokens
+P:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.KeepRecentFraction
+P:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.MaxParallel
+P:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.RepeatNudgeAt
+P:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.ReservedOutputTokens
+P:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.SafetyMarginTokens
+P:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.TriggerFraction
+P:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions.TriggerTokens
 P:Bazaar.Server.Agents.Turns.Tools.ToolCallContext.AgentId
 P:Bazaar.Server.Agents.Turns.Tools.ToolCallContext.ChainDepth
 P:Bazaar.Server.Agents.Turns.Tools.ToolCallContext.GcId
@@ -649,6 +666,7 @@ P:Bazaar.Server.Agents.Turns.Tools.ToolCallContext.SessionId
 P:Bazaar.Server.Agents.Turns.Tools.ToolCallContext.TurnId
 P:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.Default
 P:Bazaar.Server.Agents.Turns.Tools.ToolDispatcherOptions.ReaderReadOnlyTools
+P:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.ConcurrencySafe
 P:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.Name
 P:Bazaar.Server.Agents.Turns.Tools.ToolRegistration.Tool
 P:Bazaar.Server.Agents.Turns.TurnContextRequest.AgentId
@@ -679,12 +697,14 @@ P:Bazaar.Server.Agents.Turns.TurnRunRequest.ToolAllowlist
 P:Bazaar.Server.Agents.Turns.TurnRunRequest.TriggerGcId
 P:Bazaar.Server.Agents.Turns.TurnRunRequest.TriggerGcSeq
 P:Bazaar.Server.Agents.Turns.TurnRunRequest.WakeReason
+P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.ConcurrencySafeTools
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.IdempotentTools
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.LeaseDuration
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.MaxPostBytes
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.StepCap
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.TokenCeiling
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.ToolCatalogue
+P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.ToolResults
 P:Bazaar.Server.Agents.Turns.TurnRunnerOptions.WallClock
 T:Bazaar.Server.Agents.AgentState
 T:Bazaar.Server.Agents.Data.AgentListing
@@ -758,6 +778,7 @@ T:Bazaar.Server.Agents.Turns.ITurnPostLimitSource
 T:Bazaar.Server.Agents.Turns.ITurnReplyTarget
 T:Bazaar.Server.Agents.Turns.ITurnResumer
 T:Bazaar.Server.Agents.Turns.ITurnRunner
+T:Bazaar.Server.Agents.Turns.ModelFailureCodes
 T:Bazaar.Server.Agents.Turns.Posting.AgentPostRefusedException
 T:Bazaar.Server.Agents.Turns.Posting.AgentPostUnboundException
 T:Bazaar.Server.Agents.Turns.Posting.GcAgentPostOptions
@@ -781,6 +802,7 @@ T:Bazaar.Server.Agents.Turns.Subagents.SubagentResult
 T:Bazaar.Server.Agents.Turns.ToolDispatchOutcome
 T:Bazaar.Server.Agents.Turns.ToolDispatchRequest
 T:Bazaar.Server.Agents.Turns.ToolDispatchResult
+T:Bazaar.Server.Agents.Turns.ToolResultPipelineOptions
 T:Bazaar.Server.Agents.Turns.Tools.IContextualTool
 T:Bazaar.Server.Agents.Turns.Tools.IInFlightCallStore
 T:Bazaar.Server.Agents.Turns.Tools.ITool

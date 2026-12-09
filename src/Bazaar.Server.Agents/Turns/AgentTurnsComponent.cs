@@ -88,6 +88,50 @@ public sealed class AgentTurnsComponent : ICdaxModule
         return TimeSpan.FromSeconds(seconds);
     }
 
+    /// <summary>The configuration section for parallel tools: <c>Coding:Harness:ToolResults:MaxParallel</c> and <c>RepeatNudgeAt</c>.</summary>
+    public const string ToolResultsSection = "Coding:Harness:ToolResults";
+
+    /// <summary>The configuration section for compaction: <c>ContextWindowTokens</c>, <c>ReservedOutputTokens</c>, <c>SafetyMarginTokens</c>, <c>TriggerFraction</c>, <c>KeepRecentFraction</c>.</summary>
+    public const string CompactionSection = "Coding:Harness:Compaction";
+
+    /// <summary>Reads the pipeline numbers. An unset key keeps the shipped default; a value that cannot work throws at startup.</summary>
+    internal static ToolResultPipelineOptions ToolResultsFrom(IConfiguration configuration)
+    {
+        var d = new ToolResultPipelineOptions();
+        var options = new ToolResultPipelineOptions
+        {
+            MaxParallel = Int(configuration, $"{ToolResultsSection}:MaxParallel", d.MaxParallel),
+            RepeatNudgeAt = Int(configuration, $"{ToolResultsSection}:RepeatNudgeAt", d.RepeatNudgeAt),
+            ContextWindowTokens = Int(configuration, $"{CompactionSection}:ContextWindowTokens", d.ContextWindowTokens),
+            ReservedOutputTokens = Int(configuration, $"{CompactionSection}:ReservedOutputTokens", d.ReservedOutputTokens),
+            SafetyMarginTokens = Int(configuration, $"{CompactionSection}:SafetyMarginTokens", d.SafetyMarginTokens),
+            TriggerFraction = Double(configuration, $"{CompactionSection}:TriggerFraction", d.TriggerFraction),
+            KeepRecentFraction = Double(configuration, $"{CompactionSection}:KeepRecentFraction", d.KeepRecentFraction),
+        };
+        options.Validate();
+        return options;
+    }
+
+    private static int Int(IConfiguration configuration, string key, int fallback)
+    {
+        var raw = configuration[key];
+        if (string.IsNullOrWhiteSpace(raw))
+            return fallback;
+        return int.TryParse(raw, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var value)
+            ? value
+            : throw new InvalidOperationException($"{key} must be a whole number (got '{raw}').");
+    }
+
+    private static double Double(IConfiguration configuration, string key, double fallback)
+    {
+        var raw = configuration[key];
+        if (string.IsNullOrWhiteSpace(raw))
+            return fallback;
+        return double.TryParse(raw, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value)
+            ? value
+            : throw new InvalidOperationException($"{key} must be a number (got '{raw}').");
+    }
+
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -97,7 +141,16 @@ public sealed class AgentTurnsComponent : ICdaxModule
         services.TryAddEnumerable(ServiceDescriptor.Singleton<ISettingContribution, AgentRuntimeSettingContribution>());
         // Bazaar:Turns:LeaseSeconds is the agent lease length (doc 06, "Concurrency and recovery"): how long a dead holder's lease stands before
         // recovery may take it. The runner renews it before every model and tool call, so it only has to outlast the longest single call.
-        services.TryAddSingleton(new TurnRunnerOptions { LeaseDuration = LeaseFrom(configuration) });
+        // The tool-result pipeline numbers come from Coding:Harness:ToolResults:* and Coding:Harness:Compaction:* (doc 17). The tools that
+        // may run in parallel are the registrations that declare ConcurrencySafe, so a tool is parallel only if its own component said so.
+        var pipeline = ToolResultsFrom(configuration);
+        var lease = LeaseFrom(configuration);
+        services.TryAddSingleton(sp => new TurnRunnerOptions
+        {
+            LeaseDuration = lease,
+            ToolResults = pipeline,
+            ConcurrencySafeTools = sp.GetServices<ToolRegistration>().Where(r => r.ConcurrencySafe).Select(r => r.Name).ToArray(),
+        });
         services.TryAddSingleton(new SubagentOptions());
 
         // The tool registry is built from every ToolRegistration a component adds. With none registered it is empty, so
