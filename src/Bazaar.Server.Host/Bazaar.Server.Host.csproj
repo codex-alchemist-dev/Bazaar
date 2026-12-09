@@ -322,6 +322,8 @@
     <ProjectReference Include="..\Bazaar.Server.CredentialBroker.Wag\Bazaar.Server.CredentialBroker.Wag.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CredentialBroker.Wag.Postgres\Bazaar.Server.CredentialBroker.Wag.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Server.CredentialBroker.Wag.Setup\Bazaar.Server.CredentialBroker.Wag.Setup.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Setup.Coding\Bazaar.Server.Setup.Coding.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Setup.Team\Bazaar.Server.Setup.Team.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress\Bazaar.Server.VmEgress.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.Enforcers\Bazaar.Server.VmEgress.Enforcers.csproj" />
     <ProjectReference Include="..\Bazaar.Server.VmEgress.HyperV\Bazaar.Server.VmEgress.HyperV.csproj" />

@@ -398,6 +398,9 @@
     { "type": "Bazaar.Server.CredentialBroker.Wag.Postgres.CredentialBrokerWagPostgresComponent", "assembly": "Bazaar.Server.CredentialBroker.Wag.Postgres" },
     // The optional WAG setup wizard step (doc 97 item 3, PROPOSED): settings and a setup step, only when installed.
     { "type": "Bazaar.Server.CredentialBroker.Wag.Setup.WagSetupComponent", "assembly": "Bazaar.Server.CredentialBroker.Wag.Setup" },
+    // The optional coding harness and team roster setup steps (doc 45 section 1.15a, PROPOSED); both ship off.
+    { "type": "Bazaar.Server.Setup.Coding.CodingSetupComponent", "assembly": "Bazaar.Server.Setup.Coding" },
+    { "type": "Bazaar.Server.Setup.Team.TeamSetupComponent", "assembly": "Bazaar.Server.Setup.Team" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },
     { "type": "Bazaar.Server.VmEgress.Postgres.VmEgressPostgresComponent", "assembly": "Bazaar.Server.VmEgress.Postgres" },
     // The egress enforcer, the guest transport listener and the mount providers are per OS: the entry stays in the list everywhere (so the graph and
