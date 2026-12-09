@@ -489,6 +489,7 @@
     { "type": "Bazaar.Server.Portability.PortabilityImporterTrelloComponent", "assembly": "Bazaar.Server.Portability.Importer.Trello" },
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxComponent", "assembly": "Bazaar.Server.Portability.Sandbox" },
     { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxLinuxComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Linux", "os": ["linux"] },
-    { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxWindowsComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Windows", "os": ["windows"] }
+    { "type": "Bazaar.Server.Portability.Sandbox.PortabilitySandboxWindowsComponent", "assembly": "Bazaar.Server.Portability.Sandbox.Windows", "os": ["windows"] },
+    { "type": "Bazaar.Server.Identity.Kek.Generations.KekGenerationsComponent", "assembly": "Bazaar.Server.Identity.Kek.Generations" }
   ]
 }
