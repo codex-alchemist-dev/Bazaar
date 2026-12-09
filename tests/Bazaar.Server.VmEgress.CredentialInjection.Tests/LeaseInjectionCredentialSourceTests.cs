@@ -194,6 +194,44 @@ public sealed class LeaseInjectionCredentialSourceTests
         Assert.All(all, r => Assert.Equal(_value, Assert.Single(r).Value));
     }
 
+    [Fact]
+    public async Task A_host_scoped_lookup_reads_only_the_secrets_whose_host_set_names_the_host()
+    {
+        var (lease, _) = await IssueAsync(hosts: "api.example.com");
+        await IssueAsync(hosts: "other.example.com");
+        await IssueAsync(hosts: "third.example.com");
+
+        var got = Assert.Single(await Source().GetInjectionsForHostAsync(_agent, "api.example.com", CancellationToken.None));
+
+        Assert.Equal(lease.Value.ToString("N"), got.LeaseId);
+        Assert.Single(_secrets.Reads);
+        Assert.Empty(await Source().GetInjectionsForHostAsync(_agent, "nothing.example.com", CancellationToken.None));
+        Assert.Single(_secrets.Reads);
+    }
+
+    [Fact]
+    public async Task Finding_the_lease_id_reads_no_secret_and_is_null_for_an_unnamed_host()
+    {
+        var (lease, _) = await IssueAsync(hosts: "api.example.com");
+
+        Assert.Equal(lease.Value.ToString("N"), await Source().FindLeaseIdAsync(_agent, "api.example.com", CancellationToken.None));
+        Assert.Null(await Source().FindLeaseIdAsync(_agent, "evil.test", CancellationToken.None));
+        Assert.Null(await Source().FindLeaseIdAsync("agent-b", "api.example.com", CancellationToken.None));
+        Assert.Empty(_secrets.Reads);
+    }
+
+    [Fact]
+    public async Task At_ten_times_the_cap_unrelated_hosts_cause_no_secret_reads_at_all()
+    {
+        await IssueAsync(hosts: "api.example.com");
+        var source = Source();
+
+        var all = await Task.WhenAll(Enumerable.Range(0, 640).Select(i => Task.Run(async () => await source.GetInjectionsForHostAsync(_agent, $"h{i}.example.org", CancellationToken.None))));
+
+        Assert.All(all, Assert.Empty);
+        Assert.Empty(_secrets.Reads);
+    }
+
     private sealed class RecordingPolicy : ISecretPolicy
     {
         public Task<bool> AllowsAsync(string component, SecretScope scope, SecretName? name, SecretPurpose purpose, CancellationToken ct) => Task.FromResult(false);

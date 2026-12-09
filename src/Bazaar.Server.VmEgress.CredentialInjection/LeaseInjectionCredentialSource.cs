@@ -19,7 +19,7 @@ public sealed class LeaseInjectionCredentialSource(
     ICredentialBroker? broker,
     ISecretStore? secrets,
     IEgressRequestTaintSource? taint,
-    TimeProvider time) : IProxyCredentialSource
+    TimeProvider time) : IHostScopedCredentialSource
 {
     /// <summary>The host component name the secret grant is bound to.</summary>
     public const string Component = "vm-egress-injection";
@@ -31,25 +31,49 @@ public sealed class LeaseInjectionCredentialSource(
     public static SecretName NameFor(CredentialId id) => new("credential." + id.Value.ToString("N"));
 
     /// <inheritdoc />
-    public async ValueTask<IReadOnlyList<ResolvedInjection>> GetInjectionsAsync(string agentId, CancellationToken ct)
+    public ValueTask<IReadOnlyList<ResolvedInjection>> GetInjectionsAsync(string agentId, CancellationToken ct) => ResolveAsync(agentId, null, ct);
+
+    /// <inheritdoc />
+    public ValueTask<IReadOnlyList<ResolvedInjection>> GetInjectionsForHostAsync(string agentId, string host, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(host);
+        return ResolveAsync(agentId, host, ct);
+    }
+
+    /// <inheritdoc />
+    public async ValueTask<string?> FindLeaseIdAsync(string agentId, string host, CancellationToken ct)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(host);
+        var mine = await ActiveForAsync(agentId, host, ct).ConfigureAwait(false);
+        return mine.Count == 0 ? null : mine[0].Lease.Id.Value.ToString("N");
+    }
+
+    private async ValueTask<List<(CredentialLease Lease, InjectedHeaderLease Shape)>> ActiveForAsync(string agentId, string? host, CancellationToken ct)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(agentId);
+        var mine = new List<(CredentialLease Lease, InjectedHeaderLease Shape)>();
         if (leases is null)
         {
-            return [];
+            return mine;
         }
 
-        var active = await leases.ListActiveAsync(agentId, ct).ConfigureAwait(false);
-        var mine = new List<(CredentialLease Lease, InjectedHeaderLease Shape)>();
         const string prefix = "header-ref:";
-        foreach (var lease in active)
+        foreach (var lease in await leases.ListActiveAsync(agentId, ct).ConfigureAwait(false))
         {
             if (lease.IsActive(time.GetUtcNow()) && lease.Scope.StartsWith(prefix, StringComparison.Ordinal)
-                && InjectedHeaderLease.TryDecode(lease.Scope[prefix.Length..], out _) is { } shape)
+                && InjectedHeaderLease.TryDecode(lease.Scope[prefix.Length..], out _) is { } shape
+                && (host is null || shape.Hosts.Contains(host, StringComparer.Ordinal)))
             {
                 mine.Add((lease, shape));
             }
         }
+
+        return mine;
+    }
+
+    private async ValueTask<IReadOnlyList<ResolvedInjection>> ResolveAsync(string agentId, string? host, CancellationToken ct)
+    {
+        var mine = await ActiveForAsync(agentId, host, ct).ConfigureAwait(false);
 
         if (mine.Count == 0)
         {
