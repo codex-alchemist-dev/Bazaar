@@ -179,6 +179,18 @@ Limits, stated plainly: the AppContainer has no network, but loopback is also bl
 
 OPEN: verification on a real Windows host (the author had none); an LPAC (less privileged AppContainer) option; a per-module capability list for modules that need a named network capability (none are allowed today); Windows Server Core behaviour (`curl.exe` presence).
 
+#### Command runner profile and WFP alternative (PROPOSED, 2026-12-10, owner pending)
+
+Needed by doc 17 "Confined runner": a build and test runner over this provider (`Bazaar.Server.Verification.Confined`, implementing `IProcessRunner`). The AppContainer above has no network, which blocks package restore. Idea from Anthropic's published sandbox-runtime Windows design (Apache-2.0; no code copied), recorded here as an alternative to be proved by a spike on the owner's PC, not adopted:
+
+- run the command as a **dedicated local user** with a **write-restricted token**, in the same job object;
+- confine the network with a **Windows Filtering Platform filter keyed on that user's SID**, permitting only loopback to a host-controlled egress proxy (doc 16), so the allowlist stays server-side;
+- a **start-up self-probe** that fails closed: the runner starts only after real probes show a write outside the work directory fails and a connection to a non-allowlisted address fails; otherwise `Tested` is false and the runner refuses (rule 6 stays: no unconfined fallback).
+
+Known limits to record in the spike report: SMB shares and WSL are not confined by the filter; anonymous-token impersonation paths; Schannel TLS clients (.NET `HttpClient`, NuGet, winget) cannot complete HTTPS inside the restricted token, so restore must go through a host-side cache or the proxy; the provider needs rights to create a local user and install a filter, which the service account may not have (installer step, owner approval).
+
+**Enforcement-completeness report.** Each confinement provider (this one, the Linux twin, and the VM providers of doc 16) reports per promise (file write, file read, network, process count, memory, CPU, UI, token) whether it is `Full`, `Partial` (with the reason) or `None`. `HardeningLevel` stays the summary. The runner and a check run record the report, so a verdict never claims more confinement than the host gave. Linux and VM providers are listed in the report format only; their changes are separate work.
+
 ## 3. Verified tag
 
 **Status: DECIDED.** The marketplace shows a Verified tag on a module version after automated checks, a human review and a monitored sandbox run. A later version that fails any check has its tag revoked automatically. Unverified modules can be installed with a warning.
