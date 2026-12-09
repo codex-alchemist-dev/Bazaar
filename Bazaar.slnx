@@ -37,6 +37,10 @@
     <Project Path="src/Bazaar.Client.Alerts.Avalonia/Bazaar.Client.Alerts.Avalonia.csproj" />
     <Project Path="tests/Bazaar.Client.Alerts.Tests/Bazaar.Client.Alerts.Tests.csproj" />
     <Project Path="tests/Bazaar.Client.Alerts.Avalonia.Tests/Bazaar.Client.Alerts.Avalonia.Tests.csproj" />
+    <Project Path="src/Bazaar.Client.Observatory/Bazaar.Client.Observatory.csproj" />
+    <Project Path="src/Bazaar.Client.Observatory.Avalonia/Bazaar.Client.Observatory.Avalonia.csproj" />
+    <Project Path="tests/Bazaar.Client.Observatory.Tests/Bazaar.Client.Observatory.Tests.csproj" />
+    <Project Path="tests/Bazaar.Client.Observatory.Avalonia.Tests/Bazaar.Client.Observatory.Avalonia.Tests.csproj" />
     <Project Path="src/Bazaar.Client.Settings.Abstractions/Bazaar.Client.Settings.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Settings/Bazaar.Client.Settings.csproj" />
     <Project Path="src/Bazaar.Client.Settings.Avalonia/Bazaar.Client.Settings.Avalonia.csproj" />
