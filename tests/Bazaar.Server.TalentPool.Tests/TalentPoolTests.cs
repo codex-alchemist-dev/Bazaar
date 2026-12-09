@@ -137,6 +137,34 @@ public sealed class TalentPoolTests : IDisposable
     }
 
     [Fact]
+    public async Task The_owner_hires_directly_with_no_vote()
+    {
+        await _pool.SubmitAsync(Manifest(), "agent-a", TestContext.Current.CancellationToken);
+
+        var agent = await _pool.HireByOwnerAsync("code-reviewer", 1, "owner-1", TestContext.Current.CancellationToken);
+
+        Assert.Equal("agent-of-code-reviewer@1", agent);
+        Assert.Empty(_council.Opened);
+        Assert.Equal(TemplateStanding.Released, (await _pool.GetAsync("code-reviewer", 1, TestContext.Current.CancellationToken))!.Standing);
+    }
+
+    [Fact]
+    public async Task The_owner_hire_still_grants_no_tool_without_the_tier_2_approval()
+    {
+        await _pool.SubmitAsync(Manifest(tools: ["kanban.create_task"]), "agent-a", TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<InstantiationRefusedException>(() => _pool.HireByOwnerAsync("code-reviewer", 1, "owner-1", TestContext.Current.CancellationToken));
+        _toolApproval.Approved = true;
+        Assert.Equal("agent-of-code-reviewer@1", await _pool.HireByOwnerAsync("code-reviewer", 1, "owner-1", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task The_owner_cannot_hire_a_template_that_is_not_in_the_pool()
+    {
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => _pool.HireByOwnerAsync("nope", 1, "owner-1", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Unknown_template_cannot_be_proposed()
     {
         await Assert.ThrowsAsync<KeyNotFoundException>(() => _pool.ProposeHireAsync("nope", 1, _gc, "a", _time.GetUtcNow(), TestContext.Current.CancellationToken));

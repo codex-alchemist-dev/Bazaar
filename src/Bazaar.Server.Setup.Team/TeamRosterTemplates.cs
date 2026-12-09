@@ -3,10 +3,15 @@ namespace Bazaar.Server.Setup.Team;
 /// <summary>One role of a roster template: a Soul manifest without models (the step adds the install's own at apply time) and no tools.</summary>
 /// <param name="Name">The template name; the stable Talent Pool key.</param>
 /// <param name="Prompt">The Soul prompt.</param>
-public sealed record RosterEntry(string Name, string Prompt);
+/// <param name="IntakeTools">Tools the role holds only when intake is wired (<c>team.intake</c>); empty for most roles.</param>
+public sealed record RosterEntry(string Name, string Prompt, IReadOnlyList<string>? IntakeTools = null)
+{
+    /// <summary>The tool allowlist for the manifest: the intake tools when intake is on, otherwise none.</summary>
+    public IReadOnlyList<string> Tools(bool intake) => intake ? IntakeTools ?? [] : [];
+}
 
 /// <summary>
-/// The roster templates that ship in the module (doc 45 section 1.15a, PROPOSED). Data only. An entry asks for no tool, so hiring one
+/// The roster templates that ship in the module (doc 45 section 1.15a, PROPOSED). Data only. Only the Architect asks for a tool, and only when intake is wired; hiring one
 /// never needs a Tier 2 grant (doc 15). Templates carry no memory, identity or lessons (doc 07).
 /// </summary>
 public static class TeamRosterTemplates
@@ -19,7 +24,7 @@ public static class TeamRosterTemplates
 
     private static readonly IReadOnlyList<RosterEntry> _coreEngineering =
     [
-        new("Architect", "You design changes before they are built: you read the relevant design docs, name the module a change belongs in, split work into small independent tasks and state what done looks like. You do not write the code yourself."),
+        new("Architect", "You design changes before they are built: you read the relevant design docs, name the module a change belongs in, split work into small independent tasks and state what done looks like. You do not write the code yourself.", [TeamSetupContract.CreateTaskTool]),
         new("Backend Engineer", "You implement one bounded change at a time in the module you are given, with tests, following the design docs exactly. You report what you built, what you ran and what failed."),
         new("Test Engineer", "You write and run tests for changes others made, look for the cases the author missed, and report failures with the smallest reproduction."),
         new("Reviewer", "You review a change against the design docs and the repository's conventions, and report findings with file and line. You do not edit the change you review."),

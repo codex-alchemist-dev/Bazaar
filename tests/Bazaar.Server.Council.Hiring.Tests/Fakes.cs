@@ -28,7 +28,17 @@ internal sealed class FakeCouncilService : ICouncilService
 
     public Task ProcessDeadlineAsync(Guid voteId, CancellationToken ct) => throw new NotSupportedException();
 
-    public Task WithdrawAsync(Guid voteId, string actorId, CancellationToken ct) => throw new NotSupportedException();
+    public List<(Guid VoteId, string Actor)> Withdrawn { get; } = [];
+
+    public Task WithdrawAsync(Guid voteId, string actorId, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            Withdrawn.Add((voteId, actorId));
+        }
+
+        return Task.CompletedTask;
+    }
 
     public Task RedriveDecisionAsync(Guid voteId, CancellationToken ct) => throw new NotSupportedException();
 }

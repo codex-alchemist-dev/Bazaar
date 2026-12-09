@@ -43,11 +43,6 @@ internal sealed class FakeOwner(Guid? id) : Bazaar.Server.Setup.FirstRun.IFirstR
     public Task<Guid?> GetOwnerPrincipalIdAsync(CancellationToken cancellationToken = default) => Task.FromResult(id);
 }
 
-internal sealed class FakeGc(Guid? id) : Bazaar.Server.Setup.FirstRun.IGeneralGcReader
-{
-    public Task<Guid?> GetGeneralGcIdAsync(CancellationToken cancellationToken = default) => Task.FromResult(id);
-}
-
 internal sealed class FakeRoutes(params string[] models) : Bazaar.Server.Setup.FirstRun.IDefaultAgentRoutes
 {
     public Task<IReadOnlyList<string>> GetWhitelistAsync(IReadOnlyList<string> requestedSources, string profile, CancellationToken cancellationToken = default) =>
@@ -61,9 +56,6 @@ internal sealed class FakePool : Bazaar.Server.TalentPool.ITalentPool
 
     public Dictionary<string, Bazaar.Server.TalentPool.TemplateStanding> Standing { get; } = [];
 
-    public int Proposals { get; private set; }
-
-    public List<string> Instantiated { get; } = [];
 
     public IReadOnlyCollection<Bazaar.Server.TalentPool.TalentTemplate> Templates => _templates.Values;
 
@@ -83,16 +75,68 @@ internal sealed class FakePool : Bazaar.Server.TalentPool.ITalentPool
 
     public Task<IReadOnlyList<Bazaar.Server.TalentPool.TalentTemplateView>> ListAsync(CancellationToken ct) => throw new NotSupportedException();
 
+    public List<string> Instantiated { get; } = [];
+
+    public int Proposals { get; private set; }
+
     public Task<Bazaar.Server.TalentPool.TemplateStanding> ProposeHireAsync(string templateId, int version, Guid gcId, string proposerId, DateTimeOffset deadline, CancellationToken ct)
     {
         Proposals++;
-        Standing[templateId] = Bazaar.Server.TalentPool.TemplateStanding.VotePending;
         return Task.FromResult(Bazaar.Server.TalentPool.TemplateStanding.VotePending);
     }
 
-    public Task<string> InstantiateAsync(string templateId, int version, string actorId, CancellationToken ct)
+    public string? RefuseFor { get; set; }
+
+    public List<string> Owners { get; } = [];
+
+    public Task<string> HireByOwnerAsync(string templateId, int version, string ownerId, CancellationToken ct)
     {
+        if (templateId == RefuseFor)
+        {
+            throw new Bazaar.Server.TalentPool.InstantiationRefusedException("refused");
+        }
+
+        Owners.Add(ownerId);
         Instantiated.Add(templateId);
         return Task.FromResult("agent-" + templateId);
     }
+
+    public Task<string> InstantiateAsync(string templateId, int version, string actorId, CancellationToken ct) => throw new NotSupportedException();
+}
+
+internal sealed class FakeGrants : Bazaar.Server.TalentPool.IToolGrantRecorder
+{
+    public List<(string HireKey, string[] Tools, string By)> Recorded { get; } = [];
+
+    public Task RecordAsync(string hireKey, IReadOnlyList<string> tools, string approvedBy, CancellationToken ct)
+    {
+        Recorded.Add((hireKey, [.. tools], approvedBy));
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeProjects : Bazaar.Server.Projects.IProjectStore
+{
+    public Guid ProjectId { get; } = Guid.NewGuid();
+
+    public bool Created { get; private set; }
+
+    public Task<Bazaar.Server.Projects.ProjectWriteResult> CreateAsync(Bazaar.Server.Projects.ProjectActor actor, string slug, string title, CancellationToken ct = default)
+    {
+        Created = true;
+        return Task.FromResult(Bazaar.Server.Projects.ProjectWriteResult.Ok);
+    }
+
+    public Task<Bazaar.Server.Projects.ProjectRecord?> GetAsync(string slug, CancellationToken ct = default) =>
+        Task.FromResult<Bazaar.Server.Projects.ProjectRecord?>(Created ? new(ProjectId, slug, "Company", Bazaar.Server.Projects.ProjectState.Active, "owner", DateTimeOffset.UnixEpoch, 1) : null);
+
+    public Task<Bazaar.Server.Projects.ProjectWriteResult> AddMemberAsync(Bazaar.Server.Projects.ProjectActor actor, string slug, Bazaar.Server.Projects.ProjectPrincipalKind kind, Guid principalId, Bazaar.Server.Projects.ProjectRole role, CancellationToken ct = default) => throw new NotSupportedException();
+
+    public Task<Bazaar.Server.Projects.ProjectWriteResult> EndMembershipAsync(Bazaar.Server.Projects.ProjectActor actor, string slug, Bazaar.Server.Projects.ProjectPrincipalKind kind, Guid principalId, CancellationToken ct = default) => throw new NotSupportedException();
+
+    public Task<Bazaar.Server.Projects.ProjectWriteResult> ArchiveAsync(Bazaar.Server.Projects.ProjectActor actor, string slug, CancellationToken ct = default) => throw new NotSupportedException();
+
+    public Task<Bazaar.Server.Projects.ProjectRecord?> GetByIdAsync(Guid id, CancellationToken ct = default) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<Bazaar.Server.Projects.ProjectMemberRecord>> ListMembersAsync(string slug, CancellationToken ct = default) => throw new NotSupportedException();
 }
