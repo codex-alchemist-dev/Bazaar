@@ -67,6 +67,14 @@ These are invariants, not settings.
 - `screen.input` is an action. By default it is refused once the session is hard-tainted when the target is an account browser session (rule 3), and allowed for the agent's own VMs and for anonymous pool browsers. An operator may tighten this (for example refuse all input under hard taint, or require approval), never loosen it below rule 3.
 - The gate reads the kill switch, the session taint and the leased-credential matcher through `Bazaar.Server.Security.Abstractions` (PR #743 and its follow-ups). Those contracts exist and the gate module reads them (`vm-display-gate`). Where a reader is not registered the gate refuses everything.
 
+**Origin sets [PROPOSED, 2026-12-10, owner pending].** The invariants above stop a hard-tainted agent from typing into an account browser, and the egress allowlist limits which domains a browser can reach at all. Neither controls what a page the agent has read can make it do on another allowed site within one session. The idea is taken from Chrome's agent design for Gemini (read origins and write origins); no code is taken.
+- The browser module keeps, per browser session, a **read set** (the registrable domains whose page text, DOM or screenshots were handed to the model) and a **write set** (the domains the session may send data to: submit a form, post, type into, or navigate to with data in the URL). The write set starts as the one domain the task was launched for, plus domains a Tier 2 approval or a `site_allowlist` vote result has explicitly added for writing. A login-free read allowlisting (section 7) adds a domain to the read side only, never to the write set.
+- Rule: a write to a domain outside the write set is refused when the session's read set contains any domain that is not in the write set (the content could have come from a page that does not control the target). The result is `Refuse` for anonymous pool browsers and `Ask` (a per-action approval, doc 15 Tier 2) for account profiles. An agent's own VM and pages the owner opened are not browser sessions and are not affected.
+- Set membership is by registrable domain as the server resolves it from the request, never from page text. Redirects count as the final domain. Sets live in the server, not the guest, so a compromised guest cannot widen them; the guest never chooses paths or tools (rule 4).
+- Tighten only: no setting adds a domain to the write set that the egress allowlist (doc 16) does not already contain, and no setting loosens rule 3 or the hard-taint refusal. The check is a Platform-tier hook in the tool-hook chain (doc 80 section 6.4a) and reads the sets through `Bazaar.Server.Council.SiteAccess` and the browser module; it is a new module `Bazaar.Server.OriginSets` only if the browser module cannot hold it without becoming a feature home (an architecture-test question, not decided here).
+- Starts in `shadow` (records what would have been refused, blocks nothing), measured as in doc 13 "Measurement"; `enforce` is the owner's call. Proposed keys (operator, install scope; they join the settings table when the module registers them): `browser.origin_sets.mode` (`off`, `shadow`, `enforce`; default `shadow`; `off` does not loosen rule 3 or the hard-taint refusal; `enforce` needs the owner) and `browser.origin_sets.account_cross_origin_write` (`ask` default, or `refuse`; tighten only; anonymous pool browsers always refuse).
+- Screenshots and the browser's page text keep their hard taint (rule 1); origin sets are in addition to taint, not a replacement.
+
 ## 6. Desktop profile for guests
 A profile in doc 16's sense: a preset over the same golden image, not a third VM.
 
@@ -106,6 +114,8 @@ Nothing here changes those decisions. The only new piece is step 1's placement a
 - Sealed ballots, reveal, one follow-up and escalation work as doc 10 says. The Council emits `council.decision`; the egress and Identity modules apply it. The Council writes no allowlist itself.
 - **Decided (owner card, 2026-11-19):** a unanimous vote allowlists the site for login-free reading only (anonymous profiles), with no owner step. A split or tied vote goes to the owner. A new account or logged-in use is a separate Tier 2 approval with the vote record attached, given by the owner or by senior peers (doc 15).
 - Limits that no vote can lift: a site with no verified terms record or terms that forbid automation stays Deny; CAPTCHA, phone and ID stay with a person; account creation needs `identity.signup_whitelist`.
+
+**Origin sets and the vote result [PROPOSED, 2026-12-10, owner pending].** A unanimous `site_allowlist` vote (login-free reading only) puts the domain in the read side of origin sets (section 5) and never in a write set. A write to a voted domain still needs a separate Tier 2 approval with the vote record attached, exactly as for an account. This only restates the decided effect of the vote in terms of origin sets; it adds no new power to a vote.
 
 ## 8. Density controls
 Memory is the limit; these are the levers, most effective first.
@@ -206,6 +216,8 @@ Known limits, in order of weight:
 
 4. **How many senior peers must approve a new account?** ANSWERED (owner card, 2026-11-19): two, falling back to the owner when two are not available or one refuses.
 5. **Who accepts a site's legal terms during sign-up?** ANSWERED (owner card, 2026-11-19): the agent, after the two-peer approval (doc 15). Counsel reviews before the first public release.
+
+6. **Origin sets, PROPOSED 2026-12-10.** Accept the read set and write set rule of section 5, starting in `shadow`, with `Ask` for account profiles and `Refuse` for anonymous ones? Default: yes. Is the check part of the browser module, or a new `Bazaar.Server.OriginSets` module pair?
 
 ## 13. Conflicts and notes
 - Doc 16 says "headless by default" and has `vm.headed_vm`. This doc does not change either: no viewer is attached and enhanced session stays off. `vm.headed_vm` keeps its meaning (a VM with an attached interactive console on a capable server).

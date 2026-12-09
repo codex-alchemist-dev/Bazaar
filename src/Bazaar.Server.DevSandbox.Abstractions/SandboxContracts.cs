@@ -1,3 +1,5 @@
+using Bazaar.Server.Enforcement;
+
 namespace Bazaar.Server.DevSandbox;
 
 /// <summary>The operating systems a confinement provider can serve (doc 48 section 2).</summary>
@@ -148,6 +150,13 @@ public interface ISandboxConfinementProvider
 
     /// <summary>Starts a confined process for the spec.</summary>
     Task<ISandboxProcess> StartAsync(SandboxRunSpec spec, CancellationToken ct = default);
+
+    /// <summary>
+    /// The enforcement report for one instance kind (doc 50 section 2.1). A provider that does not report gets an all-None report.
+    /// A provider overrides this and reports only what a start-time probe has verified.
+    /// </summary>
+    EnforcementReport GetEnforcementReport(string instanceKind) =>
+        EnforcementReport.Unreported(GetType().Name, instanceKind);
 }
 
 /// <summary>Runs the module in its engine and reports every action it attempts. Never decides policy itself.</summary>
