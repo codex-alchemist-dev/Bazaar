@@ -30,12 +30,19 @@ refs = "\n".join(f'    <ProjectReference Include="..\\..\\src\\{n}\\{n}.csproj" 
   </ItemGroup>
 </Project>
 ''')
+# Per-project API version overrides. A surface change after a baseline is cut needs a minor bump (SemVer gate).
+VERSIONS = {
+    "Bazaar.Server.SealedStorage.Abstractions": "1, 1, 0",
+}
+
+
 def cls(n):
+    v = VERSIONS.get(n, "1, 0, 0")
     return f'''public sealed class {n.replace(".", "_")}_ApiContract : ModuleApiSurfaceContractTests
 {{
     protected override Assembly ModuleAssembly => Assembly.Load("{n}");
 
-    protected override ModuleApiVersion ApiVersion => new(1, 0, 0);
+    protected override ModuleApiVersion ApiVersion => new({v});
 
     protected override string SnapshotPath => ModuleContractPaths.ApiSnapshot("{n}");
 }}
