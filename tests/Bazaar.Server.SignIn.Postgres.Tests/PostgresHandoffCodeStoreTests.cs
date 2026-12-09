@@ -131,7 +131,7 @@ public class PostgresHandoffCodeStoreTests
         var ct = TestContext.Current.CancellationToken;
         await using var db = await OpenAsync(ct);
         var server = new PostgresHandoffCodeStore(db.DataSource);
-        await using var other = NpgsqlDataSource.Create(db.DataSource.ConnectionString);
+        await using var other = NpgsqlDataSource.Create(db.ConnectionString);
         var tui = new PostgresHandoffCodeStore(other);
         var code = await server.IssueAsync(_who, SignInAudiences.Admin, _t0, ct);
 

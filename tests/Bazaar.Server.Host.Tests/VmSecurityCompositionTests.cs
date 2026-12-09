@@ -95,7 +95,8 @@ public sealed class VmSecurityCompositionTests : IDisposable
 
         Assert.IsType<EgressPolicyService>(sp.GetRequiredService<IEgressPolicy>());
         Assert.IsType<EgressApprovalGate>(sp.GetRequiredService<IEgressApprovalGate>());
-        Assert.IsType<UnavailableEgressAllowlistStore>(sp.GetRequiredService<IEgressAllowlistStore>());
+        // With a database configured the default-on VmEgress Postgres provider supplies the store.
+        Assert.IsType<Bazaar.Server.VmEgress.Postgres.PostgresEgressAllowlistStore>(sp.GetRequiredService<IEgressAllowlistStore>());
         Assert.IsType<NetworkAndMountContainment>(sp.GetRequiredService<IAgentContainment>());
         Assert.NotNull(sp.GetRequiredService<GuestChannelFactory>());
         Assert.NotNull(sp.GetRequiredService<IGuestConnectionListener>());

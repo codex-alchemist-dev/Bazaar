@@ -103,10 +103,20 @@ public sealed class GcArchiveBridgeTests(GcDb db) : IClassFixture<GcDb>
         var gc = await NewGcAsync("general", "Plans", ct);
         var bridge = new PgGcArchiveBridge(db.DataSource, Writer(), new PlaintextGcBodyCodec());
         await bridge.MarkGcArchivedAsync(gc, "abc123", ct);
-        await using (var clear = db.DataSource.CreateCommand("UPDATE gc SET archived_at = NULL WHERE gc_id = $1"))
+        // The state the old two-step path could leave behind. The archived_at guard (gc/0009) refuses a clear outside the unarchive
+        // path, so the test opens that path the way GcLogWriter does: the transaction-local setting, then the UPDATE, then commit.
+        await using (var conn = await db.DataSource.OpenConnectionAsync(ct))
+        await using (var tx = await conn.BeginTransactionAsync(ct))
         {
-            clear.Parameters.AddWithValue(gc); // the state the old two-step path could leave behind
-            await clear.ExecuteNonQueryAsync(ct);
+            await using (var allow = new Npgsql.NpgsqlCommand("SELECT set_config('bazaar.allow_unarchive', 'on', true)", conn, tx))
+                await allow.ExecuteNonQueryAsync(ct);
+            await using (var clear = new Npgsql.NpgsqlCommand("UPDATE gc SET archived_at = NULL WHERE gc_id = $1", conn, tx))
+            {
+                clear.Parameters.AddWithValue(gc);
+                await clear.ExecuteNonQueryAsync(ct);
+            }
+
+            await tx.CommitAsync(ct);
         }
 
         await bridge.MarkGcArchivedAsync(gc, "abc123", ct);

@@ -65,7 +65,7 @@ public sealed class PostgresSettingAuditSinkTests(SettingsDb db) : IClassFixture
         Assert.Equal(PostgresSettingAuditSink.ChangedKind, kind);
         var root = payload.RootElement;
         Assert.Equal("host.shutdown_timeout_seconds", root.GetProperty("key").GetString());
-        Assert.Equal("operator:dom", root.GetProperty("actor").GetString());
+        Assert.Equal("user:operator-dom", root.GetProperty("actor").GetString());
         Assert.Equal("accepted", root.GetProperty("outcome").GetString());
         Assert.Equal(20, root.GetProperty("old").GetInt32());
         Assert.Equal(30, root.GetProperty("new").GetInt32());
