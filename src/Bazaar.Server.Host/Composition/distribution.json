@@ -315,6 +315,7 @@
     { "type": "Bazaar.Server.Presence.Sources.PresenceSourcesComponent", "assembly": "Bazaar.Server.Presence.Sources" },
     { "type": "Bazaar.Server.WorkLife.Scheduler.WorkLifeSchedulerComponent", "assembly": "Bazaar.Server.WorkLife.Scheduler" },
     { "type": "Bazaar.Server.WorkLife.Postgres.WorkLifePostgresComponent", "assembly": "Bazaar.Server.WorkLife.Postgres" },
+    { "type": "Bazaar.Server.WorkLife.Reports.WorkLifeReportsComponent", "assembly": "Bazaar.Server.WorkLife.Reports" },
     // Screenshot and input for agent VMs, the density governor and the shared browser pool (docs/design/59). Every port the host
     // does not supply yet keeps the module's own fail-closed default, so none of this does anything until the operator and the
     // missing host ports are in place. The pool's Linux host and image check register nothing off Linux, and Hyper-V answers
