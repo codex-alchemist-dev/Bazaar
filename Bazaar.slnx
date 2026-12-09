@@ -978,6 +978,7 @@
     <Project Path="src/Bazaar.Server.Setup.Storage.Abstractions/Bazaar.Server.Setup.Storage.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.Setup.FirstRun.Postgres/Bazaar.Server.Setup.FirstRun.Postgres.csproj" />
     <Project Path="src/Bazaar.Server.Setup.FirstRun.Gateway/Bazaar.Server.Setup.FirstRun.Gateway.csproj" />
+    <Project Path="src/Bazaar.Server.Gateway.Seeding/Bazaar.Server.Gateway.Seeding.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Abstractions/Bazaar.Client.Tui.Abstractions.csproj" />
     <Project Path="src/Bazaar.Client.Tui/Bazaar.Client.Tui.csproj" />
     <Project Path="src/Bazaar.Client.Tui.Dashboard.Abstractions/Bazaar.Client.Tui.Dashboard.Abstractions.csproj" />

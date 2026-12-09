@@ -15,7 +15,7 @@ host-os-check-baseline 3
 host-npgsql-baseline 7
 fake-in-production-baseline 15
 fake-in-production-process-baseline 5
-host-composition-debt-baseline 3
+host-composition-debt-baseline 0
 host-feature-files-baseline 1
 settings-doc-baseline 605
 unloaded-modules-baseline 17

@@ -1,4 +1,5 @@
 # Shrink-only host guard: host source files that still name Npgsql (docs/design/04 rule 1: Bazaar.Server.Host may not reference Npgsql). Remove a line when the file stops offending.
+# Reasons (0B.2, 2026-12-09): see host-composition-debt-baseline.txt. Start-up steps 3 and 4 (DatabaseConnection, InstanceLock, KekSubcommand) and the shared NpgsqlDataSource registration need a database-module data source port (docs first, owner approval) before they can leave.
 src/Bazaar.Server.Host/Bazaar.Server.Host.csproj
 src/Bazaar.Server.Host/Components/Audit/AuditComponent.cs
 src/Bazaar.Server.Host/Composition/GatewayCompositionExtensions.cs

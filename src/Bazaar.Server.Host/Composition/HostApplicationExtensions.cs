@@ -1,3 +1,4 @@
+using Bazaar.Server.Gateway.Seeding;
 using Bazaar.Approvals.Postgres;
 using Bazaar.Erasure.Postgres;
 using Bazaar.Http.RateLimiting;
