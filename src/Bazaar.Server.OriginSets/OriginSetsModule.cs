@@ -129,6 +129,12 @@ public static class OriginSetsModule
         services.TryAddSingleton(sp => new OriginSetHook(
             sp.GetServices<IBrowserToolClassifier>(), sp.GetRequiredService<IOriginSetStore>(), sp.GetRequiredService<IRegistrableDomainResolver>(),
             sp.GetRequiredService<IOriginSetOptionsSource>(), sp.GetRequiredService<IOriginSetViolationSink>()));
+        // The write-set feed fails closed without its three ports: no audit source, tier source or egress check means no site is ever added.
+        services.TryAddSingleton(new WriteAuditOptions());
+        services.TryAddSingleton<IWriteSetFeed>(sp => new AuditedWriteSetFeed(
+            sp.GetRequiredService<IOriginSetStore>(), sp.GetRequiredService<IRegistrableDomainResolver>(),
+            sp.GetService<ISiteWriteAuditSource>(), sp.GetService<IAgentTierSource>(), sp.GetService<IEgressAllowlistCheck>(),
+            sp.GetRequiredService<WriteAuditOptions>(), sp.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IPreToolHook>(sp => sp.GetRequiredService<OriginSetHook>());
         services.AddSingleton<IPostToolHook>(sp => sp.GetRequiredService<OriginSetHook>());
         return services;
@@ -162,6 +168,7 @@ public sealed class OriginSetsComponent : ICdaxModule
         services.AddModuleHealth(
             Manifest,
             ModuleProbe.Resolves<OriginSetHook>("originsets.hook"),
+            ModuleProbe.Of("originsets.write_audit", p => p.GetService<ISiteWriteAuditSource>() is not null && p.GetService<IAgentTierSource>() is not null && p.GetService<IEgressAllowlistCheck>() is not null ? ProbeOutcome.Ok : ProbeOutcome.NotWired),
             ModuleProbe.Of("originsets.classifiers", p => p.GetServices<IBrowserToolClassifier>().Any() ? ProbeOutcome.Ok : ProbeOutcome.NotWired));
     }
 }

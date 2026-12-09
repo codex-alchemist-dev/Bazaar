@@ -128,3 +128,54 @@ public interface IOriginSetOptionsSource
     /// <summary>The mode and the account-profile policy now.</summary>
     ValueTask<(OriginSetMode Mode, AccountCrossOriginWrite Account)> GetAsync(CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// One audit of a site for writing, by an agent of a higher tier than the requester or by the owner (doc 59 sections 5 and 7: a site joins a
+/// write set only after such an audit, because a lower-tier agent can reach a dangerous site it does not understand).
+/// </summary>
+/// <param name="Domain">The audited site's registrable domain.</param>
+/// <param name="AuditorAgentId">The auditing agent, or null when <paramref name="ByOwner"/> is true.</param>
+/// <param name="ByOwner">The owner gave it (a Tier 2 approval). The owner outranks every agent, so one such audit is enough.</param>
+/// <param name="Approved">The auditor judged the site safe to write to. A refusal from a qualifying auditor vetoes the request.</param>
+/// <param name="AuditorSessionUntainted">The auditing session had not read the site's own content or other hard-tainted input.</param>
+/// <param name="At">When the audit was given.</param>
+public sealed record SiteWriteAudit(string Domain, string? AuditorAgentId, bool ByOwner, bool Approved, bool AuditorSessionUntainted, DateTimeOffset At);
+
+/// <summary>Reads the audits recorded for a site, from the server's own records (the approval and audit stores), never from an agent's say-so.</summary>
+public interface ISiteWriteAuditSource
+{
+    /// <summary>Every audit of <paramref name="registrableDomain"/> the server holds.</summary>
+    ValueTask<IReadOnlyList<SiteWriteAudit>> GetAsync(string registrableDomain, CancellationToken cancellationToken);
+}
+
+/// <summary>The tier of an agent for audit purposes. A higher number is a higher tier (the roster's frontier lead presets rank above juniors, doc 07).</summary>
+public interface IAgentTierSource
+{
+    /// <summary>The agent's tier, or null when unknown (an unknown agent can neither request nor audit).</summary>
+    ValueTask<int?> GetTierAsync(string agentId, CancellationToken cancellationToken);
+}
+
+/// <summary>Whether a domain is already on an agent's egress allowlist (doc 16). A write set may never hold a domain egress does not allow.</summary>
+public interface IEgressAllowlistCheck
+{
+    /// <summary>True when the agent's egress allows the domain.</summary>
+    ValueTask<bool> AllowsAsync(string agentId, string registrableDomain, CancellationToken cancellationToken);
+}
+
+/// <summary>A request to let a session write to a site.</summary>
+/// <param name="SessionKey">The browser session whose write set grows.</param>
+/// <param name="AgentId">The requesting agent.</param>
+/// <param name="Host">The site, as a host; the feed reduces it to its registrable domain.</param>
+public sealed record WriteSetRequest(string SessionKey, string AgentId, string Host);
+
+/// <summary>The feed's answer.</summary>
+/// <param name="Added">The domain joined the write set.</param>
+/// <param name="Reason">A fixed code: <c>added</c>, <c>already_in_write_set</c>, <c>unknown_requester</c>, <c>egress_not_allowed</c>, <c>vetoed</c>, <c>not_enough_audits</c> or <c>audit_unavailable</c>.</param>
+public sealed record WriteSetResult(bool Added, string Reason);
+
+/// <summary>Adds a site to a session's write set, only after the higher-tier audit. Nothing else may call <see cref="IOriginSetStore.AddWrite"/> for a site.</summary>
+public interface IWriteSetFeed
+{
+    /// <summary>Adds the site when the audits allow it. Fails closed on any lookup that throws or answers nothing.</summary>
+    ValueTask<WriteSetResult> TryAddAsync(WriteSetRequest request, CancellationToken cancellationToken);
+}

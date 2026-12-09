@@ -33,7 +33,7 @@ Everything below is [PROPOSED] unless tagged DECIDED.
 | Identity | name, role, avatar, GitHub App id, email address | agent row (`06`) | role only |
 | Timezone, schedule | work-life settings | `09` | no |
 | Charter | personality doc and prompt layers (Constitution ref, role, personal) | version rows here; text as a Vault file (Q7) | yes |
-| Skills | Agent Skills folders, specialty tags | refs; reputation evidence (`11`) | skills yes; tags self-declared |
+| Skills | Agent Skills folders, specialty tags (the digest-bound skill model, quarantine and approval are in `99`, PROPOSED) | refs; reputation evidence (`11`) | skills yes; tags self-declared |
 | Preferences | structured style and tool choices | versioned JSON in `soul_versions` | no |
 | Lessons | append-only entries with source GC seq, provenance tag and `08` tier | per-agent Vault memory area (`08`) | no (private memory) |
 | Memory | persistent notes | per-agent Vault area (`08`, C38) | no |

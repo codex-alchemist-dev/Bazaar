@@ -35,7 +35,7 @@ Three optional or dev-only companions are described here so nothing from Resibo 
 - The role and grant tables (doc 48 section 4). Token scopes reuse the grant vocabulary.
 - Whether Streamable HTTP or any network transport is ever offered (section 5.4). Only stdio and the authenticated local socket are in scope.
 - The Soul Marketplace's moderation design (doc 54, unread). Section 9 flags the overlap only.
-- Which MCP specification revision to support first. The server negotiates a protocol version at initialize, and the supported list is a setting.
+- ~~Which MCP specification revision to support first.~~ Proposed answer in section 5.4a (2026-12-10, owner pending). The supported-revision list stays a setting.
 
 ## 4. Design: module map
 
@@ -130,6 +130,17 @@ Providers are plain modules. All enabled transports run at once, and the core ha
 - **Later, OPEN.** A network transport over Conduit (doc 39) and a guest-channel transport so the in-VM coding harness can use the same server (section 11, item 5). Neither is designed here.
 
 The headless CLI is the same `bazaar-agent` executable in command mode (`bazaar-agent --token-file <path> kanban list`, `... stage-change ...`). It gives CI and scripts the same server-side enforcement with a non-conversational shape. Command names are PROPOSED.
+
+### 5.4a MCP revision: 2026-07-28 (stateless) first [PROPOSED, 2026-12-10, owner pending]
+
+Owner answer, 2026-12-09 (decision card): adopt MCP revision 2026-07-28 as the first supported revision. This section is the doc 80 revision; nothing is built.
+
+- **First revision.** `2026-07-28` is the first supported revision and the default entry in the supported-revision setting (`mcp.protocol_revisions`, operator, list). Older stateful revisions are not a target unless an operator adds one by a provider module. Verify the revision text against the published specification before the code PR; the details below are taken from the vendor survey (`reports/vendor-releases-2026-12-10.md`, brief 12b) and are unverified.
+- **Stateless by design.** Each request carries what it needs, so the server holds no per-connection protocol session. This fits doc 06's rule that nothing relies on in-memory state: the token, scope and taint state are already looked up from the store per call (section 5.3). The `initialize` negotiation is kept as a compatibility path that selects among enabled revisions.
+- **Tasks and multi-round-trip results.** Long-running calls map onto the existing staging gate (section 6.3): a staged change is a task whose id is the staged-change id, and its status is read from that table. A multi-round-trip request is the section 6.4 loop, not a second dispatcher.
+- **Transports unchanged.** Revision support sits behind `IMcpTransport` and the frame handler (section 5.4). The network transport stays OPEN with default off (Q8). Sampling and elicitation stay default off (Q7), so a stateless revision does not make them reachable.
+- **No new approval path.** Tasks, if used, never approve anything. Approvals stay owner-signed (doc 15, doc 32 section 5a).
+- **Tests.** Conformance fixtures for each enabled revision run against the same core (section 13), including a replay of one request with no prior session.
 
 ### 5.5 Revocation and kill
 
@@ -316,6 +327,7 @@ Proposed keys (they join section 6.6's table with a registration when the module
 - **Health (built).** Module id `tool-hooks`, probes `toolhooks.chain`, `toolhooks.settings_readable` (broken when the last settings read failed), `toolhooks.hooks_loaded` (not wired with no hook), `toolhooks.hook_faults` (broken for five minutes after a hook threw, timed out or returned null). Counters per hook and tier are in `ToolHookMetrics`.
 - **Built-in hooks.** The value-label sink check is `Bazaar.Server.ValueLabels` (doc 15), the origin-set check is `Bazaar.Server.OriginSets` (doc 59 section 5); both are Platform-tier hooks, shadow by default. The advisory action critic (doc 15) is not built.
 - Round 3 (2026-12-11): the readers check of value labels is built (doc 15), the screen-tool browser classifier is built (doc 59 section 5) and measurement reports exist for both checks but have no label store behind them.
+- Write-set feed (doc 59 section 5, owner 2026-12-09): built behind three unimplemented ports, so inert.
 - Not built: the action critic and the sink marking in a `ToolSpec` (a `SinkSpec` list stands in).
 
 Tests: a lower-tier `Allow` never overrides a higher-tier `Deny`; `Modify` re-runs the policy engine and voids a prior approval; an exception, a timeout and a null each deny; the rule language with `ask-all` cannot reach an action the policy engine denies; a missing hook module fails start-up. Kodo health: the module reports the count of hooks per tier and of denials by hook (section 6.8 pattern).
@@ -625,3 +637,4 @@ Each is its own project or file group and its own PR, with a `Docs section this 
 13. **Doc 48 permission classes.** Add "external tool exposure" as a class, or treat `ExternallyExposed` as part of the existing "UI pane, background job" family? Default: add a class.
 14. **Tool-hook chain, PROPOSED 2026-12-10.** Accept section 6.4a and its tighten-only rules, with `Modify` limited to narrowing? Default: yes.
 15. **`ToolSpec` additions, PROPOSED 2026-12-10.** Accept `Deferred`, `InputExamples` and `ResponseFormat` as optional members (section 6.1)? They change the manifest record, so they are the owner's call. Default: yes.
+16. **MCP revision, PROPOSED 2026-12-10.** Accept 2026-07-28 (stateless) as the first supported revision (section 5.4a)? Owner chose yes on the 2026-12-09 decision card; recorded here for the owner's typed confirmation.
