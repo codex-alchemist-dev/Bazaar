@@ -25,6 +25,8 @@
     { "type": "Bazaar.Erasure.ErasureComponent", "assembly": "Bazaar.Erasure" },
     { "type": "Bazaar.Server.Observatory.ObservatoryComponent", "assembly": "Bazaar.Server.Observatory" },
     { "type": "Bazaar.Server.Observatory.Postgres.ObservatoryPostgresComponent", "assembly": "Bazaar.Server.Observatory.Postgres" },
+    { "type": "Bazaar.Server.PilotMetrics.PilotMetricsComponent", "assembly": "Bazaar.Server.PilotMetrics" },
+    { "type": "Bazaar.Server.PilotMetrics.Postgres.PilotMetricsPostgresComponent", "assembly": "Bazaar.Server.PilotMetrics.Postgres" },
     { "type": "Bazaar.Archive.ArchiveComponent", "assembly": "Bazaar.Archive" },
     { "type": "Bazaar.Archive.Book.ArchiveBookComponent", "assembly": "Bazaar.Archive.Book" },
     { "type": "Bazaar.Server.Skimmer.SkimmerComponent", "assembly": "Bazaar.Server.Skimmer" },
