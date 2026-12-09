@@ -28,7 +28,7 @@ namespace Bazaar.Server.Agents.Turns;
 /// turn as <see cref="TurnEndReason.PostRefused"/> (failed, items released, not rethrown). An unexpected exception ends the turn as
 /// failed, releases the items and lease, and is rethrown.
 /// </remarks>
-public sealed class TurnRunner : ITurnRunner
+public sealed class TurnRunner : ITurnRunner, ITurnResumer
 {
     private readonly ILeaseStore _leases;
     private readonly IInboxStore _inbox;
@@ -47,6 +47,7 @@ public sealed class TurnRunner : ITurnRunner
     private readonly List<ITurnReplyTarget> _replyTargets;
     private readonly IAgentWakeGate? _killSwitch;
     private readonly ITurnPostLimitSource? _postLimit;
+    private readonly ITurnInterruptGate? _interrupts;
     private readonly ILogger? _logger;
 
     private static readonly Action<ILogger, Guid, Guid, string, string, Exception?> _logModelCallFailed = LoggerMessage.Define<Guid, Guid, string, string>(
@@ -72,7 +73,8 @@ public sealed class TurnRunner : ITurnRunner
         IEnumerable<ITurnReplyTarget>? replyTargets = null,
         IAgentWakeGate? killSwitch = null,
         ITurnPostLimitSource? postLimit = null,
-        ILogger<TurnRunner>? logger = null)
+        ILogger<TurnRunner>? logger = null,
+        ITurnInterruptGate? interrupts = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate();
@@ -94,6 +96,7 @@ public sealed class TurnRunner : ITurnRunner
         _killSwitch = killSwitch;
         _postLimit = postLimit;
         _logger = logger;
+        _interrupts = interrupts;
     }
 
     public Task<TurnRunOutcome> RunAsync(TurnRunRequest request, CancellationToken cancellationToken) =>
@@ -183,7 +186,7 @@ public sealed class TurnRunner : ITurnRunner
                 await PostFinalAsync(run, ct).ConfigureAwait(false);
             // Any other end is logged with its reason: a turn that never reached the model (empty context, kill switch, lost lease,
             // step cap, refused post) would otherwise leave only a failed turn row and no log line.
-            if (run.Reason is { } ended && ended != TurnEndReason.FinalMessage && _logger is not null)
+            if (run.Reason is { } ended && ended is not (TurnEndReason.FinalMessage or TurnEndReason.Suspended) && _logger is not null)
                 _logTurnNotCompleted(_logger, run.TurnId, run.Request.AgentId, ended, plan.Messages.Count == 0 ? "the assembled context had no messages" : $"{run.StepCount} step(s) run", null);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -220,9 +223,13 @@ public sealed class TurnRunner : ITurnRunner
             }
         }
 
+        var outcome = new TurnRunOutcome(
+            run.TurnId, failure is not null ? TurnEndReason.GatewayFailed : run.Reason ?? throw new InvalidOperationException("A run ended without a reason."), run.Summary, run.StepCount);
+        // The lease is free now, so the gate may pop a served interrupt frame and re-enter the turn it suspended.
+        await NotifyEndedAsync(request, outcome).ConfigureAwait(false);
         if (failure is not null)
             ExceptionDispatchInfo.Throw(failure);
-        return new TurnRunOutcome(run.TurnId, run.Reason ?? throw new InvalidOperationException("A run ended without a reason."), run.Summary, run.StepCount);
+        return outcome;
     }
 
     /// <summary>Reports one lifecycle event for the run's turn. A no-op with no reporter or before the turn exists.</summary>
@@ -250,6 +257,10 @@ public sealed class TurnRunner : ITurnRunner
             ct.ThrowIfCancellationRequested();
             if (_time.GetUtcNow() >= run.Deadline)
                 return TurnEndReason.WallClock;
+
+            // A frame pushed while a tool ran, or while the model call finished, takes the agent here, before the next model call.
+            if (run.ModelResponses > 0 && await TrySuspendAsync(run, ct).ConfigureAwait(false))
+                return TurnEndReason.Suspended;
 
             ModelStepPayload response;
             if (run.ReplayModel.TryDequeue(out var replayed))
@@ -299,6 +310,10 @@ public sealed class TurnRunner : ITurnRunner
             foreach (var call in response.ToolCalls)
             {
                 ct.ThrowIfCancellationRequested();
+                // Interrupts are checked between tools (doc 24 section 3). The calls not yet run stay unrun: the model's response is a stored
+                // step, and the resumed turn replays it, reusing the completed tools and running the rest.
+                if (await TrySuspendAsync(run, ct).ConfigureAwait(false))
+                    return TurnEndReason.Suspended;
                 var (stop, content) = await RunToolAsync(run, call, ct).ConfigureAwait(false);
                 if (stop is not null)
                     return stop.Value;
@@ -527,6 +542,13 @@ public sealed class TurnRunner : ITurnRunner
             await MarkUnfinishedAsync(run.TurnId, flight.N, UnfinishedStatus(flight.Kind, flight.Idempotent), ct).ConfigureAwait(false);
         }
 
+        // A suspended turn is not over: it stays running with its inbox claims, so the frame's pop can re-enter it (doc 24 section 3).
+        if (run.Reason == TurnEndReason.Suspended && !failed)
+        {
+            await RecordThinkingAsync(run, ThinkingEntryKind.TurnEnd, "Turn suspended by an interrupt; it resumes when the interrupt ends.", ct).ConfigureAwait(false);
+            return;
+        }
+
         var completed = run.Reason == TurnEndReason.FinalMessage && !failed;
         if (run.TurnId != Guid.Empty)
             await _turns.EndAsync(run.TurnId, completed ? TurnStatus.Completed : TurnStatus.Failed, ct).ConfigureAwait(false);
@@ -578,6 +600,47 @@ public sealed class TurnRunner : ITurnRunner
             // The turn's own state is already durable; the entry is idempotent and a later turn does not depend on it.
         }
     }
+
+    /// <summary>
+    /// Asks the interrupt gate for a pending frame and, when there is one, records this turn as suspended for it. Only a top-level turn
+    /// is suspended; a subagent turn never is. A gate that throws is logged and the turn goes on: an interrupt must not fail a turn.
+    /// </summary>
+    private async Task<bool> TrySuspendAsync(RunState run, CancellationToken ct)
+    {
+        if (_interrupts is null || run.Request.ParentTurnId is not null || run.TurnId == Guid.Empty)
+            return false;
+        try
+        {
+            if (await _interrupts.PollAsync(run.Request, run.TurnId, ct).ConfigureAwait(false) is not { } signal)
+                return false;
+            return await _interrupts.SuspendAsync(run.Request, run.TurnId, signal, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (_logger is not null)
+                _logInterruptGateFailed(_logger, run.TurnId, run.Request.AgentId, ex.Message, ex);
+            return false;
+        }
+    }
+
+    /// <summary>Tells the gate a top-level turn has ended. Never throws: the turn's own outcome is already settled.</summary>
+    private async Task NotifyEndedAsync(TurnRunRequest request, TurnRunOutcome outcome)
+    {
+        if (_interrupts is null || request.ParentTurnId is not null || outcome.TurnId == Guid.Empty)
+            return;
+        try
+        {
+            await _interrupts.EndedAsync(request, outcome, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            if (_logger is not null)
+                _logInterruptGateFailed(_logger, outcome.TurnId, request.AgentId, ex.Message, ex);
+        }
+    }
+
+    private static readonly Action<ILogger, Guid, Guid, string, Exception?> _logInterruptGateFailed = LoggerMessage.Define<Guid, Guid, string>(
+        LogLevel.Warning, new EventId(3, "InterruptGateFailed"), "The interrupt gate failed for turn {TurnId} (agent {AgentId}): {Reason}");
 
     /// <summary>Checks that a resumed turn exists, belongs to this agent and is still running.</summary>
     private async Task VerifyResumableAsync(Guid turnId, TurnRunRequest request, CancellationToken ct)

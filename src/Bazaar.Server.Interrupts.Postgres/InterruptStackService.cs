@@ -10,7 +10,7 @@ namespace Bazaar.Server.Interrupts.Postgres;
 /// a per-agent advisory lock, so two writers cannot both see room for a frame. The stack is read from the table, never from
 /// memory, so a restarted host sees the same top frame.
 /// </summary>
-public sealed class InterruptStackService(NpgsqlDataSource dataSource, IInterruptReasonCipher reasonCipher, IFirstRunOwner owner, TimeProvider? timeProvider = null) : IInterruptStackService, IInterruptStackReader
+public sealed class InterruptStackService(NpgsqlDataSource dataSource, IInterruptReasonCipher reasonCipher, IFirstRunOwner owner, TimeProvider? timeProvider = null, IEnumerable<IInterruptStackObserver>? observers = null) : IInterruptStackService, IInterruptStackReader
 {
     /// <summary>Identical system pushes inside this window collapse into the live frame.</summary>
     public static readonly TimeSpan SystemDedupeWindow = TimeSpan.FromSeconds(60);
@@ -65,6 +65,8 @@ public sealed class InterruptStackService(NpgsqlDataSource dataSource, IInterrup
 
     private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
 
+    private readonly IInterruptStackObserver[] _observers = observers?.ToArray() ?? [];
+
     /// <inheritdoc />
     public async Task<InterruptFrame> PushAsync(
         Guid agentId, Guid authorId, InterruptSource source, string reason, Guid gcId, DateTimeOffset? ttlAt = null, bool emergency = false,
@@ -98,7 +100,11 @@ public sealed class InterruptStackService(NpgsqlDataSource dataSource, IInterrup
         }
 
         if (live.Count >= MaxLiveFrames)
+        {
+            await tx.RollbackAsync(CancellationToken.None).ConfigureAwait(false);
+            await NotifyAsync(o => o.OnPushRefusedAsync(agentId, source, gcId, ct)).ConfigureAwait(false);
             throw new InterruptDepthExceededException(agentId);
+        }
 
         var top = live.FirstOrDefault(f => f.State == InterruptFrameState.Active);
         if (top is not null)
@@ -126,6 +132,7 @@ public sealed class InterruptStackService(NpgsqlDataSource dataSource, IInterrup
         }
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
+        await NotifyAsync(o => o.OnPushedAsync(frame, ct)).ConfigureAwait(false);
         return frame;
     }
 
@@ -157,7 +164,25 @@ public sealed class InterruptStackService(NpgsqlDataSource dataSource, IInterrup
         }
 
         await tx.CommitAsync(ct).ConfigureAwait(false);
+        var popped = frame with { State = InterruptFrameState.Done, Version = frame.Version + 1 };
+        await NotifyAsync(o => o.OnPoppedAsync(popped, resumed, ct)).ConfigureAwait(false);
         return resumed;
+    }
+
+    /// <summary>Tells every observer after a commit. An observer that throws is skipped: the committed row is the truth.</summary>
+    private async Task NotifyAsync(Func<IInterruptStackObserver, Task> call)
+    {
+        foreach (var observer in _observers)
+        {
+            try
+            {
+                await call(observer).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Best effort: the announcement is not part of the stack's truth.
+            }
+        }
     }
 
     /// <inheritdoc />
