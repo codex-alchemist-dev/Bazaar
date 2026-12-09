@@ -23,6 +23,7 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
     private readonly TaskLinkRepository _links;
     private readonly TaskEventRepository _events;
     private readonly TaskGateRepository _gates;
+    private readonly TaskCriteriaRepository _criteria;
     private readonly SqlGcExistence _gcExistence;
 
     public PgKanbanTaskStore(NpgsqlDataSource dataSource, IColumnSealer sealer)
@@ -35,6 +36,7 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
         _links = new TaskLinkRepository(dataSource);
         _events = new TaskEventRepository(dataSource, sealer);
         _gates = new TaskGateRepository(dataSource);
+        _criteria = new TaskCriteriaRepository(dataSource, sealer);
         _gcExistence = new SqlGcExistence(dataSource);
     }
 
@@ -112,8 +114,15 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
 
         var links = await _links.ListAsync(taskId, tx, ct).ConfigureAwait(false);
         var gateOutcome = task.Gate == TaskGate.None ? null : await _gates.LatestAsync(taskId, task.Gate, tx, ct).ConfigureAwait(false);
+        // The acceptance guard reads the list under the task's row lock, so a pass set a moment later waits for this commit (doc 12, Acceptance contract).
+        var (criteriaTotal, criteriaPassed) = task.State == TaskState.Review && target == TaskState.Done
+            ? await _criteria.CountAsync(tx, taskId, ct).ConfigureAwait(false)
+            : (0, 0);
         var context = new TransitionContext
         {
+            CriteriaTotal = criteriaTotal,
+            CriteriaPassed = criteriaPassed,
+            AcceptanceRequired = options.AcceptanceRequired,
             IsSystem = actor.Kind == TaskActorKind.System,
             IsOwner = actor.Kind == TaskActorKind.Owner,
             IsAgent = actor.Kind == TaskActorKind.Agent,
@@ -447,6 +456,145 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
             KanbanPayload.Build(("approved_at", approvedAt.ToString("O")))), ct).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return TransitionResult.Applied(task.Version + 1);
+    }
+
+    /// <inheritdoc />
+    public async Task<AddCriteriaResult> AddCriteriaAsync(Guid taskId, IReadOnlyList<AcceptanceCriterionSpec> criteria, TaskActor actor, CancellationToken ct)
+    {
+        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var task = await _tasks.GetForUpdateAsync(tx, taskId, ct).ConfigureAwait(false);
+        if (task is null)
+        {
+            return AddCriteriaResult.Of(AddCriteriaStatus.UnknownTask);
+        }
+
+        // The planner or owner writes the list; the assignee never does.
+        if (actor.Kind == TaskActorKind.Agent && actor.Id == task.OwnerAgentId)
+        {
+            return AddCriteriaResult.Of(AddCriteriaStatus.NotAuthorised);
+        }
+
+        if (task.State is not (TaskState.Backlog or TaskState.Ready))
+        {
+            return AddCriteriaResult.Of(AddCriteriaStatus.WorkStarted);
+        }
+
+        var (existing, _) = await _criteria.CountAsync(tx, taskId, ct).ConfigureAwait(false);
+        if (existing + criteria.Count > AcceptanceLimits.MaxCriteriaPerTask)
+        {
+            return AddCriteriaResult.Of(AddCriteriaStatus.TooMany);
+        }
+
+        var position = await _criteria.NextPositionAsync(tx, taskId, ct).ConfigureAwait(false);
+        var ids = new List<Guid>(criteria.Count);
+        foreach (var spec in criteria)
+        {
+            ids.Add(await _criteria.InsertAsync(tx, taskId, position++, spec, actor.ToText(), ct).ConfigureAwait(false));
+        }
+
+        await _events.AppendAsync(tx, new NewTaskEvent(taskId, TaskEventKinds.CriteriaAdded, actor.ToText(),
+            KanbanPayload.Build(("count", ids.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                ("criteria", string.Join(",", ids.Select(id => id.ToString("D")))))), ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return new AddCriteriaResult(AddCriteriaStatus.Added, ids);
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<AcceptanceCriterion>> ListCriteriaForProjectAsync(Guid projectId, CancellationToken ct) => _criteria.ListForProjectAsync(projectId, ct);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<AcceptanceCriterion>> ListCriteriaAsync(Guid taskId, CancellationToken ct) => _criteria.ListAsync(taskId, null, ct);
+
+    /// <inheritdoc />
+    public async Task<CriterionPassResult> RecordCriterionPassAsync(Guid taskId, Guid criterionId, TaskActor actor, Guid? checkRunId, CancellationToken ct)
+    {
+        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var task = await _tasks.GetForUpdateAsync(tx, taskId, ct).ConfigureAwait(false);
+        if (task is null)
+        {
+            return new CriterionPassResult(CriterionPassStatus.UnknownCriterion);
+        }
+
+        var criterion = (await _criteria.ListAsync(taskId, tx, ct).ConfigureAwait(false)).FirstOrDefault(c => c.Id == criterionId);
+        if (criterion is null)
+        {
+            return new CriterionPassResult(CriterionPassStatus.UnknownCriterion);
+        }
+
+        // Only the server verifier (the system actor) or a named reviewer sets a pass. A named reviewer is the owner, or the agent the
+        // review approval recorded, and never the assignee. An agent's own word never counts.
+        var authorised = actor.Kind switch
+        {
+            TaskActorKind.System => true,
+            TaskActorKind.Owner => true,
+            _ => actor.Id != task.OwnerAgentId && task.ReviewApprovedBy == actor.Id,
+        };
+        if (!authorised)
+        {
+            return new CriterionPassResult(CriterionPassStatus.NotAuthorised);
+        }
+
+        if (criterion.Passes)
+        {
+            return new CriterionPassResult(CriterionPassStatus.AlreadyPassed);
+        }
+
+        if (task.State is not (TaskState.InProgress or TaskState.Review))
+        {
+            return new CriterionPassResult(CriterionPassStatus.TaskNotActive);
+        }
+
+        Guid? backing = null;
+        if (actor.Kind == TaskActorKind.System)
+        {
+            if (checkRunId is not { } run || !await _criteria.IsRecordedPassAsync(tx, run, ct).ConfigureAwait(false))
+            {
+                return new CriterionPassResult(CriterionPassStatus.CheckRunNotPassing);
+            }
+
+            backing = run;
+        }
+
+        await WritePassAsync(tx, taskId, criterionId, actor, backing, ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return new CriterionPassResult(CriterionPassStatus.Passed);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> RecordGatePassesAsync(Guid taskId, Guid checkRunId, CancellationToken ct)
+    {
+        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        var task = await _tasks.GetForUpdateAsync(tx, taskId, ct).ConfigureAwait(false);
+        if (task is null || task.State is not (TaskState.InProgress or TaskState.Review))
+        {
+            return 0;
+        }
+
+        var open = (await _criteria.ListAsync(taskId, tx, ct).ConfigureAwait(false))
+            .Where(c => !c.Passes && c.VerifiedBy == AcceptanceVerifier.Gate).ToList();
+        if (open.Count == 0 || !await _criteria.IsRecordedPassAsync(tx, checkRunId, ct).ConfigureAwait(false))
+        {
+            return 0;
+        }
+
+        foreach (var criterion in open)
+        {
+            await WritePassAsync(tx, taskId, criterion.Id, TaskActor.SystemActor, checkRunId, ct).ConfigureAwait(false);
+        }
+
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+        return open.Count;
+    }
+
+    /// <summary>Inserts the pass row and its <c>task.criterion_passed</c> event; the caller commits, so both or neither exist.</summary>
+    private async Task WritePassAsync(NpgsqlTransaction tx, Guid taskId, Guid criterionId, TaskActor actor, Guid? checkRunId, CancellationToken ct)
+    {
+        await _criteria.InsertPassAsync(tx, taskId, criterionId, actor.ToText(), checkRunId, ct).ConfigureAwait(false);
+        await _events.AppendAsync(tx, new NewTaskEvent(taskId, TaskEventKinds.CriterionPassed, actor.ToText(),
+            KanbanPayload.Build(("criterion", criterionId.ToString("D")), ("by", actor.ToText()), ("check_run_id", checkRunId?.ToString("D")))), ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />

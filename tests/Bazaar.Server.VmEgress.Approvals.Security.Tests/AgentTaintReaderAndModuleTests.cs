@@ -112,4 +112,27 @@ public sealed class AgentTaintReaderAndModuleTests
     {
         public Task AppendAsync(AuditEntry e, CancellationToken ct = default) => Task.CompletedTask;
     }
+
+    [Fact]
+    public async Task The_decider_taint_source_is_registered_and_reads_the_same_security_taint()
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IAgentSessionTaintReader>(new FixedLookup(TaintState.Hard));
+        services.AddBazaarVmEgressApprovalsSecurity();
+        using var sp = services.BuildServiceProvider();
+
+        var source = sp.GetRequiredService<IEgressRequestTaintSource>();
+
+        Assert.True(await source.IsHardTaintedAsync("agent-1", Ct));
+    }
+
+    [Fact]
+    public async Task Without_a_session_taint_reader_the_decider_taint_source_throws_so_the_decision_is_refused()
+    {
+        var services = new ServiceCollection();
+        services.AddBazaarVmEgressApprovalsSecurity();
+        using var sp = services.BuildServiceProvider();
+
+        await Assert.ThrowsAsync<Bazaar.Degradation.PartUnavailableException>(async () => await sp.GetRequiredService<IEgressRequestTaintSource>().IsHardTaintedAsync("agent-1", Ct));
+    }
 }

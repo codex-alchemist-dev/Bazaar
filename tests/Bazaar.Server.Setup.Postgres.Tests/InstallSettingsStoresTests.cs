@@ -17,7 +17,7 @@ public sealed class InstallSettingsStoresTests
     private static SetupApplyContext Context(string hash = "plan-hash-1") =>
         new(hash, SetupEntryPath.Cli, _operator, null, null, SetupStateSnapshot.Empty, []);
 
-    private static InstallSettingsStep Step(NpgsqlDataSource dataSource) => new(dataSource, RegistrySetupSettingCatalog.Known);
+    private static InstallSettingsStep Step(NpgsqlDataSource dataSource) => new(dataSource, RegistrySetupSettingCatalog.Known, Bazaar.Setup.Naming.BazaarSetupNaming.Options.MailBackends);
 
     private static async Task<Dictionary<string, string>> RowsAsync(NpgsqlDataSource dataSource, CancellationToken ct)
     {
@@ -142,10 +142,11 @@ public sealed class InstallSettingsStoresTests
             Email = new SetupEmailSection { Enabled = true, Backend = "bazaar_client" },
         };
 
-        await step.ApplyAsync(plan, Context("hash-a"), ct);
+        var first = await step.ApplyAsync(plan, Context("hash-a"), ct);
         var second = await step.ApplyAsync(plan, Context("hash-b"), ct);
 
-        Assert.True(second.Succeeded);
+        Assert.True(first.Succeeded, first.Message);
+        Assert.True(second.Succeeded, second.Message);
         // The projection also maps fields owned by other steps' sections, so the total moves when one is added; the count changed must stay 0.
         Assert.Matches(@"^0 of \d+ settings changed\.$", second.Message);
     }

@@ -153,7 +153,7 @@ public sealed class PostgresApplyGate : ICliApplyGate, IAsyncDisposable
         services.AddSingleton<ISettingAuditSink>(sp => new PostgresSettingAuditSink(sp.GetRequiredService<IAuditLog>()));
         services.AddBazaarSettingsPostgres();
         services.AddSingleton<ISetupSettingAudit>(sp => new SettingAuditSinkSetupAudit(sp.GetRequiredService<ISettingAuditSink>()));
-        services.AddSingleton<ISetupStep>(sp => new InstallSettingsStep(dataSource, sp.GetRequiredService<ISetupSettingCatalog>()));
+        services.AddSingleton<ISetupStep>(sp => new InstallSettingsStep(dataSource, sp.GetRequiredService<ISetupSettingCatalog>(), BazaarSetupNaming.Options.MailBackends));
 
         // The same first-run steps as the host (SetupComponent), so a CLI apply and a host apply do the same thing: the default
         // Constitution in the Vault, then the first GC and default agent. The Vault settings come from the process variables.

@@ -25,12 +25,16 @@ public static class AppendOnlyBackfillAllowlist
     /// <summary>The row trigger of <c>ryusei_fire</c>.</summary>
     public const string RyuseiFireAppendOnly = "ryusei_fire_append_only";
 
+    /// <summary>The row trigger of <c>broker_revocation</c>; its BEFORE TRUNCATE guard stays enabled.</summary>
+    public const string BrokerRevocationAppendOnly = "broker_revocation_append_only";
+
     /// <summary>The tables that may be re-sealed this way.</summary>
     public static IReadOnlyList<AppendOnlyTable> All { get; } =
     [
         new("task_events", [TaskEventsAppendOnly]),
         new("entry_ref", [EntryRefAppendOnly]),
         new("ryusei_fire", [RyuseiFireAppendOnly]),
+        new("broker_revocation", [BrokerRevocationAppendOnly]),
     ];
 
     /// <summary>The allowlist entry for <paramref name="table"/>, or null when the table is not on it.</summary>

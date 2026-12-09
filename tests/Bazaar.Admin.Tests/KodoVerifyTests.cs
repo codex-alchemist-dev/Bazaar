@@ -70,7 +70,7 @@ public sealed class KodoVerifyTests
     public async Task Invalid_file_exits_one_with_no_checks_and_no_score()
     {
         using var folder = new TempSetupFolder();
-        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"nightly\""));
+        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"latest-commit\""));
 
         var run = await AdminRun.Async("kodo", "verify", "--config", config);
 
@@ -125,7 +125,7 @@ public sealed class KodoVerifyTests
     public async Task Json_output_for_an_invalid_file_has_no_checks_and_a_null_score()
     {
         using var folder = new TempSetupFolder();
-        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"nightly\""));
+        var config = folder.Write(AdminFixtures.With("\"releaseChannel\": \"beta\"", "\"releaseChannel\": \"latest-commit\""));
 
         var run = await AdminRun.Async("kodo", "verify", "--config", config, "--json");
 

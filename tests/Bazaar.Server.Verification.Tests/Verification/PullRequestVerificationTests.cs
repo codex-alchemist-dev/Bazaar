@@ -1,4 +1,5 @@
 using Bazaar.Contracts.Coding;
+using Bazaar.RyuseiFuda.Kanban;
 using Bazaar.Server.CodingStore;
 using Bazaar.Server.Verification.Rules;
 using Cdax.Core;
@@ -190,6 +191,45 @@ public sealed class PullRequestVerificationTests : IDisposable
     }
 
     [Fact]
+    public async Task A_passing_run_is_reported_to_the_acceptance_sink_with_the_check_run_id_and_the_pull_request_ref()
+    {
+        Write("src/Bazaar.Server/Thing.cs", "namespace X; public class Thing { public int N => 7; }\n");
+        var head = Commit("feature");
+        var sink = new RecordingSink();
+        var worker = Worker(buildExit: 0, acceptance: sink);
+
+        await worker.TriggerAsync(Event(head), TestContext.Current.CancellationToken);
+        await worker.DrainAsync(TestContext.Current.CancellationToken);
+
+        var row = Assert.Single(_store.Rows);
+        var call = Assert.Single(sink.Calls);
+        Assert.Equal("example/repo#7", call.PullRequestRef);
+        Assert.Equal(row.Id, call.CheckRunId);
+        Assert.Equal(CheckVerdict.Pass, call.Verdict);
+    }
+
+    [Fact]
+    public async Task A_failing_run_is_not_reported_and_a_throwing_sink_never_fails_the_recorded_run()
+    {
+        Write("src/Bazaar.Server/Thing.cs", "namespace X; public class Thing { public int N => 8; }\n");
+        var failingHead = Commit("feature");
+        var sink = new RecordingSink();
+        var failing = Worker(buildExit: 1, acceptance: sink);
+        await failing.TriggerAsync(Event(failingHead), TestContext.Current.CancellationToken);
+        await failing.DrainAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(CheckVerdict.Fail, Assert.Single(_store.Rows).Verdict);
+        Assert.Empty(sink.Calls);
+
+        Write("src/Bazaar.Server/Thing.cs", "namespace X; public class Thing { public int N => 9; }\n");
+        var head = Commit("second");
+        var throwing = Worker(buildExit: 0, acceptance: new RecordingSink { Throw = true });
+        await throwing.TriggerAsync(Event(head), TestContext.Current.CancellationToken);
+        await throwing.DrainAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(2, _store.Rows.Count);
+        Assert.Equal(CheckVerdict.Pass, _store.Rows[^1].Verdict);
+    }
+
+    [Fact]
     public void The_component_has_a_manifest()
     {
         Assert.Equal("verification", VerificationComponent.ManifestDefinition.Id);
@@ -198,12 +238,12 @@ public sealed class PullRequestVerificationTests : IDisposable
 
     private GitPlusFakeBuild? _lastRunner;
 
-    private PullRequestVerificationWorker Worker(int buildExit, IVerificationCloneAuth? auth = null)
+    private PullRequestVerificationWorker Worker(int buildExit, IVerificationCloneAuth? auth = null, IAcceptanceVerdictSink? acceptance = null)
     {
         var options = new VerificationOptions { WorkRoot = Path.Combine(_root, "work"), BuildExecutable = "fake-build", BuildArguments = [], BuildTimeout = TimeSpan.FromSeconds(30), AllowUnconfinedRunner = true };
         var runner = _lastRunner = new GitPlusFakeBuild(_git, buildExit);
         var verifier = new PullRequestVerifier(new VerificationGate(runner, new ChangeRules()), _store, options, TimeProvider.System);
-        return new PullRequestVerificationWorker(verifier, _store, options, NullLogger<PullRequestVerificationWorker>.Instance, auth);
+        return new PullRequestVerificationWorker(verifier, _store, options, NullLogger<PullRequestVerificationWorker>.Instance, auth, acceptance);
     }
 
     private PullRequestEvent Event(string headSha) => new("example/repo", _repo, 7, "main", headSha);
@@ -240,6 +280,19 @@ public sealed class PullRequestVerificationTests : IDisposable
             return executable == "git"
                 ? git.RunAsync(executable, arguments, workingDirectory, timeout, environment, ct)
                 : Task.FromResult(new ProcessResult(buildExit, false, "fake build"));
+        }
+    }
+
+    private sealed class RecordingSink : IAcceptanceVerdictSink
+    {
+        public List<VerifiedCheckRun> Calls { get; } = [];
+
+        public bool Throw { get; init; }
+
+        public Task<AcceptanceVerdictResult> RecordCheckRunAsync(VerifiedCheckRun run, CancellationToken ct = default)
+        {
+            Calls.Add(run);
+            return Throw ? throw new InvalidOperationException("sink down") : Task.FromResult(new AcceptanceVerdictResult(1, 1));
         }
     }
 

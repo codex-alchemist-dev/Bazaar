@@ -15,7 +15,7 @@ public sealed class GmtSubagentEndHook(IGmtProposalSource source, IGeneticMemory
     public async Task OnSubagentEndedAsync(SubagentEnded ended, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ended);
-        if (ended.Result.Reason is TurnEndReason.LeaseLost or TurnEndReason.GatewayFailed)
+        if (ended.Result.Reason is TurnEndReason.LeaseLost or TurnEndReason.GatewayFailed or TurnEndReason.ContextOverflow)
         {
             return;
         }

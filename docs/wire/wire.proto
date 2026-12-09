@@ -503,6 +503,50 @@ message KanbanCardCreateRequest {
   string title = 4;
 }
 
+message KanbanCardCriteria {
+  bytes card_id = 1;
+  repeated KanbanCriterionView criteria = 2;
+}
+
+message KanbanCriteriaAddReply {
+  string status = 1;
+  repeated bytes criterion_ids = 2;
+  optional string reason = 3;
+}
+
+message KanbanCriteriaAddRequest {
+  bytes project_id = 1;
+  bytes card_id = 2;
+  repeated KanbanCriterionInput criteria = 3;
+}
+
+message KanbanCriteriaListReply {
+  bytes project_id = 1;
+  repeated KanbanCardCriteria cards = 2;
+}
+
+message KanbanCriteriaListRequest {
+  bytes project_id = 1;
+}
+
+message KanbanCriterionInput {
+  string text = 1;
+  repeated string steps = 2;
+  string verified_by = 3;
+}
+
+message KanbanCriterionView {
+  bytes id = 1;
+  int32 position = 2;
+  string text = 3;
+  repeated string steps = 4;
+  string verified_by = 5;
+  bool passes = 6;
+  optional string passed_by = 7;
+  optional bytes check_run_id = 8;
+  Instant passed_at = 9;
+}
+
 message KanbanEdgeReply {
   string status = 1;
   repeated bytes cycle_path = 2;

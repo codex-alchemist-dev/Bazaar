@@ -29,6 +29,6 @@ public sealed record ContextBudget(int SystemTokens, int MemoryTokens, int TaskT
         ContextSection.TaskState => TaskTokens,
         ContextSection.Vault => VaultTokens,
         ContextSection.GcBackread => BackreadTokens,
-        _ => throw new ArgumentOutOfRangeException(nameof(section), section, "The inbox section has no token ceiling."),
+        _ => throw new ArgumentOutOfRangeException(nameof(section), section, "The inbox and permission sections have no token ceiling."),
     };
 }

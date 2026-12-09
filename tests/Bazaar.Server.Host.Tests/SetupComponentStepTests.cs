@@ -37,7 +37,7 @@ public sealed class SetupComponentStepTests
 
         var steps = provider.GetServices<ISetupStep>().OrderBy(step => step.Order).ToList();
 
-        // The profile and the owner come first: the first-run seed finds the owner row. The instance id is minted next, the Constitution is drafted just before the
+        // The profile and the owner come first: the first-run seed finds the owner row. The instance id is born after the owner (order 132). The Constitution is drafted just before the
         // first-run seed, which needs a commit to accept.
         Assert.Equal(
             ["company.profile", "owner.create", "instance.identity", "constitution.seed", "firstrun.seed", "models.sources", "install.settings", "custody.hostconfig", "identity.kek.hostconfig"],

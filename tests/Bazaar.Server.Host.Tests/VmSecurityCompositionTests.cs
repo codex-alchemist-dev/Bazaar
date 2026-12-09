@@ -78,22 +78,13 @@ public sealed class VmSecurityCompositionTests : IDisposable
         string[] prefixes = ["Bazaar.Server.VmEgress", "Bazaar.Server.VmTransport", "Bazaar.Server.VmMounts", "Bazaar.Server.AgentSafety", "Bazaar.Server.Security.KillSwitch"];
 
         var checkedCount = 0;
-        var degraded = new List<Type>();
         foreach (var d in services.Where(d =>
             !d.ServiceType.ContainsGenericParameters && prefixes.Any(p => (d.ServiceType.Namespace ?? "").StartsWith(p, StringComparison.Ordinal))))
         {
-            // A part built with TryAddSingletonOrNull is null by design when a module it needs is absent (module degradation); anything
-            // else must construct, so a broken registration still fails here.
-            if (sp.GetService(d.ServiceType) is null)
-            {
-                degraded.Add(d.ServiceType);
-                continue;
-            }
-
+            Assert.NotNull(sp.GetRequiredService(d.ServiceType));
             checkedCount++;
         }
 
-        Assert.All(degraded, t => Assert.Equal(typeof(Bazaar.Server.VmMounts.Recovery.MountRecoveryPass), t));
         Assert.True(checkedCount > 10, $"Only {checkedCount} descriptors matched; the prefixes no longer cover the VM modules.");
     }
 
@@ -104,7 +95,7 @@ public sealed class VmSecurityCompositionTests : IDisposable
 
         Assert.IsType<EgressPolicyService>(sp.GetRequiredService<IEgressPolicy>());
         Assert.IsType<EgressApprovalGate>(sp.GetRequiredService<IEgressApprovalGate>());
-        // The host configures a database, so the Postgres provider replaces the refusing default.
+        // With a database configured the default-on VmEgress Postgres provider supplies the store.
         Assert.IsType<Bazaar.Server.VmEgress.Postgres.PostgresEgressAllowlistStore>(sp.GetRequiredService<IEgressAllowlistStore>());
         Assert.IsType<NetworkAndMountContainment>(sp.GetRequiredService<IAgentContainment>());
         Assert.NotNull(sp.GetRequiredService<GuestChannelFactory>());

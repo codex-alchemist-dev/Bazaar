@@ -34,6 +34,9 @@ public static class EgressApprovalsSecurityModule
             sp.GetRequiredService<TimeProvider>())));
         services.Replace(ServiceDescriptor.Singleton<IEgressTaintReader>(sp =>
             new AgentTaintReader(sp.GetOptional<IAgentSessionTaintReader>(module, "taint-reader"))));
+        // The same reader serves the egress decider (doc 16 WP9): without a session taint reader every decision throws and is refused.
+        services.Replace(ServiceDescriptor.Singleton<IEgressRequestTaintSource>(sp =>
+            new AgentTaintReader(sp.GetOptional<IAgentSessionTaintReader>(module, "taint-reader"))));
         return services;
     }
 }
