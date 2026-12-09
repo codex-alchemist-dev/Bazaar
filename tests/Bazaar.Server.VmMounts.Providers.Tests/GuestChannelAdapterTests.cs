@@ -279,16 +279,80 @@ public sealed class GuestChannelAdapterTests : IDisposable
         Assert.Equal(MountGuestFailure.ChannelFailed, failed.Reason);
     }
 
+    private static string Hex(char c) => new(c, 64);
+
     [Fact]
-    public async Task Listing_and_directory_delete_are_not_supported()
+    public async Task Listing_follows_the_cursor_across_pages_and_returns_every_file()
     {
-        var adapter = Adapter();
+        var pages = new Dictionary<string, GuestTreePage>
+        {
+            [""] = new([new GuestTreeFile("a", 1, Hex('a')), new GuestTreeFile("b", 2, Hex('b'))], true),
+            ["b"] = new([new GuestTreeFile("c/d", 3, Hex('c'))], false),
+        };
+        var channel = new FakeGuestChannel { OnListTree = (_, after, _) => Task.FromResult(pages[after]) };
 
-        var list = await Assert.ThrowsAsync<NotSupportedException>(() => adapter.ListFilesAsync(_vm, _profile, TestContext.Current.CancellationToken));
-        var delete = await Assert.ThrowsAsync<NotSupportedException>(() => adapter.DeleteDirectoryAsync(_vm, _profile, TestContext.Current.CancellationToken));
+        var listed = await Adapter(channel).ListFilesAsync(_vm, _profile, TestContext.Current.CancellationToken);
 
-        Assert.Contains("guest protocol", list.Message, StringComparison.Ordinal);
-        Assert.Contains("guest protocol", delete.Message, StringComparison.Ordinal);
+        Assert.Equal(["a", "b", "c/d"], listed.Select(f => f.RelativePath));
+        Assert.Equal([(_profile, ""), (_profile, "b")], channel.TreeRequests);
+        Assert.Equal(3, listed[2].Length);
+        Assert.Equal(Hex('c'), listed[2].Sha256);
+    }
+
+    [Fact]
+    public async Task Listing_stops_with_a_size_limit_past_the_file_cap()
+    {
+        var max = new VmMountOptions { AgentsRoot = "/x" }.ProfileLimits.MaxFiles;
+        var many = Enumerable.Range(0, max + 1).Select(i => new GuestTreeFile($"f{i:D6}", 1, Hex('a'))).ToList();
+        var channel = new FakeGuestChannel { OnListTree = (_, _, _) => Task.FromResult(new GuestTreePage(many, false)) };
+
+        var ex = await Assert.ThrowsAsync<MountGuestChannelException>(
+            () => Adapter(channel).ListFilesAsync(_vm, _profile, TestContext.Current.CancellationToken));
+
+        Assert.Equal(MountGuestFailure.SizeLimit, ex.Reason);
+    }
+
+    [Fact]
+    public async Task Listing_and_delete_refuse_a_path_outside_the_profile_and_the_vms_mounts()
+    {
+        var channel = new FakeGuestChannel { OnListTree = (_, _, _) => throw new InvalidOperationException(), OnDeleteTree = (_, _) => throw new InvalidOperationException() };
+        var adapter = Adapter(channel);
+
+        var list = await Assert.ThrowsAsync<MountGuestChannelException>(() => adapter.ListFilesAsync(_vm, "/etc", TestContext.Current.CancellationToken));
+        var delete = await Assert.ThrowsAsync<MountGuestChannelException>(() => adapter.DeleteDirectoryAsync(_vm, "/var/lib/bazaar/../x", TestContext.Current.CancellationToken));
+
+        Assert.Equal(MountGuestFailure.PathNotAllowed, list.Reason);
+        Assert.Equal(MountGuestFailure.PathNotAllowed, delete.Reason);
+        Assert.Empty(channel.TreeRequests);
+        Assert.Empty(channel.TreeDeletes);
+    }
+
+    [Fact]
+    public async Task Delete_directory_maps_onto_the_guests_tree_delete()
+    {
+        var channel = new FakeGuestChannel { OnDeleteTree = (_, _) => Task.CompletedTask };
+
+        await Adapter(channel).DeleteDirectoryAsync(_vm, _profile, TestContext.Current.CancellationToken);
+
+        Assert.Equal([_profile], channel.TreeDeletes);
+    }
+
+    [Fact]
+    public async Task A_guest_that_predates_version_four_fails_with_guest_too_old_and_a_refusal_with_guest_refused()
+    {
+        var old = new FakeGuestChannel
+        {
+            OnListTree = (_, _, _) => throw new NotSupportedException("needs version 4"),
+            OnDeleteTree = (_, _) => throw new NotSupportedException("needs version 4"),
+        };
+        var list = await Assert.ThrowsAsync<MountGuestChannelException>(() => Adapter(old).ListFilesAsync(_vm, _profile, TestContext.Current.CancellationToken));
+        var delete = await Assert.ThrowsAsync<MountGuestChannelException>(() => Adapter(old).DeleteDirectoryAsync(_vm, _profile, TestContext.Current.CancellationToken));
+        var refusing = new FakeGuestChannel { OnDeleteTree = (_, _) => throw new GuestFileException("the path is a file") };
+        var refused = await Assert.ThrowsAsync<MountGuestChannelException>(() => Adapter(refusing).DeleteDirectoryAsync(_vm, _profile, TestContext.Current.CancellationToken));
+
+        Assert.Equal(MountGuestFailure.GuestTooOld, list.Reason);
+        Assert.Equal(MountGuestFailure.GuestTooOld, delete.Reason);
+        Assert.Equal(MountGuestFailure.GuestRefused, refused.Reason);
     }
 
     [Fact]

@@ -6,6 +6,7 @@ using Bazaar.Server.CodingRunner.Handlers;
 using Bazaar.Server.RepoMap;
 using Bazaar.Server.Subagents;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.CodingRunner;
 
@@ -25,9 +26,11 @@ public static class CodingToolHandlerRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.TryAddSingleton<ReadLedger>();
         services.AddSingleton<ICodingToolHandler>(sp => new ReadToolHandler(
             sp.GetRequiredService<IWorktreeFilesSource>(),
-            sp.GetRequiredService<ICodingToolHostContext>()));
+            sp.GetRequiredService<ICodingToolHostContext>(),
+            sp.GetService<ReadLedger>()));
         services.AddSingleton<ICodingToolHandler>(sp => new ListToolHandler(
             sp.GetRequiredService<IWorktreeFilesSource>(),
             sp.GetRequiredService<ICodingToolHostContext>()));
