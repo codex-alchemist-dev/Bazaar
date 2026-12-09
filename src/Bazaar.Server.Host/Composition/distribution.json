@@ -60,6 +60,7 @@
     { "type": "Bazaar.RyuseiFuda.Postgres.RyuseiColumnBackfill", "assembly": "Bazaar.RyuseiFuda.Postgres", "role": "column-backfill" },
     { "type": "Bazaar.Server.Community.Actions.CommunityColumnBackfill", "assembly": "Bazaar.Server.Community.Postgres", "role": "column-backfill" },
     { "type": "Bazaar.Server.Gc.Postgres.GcColumnBackfill", "assembly": "Bazaar.Server.Gc.Postgres", "role": "column-backfill" },
+    { "type": "Bazaar.Server.CredentialBroker.Postgres.BrokerGrantColumnBackfill", "assembly": "Bazaar.Server.CredentialBroker.Postgres", "role": "column-backfill" },
     { "type": "Bazaar.Server.Gc.GcComponent", "assembly": "Bazaar.Server.Gc" },
     { "type": "Bazaar.Server.GcMetadata.GcMetadataComponent", "assembly": "Bazaar.Server.GcMetadata" },
     { "type": "Bazaar.Server.ThinkingGc.ThinkingGcComponent", "assembly": "Bazaar.Server.ThinkingGc" },
