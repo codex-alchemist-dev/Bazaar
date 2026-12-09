@@ -236,7 +236,7 @@ internal sealed class LinuxHead : IAsyncDisposable
         // No flag asked for a pane: the layout document places them (doc 41 section 4.12). With no layout the pager opens the initial pane, as before.
         Control? chatView = null;
         // The Terminal tab opens on a shell: a tab has no other moment to start one (the pager does it in Show).
-        if (!HasPaneFlag(options) && Registry.Contains(PaneKinds.Terminal) && _terminals.Sessions.Count == 0)
+        if (!HasPaneFlag(options) && Registry.Contains(PaneKinds.Terminal) && _terminals.SupportsLocal && _terminals.Sessions.Count == 0)
         {
             _terminals.OpenLocal();
         }
@@ -416,7 +416,7 @@ internal sealed class LinuxHead : IAsyncDisposable
             throw new NavigationException($"No module provides the pane '{paneKind}'.");
         }
 
-        if (paneKind == PaneKinds.Terminal && _terminals.Sessions.Count == 0)
+        if (paneKind == PaneKinds.Terminal && _terminals.SupportsLocal && _terminals.Sessions.Count == 0)
         {
             _terminals.OpenLocal();
         }

@@ -112,7 +112,7 @@ public class StructuralInvariantTests
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(["Bazaar.Server.BrowserPool.Abstractions", "Cdax.Core", "Cdax.Core.Hosting"], bazaar);
+        Assert.Equal(["Bazaar.Server.BrowserPool.Abstractions", "Bazaar.Server.Modules.Abstractions", "Cdax.Core", "Cdax.Core.Hosting"], bazaar);
     }
 
     [Fact]
