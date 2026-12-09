@@ -463,6 +463,41 @@ public sealed class SealBackfillCommandTests(SealBackfillDb db) : IClassFixture<
     }
 
     [Fact]
+    public async Task Wipe_plain_pages_is_refused_without_the_flags_and_while_plain_rows_remain_and_runs_vacuum_full_after_the_backfill()
+    {
+        SkipWithoutDatabase();
+        var audit = new RecordingAudit();
+        using var services = Services(db.DataSource, SoulDb.Shared, audit);
+        var (task, _) = await AddTaskAsync();
+        await InsertPlainEventAsync(task, $$"""{"from":"a","to":"b","reason":"{{_canary}}"}""");
+
+        var noFlags = await RunAsync(services, "--table task_events --wipe-plain-pages");
+        Assert.Equal(1, noFlags.Exit);
+        Assert.Contains("--maintenance", noFlags.Output, StringComparison.Ordinal);
+        var plain = await RunAsync(services, $"--table task_events --wipe-plain-pages {_flags}");
+        Assert.Equal(1, plain.Exit);
+        Assert.Contains("plain rows", plain.Output, StringComparison.Ordinal);
+        var noTable = await RunAsync(services, $"--wipe-plain-pages {_flags}");
+        Assert.Equal(1, noTable.Exit);
+        var withVerify = await RunAsync(services, "verify --wipe-plain-pages");
+        Assert.Equal(1, withVerify.Exit);
+        Assert.Empty(audit.Entries);
+
+        Assert.Equal(0, (await RunAsync(services, $"--table task_events {_flags}")).Exit);
+        audit.Entries.Clear();
+        var wipe = await RunAsync(services, $"--table task_events --wipe-plain-pages {_flags}");
+
+        Assert.Equal(0, wipe.Exit);
+        Assert.Contains("VACUUM FULL task_events done", wipe.Output, StringComparison.Ordinal);
+        Assert.Contains("secure-removal", wipe.Output, StringComparison.Ordinal);
+        var entry = Assert.Single(audit.Entries);
+        Assert.Equal(SealBackfillCommand.WipePlainPagesAuditKind, entry.Kind);
+        Assert.Contains("\"table\":\"task_events\"", entry.Payload, StringComparison.Ordinal);
+        Assert.DoesNotContain(_canary, entry.Payload, StringComparison.Ordinal);
+        Assert.Equal(0L, await NotEnabledAsync(AppendOnlyBackfillAllowlist.TaskEventsAppendOnly));
+    }
+
+    [Fact]
     public void The_feature_modules_contribute_every_table_the_doc_names()
     {
         var registry = new ColumnBackfillRegistry(

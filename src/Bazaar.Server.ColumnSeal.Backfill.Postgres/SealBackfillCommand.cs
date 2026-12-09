@@ -13,7 +13,8 @@ namespace Bazaar.Server.ColumnSeal.Backfill;
 /// plain text and no ciphertext is the cursor). It is refused unless the operator states that the host is stopped or in maintenance
 /// (<c>--maintenance</c>) and that a backup restore point exists (<c>--confirm-backup</c>); <c>--plan</c> and <c>verify</c> only read.
 /// The append-only tables on <see cref="AppendOnlyBackfillAllowlist"/> are sealed with their row trigger lifted inside each batch's
-/// transaction. Output and audit entries carry table and column names and counts, never row content. Returns 0 on success, 1 when refused or
+/// transaction. <c>--wipe-plain-pages</c> is the owner's last step (doc 63 section 9, step 6): <c>VACUUM FULL</c> of one sealed table so the old plain
+/// pages leave the heap, refused unless the table has no plain row left. Output and audit entries carry table and column names and counts, never row content. Returns 0 on success, 1 when refused or
 /// failed.
 /// </summary>
 public static class SealBackfillCommand
@@ -30,6 +31,9 @@ public static class SealBackfillCommand
     /// <summary>Written after the last batch (or after a failed run): whether every trigger copy was found enabled.</summary>
     public const string TriggerRestoredAuditKind = "seal.backfill.trigger_restored";
 
+    /// <summary>Written after <c>VACUUM FULL</c> of a sealed table: the table and counts only.</summary>
+    public const string WipePlainPagesAuditKind = "seal.backfill.wipe_plain_pages";
+
     /// <summary>The default rows per batch (doc 63 section 9).</summary>
     public const int DefaultBatchSize = 500;
 
@@ -37,7 +41,7 @@ public static class SealBackfillCommand
     public const int VerifySampleSize = 100;
 
     private const string _usage =
-        "usage: storage seal-backfill --table <name> [--plan] [--batch N] [--confirm-backup] [--maintenance] | storage seal-backfill verify [--table <name>]";
+        "usage: storage seal-backfill --table <name> [--plan] [--batch N] [--confirm-backup] [--maintenance] | storage seal-backfill --table <name> --wipe-plain-pages --maintenance --confirm-backup | storage seal-backfill verify [--table <name>]";
 
     /// <summary>Runs the command with the arguments after <c>seal-backfill</c>.</summary>
     public static async Task<int> RunAsync(string[] args, TextWriter output, SealBackfillServices services, CancellationToken ct = default)
@@ -48,7 +52,7 @@ public static class SealBackfillCommand
 
         var verify = args.Length > 0 && args[0].Equals("verify", StringComparison.OrdinalIgnoreCase);
         var parsed = Parse(verify ? args[1..] : args);
-        if (parsed.Error is not null || (verify && (parsed.Plan || parsed.Batch is not null || parsed.ConfirmBackup || parsed.Maintenance)))
+        if (parsed.Error is not null || (verify && (parsed.Plan || parsed.Wipe || parsed.Batch is not null || parsed.ConfirmBackup || parsed.Maintenance)))
         {
             await output.WriteLineAsync($"storage seal-backfill: {parsed.Error ?? "verify takes only --table"}".AsMemory(), ct);
             await output.WriteLineAsync(_usage.AsMemory(), ct);
@@ -80,6 +84,9 @@ public static class SealBackfillCommand
                     "storage seal-backfill refused: a run needs --maintenance (the host is stopped or in maintenance, so no append races a batch) and --confirm-backup (a restore point exists, doc 33). Run with --plan first.".AsMemory(), ct);
                 return 1;
             }
+
+            if (parsed.Wipe)
+                return await WipePlainPagesAsync(parsed.Table, output, services, ct);
 
             return await RunTableAsync(parsed.Table, parsed.Batch ?? DefaultBatchSize, output, services, ct);
         }
@@ -146,6 +153,46 @@ public static class SealBackfillCommand
         return 0;
     }
 
+    /// <summary>
+    /// Doc 63 section 9 step 6. It seals nothing: it checks that no plain row of the table is left (the same counts <c>verify</c> reports) and
+    /// then runs <c>VACUUM FULL</c> on the table, outside a transaction. The table name is one of the registry's (code, never free input) and is
+    /// quoted. On a partitioned table the parent's statement rewrites every partition. The pre-seal dump is not touched here: the command does not
+    /// know where the operator staged it, so it prints the reminder to remove it through the doc 61 secure-removal step.
+    /// </summary>
+    private static async Task<int> WipePlainPagesAsync(string table, TextWriter output, SealBackfillServices services, CancellationToken ct)
+    {
+        var specs = services.Registry.Find(table)!;
+        long remaining = 0;
+        var clean = true;
+        foreach (var spec in specs)
+        {
+            var report = await ColumnBackfill.VerifyAsync(services.Privileged, services.Sealer, spec, VerifySampleSize, ct);
+            remaining += report.PlainRemaining;
+            clean &= report.Clean;
+        }
+
+        if (!clean)
+        {
+            await output.WriteLineAsync(string.Create(CultureInfo.InvariantCulture,
+                $"storage seal-backfill refused: {table} still has {remaining} plain rows or fails verify; run the backfill and verify first. Nothing was changed.").AsMemory(), ct);
+            return 1;
+        }
+
+        await using (var command = services.Privileged.CreateCommand("VACUUM FULL " + QuoteIdentifier(table)))
+        {
+            command.CommandTimeout = 0;
+            await command.ExecuteNonQueryAsync(ct);
+        }
+
+        await AuditAsync(services.Audit, WipePlainPagesAuditKind, new JsonObject { ["table"] = table, ["columns"] = specs.Count, ["plainRemaining"] = remaining }, ct);
+        await output.WriteLineAsync($"wiped plain pages: VACUUM FULL {table} done, the old plain pages left the heap.".AsMemory(), ct);
+        await output.WriteLineAsync(
+            "reminder: the dump staged before the backfill (doc 63 section 9, step 1) still holds the plain rows. Remove it through the doc 61 secure-removal step; this command does not delete files. VACUUM FULL does not zero the freed blocks or the WAL: run it on the encrypted volume.".AsMemory(), ct);
+        return 0;
+    }
+
+    private static string QuoteIdentifier(string name) => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+
     private static async Task<int> VerifyAsync(string? table, TextWriter output, SealBackfillServices services, CancellationToken ct)
     {
         var clean = true;
@@ -210,6 +257,9 @@ public static class SealBackfillCommand
                 case "--confirm-backup":
                     p.ConfirmBackup = true;
                     break;
+                case "--wipe-plain-pages":
+                    p.Wipe = true;
+                    break;
                 case "--maintenance":
                     p.Maintenance = true;
                     break;
@@ -228,6 +278,8 @@ public static class SealBackfillCommand
         public int? Batch { get; set; }
 
         public bool Plan { get; set; }
+
+        public bool Wipe { get; set; }
 
         public bool ConfirmBackup { get; set; }
 
