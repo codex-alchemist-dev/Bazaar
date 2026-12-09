@@ -1,0 +1,21 @@
+api-version: 1.0.0
+F:Bazaar.Server.VmDisplay.AgentTools.AgentDisplayKind.Browser
+F:Bazaar.Server.VmDisplay.AgentTools.AgentDisplayKind.Linux
+F:Bazaar.Server.VmDisplay.AgentTools.AgentDisplayKind.Windows
+F:Bazaar.Server.VmDisplay.AgentTools.AgentDisplayKind.value__
+F:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.HardMaxActions
+F:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.HardMaxImageBytes
+F:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.HardMaxTextLength
+F:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.SectionName
+M:Bazaar.Server.VmDisplay.AgentTools.IAgentDisplayTargets.ResolveAsync(System.Guid,Bazaar.Server.VmDisplay.AgentTools.AgentDisplayKind,System.Threading.CancellationToken)
+M:Bazaar.Server.VmDisplay.AgentTools.IDisplayNativeSize.TryGet(Bazaar.Server.VmDisplay.Abstractions.DisplayTarget)
+M:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.#ctor()
+M:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.Bind(Microsoft.Extensions.Configuration.IConfiguration)
+M:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.Validate()
+P:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.MaxActionsPerCall
+P:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.MaxImageBytes
+P:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions.MaxTextLength
+T:Bazaar.Server.VmDisplay.AgentTools.AgentDisplayKind
+T:Bazaar.Server.VmDisplay.AgentTools.IAgentDisplayTargets
+T:Bazaar.Server.VmDisplay.AgentTools.IDisplayNativeSize
+T:Bazaar.Server.VmDisplay.AgentTools.ScreenToolsOptions
