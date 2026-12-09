@@ -14,7 +14,7 @@ namespace Bazaar.Server.Gc.Postgres;
 public sealed class GcReferenceGraphContributor(NpgsqlDataSource dataSource) : IConstellationGraphContributor
 {
     private const string _sql = """
-        SELECT DISTINCT r.gc_id, r.ref_kind, r.ref_id, r.snapshot ->> 'mediaType'
+        SELECT DISTINCT r.gc_id, r.ref_kind, r.ref_id, COALESCE(r.media_type, r.snapshot ->> 'mediaType')
         FROM entry_ref r
         JOIN gc g ON g.gc_id = r.gc_id
         WHERE g.type_key <> 'thinking'
