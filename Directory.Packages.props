@@ -20,8 +20,8 @@
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.Systemd" Version="11.0.1" />
     <!-- Host options (doc 03 WP1) and bootstrap secrets (WP3): library-side Options, DI, logging and hosted-service abstractions. -->
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <!-- Repo map C# symbol extraction (doc 17 WP7): syntax trees only, no semantic model. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <PackageVersion Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="11.0.1" />
@@ -73,8 +73,7 @@
     <!-- CBOR codec (doc 90 WP2): RFC 8949 reader and writer from the .NET team. A package, not part of the shared framework, even on .NET 11. -->
     <PackageVersion Include="System.Formats.Cbor" Version="11.0.1" />
     <!-- MessagePack codec (doc 90 WP3): only the low-level MessagePackReader and MessagePackWriter are used, called from generated code. No resolvers, no typeless mode. -->
-    <PackageVersion Include="MessagePack" Version="3.1.12" />
-    <!-- MessagePack 4.0.0 (2026-12-09) removes MessagePackReader.Depth and the MessagePackWriter(IBufferWriter) constructor; the codec needs a code change first. -->
+    <PackageVersion Include="MessagePack" Version="4.0.0" />
     <!-- Wire codec generator (doc 90 WP1): build-time Roslyn only, netstandard2.0 analyzer. 4.14 runs inside every current SDK. -->
     <!-- Reusable codec conformance suite (doc 90 WP1): xunit v3 extensibility and assert, for a library of tests. Same version as xunit.v3.mtp-v2. -->
     <!-- gRPC and gRPC-Web transport modules (doc 90 section 9): Grpc.Tools is allowed in those two modules only. Newest stable as of 2026-11-20. -->

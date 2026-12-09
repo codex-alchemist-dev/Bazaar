@@ -27,9 +27,9 @@ public static class OfflineSyncPostgresServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.AddBazaarOfflineSync();
-        services.Replace(ServiceDescriptor.Singleton<IOfflineSyncStore>(static sp => new PostgresOfflineSyncStore(sp.GetRequiredService<NpgsqlDataSource>())));
-        services.Replace(ServiceDescriptor.Singleton<IOfflineMergeAudit>(static sp => new PostgresOfflineMergeAudit(sp.GetRequiredService<NpgsqlDataSource>())));
-        services.Replace(ServiceDescriptor.Singleton<IOfflineWriteScopeFactory>(static sp => new PostgresOfflineWriteScopeFactory(sp.GetRequiredService<NpgsqlDataSource>())));
+        services.Replace(ServiceDescriptor.Singleton<IOfflineSyncStore>(static sp => sp.GetService<NpgsqlDataSource>() is { } ds ? new PostgresOfflineSyncStore(ds) : new UnavailableOfflineSyncStore(OfflineSyncDegradation.Report(sp, "store"))));
+        services.Replace(ServiceDescriptor.Singleton<IOfflineMergeAudit>(static sp => sp.GetService<NpgsqlDataSource>() is { } ds ? new PostgresOfflineMergeAudit(ds) : new UnavailableOfflineMergeAudit(OfflineSyncDegradation.Report(sp, "merge-audit"))));
+        services.Replace(ServiceDescriptor.Singleton<IOfflineWriteScopeFactory>(static sp => sp.GetService<NpgsqlDataSource>() is { } ds ? new PostgresOfflineWriteScopeFactory(ds) : new UnavailableOfflineWriteScopeFactory(OfflineSyncDegradation.Report(sp, "write-scope"))));
         services.Replace(ServiceDescriptor.Singleton<IReviewSink>(static sp => new PostgresReviewSink(sp.GetRequiredService<NpgsqlDataSource>())));
         services.Replace(ServiceDescriptor.Singleton<IGcAppendState>(static sp => new PostgresGcAppendState(sp.GetRequiredService<NpgsqlDataSource>())));
         services.Replace(ServiceDescriptor.Singleton<IGcEditState>(static sp => new PostgresGcEditState(sp.GetRequiredService<NpgsqlDataSource>())));
@@ -38,6 +38,15 @@ public static class OfflineSyncPostgresServiceCollectionExtensions
         services.Replace(ServiceDescriptor.Singleton<ILastWriterWinsState>(static sp => new PostgresLastWriterWinsState(sp.GetRequiredService<NpgsqlDataSource>())));
         services.Replace(ServiceDescriptor.Singleton<IAttachmentState>(static sp => new PostgresAttachmentState(sp.GetRequiredService<NpgsqlDataSource>())));
         services.Replace(ServiceDescriptor.Singleton<IAuditActionSink>(static sp => new PostgresAuditActionSink(sp.GetRequiredService<NpgsqlDataSource>())));
+
+        // The rules over the Postgres states (doc 56 section 5). Sources, not rules, so a host with no data source simply has none
+        // and the batch stays fail-closed (503) through the Unavailable store.
+        services.AddOfflineMergeRuleSource(static sp => sp.GetService<NpgsqlDataSource>() is not null && sp.GetService<IGcAppendState>() is { } s ? new GcMessageRule(s) : null);
+        services.AddOfflineMergeRuleSource(static sp => sp.GetService<NpgsqlDataSource>() is not null && sp.GetService<IGcEditState>() is { } s ? new GcMessageEditRule(s) : null);
+        services.AddOfflineMergeRuleSource(static sp => sp.GetService<NpgsqlDataSource>() is not null && sp.GetService<IKanbanEdgeState>() is { } s && sp.GetService<IReviewSink>() is { } r ? new KanbanEdgeRule(s, r) : null);
+        services.AddOfflineMergeRuleSource(static sp => sp.GetService<NpgsqlDataSource>() is not null && sp.GetService<ILastWriterWinsState>() is { } s ? new ConstellationPositionRule(s) : null);
+        services.AddOfflineMergeRuleSource(static sp => sp.GetService<NpgsqlDataSource>() is not null && sp.GetService<IAttachmentState>() is { } s ? new AttachmentRule(s) : null);
+        services.AddOfflineMergeRuleSource(static sp => sp.GetService<NpgsqlDataSource>() is not null && sp.GetService<IAuditActionSink>() is { } s ? new AuditActionRule(s) : null);
         return services;
     }
 }
