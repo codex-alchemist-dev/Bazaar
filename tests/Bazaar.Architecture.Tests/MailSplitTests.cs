@@ -12,7 +12,6 @@ public class MailSplitTests
 {
     private const string _neutralMail = "Bazaar.Server.Mail";
     private const string _neutralMailAbstractions = "Bazaar.Server.Mail.Abstractions";
-    private const string _core = "Bazaar.Server";
     private const string _host = "Bazaar.Server.Host";
 
     private static readonly string[] _mailLibraryProviders = ["Bazaar.Server.Mail.MimeKit", "Bazaar.Server.Mail.Generic"];
@@ -59,14 +58,6 @@ public class MailSplitTests
         {
             Assert.DoesNotContain("Bazaar.Server.Mail.ScamBait", ArchitectureRules.ProjectReferenceNames(RepoPaths.ProjectFile(project)));
         }
-    }
-
-    [Fact]
-    public void Core_references_no_mail_provider_and_no_neutral_mail_implementation()
-    {
-        var references = ArchitectureRules.ProjectReferenceNames(RepoPaths.ProjectFile(_core)).ToArray();
-        Assert.DoesNotContain(_neutralMail, references);
-        Assert.Empty(references.Intersect(_mailProviders));
     }
 
     [Fact]

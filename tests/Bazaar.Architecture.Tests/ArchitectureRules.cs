@@ -67,7 +67,6 @@ internal static partial class ArchitectureRules
     /// </summary>
     public static readonly string[] ServerReferenceExemptProjects =
     [
-        "Bazaar.Server",
         "Bazaar.Server.Host",
         "Bazaar.Server.Setup.Host",
         "Bazaar.Admin",
