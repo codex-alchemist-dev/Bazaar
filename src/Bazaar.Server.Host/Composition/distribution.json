@@ -140,8 +140,10 @@
     // What If and Playtest (docs/design/26 sections 3 and 7). Their ports with no production binding fail closed at resolve time (docs/FEATURES.md).
     { "type": "Bazaar.Server.WhatIf.WhatIfComponent", "assembly": "Bazaar.Server.WhatIf" },
     { "type": "Bazaar.Server.WhatIf.Postgres.WhatIfPostgresComponent", "assembly": "Bazaar.Server.WhatIf.Postgres" },
+    { "type": "Bazaar.Server.WhatIf.Host.WhatIfHostComponent", "assembly": "Bazaar.Server.WhatIf.Host" },
     { "type": "Bazaar.Server.Playtest.PlaytestComponent", "assembly": "Bazaar.Server.Playtest" },
     { "type": "Bazaar.Server.Playtest.Postgres.PlaytestPostgresComponent", "assembly": "Bazaar.Server.Playtest.Postgres" },
+    { "type": "Bazaar.Server.Playtest.Host.PlaytestHostComponent", "assembly": "Bazaar.Server.Playtest.Host" },
     { "type": "Bazaar.Server.Embeddings.EmbeddingsComponent", "assembly": "Bazaar.Server.Embeddings" },
     { "type": "Bazaar.Server.Embeddings.EmbeddingsRemoteComponent", "assembly": "Bazaar.Server.Embeddings.Remote" },
     { "type": "Bazaar.Server.Embeddings.EmbeddingsGatewayComponent", "assembly": "Bazaar.Server.Embeddings.Gateway" },
@@ -340,6 +342,7 @@
     { "type": "Bazaar.Server.HardwareProbe.Http.HardwareProbeHttpComponent", "assembly": "Bazaar.Server.HardwareProbe.Http" },
     { "type": "Bazaar.Server.ResourceLedger.ResourceLedgerComponent", "assembly": "Bazaar.Server.ResourceLedger" },
     { "type": "Bazaar.Server.ResourceLedger.Postgres.ResourceLedgerPostgresComponent", "assembly": "Bazaar.Server.ResourceLedger.Postgres" },
+    { "type": "Bazaar.Server.CredentialBroker.CredentialBrokerComponent", "assembly": "Bazaar.Server.CredentialBroker" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },
     { "type": "Bazaar.Server.VmEgress.Postgres.VmEgressPostgresComponent", "assembly": "Bazaar.Server.VmEgress.Postgres" },
     // The egress enforcer, the guest transport listener and the mount providers are per OS: the entry stays in the list everywhere (so the graph and

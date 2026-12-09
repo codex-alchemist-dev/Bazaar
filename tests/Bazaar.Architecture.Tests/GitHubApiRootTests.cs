@@ -1,24 +1,34 @@
 namespace Bazaar.Architecture.Tests;
 
 /// <summary>
-/// The crash issue filer reads its GitHub API root from configuration (<c>Bazaar:GitHub:ApiBaseAddress</c>), so GitHub Enterprise works. The
-/// only <c>api.github.com</c> literal allowed in its project is the documented default in <c>DiagnosticsModule.cs</c>.
+/// Where GitHub lives is an operator setting (<c>Bazaar:GitHub:ApiBaseAddress</c> and <c>Bazaar:GitHub:WebBaseAddress</c>, owned by
+/// the Identity module, doc 21 and doc 43). No source file may hold a <c>https://api.github.com</c> string literal or a bare <c>https://github.com</c> base
+/// literal (links built per repository, such as <c>https://github.com/{repo}/pull/1</c>, are a follow-up) except the shared defaults and the option defaults listed here, each with its reason.
 /// </summary>
 public sealed class GitHubApiRootTests
 {
-    [Fact]
-    public void The_crash_filer_hard_codes_no_github_api_host_outside_its_default()
+    /// <summary>File name (under src) to the reason it may hold a literal. A file here is an option default, not a hard-coded call.</summary>
+    private static readonly Dictionary<string, string> _allowed = new(StringComparer.Ordinal)
     {
-        var sources = ArchitectureRules.SourceFiles([Path.Combine(RepoPaths.Root, "src", "Bazaar.Server.Diagnostics.Adapters")]);
+        ["GitHubEndpointSettings.cs"] = "the shared defaults",
+        ["GitHubPagesStatusSink.cs"] = "status sink option default (ApiBase) for a repository on github.com; not yet read from the shared setting",
+    };
+
+    [Fact]
+    public void No_source_hard_codes_a_github_host_outside_the_shared_defaults()
+    {
+        var sources = ArchitectureRules.SourceFiles([Path.Combine(RepoPaths.Root, "src")]);
         var offenders = sources
-            .Where(s => s.Text.Contains("api.github.com", StringComparison.Ordinal) && Path.GetFileName(s.Path) != "DiagnosticsModule.cs")
+            .Where(s => (s.Text.Contains("\"https://api.github.com", StringComparison.Ordinal)
+                    || s.Text.Contains("\"https://github.com\"", StringComparison.Ordinal)
+                    || s.Text.Contains("\"https://github.com/\"", StringComparison.Ordinal))
+                && !_allowed.ContainsKey(Path.GetFileName(s.Path)))
             .Select(s => s.Path)
             .Order(StringComparer.Ordinal)
             .ToArray();
 
         Assert.True(
             offenders.Length == 0,
-            "Read the GitHub API root from configuration (DiagnosticsModule.GitHubApiBaseAddress) instead of a literal. Offending files:\n"
-            + string.Join('\n', offenders));
+            "Read the GitHub address from GitHubEndpointSettings instead of a literal. Offending files:\n" + string.Join('\n', offenders));
     }
 }

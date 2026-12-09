@@ -1,4 +1,5 @@
 using Bazaar.Resilience;
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Modules.Health;
 using Cdax.Core;
 using Cdax.Core.Hosting;
@@ -45,7 +46,7 @@ public sealed class IssueFilerSinkGitHubComponent : ICdaxModule
     private static HttpClient CreateClient(IServiceProvider sp)
     {
         var client = sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName);
-        client.BaseAddress ??= new Uri("https://api.github.com/");
+        client.BaseAddress ??= GitHubEndpointSettings.ParseApiBaseAddress(sp.GetService<IConfiguration>()?[GitHubEndpointSettings.ApiBaseAddressKey]);
         return client;
     }
 
