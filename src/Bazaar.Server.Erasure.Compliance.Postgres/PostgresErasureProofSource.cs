@@ -31,12 +31,25 @@ public sealed class PostgresErasureProofSource(NpgsqlDataSource dataSource, IEra
             proofs++;
             if (signer is not null
                 && ErasureProofDocument.TryRead(reader.GetString(0), out var proof, out var signature)
-                && ErasureProofVerifier.Verify(proof!, signature!, signer))
+                && await VerifiesAsync(proof!, signature!, signer, ct).ConfigureAwait(false))
             {
                 verified++;
             }
         }
 
         return new ErasureProofSummary(proofs, verified);
+    }
+
+    // A signer that throws counts as not verified (fail closed): the summary reports a smaller verified count, never a larger one.
+    private static async Task<bool> VerifiesAsync(ErasureProof proof, byte[] signature, IErasureProofSigner signer, CancellationToken ct)
+    {
+        try
+        {
+            return await ErasureProofVerifier.VerifyAsync(proof, signature, signer, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
     }
 }
