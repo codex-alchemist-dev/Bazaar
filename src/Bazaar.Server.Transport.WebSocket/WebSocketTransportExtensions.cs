@@ -32,12 +32,20 @@ public static class WebSocketTransportExtensions
     {
         ArgumentNullException.ThrowIfNull(app);
         var options = app.Services.GetRequiredService<IOptions<WebSocketTransportOptions>>().Value;
+        var stopping = app.Lifetime.ApplicationStopping;
         app.UseWebSockets();
         app.MapGet(options.Path, async (HttpContext http, IWireConnectionHandoff handoff, IEnumerable<IWireCodec> codecs) =>
         {
             if (!http.WebSockets.IsWebSocketRequest)
             {
                 http.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+
+            // A stop is under way and the live sockets are being closed with 1001: do not take a new one that would outlive the stop.
+            if (stopping.IsCancellationRequested)
+            {
+                http.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
                 return;
             }
 
