@@ -148,6 +148,7 @@ Views over `vault_docs` and `vault_links` (doc 18) plus `task_links` and `tasks`
 - The owner, or a Council decision (doc 10), changes an objective's `status` or a phase's membership.
 - An agent may propose a change in a GC. The proposal is a message, not a write.
 - Default `depends_on` edits: owner only. (Cycle checks reuse the doc 12 graph rule.)
+- [PROPOSED, 2026-12-10] An agent may create board cards that advance an objective through `kanban.create_task`, with the limits in doc 12, "Agent task creation (intake)". The cards carry a `vault_doc` link to the objective, so `roadmap_progress` counts them. This changes no objective, phase or edge.
 
 ### Constellation
 Doc 19 gains two node kinds, `objective` and `phase`, and one edge kind, `depends_on`. Layout is the existing server-side graph layout. A phase is a cluster. Progress is shown as a ring from `roadmap_progress`. No client simulation (doc 19 compute rule).
