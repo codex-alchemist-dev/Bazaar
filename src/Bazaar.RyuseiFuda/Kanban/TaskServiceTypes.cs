@@ -21,6 +21,9 @@ public sealed record TaskServiceOptions
     /// <summary>kanban.reviewer_ungated_done: a reviewer may move an ungated task to Done.</summary>
     public bool ReviewerUngatedDone { get; init; } = true;
 
+    /// <summary>kanban.acceptance_required: a task with no acceptance list cannot move Review to Done (doc 12, Acceptance contract, PROPOSED).</summary>
+    public bool AcceptanceRequired { get; init; }
+
     /// <summary>kanban.pin_permission: who may pin a message into a task. Owner means only the owner, and system imports.</summary>
     public KanbanPinAccess PinPermission { get; init; } = KanbanPinAccess.AnyMember;
 
