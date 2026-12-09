@@ -41,3 +41,16 @@ public interface IProxyCredentialSource
     /// <summary>The credentials that may be injected into plain HTTP requests of this agent.</summary>
     ValueTask<IReadOnlyList<ResolvedInjection>> GetInjectionsAsync(string agentId, CancellationToken ct);
 }
+
+/// <summary>
+/// A credential source that can answer for one destination host. The proxy prefers it: it reads only the secrets whose host set names
+/// the request's host, and it can tell the egress decider which lease a request would use without reading any secret.
+/// </summary>
+public interface IHostScopedCredentialSource : IProxyCredentialSource
+{
+    /// <summary>The credentials of this agent whose host set names <paramref name="host"/>.</summary>
+    ValueTask<IReadOnlyList<ResolvedInjection>> GetInjectionsForHostAsync(string agentId, string host, CancellationToken ct);
+
+    /// <summary>The id of the lease a request to <paramref name="host"/> would inject, or null when none applies. Reads no secret value.</summary>
+    ValueTask<string?> FindLeaseIdAsync(string agentId, string host, CancellationToken ct);
+}

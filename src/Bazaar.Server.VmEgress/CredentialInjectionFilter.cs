@@ -33,7 +33,9 @@ public sealed class CredentialInjectionFilter(EgressAuditor auditor, IProxyCrede
         IReadOnlyList<ResolvedInjection> injections;
         try
         {
-            injections = await source.GetInjectionsAsync(context.AgentId, ct).ConfigureAwait(false);
+            injections = source is IHostScopedCredentialSource scoped
+                ? await scoped.GetInjectionsForHostAsync(context.AgentId, context.Host, ct).ConfigureAwait(false)
+                : await source.GetInjectionsAsync(context.AgentId, ct).ConfigureAwait(false);
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {

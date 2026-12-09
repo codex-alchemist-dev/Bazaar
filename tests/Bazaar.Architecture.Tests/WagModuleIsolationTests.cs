@@ -44,6 +44,7 @@ public class WagModuleIsolationTests
         Assert.True(File.Exists(RepoPaths.ProjectFile(_prefix)));
         Assert.True(File.Exists(RepoPaths.ProjectFile(_prefix + ".Abstractions")));
         Assert.True(File.Exists(RepoPaths.ProjectFile(_prefix + ".Postgres")));
+        Assert.True(File.Exists(RepoPaths.ProjectFile(_prefix + ".Setup")));
 
         var planted = new (string, IEnumerable<string>)[]
         {

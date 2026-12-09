@@ -209,7 +209,7 @@ public sealed class CodingToolHandlersTests
         };
 
         /// <summary>A runner over the real gate and recorder, with the given policy (allow by default).</summary>
-        public CodingToolRunner Runner(Func<ToolCallContext, GenericPolicyDecision>? policy = null)
+        public CodingToolRunner Runner(Func<ToolCallContext, GenericPolicyDecision>? policy = null, Bazaar.Server.CodingRunner.ToolResults.IToolResultSpiller? spiller = null)
         {
             var trace = new InMemoryToolCallTrace();
             Trace = trace;
@@ -218,7 +218,7 @@ public sealed class CodingToolHandlersTests
                 trace,
                 new InMemoryAgentFreeze(),
                 new CodingPermissionOptions());
-            return new CodingToolRunner(Handlers().Values, new ToolCallOutcomeRecorder(gate, trace), new WorktreeLocks(), null, null);
+            return new CodingToolRunner(Handlers().Values, new ToolCallOutcomeRecorder(gate, trace), new WorktreeLocks(), null, null, spiller);
         }
 
         public InMemoryToolCallTrace? Trace { get; private set; }
@@ -1357,4 +1357,135 @@ public sealed class CodingToolHandlersTests
         Root(result.Output).GetProperty("entries").EnumerateArray()
             .Select(e => $"{e.GetProperty("path").GetString()}:{e.GetProperty("type").GetString()}")
             .ToArray();
+
+    // ---- tool-result spill (doc 17, tool-result pipeline) -----------------------------------------------------------
+
+    private static Bazaar.Server.CodingRunner.ToolResults.WorktreeToolResultSpiller Spiller(Harness h, Bazaar.Server.CodingRunner.ToolResults.ToolResultSpillOptions? options = null) =>
+        new(h.FilesSource, h.Host, options ?? new Bazaar.Server.CodingRunner.ToolResults.ToolResultSpillOptions());
+
+    private static string BigFile(int lines = 150) => string.Concat(Enumerable.Range(1, lines).Select(i => $"line{i} {new string('x', 400)}\n"));
+
+    [Fact]
+    public async Task An_over_size_read_spills_with_a_preview_and_a_path_the_read_tool_can_follow()
+    {
+        using var h = new Harness();
+        await using var worktree = await h.OpenWorktreeAsync();
+        h.FilesSource.Files.SetText("src/big.txt", BigFile());
+        var runner = h.Runner(spiller: Spiller(h));
+
+        var result = await RunReadAsync(runner, """{"path":"src/big.txt","max_lines":200}""");
+
+        Assert.True(result.IsOk);
+        var root = Root(result.Output);
+        Assert.True(root.GetProperty("spilled").GetBoolean());
+        var path = root.GetProperty("path").GetString()!;
+        Assert.StartsWith(".bazaar/spill/", path, StringComparison.Ordinal);
+        Assert.True(root.GetProperty("bytes").GetInt32() > 32 * 1024);
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(root.GetProperty("head").GetString()!) <= 4096);
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(root.GetProperty("tail").GetString()!) <= 2048);
+        Assert.True(result.Output.Length < 12_000);
+
+        // The spill folder ignores itself, so no commit can pick the files up.
+        Assert.Equal("*\n", System.Text.Encoding.UTF8.GetString((await h.FilesSource.Files.ReadAsync(".bazaar/spill/.gitignore", CancellationToken.None))!.Content));
+
+        // The spill file is whole and the read tool follows the path, without spilling it a second time.
+        var back = await RunReadAsync(runner, $$"""{"path":"{{path}}","max_lines":200}""");
+        Assert.True(back.IsOk);
+        Assert.False(Root(back.Output).TryGetProperty("spilled", out _));
+        Assert.Contains("line150", Root(back.Output).GetProperty("content").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_small_result_is_returned_whole_and_nothing_is_written()
+    {
+        using var h = new Harness();
+        await using var worktree = await h.OpenWorktreeAsync();
+        h.FilesSource.Files.SetText("src/a.cs", "class A");
+        var runner = h.Runner(spiller: Spiller(h));
+
+        var result = await RunReadAsync(runner, """{"path":"src/a.cs"}""");
+
+        Assert.False(Root(result.Output).TryGetProperty("spilled", out _));
+        Assert.Equal(0, h.FilesSource.Files.WriteCount);
+    }
+
+    [Fact]
+    public async Task A_secret_in_a_spilled_result_appears_neither_in_the_preview_nor_in_the_file()
+    {
+        using var h = new Harness();
+        await using var worktree = await h.OpenWorktreeAsync();
+        var secret = "ghp_" + new string('A', 30);
+        h.FilesSource.Files.SetText("src/big.txt", $"token: {secret}\n" + BigFile() + $"tail {secret}\n");
+        var runner = h.Runner(spiller: Spiller(h));
+
+        var result = await RunReadAsync(runner, """{"path":"src/big.txt","max_lines":200}""");
+
+        var root = Root(result.Output);
+        Assert.True(root.GetProperty("spilled").GetBoolean());
+        Assert.DoesNotContain(secret, result.Output, StringComparison.Ordinal);
+        var stored = await h.FilesSource.Files.ReadAsync(root.GetProperty("path").GetString()!, CancellationToken.None);
+        Assert.NotNull(stored);
+        Assert.DoesNotContain(secret, System.Text.Encoding.UTF8.GetString(stored.Content.ToArray()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_spill_that_cannot_be_written_returns_the_result_whole()
+    {
+        using var h = new Harness();
+        await using var worktree = await h.OpenWorktreeAsync();
+        h.FilesSource.Files.SetText("src/big.txt", BigFile());
+        h.FilesSource.Files.WriteFilter = (_, _) => throw new IOException("disk full");
+        var runner = h.Runner(spiller: Spiller(h));
+
+        var result = await RunReadAsync(runner, """{"path":"src/big.txt","max_lines":200}""");
+
+        Assert.True(result.IsOk);
+        Assert.False(Root(result.Output).TryGetProperty("spilled", out _));
+        Assert.Contains("line150", Root(result.Output).GetProperty("content").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_cap_of_zero_turns_spilling_off()
+    {
+        using var h = new Harness();
+        await using var worktree = await h.OpenWorktreeAsync();
+        h.FilesSource.Files.SetText("src/big.txt", BigFile());
+        var runner = h.Runner(spiller: Spiller(h, new Bazaar.Server.CodingRunner.ToolResults.ToolResultSpillOptions { InlineCapBytes = 0 }));
+
+        var result = await RunReadAsync(runner, """{"path":"src/big.txt","max_lines":200}""");
+
+        Assert.False(Root(result.Output).TryGetProperty("spilled", out _));
+    }
+
+    [Fact]
+    public void Previews_never_split_a_character_and_stay_inside_their_byte_budget()
+    {
+        var text = string.Concat(Enumerable.Repeat("a\U0001F600é", 500));
+        var options = new Bazaar.Server.CodingRunner.ToolResults.ToolResultSpillOptions { InlineCapBytes = 100, PreviewHeadBytes = 11, PreviewTailBytes = 11 };
+
+        var json = Bazaar.Server.CodingRunner.ToolResults.WorktreeToolResultSpiller.Preview(text, 9999, ".bazaar/spill/x.txt", options);
+
+        var root = Root(json);
+        var head = root.GetProperty("head").GetString()!;
+        var tail = root.GetProperty("tail").GetString()!;
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(head) <= 11);
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(tail) <= 11);
+        Assert.StartsWith("a", head, StringComparison.Ordinal);
+        Assert.EndsWith("é", tail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Spill_options_reject_a_preview_that_does_not_fit_under_the_cap()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new Bazaar.Server.CodingRunner.ToolResults.ToolResultSpillOptions { InlineCapBytes = 1000, PreviewHeadBytes = 600, PreviewTailBytes = 600 }.Validate());
+        new Bazaar.Server.CodingRunner.ToolResults.ToolResultSpillOptions().Validate();
+    }
+
+    [Fact]
+    public void Only_read_only_tools_are_declared_concurrency_safe()
+    {
+        Assert.Equal(["glob", "list", "read", "search"], CodingToolDispatchExtensions.ConcurrencySafeTools.Order().ToArray());
+        foreach (var offer in CodingToolDispatchExtensions.Offers.Concat(CodingToolDispatchExtensions.GuestOffers).Where(o => CodingToolDispatchExtensions.ConcurrencySafeTools.Contains(o.Name)))
+            Assert.Equal(Bazaar.Server.Security.Policy.CapabilityClass.Read, offer.Capability.Class);
+    }
 }

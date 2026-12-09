@@ -107,6 +107,8 @@ namespace Bazaar.Contracts.Wire;
 [JsonSerializable(typeof(KanbanEdgeReply))]
 [JsonSerializable(typeof(KanbanCriteriaAddRequest))]
 [JsonSerializable(typeof(KanbanCriteriaAddReply))]
+[JsonSerializable(typeof(KanbanCriteriaListRequest))]
+[JsonSerializable(typeof(KanbanCriteriaListReply))]
 [JsonSerializable(typeof(RyuseiTriggerChangeRequest))]
 [JsonSerializable(typeof(RyuseiTriggerChangeReply))]
 [JsonSerializable(typeof(RyuseiTriggerListRequest))]

@@ -97,6 +97,7 @@ public sealed class KanbanComponent : ICdaxModule
         services.AddSingleton<IWireRequestHandler, BoardCardCreateHandler>();
         services.AddSingleton<IWireRequestHandler, BoardEdgeHandler>();
         services.AddSingleton<IWireRequestHandler, BoardCriteriaAddHandler>();
+        services.AddSingleton<IWireRequestHandler, BoardCriteriaListHandler>();
 
         // Deadline scanner (doc 12, WP11): the job handler the poller runs for kanban.deadline_scan.
         var deadline = new DeadlineScanOptions();

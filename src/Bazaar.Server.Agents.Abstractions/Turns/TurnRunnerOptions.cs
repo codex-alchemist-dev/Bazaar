@@ -31,6 +31,12 @@ public sealed record TurnRunnerOptions
     /// </summary>
     public IReadOnlyCollection<string> IdempotentTools { get; init; } = [];
 
+    /// <summary>Tool names that are registered as concurrency-safe (doc 17, tool-result pipeline). Every other tool runs alone, in order.</summary>
+    public IReadOnlyCollection<string> ConcurrencySafeTools { get; init; } = [];
+
+    /// <summary>Spill, parallelism, nudge and compaction numbers for the tool-result pipeline.</summary>
+    public ToolResultPipelineOptions ToolResults { get; init; } = new();
+
     /// <summary>
     /// The full tool catalogue. A run offers the model only the tools its <see cref="TurnRunRequest.ToolAllowlist"/> names.
     /// </summary>
@@ -46,6 +52,9 @@ public sealed record TurnRunnerOptions
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(LeaseDuration, TimeSpan.Zero);
         ArgumentNullException.ThrowIfNull(IdempotentTools);
         ArgumentNullException.ThrowIfNull(ToolCatalogue);
+        ArgumentNullException.ThrowIfNull(ConcurrencySafeTools);
+        ArgumentNullException.ThrowIfNull(ToolResults);
+        ToolResults.Validate();
         foreach (var name in IdempotentTools)
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
         foreach (var tool in ToolCatalogue)
