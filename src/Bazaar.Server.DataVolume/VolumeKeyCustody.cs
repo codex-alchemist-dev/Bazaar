@@ -32,6 +32,12 @@ public static class VolumeKeyCustody
     public static ValueTask<byte[]> UnwrapMarkerKeyAsync(IKekProvider kek, DataVolumeDescriptor descriptor, CancellationToken cancellationToken) =>
         kek.UnwrapAsync(descriptor.KekId, descriptor.WrappedMarkerKey, AssociatedData(_markerKeyLabel, descriptor.InstallId, descriptor.VolumeId, descriptor.KekId), cancellationToken);
 
+    /// <summary>The associated data a volume key wrap under <paramref name="kekId"/> uses (the re-wrap needs it for a KEK id other than the active one).</summary>
+    public static byte[] VolumeKeyAssociatedData(string installId, string volumeId, string kekId) => AssociatedData(_volumeKeyLabel, installId, volumeId, kekId);
+
+    /// <summary>The associated data a marker key wrap under <paramref name="kekId"/> uses.</summary>
+    public static byte[] MarkerKeyAssociatedData(string installId, string volumeId, string kekId) => AssociatedData(_markerKeyLabel, installId, volumeId, kekId);
+
     /// <summary>A fresh random 32-byte key. The caller clears it after use.</summary>
     public static byte[] NewKey() => RandomNumberGenerator.GetBytes(KeySize);
 

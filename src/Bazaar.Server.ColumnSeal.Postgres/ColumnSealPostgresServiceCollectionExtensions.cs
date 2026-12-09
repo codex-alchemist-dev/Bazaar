@@ -22,6 +22,9 @@ public static class ColumnSealPostgresServiceCollectionExtensions
             sp.GetRequiredService<NpgsqlDataSource>(),
             sp.GetRequiredService<IKekProvider>(),
             options));
+        // The column DEK wraps move off a retained KEK generation in the re-wrap pass (doc 14); the store needs only the data source.
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<IKekRewrapStore, PostgresColumnDekRewrapStore>(
+            sp => new PostgresColumnDekRewrapStore(sp.GetRequiredService<NpgsqlDataSource>())));
         return services;
     }
 }

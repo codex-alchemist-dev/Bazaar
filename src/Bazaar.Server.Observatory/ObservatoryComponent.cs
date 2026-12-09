@@ -40,7 +40,9 @@ public sealed class ObservatoryComponent : ICdaxModule
         services.AddSingleton<Bazaar.Host.Endpoints.IModuleEndpoints, ObservatoryEndpoints>();
         services.AddSingleton(_ => ReadOptions(configuration));
         var staleDays = PriceStaleDays.Parse(configuration[PriceStaleDays.ConfigKey]);
-        services.TryAddSingleton<IUsageCostCalculator>(sp => PriceTableCostCalculator.FromSource(() => sp.GetService<PriceTable>(), sp.GetRequiredService<TimeProvider>(), staleDays));
+        // The stale-days value is read for each basis from the live source (the catalogue registers one over the settings store); without it, the config value.
+        services.TryAddSingleton<IUsageCostCalculator>(sp => PriceTableCostCalculator.FromSource(
+            () => sp.GetService<PriceTable>(), sp.GetRequiredService<TimeProvider>(), sp.GetService<IPriceStaleDaysSource>() ?? new FixedPriceStaleDays(staleDays)));
         services.AddSingleton<IObservatoryService>(sp => new ObservatoryService(
             sp.GetRequiredService<IUsageReader>(),
             sp.GetRequiredService<IUsageCostCalculator>(),

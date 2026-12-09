@@ -1,3 +1,4 @@
+using Bazaar.Client.Tui.InstallerHost;
 using Bazaar.Client.Tui.Tests;
 using Bazaar.Server.Setup;
 using Bazaar.Server.Setup.Host;
@@ -19,7 +20,7 @@ public sealed class TuiInstallerTests
 
     private static readonly string[] _answers =
     [
-        "Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+        "Example Studio", "", "Owner", "", "dpapi", _kekRef, "", "", _anchor, _backup, "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
     ];
 
     private static readonly string[] _flags =
@@ -44,7 +45,7 @@ public sealed class TuiInstallerTests
     private static readonly IReadOnlyDictionary<string, string?> _noEnvironment = new Dictionary<string, string?>(StringComparer.Ordinal);
 
     private static Func<ISetupReportRenderer, ISetupWizardBackend> Backend() =>
-        TuiInstaller.SharedBackend(_noEnvironment, new ClosedGate(), RegistrySetupSettingCatalog.Known);
+        ServerSetupWizard.SharedBackend(_noEnvironment, new ClosedGate(), RegistrySetupSettingCatalog.Known);
 
     private static TerminalEnvironment Env(bool outputRedirected = false, string? noColor = null, params string[] arguments) =>
         new(false, outputRedirected, noColor, "xterm", arguments);
@@ -53,7 +54,7 @@ public sealed class TuiInstallerTests
     public async Task The_tui_prompter_over_the_real_engine_gives_the_flag_doors_plan_hash()
     {
         var terminal = new ScriptedTerminal().Lines(_answers);
-        var options = new TuiInstallerOptions(Env(), terminal, Backend(), () => throw new InvalidOperationException("The plain path must not run."));
+        var options = new TuiInstallerOptions(Env(), terminal, Backend(), ServerSetupWizard.RunAsync, () => throw new InvalidOperationException("The plain path must not run."));
 
         var run = await TuiInstaller.RunAsync(options, TestContext.Current.CancellationToken);
 
@@ -70,7 +71,7 @@ public sealed class TuiInstallerTests
     public async Task The_installer_asks_every_step_with_a_status_line_and_no_quick_path()
     {
         var terminal = new ScriptedTerminal().Lines(_answers);
-        var options = new TuiInstallerOptions(Env(), terminal, Backend(), () => throw new InvalidOperationException());
+        var options = new TuiInstallerOptions(Env(), terminal, Backend(), ServerSetupWizard.RunAsync, () => throw new InvalidOperationException());
 
         await TuiInstaller.RunAsync(options, TestContext.Current.CancellationToken);
 
@@ -89,7 +90,7 @@ public sealed class TuiInstallerTests
         var terminal = new ScriptedTerminal();
         var plain = new PlainRecorder();
         var arguments = argument.Length == 0 ? [] : new[] { argument };
-        var options = new TuiInstallerOptions(Env(outputRedirected, noColor, arguments), terminal, Backend(), () => plain);
+        var options = new TuiInstallerOptions(Env(outputRedirected, noColor, arguments), terminal, Backend(), ServerSetupWizard.RunAsync, () => plain);
 
         var run = await TuiInstaller.RunAsync(options, TestContext.Current.CancellationToken);
 
@@ -102,7 +103,7 @@ public sealed class TuiInstallerTests
     public async Task Ended_input_stops_before_anything_is_applied()
     {
         var terminal = new ScriptedTerminal().Lines("Example Studio");
-        var options = new TuiInstallerOptions(Env(), terminal, Backend(), () => throw new InvalidOperationException());
+        var options = new TuiInstallerOptions(Env(), terminal, Backend(), ServerSetupWizard.RunAsync, () => throw new InvalidOperationException());
 
         var run = await TuiInstaller.RunAsync(options, TestContext.Current.CancellationToken);
 

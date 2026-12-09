@@ -45,8 +45,10 @@ public sealed class KillMidJobTests
         Assert.Equal("running", await rig.ScalarAsync<string>("SELECT state FROM job WHERE dedupe_key = 'rig-mid-job'"));
         Assert.Equal(1, await rig.ScalarAsync<long>("SELECT count(*) FROM job WHERE dedupe_key = 'rig-mid-job' AND lease_until > now()"));
 
-        // Lease expiry, on the database clock the lease uses (GAPS.md, row 1).
-        await rig.ExecuteAsync("UPDATE job SET lease_until = now() - interval '1 second' WHERE dedupe_key = 'rig-mid-job'");
+        // The lease runs out on its own (Bazaar:Jobs:LeaseSeconds), then the restarted host takes the job over.
+        await rig.UntilAsync(
+            async () => await rig.ScalarAsync<long>("SELECT count(*) FROM job WHERE dedupe_key = 'rig-mid-job' AND lease_until <= now()") == 1,
+            "the dead host's job lease runs out", TimeSpan.FromSeconds(60));
         await rig.StartHostAsync(ct);
 
         await rig.UntilAsync(

@@ -30,6 +30,7 @@ public sealed class BlobRouteTests : IAsyncLifetime
 
     public ValueTask DisposeAsync()
     {
+        if (File.Exists(_root)) File.Delete(_root);
         if (Directory.Exists(_root)) Directory.Delete(_root, true);
         return ValueTask.CompletedTask;
     }
@@ -220,6 +221,23 @@ public sealed class BlobRouteTests : IAsyncLifetime
             var partial = await client.SendAsync(range, TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.PartialContent, partial.StatusCode);
             Assert.Equal(data[10..20], await partial.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
+        }
+    }
+
+    [Fact]
+    public async Task A_volume_that_refuses_storage_answers_507_with_a_retry_hint_not_a_500()
+    {
+        var (app, client) = await StartAsync();
+        await using (app)
+        {
+            // The volume vanishes and a plain file takes its place, so no directory can be made there.
+            Directory.Delete(_root, true);
+            await File.WriteAllTextAsync(_root, "not a directory", TestContext.Current.CancellationToken);
+
+            var response = await client.SendAsync(Req(HttpMethod.Post, "/blobs", "alice", null, ("Upload-Length", "10")), TestContext.Current.CancellationToken);
+
+            Assert.Equal(HttpStatusCode.InsufficientStorage, response.StatusCode);
+            Assert.Equal("30", response.Headers.RetryAfter?.Delta?.TotalSeconds.ToString(CultureInfo.InvariantCulture));
         }
     }
 
