@@ -143,6 +143,7 @@
     <ProjectReference Include="..\..\src\Bazaar.Server.Providers.Linux\Bazaar.Server.Providers.Linux.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Providers.Windows\Bazaar.Server.Providers.Windows.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Testing\Bazaar.Testing.csproj" />
+    <ProjectReference Include="..\..\src\Bazaar.Testing.Kit\Bazaar.Testing.Kit.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Vault.Testing\Bazaar.Server.Vault.Testing.csproj" />
     <ProjectReference Include="..\..\src\Bazaar.Server.Vault.Postgres\Bazaar.Server.Vault.Postgres.csproj" />
   </ItemGroup>

@@ -99,7 +99,7 @@ internal sealed class CredentialBroker(
             return await RefuseAsync(request, BrokerRefusal.OwnerClassCredential, "owner-class credentials are never leased to an agent", ct).ConfigureAwait(false);
         }
 
-        if (handler.ValidateAgainstGrant(request, grant) is { } over)
+        if (await handler.ValidateAgainstGrantAsync(request, grant, ct).ConfigureAwait(false) is { } over)
         {
             return await RefuseAsync(request, over.Reason, over.Detail, ct).ConfigureAwait(false);
         }
