@@ -864,6 +864,9 @@
     <Project Path="src/Bazaar.Server.VmEgress.Approvals.Abstractions/Bazaar.Server.VmEgress.Approvals.Abstractions.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Approvals/Bazaar.Server.VmEgress.Approvals.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Approvals.Security/Bazaar.Server.VmEgress.Approvals.Security.csproj" />
+    <Project Path="src/Bazaar.Server.ToolHooks.Abstractions/Bazaar.Server.ToolHooks.Abstractions.csproj" />
+    <Project Path="src/Bazaar.Server.ToolHooks/Bazaar.Server.ToolHooks.csproj" />
+    <Project Path="tests/Bazaar.Server.ToolHooks.Tests/Bazaar.Server.ToolHooks.Tests.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.CredentialInjection/Bazaar.Server.VmEgress.CredentialInjection.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.Enforcers/Bazaar.Server.VmEgress.Enforcers.csproj" />
     <Project Path="src/Bazaar.Server.VmEgress.HyperV/Bazaar.Server.VmEgress.HyperV.csproj" />

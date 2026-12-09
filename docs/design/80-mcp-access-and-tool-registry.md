@@ -303,6 +303,17 @@ There is deliberately no mode that skips approval, and nothing like a "bypass pe
 
 Proposed keys (they join section 6.6's table with a registration when the module is built): `toolhooks.mode` (`normal` default, `plan`, `ask-all`; install scope, and agent scope may only tighten; owner approval for install scope); `toolhooks.rules` (the rule list above, empty by default; install, company and agent scope; owner approval; agent scope may add `deny` and `ask` rules, and only through the operator); `toolhooks.hook_timeout_ms` (int, default 2000, range 100 to 30000; no approval, because a longer value only delays a call and a timeout is a denial).
 
+**Built (PROPOSED, 2026-12-10; owner pending).** `Bazaar.Server.ToolHooks.Abstractions` and `Bazaar.Server.ToolHooks` exist, and `ToolDispatcher` calls the chain when one is registered (no chain, no hook stage). What is real, and where it differs from the sketch above:
+- Hooks carry an `Id` (audit and health need one). `HookCallContext` also carries the agent id and session id; the capability comes from the policy `CapabilityRegistry`, so the chain needs no `ToolSpec` change.
+- Modes map to what exists: `ReadOnly` is the `Read` capability class and `plan` denies every other class, and any tool the registry does not know. `DevObservability` has no capability class yet, so `plan` does not run it. That follows the registry categories when they are built.
+- Narrowing is structural, and does not need a schema (Q15 stays open for the `ToolSpec` additions): an object may lose properties and each kept property must itself narrow; a string may become a prefix of itself; an array may become a subsequence with unchanged items; a number may move toward zero without changing sign; booleans and null must stay. A result redaction may not be longer than the result. After a Modify the chain runs every hook again on the new arguments and a second Modify is a Deny (`modify_unstable`), then the dispatcher runs `IToolPolicyEngine.Probe` on the new arguments (no quota is counted twice) and takes the stricter answer; an engine that cannot probe refuses the call.
+- A policy `Deny` is final and the chain is not asked. A policy `RequireApproval` is still sent to the chain, so a hook `Deny` can refuse the call before the owner is asked.
+- A post-call `Ask` cannot hold a call that already ran, so it withholds the result like a `Deny`. The taint is raised from the real result before any redaction.
+- Rule labels: `untrusted` matches when the session is hard-tainted; other labels match `ArgLabels`, which is empty until doc 15's value labeller exists. Rule values longer than 4096 characters count as a match for `deny` and `ask` rules and never for `allow`, so padding cannot dodge a rule.
+- Install-scope settings are `toolhooks.mode`, `toolhooks.rules` and `toolhooks.hook_timeout_ms` (section 6.6). Company-tier rules are the install rule list. The agent tier is a port (`IAgentToolHookSource`) with no shipped source: it can tighten the mode and add `deny` and `ask` rules, and its `allow` rules are ignored. A failed settings read keeps the last good value, and with none the chain asks for every non-read call.
+- A module that needs its own hook registers a `HookRequirement`; resolving the chain without a matching hook throws, so the host fails to start.
+- Not built: the three built-in hooks of doc 15 and doc 59 (value-label sink check, origin-set check, action critic), the approval card text for a hook `Ask`, the Kodo health probes (the chain keeps per-hook counters and per-tier counts for them), and the approval args-hash re-binding (the dispatcher has no approval flow yet).
+
 Tests: a lower-tier `Allow` never overrides a higher-tier `Deny`; `Modify` re-runs the policy engine and voids a prior approval; an exception, a timeout and a null each deny; the rule language with `ask-all` cannot reach an action the policy engine denies; a missing hook module fails start-up. Kodo health: the module reports the count of hooks per tier and of denials by hook (section 6.8 pattern).
 
 ### 6.5 Data (migration namespace `tool-registry`)
@@ -353,6 +364,9 @@ Tools are registered in code at start, not stored. The registry keeps no copy of
 | `toolregistry.staging.pending_cap_per_proposer` | int | 25 | install | operator | No (may only tighten below doc 15's approval request cap interplay) |
 | `toolregistry.tool_result.max_bytes` | int | 262144 | install | operator | No |
 | `toolregistry.external_exposure.default` | bool | false | install | owner | Yes, owner; per-tool opt-in stays required |
+| `toolhooks.mode` | enum | `normal` | install | operator | Yes, owner (`normal`, `plan`, `ask-all`; there is no bypass value) |
+| `toolhooks.rules` | json | `[]` | install | operator | Yes, owner (glob rule list, section 6.4a) |
+| `toolhooks.hook_timeout_ms` | int | 2000 (range 100 to 30000) | install | operator | No (a timeout is a denial) |
 
 Staged-change expiry is not a new setting: it reuses `security.approval.expiry_hours` (doc 15).
 
