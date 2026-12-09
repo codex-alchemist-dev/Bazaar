@@ -20,6 +20,14 @@ public sealed class AgentDb : PgFixture, IAsyncLifetime
         var files = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly).Load(MigrationRunner.Common);
         var source = new InMemoryMigrationSource(files.Where(f => f.Version == 10));
         await new MigrationRunner(DataSource).MigrateAsync(source, MigrationRunner.Common);
+
+        // The seal migrations of turn.context_manifest and turn_step.response (agent_turns 0004 and 0005; doc 63 section 9).
+        var turnFiles = new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly).Load("agent_turns");
+        foreach (var version in new[] { 4, 5 })
+        {
+            await using var seal = DataSource.CreateCommand(turnFiles.Single(f => f.Version == version).Sql);
+            await seal.ExecuteNonQueryAsync();
+        }
     }
 
     /// <summary>Runs one statement against this class's database. Used by tests that need to age a lease or a claim.</summary>

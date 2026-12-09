@@ -6,6 +6,7 @@ using Bazaar.RyuseiFuda.Orrery;
 using Bazaar.Server.Agents.Data;
 using Bazaar.Server.Agents.Inbox;
 using Bazaar.Server.Agents.Postgres;
+using Bazaar.Server.ColumnSeal;
 using Bazaar.Server.Security.Audit;
 using Npgsql;
 
@@ -20,16 +21,19 @@ namespace Bazaar.RyuseiFuda.Postgres;
 public sealed class RyuseiFireWriter
 {
     private readonly RyuseiTriggerRepository _triggers;
+    private readonly IColumnSealer _sealer;
     private readonly ITransactionalAuditLog? _audit;
 
     /// <param name="audit">
     /// The audit log for fire rows (doc 38). Null means no audit log is installed: the fire is still written, and only its audit line
     /// is skipped. Production always passes one, so this is for the bare constructors and tests.
     /// </param>
-    public RyuseiFireWriter(NpgsqlDataSource dataSource, ITransactionalAuditLog? audit = null)
+    public RyuseiFireWriter(NpgsqlDataSource dataSource, IColumnSealer sealer, ITransactionalAuditLog? audit = null)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
-        _triggers = new RyuseiTriggerRepository(dataSource);
+        ArgumentNullException.ThrowIfNull(sealer);
+        _sealer = sealer;
+        _triggers = new RyuseiTriggerRepository(dataSource, sealer);
         _audit = audit;
     }
 
@@ -58,6 +62,7 @@ public sealed class RyuseiFireWriter
         var fireId = Guid.CreateVersion7();
         var inserted = await RyuseiFireRepository.InsertAsync(
             tx,
+            _sealer,
             fireId,
             trigger.TriggerId,
             decision.ScheduledFor,

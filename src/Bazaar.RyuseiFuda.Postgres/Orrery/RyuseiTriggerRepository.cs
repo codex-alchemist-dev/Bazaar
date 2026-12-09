@@ -1,5 +1,8 @@
 using Bazaar.RyuseiFuda.Kanban.Data;
 using Bazaar.RyuseiFuda.Orrery;
+using Bazaar.Server.Agents.Postgres;
+using Bazaar.Server.ColumnSeal;
+using Bazaar.Server.ColumnSeal.Postgres;
 using Npgsql;
 
 namespace Bazaar.RyuseiFuda.Postgres;
@@ -8,18 +11,28 @@ namespace Bazaar.RyuseiFuda.Postgres;
 /// SQL-first access to <c>ryusei_trigger</c> (doc 38, Data model). Writes take the caller's transaction so the trigger
 /// service can lock, check and write in one unit. Nothing here checks authority or caps; that is the service's job.
 /// </summary>
-public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource)
+public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource, IColumnSealer sealer)
 {
+    /// <summary>The seal context of a trigger spec (doc 63 section 9, class A): bound to the table, column and the trigger's id, so a value cannot be moved.</summary>
+    public static ColumnSealContext ContextFor(Guid triggerId) =>
+        new("ryusei_trigger", "spec", triggerId.ToString("D"), "ryusei");
+
+    /// <summary>How the privileged backfill seals specs written before migration ryusei/0003.</summary>
+    public static CompositeColumnBackfillSpec BackfillSpec { get; } = new(
+        "ryusei_trigger", ["trigger_id"], "spec", "spec_ct", "spec_nonce", "spec_key_id",
+        [],
+        (key, _) => new ColumnSealContext("ryusei_trigger", "spec", key[0], "ryusei"));
+
     private const string _columns = """
         trigger_id, project_id, created_by, kind, target_agent_ids, purpose, spec::text, task_id, attach_gc_id,
         ping_mode, state, next_fire_at, fire_count, consecutive_refusals, max_fires, expires_at, chain_depth,
-        version, created_at, updated_at
+        version, created_at, updated_at, spec_ct, spec_nonce, spec_key_id
         """;
 
     private const string _insertSql = """
-        INSERT INTO ryusei_trigger (trigger_id, project_id, created_by, kind, target_agent_ids, purpose, spec, task_id,
-                                    attach_gc_id, ping_mode, state, next_fire_at, max_fires, expires_at, chain_depth)
-        VALUES (@trigger_id, @project_id, @created_by, @kind, @target_agent_ids, @purpose, @spec::jsonb, @task_id,
+        INSERT INTO ryusei_trigger (trigger_id, project_id, created_by, kind, target_agent_ids, purpose, spec, spec_ct, spec_nonce, spec_key_id,
+                                    task_id, attach_gc_id, ping_mode, state, next_fire_at, max_fires, expires_at, chain_depth)
+        VALUES (@trigger_id, @project_id, @created_by, @kind, @target_agent_ids, @purpose, NULL, @spec_ct, @spec_nonce, @spec_key_id, @task_id,
                 @attach_gc_id, @ping_mode, 'active', @next_fire_at, @max_fires, @expires_at, @chain_depth)
         RETURNING
         """;
@@ -38,7 +51,7 @@ public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource)
         await using var cmd = dataSource.CreateCommand($"SELECT {_columns} FROM ryusei_trigger WHERE trigger_id = @trigger_id");
         cmd.Parameters.AddWithValue("trigger_id", triggerId);
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false) ? Read(reader) : null;
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? await ReadAsync(reader, ct).ConfigureAwait(false) : null;
     }
 
     /// <summary>Reads one trigger and holds a row lock on it until <paramref name="tx"/> ends.</summary>
@@ -48,7 +61,7 @@ public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource)
         await using var cmd = KanbanCommands.Create(dataSource, tx, $"SELECT {_columns} FROM ryusei_trigger WHERE trigger_id = @trigger_id FOR UPDATE");
         cmd.Parameters.AddWithValue("trigger_id", triggerId);
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false) ? Read(reader) : null;
+        return await reader.ReadAsync(ct).ConfigureAwait(false) ? await ReadAsync(reader, ct).ConfigureAwait(false) : null;
     }
 
     /// <summary>
@@ -161,6 +174,7 @@ public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource)
     {
         ArgumentNullException.ThrowIfNull(tx);
         ArgumentNullException.ThrowIfNull(trigger);
+        var sealedSpec = await SealedJson.SealAsync(sealer, trigger.SpecJson, ContextFor(trigger.TriggerId), ct).ConfigureAwait(false);
         await using var cmd = KanbanCommands.Create(dataSource, tx, $"{_insertSql} {_columns}");
         cmd.Parameters.AddWithValue("trigger_id", trigger.TriggerId);
         cmd.Parameters.AddWithValue("project_id", trigger.ProjectId);
@@ -168,7 +182,7 @@ public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource)
         cmd.Parameters.AddWithValue("kind", RyuseiText.ToSql(trigger.Kind));
         cmd.Parameters.AddWithValue("target_agent_ids", trigger.TargetAgentIds.ToArray());
         cmd.Parameters.AddWithValue("purpose", trigger.Purpose);
-        cmd.Parameters.AddWithValue("spec", trigger.SpecJson);
+        SealedJson.AddParameters(cmd.Parameters, "spec", sealedSpec);
         cmd.Parameters.AddWithValue("task_id", KanbanCommands.Nullable(trigger.TaskId));
         cmd.Parameters.AddWithValue("attach_gc_id", KanbanCommands.Nullable(trigger.AttachGcId));
         cmd.Parameters.AddWithValue("ping_mode", RyuseiText.ToSql(trigger.PingMode));
@@ -178,7 +192,7 @@ public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource)
         cmd.Parameters.AddWithValue("chain_depth", trigger.ChainDepth);
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await reader.ReadAsync(ct).ConfigureAwait(false);
-        return Read(reader);
+        return await ReadAsync(reader, ct).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -200,26 +214,26 @@ public sealed class RyuseiTriggerRepository(NpgsqlDataSource dataSource)
         return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) == 1;
     }
 
-    private static async Task<IReadOnlyList<RyuseiTriggerRecord>> ReadAllAsync(NpgsqlCommand cmd, CancellationToken ct)
+    private async Task<IReadOnlyList<RyuseiTriggerRecord>> ReadAllAsync(NpgsqlCommand cmd, CancellationToken ct)
     {
         var result = new List<RyuseiTriggerRecord>();
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
-            result.Add(Read(reader));
+            result.Add(await ReadAsync(reader, ct).ConfigureAwait(false));
         }
 
         return result;
     }
 
-    private static RyuseiTriggerRecord Read(NpgsqlDataReader r) => new(
+    private async Task<RyuseiTriggerRecord> ReadAsync(NpgsqlDataReader r, CancellationToken ct) => new(
         r.GetGuid(0),
         r.GetGuid(1),
         r.GetGuid(2),
         RyuseiText.ParseKind(r.GetString(3)),
         r.GetFieldValue<Guid[]>(4),
         r.GetString(5),
-        r.GetString(6),
+        await SealedJson.ReadAsync(sealer, r, 6, 20, ContextFor(r.GetGuid(0)), ct).ConfigureAwait(false) ?? throw new InvalidOperationException("A ryusei trigger has no spec."),
         r.IsDBNull(7) ? null : r.GetGuid(7),
         r.IsDBNull(8) ? null : r.GetGuid(8),
         RyuseiText.ParsePingMode(r.GetString(9)),
