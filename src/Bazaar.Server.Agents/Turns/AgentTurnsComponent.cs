@@ -136,6 +136,9 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetServices<IContextSource>(),
             sp.GetRequiredService<ContextBudget>()));
 
+        // The same runner is also the resume port (ITurnResumer): the interrupt gate re-enters a suspended turn through it.
+        services.TryAddSingleton<ITurnResumer>(sp => sp.GetRequiredService<TurnRunner>());
+
         // The production turn runner (doc 06 WP5). It is built only when something resolves ITurnRunner. The wake loop (#442)
         // is off by default and is the only thing that resolves it, so no turn starts unless the operator turns it on. The route is the model route every turn
         // uses; the operator sets Bazaar:Turns:Route, and the default is the Haiku 5.5 model id.
@@ -166,7 +169,8 @@ public sealed class AgentTurnsComponent : ICdaxModule
             sp.GetRequiredService<IAgentWakeGate>(),
             // The operator's reply cap (doc 06 runtime.turn_post_max_bytes). Without a settings store the runner's default applies.
             sp.GetService<ISettingStore>() is { } settingStore ? new SettingsTurnPostLimitSource(settingStore) : null,
-            sp.GetService<ILogger<TurnRunner>>()));
+            sp.GetService<ILogger<TurnRunner>>(),
+            sp.GetService<ITurnInterruptGate>()));
         // Every run, a subagent child included, is registered in the agent session directory for as long as it runs. This is the
         // only turn runner: the wake loop, the turn starter and subagents all resolve ITurnRunner.
         // The turn runner needs the gateway and the session registrar. It is built only when the wake loop resolves it, so a host without

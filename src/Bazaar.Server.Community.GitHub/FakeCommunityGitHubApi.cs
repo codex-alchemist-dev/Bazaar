@@ -1,4 +1,5 @@
 using System.Globalization;
+using Bazaar.Server.Identity.GitHubApp;
 
 namespace Bazaar.Server.Community.GitHub;
 
@@ -53,7 +54,7 @@ public sealed class FakeCommunityGitHubApi : ICommunityGitHubApi
             ThrowIfFailing();
             var id = _nextId++;
             var path = kind == "pr" ? "pull" : "issues";
-            var url = new Uri($"https://github.com/{owner}/{repo}/{path}/{(number ?? (int)(id - 999)).ToString(CultureInfo.InvariantCulture)}");
+            var url = new Uri(GitHubEndpointSettings.DefaultWebBaseAddress, $"{owner}/{repo}/{path}/{(number ?? (int)(id - 999)).ToString(CultureInfo.InvariantCulture)}");
             var item = new CommunityGitHubItem(id.ToString(CultureInfo.InvariantCulture), url);
             _items.Add(new FakeItem(kind, owner, repo, number, title, body, head, baseBranch, item, draft));
             return Task.FromResult(item);

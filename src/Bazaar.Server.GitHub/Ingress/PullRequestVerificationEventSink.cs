@@ -1,3 +1,4 @@
+using Bazaar.Server.Identity.GitHubApp;
 using Bazaar.Server.Verification;
 
 namespace Bazaar.Server.GitHub.Ingress;
@@ -7,7 +8,7 @@ namespace Bazaar.Server.GitHub.Ingress;
 /// so a verification failure to queue leaves the event unprocessed and delivered again; queuing is idempotent per head commit. Nothing about
 /// the build lives here: it only translates a GitHub event into the forge-neutral <see cref="PullRequestEvent"/>.
 /// </summary>
-public sealed class PullRequestVerificationEventSink(IGitHubEventSink inner, IPullRequestVerificationTrigger trigger) : IGitHubEventSink
+public sealed class PullRequestVerificationEventSink(IGitHubEventSink inner, IPullRequestVerificationTrigger trigger, Uri? webBase = null) : IGitHubEventSink
 {
     private static readonly HashSet<string> _actions = new(StringComparer.Ordinal) { "opened", "synchronize", "reopened", "ready_for_review" };
 
@@ -26,7 +27,7 @@ public sealed class PullRequestVerificationEventSink(IGitHubEventSink inner, IPu
             && e is { Number: { } number, HeadSha.Length: > 0, BaseRef.Length: > 0, RepoFullName.Length: > 0 })
         {
             await trigger.TriggerAsync(
-                new PullRequestEvent(e.RepoFullName, $"https://github.com/{e.RepoFullName}.git", number, e.BaseRef, e.HeadSha, [$"refs/pull/{number}/head"]),
+                new PullRequestEvent(e.RepoFullName, new Uri(webBase ?? GitHubEndpointSettings.DefaultWebBaseAddress, $"{e.RepoFullName}.git").AbsoluteUri, number, e.BaseRef, e.HeadSha, [$"refs/pull/{number}/head"]),
                 cancellationToken).ConfigureAwait(false);
         }
     }

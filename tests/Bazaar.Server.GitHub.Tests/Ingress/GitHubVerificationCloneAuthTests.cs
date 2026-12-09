@@ -11,6 +11,16 @@ public sealed class GitHubVerificationCloneAuthTests
     private static GitHubIngressOptions Installed => new() { InstallationId = 77 };
 
     [Fact]
+    public async Task The_clone_credential_follows_the_configured_web_address()
+    {
+        var auth = new GitHubVerificationCloneAuth(new FakePort(), Verifier, Installed, new Uri("https://ghe.example.org/"));
+
+        var result = await auth.AcquireAsync("codex-alchemist-dev/Bazaar", TestContext.Current.CancellationToken);
+
+        Assert.Equal("https://ghe.example.org/", result.Credential!.UrlPrefix);
+    }
+
+    [Fact]
     public async Task Mints_a_contents_read_token_for_the_one_repository_as_the_verifier_principal()
     {
         var port = new FakePort();

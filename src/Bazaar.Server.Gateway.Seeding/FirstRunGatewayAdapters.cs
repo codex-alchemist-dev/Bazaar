@@ -7,7 +7,7 @@ using Bazaar.Server.Gateway.Postgres;
 using Bazaar.Server.Setup.FirstRun.Gateway;
 using Cdax.Setup;
 
-namespace Bazaar.Server.Host.Composition;
+namespace Bazaar.Server.Gateway.Seeding;
 
 /// <summary>
 /// Backs the first-run seed's gateway ports with the gateway tables (doc 45 section 1.15): Claude-family models of enabled

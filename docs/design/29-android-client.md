@@ -52,6 +52,14 @@ Capture, then `ISpeechToText` (Whisper-Small on QNN, Tiny as fallback), then `IT
 - Edit-then-approve is desktop-only.
 - A changed payload invalidates the card. Offline, the request waits; nothing auto-approves.
 
+#### Containment undo [PROPOSED]
+Undoing an anomaly containment that is still in force (doc 48 section 5.6) is an approval card like a merge card, not a new surface. Pending owner decision; nothing here changes a DECIDED item.
+- Action name `containment.undo` (dotted lower-case, per `OwnerSignedPayload.ActionPattern`). The owner payload's args hash is SHA-256 over the containment id (length-prefixed, as the merge hash is), so one approval covers exactly one containment and cannot be replayed for another. Nonce, expiry and device follow doc 32 section 5a; the expiry is no later than the containment's undo window.
+- The card shows the agent or session, the contained actions, the time left in the undo window and the link to the alert. Actions: Undo and Leave contained. There is no "always allow". Undo needs the fresh strong biometric prompt (the same gate as other approvals) and no weaker fallback.
+- The device signs the owner payload and, over the same payload, produces the doc 48 section 8.1 biometric assertion. Both travel together; neither works alone. Until the device-side assertion exists (doc 48 8.1 spike B2), the card says so and the undo is refused.
+- Route [PROPOSED] `POST /anomaly/containments/{id}/undo` (server module `Bazaar.Server.AuditAnomaly.Http`, owner-only, behind the host's caller guard). Body: the owner payload, the signature, the assertion. The server verifies the owner signature through the shared `IOwnerSignatureVerifier` (which spends the single-use nonce), hands the assertion to `IUndoAssertionSource` for this request only, and calls `ContainmentService.UndoAsync`, whose `IBiometricCheck` (`Bazaar.Server.AuditAnomaly.Biometric`) verifies it as a high-risk assertion. Answers: 204 undone, 400 malformed, 403 refused (no detail about which check failed), 404 unknown containment, 409 already undone, 410 window elapsed. Nothing is stored: the assertion lives in the request scope and is gone when the request ends.
+- Client: `Bazaar.Client.Approvals` gains the `containment.undo` card kind and an owner-action builder; `Bazaar.Client.Approvals.Http` posts the route. Dictation never undoes a containment.
+
 ### Phone-use scope [PROPOSED]
 | Action | Folded | Unfolded |
 |---|---|---|

@@ -1,0 +1,93 @@
+using Bazaar.Server.Modules.Releases;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Bazaar.Server.Rollout.Tests;
+
+public class RolloutOfferFilterTests
+{
+    private const string _version = "0.2.0";
+    private const string _id = "stable:0.2.0";
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private readonly FakeStore _store = new();
+
+    private RolloutOfferFilter Filter(RolloutOptions? options = null) => new(_store, options ?? new RolloutOptions(), NullLogger<RolloutOfferFilter>.Instance);
+
+    private async Task SeedAsync(string status, string ring)
+    {
+        string? reason = status == RolloutStatuses.Halted ? "halted:test" : null;
+        await _store.TryInsertAsync(new RolloutRecord(_id, _version, "stable", ring, status, DateTimeOffset.UnixEpoch, reason, "{}", null, false, 1), Ct);
+    }
+
+    /// <summary>One install id inside the given percent, found by the same bucket rule the filter uses.</summary>
+    private static (string Inside, string Outside) Installs(int percent)
+    {
+        string inside = Enumerable.Range(0, 5000).Select(i => "install-" + i).First(id => RingBucket.IsInRing(id, percent));
+        string outside = Enumerable.Range(0, 5000).Select(i => "install-" + i).First(id => !RingBucket.IsInRing(id, percent));
+        return (inside, outside);
+    }
+
+    [Fact]
+    public async Task A_halted_build_is_never_offered_to_anyone()
+    {
+        await SeedAsync(RolloutStatuses.Halted, "broad");
+
+        OfferDecision decision = await Filter(new RolloutOptions { CanaryInstalls = new HashSet<string>(["owner-pc"]) }).DecideAsync("owner-pc", "stable", _version, Ct);
+
+        Assert.Equal(new OfferDecision(false, OfferReasons.Halted), decision);
+    }
+
+    [Fact]
+    public async Task A_rolling_build_goes_only_to_installs_inside_its_current_ring()
+    {
+        await SeedAsync(RolloutStatuses.Rolling, "canary");
+        (string inside, string outside) = Installs(3);
+
+        Assert.Equal(new OfferDecision(true, OfferReasons.InRing), await Filter().DecideAsync(inside, "stable", _version, Ct));
+        Assert.Equal(new OfferDecision(false, OfferReasons.NotInRing), await Filter().DecideAsync(outside, "stable", _version, Ct));
+    }
+
+    [Fact]
+    public async Task The_owners_canary_list_is_offered_the_build_and_the_early_list_waits_for_the_early_ring()
+    {
+        RolloutOptions options = new() { CanaryInstalls = new HashSet<string>(["owner-pc"]), EarlyInstalls = new HashSet<string>(["friend-1"]) };
+        await SeedAsync(RolloutStatuses.Rolling, "canary");
+        (_, string outside) = Installs(3);
+        Assert.NotEqual("owner-pc", outside);
+
+        Assert.True((await Filter(options).DecideAsync("owner-pc", "stable", _version, Ct)).Offered);
+        Assert.False((await Filter(options).DecideAsync("friend-1", "stable", _version, Ct)).Offered || RingBucket.IsInRing("friend-1", 3));
+
+        RolloutRecord row = _store.Row(_id);
+        await _store.TryReplaceAsync(row with { Ring = "early" }, row.Revision, Ct);
+        Assert.True((await Filter(options).DecideAsync("friend-1", "stable", _version, Ct)).Offered);
+    }
+
+    [Fact]
+    public async Task A_proposed_build_is_not_offered_and_a_complete_one_goes_to_everyone_on_the_channel()
+    {
+        await SeedAsync(RolloutStatuses.Candidate, "canary");
+        Assert.Equal(OfferReasons.NotRolling, (await Filter().DecideAsync("any", "stable", _version, Ct)).Reason);
+
+        RolloutRecord row = _store.Row(_id);
+        await _store.TryReplaceAsync(row with { Status = RolloutStatuses.Complete, Ring = "broad" }, row.Revision, Ct);
+        Assert.Equal(new OfferDecision(true, OfferReasons.Complete), await Filter().DecideAsync("any", "stable", _version, Ct));
+    }
+
+    [Fact]
+    public async Task A_build_with_no_record_is_served_unless_the_operator_requires_one()
+    {
+        Assert.Equal(new OfferDecision(true, OfferReasons.Unmanaged), await Filter().DecideAsync("any", "stable", "0.9.0", Ct));
+        Assert.Equal(new OfferDecision(false, OfferReasons.RecordRequired), await Filter(new RolloutOptions { RequireRecord = true }).DecideAsync("any", "stable", "0.9.0", Ct));
+    }
+
+    [Fact]
+    public async Task A_store_failure_or_a_bad_request_refuses_the_offer()
+    {
+        _store.Down = true;
+        Assert.Equal(new OfferDecision(false, OfferReasons.StoreUnavailable), await Filter().DecideAsync("any", "stable", _version, Ct));
+        _store.Down = false;
+        Assert.False((await Filter().DecideAsync("", "stable", _version, Ct)).Offered);
+        Assert.False((await Filter().DecideAsync("any", "alpha", _version, Ct)).Offered);
+    }
+}
