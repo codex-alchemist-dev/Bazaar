@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Bazaar.Server.VmImageBuild.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Platform-neutral: qemu-img and libguestfs run only through IImageToolRunner when a build is asked for (doc 16), so cloud CI needs neither KVM nor libguestfs. The sealer and verifier are the existing ones in Bazaar.Server.Vms. -->
+    <ProjectReference Include="..\Bazaar.Server.Modules.Abstractions\Bazaar.Server.Modules.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Vms\Bazaar.Server.Vms.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.VmImageBuild.Abstractions\Bazaar.Server.VmImageBuild.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core\Cdax.Core.csproj" />
+    <ProjectReference Include="..\..\external\Cdax.Core\src\Cdax.Core.Hosting\Cdax.Core.Hosting.csproj" />
+  </ItemGroup>
+</Project>

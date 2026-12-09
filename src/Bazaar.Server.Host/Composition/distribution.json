@@ -86,6 +86,9 @@
     { "type": "Bazaar.Server.CodingPermissions.Postgres.CodingPermissionsPostgresComponent", "assembly": "Bazaar.Server.CodingPermissions.Postgres" },
     // Server-side PR verification (doc 17). Runs nothing until a confined command runner is supplied or Bazaar:Verification:AllowUnconfinedRunner is set.
     { "type": "Bazaar.Server.Verification.VerificationComponent", "assembly": "Bazaar.Server.Verification" },
+    // Confined command runner for the verification gate (doc 17 Confined runner, PROPOSED): registers nothing without a tested Windows launcher.
+    { "type": "Bazaar.Server.Verification.Confined.VerificationConfinedComponent", "assembly": "Bazaar.Server.Verification.Confined" },
+    { "type": "Bazaar.Server.Verification.Confined.Windows.VerificationConfinedWindowsComponent", "assembly": "Bazaar.Server.Verification.Confined.Windows" },
     { "type": "Bazaar.Server.Company.Postgres.CompanyPostgresComponent", "assembly": "Bazaar.Server.Company.Postgres" },
     { "type": "Bazaar.Server.Fun.FunComponent", "assembly": "Bazaar.Server.Fun" },
     { "type": "Bazaar.Lucky.LuckyComponent", "assembly": "Bazaar.Lucky" },
@@ -94,6 +97,7 @@
     { "type": "Bazaar.RyuseiFuda.Kanban.KanbanComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.RyuseiFuda.Orrery.RyuseiScheduleComponent", "assembly": "Bazaar.RyuseiFuda" },
     { "type": "Bazaar.RyuseiFuda.Roadmap.RoadmapComponent", "assembly": "Bazaar.RyuseiFuda" },
+    { "type": "Bazaar.RyuseiFuda.Intake.IntakeComponent", "assembly": "Bazaar.RyuseiFuda.Intake" },
     { "type": "Bazaar.Server.Community.CommunityComponent", "assembly": "Bazaar.Server.Community" },
     { "type": "Bazaar.Roles.RolesComponent", "assembly": "Bazaar.Roles" },
     { "type": "Bazaar.Server.Http.Auth.HttpAuthComponent", "assembly": "Bazaar.Server.Http.Auth" },
@@ -399,6 +403,9 @@
     { "type": "Bazaar.Server.CredentialBroker.Wag.Postgres.CredentialBrokerWagPostgresComponent", "assembly": "Bazaar.Server.CredentialBroker.Wag.Postgres" },
     // The optional WAG setup wizard step (doc 97 item 3, PROPOSED): settings and a setup step, only when installed.
     { "type": "Bazaar.Server.CredentialBroker.Wag.Setup.WagSetupComponent", "assembly": "Bazaar.Server.CredentialBroker.Wag.Setup" },
+    // The optional coding harness and team roster setup steps (doc 45 section 1.15a, PROPOSED); both ship off.
+    { "type": "Bazaar.Server.Setup.Coding.CodingSetupComponent", "assembly": "Bazaar.Server.Setup.Coding" },
+    { "type": "Bazaar.Server.Setup.Team.TeamSetupComponent", "assembly": "Bazaar.Server.Setup.Team" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },
     { "type": "Bazaar.Server.VmEgress.Postgres.VmEgressPostgresComponent", "assembly": "Bazaar.Server.VmEgress.Postgres" },
     // The egress enforcer, the guest transport listener and the mount providers are per OS: the entry stays in the list everywhere (so the graph and
@@ -429,6 +436,7 @@
     { "type": "Bazaar.Server.Vms.Postgres.VmsPostgresComponent", "assembly": "Bazaar.Server.Vms.Postgres" },
     { "type": "Bazaar.Server.Vms.HyperV.VmsHyperVComponent", "assembly": "Bazaar.Server.Vms.HyperV" },
     { "type": "Bazaar.Server.Vms.Kvm.VmsKvmComponent", "assembly": "Bazaar.Server.Vms.Kvm" },
+    { "type": "Bazaar.Server.VmImageBuild.VmImageBuildComponent", "assembly": "Bazaar.Server.VmImageBuild" },
     { "type": "Bazaar.Server.Vms.WindowsSandbox.VmsWindowsSandboxComponent", "assembly": "Bazaar.Server.Vms.WindowsSandbox" },
     // Server terminals (doc 55, section 4; doc 16, C31): the broker, then the adapter that gives it the guest PTY channel. Without a VM
     // backend that provides the channel the broker keeps failing closed.

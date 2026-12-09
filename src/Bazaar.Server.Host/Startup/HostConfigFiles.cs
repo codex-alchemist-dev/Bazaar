@@ -36,11 +36,15 @@ public static class HostConfigFiles
 
         InsertBelowEnvironment(builder, KekFilePath(dataRoot));
         InsertBelowEnvironment(builder, WagFilePath(dataRoot));
+        InsertBelowEnvironment(builder, CodingFilePath(dataRoot));
         return InsertBelowEnvironment(builder, CustodyFilePath(dataRoot));
     }
 
     /// <summary>The optional WAG settings file for <paramref name="dataRoot"/> (<c>Bazaar:Wag:*</c>), written only by the optional WAG setup step (doc 97). Absent unless that step ran.</summary>
     public static string WagFilePath(string dataRoot) => Path.Combine(dataRoot, "config", "wag.json");
+
+    /// <summary>The optional coding harness settings file (<c>Coding:Harness:Enabled</c>, <c>Repo</c>, <c>Git:AppNoreplyEmail</c>), written only by the optional coding setup step (doc 45 section 1.15a). Absent unless that step ran.</summary>
+    public static string CodingFilePath(string dataRoot) => Path.Combine(dataRoot, "config", "coding.json");
 
     /// <summary>The bootstrap key reference file for <paramref name="dataRoot"/>, written by the setup custody step (<c>Bazaar:Host:KekReference</c>).</summary>
     public static string CustodyFilePath(string dataRoot) => Path.Combine(dataRoot, "config", "custody.json");

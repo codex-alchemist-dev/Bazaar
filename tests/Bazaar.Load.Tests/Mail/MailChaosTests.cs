@@ -12,6 +12,7 @@ namespace Bazaar.Load.Tests.Mail;
 /// and breaks mid-message. Nothing here reaches a real mail server. The invariants: a failed send is never recorded as sent,
 /// a caller that cancels is released at once, and once the server is back every message goes out exactly once.
 /// </summary>
+[Collection(SerialLoadRun.Name)]
 public sealed class MailChaosTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

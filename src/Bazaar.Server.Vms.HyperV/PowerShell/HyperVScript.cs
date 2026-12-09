@@ -90,7 +90,9 @@ public static class HyperVScript
                         foreach ($path in $disks) { if ((Test-OwnedDisk -Path $path -VmName $Name) -and (Test-Path -LiteralPath $path)) { Remove-Item -LiteralPath $path -Force } }
                     }
                 }
-                elseif ($DeleteDisk -and $DiskPath -and (Test-OwnedDisk -Path $DiskPath -VmName $Name -Standard) -and (Test-Path -LiteralPath $DiskPath)) {
+                # The VM's own disk.vhdx goes too, also when a restored checkpoint left the VM pointing at a .avhdx (found on a real host,
+                # 2026-12-10: the loop above skips the .avhdx, and the base disk it chains to was left behind). Missing VM or not, same rule.
+                if ($DeleteDisk -and $DiskPath -and (Test-OwnedDisk -Path $DiskPath -VmName $Name -Standard) -and (Test-Path -LiteralPath $DiskPath)) {
                     Remove-Item -LiteralPath $DiskPath -Force
                 }
             }

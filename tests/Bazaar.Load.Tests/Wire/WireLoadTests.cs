@@ -11,6 +11,7 @@ namespace Bazaar.Load.Tests.Wire;
 /// never read, and sockets dropped without a close handshake. The server runs the real wire module on in-process Kestrel; time
 /// is the wall clock driven into the fake clock so heartbeats and rate buckets move.
 /// </summary>
+[Collection(SerialLoadRun.Name)]
 public sealed class WireLoadTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

@@ -327,6 +327,8 @@ public static class HostApplicationExtensions
         // The DM access flow reads gc.dm_access_approvers live from the settings store. Registered first, so the gc-metadata component keeps it.
         services.TryAddSingleton<Bazaar.Server.GcMetadata.IDmAccessOptionsSource, Bazaar.Server.GcMetadata.SettingsDmAccessOptionsSource>();
         services.AddCdaxModules(configuration, HostComponents.All);
+        // After the components: the sign-in WebAuthn component replaces the passkey verifier, and the dev stand-in must win while dev auth is on.
+        services.AddBazaarDevAuthPasskey(configuration);
         // Health's Postgres stores replace the in-memory defaults that the Health component registered above.
         services.AddBazaarHealthPostgres();
         // The Embeddings component's Postgres stores (profile and index). Registered with TryAdd, so the component needs no default for them.

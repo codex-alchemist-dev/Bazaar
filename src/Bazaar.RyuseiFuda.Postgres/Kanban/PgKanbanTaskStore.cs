@@ -628,6 +628,86 @@ public sealed class PgKanbanTaskStore : IKanbanTaskStore
     }
 
     /// <inheritdoc />
+    public async Task<KanbanWrite<IntakeCreateResult>> CreateIntakeAsync(IntakeCreateRequest request, TaskActor actor, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!await _gcExistence.ExistsAsync(request.OriginGcId, ct).ConfigureAwait(false))
+        {
+            return KanbanWrite.Of(new IntakeCreateResult(IntakeCreateStatus.UnknownGc, null, 0));
+        }
+
+        await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
+        await using var tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        // One lock per board, so two concurrent creations cannot both pass a cap or both miss a duplicate.
+        await using (var lockCmd = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))", conn, tx))
+        {
+            lockCmd.Parameters.AddWithValue("key", "kanban.intake:" + request.ProjectId.ToString("D"));
+            await lockCmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        await using (var dup = new NpgsqlCommand("""
+            SELECT t.id, t.version FROM tasks t
+            WHERE t.project_id = @project AND t.state NOT IN ('done', 'withdrawn')
+              AND lower(regexp_replace(btrim(t.title), '\s+', ' ', 'g')) = @title
+              AND (@objective::text IS NULL OR EXISTS (SELECT 1 FROM task_links l WHERE l.task_id = t.id AND l.kind = 'vault_doc' AND l.ref = @objective))
+            ORDER BY t.created_at, t.id LIMIT 1
+            """, conn, tx))
+        {
+            dup.Parameters.AddWithValue("project", request.ProjectId);
+            dup.Parameters.AddWithValue("title", System.Text.RegularExpressions.Regex.Replace(request.Title.Trim(), @"\s+", " ").ToLowerInvariant());
+            dup.Parameters.AddWithValue("objective", NpgsqlTypes.NpgsqlDbType.Text, (object?)request.ObjectivePath ?? DBNull.Value);
+            await using var reader = await dup.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            if (await reader.ReadAsync(ct).ConfigureAwait(false))
+            {
+                return KanbanWrite.Of(new IntakeCreateResult(IntakeCreateStatus.Duplicate, reader.GetGuid(0), reader.GetInt64(1)));
+            }
+        }
+
+        // Open agent-created cards: the created event's actor column is plain text (the payload is sealed).
+        const string openAgentCards = """
+            SELECT count(*) FROM tasks t
+            WHERE t.project_id = @project AND t.state IN ('backlog', 'ready', 'in_progress')
+              AND EXISTS (SELECT 1 FROM task_events e WHERE e.task_id = t.id AND e.kind = 'task.created' AND e.actor LIKE 'agent:%')
+            """;
+        await using (var perProject = new NpgsqlCommand(openAgentCards, conn, tx))
+        {
+            perProject.Parameters.AddWithValue("project", request.ProjectId);
+            if (Convert.ToInt64(await perProject.ExecuteScalarAsync(ct).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture) >= request.MaxOpenPerProject)
+            {
+                return KanbanWrite.Of(new IntakeCreateResult(IntakeCreateStatus.ProjectCap, null, 0));
+            }
+        }
+
+        if (request.ObjectivePath is { } objective)
+        {
+            await using var perObjective = new NpgsqlCommand(openAgentCards + " AND EXISTS (SELECT 1 FROM task_links l WHERE l.task_id = t.id AND l.kind = 'vault_doc' AND l.ref = @objective)", conn, tx);
+            perObjective.Parameters.AddWithValue("project", request.ProjectId);
+            perObjective.Parameters.AddWithValue("objective", objective);
+            if (Convert.ToInt64(await perObjective.ExecuteScalarAsync(ct).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture) >= request.MaxOpenPerObjective)
+            {
+                return KanbanWrite.Of(new IntakeCreateResult(IntakeCreateStatus.ObjectiveCap, null, 0));
+            }
+        }
+
+        var taskId = Guid.CreateVersion7();
+        await _tasks.InsertAsync(tx, new NewTask(taskId, request.ProjectId, request.Title, TaskState.Backlog, null, TaskGate.None, request.OriginGcId, null, null), ct).ConfigureAwait(false);
+        if (request.ObjectivePath is { } path)
+        {
+            await _links.InsertAsync(tx, new TaskLink(taskId, TaskLinkKind.VaultDoc, path), ct).ConfigureAwait(false);
+        }
+
+        var seq = await _events.AppendAsync(tx, new NewTaskEvent(taskId, TaskEventKinds.Created, actor.ToText(),
+            KanbanPayload.Build(("to", KanbanText.ToSql(TaskState.Backlog)), ("title", request.Title), ("via", "intake"), ("objective", request.ObjectivePath))), ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+
+        var created = await _tasks.GetAsync(taskId, ct).ConfigureAwait(false);
+        return new KanbanWrite<IntakeCreateResult>(
+            new IntakeCreateResult(IntakeCreateStatus.Created, taskId, created?.Version ?? 1),
+            new KanbanWriteEffects([], [new KanbanReasonLine(taskId, request.OriginGcId, seq, request.Title, null, KanbanText.ToSql(TaskState.Backlog),
+                request.ObjectivePath is null ? "created by an agent" : "created by an agent for " + request.ObjectivePath)]));
+    }
+
+    /// <inheritdoc />
     public async Task<AddLinkResult> AddLinkAsync(Guid taskId, TaskLinkKind kind, string reference, CancellationToken ct)
     {
         await using var conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);

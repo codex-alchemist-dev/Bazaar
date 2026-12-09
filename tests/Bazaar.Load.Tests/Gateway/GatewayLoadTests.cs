@@ -12,6 +12,7 @@ namespace Bazaar.Load.Tests.Gateway;
 /// stalled fake upstreams. Whatever the upstreams do, every call ends with one terminal event, every attempt that reached an
 /// adapter writes exactly one usage row, and a caller who cancels is released at once.
 /// </summary>
+[Collection(SerialLoadRun.Name)]
 public sealed class GatewayLoadTests
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
