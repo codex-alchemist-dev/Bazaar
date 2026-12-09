@@ -1,3 +1,5 @@
+using Bazaar.Host.Database;
+using Bazaar.Host.Database.Postgres;
 using Bazaar.Server.Data.Migrations;
 using Bazaar.Server.Host.Startup;
 using Bazaar.Server.Hosting;
@@ -58,8 +60,8 @@ public sealed class MigrateTests(MigrateDb db) : IClassFixture<MigrateDb>
 
             await using var database = new DatabaseConnection(
                 Options.Create(new BazaarHostOptions { DataRoot = Path.GetTempPath(), DatabaseConnectionReference = "env:DB" }),
-                new BootstrapSecretResolver(_ => db.ConnectionString));
-            await new MigrationSchemaGate(database, Config()).EnsureCurrentAsync(TestContext.Current.CancellationToken);
+                new BootstrapSecretResolver(_ => db.ConnectionString), new PostgresDatabaseComponent());
+            await new MigrationSchemaGate(database, new PostgresDatabaseComponent(), Config()).EnsureCurrentAsync(TestContext.Current.CancellationToken);
 
             // The GitHub module's component migration ran with the rest (doc 21 tables, namespace "github").
             await using var connection = new Npgsql.NpgsqlConnection(db.ConnectionString);
@@ -82,8 +84,8 @@ public sealed class MigrateTests(MigrateDb db) : IClassFixture<MigrateDb>
         {
             await using var database = new DatabaseConnection(
                 Options.Create(new BazaarHostOptions { DataRoot = Path.GetTempPath(), DatabaseConnectionReference = "env:DB" }),
-                new BootstrapSecretResolver(_ => db.ConnectionString));
-            await using var running = new PostgresInstanceLock(database);
+                new BootstrapSecretResolver(_ => db.ConnectionString), new PostgresDatabaseComponent());
+            await using var running = new PostgresDatabaseComponent().CreateInstanceLock(database);
             Assert.True(await running.TryAcquireAsync(TestContext.Current.CancellationToken));
 
             var output = new StringWriter();
@@ -104,13 +106,13 @@ public sealed class MigrateTests(MigrateDb db) : IClassFixture<MigrateDb>
         await fresh.InitializeAsync();
         await using var database = new DatabaseConnection(
             Options.Create(new BazaarHostOptions { DataRoot = Path.GetTempPath(), DatabaseConnectionReference = "env:DB" }),
-            new BootstrapSecretResolver(_ => fresh.ConnectionString));
+            new BootstrapSecretResolver(_ => fresh.ConnectionString), new PostgresDatabaseComponent());
         // A fresh clone may already carry history from the template migrator; only assert when it is behind.
-        var state = await new MigrationRunner(await database.GetAsync(TestContext.Current.CancellationToken))
+        var state = await new PostgresDatabaseComponent().CreateMigrationRunner(await database.GetAsync(TestContext.Current.CancellationToken))
             .GetStateAsync(new EmbeddedMigrationSource(typeof(Bazaar.Server.Sql.SqlAssembly).Assembly), MigrateCommand.CurrentProvider(), TestContext.Current.CancellationToken);
         if (state == SchemaState.Behind)
         {
-            await Assert.ThrowsAsync<SchemaVersionException>(() => new MigrationSchemaGate(database).EnsureCurrentAsync(TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<SchemaVersionException>(() => new MigrationSchemaGate(database, new PostgresDatabaseComponent()).EnsureCurrentAsync(TestContext.Current.CancellationToken));
         }
     }
 }

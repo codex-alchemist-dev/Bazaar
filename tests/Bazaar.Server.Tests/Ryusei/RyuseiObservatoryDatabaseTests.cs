@@ -44,7 +44,7 @@ public sealed class RyuseiObservatoryDatabaseTests(KanbanDb db) : IClassFixture<
 
         await using var conn = await db.DataSource.OpenConnectionAsync(Ct);
         await using var tx = await conn.BeginTransactionAsync(Ct);
-        var row = await new RyuseiTriggerRepository(db.DataSource).InsertAsync(tx, trigger, Ct);
+        var row = await new RyuseiTriggerRepository(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared).InsertAsync(tx, trigger, Ct);
         await tx.CommitAsync(Ct);
         return row;
     }
@@ -70,7 +70,7 @@ public sealed class RyuseiObservatoryDatabaseTests(KanbanDb db) : IClassFixture<
         var projectId = Guid.CreateVersion7();
         var row = await InsertActiveTimerAsync(projectId);
         var sink = new RecordingSink();
-        var service = RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource), observatory: sink);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new PostgresAuditLog(db.DataSource), observatory: sink);
 
         var result = await service.PauseAsync(Owner, row.TriggerId, _base, Ct);
 
@@ -90,7 +90,7 @@ public sealed class RyuseiObservatoryDatabaseTests(KanbanDb db) : IClassFixture<
         var projectId = Guid.CreateVersion7();
         var row = await InsertActiveTimerAsync(projectId);
         var sink = new RecordingSink();
-        var service = RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource), observatory: sink);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new PostgresAuditLog(db.DataSource), observatory: sink);
 
         // A stranger agent that is not a target cannot pause the trigger.
         var stranger = RyuseiActor.ForAgent(Guid.CreateVersion7(), projectId);
@@ -107,7 +107,7 @@ public sealed class RyuseiObservatoryDatabaseTests(KanbanDb db) : IClassFixture<
         var projectId = Guid.CreateVersion7();
         var target = Guid.CreateVersion7();
         var sink = new RecordingSink();
-        var service = RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, new PostgresAuditLog(db.DataSource), observatory: sink);
+        var service = RyuseiFudaPostgresFactory.CreateTriggerService(db.DataSource, Bazaar.Server.Tests.Souls.SoulDb.Shared, new PostgresAuditLog(db.DataSource), observatory: sink);
 
         var result = await service.CreateAsync(
             Owner,

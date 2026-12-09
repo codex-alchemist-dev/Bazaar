@@ -1,0 +1,25 @@
+api-version: 1.0.0
+F:Bazaar.Server.Mentions.HandleSlug.MaxLength
+F:Bazaar.Server.Mentions.HandleSlug.MinLength
+M:Bazaar.Server.Mentions.HandleSlug.FromName(System.String)
+M:Bazaar.Server.Mentions.HandleSlug.IsReserved(System.String)
+M:Bazaar.Server.Mentions.HandleSlug.IsValid(System.String)
+M:Bazaar.Server.Mentions.HandleSlug.Normalize(System.String)
+M:Bazaar.Server.Mentions.HandleSlug.WithSuffix(System.String,System.Int32)
+M:Bazaar.Server.Mentions.HandleTakenException.#ctor(System.String,System.Exception)
+M:Bazaar.Server.Mentions.InvalidHandleException.#ctor(System.String)
+M:Bazaar.Server.Mentions.PrincipalHandle.#ctor(System.Guid,Bazaar.Contracts.Gc.PrincipalKind,System.String)
+M:Bazaar.Server.Mentions.PrincipalHandle.Deconstruct(System.Guid&,Bazaar.Contracts.Gc.PrincipalKind&,System.String&)
+M:Bazaar.Server.Mentions.PrincipalHandle.Equals(Bazaar.Server.Mentions.PrincipalHandle)
+M:Bazaar.Server.Mentions.PrincipalHandle.Equals(System.Object)
+M:Bazaar.Server.Mentions.PrincipalHandle.GetHashCode()
+M:Bazaar.Server.Mentions.PrincipalHandle.ToString()
+P:Bazaar.Server.Mentions.HandleTakenException.Handle
+P:Bazaar.Server.Mentions.InvalidHandleException.Handle
+P:Bazaar.Server.Mentions.PrincipalHandle.Handle
+P:Bazaar.Server.Mentions.PrincipalHandle.Kind
+P:Bazaar.Server.Mentions.PrincipalHandle.PrincipalId
+T:Bazaar.Server.Mentions.HandleSlug
+T:Bazaar.Server.Mentions.HandleTakenException
+T:Bazaar.Server.Mentions.InvalidHandleException
+T:Bazaar.Server.Mentions.PrincipalHandle

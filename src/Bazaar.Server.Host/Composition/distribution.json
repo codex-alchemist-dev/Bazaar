@@ -1,7 +1,9 @@
 {
   "program": "bazaar-server",
   "entries": [
-    { "type": "Bazaar.Server.Host.Components.Audit.AuditComponent", "assembly": "Bazaar.Server.Host" },
+    { "type": "Bazaar.Server.Constellation.MemoryGraph.MemoryGraphSubcommand", "assembly": "Bazaar.Server.Constellation.MemoryGraph.Postgres" },
+    { "type": "Bazaar.Host.Database.Postgres.PostgresDatabaseComponent", "assembly": "Bazaar.Host.Database.Postgres" },
+    { "type": "Bazaar.Server.Security.Audit.Components.AuditComponent", "assembly": "Bazaar.Server.Security.Postgres" },
     { "type": "Bazaar.Server.Tls.TlsComponent", "assembly": "Bazaar.Server.Tls" },
     { "type": "Bazaar.Server.Security.SecurityComponent", "assembly": "Bazaar.Server.Security" },
     { "type": "Bazaar.Server.ReadAudit.Npgsql.ReadAuditComponent", "assembly": "Bazaar.Server.ReadAudit.Npgsql" },
@@ -25,6 +27,8 @@
     { "type": "Bazaar.Erasure.ErasureComponent", "assembly": "Bazaar.Erasure" },
     { "type": "Bazaar.Server.Observatory.ObservatoryComponent", "assembly": "Bazaar.Server.Observatory" },
     { "type": "Bazaar.Server.Observatory.Postgres.ObservatoryPostgresComponent", "assembly": "Bazaar.Server.Observatory.Postgres" },
+    { "type": "Bazaar.Server.PilotMetrics.PilotMetricsComponent", "assembly": "Bazaar.Server.PilotMetrics" },
+    { "type": "Bazaar.Server.PilotMetrics.Postgres.PilotMetricsPostgresComponent", "assembly": "Bazaar.Server.PilotMetrics.Postgres" },
     { "type": "Bazaar.Archive.ArchiveComponent", "assembly": "Bazaar.Archive" },
     { "type": "Bazaar.Archive.Book.ArchiveBookComponent", "assembly": "Bazaar.Archive.Book" },
     { "type": "Bazaar.Server.Skimmer.SkimmerComponent", "assembly": "Bazaar.Server.Skimmer" },
@@ -274,6 +278,7 @@
     { "type": "Bazaar.Server.Components.Remote.RemoteComponent", "assembly": "Bazaar.Server.Remote" },
     { "type": "Bazaar.Server.OfflineSync.OfflineSyncComponent", "assembly": "Bazaar.Server.OfflineSync" },
     { "type": "Bazaar.Server.OfflineSync.Postgres.OfflineSyncPostgresComponent", "assembly": "Bazaar.Server.OfflineSync.Postgres" },
+    { "type": "Bazaar.Server.OfflineSync.Kanban.OfflineSyncKanbanComponent", "assembly": "Bazaar.Server.OfflineSync.Kanban" },
     { "type": "Bazaar.Server.GitHub.GitHubComponent", "assembly": "Bazaar.Server.GitHub" },
     { "type": "Bazaar.Server.Gateway.Adapters.OpenAi.OpenAiChatAdapterComponent", "assembly": "Bazaar.Server.Providers.OpenAi" },
     { "type": "Bazaar.Server.Gateway.Adapters.Anthropic.AnthropicMessagesAdapterComponent", "assembly": "Bazaar.Server.Providers.Anthropic" },
@@ -312,6 +317,7 @@
     { "type": "Bazaar.Server.Presence.Sources.PresenceSourcesComponent", "assembly": "Bazaar.Server.Presence.Sources" },
     { "type": "Bazaar.Server.WorkLife.Scheduler.WorkLifeSchedulerComponent", "assembly": "Bazaar.Server.WorkLife.Scheduler" },
     { "type": "Bazaar.Server.WorkLife.Postgres.WorkLifePostgresComponent", "assembly": "Bazaar.Server.WorkLife.Postgres" },
+    { "type": "Bazaar.Server.WorkLife.Reports.WorkLifeReportsComponent", "assembly": "Bazaar.Server.WorkLife.Reports" },
     // Screenshot and input for agent VMs, the density governor and the shared browser pool (docs/design/59). Every port the host
     // does not supply yet keeps the module's own fail-closed default, so none of this does anything until the operator and the
     // missing host ports are in place. The pool's Linux host and image check register nothing off Linux, and Hyper-V answers
@@ -353,6 +359,7 @@
     { "type": "Bazaar.Server.CredentialBroker.CredentialBrokerComponent", "assembly": "Bazaar.Server.CredentialBroker" },
     { "type": "Bazaar.Server.CredentialBroker.Rotation.CredentialBrokerRotationComponent", "assembly": "Bazaar.Server.CredentialBroker.Rotation" },
     { "type": "Bazaar.Server.CredentialBroker.Postgres.CredentialBrokerPostgresComponent", "assembly": "Bazaar.Server.CredentialBroker.Postgres" },
+    { "type": "Bazaar.Server.CredentialBroker.Grants.CredentialBrokerGrantsComponent", "assembly": "Bazaar.Server.CredentialBroker.Grants" },
     { "type": "Bazaar.Server.VmEgress.VmEgressComponent", "assembly": "Bazaar.Server.VmEgress" },
     { "type": "Bazaar.Server.VmEgress.Postgres.VmEgressPostgresComponent", "assembly": "Bazaar.Server.VmEgress.Postgres" },
     // The egress enforcer, the guest transport listener and the mount providers are per OS: the entry stays in the list everywhere (so the graph and

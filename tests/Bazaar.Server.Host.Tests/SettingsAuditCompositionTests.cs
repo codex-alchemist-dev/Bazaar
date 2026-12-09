@@ -1,13 +1,13 @@
 using System.Text.Json;
 using Bazaar.Server.Gateway;
-using Bazaar.Server.Host.Components.Audit;
-using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Host.Composition;
 using Bazaar.Server.Hosting;
 using Bazaar.Server.Secrets;
 using Bazaar.Server.Security.Audit;
+using Bazaar.Server.Security.Audit.Components;
 using Bazaar.Server.Security.Audit.Db;
 using Bazaar.Server.Settings;
+using Bazaar.Server.Settings.Component;
 using Bazaar.Server.Settings.Postgres;
 using Cdax.Core;
 using Cdax.Core.Hosting;
