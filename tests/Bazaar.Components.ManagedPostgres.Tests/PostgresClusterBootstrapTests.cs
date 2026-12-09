@@ -57,7 +57,7 @@ public sealed class PostgresClusterBootstrapTests : IDisposable
         var runner = Runner();
         var store = new MemoryStore();
         var dataRoot = Path.Combine(_root, "data");
-        var bootstrap = new PostgresClusterBootstrap(Options(), runner, store);
+        var bootstrap = new PostgresClusterBootstrap(Options(), runner, store, ProcessTestSupport.Restrictor);
 
         var first = await bootstrap.EnsureClusterAsync(dataRoot, Ct);
         var second = await bootstrap.EnsureClusterAsync(dataRoot, Ct);
@@ -82,7 +82,7 @@ public sealed class PostgresClusterBootstrapTests : IDisposable
                 : FakePostgresCommandRunner.SeedInitDb(file, args),
         };
 
-        await Assert.ThrowsAsync<PostgresProcessException>(() => new PostgresClusterBootstrap(Options(), runner, new MemoryStore()).EnsureClusterAsync(Path.Combine(_root, "data"), Ct));
+        await Assert.ThrowsAsync<PostgresProcessException>(() => new PostgresClusterBootstrap(Options(), runner, new MemoryStore(), ProcessTestSupport.Restrictor).EnsureClusterAsync(Path.Combine(_root, "data"), Ct));
     }
 
     [Fact]

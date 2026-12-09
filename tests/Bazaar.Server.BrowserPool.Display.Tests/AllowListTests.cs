@@ -92,6 +92,6 @@ public sealed class AllowListTests
     {
         var refs = typeof(PoolBrowserPageDriver).Assembly.GetReferencedAssemblies().Select(a => a.Name!).Where(n => n.StartsWith("Bazaar.", StringComparison.Ordinal)).Order(StringComparer.Ordinal).ToArray();
 
-        Assert.Equal(["Cdax.Core", "Cdax.Core.Hosting", "Bazaar.Server.BrowserPool.Abstractions", "Bazaar.Server.VmDisplay.Abstractions"], refs);
+        Assert.Equal(["Bazaar.Server.BrowserPool.Abstractions", "Bazaar.Server.Modules.Abstractions", "Bazaar.Server.VmDisplay.Abstractions"], refs);
     }
 }

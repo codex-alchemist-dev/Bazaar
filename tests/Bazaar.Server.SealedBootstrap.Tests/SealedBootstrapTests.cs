@@ -344,9 +344,12 @@ public sealed class SealedBootstrapTests : IDisposable
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             [KekComponent.DataRootKey] = _dir,
+            [KekComponent.BootRootKey] = Path.Combine(_dir, "boot"),
             [KekComponent.KekProviderKey] = "file",
             [SealedBootstrapComponent.ImportFromSection + ":database"] = path,
         }).Build();
+        // The host never creates a KEK at start (doc 63): setup does, so the test plays setup before the host composes.
+        _ = KekComponent.OpenOrCreate(configuration, []);
         var services = new ServiceCollection();
         services.AddSingleton<ISealAuditSink>(_audit);
         services.AddSingleton<IKekCustodyAuditSink>(new NullCustodyAudit());

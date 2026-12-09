@@ -289,11 +289,39 @@ public class KodoSurfaceTests
 
             Assert.Contains(app.Services.GetServices<IHostedService>(), s => s.GetType().Name == "KodoCheckpointService");
             Assert.Equal("file", checkpoints.Anchors[0].Sink);
-            Assert.NotEmpty(await File.ReadAllLinesAsync(file, Ct));
+            // The loop may be appending again while this reads, so the read allows writers (File.ReadAllLinesAsync does not, and fails on Windows).
+            await using (var shared = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var reader = new StreamReader(shared))
+            {
+                Assert.False(string.IsNullOrEmpty(await reader.ReadLineAsync(Ct)));
+            }
+
+            // Disposing the app does not wait for the loop; stop it first so no anchor write is still open when the file is deleted (Windows refuses).
+            await app.StopAsync(Ct);
         }
         finally
         {
-            File.Delete(file);
+            await DeleteWhenReleasedAsync(file);
+        }
+    }
+
+    /// <summary>
+    /// The fake clock runs ahead of real time, so the publisher's sink timeout can abandon a write that is still finishing. Windows refuses to
+    /// delete a file with an open handle, so wait for that write to end instead of failing the test on it.
+    /// </summary>
+    private static async Task DeleteWhenReleasedAsync(string path)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                File.Delete(path);
+                return;
+            }
+            catch (IOException) when (attempt < 50)
+            {
+                await Task.Delay(100, Ct);
+            }
         }
     }
 

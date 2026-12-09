@@ -144,6 +144,9 @@ public sealed class TerminalSessionManager : IAsyncDisposable
         }
     }
 
+    /// <summary>True when the head can open a local shell; otherwise only server terminals attach.</summary>
+    public bool SupportsLocal => _host.SupportsLocal;
+
     /// <summary>Opens a local shell as a new session and makes it active.</summary>
     /// <param name="shell">Shell path or name. Null picks the default.</param>
     /// <exception cref="NotSupportedException">The head has no local backend.</exception>

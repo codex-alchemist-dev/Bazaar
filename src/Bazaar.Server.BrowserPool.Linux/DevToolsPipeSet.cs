@@ -97,6 +97,9 @@ internal sealed class DevToolsPipeSet : IDisposable
     private SafeFileHandle? _replyKeepAlive;
     private int _disposed;
 
+    // The exit continuation (BrowserExited) and a stop (Dispose) can run on two threads; whoever comes second waits until the FIFOs are gone.
+    private readonly Lock _cleanup = new();
+
     private DevToolsPipeSet(IFifoFactory fifos, string commandsFifo, string repliesFifo, SafeFileHandle commands, SafeFileHandle keepAlive, SafeFileHandle reader)
     {
         _fifos = fifos;
@@ -148,29 +151,35 @@ internal sealed class DevToolsPipeSet : IDisposable
     /// </summary>
     public void BrowserExited()
     {
-        ReleaseKeepAlive();
-        Pipe.ToBrowser.Dispose();
-        _commandsHandle?.Dispose();
-        _fifos.Delete(_commandsFifo);
-        _fifos.Delete(_repliesFifo);
+        lock (_cleanup)
+        {
+            ReleaseKeepAlive();
+            Pipe.ToBrowser.Dispose();
+            _commandsHandle?.Dispose();
+            _fifos.Delete(_commandsFifo);
+            _fifos.Delete(_repliesFifo);
+        }
     }
 
     /// <summary>Ends the pipe at once: closes every handle and removes both FIFOs. Safe to call more than once.</summary>
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _disposed, 1) != 0)
+        lock (_cleanup)
         {
-            return;
-        }
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
 
-        // The temporary writer first: with the browser gone, a blocked reader then sees end of file.
-        ReleaseKeepAlive();
-        Pipe.ToBrowser.Dispose();
-        Pipe.FromBrowser.Dispose();
-        _commandsHandle?.Dispose();
-        _replyReader?.Dispose();
-        _fifos.Delete(_commandsFifo);
-        _fifos.Delete(_repliesFifo);
+            // The temporary writer first: with the browser gone, a blocked reader then sees end of file.
+            ReleaseKeepAlive();
+            Pipe.ToBrowser.Dispose();
+            Pipe.FromBrowser.Dispose();
+            _commandsHandle?.Dispose();
+            _replyReader?.Dispose();
+            _fifos.Delete(_commandsFifo);
+            _fifos.Delete(_repliesFifo);
+        }
     }
 
     /// <summary>A read-only view that tells the set once the browser has certainly opened its end (the first bytes arrived).</summary>
