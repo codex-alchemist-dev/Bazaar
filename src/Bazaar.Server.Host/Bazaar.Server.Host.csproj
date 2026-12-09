@@ -53,6 +53,7 @@
     <ProjectReference Include="..\Bazaar.Server.Transport.WebTransport\Bazaar.Server.Transport.WebTransport.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Wire.Codecs\Bazaar.Server.Wire.Codecs.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.Restic\Bazaar.Server.Components.Backup.Restic.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.OwnerRecovery\Bazaar.Server.OwnerRecovery.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.PgBasebackup\Bazaar.Server.Components.Backup.PgBasebackup.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.DirectoryTarget\Bazaar.Server.Components.Backup.DirectoryTarget.csproj" />
     <ProjectReference Include="..\Bazaar.Server.Components.Backup.Http\Bazaar.Server.Components.Backup.Http.csproj" />
@@ -389,6 +390,7 @@
     <ProjectReference Include="..\Bazaar.Server.Fun\Bazaar.Server.Fun.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OfflineSync\Bazaar.Server.OfflineSync.csproj" />
     <ProjectReference Include="..\Bazaar.Server.OfflineSync.Postgres\Bazaar.Server.OfflineSync.Postgres.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.OfflineSync.Kanban\Bazaar.Server.OfflineSync.Kanban.csproj" />
     <ProjectReference Include="..\Bazaar.Lucky\Bazaar.Lucky.csproj" />
     <ProjectReference Include="..\Bazaar.Lucky.Postgres\Bazaar.Lucky.Postgres.csproj" />
     <ProjectReference Include="..\Bazaar.Lucky.Kanban\Bazaar.Lucky.Kanban.csproj" />

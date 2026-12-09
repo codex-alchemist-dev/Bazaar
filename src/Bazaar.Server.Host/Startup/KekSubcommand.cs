@@ -8,7 +8,7 @@ using Microsoft.Extensions.Configuration;
 namespace Bazaar.Server.Host.Startup;
 
 /// <summary>
-/// <c>Bazaar.Server.Host kek rewrap --from file|dpapi</c>: moves every live GC person key and Soul DEK from the source KEK to the configured
+/// <c>Bazaar.Server.Host kek rewrap --from file|dpapi</c>: moves every live GC person key, Soul DEK, secret scope key and sealed-scope key header from the source KEK to the configured
 /// <c>Bazaar:Identity:KekProvider</c> (doc 14). Run it with the host stopped, then start the host. The source key file is not
 /// deleted. Returns 0 when every live row opens under the target, and 1 otherwise.
 /// </summary>
@@ -48,7 +48,7 @@ public static class KekSubcommand
             var target = KekProviderFactory.Create(configuration[KekComponent.KekProviderKey], host.DataRoot, KekOpenMode.CreateIfMissing, HostKekProviders.All);
             try
             {
-                var set = KekRewrapPostgresStores.Create(dataSource);
+                var set = KekRewrapPostgresStores.Create(dataSource, source, target, host.DataRoot);
                 var report = await KekRewriter.RunAsync(source, target, set.Stores, set.KeyedStores, set.Audit, ct: ct);
 
                 await output.WriteLineAsync(

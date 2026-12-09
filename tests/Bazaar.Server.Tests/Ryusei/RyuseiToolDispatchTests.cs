@@ -73,6 +73,7 @@ public sealed class RyuseiToolDispatchTests
 
         var service = RyuseiFudaPostgresFactory.CreateTriggerService(
             NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Database=none;Username=none;Password=none;Timeout=1"),
+            Bazaar.Server.Tests.Souls.SoulDb.Shared,
             new CapturingAuditLog());
         var registry = new FakeToolRegistry(
             (RyuseiToolContract.ScheduleToolName, new RyuseiScheduleTool(service, directory, TimeProvider.System)),
