@@ -14,6 +14,7 @@ namespace Bazaar.Load.Tests.Gc;
 /// Load and chaos for GC append and NOTIFY fan-out (doc 01, doc 04) on real PostgreSQL: the real log writer, the post-commit
 /// notifier and the single LISTEN connection with one all-GC subscriber, the way the wire dispatcher consumes them.
 /// </summary>
+[Collection(SerialLoadRun.Name)]
 public sealed class GcFanOutLoadTests(GcDb db) : IClassFixture<GcDb>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

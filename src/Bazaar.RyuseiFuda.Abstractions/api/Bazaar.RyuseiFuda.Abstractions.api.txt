@@ -1,6 +1,11 @@
-api-version: 1.1.0
+api-version: 1.2.0
 F:Bazaar.RyuseiFuda.Kanban.AcceptanceVerifier.Gate
 F:Bazaar.RyuseiFuda.Kanban.AcceptanceVerifier.Reviewer
+F:Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus.Created
+F:Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus.Duplicate
+F:Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus.ObjectiveCap
+F:Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus.ProjectCap
+F:Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus.UnknownGc
 F:Bazaar.RyuseiFuda.Kanban.TaskActor.SystemActor
 F:Bazaar.RyuseiFuda.Kanban.TaskActorKind.Agent
 F:Bazaar.RyuseiFuda.Kanban.TaskActorKind.Owner
@@ -37,6 +42,19 @@ M:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryReader.ListBoardsAsync(System.Threadin
 M:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryWriter.UpsertBoardAsync(System.Guid,System.String,System.Threading.CancellationToken)
 M:Bazaar.RyuseiFuda.Kanban.IKanbanChangeObserver.OnBoardChangedAsync(System.Guid,System.Threading.CancellationToken)
 M:Bazaar.RyuseiFuda.Kanban.IKanbanTaskWithdrawal.WithdrawAsync(System.Guid,Bazaar.RyuseiFuda.Kanban.TaskActor,System.String,System.Threading.CancellationToken)
+M:Bazaar.RyuseiFuda.Kanban.ITaskIntake.CreateAsync(Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest,Bazaar.RyuseiFuda.Kanban.TaskActor,System.Threading.CancellationToken)
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.#ctor(System.Guid,System.Guid,System.String,System.String,System.Int32,System.Int32)
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.Deconstruct(System.Guid&,System.Guid&,System.String&,System.String&,System.Int32&,System.Int32&)
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.Equals(Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest)
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.Equals(System.Object)
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.GetHashCode()
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.ToString()
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateResult.#ctor(Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus,System.Nullable`1[System.Guid],System.Int64)
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateResult.Deconstruct(Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus&,System.Nullable`1[System.Guid]&,System.Int64&)
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateResult.Equals(Bazaar.RyuseiFuda.Kanban.IntakeCreateResult)
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateResult.Equals(System.Object)
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateResult.GetHashCode()
+M:Bazaar.RyuseiFuda.Kanban.IntakeCreateResult.ToString()
 M:Bazaar.RyuseiFuda.Kanban.TaskActor.#ctor(Bazaar.RyuseiFuda.Kanban.TaskActorKind,System.Guid)
 M:Bazaar.RyuseiFuda.Kanban.TaskActor.Deconstruct(Bazaar.RyuseiFuda.Kanban.TaskActorKind&,System.Guid&)
 M:Bazaar.RyuseiFuda.Kanban.TaskActor.Equals(Bazaar.RyuseiFuda.Kanban.TaskActor)
@@ -62,6 +80,15 @@ P:Bazaar.RyuseiFuda.Kanban.AcceptanceVerdictResult.CriteriaPassed
 P:Bazaar.RyuseiFuda.Kanban.AcceptanceVerdictResult.TasksTouched
 P:Bazaar.RyuseiFuda.Kanban.BoardListing.BoardId
 P:Bazaar.RyuseiFuda.Kanban.BoardListing.Name
+P:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.MaxOpenPerObjective
+P:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.MaxOpenPerProject
+P:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.ObjectivePath
+P:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.OriginGcId
+P:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.ProjectId
+P:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest.Title
+P:Bazaar.RyuseiFuda.Kanban.IntakeCreateResult.Status
+P:Bazaar.RyuseiFuda.Kanban.IntakeCreateResult.TaskId
+P:Bazaar.RyuseiFuda.Kanban.IntakeCreateResult.Version
 P:Bazaar.RyuseiFuda.Kanban.TaskActor.Id
 P:Bazaar.RyuseiFuda.Kanban.TaskActor.Kind
 P:Bazaar.RyuseiFuda.Kanban.VerifiedCheckRun.CheckRunId
@@ -79,6 +106,10 @@ T:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryReader
 T:Bazaar.RyuseiFuda.Kanban.IBoardDirectoryWriter
 T:Bazaar.RyuseiFuda.Kanban.IKanbanChangeObserver
 T:Bazaar.RyuseiFuda.Kanban.IKanbanTaskWithdrawal
+T:Bazaar.RyuseiFuda.Kanban.ITaskIntake
+T:Bazaar.RyuseiFuda.Kanban.IntakeCreateRequest
+T:Bazaar.RyuseiFuda.Kanban.IntakeCreateResult
+T:Bazaar.RyuseiFuda.Kanban.IntakeCreateStatus
 T:Bazaar.RyuseiFuda.Kanban.TaskActor
 T:Bazaar.RyuseiFuda.Kanban.TaskActorKind
 T:Bazaar.RyuseiFuda.Kanban.TaskState

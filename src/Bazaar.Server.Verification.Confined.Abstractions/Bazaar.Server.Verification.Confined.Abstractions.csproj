@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>$(BazaarLibraryTargetFrameworks)</TargetFrameworks>
+    <RootNamespace>Bazaar.Server.Verification.Confined</RootNamespace>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Bazaar.Server.Verification.Abstractions\Bazaar.Server.Verification.Abstractions.csproj" />
+    <ProjectReference Include="..\Bazaar.Server.Enforcement.Abstractions\Bazaar.Server.Enforcement.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

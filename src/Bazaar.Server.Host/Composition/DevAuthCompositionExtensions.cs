@@ -2,6 +2,7 @@ using Bazaar.Server.Secrets;
 using Bazaar.Server.SignIn;
 using Bazaar.Server.Wire.Connection;
 using Cdax.Identity;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Bazaar.Server.Host.Composition;
 
@@ -46,15 +47,30 @@ public static class DevAuthCompositionExtensions
 
             return new DevTokenAuthenticator(token, options.PrincipalId);
         });
-        // Registered before the sign-in component, whose deny-all verifier is a TryAdd, so it wins only while dev auth is on.
-        services.AddSingleton<IPasskeyAssertionVerifier>(sp =>
+        services.AddHostedService<DevAuthStartupCheck>();
+        return services;
+    }
+
+    /// <summary>
+    /// Makes <see cref="DevPasskeyAssertionVerifier"/> the sign-in page's passkey check, only when <c>Bazaar:DevAuth:Enabled</c> is true.
+    /// Call it after the components are added: the sign-in WebAuthn component replaces the verifier when it is added, so a dev verifier
+    /// registered earlier would be overwritten and every dev sign-in would answer 401.
+    /// </summary>
+    public static IServiceCollection AddBazaarDevAuthPasskey(this IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(DevAuthOptions.SectionName);
+        if (!section.GetValue<bool>(nameof(DevAuthOptions.Enabled)))
+        {
+            return services;
+        }
+
+        services.Replace(ServiceDescriptor.Singleton<IPasskeyAssertionVerifier>(sp =>
         {
             var options = sp.GetRequiredService<IOptions<DevAuthOptions>>();
             var resolver = sp.GetRequiredService<ISecretResolver>();
             var token = resolver.ResolveAsync(options.Value.TokenSecret!, CancellationToken.None).AsTask().GetAwaiter().GetResult();
             return new DevPasskeyAssertionVerifier(options, () => token ?? string.Empty);
-        });
-        services.AddHostedService<DevAuthStartupCheck>();
+        }));
         return services;
     }
 }

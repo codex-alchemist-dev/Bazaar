@@ -33,7 +33,7 @@ public sealed class RealServerFixture : PgFixture, IAsyncLifetime
     /// <summary>The socket address of the running host.</summary>
     public Uri SocketUri { get; private set; } = null!;
 
-    /// <summary>The group chat the owner and the agent share. With two members it is a DM, so the agent answers every message.</summary>
+    /// <summary>The group chat the owner and the agent share. Its type is <c>dm</c>, so the agent is woken by every owner message without a mention.</summary>
     public Guid GcId { get; } = Guid.CreateVersion7();
 
     /// <summary>The principal the dev token signs in as. A GUID principal id is used as is by the dev authenticator.</summary>
@@ -81,6 +81,8 @@ public sealed class RealServerFixture : PgFixture, IAsyncLifetime
             ["Bazaar__Host__DatabaseConnectionReference"] = "env:" + _dbEnv,
             ["Bazaar__Host__Status__Port"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["signin__enabled"] = "true",
+            // The agent here has no Soul, so its posts are allowed unbound (as in the end-to-end harness).
+            ["Bazaar__Gc__AgentPost__RequireSoulBinding"] = "false",
             ["Bazaar__DevAuth__Enabled"] = "true",
             ["Bazaar__DevAuth__TokenSecret"] = "env:" + _tokenEnv,
             ["Bazaar__DevAuth__PrincipalId"] = OwnerId.ToString("D"),
@@ -136,11 +138,23 @@ public sealed class RealServerFixture : PgFixture, IAsyncLifetime
     {
         var owner = OwnerId;
         await using var connection = await DataSource.OpenConnectionAsync();
-        await ExecAsync(connection, "INSERT INTO gc (gc_id, type_key, title, created_by) VALUES ($1, 'general', 'e2e', $2)", GcId, owner);
+        await ExecAsync(connection, "INSERT INTO gc (gc_id, type_key, title, created_by) VALUES ($1, 'dm', 'e2e', $2)", GcId, owner);
         await ExecAsync(connection, "INSERT INTO human (id, display_name, role, status) VALUES ($1, 'E2E Owner', 'owner', 'active') ON CONFLICT DO NOTHING", owner);
         foreach (var member in new[] { owner, AgentId })
         {
             await ExecAsync(connection, "INSERT INTO gc_member (gc_id, principal_id, role, joined_seq) VALUES ($1, $2, 'member', 0)", GcId, member);
+        }
+
+        // The turn runner wakes only an agent that has a row in agent and is on shift. The shipped default shift is Mon-Fri 09:00-17:00 with a
+        // curfew, so without these rows the agent is "Resting (off shift)" whenever the suite runs outside office hours (as the end-to-end harness does).
+        await ExecAsync(connection, "INSERT INTO agent (agent_id, name, state) VALUES ($1, 'E2E Agent', 'active') ON CONFLICT DO NOTHING", AgentId);
+        foreach (var (key, json) in new[]
+        {
+            ("schedule.default_shift", "{\"days\":\"Mon-Sun\",\"start\":\"00:00\",\"end\":\"23:59\",\"tz\":\"UTC\"}"),
+            ("schedule.default_curfew", "{}"),
+        })
+        {
+            await ExecAsync(connection, "INSERT INTO setting (key, scope, scope_id, value, updated_by) VALUES ($1, 'install', '', $2::jsonb, 'e2e-harness') ON CONFLICT DO NOTHING", key, System.Text.Json.JsonSerializer.Serialize(json));
         }
     }
 
